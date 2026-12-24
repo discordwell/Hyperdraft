@@ -353,9 +353,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While the Scar Bud holds anything.",
   },
   badBlood: {
-    as: "All your wounds together, as one hurt for each ship, as you bleed. A ship that breaks then does not act any more.",
+    as: "All that hands and parts closed in the turn, together, as one hurt for each ship, before your wounds bleed. A wound that gets smaller and stays open is part of it. A ship that breaks then does not act any more.",
     own: "What ships lose by bleeding, not what they lose by this hand.",
-    metal: "The ships lose it before you would bleed. If that breaks the last one, you have won and do not bleed.",
+    metal: "You have won, and the wounds that are still open do not bleed. Not while another ship is still to come.",
   },
   phantomLimb: {
     as: "From then on it does not tire. It ends when you open it, when what it holds is gone, or when a part's words take its grip. For as long as it goes on so, it is not in the deck.",
