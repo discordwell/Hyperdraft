@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
 import { PHONE_STRIP, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
 
-/** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
-function drawer(top: number, holds: number) {
+/** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over; `scale`: how large the window draws the page. */
+function drawer(top: number, holds: number, scale = 1) {
   const room = 300;
-  const rect = (y: number, h: number) => ({ top: y, bottom: y + h, height: h }) as DOMRect;
+  const rect = (y: number, h: number) => ({ top: y * scale, bottom: (y + h) * scale, height: h * scale }) as DOMRect;
   /** The list as it lies with the strip drawn or not, and `given` px of room over it. */
   const laid = (strip: boolean, given: number) => {
     const h = room - (strip ? PHONE_STRIP + given : 0);
-    return { h, el: { getBoundingClientRect: () => rect(0, h), querySelectorAll: () => [{ getBoundingClientRect: () => rect(top, 44) }] } as unknown as HTMLElement };
+    return { h, el: { offsetHeight: h, getBoundingClientRect: () => rect(0, h), querySelectorAll: () => [{ getBoundingClientRect: () => rect(top, 44) }] } as unknown as HTMLElement };
   };
   /** The rooms given, render after render, as the component reads them: the strip is drawn while the list overflows. */
   return (renders: number): number[] => {
@@ -40,6 +40,16 @@ describe("the room a drawer's list gives up at its foot", () => {
     // The strip leaves 300 - PHONE_STRIP: the control at 240 shows less than a tap over it, so the foot goes up to it.
     expect(rooms.at(-1)).toBe(300 - PHONE_STRIP - 240);
     expect(new Set(rooms.slice(3)).size).toBe(1);
+  });
+  // Regression (2026-12-24): the deck's drawer in a fight went blank on a phone of 667 by 331, where the page is drawn at 0.94.
+  it("settles wherever the control stands, on a phone that draws the page smaller or larger than it is", () => {
+    for (const scale of [0.898, 0.937, 1, 1.07])
+      for (let top = 200; top < 300; top++) {
+        const rooms = drawer(top, 600, scale)(16);
+        expect(new Set(rooms.slice(4)).size, `a control at ${top}, drawn at ${scale}`).toBe(1);
+        const foot = 300 - PHONE_STRIP - rooms.at(-1)!;
+        expect(top >= foot || top + 44 <= foot + 1 || foot - top >= 43, `a control at ${top} cut at ${foot}, drawn at ${scale}`).toBe(true);
+      }
   });
 });
 
