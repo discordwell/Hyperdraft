@@ -56,7 +56,8 @@ import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
-import { PALETTE, READ, useRead } from "./skin.tsx";
+import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
+import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import type { Listed } from "./phone/parts.tsx";
@@ -550,8 +551,8 @@ export function whoIn(s: MapStopFacts, g: Game, act: number): string | null {
 /** What the plate on a cell's door says: an SCP's number, else the name of who is in it. */
 export const plateSays = (who: string): string => /^SCP-(\d+)$/.exec(who)?.[1] ?? who;
 
-/** The plate: its letters on a phone (a desk's are as large as is read), and in px its height over them, what a letter takes across, its two sides, and the gap to the room's own sign. */
-const PLATE = { px: 12, over: 3, ch: 7 / 12, pad: 8, gap: 3 } as const;
+/** The plate: its letters on a phone (a desk's are as large as is read), and in px its height over them, its two sides, and the gap to the room's own sign. */
+const PLATE = { px: 12, over: 3, pad: 8, gap: 3 } as const;
 
 /**
  * Where a Hard room's plate hangs, from the room's own corner: beside its sign, which moves `aside` to its left to make
@@ -559,7 +560,7 @@ const PLATE = { px: 12, over: 3, ch: 7 / 12, pad: 8, gap: 3 } as const;
  * row, where the sheet ends `under` px below the room and would cut it.
  */
 export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number, px: number = PLATE.px, under = Infinity): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly aside: number } {
-  const w = Math.round(says.length * PLATE.ch * px) + PLATE.pad;
+  const w = Math.round(widthOf(says, px, "loud", 0) * SPARE) + PLATE.pad;
   const h = Math.round(px + PLATE.over);
   const both = sign + PLATE.gap + w;
   if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: h - 5 > under ? 5 - h : room.h - 5, w, h, px, aside: 0 };
@@ -587,8 +588,8 @@ function CellPlate(props: { readonly says: string; readonly at: ReturnType<typeo
  */
 export const toldRoom = (s: MapStopFacts, g: Game): boolean => s.name !== undefined && s.been === undefined && g.content.map?.kinds[s.kind]?.dealt === "entered";
 
-/** A told name's letters on its slip, by form, and by them the slip's height and what one takes across (display capitals). */
-const TOLD = { px: { desk: READ, phone: 12 }, h: 1.55, ch: 0.62 } as const;
+/** A told name's letters on its slip, by form, and by them the slip's height. */
+const TOLD = { px: { desk: LOUD_FS.sm, phone: 15 }, h: 1.24 } as const;
 
 /**
  * Where a told name lies: at its room's foot, or across the room itself, or on its head, the first on the sheet that lies over
@@ -597,7 +598,7 @@ const TOLD = { px: { desk: READ, phone: 12 }, h: 1.55, ch: 0.62 } as const;
  */
 export function toldAt(name: string, room: Room, rooms: readonly Room[], sheet: Rect, px: number): Rect {
   const { box: b, cx, cy } = room;
-  const w = Math.round(name.length * TOLD.ch * px) + 10, h = Math.round(px * TOLD.h);
+  const w = Math.round(widthOf(name, px, "loud", 0) * SPARE) + 10, h = Math.round(px * TOLD.h);
   const third = (cx - sheet.x) / sheet.w;
   const [left, middle, right] = [b.x, cx - w / 2, b.x + b.w - w];
   const xs = third < 1 / 3 ? [left, middle, right] : third > 2 / 3 ? [right, middle, left] : [middle, left, right];
@@ -683,7 +684,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     display: "grid",
     placeItems: "center",
     borderRadius: 2,
-    textTransform: "none",
+    ...HOLDS,
     background: props.state === "open" ? INK.highlighter : props.state === "shut" ? INK.shut : INK.sheet,
     color: props.state === "shut" ? INK.faded : INK.pencil,
     border: `${edge}px solid ${props.state === "shut" ? INK.faded : INK.print}`,

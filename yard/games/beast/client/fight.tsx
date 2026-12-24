@@ -20,6 +20,7 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -82,6 +83,7 @@ import { healthPx } from "./battery.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
+import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 import { FightPage, HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
 import { StripCard, chipWhileFlying, useFlyingCard } from "./strip.tsx";
 import type { Raised } from "./raised.tsx";
@@ -95,7 +97,8 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
-import { CHALK, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
+import { wordsSize } from "./reads.ts";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -365,7 +368,7 @@ export function moreTrophiesTip(rest: readonly { readonly relic: string; readonl
 function MoreTrophies(props: { readonly rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly all: number }) {
   const tip = useTip(moreTrophiesTip(props.rest, props.all));
   return (
-    <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: "var(--fs-sm)", border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
+    <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: READ, border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
       +{props.rest.length}
     </span>
   );
@@ -448,7 +451,7 @@ export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
 
 /** The cards of a pile by name, as a sentence of its own: no second stop after a name that ends in one ("Surprise!"). */
 const named = (cards: readonly HandCard[]): string => {
-  const names = cards.map((c) => c.name).join(", ");
+  const names = cards.map((c) => cardLabel(c)).join(", ");
   return /[.!?]$/.test(names) ? names : `${names}.`;
 };
 
@@ -463,12 +466,15 @@ export function playsLeft(g: Game, enc: { readonly plays: { readonly played: num
 /** Its words behind its hover. */
 export const playsLeftTip = (left: number, limit: number): TipWords => ({ title: left === 0 ? "No more cards this turn" : `${left} more ${left === 1 ? "card" : "cards"} this turn`, line: `You can play ${limit} cards a turn, and what you do not play stays in your hand.` });
 
+/** A pile's count, and those beside it. */
+const PILE_PX = { large: 26, small: 20 } as const;
+
 /** The cards left to play this turn, in the draw pile's place: his whole deck is in his hand, so there is nothing to draw. */
 function PlaysLeft(props: { readonly left: number; readonly limit: number; readonly rect: Rect }) {
   const words = playsLeftTip(props.left, props.limit);
   const tip = useSaid(words);
   return (
-    <span {...tip} data-zone={ZONE.draw} role="img" aria-label={words.title} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)" }}>
+    <span {...tip} data-zone={ZONE.draw} role="img" aria-label={words.title} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: PILE_PX.large }}>
       <NamedUnder glyph="played" name="To play">
         <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <Glyph name="played" size={26} />
@@ -499,7 +505,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
   const words = { title: props.words.title, line: opens === undefined ? props.words.line : `${props.words.line} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
-  const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}), ...props.style };
+  const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: PILE_PX.large, ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: PILE_PX.small } : {}), ...props.style };
   const label = props.n === null ? words.title : `${words.title}: ${props.n}`;
   // Two keys stand one under the other in the piles' rows, and with NAMES on each has its name under it.
   const tall = props.rect.h - (useSnap().shell.settings.labels ? 15 : 4);
@@ -694,9 +700,8 @@ const standsUp = (astray: boolean): CSSProperties => ({ position: "absolute", in
  * Loud chips wrapped to a second row, up over its glyph's foot.
  */
 export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | null, w: number): boolean {
-  const digits = (n: number | null): number => (n === null ? 0 : String(n).length);
-  const chips = numbers.map((x) => 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0));
-  if (loud !== null) chips.push(loud <= 0 ? 26 : 30 + digits(loud) * 11);
+  const chips = numbers.map((x) => 28 + widthOf(chipNumber(x), 17, "loud") + (x.per !== undefined ? 15 : 0));
+  if (loud !== null) chips.push(loud <= 0 ? 26 : 28 + widthOf(String(loud), 18, "loud"));
   return chips.reduce((a, c) => a + c, 0) + NARROW_CHIP_GAP * Math.max(0, chips.length - 1) > w - 4;
 }
 
@@ -704,14 +709,14 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
  * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
  * its Loud alone. Regression (played under One More Crisp, 2026-12-22): The Unboxing's three chips covered half its name.
  */
-export function boothNumbers(title: string, numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
-  const wide = [...numbers.map((x) => 24 + chipNumber(x).length * 8 + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [26 + String(loud).length * 8])];
+export function boothNumbers(numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
+  const wide = [...numbers.map((x) => 22 + widthOf(chipNumber(x), READ, "loud") + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [21 + widthOf(String(loud), READ, "loud")])];
   let [rows, left] = [0, 0];
   for (const c of wide) {
     if (c > left) [rows, left] = [rows + 1, w - 4];
     left -= c + 2;
   }
-  return rows + (title.length * 7 > w ? 2 : 1) <= 3 ? numbers : [];
+  return rows <= 2 ? numbers : [];
 }
 
 /** The gap between a narrow face's chips. */
@@ -1573,20 +1578,15 @@ const CAPTION_LEAST = 320;
 const CAPTION_FS = 20;
 export const CAPTION_H = Math.round(CAPTION_FS * 1.3) + 6;
 export const CAPTION_GAP = 6;
-/** A body face's widest mean advance, as a share of its size, and a speaker's capitals at the small size. */
-const ADVANCE = 0.52;
-const SPEAKER = 0.66 * 14;
 /** His head, as a share of his height (an intent's chips: table.tsx `INTENT_REACH`, `INTENT_ROOM`). */
 const headOf = (f: Stand): Rect => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height * 0.3 });
 
-/** A caption's width on one line: its words at the large size (at `advance`), its speaker's name at the small, and its padding. */
-const lineWidth = (c: Said, advance = ADVANCE): number => Math.ceil(c.text.length * advance * CAPTION_FS + (c.by === null ? 0 : c.by.length * SPEAKER + 8) + 24);
 /**
- * The body face's mean advance, as a share of its size, measured on the captions as drawn (G2 r2 p0, the looker-screen's
- * 1024 frames: "with her coat on and her key in her hand." stood on one line 385 px wide): whether a line wraps is read at
- * it, so a line that stands on one line is never cut; where it stands is read at the widest (`ADVANCE`).
+ * A caption's width on one line: its words at the large size, its speaker's name at the small, and its padding. Whether a
+ * line wraps is read at the words' own width, so a line that stands on one line is never cut; where it stands, at a little
+ * more (`SPARE`).
  */
-const MEAN_ADVANCE = 0.46;
+const lineWidth = (c: Said, spare = SPARE): number => Math.ceil(spare * (widthOf(c.text, CAPTION_FS) + (c.by === null ? 0 : widthOf(c.by, 14, "loud"))) + (c.by === null ? 0 : 8) + 24);
 
 /**
  * The lines said over the stage, each that would wrap across `w` cut at its words into as few pieces, as even as they
@@ -1597,11 +1597,11 @@ const MEAN_ADVANCE = 0.46;
  */
 export function fitLines(said: readonly Said[], w: number): readonly Said[] {
   return said.flatMap((c) => {
-    if (lineWidth(c, MEAN_ADVANCE) <= w) return [c];
+    if (lineWidth(c, 1) <= w) return [c];
     const words = c.text.split(" ");
     for (let k = 2; k <= words.length; k++) {
       const lines = evenPieces(words, k).map((text, i) => ({ by: i === 0 ? c.by : null, text }));
-      if (lines.every((x) => lineWidth(x, MEAN_ADVANCE) <= w)) return lines;
+      if (lines.every((x) => lineWidth(x, 1) <= w)) return lines;
     }
     return [c];
   });
@@ -1916,7 +1916,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const said = dress?.captions?.(m) ?? [];
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   // A card picked up whose one play aims at no thing: a click anywhere in the room plays it (`RoomLit`, `roomClick`).
-  const aimName = aim === null ? null : (presentedHand(m)?.hand.find((h) => h.uid === aim)?.name ?? null);
+  const aimed = presentedHand(m)?.hand.find((h) => h.uid === aim), aimName = aimed === undefined ? null : cardLabel(aimed);
   const freeAim: FreePlay | null = aimKeys.length === 1 && aimKeys[0]!.target === null && aimName !== null ? { key: aimKeys[0]!.key, name: aimName } : null;
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -2085,7 +2085,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const w = booth?.w ?? Math.round(OUT_CARD.w * 1.3);
     const h = Math.round((w * OUT_CARD.h) / OUT_CARD.w);
     const face = faceOf(c, uid, then);
-    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(c.name, cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
+    return { name: cardLabel(c), w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
   };
   // A door shut pays: its price is counted out one thing at a time, and more tune in with each (the coordinator, 2026-12-22).
   const tally: Tally | null = shutNow === null || shutNow.prices.length === 0 ? null : { prices: shutNow.prices, counted, big: slamFor(wonByThisStep(m) ? lastDoor(o) : null, shutNow.heads) };
@@ -2305,7 +2305,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const size = isUp ? upCard : { w: r.w, h: r.h };
             const seen = covered ? r.inSight : size.w;
             const spot = { position: "absolute", left: r.x, top: r.y, width: size.w, height: size.h, zIndex: isUp ? 100 : i + 1, translate: `${asideBy(i)}px 0`, transition: `translate ${MOVES}, left ${MOVES}` } as const;
-            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS } as const;
             // An empty slot draws nothing: a dashed well where a card was played read as a missing card.
             if (h === undefined) return null;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
@@ -2327,7 +2327,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const drawn = covered ? (
               <StripCard face={whole} inSight={r.inSight} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
             ) : (
-              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read selected={aim === h.uid} says={says} onPointerDown={down} />
+              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read reads={isUp ? undefined : { words: wordsSize(size.w, size.h, slotCount) }} selected={aim === h.uid} says={says} onPointerDown={down} />
             );
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
@@ -2336,7 +2336,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const bet = betOf(o, h);
             const noWin = bet !== null && bet > enc.enemies.length && !covered ? <DareNoWin bet={bet} left={enc.enemies.length} /> : null;
             const face = dead ? (
-              <DeadCard name={h.name} card={h} g={played} raise={taught ? raisedOf(h, h.uid, o) : null}>
+              <DeadCard name={cardLabel(h)} card={h} g={played} raise={taught ? raisedOf(h, h.uid, o) : null}>
                 {drawn}
               </DeadCard>
             ) : pale ? (
@@ -2366,7 +2366,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {face}
               </ActionButton>
             ) : (
-              <UiButton control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => (aim === h.uid ? goToPlace(0) : pickCard(h.uid))} style={style} attrs={fan}>
+              <UiButton control="aim" label={cardLabel(h)} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => (aim === h.uid ? goToPlace(0) : pickCard(h.uid))} style={style} attrs={fan}>
                 {face}
               </UiButton>
             );
@@ -2415,14 +2415,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {control}
                   </RaisedFace>
                   {isUp && <Peg plays={!dead} w={size.w} drop={6} bite={6} />}
-                  {rot !== undefined && <Fingers uid={h.uid} so={rot} w={size.w} u={covered ? 0.5 : 1} name={h.name} />}
+                  {rot !== undefined && <Fingers uid={h.uid} so={rot} w={size.w} u={covered ? 0.5 : 1} name={cardLabel(h)} />}
                   {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                   <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
-                    {wish !== null && <WishMark wish={wish} name={h.name} />}
-                    {again !== null && wish === null && <TimesOver kind={again} name={h.name} />}
+                    {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
+                    {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                   </span>
-                  {fitsSlip(would) && <FitsMark name={h.name} />}
+                  {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}
                   {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={covered ? 28 : 44} style={{ left: covered ? 0 : 6, top: covered ? size.h * 0.5 : size.h * 0.51 - 46 }} />}
                   {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={seen} size={28} />}
                   {wasCut !== undefined ? (
@@ -2450,7 +2450,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <>
           <ChoicePrompt choice={choice} spot={l.choice} />
           {done !== null && (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...at(l.done), fontSize: LOUD_FS.xl }}>
               DONE
             </ActionButton>
           )}

@@ -7,6 +7,7 @@
 
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
+import { SPARE, widthOf } from "./letters.ts";
 
 /** The act's rows from left to right, and the places down a row's column. */
 export const PLAN_ROWS = 12;
@@ -135,12 +136,14 @@ export function titleLines(title: string): readonly string[] {
 }
 
 /** The boss's page by form: its title's letters, its picture's height at the most, its least width, how far it reaches over the sheet's top, and what it keeps clear of the sheet's edge and of the room under it. */
-const PAGE = { desk: { px: 20, picture: 96, least: 128, over: 44, edge: 14 }, phone: { px: 12, picture: 56, least: 78, over: -4, edge: 4 } } as const;
+const PAGE = { desk: { px: 25, picture: 96, least: 128, over: 44, edge: 14 }, phone: { px: 15, picture: 56, least: 78, over: -4, edge: 4 } } as const;
 /** The least a phone's letters are drawn at. */
-const PAGE_PX_LEAST = 11;
+const PAGE_PX_LEAST = 12;
+/** What its picture keeps on a sheet that stands, before its title's letters are as large as they could be. */
+const PICTURE_LEAST = 40;
 /** What it keeps clear of the last rooms and of the sheet's edge where it is pinned beside them. */
 const BESIDE = 8;
-const PAGE_IN = { pin: 9, foot: 6, sides: 9, letter: 0.64, line: 1.05 } as const;
+const PAGE_IN = { pin: 9, foot: 6, sides: 9, line: 1.05 } as const;
 
 /**
  * Where the boss's page is pinned: over the act's last room, at the sheet's end, clear of the room itself, and on a plan
@@ -149,10 +152,11 @@ const PAGE_IN = { pin: 9, foot: 6, sides: 9, letter: 0.64, line: 1.05 } as const
 export function bossPageOf(sheet: Sheet, last: Room, title: string, phone: boolean): Rect & { readonly px: number; readonly picture: number } {
   const p = phone ? PAGE.phone : PAGE.desk, lines = titleLines(title);
   // On the smallest phones a long name's letters are a little smaller, so that the page stays clear of the rooms two rows before it.
-  const longest = Math.max(...lines.map((l) => l.length)) * PAGE_IN.letter;
+  const longest = Math.max(...lines.map((l) => widthOf(l, 1, "loud", 0))) * SPARE;
   const beside = last.box.x + last.box.w + BESIDE;
   const free = sheet.stands ? sheet.paper.w - BESIDE - beside : sheet.paper.w - p.edge - (last.cx - 2 * sheet.pitch.x + last.box.w / 2 + 2);
-  const px = Math.min(p.px, Math.max(PAGE_PX_LEAST, Math.floor((10 * (free - 2 * PAGE_IN.sides)) / longest) / 10));
+  const high = sheet.stands ? last.box.y + 2 * sheet.pitch.y - p.edge - BESIDE - PAGE_IN.pin - PAGE_IN.foot - PICTURE_LEAST : Infinity;
+  const px = Math.min(p.px, Math.max(PAGE_PX_LEAST, Math.floor(10 * Math.min((free - 2 * PAGE_IN.sides) / longest, high / (lines.length * PAGE_IN.line))) / 10));
   const w = Math.round(Math.max(p.least, longest * px + 2 * PAGE_IN.sides));
   const y = sheet.stands ? BESIDE : -Math.min(p.over, sheet.paper.y - 4);
   const x = Math.round(sheet.stands ? beside + (free - w) / 2 : Math.min(sheet.paper.w - w - p.edge, last.cx - w / 2));
