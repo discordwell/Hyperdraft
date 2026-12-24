@@ -192,7 +192,7 @@ export class Entry {
     g.save(); g.globalAlpha = dark;
     for (let i = 0; i < STRIPS; i++) {
       const q = share((t - i * APIECE) / DROPS), low = h * q * q, x = w - (i + 1) * wide; if (q === 0) break;
-      g.fillStyle = "#05070a"; g.fillRect(x, 0, wide - 1.5, low); g.fillStyle = "#39434d"; g.fillRect(x, low - 5, wide - 1.5, 5);
+      /* a slab of its own stone, in the dark (asked for so, 2026-12-24) */ g.fillStyle = "#100e15"; g.fillRect(x, 0, wide - 1.5, low); g.fillStyle = "#3b3a42"; g.fillRect(x, 0, 2, low); g.fillStyle = "#a3a19b"; g.fillRect(x, low - 5, wide - 1.5, 5);
     }
     g.restore();
   }
