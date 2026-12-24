@@ -221,7 +221,7 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled
         if ((from || hops) && still() && !table.lookingBack) down();
         return;
       }
-      if (meets) near.run.current = moves(near.act.current, arrives(near.to, near.grow, hops ? LOOKS : 0), Number(flight.effect?.getComputedTiming().duration) || 600, { fill: 'forwards' });
+      if (meets) holds(near.run, moves(near.act.current, arrives(near.to, near.grow, hops ? LOOKS : 0), Number(flight.effect?.getComputedTiming().duration) || 600, { fill: 'forwards' }));
       const begin = from && from.home !== 'basket' ? from.x : visits ? friendFrom(spot.who, at).x : at.basket.x;
       flushSync(() => fly(hops ? 'up' : spot.x < begin ? 'left' : 'right'));
       flight.finished.then(() => {
@@ -240,21 +240,26 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled
 
 /** Where the middle is from a cat on the sill, to the right, and how large it is there; `run`: what holds it on its way there. */
 interface Near { stage: Stage | null; act: RefObject<HTMLSpanElement>; to: number; grow: number; run: MutableRefObject<Animation | null> }
+/** From now on `next` holds it there, or nothing: what held it before lets go, or it would for the rest of the match. */
+function holds(run: Near['run'], next: Animation | null): void {
+  const was = run.current;
+  run.current = next;
+  was?.cancel();
+}
 
 /** Before they fight, and as they do: the one that is led stalks towards the middle while somebody chooses who comes to meet it, goes the rest of the way as that one comes, and both are there, with nothing waited for, when the fight begins. */
 function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bout: Bout | null, wins: boolean, air: boolean, came: boolean): void {
   const { table } = usePlay<CatsBoard>(), waiting = stage === 'wait' && !air && !came;
   useLayoutEffect(() => {
-    const el = act.current, was = run.current;
+    const el = act.current;
     if (!el || !stage) {
-      was?.cancel();
-      run.current = null;
+      holds(run, null);
       return;
     }
     if (stage === 'wait') {
       if (!waiting) return;
       const { goes, low } = stalks(to * STALKS.part, 1 + (grow - 1) * STALKS.part), slinks = moves(el, low, STALKS.ms);
-      run.current = moves(el, goes, STALKS.ms, { fill: 'forwards' });
+      holds(run, moves(el, goes, STALKS.ms, { fill: 'forwards' }));
       const callOff = waitScene(el, spot, at, table.pace);
       return () => {
         slinks?.cancel();
@@ -263,10 +268,9 @@ function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bo
     }
     if (stage === 'meets') {
       if (came) return; // it flies there (`useLeap`)
-      const { translate, scale } = getComputedStyle(el), { goes, steps } = nears({ translate: translate === 'none' ? '0px 0px' : translate, scale: scale === 'none' ? '1' : scale }, to, grow, !was, at.k * at.s);
-      run.current = moves(el, goes, table.beatMs, { fill: 'forwards' });
+      const { translate, scale } = getComputedStyle(el), { goes, steps } = nears({ translate: translate === 'none' ? '0px 0px' : translate, scale: scale === 'none' ? '1' : scale }, to, grow, !run.current, at.k * at.s);
+      holds(run, moves(el, goes, table.beatMs, { fill: 'forwards' }));
       moves(el, steps, table.beatMs);
-      was?.cancel();
       return;
     }
     if (!bout) return;
@@ -275,8 +279,7 @@ function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bo
       const [from, until] = bout.flat.map((ms) => ms / bout.ms), turns = (a: number, b: number): Keyframe[] => [[0, a], [from, a], [from, b], [until, b], [until, a], [1, a]].map(([offset, opacity]) => ({ offset, opacity }));
       runs.push(moves(el.querySelector('.cats-upright'), turns(1, 0), bout.ms), moves(el.querySelector('.cats-flat'), turns(0, 1), bout.ms));
     }
-    was?.cancel();
-    run.current = null;
+    holds(run, null);
     return () => runs.forEach((one) => one?.cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, waiting, bout]);
