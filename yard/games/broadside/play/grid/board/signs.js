@@ -103,7 +103,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
       else put(`blow ${b.by} ${b.to} ${b.part}`, pen.line(p0, p1, mine ? HERS : THEIRS), k, 1)
     }
     // who is gone when it is over: on the thing itself, or where it will have gone by then
-    for (const e of q.gone) { if (e.id === 'me' || e.id === 'him') { const g = both[e.id]; put(`gone ${e.id}`, pen.cross(P(g.at, deck), e.id === 'me', W(60, 34)), 1, 3); continue } if (e.why === 'fuel' && e.mine) continue; const b = body.get(e.id), at = ended(e.id) ?? b?.at; if (at) put(`gone ${e.id}`, pen.cross(P(at, 6), e.mine, b?.cells?.length > 1 ? W(26, 15) : undefined), dim(e.id), 3) }
+    for (const e of q.gone) { if (e.id === 'me' || e.id === 'him') { const g = both[e.id]; put(`gone ${e.id}`, pen.cross(P(g.at, deck), e.id === 'me', W(46, 24)), 1, 3); continue } if (e.why === 'fuel' && e.mine) continue; const b = body.get(e.id), at = ended(e.id) ?? b?.at; if (at) put(`gone ${e.id}`, pen.cross(P(at, 6), e.mine, b?.cells?.length > 1 ? W(26, 15) : undefined), dim(e.id), 3) }
     for (const b of q.blows) if (b.lost && both[b.to]) { const g = ship(b.to, b), s = b.part < 3 ? -1 : 1; put(`gone ${b.to}:${b.part}`, pen.cross(P(on(g, BERTHS[b.part % 3], s * 0.92), deck), b.to === 'me'), dim(b.by, `${b.to}:${b.part}`), 3) }
   }
   /** A place on the board as it lies from a great ship: so many ahead, so many to starboard. */

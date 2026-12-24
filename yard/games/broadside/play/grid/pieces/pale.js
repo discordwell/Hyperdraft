@@ -8,7 +8,9 @@ import { hullOf } from './models.js'
 
 const SIDES = { hers: { shade: [0.28, 0.38, 0.52], light: [0.90, 0.95, 1.0], rim: [0.89, 0.94, 1.0], k: 0.62 }, his: { shade: [0.36, 0.28, 0.35], light: [1.0, 0.90, 0.95], rim: [0.93, 0.83, 0.88], k: 0.60 } }, RED = [1.0, 0.184, 0.271], MELTS = 0.12
 const v3 = (l) => `vec3(${l.map((v) => v.toFixed(3)).join(', ')})`
-/** One of them: how light a face is, whose it is, and its number; a number over a half: it can strike her in the turn after, and its rim is red */
+/** What stands beside the number of each: hers, his, and that it can strike her in the turn after, so that its rim is red; and the same for one who is not there before the turn after: its rim alone. */
+const WHO = { hers: 0, his: 1, can: 0.5, then: 0.75, thenCan: 0.25 }
+/** One of them: how light a face is, who it is (WHO), and its number */
 const flat = (id) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, side: T.DoubleSide, uniforms: { uSun: SUN, uId: { value: id } }, vertexShader: `varying vec3 vN, vC; void main(){ vec4 p = vec4(position, 1.0); vec3 n = normal; vC = color;
   #ifdef USE_INSTANCING
     p = instanceMatrix*p; n = mat3(instanceMatrix)*n;
@@ -23,14 +25,14 @@ export function makePale(R, { phone = false, barrels }) {
   const scene = new T.Scene(), size = new T.Vector2(), full = { depthTest: false, depthWrite: false }, sheet = () => new T.WebGLRenderTarget(4, 4, { depthBuffer: false }), raw = new T.WebGLRenderTarget(4, 4, { samples: phone ? 2 : 4 }), kept = [sheet(), sheet()], own = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const rims = new T.ShaderMaterial({ ...full, toneMapped: false, uniforms: { map: { value: raw.texture }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 v; void main(){ v = uv; v = position.xy*0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 v; uniform sampler2D map; uniform vec2 px;
     void main(){ vec4 t = texture2D(map, v); float a = t.a, o = 0.0, red = 0.0, whose = a > 0.01 ? t.g/a : 0.0; vec2 id = t.gb/max(a, 0.01);
-      for(int i = 0; i < 16; i++){ float w = float(i)*0.3926991; vec4 q = texture2D(map, v + vec2(cos(w), sin(w))*px); if(q.a < 0.02) continue; vec2 d = q.gb/q.a; float e = a < 0.5 ? q.a - a : step(0.012, abs(d.y - id.y)); if(e > o){ o = e; if(a < 0.5) whose = d.x; } if(d.x > 0.35 && d.x < 0.65 && a < 0.5) red = max(red, q.a); }
-      bool his = whose > 0.35, can = a > 0.5 ? id.x > 0.35 && id.x < 0.65 : red > 0.3; o = clamp(o, 0.0, 1.0); float l = smoothstep(0.02, 0.50, t.r/max(a, 0.01));
-      vec3 c = his ? mix(${v3(SIDES.his.shade)}, ${v3(SIDES.his.light)}, l) : mix(${v3(SIDES.hers.shade)}, ${v3(SIDES.hers.light)}, l), rim = can ? ${v3(RED)} : his ? ${v3(SIDES.his.rim)} : ${v3(SIDES.hers.rim)}; float k = a*(his ? ${SIDES.his.k.toFixed(2)} : ${SIDES.hers.k.toFixed(2)});
+      for(int i = 0; i < 16; i++){ float w = float(i)*0.3926991; vec4 q = texture2D(map, v + vec2(cos(w), sin(w))*px); if(q.a < 0.02) continue; vec2 d = q.gb/q.a; float e = a < 0.5 ? q.a - a : step(0.012, abs(d.y - id.y)); if(e > o){ o = e; if(a < 0.5) whose = d.x; } if(d.x > 0.2 && d.x < 0.65 && a < 0.5) red = max(red, q.a); }
+      bool his = whose > 0.35, can = a > 0.5 ? id.x > 0.2 && id.x < 0.65 : red > 0.3, bare = id.x > 0.2 && id.x < 0.3 || id.x > 0.7 && id.x < 0.8; o = clamp(o, 0.0, 1.0); float l = smoothstep(0.02, 0.50, t.r/max(a, 0.01));
+      vec3 c = his ? mix(${v3(SIDES.his.shade)}, ${v3(SIDES.his.light)}, l) : mix(${v3(SIDES.hers.shade)}, ${v3(SIDES.hers.light)}, l), rim = can ? ${v3(RED)} : his ? ${v3(SIDES.his.rim)} : ${v3(SIDES.hers.rim)}; float k = bare ? 0.0 : a*(his ? ${SIDES.his.k.toFixed(2)} : ${SIDES.hers.k.toFixed(2)});
       gl_FragColor = vec4(c*k*(1.0 - o) + rim*o, k*(1.0 - o) + o); }` }), blit = new T.Mesh(TRI(), rims); blit.frustumCulled = false; own.add(blit)
   // the quad lies under the board: whatever is there now hides it, and the rubble too, and the rocks and the world below do not
   const quad = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).scale(9000, 1, 9000), new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { now: { value: kept[0].texture }, was: { value: kept[1].texture }, k: { value: 1 }, dots: { value: new T.Vector2(1, 1) } }, vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D now, was; uniform float k; uniform vec2 dots; void main(){ vec2 v = gl_FragCoord.xy/dots; vec4 c = mix(texture2D(was, v), texture2D(now, v), k); if(c.a < 0.004) discard; gl_FragColor = c; }' })); quad.renderOrder = -8.5; quad.frustumCulled = false; quad.visible = false
   const over = new T.Group(); let list = [], told = '', drawn = '', at = 0, clock = 0, made = new Map(), guns = []
-  const material = new Map(), number = (i, his, can) => { const k = `${i} ${his} ${can}`; if (!material.has(k)) material.set(k, flat(new T.Vector2(can ? 0.5 : his ? 1 : 0, (i + 1) / 40))); return material.get(k) }
+  const material = new Map(), number = (i, who) => { const k = `${i} ${who}`; if (!material.has(k)) material.set(k, flat(new T.Vector2(WHO[who], (i + 1) / 40))); return material.get(k) }
   /** A small ship of which nothing is there yet: its shape alone, as it is drawn on the board. */
   const fresh = (b, scale) => { const side = b.mine ? 'you' : 'them', own = hullOf(b.piece, side); if (!own) return null; const it = boatOf(own, side), g = new T.Group(); for (const { geo, at } of bare(own, it)) for (const p of at) { const m = new T.Mesh(geo); m.position.set(...p); g.add(m) } g.scale.setScalar(scale(it)); g.position.y = it.swarm ? -(it.swarm.high + 2.2) * g.scale.x : 0; return g }
   /** Whoever is there already, once more: every shape of the hull and of what moves on it, sharing them. */
@@ -48,12 +50,12 @@ export function makePale(R, { phone = false, barrels }) {
   const sign = (cam) => { const a = cam.matrixWorld.elements, b = cam.projectionMatrix.elements; let k = ''; for (const i of [0, 2, 12, 13, 14]) k += `${a[i].toFixed(3)} `; for (const i of [0, 5, 8, 9]) k += `${b[i].toFixed(5)} `; return `${k}${R.domElement.width} ${R.domElement.height}` }
   return {
     quad, over,
-    /** all: [{ id, piece: what it is drawn as, mine, x, z, turn, p: the one that is there now or null, can: it can strike her in the turn after, guns: [[bay, at]], of a great ship those that strike from there, and at what place }]; scale(it): how large a small ship is drawn */
+    /** all: [{ id, piece: what it is drawn as, mine, x, z, turn, p: the one that is there now or null, can: it can strike her in the turn after, then: it is not there before the turn after, guns: [[bay, at]], of a great ship those that strike from there, and at what place }]; scale(it): how large a small ship is drawn */
     show(all, scale) {
       const key = JSON.stringify(all.map(({ p, x, z, turn, ...b }) => [b, !!p, Math.round(x), Math.round(z), turn.toFixed(2)])); if (key === told) return; told = key; kept.reverse(); quad.material.uniforms.now.value = kept[0].texture; quad.material.uniforms.was.value = kept[1].texture; at = clock; drawn = ''
       for (const g of made.values()) scene.remove(g); made = new Map(); for (const g of guns) { over.remove(g); g.dispose(); g.material.dispose() } guns = []; list = all.slice(0, 39)
       for (const [i, b] of list.entries()) {
-        const g = b.p ? again(b.p) : fresh(b, scale); if (!g) continue; g.b = b; const stuff = number(i, !b.mine, b.can); g.traverse((m) => { if (m.isMesh) m.material = stuff; m.frustumCulled = false }); scene.add(g); made.set(b.id, g)
+        const g = b.p ? again(b.p) : fresh(b, scale); if (!g) continue; g.b = b; const stuff = number(i, b.then ? (b.can ? 'thenCan' : 'then') : b.can ? 'can' : b.mine ? 'hers' : 'his'); g.traverse((m) => { if (m.isMesh) m.material = stuff; m.frustumCulled = false }); scene.add(g); made.set(b.id, g)
         if (b.guns?.length && b.p?.moves?.great) { const m = b.p.moves.great, q = new T.InstancedMesh(m.geometry, HOT(), b.guns.length), M = new T.Matrix4(), at0 = { x: b.x, z: b.z, turn: b.turn }, [sx, sy, sz] = b.p.scale; b.guns.forEach(([bay, to], n) => q.setMatrixAt(n, barrels(b.p, bay, to, at0, M))); q.position.set(b.x, 0, b.z); q.rotation.y = -b.turn; q.scale.set(sx, sy, sz); q.frustumCulled = false; q.renderOrder = 90; q.onBeforeRender = (r) => { r.state.buffers.depth.setMask(true); r.clearDepth() }; over.add(q); guns.push(q) }
       }
     },
@@ -65,6 +67,6 @@ export function makePale(R, { phone = false, barrels }) {
       const now = `${sign(cam)}|${stirs}`; if (now === drawn) return; drawn = now
       for (const g of made.values()) { const { p, x, z, turn } = g.b; if (p) { for (const m of g.children) { m.visible = m.of.visible; m.matrix.copy(lies(m.of, p)) } g.scale.copy(p.scale); g.position.y = p.boat ? -(p.it.swarm ? (p.it.swarm.high + 2.2) * p.k : 0) : 0 } g.position.x = x; g.position.z = z; g.rotation.y = -turn } paint(cam)
     },
-    /** who lies pale, and where, in the units of the board: for held.check.mjs */ get all() { return list.map(({ id, x, z, turn, can }) => ({ id, x, z, turn, can })) },
+    /** who lies pale, and where, in the units of the board: for held.check.mjs */ get all() { return list.map(({ id, x, z, turn, can, then }) => ({ id, x, z, turn, can, then })) },
   }
 }

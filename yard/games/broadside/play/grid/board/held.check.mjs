@@ -395,6 +395,18 @@ const CASES = {
   },
   // The numbers begin anew with every fight, and whoever had the number of one before stood there again as it was (23 December: the lead saw a white torpedo on its way to her)
   // (The captains' hand and the lead, 23 December, letters 43b and 43c: "Railgun in 2" was a small red triangle at the rim and nothing else, and the Chaser's lay on the Chaser.)
+  // (24 December 2026: the picture was picked anew whenever the row of her cards got longer or shorter, and she lay elsewhere on the glass, larger or smaller, in 50 of 80 turns of eighteen fights. "The view jumps", three strangers said eight times.)
+  'from turn to turn she lies at the same place on the glass and in the same size, as long as all who must be seen are seen there': async (page) => {
+    await page.setViewportSize({ width: 1728, height: 934 }); await page.mouse.move(864, 4); let turns = 0; const moved = []
+    for (const [lineup, seed] of [['road.vanguard', 7], ['match.rake', 2], ['match.twice', 2]]) {
+      await page.evaluate(([lineup, seed]) => { const t = window.table; Object.assign(t.choice, { lineup, hard: 'hard', seed }); t.begin() }, [lineup, seed]); let was = null
+      for (let turn = 1; turn < 5; turn++) {
+        await page.waitForFunction(() => { const t = window.table; if (t.busy && !t.begins) t.skip(); return !t.busy && !t.begins && !t.seen.waits && t.scene.still }, null, { polling: 60, timeout: 60000 }); const is = await page.evaluate(() => { const t = window.table, sc = t.scene, a = sc.px(sc.flat(t.seen.me.at)), b = sc.px(sc.flat([t.seen.me.at[0] + 1, t.seen.me.at[1]])); return [...a, Math.hypot(b[0] - a[0], b[1] - a[1])] })
+        if (was) { turns++; if (Math.hypot(is[0] - was[0], is[1] - was[1]) > 3 || Math.abs(is[2] / was[2] - 1) > 0.02) moved.push(`${lineup}, turn ${turn}: from ${was.map(Math.round)} to ${is.map(Math.round)}`) } was = is
+        await page.evaluate((n) => { const t = window.table; for (let i = 0; i < 2; i++) { const k = t.keys().filter((k) => /^(card|send)/.test(k)); if (k.length) t.press(k[(n * 7 + i * 3) % k.length]) } t.press('end') }, turn)
+      }
+    } return moved.length <= 2 || `in ${moved.length} of ${turns} turns she lay elsewhere: ${moved.join('; ')}`
+  },
   'who comes from outside the picture has its name and its turn at the rim, and no arrow lies on a ship one sees': async () => {
     const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state); await page.evaluate((s) => window.table.begin(s), duel.start(1, 'road.pursuit', 'hard')); await stands(page); await page.waitForTimeout(300)
     const [comes, on] = await page.evaluate(() => { const t = window.table, rims = [...document.querySelectorAll('.tag.needs[data-rim]')]; return [rims.filter((e) => e.matches('.comes')).map((e) => { const q = e.querySelector('[data-icon=comes]'); return q?.checkVisibility() && q.querySelector('[data-small]') ? `${q.dataset.name} in ${q.querySelector('b')?.innerText}` : '' }), t.seen.foes.filter((q) => { const b = t.scene.framed(q.id); return rims.some((e) => { const r = e.getBoundingClientRect(); return b && r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top }) }).map((q) => q.kind)] })

@@ -144,7 +144,7 @@ function marks(t, future) {
   const now = future.seen, turn = future.turns[0], stage = t.stage ?? 'rest', { q, was: before, old } = sees(t, future), dim = dims(q, t.held ? null : t.focus), glass = [], plates = [], lay = (d) => { glass.push(d.glass); plates.push(...d.plates) }
   const strikes = [...volley(turn, 'him')], hers = volley(turn, 'me'), over = stage !== 'rested'
   if (over) ahead(t, future); else ice(t, was.rubble, now.me); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
-  sc.pale(over ? q.pale.map((p) => ({ ...p, can: q.heat.get(p.id) === 'later' && !p.dead, guns: p.id === 'him' ? later(strikes, now.him, 'him') : p.id === 'me' ? null : null })) : []); const round = new Set(q.blows.filter((b) => b.how === 'gun' && b.turned).map((b) => b.by)) /* they fire from the pale body, and on the one that lies there now they are at rest */; sc.heat(over ? new Map([...q.heat].filter(([k]) => !round.has(k))) : new Map([...q.heat].filter(([, w]) => w === 'later')))
+  sc.pale(over ? [...q.pale.map((p) => ({ ...p, can: q.heat.get(p.id) === 'later' && !p.dead, guns: p.id === 'him' ? later(strikes, now.him, 'him') : null })), ...comers(future, q)] : []); const round = new Set(q.blows.filter((b) => b.how === 'gun' && b.turned).map((b) => b.by)) /* they fire from the pale body, and on the one that lies there now they are at rest */; sc.heat(over ? new Map([...q.heat].filter(([k]) => !round.has(k))) : new Map([...q.heat].filter(([, w]) => w === 'later')))
   if (over) { goings(t, q, { seen: now, dim }); fall(t, future) }
   plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old }))
   if (stage === 'rest') {
@@ -537,17 +537,19 @@ function him(t) {
   return `<h3>${esc(q.name || 'The captain')}<span>${q.hull}/${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${saysOf(marked(t, t.future, 'him'))}${n ? `<p>${drawn('armor')} Bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor}.</p>` : ''}${own.length ? `<p><b>${own.map((w) => esc(w.name)).join(', ')}.</b> Press his name.</p>` : ''}` /* the words of all his parts ran on behind the hand of cards, and a box holds a sentence or two (the lead, 2026-12-23) */
 }
 /** Who comes, and where. With this End turn it lies there already, pale; the turn after its place has a rim; later than that, and wherever its place is outside the picture, its small picture stands there with the number of turns. The words stand there while one points at it; is it outside the picture, who comes and when stands at the rim, with an arrow. (The captains' hand, 2026-12-23, letter 43c: "Railgun in 2" was a small red triangle and nothing else.) */
+/** Who comes with the End turn after this one, where it will then lie: its shape alone, hollow. (`due` has its name.) */
+const comers = ({ turns: [, then] }, q) => { const come = new Set((then?.events ?? []).filter((e) => e.t === 'new' && e.due).map((e) => e.piece.id)); return come.size ? bodies(then.after).filter((b) => come.has(b.id)).map((b) => ({ ...b, id: `then ${b.id}`, mine: false, then: true, can: q.heat.has(b.id) })) : [] }
 function due(t, v, future) {
   const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
   const L = v.him?.later; if (L) t.faces?.now(L.parts.map((id) => WORDS.parts[id].pic ?? id)) /* drawn once and kept */; if (L?.told) for (const id of L.parts) t.tag(sc.flat(v.him.at), sc.UP, icon('part', null, { turns: L.in, pic: port(id), on: true }), 'later') // what he has from then on, told as long before as whoever comes (letter 36 of the lead, 23 December): the part and in how many turns, no words; those are in his box (the owner, 23 December: "an icon and its number, no sentence beside it")
-  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; if (q.in === 2) t.outline(sc.low, q.cells, THEIRS, 0.9, { w: 2.4 * sc.unit }) /* the turn after: hollow */; t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${icon('comes', null, { turns: q.in, pic: small(q.kind, true), name: name(q), says: `It comes ${q.in === 1 ? 'at the end of this turn' : 'when these turns are over'}, where the arrow points. ${kinds[q.kind]?.text ?? ''}` })}</u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}${q.in > 2 ? ' far' : ''}`, true) }
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${icon('comes', null, { turns: q.in, pic: small(q.kind, true), name: name(q), says: `It comes ${q.in === 1 ? 'at the end of this turn' : 'when these turns are over'}, where the arrow points. ${kinds[q.kind]?.text ?? ''}` })}</u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}${q.in > 2 ? ' far' : ''}`, true) }
 }
-/** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
+/** Does it hit her, as things stand? on: she lies there when it comes, at: on which space of hers. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
   if (c.in === 1) return { on: !seen.me.dark && c.cells.some((q) => has(seen.me.cells, q)) }
   if (turns[0].over === 'won') return { on: false }
-  const then = turns[c.in - 2]?.after, off = !!then && !then.falls.some((q) => q.by === c.by && same(q.at, c.at)); return { off, on: !!then && !off && c.cells.some((q) => has(then.me.cells, q)) }
+  const then = turns[c.in - 2]?.after, off = !!then && !then.falls.some((q) => q.by === c.by && same(q.at, c.at)); const met = then && !off ? c.cells.filter((q) => has(then.me.cells, q)) : []; return { off, on: met.length > 0, at: met[met.length >> 1] }
 }
 /** For End turn and the hulls at the edge (table.js): { left: her hull when this turn is over, has, next: { text, lost, card, off } or null, rooms: { now, can }: how many rooms go now and how many more can go in the turn after, saves: she is lost, and an order of hers can still save her }. */
 let live = null
@@ -565,8 +567,8 @@ function strip(t, c, k, meets = true) {
 function falls(t, v, future, q, dim) {
   const sc = t.scene, won = future.turns[0].over === 'won'
   for (const c of v.falls ?? []) {
-    const { on, off } = strikes(c, future); if ((won || off) && !on) continue; const small = c.in === 1 && q.blows.some((b) => b.by === c.by && b.hurts); strip(t, c, dim(c.by), on || small)
-    if ((c.in > 1 || !on) && t.stage !== 'plays' && (t.focus === c.by || on && c.in > 2)) t.tag(sc.flat(c.at), 0, `<span>${'<u></u>'.repeat(Math.max(0, c.in - 2))}−${c.n}</span>`, `next${on ? '' : ' his'}`)
+    const { on, off, at } = strikes(c, future); if ((won || off) && !on) continue; const small = c.in === 1 && q.blows.some((b) => b.by === c.by && b.hurts); strip(t, c, dim(c.by), on || small)
+    if ((c.in > 1 || !on) && t.stage !== 'plays' && (t.focus === c.by || on && c.in > 2)) t.tag(sc.flat(at ?? c.at) /* the middle of its lane can lie under End turn */, 0, `<span>${'<u></u>'.repeat(Math.max(0, c.in - 2))}−${c.n}</span>`, `next${on ? '' : ' his'}`)
   }
 }
 /** The turn as it goes with Fire: what the button says before it is pressed, how many guns and whom they break, and the bays whose gun is lost before it fires. (A stranger, 2026-12-23: "My middle gun breaks BEFORE I fire.") */
