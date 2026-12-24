@@ -103,7 +103,12 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
-the size of the words will, is then on a page of the game's own with nothing written.
+the size of the words will, is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
+come: a page that gives each a fixed place by its name shows none it does not know.
+
+FULL SCREEN is such a row, and it is there only where the browser can give a page the screen (an iPhone's cannot, and the game
+opened from a home screen has it already). It is not kept for the next visit: a browser opens every page in its window. The Escape that leaves it
+is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
 
 The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
 link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
