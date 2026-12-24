@@ -62,6 +62,8 @@ const loose = cached(40, key => {
 });
 /** Five of his stones come down after him: so many ms before the last of them, and where each lies, in shares of his height right of his feet and nearer than they are; and how large they are of what he binds to his maul. */
 const STONES = [390, 330, 200, 150, 0].map((early, i) => ({ early, x: -.42+.24*i, near: .05*(i%2) })), LARGE = .9;
+/** A stone is drawn in sizes a tenth of a cell apart. */
+const so = (cells: number): string => cells.toFixed(1);
 /** So far (shares of his height) right of the foot of his stair he comes to rest, and so far under his feet's place his back is. */
 const RESTS = .1, UNDER = .1;
 /** Where his fall ends on a stage so wide (px), who is so tall. */
@@ -71,7 +73,7 @@ const lying = (k: number): readonly Laid[] => {
   const art = "enemy/delve_maren", foot = corner(art, k), h = tallOf(art)*k;
   return [
     { ...modelOf(`${art}+m0`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-UNDER*h },
-    ...STONES.map(({ x, near }) => ({ ...cut(0).stand(false, k*LARGE), u: x*h, v: 3*k*LARGE-near*h })),
+    ...STONES.map(({ x, near }) => ({ ...cut(0).stand(false, Number(so(k*LARGE))), u: x*h, v: 3*k*LARGE-near*h })),
   ];
 };
 /** So for the room he was felled in (rock.ts), told by his feet's place; and with his maul apart from him for the pictures of a run (remains.ts `inRun`). */
@@ -297,7 +299,7 @@ export class Mason extends Boss {
       const t0 = FALL.stones-860-early, u = part(e, t0, t0+640), last = part(e, t0+640, t0+860), lies = { x: rest.x+h*aside, y: rest.y+h*near };
       if (u <= 0) continue;
       const x = up.x+(foot.x-up.x)*u, y = up.y+(foot.y-up.y)*u, s = size(y)*LARGE;
-      put(v, block(`${round(540*u+180*last)}:${(k*(s+(LARGE-s)*last)).toFixed(1)}`), x+(lies.x-x)*last, y+(lies.y-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
+      put(v, block(`${round(540*u+180*last)}:${so(k*(s+(LARGE-s)*last))}`), x+(lies.x-x)*last, y+(lies.y-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
     }
   }
   /** Up out of his hands and out of sight, and down on the landing he stands on. */

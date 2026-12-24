@@ -10,7 +10,7 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
-import { bySelf, partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
+import { bySelf, fellHimself, partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
 import { APART, BY_HER, lastOfIt } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
@@ -154,7 +154,7 @@ export function asideOf(art: string, tall: number): number {
 }
 /** `her`: where Wren stood as it fell, and the floor there. */
 export function drawLies(stamp: Stamp, { art, x, y, tall, edge }: Lies, her: { readonly x: number; readonly y: number }) {
-  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, -1);
+  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, fellHimself(art) ? 0 : -1);
   if (plain(art) === APART) {
     const small = surface(lastOfIt(String(Math.max(1, Math.round(tall))/tallOf(art))));
     stamp(small, Math.round(her.x+tall*BY_HER-small.width/2), Math.round(her.y+tall*.05-small.height), small.width, small.height);

@@ -58,6 +58,8 @@ const alone = (raster: Raster): Left => ({ raster, x: raster.w / 2, foot: 0, fee
 const NONE: Edge = { at: 0, free: 0 };
 /** What is left, `k` cells to one of the figure's own; null for one that lies as it fell. */
 export const remainsOf = (art: string, k: number, edge: Edge = NONE): Left | null => LEFT[plain(art)]?.(k, edge) ?? null;
+/** Whether his own fall lays him there (skin/boss.ts `fallen`): the light on him stays as it was. */
+export const fellHimself = (art: string): boolean => LEFT[plain(art)] !== undefined || PIECES[plain(art)] !== undefined;
 /** How far (px) across the stage his feet's place is as his fall ends, where he stood with them at `x`: the Mason's is at his stair's foot. */
 export const fallsTo = (art: string, x: number, tall: number, stage: { readonly w: number; readonly unit: number }): number => (plain(art) === MAREN ? stairsFoot(stage, tall) : x);
 /** The same for the pictures of a run (cut.ts), where nothing of the room is to be seen: there his maul lies apart from him, which stays up on the landing where it felled him. */

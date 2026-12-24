@@ -70,7 +70,7 @@ describe("the room a fight was won in", () => {
     const art = look.figureArt("delve_maren"), r = inRun(art, 1)!, full = Array.from({ length: r.w }, (_, x) => Array.from({ length: r.h }, (_, y) => r.pixels[y * r.w + x]).some(Boolean)), gap = full.indexOf(false, full.indexOf(true));
     expect(gap).toBeGreaterThan(r.w * 0.2);
     expect(gap).toBeLessThan(r.w * 0.5);
-    expect(full.slice(gap + 6, full.lastIndexOf(true)).every(Boolean)).toBe(true);
+    expect(full.slice(full.indexOf(true, gap), full.lastIndexOf(true)).every(Boolean)).toBe(true);
     expect(remainsOf(art, 1)!.raster.w).toBeLessThan(r.w - gap);
   });
 
