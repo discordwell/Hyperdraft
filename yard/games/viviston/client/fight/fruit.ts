@@ -24,7 +24,7 @@ export const waits = (q: Thing): number => RIPE - ageOf(q);
 /** The place on the bough that it hangs at. */
 const placeOf = (q: Thing): number => Number(q.memo?.["at"] ?? 0);
 
-type Bulb = { readonly of: string; grown: number; seen: number; from: Spot; at: Spot };
+type Bulb = { readonly of: string; grown: number; seen: number; /** How much of its size there is room for between the bough and her back. */ fits: number; from: Spot; at: Spot };
 /** One that has just been taken: by a hand of hers, or by the ship, that draws it up its stalk. */
 type Goes = Bulb & { readonly since: number; readonly picked: boolean };
 /** One that has fallen loose as the ship broke, how large its glass is, where it comes to hang, and since when it is open: then it is a container. */
@@ -48,13 +48,14 @@ export class Fruits {
   /** Where the middle of one hangs. `bough`: its places on the ship as that was drawn last; `ship`: the middle of the ship, for as long as it has not been. */
   hangs(q: Thing, bough: readonly Spot[], ship: Spot, z: number, now: number, passed: number, calm: boolean, /** Where her back is at that x: no fruit hangs lower, for in a low window, or as the bough bends, it lay on the doors there. */ back: (x: number) => number | null, /** It has set: before that nothing of it is seen. */ set = true): Spot {
     this.brings();
-    const n = placeOf(q), from = bough[n] ?? { x: ship.x + (n - 3) * 150 * z, y: ship.y + 40 * z }, to = ageOf(q), it = this.all.get(q.id) ?? { of: q.of ?? "box", grown: calm ? to : Math.max(0, to - 1), seen: calm ? 1 : 0, from, at: from };
+    const n = placeOf(q), from = bough[n] ?? { x: ship.x + (n - 3) * 150 * z, y: ship.y + 40 * z }, to = ageOf(q), it = this.all.get(q.id) ?? { of: q.of ?? "box", grown: calm ? to : Math.max(0, to - 1), seen: calm ? 1 : 0, fits: 1, from, at: from };
     if (!set) { it.from = it.at = from; it.seen = 0; it.grown = Math.max(0, to - 1); this.all.set(q.id, it); return from; }
     it.grown = calm ? to : it.grown + (to - it.grown) * (1 - Math.exp(-3.2 * passed)); it.seen = calm ? 1 : Math.min(1, it.seen + passed / 0.6); it.from = from;
-    const { r, stalk } = this.size(it, z), a = calm ? 0 : 0.045 * Math.sin(now * 0.9 + 2.1 * n) * (0.6 + 0.4 * it.grown); it.at = { x: from.x + Math.sin(a) * (stalk + r), y: Math.max(from.y + NECK * r, Math.min(from.y + Math.cos(a) * (stalk + r), (back(from.x) ?? Infinity) - r - 10 * z)) };
+    const under = back(from.x) ?? Infinity; it.fits = 1; it.fits = Math.max(0.7, Math.min(1, (under - from.y - 4 * z) / ((1 + NECK) * this.size(it, z).r)));
+    const { r, stalk } = this.size(it, z), a = calm ? 0 : 0.045 * Math.sin(now * 0.9 + 2.1 * n) * (0.6 + 0.4 * it.grown); it.at = { x: from.x + Math.sin(a) * (stalk + r), y: Math.max(from.y + NECK * r, Math.min(from.y + Math.cos(a) * (stalk + r), under - r - 10 * z)) };
     this.all.set(q.id, it); return it.at;
   }
-  private size({ grown, seen }: Pick<Bulb, "grown" | "seen">, z: number): { readonly r: number; readonly stalk: number } { const i = Math.min(RIPE - 1, Math.floor(grown)), u = grown - i, a = SIZE[i]!, b = SIZE[i + 1]!, k = z * (0.25 + 0.75 * soft(seen)); return { r: (a.r + (b.r - a.r) * u) * k, stalk: (a.stalk + (b.stalk - a.stalk) * u) * k }; }
+  private size({ grown, seen, fits }: Pick<Bulb, "grown" | "seen" | "fits">, z: number): { readonly r: number; readonly stalk: number } { const i = Math.min(RIPE - 1, Math.floor(grown)), u = grown - i, a = SIZE[i]!, b = SIZE[i + 1]!, k = z * (0.25 + 0.75 * soft(seen)); return { r: (a.r + (b.r - a.r) * u) * k * fits, stalk: (a.stalk + (b.stalk - a.stalk) * u) * k }; }
   /** Whether anything of it is seen. */
   there(id: string): boolean { return (this.all.get(id)?.seen ?? 0) > 0; }
   /** How large it is on the page. */
