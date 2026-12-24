@@ -31,6 +31,10 @@ describe("the ships of a fight that begins", () => {
     expect(last.t).toBeLessThan(locked + 1);
     for (const s of last.ships) expect([Math.abs(s.at.x - s.to.x) < 6, Math.abs(s.at.y - s.to.y) < 6, Math.abs(s.size - 1) < 0.02, Math.abs(s.lean) < 0.03]).toEqual([true, true, true, true]);
   });
+  it("where her doors are shut already they still come from far", () => {
+    const it_ = new Arrival([{ id: "a", kind: KINDS.melk }], 1, false), at = (now: number): number => { it_.tells(now, Infinity, LOCKS); return it_.seen("a", { x: 700, y: 300 }, now, PAGE).size; };
+    expect(at(50)).toBeLessThan(0.3); expect(at(50.2)).toBeLessThan(0.7); expect(it_.here(50.2).one).toBe(false); expect(at(50.6)).toBeGreaterThan(0.9); expect(it_.here(50.6).one).toBe(true);
+  });
   it("the Court stops as one, level and not a hair past its place; of a gang no two come alike", () => {
     const stops = (kind: string): number => comes(kind).filter((q) => q.stops.length > 0).length;
     expect([stops(KINDS.court), stops(KINDS.melk), stops(KINDS.bitaxi)]).toEqual([1, 3, 3]);

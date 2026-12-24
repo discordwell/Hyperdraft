@@ -54,7 +54,9 @@ export class Arrival {
   /** `falls`: seconds since her doors began to fall, 0 while they stand open, Infinity when they are shut; `last`: when the last leaf is locked. */
   tells(now: number, falls: number, last: number): void {
     this.began ??= now;
-    if (falls > 0) this.due ??= falls === Infinity ? now : now - falls + last + LOCKED; else if (now - this.began > HOLDS) this.hurries(now);
+    // Where no door falls, from one board of the lesson to the next, they come at once.
+    const takes = Math.max(...[...this.who.values()].map(({ people }) => MANNER[people].takes)) * this.slow * this.quick;
+    if (falls > 0) this.due ??= falls === Infinity ? now + takes : now - falls + last + LOCKED; else if (now - this.began > HOLDS) this.hurries(now);
   }
   /** Somebody has a hand up already: they are there as fast as they can be. */
   hurries(now: number): void { this.due = Math.min(this.due ?? Infinity, now + 0.3); }
