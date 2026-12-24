@@ -309,8 +309,8 @@ type LessonProps = {
   /** How many presses of END TURN were lost to the offer of a turn (lever.tsx `offered`): at each the ticket jogs, so that none goes unanswered. */
   readonly knocks: number;
   readonly kind: InputKind;
-  /** What Highball costs now, and whether the turn's end activates a carriage: what two of the lines say. */
-  readonly says: { readonly highball: number; readonly rides: boolean };
+  /** Whether the turn's end activates a carriage: what one of the lines says. */
+  readonly rides: boolean;
   /** The places a held card can go: null while none is held. */
   readonly held: readonly Rect[] | null;
   readonly onSkip: () => void;
@@ -322,7 +322,7 @@ const ticketOf = (t: TicketNow | null): string | null => (t === null ? null : t.
 
 export function LessonOn(props: LessonProps) {
   const { step, missed, see, phone, held } = props;
-  const line = step === null ? "" : missed ? MISSED[step as Miss] : lessonLine(step, props.kind, props.says);
+  const line = step === null ? "" : missed ? MISSED[step as Miss] : lessonLine(step, props.kind, props.rides);
   const last = useRef<TicketNow | null>(null);
   const stood = last.current;
   const place = useMemo(() => {
