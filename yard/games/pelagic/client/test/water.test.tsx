@@ -840,9 +840,10 @@ describe("a card held that has one of hers strike at once", () => {
       const { b, u } = held(floor);
       const spots = new Map();
       const rest = restOf(b, u, spots);
-      const dead = rest.figures.get(b.fish.find((f) => f.dies === "now" && !f.room)!.fig)!;
+      const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
       const comes = [...ghostsAt(b, spots, u).values()];
-      expect(comes.length).toBe(1);
+      // On a full floor the one that dies as it joins leaves it a place, and the one whose place it was given stays.
+      expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
       for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
     }
   });
