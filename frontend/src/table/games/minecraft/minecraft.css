@@ -91,6 +91,14 @@
 .mc-gives { position: absolute; z-index: 3; font-size: 21px; transform: translate(-50%, -112%); filter: drop-shadow(0 2px 0 rgb(35 26 51 / .6)); }
 .mc-gives .mc-bits { flex-wrap: nowrap; }
 .mc-gives[data-mined] { opacity: .25; filter: grayscale(1); }
+/* The card that is looked at lacks this: the place that gives it is lit, and what it gives stands out. */
+.mc-gives::before { content: ''; position: absolute; z-index: -1; inset: -1.1em -1.6em; background: radial-gradient(closest-side, rgb(255 226 120 / .85), rgb(255 196 60 / .4) 55%, transparent); opacity: 0; transition: opacity .15s; }
+.mc-gives[data-sought] { z-index: 5; }
+.mc-gives[data-sought]::before { opacity: 1; }
+.mc-gives[data-mined][data-sought] { opacity: .75; filter: none; }
+.mc-gives .mc-bit { transition: transform .15s; }
+.mc-gives .mc-sought { transform: scale(1.5); z-index: 1; position: relative; }
+
 
 /* ---- the life of a side: a heart over its base */
 .mc-life { position: absolute; top: 12px; display: flex; align-items: flex-start; gap: 12px; }
@@ -117,6 +125,8 @@
 .mc-oil i[data-next] { color: #58e0b0; animation: mc-throb .7s steps(2) infinite; }
 .mc-gear { display: flex; gap: 4px; }
 .mc-worn { width: 40px; height: 40px; padding: 3px; background: rgb(35 26 51 / .55); border-radius: 0 !important; }
+.mc .mc-worn[data-takes] { background: #3f6f8f; box-shadow: 0 0 0 3px var(--bone), 0 0 14px 6px #9fe8ff; animation: mc-takes .5s steps(3); } /* it takes its share of the strike that is held over them */
+@keyframes mc-takes { from { transform: scale(1.6); } }
 .mc-picture { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---- the hour, and what they hold */

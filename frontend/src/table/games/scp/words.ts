@@ -215,6 +215,11 @@ const sentences = (...all: string[]): string => all.filter(Boolean).join(' ');
 const FULL = 2.6, HALF = 1.3, ASH = 0.5;
 const hangs = (short: boolean, burned: number, pays: number): number => (burned ? ASH : 0) + (short ? HALF + Math.min(HALF, 0.3 * burned + 0.06 * pays) : FULL + Math.min(0.7, 0.06 * pays));
 
+/** The monster that slipped out of its cell by the last thing that was done, and is with the guards again: nothing stood on the page then, and the
+ *  break-in looked as if it had come to nothing (2026-12-24). */
+export const cameBack = ({ coming, step }: { coming: unknown; step?: Step<Scp> | null }): string | undefined =>
+  (coming ? undefined : (step?.beats as unknown as Raw[] | undefined)?.find((b) => b.what === 'slips')?.card as string | undefined);
+
 /** What was behind the last door, and what came of it, as one thing to look at. */
 function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const card = raw.card as string | null;

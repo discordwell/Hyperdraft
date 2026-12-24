@@ -93,7 +93,9 @@ def test_a_guess_as_the_wiki_tells_it():
     s = watched("Mirror Force", life=(COST, Y.START_LP)).do("guess", "their Mirror Force", "summon")
     assert s.d.over[0] == 1
 
-    s = Scene(hand=["Sangan"], their_backs=["Trade-In", "Torrential Tribute"]).do("summon", "Sangan").let()
+    s = Scene(hand=["Sangan"], their_backs=["Trade-In", "Torrential Tribute"])
+    assert not s.moves("guess"), "nothing has passed yet"
+    s.do("summon", "Sangan").let()
     assert s.moves("guess", "their Trade-In") and s.moves("guess", "their Torrential Tribute"), "a summon it let pass will do"
 
 
@@ -186,6 +188,7 @@ def test_an_attack_as_the_wiki_tells_it():
     assert s.at("Kaibaman") == "field" and s.life == (full - luster.df + CARDS["Kaibaman"].atk, full)
     assert Scene(mine=["Luster Dragon"]).do("attack", "Luster Dragon").life == (full, full - luster.atk)
     assert not Scene(mine=["Luster Dragon/def"]).moves("attack")
+    assert {m[2] for m in Scene(mine=["Luster Dragon"], theirs=["Kuriboh"]).moves("attack")} == {("their Kuriboh",)}, "a monster is in the way of their life"
 
     s = fight("Luster Dragon", "Spear Dragon")
     assert luster.atk == spear.atk and s.at("Luster Dragon") == s.at("their Spear Dragon") == "grave" and s.life == (full, full)

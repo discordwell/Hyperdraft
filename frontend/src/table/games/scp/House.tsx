@@ -16,7 +16,7 @@ import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
-import { SAYS, spanOf } from './words';
+import { SAYS, cameBack, spanOf } from './words';
 import { laidWidth } from './ahead';
 import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
@@ -176,10 +176,6 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
     </>
   );
 }
-
-/** The monster that has slipped out of its cell by the last thing that was done, and is with the guards again: nothing stood on the page then, and the
- *  break-in looked as if it had come to nothing (2026-12-24). */
-const cameBack = ({ coming, step }: Pick<BoardProps<Scp>['table'], 'coming' | 'step'>): unknown => (coming ? null : (step?.beats as unknown as { what: string; card: string }[] | undefined)?.find((b) => b.what === 'slips')?.card);
 
 /** The guards' hand, as those outside know it: so many cards on the table, and any they have seen. */
 function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
