@@ -17,11 +17,11 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
-import { handLimit } from "./hand.ts";
+import { handLimit, limitWas } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
@@ -121,6 +121,20 @@ export type ActView = { readonly does: string | null; readonly can: boolean; rea
 function roomsOf(es: EncSim, key: string, tier: number): number {
   const at = (wordsOf(es.game, key, tier).face?.rule ?? []).flatMap((line) => /^static (?:all_)?size: (\d+)\*max\(0,room\)$/.exec(line) ?? []);
   return Number(at[1] ?? 0);
+}
+/** What a card does as it joins, of one kind each: one that comes young does it once it is grown. */
+export type JoinDeed = "strike" | "grow" | "stings" | "calls" | "again" | "food";
+const JOIN_DEEDS: readonly (readonly [string, JoinDeed])[] = [["strike", "strike"], ["strike_all", "strike"], ["fight", "strike"], ["growall", "grow"], ["cash", "stings"], ["takekin", "calls"], ["rejoin_all", "again"], ["drop", "food"]];
+function joinDeed(es: EncSim, key: string, tier: number): JoinDeed | null {
+  const lines = wordsOf(es.game, key, tier).on.joins ?? [];
+  return JOIN_DEEDS.find(([verb]) => lines.some((l) => l.calls.has(verb)))?.[1] ?? null;
+}
+/** Whom "your biggest follower" means in a card's own line; not where it is who is taken when nobody could be asked, nor what comes once a host is gone. */
+const SAYS_BIGGEST = /^(?!hostleaves).*(?<!\bor )\bbig(_eater|_other)?\b/;
+function biggestOf(es: EncSim, s: FallState, rule: readonly string[]): readonly number[] {
+  const said = rule.flatMap((line) => SAYS_BIGGEST.exec(line) ?? []);
+  if (said.length === 0) return [];
+  return bySize(es, s).filter((f) => !said.includes("_eater") || !eatsNothing(es, s, f)).map((f) => f.id);
 }
 /** What it comes to that a card with this rule hushes the hunter's own: read out of its own line (`cast: hush(2)`). */
 function hushOf(es: EncSim, s: FallState, rule: readonly string[]): Hush | null {
@@ -300,7 +314,9 @@ export type HandView = {
   /** Of a card that crosses out the hunter's own rule (Says Who?), what that comes to now: it stops it, or why there is nothing to stop; null for any other. */
   readonly hushes: Hush | null;
   /** Cast young: for this much mana, and then it needs this much food. Null too where the whole one costs no more. */
-  readonly young: { readonly cost: number; readonly food: number } | null;
+  readonly young: { readonly cost: number; readonly food: number; readonly joins: JoinDeed | null } | null;
+  /** Of a card that says "your biggest follower", who that is now, and after it who it would be with that one gone, and so on; nobody for any other card. */
+  readonly biggest: readonly number[];
   /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
   readonly aboard: readonly number[];
   readonly full: readonly number[];
@@ -372,6 +388,8 @@ export type FallView = {
   /** Strikes at Maren that will miss. */
   readonly misses: number;
   readonly handLimit: number;
+  /** The limit before this one, on the one turn it changes; null on any other. */
+  readonly limitWas: number | null;
   readonly hunter: HunterView | null;
   /** The kin standing, in the board's order. */
   readonly kin: readonly KinView[];
@@ -665,7 +683,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, takes: 0, body: null, rooms: 0, hushes: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), fills: 0, places: [], room: [], counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, takes: 0, body: null, rooms: 0, hushes: null, young: null, biggest: [], aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), fills: 0, places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -682,7 +700,8 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     body: printed === null ? null : { now: bodyToJoin(es, s, inst.card, inst.tier, { power: printed.power + grown, toughness: printed.toughness + grown }), printed },
     rooms: roomsOf(es, inst.card, inst.tier),
     hushes: hushOf(es, s, face.rule),
-    young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
+    young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier), joins: joinDeed(es, inst.card, inst.tier) },
+    biggest: biggestOf(es, s, face.rule),
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
@@ -876,6 +895,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     simmers: simmers(es, s),
     misses: s.flags["turn.miss"] ?? 0,
     handLimit: handLimit(game, es.run),
+    limitWas: limitWas(es),
     hunter: hunterView(es, s),
     kin,
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),

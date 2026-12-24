@@ -64,6 +64,17 @@ export function useCardHeld(m: Model): CardHeld | null {
 /** Whether the card held has to be told whose place it takes, and the open water takes it nowhere. */
 export const wantsPlace = (card: CardHeld | null): boolean => card !== null && card.view.places.length > 0 && [...card.plays.at.keys(), ...(card.plays.any?.of ?? [])].length > 0;
 
+/**
+ * Whom the card held means by "your biggest follower", and after that one who it would be without it: of two the same nobody
+ * could tell which. Nobody while it would be ink, or while she has still to say whom of hers it takes: a ring would say it was that one.
+ */
+export function meansBiggest(card: CardHeld | null): readonly number[] {
+  if (card === null || (card.plays.at.size === 0 && card.plays.any === undefined)) return [];
+  const { view, now, key } = card;
+  const inks = now.over === DROP.maren || colourAt(now.over) !== undefined;
+  return inks || (key === null && view.aims.followers.length + view.places.length > 0) ? [] : view.biggest;
+}
+
 /** Where a card is let go over the water: the fish it brings swims from there. Heard on the window before the hand hears it, and plays the card. */
 export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean, card: CardHeld | null): void {
   const latest = useRef({ stage, phone, waits, card });

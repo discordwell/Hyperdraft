@@ -16,7 +16,7 @@ import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, 
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { hardestStrike } from "./block.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
-import { PULLEY, allMine, biggest, byId, cardsOwn, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { PULLEY, allMine, biggest, byId, bySize, cardsOwn, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Aim, Body, CardLine, CardRef, PlaceRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, castColours, costFree, costNow, pay, payProblem } from "./mana.ts";
@@ -120,7 +120,7 @@ function askProblem(es: EncSim, s: FallState, ask: Ask | undefined, me: Follower
 function each(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef): readonly Pick[] {
   const foes = (): Pick[] => es.enc.enemies.filter((e) => takes(es, s, ask, me, e, "e")).map((e) => ({ target: e.uid, things: [] }));
   const thing = (t: Thing["t"], ids: readonly number[]): Pick[] => ids.flatMap((id) => (takes(es, s, ask, me, thingOf(es, s, { t, id })!, t) ? [{ target: null, things: [{ t, id }] }] : []));
-  const mine = (): Pick[] => thing("f", bySize(es, s).map((f) => f.id));
+  const mine = (): Pick[] => thing("f", eachBySize(es, s).map((f) => f.id));
   const cards = (uids: readonly number[]): Pick[] => thing("c", unlike([...uids].sort((a, b) => costOf(es, b) - costOf(es, a)), (u) => `${es.run.deck[u as CardUid]?.card} ${es.run.deck[u as CardUid]?.tier}`));
   switch (ask.of) {
     case "foe":
@@ -152,10 +152,7 @@ const noneCloses = (es: EncSim, s: FallState): string => (s.followers.length >= 
 const closesFirst = (es: EncSim, s: FallState): readonly Thing[] =>
   Array.from({ length: fallTuning(es.game).floor }, (_, i): Thing => ({ t: "p", id: fallTuning(es.game).floor - i })).filter((x) => !(s.signs?.at ?? []).includes(x.id));
 /** Her followers, the biggest first, one of each that are alike in every way she could care for. */
-function bySize(es: EncSim, s: FallState): readonly Follower[] {
-  const all = [...s.followers].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined);
-  return unlike(all, looksOf);
-}
+const eachBySize = (es: EncSim, s: FallState): readonly Follower[] => unlike(bySize(es, s), looksOf);
 /** What tells one of hers from another: a card is itself, and two bodies with none are alike where they are in every way. */
 const looksOf = (f: Follower): string => (f.guests.length > 0 || f.card !== null ? String(f.id) : `${f.key} ${f.tier} ${f.power} ${f.toughness} ${f.growth} ${f.damage} ${f.stung} ${f.isNew} ${f.tapped} ${f.quick} ${f.pump.power} ${f.pump.toughness} ${f.more}`);
 function unlike<T>(xs: readonly T[], as: (x: T) => string): readonly T[] {
@@ -295,7 +292,7 @@ export const fallPlays: Plays<FallState> = {
     const face = faceAt(card.data, card.tier);
     const ways: Way[] = [];
     if (wayProblem(es, s, uid, card.data, face, WHOLE) === null) {
-      if (hasWord(face, "guest")) for (const f of bySize(es, s)) if (hosts(es, s).includes(f)) ways.push({ way: "guest", host: f.id });
+      if (hasWord(face, "guest")) for (const f of eachBySize(es, s)) if (hosts(es, s).includes(f)) ways.push({ way: "guest", host: f.id });
       ways.push(WHOLE);
     }
     if (youngAsked(es, s, uid, card.data, face) && wayProblem(es, s, uid, card.data, face, YOUNG) === null) ways.push(YOUNG);
@@ -475,11 +472,11 @@ function pickedAlone(es: EncSim, s: FallState, me: CardRef | Follower): Named {
   const card = isFollower(me) ? null : cardByUid(es, me.uid);
   const ask = card === null ? undefined : faceAt(card.data, card.tier).ask;
   if (ask === undefined || ask.most === 1) return NOTHING_NAMED;
-  const n = Math.max(1, ask.least), bySize = [...s.followers].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined);
+  const n = Math.max(1, ask.least), hers = [...bySize(es, s)];
   const sinks = card !== null && wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("down")) === true;
   const of: readonly Aim[] =
     ask.of === "place" ? closesFirst(es, s).slice(0, closable(es, s)).map((x) => ({ place: x.id }))
-    : ask.of === "mine" ? (sinks ? bySize.reverse() : bySize)
+    : ask.of === "mine" ? (sinks ? hers.reverse() : hers)
     : ask.of === "sources" ? s.sources.map((x) => ({ uid: x.card }))
     : ask.of === "hand" ? [...handOf(es)].sort((a, b) => missed(es, s, a) - missed(es, s, b)).map((uid) => ({ uid }))
     : [];
@@ -594,7 +591,7 @@ function actProblem(es: EncSim, s: FallState, a: ActAct): string | null {
   if (f === null) return "that follower is not on your floor";
   const w = wordsNow(es, f);
   if (w.on.act === undefined) return "it has no Act";
-  if (topOf(s, f).tapped) return "it has acted this turn";
+  if (topOf(s, f).tapped) return "it is tired this turn";
   if (!ready(es, s, f)) return "it is new: it can Act from your next turn";
   return askProblem(es, s, w.face?.actAsk, f, a, w.face?.actAsk?.least ?? 0);
 }
@@ -603,7 +600,7 @@ export function riseProblem(es: EncSim, s: FallState, id: number): string | null
   const f = s.followers.find((x) => x.id === id);
   if (f === undefined) return "that follower is not on your floor";
   if (!has(es, s, f, "rise")) return "it has no Rise, or no card to rise as";
-  if (f.tapped) return "it has acted this turn";
+  if (f.tapped) return "it is tired this turn";
   if (!ready(es, s, f)) return "it is new: it can rise from your next turn";
   return s.flags[`${ROSE_NOW}${f.card}`] === 1 ? "it has risen this turn" : null;
 }
@@ -759,7 +756,7 @@ export const fallActs: Acts<FallState> = {
         const { actAsk } = w.face!;
         for (const p of picks(es, s, actAsk, f, true)) out.push(actText({ act: "act", follower: f.id, target: p.target, things: p.things }));
       }
-    for (const f of bySize(es, s)) if (riseProblem(es, s, f.id) === null) out.push(actText({ act: "rise", follower: f.id }));
+    for (const f of eachBySize(es, s)) if (riseProblem(es, s, f.id) === null) out.push(actText({ act: "rise", follower: f.id }));
     return [...out, ...inks(es, s)];
   },
   problem: (es, s, payload) => {
