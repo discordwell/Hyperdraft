@@ -99,13 +99,14 @@ function object(name: ObjectName, place: Place, metal: string, scale = 1) {
       m.add(I.furPale,0,2,1,5,3,7,"hide");
       return m.project(false,scale);
     }
-    // The pan on the ash of a fire long cold, and the lamp with no light in it.
+    // The pan for washing gold on its heap of sand, and the lamp with no light in it (2026-12-24, as asked: nothing here is of a kitchen).
     case "pan": {
       const m = new Model();
-      for (const x of [0,6]) m.add(I.stone,x,0,0,4,3,6);
-      m.add(I.slateLight,0,3,0,11,2,7,"steel");
-      m.add(I.soot,1,5,1,9,.5,5,"rock",-8);
-      m.add(I.slateLight,4,4,-5,2,1,5,"steel");
+      m.add(I.ash,-1,0,-1,13,1,9,"rock",-1);
+      m.add(I.ash,1,1,1,9,1,6,"rock");
+      for (const [x,z,w,d] of [[2,0,7,8],[0,2,11,4],[1,1,9,6]] as const) m.add(I.slateLight,x,2,z,w,2,d,"steel");
+      for (const [x,z,w,d] of [[3,1,5,6],[2,2,7,4]] as const) m.add(I.slate,x,4,z,w,.5,d,"steel",-3);
+      for (const [x,z] of [[3,3],[5,2],[6,4]] as const) m.add(I.gold,x,4.5,z,1.5,.5,1.5,"glass",2);
       m.add(I.brass,14,0,2,5,2,5,"steel");
       m.add(I.wine,14,2,2,5,6,5,"glass",-3);
       m.add(I.brass,14,8,2,5,2,5,"steel");
