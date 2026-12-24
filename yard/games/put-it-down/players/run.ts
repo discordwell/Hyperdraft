@@ -15,10 +15,14 @@ type Player = (s: S) => string;
 
 const most = <T>(from: readonly T[], worth: (x: T) => number): T => from.reduce((a, b) => (worth(b) > worth(a) ? b : a));
 
-/** Plays a turn that was thought out to its end, and thinks again where a draw changed it. */
-function inTurn(think: (f: Fight) => readonly string[]): (f: Fight) => string {
-  let line: readonly string[] = [];
-  return (f) => {
+/**
+ * Plays a turn that was thought out to its end, and thinks again where a draw changed it, or where another floor has begun: what was left of the line that won the
+ * last one was its END TURN, and he began every fight after such a one by ending his first turn unplayed (found 12-24; whole runs counted before that say too little).
+ */
+function inTurn(think: (f: Fight) => readonly string[]): (f: Fight, floor: number) => string {
+  let line: readonly string[] = [], on = -1;
+  return (f, floor) => {
+    if (floor !== on) line = [], on = floor;
     const [next] = line;
     const all = next !== undefined && door.read(f, next) !== null ? line : [...think(f), "end"];
     line = all.slice(1);
@@ -152,8 +156,8 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
     }
   }).key;
 }
-const player = (fight: (f: Fight) => string, road: (s: S, acts: readonly Act<Mine>[]) => string): Player => (s) =>
-  s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight) : road(s, game.rules.legal(s));
+const player = (fight: (f: Fight, floor: number) => string, road: (s: S, acts: readonly Act<Mine>[]) => string): Player => (s) =>
+  s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight, s.path.length) : road(s, game.rules.legal(s));
 
 const thinks = (think: ReturnType<typeof ahead>) => (seed: number): Player => {
   let n = 0;
