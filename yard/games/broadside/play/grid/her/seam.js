@@ -9,8 +9,8 @@ import { calm } from './weight.js'
 const EVERY = 0.62, LIFE = 0.34, V = (x, y, z) => new T.Vector3(x, y, z)
 /** The places of a tear, one overlapping the next: along a side beside the bays, for in a bay nobody would see it, and across an end. */
 const PLACES = { port: along(-1), starboard: along(1), bow: across(138), stern: across(-160) }
-function along(s) { return Array.from({ length: 9 }, (_, i) => ({ x: -92 + i * 22 + 6 * rnd(i, 3), z: s * (29 + 6 * rnd(i, 4)), r: 13 + 6 * rnd(i, 5) })) }
-function across(x) { return Array.from({ length: 5 }, (_, i) => ({ x: x + 12 * rnd(i, 6), z: -34 + i * 17, r: 10 + 4 * rnd(i, 7) })) }
+function along(s) { return Array.from({ length: 6 }, (_, i) => ({ x: -88 + i * 34 + 8 * rnd(i, 3), z: s * (29 + 6 * rnd(i, 4)), r: 17 + 6 * rnd(i, 5) })) }
+function across(x) { return Array.from({ length: 4 }, (_, i) => ({ x: x + 12 * rnd(i, 6), z: -34 + i * 22, r: 13 + 4 * rnd(i, 7) })) }
 const wide = (p) => p.build?.line?.side ?? HERS.side, places = (p) => Object.keys(p.open ?? {}).flatMap((side) => PLACES[side]).map((q) => { const w = wide(p)(q.x) - q.r * 0.6; return { ...q, z: Math.max(-w, Math.min(w, q.z)) } })
 /** The tears of great ship p as its paint takes them (scars.js, fresh): they glow, and breathe a little. */
 export const tears = (p, clock) => places(p).map((q, i) => ({ ...q, hot: calm ? 0.7 : 0.62 + 0.3 * Math.sin(clock * 1.7 + i * 0.8) }))
