@@ -91,6 +91,11 @@ describe("health a module takes (ask beast T4-fright-say)", () => {
     expect(told([loss({ src: "enemy", enemy: euid(1) })], fight({ health: "nerve" }))).toEqual(["Sewer Rat 1 loses 5 nerve."]);
     expect(told([loss({ src: "enemy", enemy: euid(2) })], fight({ health: "nerve" }))).toEqual(["Sewer Rat 1 loses 5 nerve to Sewer Rat 2."]);
   });
+
+  // 2026-12-24, a price of 6 max HP at the door of an office: "You lose 6 to Bleeding."
+  it("is told as max health where that is what was paid", () => {
+    expect(told([{ e: "hp", unit: player, delta: -2, after: 64, cause: "bleeding", most: 6 }], fight())).toEqual(["You lose 6 max HP."]);
+  });
 });
 
 // 2026-12-22, Delve: the log had no line for the fall of a Risen Stone that splits, since the line that it drops her
