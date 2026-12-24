@@ -8,6 +8,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -144,12 +145,13 @@ export function Flights(props: Props) {
   useLayoutEffect(() => {
     const el = root.current, page = el?.parentElement;
     if (el == null || page == null || flies === undefined || ms === 0) return;
-    const on = page.getBoundingClientRect(), by = on.width / page.offsetWidth || 1;
+    // The deck's sign lies beside the page, in the corner.
+    const app = page.closest('[data-region="app"]') ?? page, on = page.getBoundingClientRect(), by = on.width / page.offsetWidth || 1;
     const at = (x: Element): Place => ((r) => ({ x: (r.x + r.width / 2 - on.x) / by, y: (r.y + r.height / 2 - on.y) / by, w: r.width / by, h: r.height / by }))(x.getBoundingClientRect());
     const hidden: Animation[] = [];
     flies.what.forEach((x, i) => {
       const it = el.children[i] as HTMLElement | undefined;
-      const src = COMES(flies.from, x).split("|").map((q) => page.querySelector<HTMLElement>(q)).find((e) => e !== null), to = LANDS[x.t] === "" ? null : page.querySelector<HTMLElement>(LANDS[x.t]);
+      const src = COMES(flies.from, x).split("|").map((q) => page.querySelector<HTMLElement>(q)).find((e) => e !== null), to = LANDS[x.t] === "" ? null : app.querySelector<HTMLElement>(LANDS[x.t]);
       if (it === undefined || src == null) return;
       const a = at(src), own = { w: it.offsetWidth, h: it.offsetHeight }, b = to === null ? { x: a.x + 60, y: page.offsetHeight + own.h, w: own.w, h: own.h } : at(to);
       // A key that only says what it gives stays; the thing itself is gone from there.
@@ -168,7 +170,7 @@ export function Flights(props: Props) {
   }, [flies, ms]);
   if (flies === undefined || ms === 0) return null;
   return (
-    <div ref={root} aria-hidden="true" data-flies="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 30, overflow: "hidden" }}>
+    <div ref={root} aria-hidden="true" data-flies="" style={{ position: "absolute", inset: 0, pointerEvents: "none", /* Over the corner, whose deck a key goes into. */ zIndex: "calc(var(--z-inspect) + 2)", overflow: "hidden" }}>
       {flies.what.map((x, i) => (
         <div key={i} style={{ position: "absolute", left: 0, top: 0, opacity: 0, filter: "drop-shadow(0 6px 8px rgb(0 0 0 / .45))" }}>
           {x.t === "thing" ? <div style={{ width: 120, height: 120 }}><Art artKey={`relic/${x.id}`} w={120} h={120} fit="contain" /></div>
@@ -188,32 +190,43 @@ export function Undo(props: { readonly style: CSSProperties }) {
   return none ? <span {...tip} data-why="undo" style={{ display: "inline-flex", ...(props.style.position === undefined ? {} : { position: props.style.position, left: props.style.left, right: props.style.right, top: props.style.top, bottom: props.style.bottom }) }}><span style={{ display: "inline-flex", pointerEvents: "none" }}><UndoButton style={{ ...props.style, position: undefined, left: undefined, right: undefined, top: undefined, bottom: undefined }} /></span></span> : <UndoButton style={props.style} />;
 }
 
+/** The bar's letters and the corner's: the shell's size for a page as low as a laptop's is a little under what is read here at a glance. */
+const LETTERS = { ["--fs-md" as string]: "17px" } as const;
+
+/**
+ * Deck, map, rules and settings, at the end of the bar on every page of a run. The shell lays them there, opens and shuts what they open, and has D and M
+ * for the first two. The owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
+ * have to decide on the map."
+ */
+export function RunCorner({ model: { obs } }: Props) {
+  const n = obs?.deck.length ?? 0;
+  return (
+    <div style={LETTERS}>
+      {/* On a phone they lie over the painted landing, with nothing behind them. */}
+      {useForm() === "phone" && <style>{`[data-region="corner"] button { background: transparent; }`}</style>}
+      <Corner h={useBar()} gap={14} edge={12} deck={{ n, tip: { title: `Your deck, ${n} keys`, line: "Every key you have." } }} map={{ tip: { title: WAY.name, line: "Every stop, and the ways between them." } }} />
+    </div>
+  );
+}
+
 /** `clear`: on a phone it lies over the painted landing, whose people come up before it. */
 export function Bar(props: Props & { readonly clear?: boolean }) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
   const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null), left = useMorning(v?.gold ?? MORNING), flies = useFlown(props);
   useWatch(props);
   if (o === null || v === null) return null;
-  const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
     <RunBar
-      // Its letters are the shell's size for a page as low as a laptop's, which is a little under what is read here at a glance.
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px", ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { zIndex: 1, borderBottom: "none", background: "none" } : {}) } : {}) }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ...LETTERS, ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { zIndex: 1, borderBottom: "none", background: "none" } : {}) } : {}) }}
       left={
         <>
           <BarItem glyph="health" n={`${whole}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
           <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} /></span>
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
-          <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }${phone ? ' [data-region="run-bar"] button { background: transparent; }' : ""}`}</style>
+          <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }`}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
           {/* Room for what is on its way. */}
           {flies?.what.some((x) => x.t === "thing") === true && <span data-lands="" aria-hidden="true" style={{ width: 28, height: 28, flex: "none" }} />}
-        </>
-      }
-      right={
-        <>
-          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} keys`, line: "Every key you have. D opens and shuts it." }} />
-          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them. M opens and shuts it." }} />
         </>
       }
     />
