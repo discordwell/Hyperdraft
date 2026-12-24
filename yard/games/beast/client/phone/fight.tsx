@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedLines, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cageLeast, cagedLines, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -79,7 +79,6 @@ export const CROWD_SHARE = LINE.least + LINE_GAP;
 /** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle (shares.ts). */
 const BOX_HALF = 0.3;
 const THING_SCALE = 0.9;
-const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 const CAGE_PAD = 8;
 /**
@@ -319,17 +318,17 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).lies?.reach ?? size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
   const inCage = caged.map((x) => x.uid);
-  let high = Math.min(cageMost, heroH * CAGE_LEAST);
+  let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
   caged.forEach(({ uid, fit, x, up }) => {
     const at = cageFrom + CAGE_PAD + x;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
     const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground - up * height }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    high = Math.max(high, Math.min(cageMost, height * (1 + up) + 2 * CAGE_PAD));
+    high = Math.max(high, Math.min(cageMost, height * ((size(uid).lies?.low ?? 1) + up) + 2 * CAGE_PAD));
     stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
+    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage" });
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
