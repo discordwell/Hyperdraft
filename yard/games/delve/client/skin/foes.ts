@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, TUNNELS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -89,6 +89,9 @@ const BLOWS = {
   scrape: { keys: [[0,STILL],[.14,{tilt:9,nod:6}],[.26,{tilt:-7,low:3,nod:-12},fall],[.38,{tilt:5,low:2}],[.5,{tilt:-8,low:5,nod:-14},fall],[.62,{tilt:4,low:4}],[.74,{tilt:-8,low:7,nod:-16},fall],[.88,{tilt:0,low:8,nod:-10}],[1,STILL]] },
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
   erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
+
+  /** Two strokes and he is in the ground at his own place (`TUNNEL.down`); then he shakes his way up out of it somewhere else, his mouth open. */
+  tunnel: { keys: [[0,STILL],[.05,{tilt:9,nod:6}],[.1,{tilt:-8,low:4,nod:-14},fall],[.15,{tilt:5,low:3}],[.2,{tilt:-9,low:7,nod:-16},fall],[.24,{tilt:4,nod:16,jaw:4}],[.4,{tilt:9,nod:20,jaw:6}],[.47,{tilt:-8,nod:12,jaw:5}],[.53,{tilt:7,nod:14,jaw:4}],[.6,{tilt:-3,nod:6,jaw:2}],[.7,STILL],[1,STILL]] },
 
   /** Its head comes out of its hollow first, and up it is with its mouth open; it runs in low; its feet hold it where it stands, and it shakes itself. */
   rouse: { keys: [[0,STILL],[.02,{nod:20,low:2,jaw:2}],[.25,{nod:10,up:4,low:0,jaw:7,arm:70,tilt:8},out],[.36,{up:0,nod:4,jaw:3,tilt:-10,arm:30}],[.7,{tilt:-10,nod:0}],[.77,{tilt:9,low:3,nod:14,jaw:7,arm:50},out],[.87,{tilt:-2,low:1,nod:-10,jaw:2,arm:10}],[1,STILL]] },
@@ -214,11 +217,14 @@ export const REELS = { blow: "reel", ms: 760 } as const satisfies { readonly blo
 /** How long (ms) he is about setting his staff, how far through that and through his blow from under the floor its foot is down, and how far through the blow's beat it is up through the block. */
 export const STAFF = { sets: 900, down: .66, drives: .56, up: .8 } as const;
 
+/** How much of the Badger's way under the ground is over as he is down at his own place, and as he is up through her block. */
+export const TUNNEL = { down: .22, up: .5 } as const;
+
 /** Who the noise woke (heard.ts `WAKE`): so much of what he does he climbs out of his hollow, by `home` he is in his place, and by `held` the replay goes on. */
 export const WOKEN = { stays: .25, home: .75, held: .77 } as const;
 
 /** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, whether it is there from the start, with no way to go, and whether it stays at home and only what it does goes to the block. */
-export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; readonly home?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
+export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; /** It is there only once so much of it is over, and at its own place until then. */ readonly after?: number; readonly home?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
   [MASON_HAULS]: { blow: "haul", held: .55 },
   [KING_HEAVES]: { blow: "drive", held: .7, home: true },
   [KING_HELD]: { blow: "drive", held: .7, home: true },
@@ -231,6 +237,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [GNAWS]: { blow: "gnaw", held: .64, short: 1.2, stays: .84 },
   [GOES_UNDER]: { blow: "burrow", held: 1 },
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
+  [TUNNELS]: { blow: "tunnel", held: .6, there: true, stays: .96, after: TUNNEL.down },
   [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
   [DIGS_IN]: { blow: "scrape", held: 1 },
   [GEODE_OPENS]: { blow: "gapes", held: .5 },
@@ -252,7 +259,7 @@ const AFTER = 360, CALL = 680;
 
 type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown. It lies there until it is gone. */ readonly thrown?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
-type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
+type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start, or from so much of the act on (`after`): it comes up out of the ground. */ readonly there?: true; readonly after?: number; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
 /** A foe that was off its own place goes on from there over this long. */
 const ONWARD = 240, BLEND = 90;
@@ -286,7 +293,8 @@ export class Foes {
       return { x: a.from.way.x*left, y: a.from.way.y*left };
     }
     if (a?.way === undefined || a.over === undefined) return NOWHERE;
-    const { stays, there, home } = a.way, at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began)));
+    const { stays, there, home, after = 0 } = a.way, at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began)));
+    if (at < after) return NOWHERE;
     const u = at < .5 && there !== true ? (at/.5)**1.8 : 1-Math.min(1, Math.max(0, (at-stays)/((home ?? 1)-stays)))**1.3;
     return { x: a.way.x*u, y: a.way.y*(home === undefined ? u : u**3) };
   }
