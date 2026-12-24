@@ -10,7 +10,10 @@ export function upAt(share: number): number {
 /** How high the top of him is at 0 (his back), 1 and 2 (his head), as a share of how high it is once he is upright. */
 const HEAD = [0.84, 0.92, 1] as const;
 
-/** How high a foe holds his head at the health he has, of his drawing's height: 1 for everybody else. */
+/** How high his head is once he is upright, as a share of the height the layout has him drawn at (table.tsx `crestOf`); 1 for everybody else. */
+export const uprightOf = (enemy: string): number => (enemy === "prizefighter" ? 1.1 : 1);
+
+/** How high a foe holds his head at the health he has, as a share of that: 1 for everybody else. */
 export function headAt(e: { readonly enemy: string; readonly hp: number; readonly maxHp: number }): number {
   if (e.enemy !== "prizefighter") return 1;
   const s = upAt(1 - e.hp / Math.max(1, e.maxHp)), n = Math.min(1, Math.floor(s));
