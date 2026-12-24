@@ -181,6 +181,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.07, down: 0.13, faces: 42 }, trunk: { bent: 40, turned: 26 }, head: { faces: 22, down: -6 }, front: foot(0.19), back: foot(0, 32), hand: hand(-8, 1), holds: -14, other: hand(-20, 0.9) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 6 }, hand: { at: -6 }, holds: -8 },
     jaws: { drawn: 26, lands: -21 },
+    waits: { pose: { hips: { ahead: -0.04, down: 0.04, faces: 46 }, trunk: { bent: -8, turned: -8 }, head: { faces: 36, down: 0 }, front: foot(0.22), back: foot(-0.2), hand: hand(4, 0.94), holds: 82, other: hand(-20, 0.86) }, open: -20 },
   },
   /** A bow, from the hip and all the way down, one foot put before him and what he carries swept out behind his back: whoever would strike him strikes over him. */
   bow: {
