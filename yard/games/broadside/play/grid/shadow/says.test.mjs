@@ -39,11 +39,21 @@ test('what a ship does names whom it does it to, and whose that is', () => {
 })
 
 // How a match ends was told nowhere on the page. (A player on the phone, 2026-12-23: one captain gave up at 3 of 6, the next fought on at 2 of 6, "so I do not know the giving-up rule at all".)
-const match = (turn, left) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); return s }
+const match = (turn, left, out = true) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); if (out) them(s, () => shipIn(s, 'corvette', cell(s, -9, 0))); return s }
 test('the wall in his hull is the rule: with that much left when he breaks off he is beaten, with one more he gets away', () => {
   const { half, of, here } = WORDS.lasts(see(match(1, (all) => all))); assert.match(here, new RegExp(`turn ${of} `))
   for (const [more, ends] of [[0, 'won'], [1, 'away']]) { const s = match(of, () => half + more); assert.equal(see(s).left, 1); assert.equal(step(s, 'end').state.over, ends) }
   assert.equal(step(match(of - 1, () => half), 'end').state.over, null, 'one turn sooner nobody breaks off')
+})
+test('with none of his ships out he breaks at that wall whatever the turn, and it is told: a sign with the hull at which he breaks, the wall that says so, and what End turn does', () => { // 2026-12-24: whoever felled every small ship of his first had three turns with him alone at the end, in which hardly anything happened
+  const half = WORDS.half(match(6, (all) => all).him.lightsMax), sign = (s) => see(s).him.signs.filter((q) => q.id === 'alone')
+  for (const [more, over] of [[0, 'won'], [1, null]]) {
+    const s = match(6, () => half + more, false), v = see(s), { state, events } = step(s, 'end'); assert.equal(state.over, over); assert.equal(future(rules, s).over, over, 'the preview says it'); assert.deepEqual(sign(s), [{ id: 'alone', n: half }]); assert.match(WORDS.lasts(v).here, /he breaks/)
+    assert.deepEqual(events.filter((e) => ['breaks', 'gone'].includes(e.t) && e.id === 'him').map((e) => e.t), over ? ['breaks', 'gone'] : []); assert.equal(see(state).him.hull, over ? 0 : half + more)
+  }
+  const s = match(6, () => half); assert.equal(step(s, 'end').state.over, null, 'one that is out holds him together'); assert.deepEqual(sign(s), []); assert.match(WORDS.lasts(see(s)).here, /turn 12 /)
+  const last = match(6, () => half + 1); last.him.ships[0].fuel = 1; assert.deepEqual(sign(last), [{ id: 'alone', n: half, turns: 1 }], 'his last one is gone when this turn is over'); assert.deepEqual(sign(step(last, 'end').state), [{ id: 'alone', n: half }])
+  const stays = start(5, 'match.carrier', 'hard'); Object.assign(stays, { waits: 0 }); Object.assign(stays.him, { ships: [], hand: [], lights: 1, bays: Array(6).fill(null) }); stays.foes = []; assert.deepEqual(sign(stays), []); assert.equal(step(stays, 'end').state.over, null, 'who holds the end of an act has no wall')
 })
 test('End turn says in the last turns how he would leave as this one leaves him, and nothing says it before, nor of one who stays; a short fight says its last turn from the first', () => {
   const { of, half } = WORDS.lasts(see(match(1, (all) => all))), says = (turn, n) => WORDS.lasts(see(match(turn, () => n))).soon(n)

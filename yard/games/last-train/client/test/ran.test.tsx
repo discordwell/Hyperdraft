@@ -40,6 +40,9 @@ function draw(store: Store<Shape>, size: Size, form: Form): string {
 }
 const SIZES = [[{ w: 1440, h: 900 }, "desk"], [{ w: 750, h: 340 }, "phone"]] as const;
 
+/** The ways to begin, each on its own car: under Regular the owner's clause. */
+const STARTS = ["REGULAR: Undo as far back as the last boss.", "HARD", "TUTORIAL"];
+
 describe("his runs, remembered", () => {
   it("says on a lost run's ending what beat her and what it did to his wins in a row, and starts the next on its difficulty", () => {
     const { store, clock } = page(past("WWWWWLWWW"));
@@ -65,19 +68,15 @@ describe("his runs, remembered", () => {
     }
   });
 
-  it("says his wins in a row and marks his last runs on the title, and says it by the difficulty on the new-run page, which opens on the one he played last", () => {
+  it("says his wins in a row and marks his last runs on the title, beside the run he left", () => {
     for (const [size, form] of SIZES) {
       const { store } = page(past("WWWWWLWWW"));
+      store.newRun("hard", { seed: 1, intro: false });
+      store.toTitle();
       const m = draw(store, size, form);
       expect(m).toContain("3 in a row on Hard. Best 5.");
       expect(m.split('data-past-run="').length - 1).toBe(form === "phone" ? 5 : 9);
-      store.newRun("hard", { seed: 1, intro: false });
-      store.toTitle();
-      store.openNewRun();
-      const n = draw(store, size, form);
-      expect(n).toContain("3 in a row on Hard. Best 5.");
-      expect(n).toContain('data-region="replaces-save"');
-      expect(n).toMatch(/aria-checked="true"[^>]*data-setting="difficulty-hard"/);
+      expect(/<button[^>]*data-lettered="lit"[^>]*>/.exec(m)?.[0]).toContain('data-control="continue"');
     }
   });
 
@@ -86,12 +85,12 @@ describe("his runs, remembered", () => {
   it("goes back to a run that goes on, and over one that is won begins the next first, on both titles", () => {
     const buttons = (save: boolean | "won", size: Size, form: Form): string[] => {
       const html = titleOf(client as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(boxAt(size, form));
-      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b[^>]*>/g, ": ").replace(/<[^>]*>/g, "").trim());
+      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-regular|new-hard|lesson|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b[^>]*>/g, ": ").replace(/<[^>]*>/g, "").trim());
     };
     for (const [size, form] of [...SIZES, [{ w: 712, h: 300 }, "phone"]] as const) {
-      expect(buttons(true, size, form)).toEqual(["CONTINUE: Act 1, day 1, 80 health", "NEW RUN", "SETTINGS"]);
-      expect(buttons("won", size, form)).toEqual(["NEW RUN", "SEE THE ENDING", "SETTINGS"]);
-      expect(buttons(false, size, form)).toEqual(["NEW RUN", "SETTINGS"]);
+      expect(buttons(true, size, form)).toEqual(["SETTINGS", "CONTINUE: Act 1, day 1, 80 health", ...STARTS]);
+      expect(buttons("won", size, form)).toEqual(["SEE THE ENDING", "SETTINGS", ...STARTS]);
+      expect(buttons(false, size, form)).toEqual(["SETTINGS", ...STARTS]);
     }
   });
 

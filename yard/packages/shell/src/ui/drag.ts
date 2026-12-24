@@ -84,6 +84,8 @@ export const middleOf = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 
 export const CLICK = { ms: 200, near: 24 } as const;
 /** How far over a finger that aims a card its arrow's point stands, in design px: what it is aimed at is seen, not the finger on it. */
 export const FINGER_UP = 56;
+/** How far inside the upper edge of the place its finger is on that point stays. */
+const INSIDE = 12;
 /** The mouse's other button, among `buttons`. */
 const RIGHT = 2;
 
@@ -518,6 +520,8 @@ export function startDrag(opts: {
   readonly over?: (x: number, y: number, low: number | null, reach: number) => string | null;
   /** Over no target, with its middle at a point that is not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
   readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
+  /** Where a place that `over` names stands: a finger's arrow stays on it (`aims`). */
+  readonly stands?: (over: string) => Rect | null;
   /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
@@ -556,11 +560,21 @@ export function startDrag(opts: {
     const reach = opts.aims === true ? (opts.from === "hand" ? SEAM : SLOP) : reachOf(held), low = clear ? held.at.y : null;
     return opts.over === undefined ? landsOn(held, reach, low) : { over: opts.over(held.x, held.y, low, reach), on: null };
   };
-  /** What it is over; of an arrow, what its head is on, or else the finger itself: it may stand under what it is for, or on it. */
-  const over = (held: Held): Landed => {
-    if (((opts.from === "hand" || opts.away !== true) && near(held.at)) || (clear && inHand(held.at))) return NOWHERE;
-    const there = on(held);
-    return up === 0 || there.over !== null ? there : on({ ...held, ...held.at });
+  /**
+   * It, held with the pointer at `p`, and what it is over. What a finger that aims is on itself comes first, as it does for a
+   * tap, and its arrow's point goes no higher than that place, so it is always on what takes the card; over nothing, the finger
+   * may stand under what its point is on. Over the hand it is over nothing at all.
+   * Regressions (a player's look by finger, 2026-12-24): the point alone was asked, so a card let go with the finger on a
+   * foe's head was laid on the carriage behind it; and one brought back to the hand struck the foe whose plate is over it.
+   */
+  const lands = (p: Point): Held & Landed => {
+    const held = heldBy(p);
+    if (((opts.from === "hand" || opts.away !== true) && near(p)) || ((clear || up > 0) && inHand(p))) return { ...held, ...NOWHERE };
+    if (up === 0) return { ...held, ...on(held) };
+    const finger = on({ ...held, ...p });
+    if (finger.over === null) return { ...held, ...on(held) };
+    const place = finger.on ?? opts.stands?.(finger.over) ?? null;
+    return { ...held, y: place === null ? held.y : Math.max(held.y, Math.min(p.y, place.y + INSIDE)), over: finger.over, on: place };
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
@@ -599,8 +613,7 @@ export function startDrag(opts: {
       dragging = true;
       measure();
     }
-    const held = heldBy(p);
-    store.set({ uid: opts.uid, from: opts.from, ...held, ...over(held) });
+    store.set({ uid: opts.uid, from: opts.from, ...lands(p) });
   };
   // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
   // one's: the box, the card in its place and the targets are read again here, and the card held follows the pointer, held at
@@ -614,8 +627,7 @@ export function startDrag(opts: {
       const el = cardInPlace(opts.uid, opts.from);
       if (el !== null) grip = refit(grip, { w: el.offsetWidth, h: el.offsetHeight });
       measure();
-      const held = heldBy(designPoint(client.x, client.y));
-      store.set({ uid: opts.uid, from: opts.from, ...held, ...over(held) });
+      store.set({ uid: opts.uid, from: opts.from, ...lands(designPoint(client.x, client.y)) });
     });
   };
   const stop = () => {
@@ -649,7 +661,7 @@ export function startDrag(opts: {
     // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
-    const at = heldBy(point), held: DragState = { ...s, ...at, ...over(at) };
+    const held: DragState = { ...s, ...lands(point) };
     if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */

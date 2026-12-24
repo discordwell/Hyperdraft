@@ -16,6 +16,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { TrainSaid, withFitting } from "./train-said.tsx";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
@@ -66,6 +68,7 @@ export function Offer(props: Props) {
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
+        <TrainSaid count={pageObs(m)?.count} />
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
           <div {...his}>
@@ -77,7 +80,7 @@ export function Offer(props: Props) {
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
             ))}
             {(found ?? []).map((f, i) => (
-              <Fitting key={f.relic} found={f} l={L.fittings[i]!} phone={L.phone} />
+              <Fitting key={f.relic} found={f} count={pageObs(m)?.count} l={L.fittings[i]!} phone={L.phone} />
             ))}
           </div>
         </div>
@@ -134,10 +137,10 @@ function Ticket(props: { readonly face: CardFaceView; readonly needs: readonly N
 }
 
 /** A fitting of the offer: the thing on the planks, its plate on the car's side under it, and the two together what takes it. */
-function Fitting(props: { readonly found: Found; readonly l: FittingLay; readonly phone: boolean }) {
+function Fitting(props: { readonly found: Found; readonly count: TrainCount | undefined; readonly l: FittingLay; readonly phone: boolean }) {
   const { found: f, l, phone } = props;
   const { picture, plate } = l;
-  const tip = useTip({ title: `Take ${f.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }, { page: `r:${f.relic}` });
+  const tip = useTip(withFitting({ title: `Take ${f.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }, props.count, f.relic), { page: `r:${f.relic}` });
   const over = phone ? 3 : 6;
   return (
     <ActionButton actionKey={f.key} tip={tip} attrs={{ "data-ware": "fitting", "data-offer": `relic/${f.relic}` }} style={{ ...WARE, ...placed(l.r) }}>
@@ -225,7 +228,7 @@ const PaidUnseen = (props: { readonly won: Won }) => (props.won.gold > 0 ? <p cl
  */
 export function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
-  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, for the Cash Cow's shop." } };
+  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, to spend at a shop." } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
 }

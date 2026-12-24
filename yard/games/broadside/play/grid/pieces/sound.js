@@ -13,6 +13,8 @@ const S = {
   dart: (x) => voice.far(x, 'goes'), tick: (x) => voice.far(x, 'turns'), snap: (x) => voice.far(x), gun: (x) => voice.far(x, 'gun'), crack: (x) => voice.far(x, 'hit'), break: (x) => voice.far(x, 'breaks'), chain: (x) => voice.far(x, 'breaks'), dries: (x) => voice.far(x, 'dries'),
   // the claw of a Grapple (claw.js): it goes over, it bites, its cable comes tight (k: how hard; again each time the held one heaves), it parts, it is drawn in. mine: it is hers
   thrown: (x, k, p) => voice.thrown?.(x, p.side === 'you'), bites: (x, k, p) => voice.bites?.(x, p.side !== 'you'), taut: (x, k, p) => voice.taut?.(x, k, p.side !== 'you'), parted: (x, k, p) => voice.parted?.(x, p.side === 'you'), drawnIn: (x, k, p) => voice.drawnIn?.(x, p.side === 'you'),
+  // scrap: a piece of her goes overboard, or one of his
+  scrap: (x, k, p) => voice.overboard(x, p.side === 'you'),
   // it touches her. raps: a splinter of what broke knocks on her plates; k: how heavy
   raps: (x, k) => voice.raps(x, k),
   crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x), prize: (x) => voice.far(x, 'taken'),
