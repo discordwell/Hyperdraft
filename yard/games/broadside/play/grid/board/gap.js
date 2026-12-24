@@ -18,12 +18,12 @@ const FILE = 128, SLOW = 8, LAG = 230 // the freighters behind her: from one to 
 const SEEN = `uniform float uSeen; vec3 seen(vec3 c){ return mix(${vec(INK.space)}, c, uSeen); }`
 
 /** Boxes in one geometry, each with its tone: [x, y, z, long, high, wide, tone]. */
-function boxes(list) {
+export function boxes(list) {
   const P = [], N = [], K = []; for (const [x, y, z, l, h, w, tone] of list) { const b = new T.BoxGeometry(l, h, w).toNonIndexed(), p = b.attributes.position, n = b.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); N.push(n.getX(i), n.getY(i), n.getZ(i)); K.push(tone) } b.dispose() }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('tone', new T.Float32BufferAttribute(K, 1)); return g
 }
 /** One freighter, as long as 1, bow to +x: blunt, a spine and what it carries, and the bridge behind. tone 2: what its engine gives. */
-const FREIGHTER = [[0.40, 0, 0, 0.18, 0.20, 0.34, 1], [0, 0, 0, 0.84, 0.10, 0.10, 0.4], [0.21, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [0.03, 0.04, 0, 0.13, 0.22, 0.42, 0.92], [-0.14, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [-0.36, 0.06, 0, 0.20, 0.30, 0.36, 1], [-0.60, 0, 0, 0.30, 0.02, 0.13, 2]]
+export const FREIGHTER = [[0.40, 0, 0, 0.18, 0.20, 0.34, 1], [0, 0, 0, 0.84, 0.10, 0.10, 0.4], [0.21, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [0.03, 0.04, 0, 0.13, 0.22, 0.42, 0.92], [-0.14, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [-0.36, 0.06, 0, 0.20, 0.30, 0.36, 1], [-0.60, 0, 0, 0.30, 0.02, 0.13, 2]]
 
 /** The point of a line that lies nearest: how far away, where, by how much of the line, and which way the line goes there. */
 function nearest(line, x, z) {
