@@ -10,13 +10,14 @@ import type { SpotDone, SpotPay } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./counted.ts";
-import { bestOf, leftOf } from "./counted.ts";
+import { bestOf, leftOf, overHer } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
 import { NEW_ROAD, hindsight, roadAfter } from "./hindsight.ts";
-import type { Beaten, EndingKey, PlacePaid, SkateObs } from "./shape.tsx";
+import type { Beaten, EndingKey, FightPlace, LaidFoe, PlacePaid, SkateObs } from "./shape.tsx";
 import { placeOfFight } from "./shape.tsx";
+import { laidIn } from "./table.tsx";
 
-/** `won`, `beaten`, `place`: what a fight won says on each page it pays. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. */
+/** `won`, `beaten`, `place`: what a fight won says on each page it pays. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. `stood`: the fight either ended in. */
 export type Diary = {
   readonly won: number | null;
   readonly beaten: Beaten | null;
@@ -26,8 +27,9 @@ export type Diary = {
   readonly left: Left | null;
   readonly hindsight: string | null;
   readonly ending: EndingKey | null;
+  readonly stood: Stood | null;
 };
-export const NEW_DIARY: Diary = { won: null, beaten: null, place: null, best: null, road: NEW_ROAD, left: null, hindsight: null, ending: null };
+export const NEW_DIARY: Diary = { won: null, beaten: null, place: null, best: null, road: NEW_ROAD, left: null, hindsight: null, ending: null, stood: null };
 
 /** A step as it is written down: `chance`, what would have kept her up in one that lost the run. */
 type Step = { readonly key: ActionKey; readonly before: SkateObs; readonly after: SkateObs; readonly shown: Log<GameEvent>; readonly chance: Chance | null };
@@ -36,7 +38,7 @@ export function diaryAfter(step: Step, was: Diary): Diary {
   const left = leftOf(step);
   const came = flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone);
   const road = roadAfter({ ...step, came }, was.road);
-  return { won: wonOf(step, was), beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step) };
+  return { won: wonOf(step, was), beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step), stood: stoodOf(step) };
 }
 
 /** Every event of a step's log, depth first. */
@@ -133,3 +135,12 @@ export function endingOf(step: { readonly before: SkateObs; readonly after: Skat
   return flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.skated) ? "a4-free" : "a4-down";
 }
 
+/** The fight a run ended in, whose place its last page stands in (stood.ts): everyone who has a place in its layout, and on a lost run who stands over her. */
+export type Stood = { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly by: number | null };
+
+function stoodOf(step: Pick<Step, "before" | "after" | "shown">): Stood | null {
+  const b = step.before.screen, a = step.after.screen;
+  if (b.view !== "encounter" || a.view !== "over") return null;
+  const { place, foes } = laidIn(b);
+  return { place, foes, by: a.result === "won" ? null : ((overHer(step)?.uid as number | undefined) ?? null) };
+}

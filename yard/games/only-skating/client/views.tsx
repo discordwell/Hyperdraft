@@ -21,10 +21,8 @@ import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
-import { placeNow } from "./bar.tsx";
 import { Nuts, kerbH } from "./kerb.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
@@ -38,10 +36,10 @@ import type { Listed } from "./card-list.tsx";
 import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
 import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
-import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
+import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, OFFER_HIGH, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
+import { ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -51,7 +49,7 @@ import { fitsOf } from "./fit.tsx";
 import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
 import { Raise, TakeIt, useRaised } from "./raise.tsx";
-import { RestPlace, restThings } from "./rest.tsx";
+import { DropIn, RestPlace, restThings } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
 import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
@@ -59,7 +57,7 @@ import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
-import { PAD, overPictures, under } from "./over.tsx";
+import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
@@ -188,13 +186,14 @@ function RestStop(props: Props) {
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
         </div>
       </RestPlace>
       <KerbBar {...props} />
+      <DropIn door={lastDoor(m)} offered={band !== undefined} />
       <OfferAtFoot {...props} o={o} />
     </>
   );
@@ -235,7 +234,7 @@ const APART = 18;
  * and what of one is its words and its strip (in px of a card 152 wide); her board, whose tail has the place for the next, and the smallest it is drawn.
  * All of it 12 px lower than on the sheet, under the signs that stand at the page's corner now.
  */
-const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 } } as const;
+const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 }, lower: 64 } as const;
 /** Between two cards this far apart stands the coin the fight paid; closer, over them. */
 const COIN_ROOM = 130;
 
@@ -285,6 +284,9 @@ function Reward(props: Props) {
     const step = Math.min(HANGS.step * k, (w - 2 * HANGS.edge * k - widest) / Math.max(1, n - 1)), first = (w - (n - 1) * step) / 2;
     const beside = plain && n > 1 && step - widest >= COIN_ROOM * k, over = (m.won != null && !beside) || offerNotes(run, choice) > 0;
     const up = choice.options.findIndex((f) => take(f.card) === raised.up && raised.up !== null);
+    // Under a boss's name they hang lower, and her board, smaller, under them.
+    const lower = m.beaten == null ? 0 : HANGS.lower * k, low = HANGS.board.top * k + lower;
+    const wide = lower === 0 ? boardW : Math.min(boardW, Math.floor((h - kerbH(props.box) - low - APART / 2) / BOARD_HIGH)), left = wide === boardW ? boardX : Math.min((w - wide) / 2, w - tailW(props.box) - wide);
     return page(
       <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
         {over && (
@@ -293,10 +295,10 @@ function Reward(props: Props) {
             <OfferNotes run={run} choice={choice} />
           </div>
         )}
-        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k} over={over ? body.y : null} />
+        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
         {beside && won({ left: first + step / 2, top: 150 * k, translate: "-50% 0" })}
-        <div style={{ position: "absolute", left: boardX, top: HANGS.board.top * k + ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2, filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
-          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={boardW} next laid={up < 0 ? null : choice.options[up]!} />
+        <div style={{ position: "absolute", left, top: low + (lower === 0 ? ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2 : 0), filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
+          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
         </div>
       </div>,
     );
@@ -581,68 +583,5 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
 }
 
-// ---- the end of the run -----------------------------------------------------------------------------------------------------
-
-
-/**
- * What is said over a run lost in an act (the bible's `loss/act-<n>`; story 8.6), by the dark gods; null for an act whose
- * loss is told with no words: every act but the last, where what they have done to her cannot be seen.
- */
-export function lossLine(act: number): { readonly by: string; readonly text: string } | null {
-  const text = story.strings?.find((x) => x.path === `loss/act-${act}`)?.text;
-  return text === undefined ? null : { by: GODS_SAY, text };
-}
-
-/**
- * Where a lost run fell, in a line: the act by its number and name, and which of the act's fights she fell in, counted by
- * the fights she stood on there (the map's stops taken whose kind is a fight). Null with no map. T7 r6 (looker-screen 7,
- * first-timer 6): a run lost in Act 1 or 2 ended on "You lost" and TITLE alone, no word of how far she got.
- */
-export function lossWhere(o: Pick<Observation, "run"> | null): string | null {
-  const map = o?.run.map;
-  if (o === null || map === undefined) return null;
-  const glyphs = mapGlyphs(game);
-  const fights = map.stops.filter((x) => x.been === "taken" && ["fight", "hard", "boss"].includes(glyphs[x.kind] ?? "")).length;
-  const act = o.run.act;
-  const name = placeNow(o);
-  const where = name === null ? `Act ${act}` : `Act ${act}, ${name}`;
-  return fights > 0 ? `${where}. She fell in fight ${fights}.` : `${where}.`;
-}
-
-/** The dark gods as a line's speaker. */
-const GODS_SAY = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
-
-/**
- * The end of the run: the act's own place behind it, darkened under the words, and on a loss the line the story keeps
- * for that act (T7 r1 p1 fixer, 2026-12-15; the lookers' found 8 and 16: a bare "You lost" on slate). A won run's
- * pictures, the ending its last act chose, play over it first (`overPictures`).
- */
-function Ending(props: Props) {
-  const o = pageObs(props.model);
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  const act = o?.run.act ?? 1;
-  const said = won ? null : lossLine(act);
-  // A Last Park win names the ending it played (the bible's title: "Free and Clear", "Down at Last").
-  const ending = won ? (props.model.ending ?? null) : null;
-  const named = ending === null ? null : (story.scenes.find((x) => x.key === ending)?.title ?? null);
-  const { w, h } = props.box.size;
-  // While the ending's pictures play over it, the page under the panel draws its place alone: its words are said once
-  // the last picture is gone on from (T7 r5 p1: the secret ending's first picture counted "You won Free and Clear TITLE"
-  // under the panel, 21 words over the ending's 20).
-  const playing = props.model.scene < overPictures(props.model).length;
-  return (
-    <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
-      {won && (
-        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(act)} w={w} h={h} fit="cover" />
-          {/* The page's own ground laid over it, so its words read as they did on the bare page. A lost run's page has its own picture (end.tsx). */}
-          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-        </div>
-      )}
-      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(act)} />}
-    </Body>
-  );
-}
-
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */
-export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: Ending, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };
+export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: EndingPage, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };

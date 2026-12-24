@@ -62,7 +62,8 @@ import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
-import { DESK_PAGES, lossLine } from "../views.tsx";
+import { lossLine } from "../end.tsx";
+import { DESK_PAGES } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 import { nameSize } from "../slip.tsx";
 
@@ -396,12 +397,10 @@ describe("the pages between fights", () => {
   // T2 r3 (2026-12-19): the story keeps no line for a lost run's page as such (story 8.5; LN494: "She got further than
   // most." is cut). T7 r5 (unit pages; LN555, ask T2-client-pins): the loss is told by act, and an act's loss says its
   // line where the story keeps one (`loss/act-4`, the gods'), which the client had never drawn. A won run's page says none.
-  it("draw the ending over the act's place, a lost run saying its act's line where the story keeps one", () => {
+  it("draw the ending of a lost run with its act's line where the story keeps one", () => {
     const lost = frame("ending-lost");
     const won = page(frame("ending-won"));
     const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
-    expect(regions(page(lost))).toContain("ending-picture");
-    expect(regions(won)).toContain("ending-picture");
     expect(regions(won)).not.toContain("captions");
     for (const act of [1, 2, 3, 4]) {
       const at = { ...lost, run: { ...lost.run, act } } as GameState;

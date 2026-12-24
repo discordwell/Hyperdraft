@@ -31,12 +31,15 @@ export type Step<S> = {
   readonly answer: Say<S>;
   /** Why it went wrong; a step that cannot go wrong has none. */
   readonly wrong?: Say<S>;
-  /** On a phone its box stands low, over the hand, till it is played: what it speaks of is at the page's top, where the box is. */
+  /** Its box stands low, over the hand, till it is played: what it speaks of is at the page's top, where the box is. The shell does so on a phone; on a desk a game's own sheet says where. */
   readonly low?: true;
 };
 
 /** What stands in the box: where in the lesson, the heading, the sentence, and what can be pressed. `waits`: for an order, for the end of a turn, or for nothing more. */
 export type Said = { readonly at: number; readonly of: number; readonly over: string; readonly text: string; readonly waits: "order" | "end" | null; readonly good: boolean | null; readonly low?: true; /** A turn of a lost fight that plays by itself ("Show me", lookback/show.ts): what the page offers besides is the run's that waits, and is kept back. */ readonly shown?: true; readonly buttons: readonly { readonly word: string; readonly is: "on" | "skip" | "plain"; go(): void }[] };
+
+/** Whether a step asks now for what stands at the page's top to be read, and stands low for it (`Step.low`): a game has that open and whole till it is done. */
+export const asksToRead = (said: Said | null): boolean => said?.low === true && said.waits !== null;
 
 export type Turns = { readonly turn: number };
 /** The order that ends a turn, whatever the game calls it (`Lesson.order`). */
