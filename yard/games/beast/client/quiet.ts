@@ -6,6 +6,7 @@
 import type { FigureId } from "../../../packages/shell/src/game.ts";
 import { useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BOSSES_LATER, isRisen } from "./acts.ts";
+import { comesInDark } from "./all-along.ts";
 import { HERO, thingFigure } from "./shape.tsx";
 import type { Model } from "./shape.tsx";
 
@@ -25,11 +26,12 @@ export const inQuiet = (m: Pick<Model, "told">): boolean => m.told?.quiet !== un
 const isBoss = (enemy: string): boolean => enemy === BOSSES_LATER.enemies.director || enemy === BOSSES_LATER.enemies.doorman || isRisen(enemy);
 /**
  * Whom what END TURN costs waits for, so that nothing of a boss's is on the page before he is in the room (asked for so,
- * 2026-12-23): nobody has come yet in the quiet, and then it is him, till he stands in his place. Null: for no one.
+ * 2026-12-23): nobody has come yet in the quiet or in the Grey Man's dark, and then it is him, till he stands in his place.
+ * Null: for no one.
  */
 export type Awaited = FigureId | "nobody" | null;
 export function awaited(m: Pick<Model, "told">, kase: string, stands: readonly { readonly enemy: unknown; readonly uid: unknown }[]): Awaited {
-  if (inQuiet(m)) return "nobody";
+  if (inQuiet(m) || comesInDark(m)) return "nobody";
   const boss = quietOf(kase) === null ? undefined : stands.find((x) => isBoss(x.enemy as string));
   return boss === undefined ? null : thingFigure(boss.uid as number);
 }
