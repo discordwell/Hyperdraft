@@ -2,7 +2,7 @@
 // felled on turn one or two by the strongest decks before he had struck, and half the ordinary rooms cost them nothing.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EnemySlot, Game, GameState, WaveDef } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -12,7 +12,6 @@ import { bareTurn } from "./helpers/first-turn.ts";
 const ROOMS = [
   ["The Foreman", "Crawler"],
   ["The Thing in the Lake", "Lake Eel"],
-  ["The Lamp-thief", "Stone Hound"],
   ["The Shield-bearer", "Stone Hound"],
 ] as const;
 
@@ -63,12 +62,28 @@ function felled(s: GameState): GameState {
   return r.state;
 }
 
+/** At a health no few turns can take. */
+const whole = (s: GameState): GameState => {
+  const well = structuredClone(s);
+  well.run.hp = well.run.maxHp = 5000;
+  return well;
+};
+/** The moves of a room's foes on Hard, turn by turn, in their order in the row, with nothing laid. */
+function movesOf(name: string, turns: number): string[][] {
+  let s = open(name, "hard");
+  return Array.from({ length: turns }, () => {
+    const now = ownOf(s).map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
+    s = bareTurn(whole(s));
+    return now;
+  });
+}
+
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf, The Low Gallery and A Mender at the Wall, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf, Crawlers, The Low Gallery and A Mender at the Wall, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["Crawlers"]].map(([name]) => name).sort());
+    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["The Lamp-thief"]].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The King in His House", "The King in Gold", "The Mason", "Bad Air", "The Geode", "Watch on the Shelf", "The Low Gallery", "A Mender at the Wall"].sort());
+    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The King in His House", "The King in Gold", "The Mason", "Bad Air", "The Geode", "Watch on the Shelf", "Crawlers", "The Low Gallery", "A Mender at the Wall"].sort());
   });
 
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
@@ -82,37 +97,44 @@ describe("the one more foe on Hard", () => {
     expect(him.hp).toBe(enemyMaxHp(game, s.run, game.content.enemies[him.enemy]!));
   });
 
-  // 2026-12-23: on turn two a third Crawler was too many there.
-  it("Crawlers on Hard: one more is named on turn three, and stands all of turn four with its move in sight; on Regular nobody", () => {
+  // As asked, 2026-12-24: "an act's first room may cost the strongest 9 and somebody with habits 18".
+  it("Crawlers on Hard: nobody joins the two and the one behind them, as on Regular", () => {
     const by = (difficulty: Difficulty) => {
       let s = open("Crawlers", difficulty);
-      return Array.from({ length: 4 }, () => {
-        const third = fightOf(s)!.enemies[2];
-        const now = [coming(s), third === undefined ? null : [third.name, third.justIn, third.intent !== null || third.intentHidden === true]];
-        // At a health the four turns cannot take.
-        const well = structuredClone(s);
-        well.run.hp = well.run.maxHp = 500;
-        s = bareTurn(well);
+      return Array.from({ length: 5 }, () => {
+        const now = [coming(s), fightOf(s)!.enemies.length];
+        s = bareTurn(whole(s));
         return now;
       });
     };
-    expect(by("hard")).toEqual([[[], null], [[], null], [["Crawler"], null], [[], ["Crawler", false, true]]]);
-    expect(by("regular")).toEqual(Array.from({ length: 4 }, () => [[], null]));
+    expect(by("hard")).toEqual(Array.from({ length: 5 }, () => [[], 2]));
+    expect(by("regular")).toEqual(by("hard"));
   });
 
-  // As asked, 2026-12-23: "a Lamp-eater comes in on turn 3 and strikes from turn 4", named from turn one.
-  it("The Lamp-thief on Hard: after the Hound a Lamp-eater is there all of turn three, creeping in, and strikes on turn four", () => {
-    let s = open("The Lamp-thief", "hard");
-    const turns = Array.from({ length: 4 }, () => {
-      const joins = ((fightOf(s)!.mech?.["course"] as { joins?: readonly { name: string; turn: number }[] } | undefined)?.joins ?? []).map((j) => `${j.name} ${j.turn}`);
-      const eater = s.screen.screen === "encounter" ? s.screen.enc.enemies.find((e) => game.content.enemies[e.enemy]!.name === "Lamp-eater") : undefined;
-      const move = eater === undefined ? null : game.content.enemies[eater.enemy]!.pattern.actions.find((a) => a.id === eater.intent!.action)!.name;
-      const well = structuredClone(s);
-      well.run.hp = well.run.maxHp = 500;
-      s = bareTurn(well);
-      return [joins, move];
+  // As asked, 2026-12-24: "coils on 2, Shock 8 on 3, bites on 4". The Serpent coils on turn three and strikes nobody.
+  it("The Thing in the Lake on Hard: the eel who joins coils on turn two, shocks on turn three beside the Serpent's Coil, bites on turn four, and is in his own order from turn six", () => {
+    expect(movesOf("The Thing in the Lake", 9).slice(1)).toEqual([["Thrash", "Coil"], ["Coil", "Shock"], ["Lunge", "Bite"], ["Strike", "Coil"], ["Thrash", "Shock"], ["Coil", "Bite"], ["Lunge", "Shock"], ["Strike", "Coil"]]);
+  });
+
+  // As asked, 2026-12-24, a turn sooner than the day before; named from turn one.
+  it("The Lamp-thief on Hard: beside the Hound a Lamp-eater is there all of turn two, creeping in, and strikes from turn three", () => {
+    const s = open("The Lamp-thief", "hard");
+    expect(((fightOf(s)!.mech?.["course"] as { joins?: readonly { name: string; turn: number }[] }).joins ?? []).map((j) => `${j.name} ${j.turn}`)).toEqual(["Stone Hound 2", "Lamp-eater 2"]);
+    expect(movesOf("The Lamp-thief", 4).map((m) => m[2] ?? null)).toEqual([null, "Creep In", "Reach", "Grasp"]);
+  });
+
+  // The fight a run had saved before the Lamp-eater came sooner: he is in the second of two waves there.
+  it("The Lamp-thief on Hard, saved on turn one with the Lamp-eater to come on turn three, goes on with the Hound", () => {
+    const { hardWaves, ...thief } = caseOf("The Lamp-thief"), [hound, eater] = hardWaves![0].enemies as readonly [EnemySlot, EnemySlot];
+    const wave = (e: EnemySlot, turn: number): WaveDef => ({ enemies: [e], turn, afterTurnEnd: true });
+    const old: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [thief.id]: { ...thief, hardWaves: [wave(hound, 2), wave(eater, 3)] } } } };
+    let s = open("The Lamp-thief", "hard", old);
+    const there = Array.from({ length: 4 }, () => {
+      const now = ownOf(s).map((e) => game.content.enemies[e.enemy]!.name);
+      s = bareTurn(whole(s));
+      return now;
     });
-    expect(turns).toEqual([[["Stone Hound 2", "Lamp-eater 3"], null], [["Lamp-eater 3"], null], [[], "Creep In"], [[], "Reach"]]);
+    expect(there).toEqual([["Lamp-thief"], ...Array.from({ length: 3 }, () => ["Lamp-thief", "Stone Hound"])]);
   });
 
   // As asked, 2026-12-24: "the Mender comes in with the Hound on turn two, told on turn one".
@@ -169,7 +191,7 @@ describe("who joins a middle fight on Hard", () => {
     expect(fightOf(bareTurn(s))!.enemies.slice(first).map((e) => [e.name, e.justIn, e.intent !== null || e.intentHidden === true])).toEqual(who.map((w) => [w, false, true]));
   });
 
-  it.each(MIDDLE_ROOMS)("%s on Regular: nobody joins them", (name) => {
+  it.each([...MIDDLE_ROOMS.map(([name]) => name), "The Lamp-thief"])("%s on Regular: nobody joins them", (name) => {
     const s = open(name, "regular");
     expect([coming(s), fightOf(bareTurn(s))!.enemies.length]).toEqual([[], fightOf(s)!.enemies.length]);
   });

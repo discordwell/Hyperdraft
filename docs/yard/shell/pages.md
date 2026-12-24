@@ -125,6 +125,8 @@ The shell counts each finished run by itself. A game says where it stands and wh
 `whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
 `<LastRuns />` on the title, `<BeatBy />` and `<EndLine />` on an ending. A streak ends at a loss; a run given up counts as
 neither, and the question before it is given up says so. A browser that finished no run sees none of it.
+The row goes from the oldest run at the left to the newest at the right, each mark with its date. A run he keeps on its ending has a page behind
+its mark: [kept-runs.md](kept-runs.md).
 
 ## How a run starts
 
