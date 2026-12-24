@@ -90,12 +90,13 @@ describe("the wiki", () => {
   it("keeps the last ship, whoever stands only beside it, and every signal behind a press, and no other ship", () => {
     const bosses = Object.keys(book.foes).filter((id) => holdsBack(id) !== null), last = bosses.filter((id) => holdsBack(id) === "all");
     for (const [g, { act, foes }] of Object.entries(book.groups)) if (act < book.numbers.acts) for (const id of foes) expect(holdsBack(id), g).toBeNull();
-    expect(last.map((id) => book.groups[Object.keys(book.groups).find((g) => book.groups[g]?.foes[0] === id) ?? ""]?.act)).toEqual([book.numbers.acts]);
+    expect(last.map((id) => book.groups[Object.keys(book.groups).find((g) => book.groups[g]?.foes[0] === id) ?? ""]?.act)).toEqual(last.map(() => book.numbers.acts));
+    expect(last.length).toBeGreaterThan(1);
     for (const id of bosses) {
       const s = sheetOf(id), { title, short, text } = at(`e:${id}`), open = `${title} ${short} ${text}`;
       for (const line of [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
       if (!last.includes(id)) continue;
-      for (const line of [nameOf(id), String(s.hull)]) for (const e of entries()) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
+      for (const line of [nameOf(id), ...(KINDS[id]?.tally === true ? [] : [String(s.hull)])]) for (const e of entries()) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
       expect(lookUp(nameOf(id))[0]?.id).toBe(`e:${id}`);
       expect(lookUp("guns").map((e) => e.id)).not.toContain(`e:${id}`);
     }
@@ -257,7 +258,8 @@ describe("the wiki", () => {
     expect(last.length).toBeGreaterThan(0);
     for (const id of last) {
       for (const typed of [nameOf(id), nameOf(id).slice(0, 10)]) expect(lookUp(typed).find((e) => e.id === `e:${id}`), typed).toMatchObject({ title: nameOf(id), short: SHIPS_SAY.press });
-      expect(lookUp(at(`e:${id}`).title)[0]).toMatchObject({ id: `e:${id}`, title: at(`e:${id}`).title });
+      // Any of them can lie there, and all of them are called the same until one presses.
+      expect(lookUp(at(`e:${id}`).title).slice(0, last.length).map((e) => e.id)).toContain(`e:${id}`);
       expect(at(`e:${id}`).title).not.toContain(nameOf(id));
     }
   });
@@ -744,6 +746,16 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(ask(t).caught(t.foes[0]!)).toBe(true);
     expect(end(t).foes.map((f) => f.kind)).toEqual(Array.from({ length: numberOf("loft", "rest") }, () => "pigeon"));
   },
+  capstan: () => {
+    let s = board({ hand: ["palm"], foes: ["capstan", "chain"], blood: 200 }); const out = (): number => s.foes[1]!.hull, all = out(), press = (): boolean => s.foes[0]!.acts.some((a) => a.t === "shot" && a.if === "f2");
+    expect(all).toBe(5); for (let left = all; left > 1; left--) { expect([out(), press()]).toEqual([left, false]); s = end(s); }
+    expect([out(), press()]).toEqual([1, true]); s = end(s); expect(out()).toBe(all);
+  },
+  chain: () => {
+    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } }), most = ask(s).pullOf(s.foes[1]!);
+    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - (13 - most), s.foes[1]!.hull]);
+    expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c0:f2")]).toEqual([true, false]);
+  },
   usualChannels: () => {
     const s = board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4"], foes: ["usualChannels"], crates: 3, on: { a0: "c0", a1: "c1" }, turn: 3 }), of = (t: ReturnType<typeof board>, id: string) => t.arms.find((a) => a.id === id);
     const put = press(s, "put:c0:3", "drop:a1", "grab:a2:c2");
@@ -809,6 +821,12 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(left(["palm:9"], ["boom"], { a0: "f1" }), "alone").toEqual([hull - 9]);
     expect(left(["palm:9", "palm:99"], ["boom", "boom"], { a0: "f1", a1: "f2" }), "the other breaks").toEqual([hull - 9]);
   },
+  // The rest of what is said of it is played in appeal.test.ts.
+  appeal: () => {
+    const t = board({ hand: ["palm"], foes: ["appeal", "picket"], crates: 1, on: { a0: "c0" }, city: 5 }), [hull, other] = t.foes.map((f) => f.hull);
+    expect(press(t, "throw:c0:f1").foes.map((f) => f.hull)).toEqual([hull, other]);
+    expect(end(t).foes.map((f) => f.hull)).toEqual([hull, other! - 5]);
+  },
   everythingInItsPlace: () => {
     // Grip enough to stay on, too little to catch.
     const windows = ["f2", "f3", "f4", "f5"], lights = numberOf("everythingInItsPlace", "lit"), palm = `palm:${(KINDS["station"]?.pull ?? 0) - 1}`, row = board({ hand: windows.map(() => palm), deck: DECK, foes: ["everythingInItsPlace", ...windows.map(() => "station")] });
@@ -869,6 +887,13 @@ const NAMED: Readonly<Record<string, () => void>> = {
     // The cable hauled in, a hand on it once more: it does not back off again.
     const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
     expect([hullOf(again) > 0, hullOf(again) < hullOf(s), cables(again)]).toEqual([true, true, 0]);
+  },
+  orchard: () => {
+    const t = board({ hand: ["palm:200"], foes: ["orchard"], on: { a0: "f1" } }), hung = t.things.map((x) => x.id), s = end(t);
+    expect([s.over, hung.length > 1]).toEqual(["won", true]);
+    const half = end(board({ hand: ["palm:60"], foes: [{ kind: "orchard", hull: 100 }], on: { a0: "f1" } })), left = half.things.filter((x) => x.kind === "fruit").map((x) => x.id);
+    expect([hullOf(half) > 0, left.length, half.foes[0]?.acts.flatMap((a) => a.id ?? [])]).toEqual([true, hung.length, left]);
+    expect(hung.map((id) => s.things.find((x) => x.id === id)).map((x) => [x?.kind, x?.n, x?.home !== null])).toEqual(hung.map(() => ["crate", numberOf("orchard", "box2"), true]));
   },
   thankYouForWaiting: () => {
     let s = end(board({ hand: [], deck: [...DECK, "palm+metal"], foes: ["thankYouForWaiting"], crates: 3 }));

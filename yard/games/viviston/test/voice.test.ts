@@ -100,8 +100,10 @@ test("when all that hangs there is ripe at once the ship is heard first, and the
 test("the ships that come back are heard with what each of them struck her with, as the wall comes and as each is let out; and with each that is broken a third of the wall goes", () => {
   const v = voice(), names = (e: Ev): unknown[] => { heard.length = 0; v.say(e); return heard.map(([name]) => name); };
   v.knows({ ...fight([foe("f1", "appeal"), foe("f2", "boom")]), comes: [{ kind: "turretA", in: 3, slot: 2 }, { kind: "picket", in: 6, slot: 3 }] } as Fight);
-  expect(names({ t: "pushes", id: "f1" })).toEqual(["cases", "hold", "again", "great"]);
-  expect(heard[0]?.[1]).toEqual([{ by: "saw", whose: "bitaxi" }, { by: "guillotine", whose: "court" }, { by: "ram", whose: "melk" }]);
+  expect(names({ t: "pushes", id: "f1" })).toEqual(["hold", "again", "great"]);
+  const niche = (at: number): unknown => { names({ t: "niche", id: "f1", at }); return heard[0]; };
+  expect([0, 1, 2].map(niche)).toEqual([["tried", { by: "saw", whose: "bitaxi" }], ["tried", { by: "guillotine", whose: "court" }], ["tried", { by: "ram", whose: "melk" }]]);
+  expect(names({ t: "lets", id: "f1" })).toEqual(["retried"]);
   expect(names({ t: "enter", id: "f5", kind: "turretA" })).toEqual(["retried"]);
   expect(names({ t: "break", id: "f2" })).toEqual(["third", "hull"]);
   expect(names({ t: "hurt", id: "f1", n: 1, by: "appeal" })).toEqual([]);
@@ -117,7 +119,7 @@ test("the chain winds with one sound a turn, holds with another, and with its la
   expect(names(chain(2), { t: "caught", id: "f2" })).toEqual(["stands"]);
   holds.on = false;
   expect(names(chain(1), ...hauls)).toEqual([["waits", true], ["hauls", 1]]);
-  expect(names(chain(5), { t: "batter", by: "f2", rib: 2, n: 22 }, { t: "act", by: "f2", act: "haul" }, { t: "mend", id: "f2", n: 4 })).toEqual([["waits", false], "presses", "batter"]);
+  expect(names(chain(5), { t: "batter", by: "f1", rib: 2, n: 24 }, { t: "act", by: "f2", act: "haul" }, { t: "mend", id: "f2", n: 4 })).toEqual([["waits", false], "presses", "batter"]);
 });
 test("each of the small ones is heard as it comes loose, their blows are one row, and the last of them ends in its own way", () => {
   const v = voice(), all = (...es: readonly Ev[]): unknown[] => { heard.length = 0; es.forEach(v.say); return heard.map(([name]) => name); };

@@ -267,11 +267,19 @@ export const BOSSES = {
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },
+  capstan: {
+    name: "The Capstan", act: 1, frees: "esperanza",
+    looks: "One winch drum, as large as she is, with a press before it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    half: "",
+    asks: "How long can you hold?",
+    parts: ["tinOpener", "frontDoor", "goodBoots"],
+  },
   // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
   muster: {
     name: "The Muster", act: 1, frees: "esperanza",
     looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
-    does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
+    does: "Twelve small ships instead of one big one. Every turn four more come, however many are left. Each hits for as many as are loose.",
     half: "All twelve have come.",
     asks: "How many can you finish at once?",
     parts: ["looseOne", "bagOfBolts", "captainsChair"],
@@ -284,6 +292,14 @@ export const BOSSES = {
     asks: "How many hands do you put on the tether, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
   },
+  orchard: {
+    name: "The Orchard", act: 2, frees: "obuya",
+    looks: "One long bough of white spars, and under it green bulbs of glass, each the size of a house.",
+    does: "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, and the ship gets stronger.",
+    half: "All its fruit is ripe at once.",
+    asks: "Which hand is free to pick, and what do you leave it?",
+    parts: ["tinOpener", "dogLead", "teaUrn"],
+  },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
   // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
   everythingInItsPlace: {
@@ -292,6 +308,15 @@ export const BOSSES = {
     does: "The two open shutters strike. Then the next ones open, but never one that a hand holds shut. Every second turn it brings another shutter round.",
     half: "Three shutters are open.",
     asks: "It has only so many rams. Which one do you hold?",
+    parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
+  },
+  // Every case is heard again (asked for so, 2026-12-23).
+  appeal: {
+    name: "Appeal", act: 3, frees: null,
+    looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
+    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until it's caught, it mends them.",
+    half: "One niche of the three is left.",
+    asks: "What hurt us before, and can we hold one ship while we break another?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
   },
 } as const satisfies Record<string, Boss>

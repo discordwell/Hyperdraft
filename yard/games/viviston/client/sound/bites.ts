@@ -195,6 +195,28 @@ export const BITES = {
       slab(b, 0.702, 74 + take * 5, 0.55, hard, 0.12);
     },
   },
+  /** The Capstan, on a turn on which its press has not got her: the two plates come together on a bay as far as they reach, and the drum takes them back by one tooth. No edge on them. */
+  "capstan.look": {
+    bus: "effects", takes: 2, ms: 950, level: 0,
+    draw: (b, take, out) => {
+      const g = near(b, 0.2, out), hard = b.strain(2.3, g), f = 1 - take * 0.07;
+      for (const [at, h, l] of [[0, 104, 1], [0.022 + take * 0.005, 83, 0.9]] as const) { thud(b, at, h * f, 34, 0.32, l, hard); slab(b, at, 1.7 * h * f, 0.6 * l, hard, 0.12); }
+      yields(b, 0.03, 0.24, [[0, 150 * f], [0.21, 108 * f]], 0.7, g);
+      strike(b, 0.5, 0.5, { freq: 236 * f, ratios: PLATE.slice(0, 5), ring: 0.08, secs: 0.14, hard: 0.36 }, g);
+      thud(b, 0.5, 112 * f, 52, 0.16, 0.6, g);
+    },
+  },
+  /** One of the Muster rams a bay with all of itself, which is not much: a knock, hollow, with an engine in it that stops for a moment. */
+  "muster.look": {
+    bus: "effects", takes: 3, ms: 520, level: -3,
+    draw: (b, take, out) => {
+      const g = near(b, 0.16, out), hard = b.strain(1.8, g), f = [1, 1.09, 0.92][take]!;
+      thud(b, 0, 158 * f, 58, 0.18, 1, hard);
+      strike(b, 0.001, 0.7, { freq: 201 * f, ratios: PLATE.slice(0, 6), ring: 0.09, secs: 0.16, hard: 0.3 }, hard);
+      thud(b, 0.16 + take * 0.02, 132 * f, 76, 0.09, 0.4, g);
+      strike(b, 0.27 + take * 0.015, 0.22, { freq: 262 * f, ratios: PLATE.slice(0, 5), ring: 0.05, secs: 0.09, hard: 0.36 }, g);
+    },
+  },
   /** The Harrow shuts its jaw: two halves of a bow as long as a street, the one a little after the other, with a rib of hers between them. Only its own ram is heavier than all that bites in the first act (`rams.look`; asked for so, 2026-12-23): what is under it gives far down, all of her shakes with it, and it is a while until that is still. */
   "harrow.look": {
     bus: "effects", takes: 2, ms: 2300, level: 0.5,
@@ -309,6 +331,6 @@ export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "l
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
-  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", clerk: "runner.look", muster: "runner.look",
+  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", capstan: "capstan.look", clerk: "runner.look", muster: "muster.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";
