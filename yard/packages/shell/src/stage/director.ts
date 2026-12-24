@@ -1169,7 +1169,7 @@ export class Director {
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
     const lays = strides ? (sway.lays ?? 0) : 0;
-    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), ...(sway.tall === undefined ? {} : { tall: sway.tall }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**

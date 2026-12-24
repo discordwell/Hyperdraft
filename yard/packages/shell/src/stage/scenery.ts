@@ -37,6 +37,8 @@ export type Carry = {
   readonly dy: number;
   /** Radians it turns about its feet, clockwise. */
   readonly turn: number;
+  /** How high its drawing is, about its feet: 1 as drawn, less than 0 on its head, as of one that rolls over. Absent: 1. Its shadow stays as it is. */
+  readonly tall?: number;
   /** Whether it breathes as the shell's figures do: false for an engine or a car. */
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */

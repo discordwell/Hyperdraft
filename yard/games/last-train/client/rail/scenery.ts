@@ -208,7 +208,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (own === null) return null;
     const rides = drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
-    return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;
+    return travel.leads(c, scaleNow());
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {

@@ -223,6 +223,11 @@ export class Travel {
     return this.dying ? GOES_ON * this.out ** 2 : 0;
   }
 
+  /** `c` on its way out over the page's edge with whoever beat her. */
+  leads(c: Carry, scale: number): Carry {
+    return this.dying ? { ...c, dx: c.dx - this.ahead * scale, past: true } : c;
+  }
+
   /** She stands, or goes on: what a page she stops at says of her. */
   stand(still: boolean, now: boolean): void {
     if (still === this.halted) return;

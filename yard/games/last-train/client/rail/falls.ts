@@ -214,12 +214,16 @@ const TOWN: Way = {
 /** A place in the Town's struck picture, in that of it once its front house has gone: the same painting, trimmed 34 px further in at the left and 9 at the top. */
 const inTwo = (c: readonly number[]): number[] => c.map((v, i) => (i % 2 === 0 ? (v * 912 - 34) / 880 : (v * 520 - 9) / 511));
 const spot = (at: Place): Place => inTwo(at) as unknown as Place;
+/** Its second house, whose back wall is seen now. */
+const SECOND = px(912, 520, 340, 105, 375, 90, 487, 74, 536, 78, 544, 121, 571, 151, 578, 162, 582, 176, 576, 200, 566, 241, 336, 223, 330, 190, 345, 148);
 /** The Town once its front house has gone (rail/house.ts): the same way down, with the two it has left. */
 const TOWN_TWO: Way = {
   ...TOWN,
   art: "enemy/company_town_two",
   shape: 1.722,
-  parts: TOWN.parts.filter((p) => p.name !== "first" && p.name !== "chimney").map((p) => ({ ...p, about: spot(p.about), ...(p.cut === undefined ? {} : { cut: inTwo(p.cut) }) })),
+  parts: TOWN.parts
+    .filter((p) => p.name !== "first" && p.name !== "chimney")
+    .map((p) => ({ ...p, about: spot(p.about), ...(p.cut === undefined ? {} : { cut: inTwo(p.name === "second" ? SECOND : p.cut) }) })),
   earth: { ...TOWN.earth!, at: spot(TOWN.earth!.at) },
   bursts: TOWN.bursts!.map((b) => ({ ...b, at: spot(b.at) })),
   hiss: { ...TOWN.hiss!, at: spot(TOWN.hiss!.at) },

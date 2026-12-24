@@ -359,7 +359,7 @@ export class ActorView {
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
     this.body.scale.set(k * s.sx, k * s.sy * back.sy);
-    this.fig.scale.x = s.about === true ? -1 : 1;
+    this.fig.scale.set(s.about === true ? -1 : 1, s.tall ?? 1);
     this.drawBody(art, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth, as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));

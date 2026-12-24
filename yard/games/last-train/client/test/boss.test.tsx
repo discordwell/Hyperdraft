@@ -27,6 +27,8 @@ import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
+import type { TrainState } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { SIZES } from "../sizes.tsx";
 
 class RunningClock extends ManualClock {
@@ -35,11 +37,13 @@ class RunningClock extends ManualClock {
   }
 }
 
-/** A fight as it begins, every foe left with `foeHp`. */
-function startOf(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number }): GameState {
+/** A fight as it begins, every foe left with `foeHp`; `threw`: the Company Town's house is gone already. */
+type Start = { readonly foeHp?: number; readonly hp?: number; readonly threw?: true };
+function startOf(key: FightKey, o: Start): GameState {
   const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
   const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: Math.max(80, o.hp ?? 80), flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
+  if (o.threw === true && inner.screen.screen === "encounter") (inner.screen.enc.mech![TRAIN] as unknown as { thrown: TrainState["thrown"] }).thrown = { foe: 99, turn: 1, down: true };
   return inner;
 }
 
@@ -52,7 +56,7 @@ const staged: typeof createReplayer = (deps) => {
 };
 
 /** A page on a fight of its own. */
-function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
+function fought(key: FightKey, o: Start = {}) {
   const inner = startOf(key, o);
   const clock = new RunningClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: staged });
@@ -167,9 +171,10 @@ describe("an act's boss goes", () => {
 /** What a card that fells the boss of `key` plays, on a stage that has a fall go with its blow. */
 function felledBy(key: FightKey): { readonly blow: Laid<Shape>; readonly page: number } {
   const { engine } = client;
-  const s = { inner: startOf(key, { foeHp: 3 }), seam: [] };
+  const start: Start = { foeHp: 3, threw: true };
+  const s = { inner: startOf(key, start), seam: [] };
   const before = engine.observe(s);
-  const r = engine.step(s, fought(key, { foeHp: 3 }).store.getSnapshot().legal.find((x) => (x.key as string).startsWith("play:"))!.key as ActionKey);
+  const r = engine.step(s, fought(key, start).store.getSnapshot().legal.find((x) => (x.key as string).startsWith("play:"))!.key as ActionKey);
   if (!r.ok) throw new Error(r.reason);
   const obs = engine.observe(r.state);
   const { cues } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0, going: GOING } }, "normal");

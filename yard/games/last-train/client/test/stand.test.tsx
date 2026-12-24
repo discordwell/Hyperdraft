@@ -22,7 +22,7 @@ import { phoneTrainLayout } from "../phone/fight.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
 import type { Going } from "../rail/parts.ts";
-import { Ride } from "../rail/ride.ts";
+import { gaitOf, Ride } from "../rail/ride.ts";
 import { Travel } from "../rail/travel.ts";
 import { figuresOf } from "../scene.tsx";
 import type { FoePlace } from "../shape.tsx";
@@ -288,8 +288,8 @@ function pictureOf(key: string, pose: string, faces: "left" | "right"): PoseArt 
 
 type Seen = { readonly t: number; readonly pose: string; /** Its painted part's left end and its right, its feet, and how it is turned and leaned. */ readonly from: number; readonly to: number; readonly feet: number; readonly sample: Sample };
 
-/** The first foe on the line as the stage draws it, frame by frame, while `beats` land: each at its time, for so long. */
-function filmed(kind: string, size: readonly [number, number], beats: readonly { readonly beat: Beat; readonly t: number; readonly ms: number }[], ms: number): readonly Seen[] {
+/** The first foe on the line as the stage draws it, frame by frame, while `beats` land: each at its time, for so long; `lost`: when she is. */
+function filmed(kind: string, size: readonly [number, number], beats: readonly { readonly beat: Beat; readonly t: number; readonly ms: number }[], ms: number, lost?: number): readonly Seen[] {
   const { figures } = line([kind, kind], size);
   const f = figures.find((x) => x.id === "e1")!;
   const view = new ActorView({ ...nightLine.tokens.stage, keyline: null } as StageTokens);
@@ -309,12 +309,13 @@ function filmed(kind: string, size: readonly [number, number], beats: readonly {
     front: (who, pose) => own(who, () => view.front(rig(), pose)),
     back: (who, pose) => own(who, () => view.back(rig(), pose)),
     head: (who, pose) => own(who, () => view.headIn(rig(), pose)),
-    sway: (who) => own(who, () => { const c = ride.foe("e1", f.art, f.height, 0); return c === null ? null : bearing.carry(f, c, now, [f]); }),
+    sway: (who) => own(who, () => { const c = ride.foe("e1", f.art, f.height, 0); return c === null ? null : travel.leads(bearing.carry(f, c, now, [f]), 1); }),
   });
   d.place({ rect: { x: 0, y: 0, w: size[0], h: size[1] }, backdrop: "", figures, acting: null } as unknown as Parameters<typeof d.place>[0], 0);
   const seen: Seen[] = [];
   const due = [...beats];
   for (now = 0; now < ms; now += 8) {
+    if (now === lost) travel.fire(false, false, false);
     travel.step(8);
     while (due.length > 0 && due[0]!.t <= now) {
       const { beat, t, ms: lasts } = due.shift()!;
@@ -354,6 +355,21 @@ describe("the first foe on the line, struck", () => {
     const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
     for (const size of SIZES_SEEN)
       for (const kind of AHEAD) for (const s of filmed(kind, size, [{ beat: attack, t: 200, ms: 700 }, { beat: lands, t: 900, ms: 300 }], 2600)) expect(s.from, `${kind} at ${size.join("x")}, ${s.pose} at ${s.t} ms`).toBeGreaterThanOrEqual(0);
+  });
+
+  // Regression (a film, 2026-12-24): the stage's edge held the Yard Bull on the page of a lost run while his handcar went on
+  // without him, and he was gone from one frame to the next as the page turned.
+  it("goes on out of the page as she is lost, every kind that goes at all", () => {
+    for (const kind of AHEAD.filter((k) => gaitOf(`enemy/${k}`) !== null)) expect(filmed(kind, SIZES_SEEN[0], [], 1600, 200).at(-1)!.to, kind).toBeLessThan(0);
+  });
+
+  // His standing picture upside down would be worse than one that jumps up.
+  it("rolls off its back in the picture of it there, never in the one it stands in", () => {
+    for (const amount of [2, 8, 25, 60]) {
+      const over = filmed("heeler", SIZES_SEEN[0], [struck(amount)], 1200).filter((s) => (s.sample.tall ?? 1) < 0);
+      expect(over.length, `struck for ${amount}`).toBeGreaterThan(3);
+      expect(new Set(over.map((s) => s.pose))).toEqual(new Set(["hit"]));
+    }
   });
 
   it("gives ground no further than that, and not the way the blow came from but as far as his struck picture needs", () => {
