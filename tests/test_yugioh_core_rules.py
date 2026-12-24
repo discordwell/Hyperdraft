@@ -346,10 +346,14 @@ def test_a_monster_lands_where_the_table_says():
         for verb, at in (("summon", up), ("set", down)):
             assert Scene(mine=row, hand=["Mataza the Zapper"]).do(verb, "Mataza the Zapper").d.field[0][at].card.name == "Mataza the Zapper"
         s = Scene(mine=["Sangan"], up=["The A. Forces"] * standing, hand=["The A. Forces"])
-        up, down = Y.next_places(s.d.back[0][:Y.SLOTS], True)
+        up, down = Y.next_places(s.d.back[0][:Y.SLOTS])
         assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
         new = s.d.hand[0][0]
         assert s.do("play" if standing % 2 else "set", new).d.back[0][up if standing % 2 else down].id == new
+    # The first card up from the hand comes to the middle: a monster to attack, and a spell to be played and not to lie face-down (2026-12-24).
+    assert Y.COLUMNS[Y.next_places([None] * Y.SLOTS)[0]] == 2
+    # Where a face-down card lies does not say what it is.
+    assert [Scene(hand=[name]).do("set", name).d.back[0].index(None) for name in ("Mirror Force", "Pot of Greed")] == [0, 0]
 
 
 @pytest.mark.parametrize("mine, theirs, up, most", [
