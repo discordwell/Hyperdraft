@@ -559,7 +559,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const home = homes.current?.hold === held && homes.current.board === here && (grip === 'drag' || !pointer.current.touch) ? homes.current.at : null;
     const stays = now !== null && q.spots.has(now) && inside(home?.get(now), x, y) ? now : null; // what is aimed at keeps the place it had
     for (let at: HTMLElement | null = top as HTMLElement; at && at !== mount; at = at.parentElement) {
-      const { thing: t, place: p, row } = at.dataset ?? {};
+      const { thing: t, place: p, row, meant } = at.dataset ?? {};
       if (t !== undefined && q.spots.has(thing(t))) return stays && !inside(home!.get(thing(t)), x, y) ? stays : thing(t); // another thing right beside it is meant
       if (stays || own) continue;
       if (at.dataset?.openBoard !== undefined && q.spots.has(TABLE)) return TABLE; // marked so, it is meant for the board itself, close beside a place too
@@ -568,6 +568,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const gap = gapAt(at, x);
         if (q.spots.has(`place:${row}${gap}`)) return `place:${row}${gap}`;
       }
+      if (meant !== undefined) return null; // marked so, what will not have it is no way to what lies under or beside it
     }
     if (stays) return stays;
     // A place is meant through what stands on it, and where the hand's box lies over it: but not by a card that goes back there.
@@ -575,7 +576,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(el(s), x, y));
       if (under) return under;
     }
-    if (athome(x, y) || top.closest('[data-meant]')) return null; // marked so, a place that will not have it is no way to the one beside it
+    if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {
