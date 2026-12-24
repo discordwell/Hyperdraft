@@ -21,6 +21,8 @@ export const KNOWN = JSON.parse(readFileSync(LEARNT, "utf8")) as Learnt;
 const TIGHTER: Readonly<Record<Rank, number>> = { fight: 2, hard: 3, boss: 5 };
 /** What a stop is worth, in points of blood, before what it takes. */
 const GIVES: Readonly<Record<StopKind, number>> = { gate: 0, fight: 20, hard: 50, port: 30, quiet: 8, lifeboat: 42, graveyard: 32, signal: 14, boss: 0 };
+/** What it is worth to meet somebody who has come back, wherever they stand: the best choice there, on average over 300 runs (measured 2026-12-24). */
+const BACK = 16;
 /** What being lost is worth, and coming to the boss with blood to spare. */
 const LOST = -300;
 /** Plans looked at side by side. */
@@ -40,6 +42,7 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
   const heal = healOf(book, s);
   const rich = Math.min(1.4, 0.3 + s.containers / 8);
   const full = freeRacks(s) <= 0;
+  const back = new Set(s.returns.map((r) => index.get(r.stop)));
 
   /** Days to every stop over open water; a stop that is not open ends the way. */
   const sail = (at: number, been: number): number[] => {
@@ -74,7 +77,7 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
       if (kind === "boss") worth += alive * blood * 0.4;
     }
     const share = kind === "port" ? rich : full && (kind === "fight" || kind === "graveyard") ? 0.5 : 1;
-    worth += alive * GIVES[kind] * share * (kind === "quiet" ? 1 : 0.4 + 0.6 * ahead);
+    worth += alive * GIVES[kind] * share * (kind === "quiet" ? 1 : 0.4 + 0.6 * ahead) + (back.has(i) ? p.alive * BACK : 0);
     if (kind === "quiet") {
       const back = Math.min(heal, s.bloodMax - blood);
       blood += back;

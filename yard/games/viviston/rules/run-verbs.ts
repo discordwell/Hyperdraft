@@ -118,7 +118,8 @@ const FUSE = 38;
 const TAKEN = 6;
 const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 12 };
 const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 12 };
-const PROMISE = 30;
+/** What the best choice is worth once they are back, by how often a test player meets them: 16, and four of five are met (measured over 300 runs, 2026-12-24). */
+const PROMISE = 13;
 const LEADS = 16;
 
 /** The part she took off a wreck last, of those she still has. */
