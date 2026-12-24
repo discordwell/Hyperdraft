@@ -95,7 +95,7 @@ export async function mounted(node: ReactNode) {
     addEventListener: (kind: string, on: (e: unknown) => void) => void hears.set(kind, (hears.get(kind) ?? new Set()).add(on)),
     removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
   };
-  Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
+  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
   // A test that hears the page's keys itself has put its own there.
   if (!("addEventListener" in globalThis)) {
