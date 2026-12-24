@@ -96,7 +96,7 @@ export function makeRoad(table, toy, words) {
   /** How large the lower page is: a window smaller than it was made for shows all of it smaller, and leaves the map the room. */
   const fit = () => (phone ? 1 : Math.min(1, Math.max(0.7, Math.min(innerWidth / 1728, innerHeight / 880))))
   /** The map has the stage. True when it has just come there. */
-  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') })), { anew: !s.act && !s.at }); W.fit(room()); return true }
+  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen'), heard: () => table.scene.voice.far(0.7, 'lost') })), { anew: !s.act && !s.at }); W.fit(room()); return true }
   /** The picture that was there melts into the one that is there now. */
   function melts(shot, seconds = 0.4) { shot.style.pointerEvents = 'none'; root.querySelector('canvas').after(shot); shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => shot.remove()) }
   /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
@@ -116,6 +116,8 @@ export function makeRoad(table, toy, words) {
     const outside = (stop) => { if (!own(stop)) return () => true; const [x, y] = W.px(...stop), w = stop[0] > rows() ? wide * 1.4 : wide; return ([a, b]) => ((a - x) / w) ** 2 + ((b - y) / high) ** 2 > 1 }
     return W.way(a, b, a[0] === s.at).filter(outside(a)).filter(outside(b)).map((p) => p.map((q) => q.toFixed(1)).join(' ')).join('L')
   }
+  /** The freighters of this act, at every stop where somebody may sit fast, and at which she has been: [at, lane, how many]. Nothing of it is kept: it is read off her way. */
+  const hauls = () => { const all = s.chart.rows.flatMap((row, r) => row.map((q, l) => [r + 1, l, /^(yard|wreck)$/.test(q.kind) ? 0 : [1, 1, 2, r > 1 ? 0 : 1, 1][(s.seed + r * 7 + l * 3) % 5]])).filter((q) => q[2]), been = ([at, l]) => s.way[at - 1] === l && (at < s.at || (at === s.at && s.place === 'stop') || s.at > rows()); return { stuck: all.filter((q) => !been(q)), free: all.filter(been) } }
   function chart(v) {
     const { course: c } = v, n = rows(), here = [s.at, laneOf(s.at)], line = (a, b, cls) => { const d = way(a, b); return `<path class="case" d="M${d}"/><path class="${cls}" d="M${d}"/>` }, wake = (a, b) => `<path class="wake" d="M${way(a, b)}"/>`
     const to = c.next === null ? null : [s.at + 1, c.next], then = c.after === null || !to ? null : [s.at + 2, c.after]
@@ -135,7 +137,7 @@ export function makeRoad(table, toy, words) {
     const [x, y] = spot(n + 1); stops.push(`<button class="stop end" data-stop="${n + 1}.0" style="left:${x}px;top:${y}px">${mark({ kind: 'end', id: s.chart.end })}<span>${esc(who(s.chart.end).name)}${phone ? ` <i>${icon('hull', who(s.chart.end).hull, { on: true, his: true })}</i>` : ''}</span><em>${phone ? '' : icon('hull', who(s.chart.end).hull, { on: true, his: true })}</em>${hit}</button>`)
     const lies = (act, at) => s.log.some((q) => q.act === act && q.at === at && q.broke) && (struck[`${s.seed}.${act}.${at}`] ??= { x: [55, -70, -10][(act + at) % 3], z: at % 2 ? 30 : -30 }) // whom she has broken lies at his stop, and at the beginning of an act he who held the end of the last one
     const old = s.act && lies(s.act - 1, R.rows({ ...s, act: s.act - 1 }) + 1)
-    W.paint(courses, [[-8, null], ...Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])], [...s.chart.rows.flatMap((row, r) => row.map((q, l) => q.kind === 'captain' && (!(r + 1 === s.at && s.way[r] === l) || lies(s.act, r + 1)) && { at: r + 1, lane: l, ship: who(q.id).great, end: s.way[r] === l && lies(s.act, r + 1) || undefined, plain: r + 1 > s.at ? (can.has(`${r + 1}.${l}`) || (r === s.at && c.nexts.includes(l)) ? 1 : 0.4) : s.way[r] === l ? 0.5 : 0.22 })).filter(Boolean), ...(old ? [{ at: 0, lane: null, ship: who(s.log.findLast((q) => q.act === s.act - 1 && q.kind === 'end').id).great, end: old, plain: 0.5 }] : []), { at: n + 1, lane: null, ship: who(s.chart.end).great, plain: 1, last: 1 }]); W.lies(...here)
+    W.paint(courses, [[-8, null], ...Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])], [...s.chart.rows.flatMap((row, r) => row.map((q, l) => q.kind === 'captain' && (!(r + 1 === s.at && s.way[r] === l) || lies(s.act, r + 1)) && { at: r + 1, lane: l, ship: who(q.id).great, end: s.way[r] === l && lies(s.act, r + 1) || undefined, plain: r + 1 > s.at ? (can.has(`${r + 1}.${l}`) || (r === s.at && c.nexts.includes(l)) ? 1 : 0.4) : s.way[r] === l ? 0.5 : 0.22 })).filter(Boolean), ...(old ? [{ at: 0, lane: null, ship: who(s.log.findLast((q) => q.act === s.act - 1 && q.kind === 'end').id).great, end: old, plain: 0.5 }] : []), { at: n + 1, lane: null, ship: who(s.chart.end).great, plain: 1, last: 1 }], hauls()); W.lies(...here)
     return `<div class="chart" style="--him:${Math.round(W.him)}px"><svg>${lines}</svg>${stops.join('')}<div class="tip" hidden></div></div>`
   }
 
@@ -179,7 +181,7 @@ export function makeRoad(table, toy, words) {
   /** Things side by side under a line of their own, as many such lots beside each other as there are. */
 
   /** What lies ahead in the act that opens here: how many stops, whoever holds the way out, and what lies about in its fights. */
-  const onward = () => { const t = R.act(s.act).ground, end = who(s.chart.end); return `${icon('stop', rows(), { says: 'So many stops, and then whoever holds the way out.' })}${icon('captain', end.hull, { his: true, name: end.name, says: 'He holds the way out, with so much hull.' })}${t ? icon('rock', null, { name: 'In every fight here', says: t }) : ''}` }
+  const onward = () => { const t = R.act(s.act).ground; return t ? icon('rock', null, { name: 'In every fight here', says: t }) : '' } // how many stops, and who holds the end, is seen on the map (gap.js) and said nowhere (the owner's decision of 2026-12-23: "9 stops, then The Carrier" goes, on every page where it stands)
   /** What a choice at a signal costs, and what it gives. */
   const price = ({ text: does, costs, gives }) => { const { card: c, part: p } = s.here, one = gives.card ? card(c) : gives.part ? part(p) : null; return `${G.costs(costs) ? `<p class="costs">${G.costs(costs)}</p>` : ''}${one ? `<p class="gives"><b>${esc(one.name)}</b>${gives.card && plainOf[c] ? icon('refit') : ''} ${esc(brief(one) || one.text)}</p><footer>${foot(one.lies ? one : { lies: [s.sits.some((id) => !id) ? 'part' : 'swap'] }, { kind: gives.card ? kindOf(c) : '' })}</footer>` : G.gives(gives) ? `<p class="gives">${G.gives(gives)}</p>` : G.costs(costs) ? '' : `<p class="gives">${icon('nothing')}</p>`}` }
   /** The cards of her deck, where what is chosen at a signal wants one of them named. */
@@ -643,6 +645,6 @@ export function makeRoad(table, toy, words) {
     open: () => { if (on) enter() },
     /** She is on her way, or what was taken is. */
     get moves() { return !!sailing },
-    get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
+    get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** The map, or null. */ get map() { return W && !W.gone ? W : null }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
   }
 }
