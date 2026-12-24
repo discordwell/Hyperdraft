@@ -10,6 +10,7 @@
 
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { bossIn, endingIn } from "./beats.tsx";
 import { played } from "./played.ts";
@@ -146,13 +147,13 @@ export function wipedAt(d: Pick<Delivered<GameEvent>, "cue">, wiped: Wiped): Wip
   return e !== null && e.e === "mech" && e.by === LINE && e.ev === FOE_EV.polished ? [...wiped, ...((e.about?.own as unknown as Polished | undefined)?.cards ?? [])] : wiped;
 }
 
-/** Which trick of hers stands in whose frame: there as he takes it, and hers again as her landing meets him. */
+/** Which trick of hers stands in whose frame: there as the blow meets her that he takes it with, which the log has before what it takes, and hers again as her landing meets him. */
 export function framedAt(d: Pick<Delivered<GameEvent>, "cue">, framed: Framed, landed: Pick<Landed, "foe"> | null): Framed {
-  const e = d.cue.t === "event" ? d.cue.event : null;
-  if (e === null) return framed;
-  if (e.e === "mech" && e.by === LINE && e.ev === FOE_EV.framed) {
-    const hung = e.about?.own as unknown as Hung | undefined;
-    return hung === undefined ? framed : { ...framed, [hung.by]: e.n };
+  if (d.cue.t !== "event") return framed;
+  const e = d.cue.event, act = d.cue.within.at(-1)?.children ?? [], comes = e.e === "hit" && e.target.unit === "player" ? act.slice(act.indexOf(e) + 1) : [e];
+  for (const x of comes) if (!isBlock(x) && x.e === "mech" && x.by === LINE && x.ev === FOE_EV.framed) {
+    const hung = x.about?.own as unknown as Hung | undefined;
+    return hung === undefined ? framed : { ...framed, [hung.by]: x.n };
   }
   const met = e.e === "hit" && e.target.unit === "enemy" ? (e.target.uid as number) : null;
   return met !== null && met === landed?.foe && framed[met] !== null ? { ...framed, [met]: null } : framed;

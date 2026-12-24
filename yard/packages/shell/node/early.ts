@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
+import { WAY } from "../src/app/begins.ts";
 import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
@@ -156,6 +157,8 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const runs: Partial<Record<Form, readonly number[]>> = {};
   const drawn: Partial<Record<Form, number[][]>> = {};
   const kept = (known: Partial<Kept>): Kept => ({ ...NEW_TITLE, ...known });
+  // A title that begins a run itself leads to no page behind it.
+  const direct = draw.titleOf(game, NEW_TITLE, planned)(boxesOf(forms[0]!, fills)[0]!).includes(` ${WAY}="regular"`);
   for (const form of forms) {
     const g = gridOf(form, fills);
     const sites: number[][] = [];
@@ -189,7 +192,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     // A run that is won is the last he finished, so there is a line on his wins beside it.
     for (const device of [null, ...devices.keys()]) for (const n of counts) put(kept({ save: "won", device, runs: n, streak: true }));
     try {
-      for (const hard of [false, true])
+      for (const hard of direct ? [] : [false, true])
         for (const some of ASKED) {
           const asked = { ...NEW_RUN, ...some, hard };
           if (records || !asked.notice) at[`${form} ${askedName(asked)}`] = pageAt(drawnAs(draw.newRunOf(game, asked, planned)));
@@ -214,7 +217,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), direct, deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**

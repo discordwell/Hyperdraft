@@ -160,7 +160,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   // Her hand lays its own row round the card looked at (hand-row.ts); the shell moves each card there (ui/hand/moves.ts).
   handMoves: { way: 0, waits: "hand" },
-  // Six positions before a new player's first run (lesson.ts).
+  // The tutorial, for whoever asks for it on the title or in Settings: six positions (lesson.ts).
   lesson,
   frames,
   facts,
