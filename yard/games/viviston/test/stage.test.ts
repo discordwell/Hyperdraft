@@ -1060,6 +1060,24 @@ test("a caught ship that comes free next turn can be taken up itself, and the bo
 });
 
 // On a phone the icons of a small ship cover all of the hand that holds it, and it could neither be moved nor let go of (2026-12-24).
+test("while her hands still change places after a turn, or one comes home, a press takes the hand that is seen there", async () => {
+  rests = whole = true;
+  type Seam = { drawn: ReadonlyMap<string, { readonly palm: Spot }>; under(at: Spot): string | null; readonly home: ReadonlyMap<string, Spot> };
+  const at = (x: State): Fight => x as unknown as Fight;
+  for (const [w, h, phone] of [[844, 390, true], [1728, 934, false]] as const) for (const hand of [["palm:3", "palm:4", "palm:5", "greatArm", "palm:2", "palm:6"], ["palm:3", "greatArm"]]) for (const key of ["end", "drop:a1"]) {
+    const s = board({ hand, deck: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 4, on: { a1: "f1" }, turn: 1 }), stage = up(w, h, phone, false), seam = stage as unknown as Seam, done = step(K, s, key), next = at(done.state);
+    let now = 0, t: number | null = 0; const draws = (n: number): void => { for (let i = 0; i < n; i++) frame?.(now += 16); }, played = { n: 1, key, events: done.events as readonly Ev[] };
+    stage.show({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); draws(120);
+    stage.show({ see: at(s), next, played, clock: () => t, legal: new Set() }); for (; t < 4000; t += 16) draws(1);
+    t = null; stage.show({ see: next, next, played, clock: () => t, legal: new Set(keys(K, done.state)) });
+    let moved = 0; const wrong = new Set<string>();
+    for (let i = 0; i < 60; i++) { draws(1); expect(stage.busy).toBe(false); for (const { id, on } of next.arms) { const palm = seam.drawn.get(id)?.palm, to = seam.home.get(id); if (on !== null || palm === undefined || to === undefined) continue; moved = Math.max(moved, Math.abs(palm.x - to.x)); const is = seam.under(palm); if (is !== id) wrong.add(`${i * 16} ms: ${id} is seen, ${is} is taken`); } }
+    expect(moved, `${key} at ${w}: nothing moved`).toBeGreaterThan(40);
+    expect([...wrong], `${key} at ${w}`).toEqual([]);
+    stage.dispose();
+  }
+});
+
 test("a finger that taps an icon takes nothing up, and one that pulls from there takes up what lies under it", async () => {
   rests = whole = true;
   const s = board({ hand: ["palm:3", "palm:3"], deck: ["palm", "palm"], foes: [{ kind: "tagalong", acts: [{ t: "shot", n: 8, rib: 1 }] }], crates: 4, on: { a0: "f1" }, turn: 1 }), stage = up(844, 390, true);
@@ -2556,6 +2574,13 @@ test("when the last ship of the run has broken its windows fall with it, held or
   for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
   expect(fell).toEqual(["f1", "f2", "f3"]);
   stage.dispose();
+});
+
+// The feet of her arms are drawn behind her, outside the board: they stood there alone in full light while she and her hands went dark (2026-12-24).
+test("as she dies the feet of her arms go dark with her hands", async () => {
+  const stage = up(1728, 934, false, false), feet = { style: {} as Record<string, string> }; await lies(stage, board({ hand: ["palm"], foes: ["picket"] }));
+  (stage as unknown as { arms: { feet: () => unknown } }).arms.feet = () => feet; expect(feet.style["opacity"]).toBe(undefined);
+  stage.dies(); expect(feet.style["opacity"]).toBe("0"); expect(feet.style["filter"]).toContain("brightness"); stage.dispose();
 });
 
 // On a phone the third block from the right was gone, and the hand there reached up to the one over it: it lay under what this turn makes of the hull, its number after the dots of the blow (2026-12-24).

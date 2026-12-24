@@ -32,6 +32,8 @@ export type Great = {
   readonly says: (e: Ev) => boolean;
   /** Who stands over her now and waits to strike, if one of them does. */
   readonly waits: (f: Fight) => string | null;
+  /** This one lay on her as it came to its end, and it was not her hands that broke it. */
+  readonly onHer: (id: string) => boolean;
 };
 export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const nth = counter(), kinds = new Map<string, string>(), is = (id: string | null | undefined, kind: string): boolean => kinds.get(id ?? "") === kind;
@@ -109,15 +111,18 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     return e.t === "hurt" && e.id === wall;
   };
 
-  // Sentence: in which turn it was about to fall, until it has; and when it was down on her.
-  let hangs: { readonly id: string; readonly turn: number } | null = null, down = -Infinity;
+  // Sentence: in which turn it was about to fall, until it has; when it was down on her; and that it has come to its end there, which its breaking itself does not tell.
+  let hangs: { readonly id: string; readonly turn: number } | null = null, down = -Infinity, ended: string | null = null;
   const sentence = (e: Ev): boolean => {
     switch (e.t) {
       case "sinks": sound.nears(e.n ?? 0); return true;
       case "sheds": sound.sheds(nth("sheds")); return true;
       case "falls": hangs = null; down = performance.now(); return false;
       case "break": if (e.id === hangs?.id) hangs = null; return false;
-      case "act": if (e.act !== "rises" || !is(e.by, HANGS)) return false; sound.lifts(); return true;
+      case "act":
+        if (!is(e.by, HANGS)) return false;
+        if (e.act === "ends") ended = e.by ?? null; else if (e.act === "rises") { sound.lifts(); return true; }
+        return false;
       // Its five blows are one, and what they break is broken in it.
       case "batter": case "block": case "blank": case "wound": return is(e.by, HANGS);
       case "gone": return performance.now() - down < ONEBLOW;
@@ -150,5 +155,6 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
       return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
     },
+    onHer: (id) => ended === id,
   };
 }
