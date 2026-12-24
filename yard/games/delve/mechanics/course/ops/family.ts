@@ -253,7 +253,7 @@ export type OpHandler<K extends PoolOpName> = {
   readonly worth: (op: OpOf<K>, n: number, thing: Built, r: Reading) => number;
   /** The counts it grows with (scales.ts `courseScales`); empty for none. */
   readonly scales: (op: OpOf<K>) => readonly ScaleWord[];
-  /** While its thing stands: a hit a card landed, in the Work or as a Buttress gives one back (Brittle Ground). */
+  /** While its thing stands: a hit a card landed, in the Work or as a Bounce Back gives one back (Brittle Ground). */
   readonly onHit?: (op: OpOf<K>, x: HitCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;

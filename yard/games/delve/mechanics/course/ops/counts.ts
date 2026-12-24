@@ -69,7 +69,7 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
 /**
- * Whether a card is a Cairn: by its own words, or a wall under Dovetail Gauge (`alsoCairn`). Every reader of Cairns asks it.
+ * Whether a card is a Cairn: by its own words, or a wall under Cairn Mortar (`alsoCairn`). Every reader of Cairns asks it.
  * Regression (2026-12-24): Landslide read the card's own words, so it neither counted such a wall nor threw it down.
  */
 export const isCairn = (d: CourseCardData): boolean => d.feeds === "cairn" || d.alsoCairn === true;

@@ -224,9 +224,9 @@ export function coursePort(es: EncSim): WorkPort {
 export const OF_THE_COURSE = 0;
 
 /**
- * A hit made outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is
+ * A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is
  * for answers it as it answers the Work's (2026-12-22, course/foes), and so does what stands to its left. Regression
- * (2026-12-24): "each hit to its right gives a foe with Cracks 10 more", and Brittle Ground gave none for a Buttress's.
+ * (2026-12-24): "each hit to its right gives a foe with Cracks 10 more", and Brittle Ground gave none for a Bounce Back's.
  */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);

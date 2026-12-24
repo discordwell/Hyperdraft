@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
+import { plainPay } from "../mechanics/course/forge.ts";
 import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { CourseState } from "../mechanics/types.ts";
+import { STOPS } from "../wiki/run.ts";
 import { courseIn, read } from "./helpers/course-fixture.ts";
 import type { Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
@@ -47,7 +49,7 @@ describe("Mother Lode has your cards count each ore you dig twice", () => {
   });
 });
 
-describe("with Dovetail Gauge a wall is a Cairn for Landslide too", () => {
+describe("with Cairn Mortar a wall is a Cairn for Landslide too", () => {
   it("which hits every foe for it and throws it down, and does neither without", () => {
     const slid = (dovetail: boolean) => {
       const turn = asShown(foeFight([{ key: "hod" }, { key: "hod" }], ["wall", "landslide"], { before: dovetail ? holding("dovetail") : () => undefined }));
@@ -94,5 +96,27 @@ describe("Crust of Bread heals and hits for all she lost last turn", () => {
     expect(courseIn(quiet.next, game).lost ?? 0).toBe(read(first.next, game).run.hp - read(quiet.next, game).run.hp);
     const eaten = asShown(nextTurn(f, first.next, ["crust"]));
     expect(eaten.hits.map(([, n]) => n)).toEqual([lost]);
+  });
+});
+
+describe("Keld's Mark says that the place matters on the turn it is laid", () => {
+  it("a tool to its right gives all tools a level, one to its left none", () => {
+    const edges = (row: Row): number => courseIn(asShown(foeFight([{ key: "hod" }], row)).next, game).edgeUp ?? 0;
+    expect([edges(["pick", "mark"]), edges(["mark", "pick"])]).toEqual([0, 1]);
+  });
+});
+
+describe("the wiki's map stop Fight", () => {
+  it("says which Fights pay ore beyond what is dug: not those of the first and the fourth row", () => {
+    const map = game.content.map!, through = map.spacing!.through as Readonly<Record<number, string>>;
+    const onRow = (row: number): readonly string[] => {
+      const does = map.kinds[through[row]! as keyof typeof map.kinds]!.does;
+      return does.does === "fight" ? (does.cases ?? []).map(String) : [];
+    };
+    const passed = [...onRow(0), ...onRow(3)];
+    const plain = Object.values(game.content.cases).filter((c) => c.tier === "normal").map((c) => String(c.id));
+    expect(passed.length).toBeGreaterThan(0);
+    expect(plain.filter((id) => plainPay(game, id) === null).sort()).toEqual([...passed].sort());
+    expect(STOPS.find((s) => s.id === "fight")!.line).toBe("It holds a fight. Won, one you choose pays ore beyond what you dig in it. Those on the first and the fourth row, which every path passes, pay only what you dig.");
   });
 });
