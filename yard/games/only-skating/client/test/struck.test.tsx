@@ -86,15 +86,39 @@ describe("a blow of one drawn in code", () => {
   });
 });
 
+describe("what goes for her wheels", () => {
+  // Regression (a film of the built page, 2026-12-24): the Wright's cutters stood open before her for as long as he had her, at her hip.
+  it("comes open, and is shut on her shin or her board for as long as he has her", () => {
+    /** How far apart the points of its blades are, and how high on her the middle between them is, in her heights. */
+    const cutters = (swing: object) => {
+      const cast = vigil.makeCast("enemy/wright"), points: T.Vector3[] = [];
+      cast.animate(1, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "grab", rises: 0.31, tall: 0.74, ...swing } });
+      cast.root.updateMatrixWorld(true);
+      cast.root.traverse((o) => void (o.name === "blade" && points.push(o.localToWorld(new T.Vector3(0, 19, 0)))));
+      const [one, other] = points as [T.Vector3, T.Vector3], y = (one.y + other.y) / 2;
+      return { apart: (one.distanceTo(other) * DRAWN_SHARE) / 0.74, high: ((y - (FEET_DROP - 0.53 / DRAWN_SHARE)) * DRAWN_SHARE - 0.31) / 0.74 };
+    };
+    const comes = cutters({ at: 0.95 }), has = [0.2, 0.5, 1].map((held) => cutters({ held }));
+    expect(comes.apart).toBeGreaterThan(0.2);
+    for (const { apart, high } of has) {
+      expect(apart).toBeLessThan(0.02);
+      expect(high).toBeGreaterThan(0);
+      expect(high).toBeLessThan(0.4);
+    }
+  });
+});
+
 describe("an officer in the middle of her line of foes", () => {
   type Swing = NonNullable<NonNullable<Parameters<ReturnType<typeof vigil.makeCast>["animate"]>[4]>["swing"]>;
-  /** One of them in an act of his, `at` of the way to it and `held` in it. */
-  const acts = (key: string, what: string, at: number, held = 0) => {
-    const cast = vigil.makeCast(key), swing: Swing = { at, left: 1, held, by: "raise", with: what };
+  /** One of them in an act of his, `at` of the way to it and `held` in it, `of` her as she stands before him. */
+  const acts = (key: string, what: string, at: number, held = 0, of: Partial<Swing> = {}) => {
+    const cast = vigil.makeCast(key), swing: Swing = { at, left: 1, held, by: "raise", with: what, ...of };
     cast.animate(1, 0, 0, null, { struck: null, walked: null, swing });
     cast.root.updateMatrixWorld(true);
     const place = (o: T.Object3D | undefined) => o!.getWorldPosition(new T.Vector3());
-    return { gun: place(cast.root.getObjectByName("weapon")), mouth: place(cast.muzzle), head: place(cast.root.getObjectByName("crown")) };
+    // Its barrel lies along its own joint, over the grip.
+    const barrel = cast.muzzle!.parent!.localToWorld(cast.muzzle!.position.clone().setX(0));
+    return { gun: place(cast.root.getObjectByName("weapon")), mouth: place(cast.muzzle), barrel, head: place(cast.root.getObjectByName("crown")) };
   };
   // Regression (a stranger's film, 2026-12-23): his pistol pointed past her, and the flash hung half an arm before and under it.
   it("has his pistol level at her as it goes off, the flash's place at its mouth, and his arm thrown up by it", () => {
@@ -104,6 +128,16 @@ describe("an officer in the middle of her line of foes", () => {
       expect(Math.abs(aims.gun.y - aims.mouth.y), key).toBeLessThan(0.35 * (aims.gun.x - aims.mouth.x));
       expect(aims.mouth.x, key).toBeLessThan(rests.mouth.x - 0.1);
       expect(kicked.mouth.y, key).toBeGreaterThan(aims.mouth.y + 0.08);
+    }
+  });
+  // Regression (a film of the built page, 2026-12-24): his barrel lay over her head as he aimed, and was up already on the picture of the shot.
+  it("aims at her chest, wherever she stands, and his barrel stays there on the picture of the shot", () => {
+    for (const key of ["enemy/marshal", "enemy/marshal", "enemy/marshal", "enemy/provost"]) for (const [rises, tall, away] of [[0.18, 0.69, 2.7], [0, 0.69, 1.6], [-0.1, 0.8, 4]] as const) for (const [at, held] of [[0.5, 0], [1, 0], [1, 0.45]] as const) {
+      const { mouth, barrel } = acts(key, "gun", at, held, { by: "shot", rises, tall, away });
+      const on = barrel.y + ((mouth.y - barrel.y) * (barrel.x + away / DRAWN_SHARE)) / (barrel.x - mouth.x);
+      const high = ((on - (FEET_DROP - 0.53 / DRAWN_SHARE)) * DRAWN_SHARE - rises) / tall;
+      expect(high, `${key} ${rises} ${away} ${at} ${held}`).toBeGreaterThan(0.45);
+      expect(high, `${key} ${rises} ${away} ${at} ${held}`).toBeLessThan(0.75);
     }
   });
 });

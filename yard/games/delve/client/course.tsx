@@ -200,7 +200,7 @@ function Block(props: {
   const answers = props.aim === null && !props.covered && !b.rime && b.shut === undefined;
   const reach = held !== null || props.covered ? 0 : Math.max(phone ? c.marks : 0, props.rise);
   return (
-    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-touched={answers ? `block:${b.at}` : undefined} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit > 0 ? props.lit : undefined} data-cracked={props.ground ?? undefined} style={{ ...place(cell), ...(props.ground === "stirs" ? STIRS : {}), ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
+    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-touched={answers ? `block:${b.at}` : undefined} data-drop={DROP.block(b.at)} data-drop-by="pointer" data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit > 0 ? props.lit : undefined} data-cracked={props.ground ?? undefined} style={{ ...place(cell), ...(props.ground === "stirs" ? STIRS : {}), ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
       {props.lit > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: cellAt(c, b.at, props.lit).w, height: cell.h, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, pointerEvents: "none" }} />}
       {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. On both it reaches over what stands out of it. */}
       {reach > 0 && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -reach, width: cell.w, height: reach }} />}
@@ -799,7 +799,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   hand: "No card is left in your hand as it activates, so it hits for nothing.",
   fireHand: "No light is lit, or no card that hits is left in your hand, so nothing activates from it.",
   edgesFromHand: "No tool lies just right of it, or no tool is left in your hand, so nothing activates from it.",
-  lost: "The foes' last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
+  lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
 };
 
 /**
@@ -1324,13 +1324,17 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const names = namesOn(m);
   const widthOf = (uid: number): number => turn?.widths[uid] ?? o.turn?.widths[uid] ?? 1;
   // What stands is one thing on all its blocks.
-  const built = new Map<number, Bearer>();
-  for (const b of course.blocks) {
-    if (b.stands === null || under.has(b.at)) continue;
-    const has = built.get(b.stands.uid);
-    built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(seamEnd(course) === b.at && course.seam.ore > 0 ? { ore: true } : {}) });
-  }
-  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => bearer(o, b));
+  const standing = (free: (at: number) => boolean): readonly Bearer[] => {
+    const built = new Map<number, Bearer>();
+    for (const b of course.blocks) {
+      if (b.stands === null || !free(b.at)) continue;
+      const has = built.get(b.stands.uid);
+      built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(seamEnd(course) === b.at && course.seam.ore > 0 ? { ore: true } : {}) });
+    }
+    return [...built.values()];
+  };
+  const laid = row.laid.map((x): Bearer => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false }));
+  const bearers: readonly Bearer[] = [...laid, ...standing((at) => !under.has(at))].map((b) => bearer(o, b));
   // The Gas Toad's gas over her blocks (gas.tsx), and what sets it off this turn.
   const gas = gasOn(m), gasLit = bearers.find((b) => b.uid === gas?.by) ?? null;
   // On a phone a standing thing's mark is over it, where its block may have marks of its own: it is the first of them then
@@ -1480,7 +1484,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ))}
       {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
-      <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} runs={signs.range.flatMap((s) => (s.kind === "stretch" ? [spanOf(s)!] : []))} />
+      <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} runs={signs.range.flatMap((s) => (s.kind === "stretch" ? [spanOf(s)!] : []))} />
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}

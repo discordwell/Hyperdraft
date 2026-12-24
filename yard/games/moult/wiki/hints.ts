@@ -69,26 +69,26 @@ export const hints: Hints = {
   ways: [
     {
       name: "One great moult",
-      lines: [`Put on Shell, keep it on for a turn so that it counts double, moult once, and use the Might on one or two big attacks. ${card("straps")} and ${card("bigger")} let your shell hold more. ${card("crusher")} and ${card("backout")} count Might several times over.`],
-      cards: ["straps", "bigger", "brace", "takedoor", "skin", "crusher", "backout"],
+      lines: [`Put on Shell, keep it on for a turn so that it counts double, moult once, and use the Might on one or two big attacks. ${card("bigger")} lets your shell hold any amount, and ${card("scraps")} puts what goes over in front of you. ${card("crusher")} and ${card("backout")} count Might several times over.`],
+      cards: ["bigger", "scraps", "brace", "takedoor", "skin", "crusher", "backout"],
       relics: ["cuirass", "cover", "cord", "steel", "bed"],
     },
     {
       name: "Several moults a turn",
-      lines: [`You can moult once a turn by yourself. ${card("split")}, ${card("already")} and ${relic("key")} give you more. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. Some of the extra moults cost health.`],
-      cards: ["split", "already", "paper", "cant", "eyes", "first", "spall", "skinoff"],
+      lines: [`You can moult once a turn by yourself. ${card("split")} and ${relic("key")} give you more, and ${card("paper")} as many as you like. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. ${card("windback")} makes one of them pay in energy and cards, and ${card("attention")} pays when a foe comes for you because of one. Some of the extra moults cost health.`],
+      cards: ["split", "attention", "paper", "cant", "eyes", "first", "spall", "skinoff", "windback"],
       relics: ["key", "shoehorn", "stone", "jack", "aniseed"],
     },
     {
       name: "Staying Soft",
-      lines: [`Moult early for the Might, then wear no Shell and leave the ${card("plate")}s in your hand. ${card("slip")} and ${card("under")} make hits miss while you are Soft. ${card("teneral")}, ${card("count")} and ${card("stripped")} let you play more each turn for being Soft. ${card("set")} keeps every hit on you small, though they grow each turn.`],
-      cards: ["slip", "under", "teneral", "count", "stripped", "left", "set"],
+      lines: [`Moult early for the Might, then wear no Shell and leave the ${card("plate")}s in your hand. ${card("slip")} and ${card("under")} make hits miss while you are Soft. ${card("teneral")}, ${card("count")} and ${card("stripped")} let you play more each turn for being Soft. ${card("missedme")} gives Might for what did not hurt you. ${card("set")} keeps every hit on you small, though they grow each turn.`],
+      cards: ["slip", "under", "teneral", "count", "stripped", "left", "missedme", "set"],
       relics: ["silk", "blanket", "shirt", "grease"],
     },
     {
       name: "Throwing limbs",
-      lines: [`Pay for strong cards with limbs, and moult in the same turn to grow them back. Play ${card("makedo")} and ${card("one")} before you moult, because they count the limbs you are missing. Play ${card("four")} after it, because it hits once for each limb you have. Keep some Shell on, or you cannot moult.`],
-      cards: ["arm", "eatone", "after", "makedo", "one", "four", "miss"],
+      lines: [`Pay for strong cards with limbs, and moult in the same turn to grow them back. Play ${card("one")} before you moult, because it counts the limbs you are missing, and ${card("four")} after it, because it hits once for each limb you have. With ${card("plenty")} the missing limbs bring you cards, and then a moult can wait. Keep some Shell on, or you cannot moult.`],
+      cards: ["arm", "eatone", "after", "plenty", "one", "four", "miss"],
       relics: ["peg", "splint", "moss", "bud", "nippers"],
     },
     {
@@ -130,7 +130,7 @@ export const hints: Hints = {
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
     stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
     wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
-    hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
+    hornet: `Have ${rule("hornet", "limbs").left} Shell more on than it hits you for, and you keep your limbs. A moult gives back every limb it has taken, so moult while you still have one to spare.`,
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
     forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",
 

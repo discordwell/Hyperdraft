@@ -17,7 +17,7 @@ import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Rea
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
@@ -26,6 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import { lapEnds, lapRides } from "./ride.ts";
 import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps } from "./stale.ts";
@@ -169,7 +170,7 @@ export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: numbe
  * The line's card operations. `apply`: `trick` adds the card's points (trick or plain) and puts its print on the bar
  * (`bar.ts` `printOf`, `putOnBar`), with a reader's count read now, never its own print; a card act does what the registry says (`effects.ts`
  * `ACTS`), and `fx` runs its clauses, its print on the bar and the Block before it gained; `land` is the landing a Style
- * waits with until the card just played is done (`effects.ts` `landAfter`); `fxNext` runs the clauses of a trick done again
+ * waits with until the card just played is done (`effects.ts` `landAfter`); the two steps of a lap (`ride.ts` `lapRides`, `lapEnds`); `fxNext` runs the clauses of a trick done again
  * out of her turn.
  * `text`: the operation's words, from `words.ts`.
  */
@@ -180,6 +181,8 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
     if (ev === "land") return void landMidTurn(es, s, null);
+    if (ev === LAP.rides) return lapRides(es, s);
+    if (ev === LAP.ends) return lapEnds(es, s);
     if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (ev === TWIN || ev === PONY) {
@@ -279,6 +282,7 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
   if (says.every(lands) && mustRide(es, s)) return RIDE_FIRST;
   if (says.every((c) => c.do.every((d) => d.act === "later")) && es.enc.piles.hand.every((h) => h.uid === card)) return "There is no other card in your hand.";
+  if (says.every((c) => c.do.every((d) => d.act === "lap")) && s.cards.length === 0) return "Your line is empty.";
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
   if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
   const purse = PURSES[says[0]!.purse ?? "grip"];
@@ -326,6 +330,9 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 /** The cards foes who still stand have taken of her next draw (their word `lift`). */
 export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
+/** The energy every turn of hers has over the game's own: Loose Trucks'. */
+export const energyOver = (es: EncSim): number => (holds(es, "loose_trucks") ? lineTuning(es.game).parts.looseEnergy : 0);
+
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, Pay to Play's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
@@ -337,10 +344,9 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   }
   if ((s.rode || es.enc.turn === 1) && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
-  if (holds(es, "loose_trucks")) {
-    delta += t.parts.looseEnergy;
-    partDid(es, "loose_trucks", t.parts.looseEnergy);
-  }
+  const over = energyOver(es);
+  delta += over;
+  partDid(es, "loose_trucks", over);
   delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;
   if (delta === 0) return;

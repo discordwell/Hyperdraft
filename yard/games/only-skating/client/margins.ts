@@ -12,10 +12,6 @@ export const marginOf = (wide: number, phone: boolean): number => (phone ? MARGI
 /** The same on a desk for the sheet, where a page's width is known to the browser alone: `100%` is the page. */
 export const DESK_EDGE = `clamp(${MARGIN.narrow}px, calc((100% - ${NARROW}px) * 99 + ${MARGIN.desk}px), ${MARGIN.desk}px)`;
 
-/** What hangs from a desk's top begins here. */
-export const TOP_LINE = 10;
-/** Where what comes under the place's sign begins there (spot-sign.tsx `signFoot`). */
-export const UNDER_SIGN = 78;
 
 /**
  * The four signs at the top right of every page of a run (corner.tsx), in design px: `sign` the size its pictures go by, the

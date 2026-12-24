@@ -27,9 +27,9 @@ import { enamel } from "./enamel.ts";
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
  * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
  * the one a Fieldstone faces, the one a Great Digger has cracked, the one The King's staff has, the one a Hall Miner stands
- * on, and the two in the shadow of The King's house.
+ * on, and the two in the shadow of The King's house, or under its next step while it lies.
  */
-type Now = "staffed" | "trodden" | "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked" | "shaded" | "gassed";
+type Now = "staffed" | "trodden" | "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked" | "shaded" | "foot-next" | "gassed";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
@@ -47,6 +47,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "laid-pick" && typeof f.mines === "number" && f.at !== undefined) return [{ foe: f.uid, kind: "digs-under", on: { block: f.at } }];
+    if (kind === "shaded" && f.feet !== undefined) return f.feet.map((block) => ({ foe: f.uid, kind: "foot-next", on: { block }, ...(f.n === undefined ? {} : { n: f.n }) }));
     if (kind === "shaded") return [f.at, f.next].flatMap((block) => (block === undefined ? [] : [{ foe: f.uid, kind, on: { block } }]));
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
     return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined || kind === "faces" || kind === "staffed" ? {} : { n: f.n }) }];
@@ -176,6 +177,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The King's house (2026-12-24): what a foot strikes for has a place of its own at the block's foot (`Foot`), beside what stands there.
   stomps: { as: "ground", glyph: "foot", title: "A foot comes down here", rank: 88 },
   shaded: { as: "ground", glyph: "foot", title: "Under a foot", rank: 28 },
+  // While it lies (2026-12-24, as asked: "the same foot's shadow as an outline only, with its number").
+  "foot-next": { as: "ground", glyph: "foot", title: "The next step comes down here", rank: 27 },
   // On what holds the foot, which her green on its number says, and on him.
   trips: { as: "ground", glyph: "foot", title: "A wall holds the foot", rank: 87, good: true },
   falls: { as: "tag", glyph: "topples", title: "It falls over", rank: 87, good: true },
@@ -248,7 +251,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The part of its hit that is lost at a notch, struck through (2026-12-24, as asked).
   closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
   // The Geode (2026-12-24, as asked: a hit on the shut stone "shows its harm struck through in rose, as everywhere, and beside
-  // it the ore it knocks out"), and the card that has the last ore out: "she sees WHERE in her row it opens".
+  // it the ore it knocks out"; what that ore takes of its health is counted on its bar), and the card that has the last ore out: "she sees WHERE in her row it opens".
   knocks: { as: "tag", glyph: "ore-out", title: "Knocks ore out", rank: 70, good: true, blow: true },
   empties: { as: "tag", glyph: "stone-open", title: "It opens here", rank: 72, good: true },
   fills: { as: "ground", glyph: "ore", title: "It is full again", rank: 12 },
@@ -355,7 +358,8 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   staffed: (foe) => `${foe}'s staff has broken this block open. Nothing comes up through it this turn.`,
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
-  gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it.`,
+  "foot-next": (foe) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block.`,
+  gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it, and no wall stops that.`,
   lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
@@ -365,10 +369,10 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
   gives: (foe) => `Each light ${foe} has is yours again, lit.`,
 };
 /** Of what is said once for all of it (`counted`), where the log has a line for each. */
-const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
+const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number, off: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
   chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
-  knocks: (foe, n) => `Does ${foe} no harm while it is shut, and knocks ${n} ore out of it.`,
+  knocks: (foe, n, off) => `${foe} is shut, so this only knocks ${n} ore out of it. That takes ${n * off} of its health.`,
   closes: (foe, n) => `${foe} closes at a notch: ${n} of it is lost.`,
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
@@ -380,7 +384,7 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
   signs.map((s) => ({
     glyph: lookOf(s).glyph,
     title: lookOf(s).title,
-    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
+    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
     ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 
@@ -592,22 +596,26 @@ function Slab(props: { readonly sign: Sign; readonly says: Says; readonly picked
     </span>
   );
 }
+/** The number of a step that does not come this turn. */
+const NOT_YET: CSSProperties = { background: "var(--plate)", color: INK.rose, border: `var(--rim) dashed ${INK.rose}`, boxShadow: "none" };
 /** The dark a foot throws on a block, down from above; none on a card, whose words are read there. */
 const SHADE = `linear-gradient(${INK.coal}, transparent 78%)`;
 /**
  * A block in the shadow of The King's house (2026-12-24), with what the foot strikes for at its foot, struck out in her
- * green where a wall there holds it. The number stands over a card held there, as a step's does (`Spared`).
+ * green where a wall there holds it. The number stands over a card held there, as a step's does (`Spared`). While the house
+ * lies, the two blocks of its next step have the same as an outline only (2026-12-24, as asked), broken as all is that is
+ * not yet.
  */
 function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; readonly says: Says; readonly thing: Bearer | undefined; readonly held: boolean; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
-  const { signs, phone } = props, falls = signs.find((s) => s.kind === "stomps"), holds = signs.some((s) => s.kind === "trips"), cell = place(cellAt(props.course, props.at));
+  const { signs, phone } = props, next = signs.find((s) => s.kind === "foot-next"), falls = signs.find((s) => s.kind === "stomps") ?? next, holds = signs.some((s) => s.kind === "trips"), cell = place(cellAt(props.course, props.at));
   // Over a thing that stands it lies under that thing's marks (course.tsx `Built`): how much of a wall is left there is what she reads.
   const laid = props.thing !== undefined && !props.thing.stands;
   return (
     <>
-      <span data-foot={holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, ...(laid ? {} : { background: SHADE }), boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}`, ...(props.thing?.stands === true ? {} : { zIndex: 3 }), pointerEvents: "none" }} />
+      <span data-foot={next !== undefined ? "next" : holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, ...(laid || next !== undefined ? {} : { background: SHADE }), ...(next !== undefined ? { outline: `${phone ? 2 : 4}px dashed ${INK.coal}` } : { boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}` }), ...(props.thing?.stands === true ? {} : { zIndex: 3 }), pointerEvents: "none" }} />
       {falls !== undefined && (
         <span aria-hidden="true" style={{ ...cell, zIndex: props.held ? "calc(var(--z-flight) + 1)" : phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-          <FootTag sign={holds ? { ...falls, kind: "trips" } : falls} says={props.says(signs.filter((s) => s.kind === (holds ? "trips" : "stomps")))} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${hangs(phone, props.slides) * 100}%)` }} />
+          <FootTag sign={holds ? { ...falls, kind: "trips" } : falls} says={props.says(signs.filter((s) => s.kind === (holds ? "trips" : falls.kind)))} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${hangs(phone, props.slides) * 100}%)`, ...(next === undefined ? {} : NOT_YET) }} />
         </span>
       )}
     </>
@@ -635,7 +643,7 @@ export type Picked = { readonly left: number } | "other" | null;
 const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds", "bursts", "erupts"]);
 
 /** What a foot of The King's house does on a block. */
-const ON_FOOT: ReadonlySet<SignKind> = new Set<SignKind>(["shaded", "stomps", "trips"]);
+const ON_FOOT: ReadonlySet<SignKind> = new Set<SignKind>(["shaded", "stomps", "trips", "foot-next"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
 export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on it (course.tsx `stoppedOn`). */ readonly struck?: true };

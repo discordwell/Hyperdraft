@@ -114,6 +114,27 @@ describe("a finger on a tooltip's anchor", () => {
   });
 });
 
+// Regression (somebody new on a phone, 2026-12-24): held to ask what they are, FOLLOW, a choice of Rosa's and the office's folder
+// said nothing, and were pressed as the finger lifted: a case began, and $60 were gone. Over every button of every kind
+// of page, with a real finger: gfx/input/hold.touch.spec.ts.
+describe("a finger held long enough to ask", () => {
+  const press = (win: EventTarget, ms: number, kind = "touch"): boolean => {
+    const event = (type: string, timeStamp: number) => Object.defineProperties(new Event(type), { pointerType: { value: kind }, pointerId: { value: 7 }, clientX: { value: 100 }, clientY: { value: 100 }, timeStamp: { value: timeStamp } });
+    win.dispatchEvent(event("pointerdown", 1000));
+    win.dispatchEvent(event("pointerup", 1000 + ms));
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    return !click.defaultPrevented;
+  };
+  it("presses nothing as it lifts, though what is under it had no words", () => {
+    const { win, tips } = page();
+    expect(press(win, TIP_PRESS_MS + 100)).toBe(false);
+    expect(open(tips)).toBeNull();
+    expect(press(win, TIP_PRESS_MS - 100), "the next tap is a press again").toBe(true);
+    expect(press(win, 3000, "mouse"), "a mouse asks by pointing, and presses however long it is held").toBe(true);
+  });
+});
+
 describe("a finger's pinned tooltip and the next tap", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -143,6 +164,43 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const next = new Event("click", { cancelable: true });
     win.dispatchEvent(next);
     expect(next.defaultPrevented).toBe(false);
+  });
+
+  // Regression (somebody new on a phone, 2026-12-24): thirteen holds in a row on other things said nothing, for the first
+  // one's words were open and took each press for the one that closes them.
+  it("closes on a finger held on something else, which then says what it is; a tap there, or one that moves, asks nothing", () => {
+    const { win, doc, tips } = page();
+    vi.stubGlobal("MouseEvent", class extends Event {});
+    const chip = anchor(tips, "Exposed", false), end = anchor(tips, "End turn", true);
+    const button = Object.assign(new EventTarget(), { isConnected: true, matches: () => true, getAttribute: () => null, hasAttribute: () => false });
+    Object.assign(button, { closest: (sel: string) => (sel === "[data-tip]" ? button : null) });
+    // As `useTip`'s right click does.
+    button.addEventListener("contextmenu", () => { if (tips.asking) tips.hold({ id: end.press.id, words: end.press.words(), el: end.el, from: end.el }, "touch"); });
+    const finger = (type: string, x = 300) => {
+      const e = Object.defineProperties(new Event(type, { cancelable: true }), { pointerType: { value: "touch" }, pointerId: { value: 9 }, clientX: { value: x }, clientY: { value: 100 }, button: { value: 0 }, target: { value: button }, timeStamp: { value: performance.now() } });
+      win.dispatchEvent(e);
+      if (type === "pointerdown") doc.dispatchEvent(e);
+    };
+    const reads = (): void => { tips.touchDown(chip.press, at()); tips.touchUp(at()); expect(open(tips)).toBe("Exposed"); };
+    reads();
+    finger("pointerdown");
+    expect(open(tips)).toBeNull();
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("End turn");
+    finger("pointerup");
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(open(tips), "it stays as he lifts").toBe("End turn");
+    for (const how of ["pointerup", "pointermove"]) {
+      reads();
+      finger("pointerdown");
+      finger(how, 340);
+      vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+      expect(open(tips), how).toBeNull();
+      finger("pointerup");
+    }
+    vi.unstubAllGlobals();
   });
 
   it("keeps open for a tap on itself, and lets a tap on another explaining anchor through", () => {

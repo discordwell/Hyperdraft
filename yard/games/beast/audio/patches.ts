@@ -15,6 +15,8 @@
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
+import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
+import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import type { BeastSound } from "./cues.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
@@ -42,6 +44,12 @@ function thump(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.tone({ type: "sine", freq: s.vary(f, 0.05), to: f * 0.6, at, dur, peak: peak * 0.45, attack: 0.002 });
   s.tone({ type: "triangle", freq: f * 2.5, to: f * 1.6, at, dur: dur * 0.6, peak: peak * 0.6, attack: 0.002 });
   s.burst({ at, dur: Math.min(0.04, dur * 0.4), type: "bandpass", freq: Math.max(600, f * 8), q: 1, attack: 0.001, peak: peak * 0.5 });
+}
+
+/** The button of his camera, small and dry, `high` times as high as it is made. */
+function camButton(s: Synth, at: number, high: number): void {
+  s.burst({ at, dur: 0.012, type: "bandpass", freq: s.vary(1900 * high, 0.04), q: 2, attack: 0.0005, peak: 1 });
+  s.modal(at, [{ f: s.vary(1150 * high, 0.03), decay: 0.028, amp: 0.55 }, { f: s.vary(2700 * high, 0.03), decay: 0.014, amp: 0.3 }]);
 }
 
 /** His camera with nothing else to hear: the hiss of its tape, its motor turning over, so many seconds, and the button. The hiss is even to the end: a burst of it died away in the middle, and left a lamp's hum (seen drawn, 2026-12-23). */
@@ -615,6 +623,94 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 6; i++) steel(s, 0.04 + i * s.vary(0.06, 0.1), 230 + i * 45, 0.5 - i * 0.04, 0.42 - i * 0.05);
     s.grains({ at: 0.15, span: 0.8, count: 26, dur: [0.004, 0.012], freq: [500, 2200], q: 4, db: [-26, -12] });
   }, 2),
+  // The seven locks of SCP-2317's chains spring open one after another along the rail, as they are seen to
+  // (client/chained.tsx `Sprung`), and the last of the chains comes down in a heap.
+  "fall.locks": fx(1300, -3, (s) => {
+    for (let i = 0; i < CHAINS.of; i++) {
+      const at = (i * SPRINGS.next) / 1000;
+      latch(s, at, 0.8 - 0.05 * i);
+      steel(s, at + 0.012, s.vary(1350 + 100 * i, 0.03), 0.12, 0.7);
+    }
+    for (let i = 0; i < 9; i++) steel(s, 0.4 + i * 0.045, s.vary(i % 2 === 0 ? 1650 : 1300, 0.06), 0.06, 0.32 + 0.03 * i);
+    thump(s, 0.86, 95, 0.2, 0.8);
+    steel(s, 0.86, s.vary(240, 0.04), 0.42, 0.9);
+    s.grains({ at: 0.86, span: 0.2, count: 16, dur: [0.003, 0.009], freq: [800, 2600], q: 4, db: [-16, -5] });
+  }, 1),
+  // The furnace's roar sinks to nothing and the iron ticks as it cools; then its door creaks round and falls to
+  // (client/unlocks.ts `FURNACE_SHUTS`).
+  "fall.fire": fx(2500, -3, (s) => {
+    const [out, from, shut] = [FURNACE_SHUTS.out / 1000, FURNACE_SHUTS.after / 1000, (FURNACE_SHUTS.after + FURNACE_SHUTS.ms) / 1000];
+    s.chain(s.noise(0, out + 0.35), s.filter("lowpass", 900, 1.1, { to: 80, at: 0, until: out + 0.3 }), s.swell(0, 0.02, 0.1, 0.9, out + 0.2));
+    growl(s, 0.02, out + 0.25, 120, 0.5);
+    s.burst({ at: from, dur: shut - from, type: "bandpass", freq: 420, to: 900, q: 0.8, attack: (shut - from) * 0.9, peak: 0.3 });
+    thump(s, shut, 88, 0.22, 0.8);
+    steel(s, shut, s.vary(205, 0.03), 0.5, 0.9);
+    for (const [at, f] of [[0.78, 2300], [1.02, 1900], [1.31, 2100]] as const) steel(s, at, s.vary(f, 0.04), 0.05, 0.22);
+  }, 1),
+  // The Grey Man, a photograph that took too long: the shutter falls on it, its two curtains one after the other, the smear
+  // of his face runs out to nothing, and an empty suit is down.
+  "fall.photograph": fx(900, -5, (s) => {
+    for (const [at, f] of [[0, 2100], [0.085, 1650]] as const) {
+      s.burst({ at, dur: 0.014, type: "bandpass", freq: s.vary(f, 0.04), q: 2.2, attack: 0.0004, peak: 1 });
+      s.modal(at, [{ f: s.vary(f * 0.42, 0.03), decay: 0.05, amp: 0.6 }]);
+    }
+    const o = s.osc("triangle", s.vary(940, 0.02), 0.1, 0.62, 210);
+    s.chain(o, s.filter("bandpass", 900, 0.9, { to: 260, at: 0.1, until: 0.7 }), s.swell(0.1, 0.02, 0.1, 0.5, 0.5));
+    s.burst({ at: 0.1, dur: 0.6, type: "bandpass", freq: 3200, to: 500, q: 1.6, attack: 0.03, peak: 0.5 });
+    s.burst({ at: 0.2, dur: 0.16, type: "lowpass", freq: 620, to: 240, q: 0.8, attack: 0.02, peak: 0.8 });
+  }, 1),
+  // SCP-939's ears, as large as its body, fold over the top of it one after the other, dry skin on dry skin; its claws
+  // slide from under it, and it blows out through its nose.
+  "fall.ears": fx(980, -5, (s) => {
+    for (const [at, f] of [[0, 1500], [0.2, 1150]] as const) {
+      s.chain(s.noise(at, 0.2), s.filter("bandpass", f, 1.3, { to: f * 0.4, at, until: at + 0.19 }), s.swell(at, 0.03, 0.08, 0.08, 0.8));
+      s.grains({ at, span: 0.17, count: 12, dur: [0.004, 0.011], freq: [f * 0.9, f * 2.2], q: 4, db: [-14, -5] });
+      s.burst({ at: at + 0.18, dur: 0.06, type: "lowpass", freq: s.vary(f * 0.7, 0.05), to: 260, q: 1, attack: 0.001, peak: 1 });
+    }
+    scrape(s, 0.44, 0.14, 3300, 1900, 0.35);
+    s.burst({ at: 0.64, dur: 0.3, type: "bandpass", freq: 760, to: 330, q: 1.4, attack: 0.03, peak: 0.6 });
+  }, 1),
+  // SCP-2006: its claws run down the bars, four of them, the big one under the sheet sits down, and the sheet comes down over it.
+  "fall.sheet": fx(1100, -3, (s) => {
+    for (let i = 0; i < 4; i++) steel(s, i * 0.055, s.vary(860 - 90 * i, 0.03), 0.09, 0.45);
+    scrape(s, 0.02, 0.24, 1400, 800, 0.38);
+    thump(s, 0.27, 74, 0.24, 1);
+    s.burst({ at: 0.27, dur: 0.12, type: "lowpass", freq: 700, to: 240, q: 0.8, attack: 0.002, peak: 0.6 });
+    s.chain(s.noise(0.24, 0.8), s.filter("lowpass", 1950, 0.7, { to: 700, at: 0.24, until: 1 }), s.swell(0.24, 0.16, 0.16, 0.44, 0.95));
+    s.grains({ at: 0.55, span: 0.44, count: 18, dur: [0.01, 0.03], freq: [300, 900], q: 1.2, db: [-20, -10], accel: 0.8 });
+  }, 1),
+  // O-5's two cameras run down over her shoulders, one after the other, and knock on their stops; her key swings on its
+  // chain against the bars, once and once more.
+  "fall.cameras": fx(1000, -5, (s) => {
+    for (const [at, f] of [[0, 620], [0.16, 510]] as const) {
+      const o = s.osc("sawtooth", s.vary(f, 0.02), at, 0.42, f * 0.2);
+      s.chain(o, s.filter("bandpass", f * 2.6, 1.4, { to: f * 0.7, at, until: at + 0.42 }), s.swell(at, 0.012, 0.24, 0.15, 0.8));
+      latch(s, at + 0.4, 0.8);
+    }
+    for (const [at, peak] of [[0.27, 0.8], [0.72, 0.45]] as const) s.modal(at, [{ f: s.vary(1720, 0.03), decay: 0.2, amp: peak }, { f: s.vary(2790, 0.03), decay: 0.14, amp: peak * 0.6 }, { f: s.vary(4300, 0.03), decay: 0.07, amp: peak * 0.3 }]);
+  }, 1),
+  // SCP-1471 is only there while he films (client/filming.tsx): the button of his camera let go, and its little motor runs down
+  // to nothing; then the motor comes up to speed, and the button is pressed home.
+  "film.off": fx(210, -4, (s) => {
+    camButton(s, 0, 0.75);
+    s.chain(s.osc("sawtooth", 118, 0.012, 0.18, 34), s.filter("bandpass", 520, 1.1, { to: 190, at: 0.012, until: 0.19 }), s.swell(0.012, 0.004, 0.05, 0.12, 0.5));
+  }, 2),
+  "film.on": fx(230, -4, (s) => {
+    s.chain(s.osc("sawtooth", 60, 0, 0.17, 236), s.filter("bandpass", 700, 1.1, { to: 1700, at: 0, until: 0.17 }), s.swell(0, 0.13, 0.02, 0.02, 0.5));
+    camButton(s, 0.165, 1.5);
+  }, 2),
+  // SCP-3199: the shell it came out of and still wears goes, crack by crack, its pieces rain on the floor of the cage, and the wet under it settles.
+  "fall.shell": fx(980, -1, (s) => {
+    for (const [i, at] of [0, 0.07, 0.115, 0.145].entries()) {
+      s.burst({ at, dur: 0.01, type: "highpass", freq: 1900, attack: 0.0003, peak: 0.5 + 0.1 * i });
+      s.modal(at, [{ f: s.vary(1150 - 90 * i, 0.05), decay: 0.035, amp: 0.8 }]);
+    }
+    for (let i = 0; i < 13; i++) {
+      const at = 0.17 + 0.5 * (i / 13) ** 1.4 + s.between(0, 0.02), f = s.between(2100, 4000), a = 0.72 * 0.92 ** i;
+      s.modal(at, [{ f, decay: s.between(0.025, 0.055), amp: a }, { f: f * 1.71, decay: 0.02, amp: a * 0.5 }]);
+    }
+    ooze(s, 0.18, 0.62, 640, 210, 0.5);
+  }, 1),
   // The door on a boss: the heaviest there is. The whole frame goes down into the floor, and two bolts go home after it.
   "door.boss": fx(1500, 3, (s) => {
     // Struck a few ms one after another and not at once: all at once, their one high peak held the rest of it down, and the

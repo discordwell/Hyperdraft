@@ -16,6 +16,7 @@ import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { stops } from "./events.ts";
+import { HOW } from "./hints.ts";
 import { RUN_PAGES } from "./run.ts";
 import { T, reading } from "./terms.ts";
 
@@ -41,9 +42,9 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.flat]: "When this wall is broken it isn't gone. It lies flat for a turn and then stands up again.",
   [T.joins]: "If the card beside this wall hits a foe, the wall hits too, as hard as it has health. That costs it half its health.",
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
-  [T.fold]: "Ring Wall uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
-  [T.struck]: "With Struck Lode in the row, all foes are hit each time you get ore.",
-  [T.kinds]: "Five sorts of cards that Bit of Everything counts. The more different ones you have in the row, the better.",
+  [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
+  [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
+  [T.kinds]: "Five sorts of cards that [c:delve_kit] counts. The more different ones you have in the row, the better.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -220,22 +221,29 @@ const SHOWS: Readonly<Record<string, Address>> = {
 /** The ground of each act's fights. */
 const GROUND: readonly string[] = ["bg/meadow/night", "bg/caves/stair", "bg/oldcountry/hall"];
 
+/** Each section by the thing it is about, so nobody has to read to know which it is (client/skin/wiki-things.ts; as asked, 2026-12-24). */
+const SECTIONS = {
+  how: { pic: "section/how" },
+  cards: { pic: "section/cards" },
+  foes: { pic: "section/foes" },
+  relics: { name: "Keepsakes", pic: "section/relics" },
+  events: { pic: "section/events" },
+  words: { pic: "section/words" },
+  hints: { pic: "section/hints" },
+  plan: { pic: "section/plan" },
+} as const satisfies OwnEntries["sections"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["keepsake", "keepsakes"], upgraded: "Raised", money: "gold",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["what does Next do", "how do I get ore", "wolf", "how do I get rid of a card", "Cracks", "can I stop what the noise wakes"],
+    // Who says the hints: she does, by the light of her lamp (asked for so, 2026-12-24).
+    helper: { name: "Wren", pic: "hero" },
   },
-  sections: {
-    how: { pic: "hero" },
-    cards: { pic: "c:delve_hammer" },
-    foes: { pic: "e:delve_wolf" },
-    relics: { name: "Keepsakes", pic: "r:delve_gloves" },
-    events: { pic: "event/bench" },
-    words: { pic: "glyph:lamp" },
-    hints: { pic: "c:delve_cairn" },
-    plan: { pic: "glyph:boss" },
-  },
+  sections: SECTIONS,
+  drawn: Object.values(SECTIONS).map((x) => x.pic),
+  how: HOW,
   plain: PLAIN,
   shows: SHOWS,
   first: FIRST,

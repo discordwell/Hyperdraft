@@ -188,7 +188,7 @@ export function stillSize(of: Size, across: number, pixels = STILL_PIXELS): Size
 
 /**
  * A picture's still: itself once more, very small, as an address of its own (src/art/coming.ts `stillOf`), for the title
- * that stands before the script (node/early.ts). `across`: how wide it is drawn there; `pixels`: how many it may have. Null for a file that is no picture,
+ * that stands before the script (node/early.ts). `across`: how wide it is at most; `pixels`: how many it may have. Null for a file that is no picture,
  * and on a machine with no ffmpeg: its drawing stands in for it, as before.
  */
 export async function stillFrom(file: string, across: number, pixels = STILL_PIXELS): Promise<string | null> {

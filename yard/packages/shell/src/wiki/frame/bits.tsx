@@ -4,11 +4,12 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, HintAt, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
+import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -66,7 +67,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const { draw, w } = useFrame();
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
-  const own = props.pic !== null && /^[tvsd]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
+  const own = props.pic !== null && /^[tvsdu]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
   if (own === null || own.startsWith("glyph:")) {
     const size = Math.min(props.w, props.h);
     return (
@@ -150,6 +151,8 @@ export function Near(props: { readonly w: number; readonly h: number; readonly c
 export const CARD_W = {
   desk: { list: 208, page: 300, pair: 240, peek: 224, tray: 172, step: 150 },
   phone: { list: 168, page: 196, pair: 168, peek: 176, tray: 120, step: 96 },
+  // Two stand beside each other on the narrowest phone held upright.
+  tall: { list: 150, page: 230, pair: 158, peek: 158, tray: 84, step: 104 },
 } as const;
 export type CardPlace = keyof (typeof CARD_W)["desk"];
 
@@ -159,13 +162,17 @@ export function Face(props: { readonly id: string; readonly tier: number; readon
   return draw.tiers(props.id) > props.tier ? <draw.Card {...props} /> : <PlainCard {...props} />;
 }
 
+/** Under this width a plain card has room for its name, its cost and its picture alone. */
+const READABLE = 130;
+
 function PlainCard(props: { readonly id: string; readonly tier: number; readonly w: number }) {
   const { w, draw } = useFrame();
   const c = entry(w, "c", props.id);
   const tier = c?.tiers[props.tier] ?? c?.tiers[0];
   if (c === null || tier === undefined) return null;
+  const reads = props.w >= READABLE;
   return (
-    <div className="wk-plain">
+    <div className={cls("wk-plain", !reads && "wk-plain-small")}>
       <b>
         <span>{tier.name ?? c.name}</span>
         <span>
@@ -177,7 +184,7 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
           <draw.Pic pic={c.art} w={props.w} h={Math.round(props.w * 0.5)} fit="cover" />
         </span>
       )}
-      {tier.text.map((s, i) => (
+      {reads && tier.text.map((s, i) => (
         <p key={i}>
           {s.side !== undefined && <strong>{s.side} </strong>}
           <Txt text={s.text} still />
@@ -192,7 +199,7 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
           ))}
         </p>
       )}
-      {c.flavor !== undefined && <p className="wk-flavor">{c.flavor}</p>}
+      {reads && c.flavor !== undefined && <p className="wk-flavor">{c.flavor}</p>}
     </div>
   );
 }
@@ -245,11 +252,11 @@ export function listWide(leaf: number, list: number, pairs = false): number {
 }
 
 /** What a scroll bar takes from a page's width, where a browser draws one beside it. */
-const BAR = { desk: 18, phone: 0 } as const;
+const BAR = { desk: 18, phone: 0, tall: 0 } as const;
 /** The width a list of cards has on a page of the wiki. */
 export const useListWide = (pairs = false): number => {
-  const { box, form } = useFrame(), r = ROOM[form];
-  return listWide(box.w - r.rail - 2 * r.gut - BAR[form], CARD_W[form].list, pairs);
+  const { leaf, form } = useFrame();
+  return listWide(leaf - BAR[form], CARD_W[form].list, pairs);
 };
 
 /** Cards beside each other, over as many rows as they need. */
@@ -281,7 +288,7 @@ export function TurnSignOf(props: { readonly s: TurnSign; readonly at?: boolean 
   const { s } = props;
   return (
     <span className={cls("wk-sg", s.tone !== undefined && `wk-sg-${s.tone}`)} data-wk-say={s.say} tabIndex={0} role="img" aria-label={s.say}>
-      <draw.Sign name={s.sign} size={form === "phone" ? 17 : 21} />
+      <draw.Sign name={s.sign} size={form !== "desk" ? 17 : 21} />
       {s.n !== undefined && (
         <b>
           {s.n}
@@ -491,7 +498,7 @@ export function Things(props: { readonly of: readonly string[] }) {
             return (
               <To key={to} to={to} opens={hidden}>
                 <Pic pic={hidden ? null : picOf(w, to)} w={56} h={56} />
-                {hidden ? "Something still ahead" : cap(x.it.name)}
+                {hidden ? "Something still ahead" : cap(nameOf(x.it))}
               </To>
             );
           })}
@@ -503,18 +510,17 @@ export function Things(props: { readonly of: readonly string[] }) {
 
 // ---- the row of a list -----------------------------------------------------------------------------------------------
 
-/** What one line says of an entry. */
-export function lineOf(x: AnyEntry): string {
-  switch (x.kind) {
-    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
-    case "e": return x.it.rule;
-    case "r": return bare(x.it.text);
-    case "t": return x.it.plain ?? bare(x.it.short);
-    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
-    case "s": return x.it.line;
-    case "d": return x.it.line;
-    case "u": return bare(x.it.text[0] ?? "");
-  }
+/** A text's sentences, each whole. */
+const sentencesOf = (text: string): readonly string[] => text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+
+/** From this share of a sentence's words on, a line that has them says the same. */
+const SAME_SAID = 0.8;
+/** What of a text none of the lines says already, by whole sentences; null where they say all of it. */
+export function unsaid(text: string, lines: readonly string[]): string | null {
+  const words = (s: string): readonly string[] => tokens(bare(s)).filter((w) => w.length > 2 || /\d/.test(w));
+  const said = lines.map((l) => new Set(words(l)));
+  const left = sentencesOf(text).filter((s) => ((ws) => !said.some((l) => ws.filter((w) => l.has(w)).length >= SAME_SAID * ws.length))(words(s)));
+  return left.length === 0 ? null : left.join(" ");
 }
 
 /** About so many letters a row says of a thing. */
@@ -524,7 +530,7 @@ const ROW_SAYS = 110;
  * lead, 2026-12-24): words stand there whole or not at all, so a row ends at a sentence and never in three dots.
  */
 export function few(text: string, most = ROW_SAYS): string {
-  const all = text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+  const all = sentencesOf(text);
   let said = all[0] ?? "";
   for (const s of all.slice(1)) {
     if (said.length + 1 + s.length > most) break;
@@ -539,11 +545,29 @@ export function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | n
   return (x) => (x == null ? null : shutBy(x.it, reached, opened, x.to));
 }
 
-/** An entry as a row: its picture, its name, one line. One that is still ahead says so and no more. */
-export function Row(props: { readonly to: string; readonly n?: number | undefined; readonly on?: boolean }) {
+/** A hint as a row: its picture, its head, the first of its words. */
+function HintRow(props: { readonly of: HintAt; readonly n?: number | undefined; readonly on?: boolean | undefined }) {
+  const { w } = useFrame();
+  const { of } = props;
+  return (
+    <To to={of.to} n={props.n} className={cls("wk-row", props.on === true && "wk-on")}>
+      <Pic pic={of.pic ?? of.about.find((to) => w.at.get(to)?.it.waits === undefined) ?? w.e.say.helper?.pic ?? null} w={74} h={46} />
+      <span>
+        <b>{of.head}</b>
+        <i>
+          <Plain text={few(bare(of.text[0] ?? ""))} />
+        </i>
+      </span>
+    </To>
+  );
+}
+
+/** An entry as a row: its picture, its name, one line. One that is still ahead says so and no more. `apart`: what tells it from another of its name. A hint's place on its page is drawn as a hint. */
+export function Row(props: { readonly to: string; readonly n?: number | undefined; readonly on?: boolean; readonly apart?: string | undefined }) {
   const { w } = useFrame();
   const shut = useShut();
-  const x = w.at.get(props.to);
+  const x = w.at.get(props.to), hint = w.hints.get(props.to);
+  if (hint !== undefined) return <HintRow of={hint} n={props.n} on={props.on} />;
   if (x === undefined) return null;
   const hidden = shut(x);
   const wide = props.to.startsWith("c:") || props.to.startsWith("v:");
@@ -551,7 +575,10 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
     <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
-        <b>{hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}</b>
+        <b>
+          {hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)}
+          {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
+        </b>
         <i>{hidden === null ? <Plain text={few(lineOf(x))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>

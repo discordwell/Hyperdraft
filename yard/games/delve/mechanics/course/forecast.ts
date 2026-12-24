@@ -43,6 +43,20 @@ export type Dealt = { readonly card: number; readonly foe: number; readonly amou
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
 
+/**
+ * What each gives each, all its goes together: of a card that has gone, only what it had by its last go. `from`: the first go
+ * the tiers are there for. Regression (a run by mouse, 2026-12-24): Both Hands between two Cairns had them go again after its
+ * own hit, and the Cairn before it said "+12" for a hit that three of them had raised.
+ */
+function inTime(lifts: readonly (Lift & { readonly from: number })[], fires: readonly Fire[]): readonly Lift[] {
+  const out = new Map<string, Lift>();
+  for (const { by, to, n, from } of lifts) {
+    const last = fires.findLastIndex((f) => f.uid === to);
+    if (last < 0 || from <= last) out.set(`${by}:${to}`, { by, to, n: n + (out.get(`${by}:${to}`)?.n ?? 0) });
+  }
+  return [...out.values()];
+}
+
 /** The two cards beside `by` that it has go again, the left one first: Both Hands. */
 export type Pair = { readonly by: number; readonly twins: readonly [number, number] };
 
@@ -119,7 +133,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [], pairs: Pair[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: (Lift & { readonly from: number })[] = [], pairs: Pair[] = [];
   const signs: FoeSign[] = [];
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
@@ -164,11 +178,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times, after: true, ...(by === undefined ? {} : { by }) });
       },
-      lifts: (by, to, n) => {
-        const has = lifts.find((l) => l.by === by && l.to === to);
-        if (has === undefined) lifts.push({ by, to, n });
-        else has.n += n;
-      },
+      lifts: (by, to, n) => void lifts.push({ by, to, n, from: fires.length - (fires.at(-1)?.uid === to ? 1 : 0) }),
       pairs: (by, twins) => void pairs.push({ by, twins }),
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal, piece) => {
@@ -199,7 +209,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts, pairs, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**

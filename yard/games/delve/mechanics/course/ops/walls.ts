@@ -12,7 +12,7 @@ import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, 
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { freeBeside, guardsNow, isWall, onCourse } from "./counts.ts";
+import { freeBeside, guardsNow, isCairn, isWall, onCourse } from "./counts.ts";
 import { is, reachesBlock } from "./family.ts";
 import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
@@ -233,7 +233,7 @@ export function falls(c: CourseState, data: (card: string) => CourseCardData, po
   port.toppled(thing.uid);
   if (c.pieces?.[thing.uid] !== undefined) return;
   const d = data(thing.card);
-  if (!isWall(d) && d.feeds !== "cairn") return;
+  if (!isWall(d) && !isCairn(d)) return;
   const up = c.built.filter(onCourse).flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "rebuild" ? [stepsAt(o.n, b.tier)] : [])));
   if (up.length === 0) return;
   const n = up.reduce((a, k) => a + k, 0);

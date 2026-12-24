@@ -49,7 +49,7 @@ export const oneOfEach: Fight = {
         voter("the_printer", "The printer", "book", 0.29),
       ),
       together(
-        step("strike_the_dead", "Strike the dead from the list", [symbols(3, "lens", "book")], { at: 0.3, pose: "book" }),
+        step("strike_the_dead", "Strike the dead from the list", [symbols(3, "lens", "book")], { at: 0.3, pose: "book", subject: { thing: "the ballot box", at: 0.67 } }),
         step("past_the_heeler", "Walk them out past Zucker", [symbols(3, "boot", "lips")], { at: 0.36, pose: "lips" }),
       ),
     ],

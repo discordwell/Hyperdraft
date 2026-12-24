@@ -365,7 +365,7 @@ export type PoolOp =
   | { readonly op: "forgeFree" }
   /** S45: spend `n` ore from the pack, then do `then`; with too little ore, nothing (Throw Ore). */
   | { readonly op: "spendOre"; readonly n: number; readonly then: readonly CourseOp[] }
-  /** S45 (2026-12-22): Wren mends the health the foes' last turn took, at most `size` a fire and never more than it took (Crust of Bread). */
+  /** S45 (2026-12-22): Wren mends the health she lost last turn, at most `size` a fire and never more than she lost (Crust of Bread). */
   | { readonly op: "mend"; readonly size: Size }
   /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
@@ -594,6 +594,8 @@ export type CourseState = {
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
    */
   beyond?: number;
+  /** 2026-12-24: how often her cards count the ore dug this fight beyond its own once (Mother Lode). Absent: never. */
+  again?: number;
   /**
    * A3 r1 S28, S45: ore put in the pack beside what was dug (Ore Cart's, Lucky Find's): paid as the fight closes (P-rules)
    * and priced at the leaf (P-roads), heard by none and read by no count. Absent: 0. Written by families `dig` and `row`.
@@ -631,7 +633,7 @@ export type CourseState = {
    * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
    */
   sand?: { [block: string]: number };
-  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, and from her walls. Absent: none. */
+  /** 2026-12-22 (Crust of Bread): the health Wren lost from the start of her last turn to the start of this one, and what the foes' turn took from her walls. Absent: none. */
   lost?: number;
   wallsLost?: number;
   /**
@@ -711,8 +713,8 @@ export type FoeSign = {
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
     /**
-     * The Geode (2026-12-24): a hit of this card's does the shut stone no harm and knocks `n` ore out of it; this card has the
-     * last ore out, and it falls open; it has shut again, and holds `n`.
+     * The Geode (2026-12-24): a hit of this card's finds the stone shut and knocks `n` ore out of it, which takes `off` of its
+     * health; this card has the last ore out, and it falls open; it has shut again, and holds `n`.
      */
     | "knocks" | "empties" | "fills"
     /**
@@ -724,7 +726,7 @@ export type FoeSign = {
     /**
      * The Gas Toad's gas (2026-12-24). It spreads over a block; a light burns its block clean (`by`: the light); a card or
      * thing of hers sets all of it off; it has every block and will go off by itself in the toad's next turn; or it does.
-     * `n`: what the blast strikes her for from then on, and the toad for twice that.
+     * `n`: what the blast strikes her for from then on, and the toad for three times that.
      */
     | "spreads" | "burns" | "sparks" | "looms" | "blows";
 
@@ -734,7 +736,7 @@ export type FoeSign = {
   readonly n?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
-  /** What came off the King's number (`chips`), and what it is with nothing off it (`chips`, `patched`, `gilds`). */
+  /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */
   readonly off?: number;
   readonly whole?: number;
 };
@@ -784,6 +786,8 @@ export type FoeState = {
   asleep?: { readonly heals: number; readonly turns: number; readonly woken: number; readonly heard?: number };
   /** It has fallen over, and gets up in its next turn. */
   down?: true;
+  /** Down: the two blocks its feet come down on in the turn after it has got up, for `n` each. */
+  feet?: readonly [number, number];
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };

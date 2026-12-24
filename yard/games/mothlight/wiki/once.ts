@@ -4,10 +4,7 @@
 import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 
 export const once: NonNullable<OwnEntries["once"]> = {
-  "c:moth_cover": "Cover the Lamp",
-  "c:moth_swarm": "Moth Swarm",
   "c:moth_rust": "Rust Water",
-  "c:moth_low": "Low Water",
   "r:moth_gaff": "Gaff Hook",
   "r:moth_hook": "Lantern Hook",
 };

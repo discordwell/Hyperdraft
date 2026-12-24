@@ -25,12 +25,13 @@ import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
-import { CLEARS } from "../stage/timing.ts";
+import { CLEARS, speedFactor } from "../stage/timing.ts";
 import { playLesson } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
+import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -157,7 +158,11 @@ type OnBoards = {
   readonly back: "run" | "title";
   /** The replay of the try has come to its cut: the page is told nothing more of this board. */
   readonly cut?: true;
+  /** The cue that shows the thing done has been told (`LessonBoard.done`), and its mark is on its way: the next board opens on that, not on the replay. */
+  readonly fills?: true;
 };
+/** How long (ms at Normal) a step's full mark stands before the next board opens. */
+const MARK_STANDS = 420;
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
@@ -199,6 +204,8 @@ export class Store<G extends GameShape> {
   private leftUndo: boolean | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
+  /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
+  private beneath: string | null = null;
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
@@ -693,9 +700,12 @@ export class Store<G extends GameShape> {
     return this.session?.isLegal(key) ?? false;
   }
 
-  /** Whether UNDO could take this action back, were it taken now (a finger's slow press asks: ui/Tip.tsx). */
-  takesBack(key: string): boolean {
-    return this.session?.takesBack(key) ?? false;
+  /**
+   * Whether this action is a play of the fight on the page that UNDO could take back, were it taken now: a finger's slow
+   * press on such a one still presses it (ui/Tip.tsx `slowPress`). A stop's choice can be taken back too, and is asked about.
+   */
+  putsDown(key: string): boolean {
+    return this.pageNow() === "fight" && (this.session?.takesBack(key) ?? false);
   }
 
   /** The run's seed, once the run is over (§7.8). */
@@ -708,9 +718,14 @@ export class Store<G extends GameShape> {
     return this.session;
   }
 
+  /** Whether something he opened lies over the page: a drawer, the wiki. What plays waits under it (App.tsx `PageStands`). */
+  covered(): boolean {
+    return this.drawer !== null || pageHeld();
+  }
+
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !pageHeld();
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !this.covered();
   }
 
   /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */
@@ -900,8 +915,9 @@ export class Store<G extends GameShape> {
     if (this.board?.cut === true) return;
     if (this.board !== null && this.tried() && d.beats.some((b) => b.beat === "cut")) {
       this.board = { ...this.board, cut: true };
-      return queueMicrotask(() => this.boardsOn());
+      return this.board.fills === true ? undefined : queueMicrotask(() => this.boardsOn());
     }
+    if (this.board?.came === true && this.board.fills !== true && !d.snap) this.marks(this.boards()[this.board.now.at]!.done?.(d) ?? null);
     this.clearing = false;
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) {
@@ -914,7 +930,7 @@ export class Store<G extends GameShape> {
   private onSettle(s: Settled): void {
     const session = this.session;
     if (session === null) return;
-    if (this.tried()) return this.boardsOn();
+    if (this.tried()) return this.board?.fills === true ? undefined : this.boardsOn();
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
     this.changedAt = this.deps.clock.now();
@@ -962,6 +978,7 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    if (this.board?.fills === true) this.boardsOn();
     this.fx.clear();
     this.inertUntil = 0;
     this.emit();
@@ -987,6 +1004,7 @@ export class Store<G extends GameShape> {
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
     this.pushedAt = this.deps.clock.now();
+    if (this.board?.fills === true) return this.boardsOn();
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
     else {
@@ -1003,7 +1021,7 @@ export class Store<G extends GameShape> {
     if (this.coachedOver()) return this.endCoached();
     this.pushedAt = this.deps.clock.now();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
-    if (this.drawer !== null) this.drawer = null;
+    if (this.drawer !== null) this.shutDrawer();
     else if (held !== null) this.local = held;
     else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
@@ -1078,21 +1096,21 @@ export class Store<G extends GameShape> {
   // The way back as a list (ui/WayBack.tsx)
 
   /** The list open now: what it says, and the element it stands by. */
-  private wayOpen: { readonly by: HTMLElement | null; list: WayList } | null = null;
+  private wayOpen: { readonly by: HTMLElement | null; list: WayList; /** The page each moment was, and the step taken from it. */ on: (at: number) => { readonly obs: ObsOf<G>; readonly step: string | null } } | null = null;
   /** The moment of it the page shows while the player points at its line; null for where the run stands. */
   private peeked: { readonly at: number; readonly obs: ObsOf<G>; readonly view: ViewOf<G>; readonly local: LocalOf<G> } | null = null;
 
   /** The list open now, or null. */
-  wayList(): { readonly by: HTMLElement | null; readonly list: WayList } | null {
+  wayList(): Store<G>["wayOpen"] {
     return this.wayOpen;
   }
 
-  private listed(s: Session<G>): WayList {
-    const { moments, at } = s.whole();
+  private listed(s: Session<G>): Pick<NonNullable<Store<G>["wayOpen"]>, "list" | "on"> {
+    const { moments, keys, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
     const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepsDone(), at);
-    return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
+    return { list: { lines, at, ends: endsWith(s.begins(), s.difficulty) }, on: (i) => ({ obs: moments[i]!, step: keys[i] ?? null }) };
   }
 
   /** Opens the way back by the button pressed (`by`); false where nothing goes back or forward. */
@@ -1102,7 +1120,7 @@ export class Store<G extends GameShape> {
     // What plays stands at its end under it; on Hard a foe's turn is hurried on by the press, as by any other.
     if (this.replayer.busy()) this.skipToEnd();
     this.goOn();
-    this.wayOpen = { by, list: this.listed(s) };
+    this.wayOpen = { by, ...this.listed(s) };
     this.emit();
     return true;
   }
@@ -1122,6 +1140,8 @@ export class Store<G extends GameShape> {
     const obs = at === null || at === here ? undefined : moments[at];
     if (obs === undefined && this.peeked === null) return;
     this.peeked = obs === undefined ? null : { at: at!, obs, view: s.viewAt(at!), local: this.localAt(obs, false) };
+    // The page looked away from is come back to as any other: it does not open once more.
+    this.back = true;
     this.jumps++;
     this.fx.clear();
     this.emit();
@@ -1166,7 +1186,7 @@ export class Store<G extends GameShape> {
     then();
     this.back = true;
     this.peeked = null;
-    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
+    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, ...this.listed(s) };
     // A replay that still runs ends here, and the page hears of it with the rest. Regression (2026-12-24): told of it before the
     // jump was counted, the page took UNDO just after the map had come for a step from the map on, and turned it away so.
     this.untold(() => this.replayer.reset(s.view()));
@@ -1215,9 +1235,24 @@ export class Store<G extends GameShape> {
   }
 
   openDrawer(name: string | null): void {
-    if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
-    this.drawer = this.drawer === name ? null : name;
+    if (name === null || this.drawer === name) this.shutDrawer();
+    else {
+      this.look(`drawer:${name}`);
+      const over = this.game.views.corner !== undefined && CORNER_DRAWERS.has(name);
+      if (!over) this.beneath = null;
+      else if (this.drawer !== null && !CORNER_DRAWERS.has(this.drawer)) this.beneath = this.drawer;
+      this.drawer = name;
+    }
     this.emit();
+  }
+
+  /**
+   * The page stands as it was once the map is shut (app/corner.ts, the owner's words), the pile open on it too.
+   * Regression (2026-12-24, walked): the map opened over the discard pile and shut, the pile was gone.
+   */
+  private shutDrawer(): void {
+    this.drawer = this.beneath;
+    this.beneath = null;
   }
 
   /** The scene the page's stage stands now (app/App.tsx), for what flies to a figure of it; null with none. */
@@ -1649,6 +1684,27 @@ export class Store<G extends GameShape> {
     this.asOne(() => this.begin(session, this.game.slice.init(), { board: { now, came: null, back } }));
   }
 
+  /**
+   * What the step asked for is seen done `after` ms from now: its mark fills, stands, and the next board opens. Regression
+   * (played by mouse, 2026-12-24): a board waited till Wren had walked home and its pay was told, and past the last one the
+   * title stood there with no mark ever full.
+   */
+  private marks(after: number | null): void {
+    if (after === null || this.board === null) return;
+    const { clock } = this.deps, { session } = this, pace = speedFactor[this.settings.speed], from = clock.now();
+    this.board = { ...this.board, fills: true };
+    clock.loop(() => {
+      if (this.board === null || this.session !== session) return false;
+      const gone = clock.now() - from;
+      if (gone >= (after + MARK_STANDS) * pace) return this.boardsOn(), false;
+      if (gone >= after * pace && this.board.now.done !== true) {
+        this.board = { ...this.board, now: { ...this.board.now, done: true } };
+        this.emit();
+      }
+      return true;
+    });
+  }
+
   /** After a try: the next board, the same one again where it went wrong, and past the last one where he came from. */
   private boardsOn(): void {
     const l = this.board;
@@ -1657,8 +1713,9 @@ export class Store<G extends GameShape> {
     this.writeDevice();
     // The replay's end, which `begin` calls for, finds the try read already.
     this.board = { now: l.now, came: null, back: l.back };
-    if (l.came === false) this.openBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
-    else if (l.now.at + 1 < l.now.of) this.openBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
+    const { at, of, wrong } = l.now;
+    if (l.came === false) this.openBoard({ at, of, wrong: wrong + 1 }, l.back);
+    else if (at + 1 < of) this.openBoard({ at: at + 1, of, wrong: 0 }, l.back);
     else this.leaveBoards();
   }
 
@@ -1927,7 +1984,7 @@ export class Store<G extends GameShape> {
   }
 
   private clearUi(): void {
-    this.drawer = null;
+    this.drawer = this.beneath = null;
     this.intro = null;
     this.introAt = 0;
     this.status = null;

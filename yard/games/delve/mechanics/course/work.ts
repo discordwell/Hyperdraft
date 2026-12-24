@@ -627,6 +627,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Rock
     // Drill's Cracks), as its ops would.
     if (digsHere(at(null, false))) {
+      // Under Mossy Cairn a Cairn laid there stands as well, to dig again each turn. Regression (2026-12-24): it dug once and was gone.
+      if (s.data.kind === "stands" && s.built === null && s.under !== true) build(s, b);
       dig(at(null, false));
       if (s.under === true) return;
       fireOps(faceOps(s.data), at(null, false), null, b, end, tier);

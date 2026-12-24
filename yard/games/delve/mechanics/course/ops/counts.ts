@@ -8,7 +8,7 @@
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
 //   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdges`, as `temperBar` decides; A4 r2,
 //     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
-//   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
+//   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreCountedOf`, `oreBeyondOf`: LN167 R5's ore beyond the
 //     seam's own with Mother Lode's second count, and in a Work each ore dug in it once), `oreLeft` the seam's, `marks` the
 //     noise's marks, `foes` the foes standing, `dark` those not lit, `statuses` and `cracksFront` the front foe (all
 //     through the port), and `kinds` the five kinds of L28 among the cards laid this Work and the things standing;
@@ -28,7 +28,7 @@ import type { Say } from "../words.ts";
 import { levels } from "../who.ts";
 import { is, reachedDo } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
-import { oreBeyondOf, oreDugOf } from "./dig.ts";
+import { oreBeyondOf, oreCountedOf } from "./dig.ts";
 import { countedEdges } from "./edges.ts";
 
 /** How often, in words, as words.ts says it. */
@@ -68,6 +68,12 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
+/**
+ * Whether a card is a Cairn: by its own words, or a wall under Cairn Mortar (`alsoCairn`). Every reader of Cairns asks it.
+ * Regression (2026-12-24): Landslide read the card's own words, so it neither counted such a wall nor threw it down.
+ */
+export const isCairn = (d: CourseCardData): boolean => d.feeds === "cairn" || d.alsoCairn === true;
+
 /** Whether a block of the course has nothing standing on it. */
 const isFree = (c: CourseState, b: number): boolean => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
 /** Whether the block to a thing's left is free, and the one to its right. */
@@ -95,7 +101,7 @@ export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.s
 export function feedWeight(c: CourseState, d: CourseCardData, kind: FeedKind, own: Tier): number {
   if (kind === "light") return lightsOf(c, d, own);
   if (d.feeds === kind) return stepsAt(d.feedsAs ?? 1, own);
-  return (kind === "wall" ? isWall(d) : d.alsoCairn === true) ? 1 : 0;
+  return (kind === "wall" ? isWall(d) : isCairn(d)) ? 1 : 0;
 }
 
 /** Where a thing counts toward `kind`: a Cairn or a wall on the course and not flat; a light there or beside it (S10). */
@@ -193,7 +199,7 @@ function givesCracks(d: CourseCardData): boolean {
 /** The kinds of L28 a card is. */
 export function varietyOf(d: CourseCardData): Variety[] {
   const out: Variety[] = [];
-  if (d.feeds === "cairn" || d.alsoCairn === true) out.push("cairn");
+  if (isCairn(d)) out.push("cairn");
   if (isWall(d)) out.push("wall");
   if (d.kind === "edge") out.push("edge");
   if (isLight(d)) out.push("light");
@@ -238,7 +244,7 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "edges":
       return countedEdges(x);
     case "oreDug":
-      return oreDugOf(x.c);
+      return oreCountedOf(x.c);
     case "oreBeyond":
       return x.w.ore;
     case "oreLeft":
@@ -280,7 +286,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "light":
       return fedCount(c, data, count);
     case "oreDug":
-      return oreDugOf(c);
+      return oreCountedOf(c);
     case "oreBeyond":
       return oreBeyondOf(c);
     case "oreLeft":
@@ -354,7 +360,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "cracksFront":
       return ["Crack on the front foe", "Cracks on the front foe"];
     case "lost":
-      return ["health the foes' last turn took from you and your walls", "health the foes' last turn took from you and your walls"];
+      return ["health last turn took from you and your walls", "health last turn took from you and your walls"];
     case "hand":
       return ["card left in hand", "cards left in hand"];
     case "own":
@@ -391,7 +397,7 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
   hand: "course:cards left in the hand",
-  lost: "course:health the foes' last turn took from you and your walls",
+  lost: "course:health last turn took from you and your walls",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */
