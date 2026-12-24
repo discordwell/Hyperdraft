@@ -16,7 +16,7 @@
 
 import type { DesignBox, Namespace } from "../game.ts";
 import { KEY, openEnvelope, storageKey } from "../game.ts";
-import type { Form } from "../layout/screens.ts";
+import type { Fills, Form } from "../layout/screens.ts";
 import { boxOf } from "../layout/screens.ts";
 import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
@@ -62,7 +62,8 @@ export type EarlyTitles = {
   /** The skin they were drawn in. */
   readonly skin: string;
   readonly forms: readonly Form[];
-  readonly fills: boolean;
+  /** As wide as the game's title is drawn (game.ts `titleFills`, `fillsWindow`). */
+  readonly fills: Fills;
   readonly grid: Partial<Readonly<Record<Form, Grid>>>;
   /** The most runs a form's titles count (`Kept.runs` past it reads as it). */
   readonly runs: Partial<Readonly<Record<Form, readonly number[]>>>;
@@ -158,7 +159,7 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
     return t.drawings[by[Math.min(w, by.length - 1)]!]!;
   };
   const style = `position:absolute;left:${box.offset.x}px;top:${box.offset.y}px;width:${box.size.w}px;height:${box.size.h}px;transform:scale(${box.scale});transform-origin:0 0;overflow:clip`;
-  return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
+  return `<div data-form="${form}"${t.fills === false ? "" : ' data-fills="true"'} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
 }
 
 /** The page of a phone held upright, which fills the window whatever its size, or null where the game's is not drawn early. */
