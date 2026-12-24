@@ -286,7 +286,7 @@ export function portOf(es: EncSim): TrainPort {
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
+    hit: (foe, n, by, attack, most) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack, [], most),
     gainBlock: (n) => addBlock(es, player, n),
     loseBlock: (n) => void loseBlock(es, player, n),
     draw: (n): Drew => {

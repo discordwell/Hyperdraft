@@ -48,6 +48,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
  * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
  *   `comesBack`: all of them, at half its health and in place of its move.
+ * - `lampOut`: the Devil in the moon puts the light out at half his health.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
  * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
@@ -149,6 +150,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
   beside: (ev) => `Your front ${ev.n === 1 ? "carriage is" : `${ev.n} carriages are`} beside him now.`,
   comesBack: () => "He doesn't attack. His train drops back along the whole of yours, and every carriage is beside him.",
+  lampOut: () => "He pulls the cord, and the moon goes dark. Nothing more can hurt him this turn.",
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
   // Told after a bet she has just paid too, so it says of no bet that it is off.

@@ -46,8 +46,9 @@
 // - The Block still standing as a turn starts, at what the foes' hits leave of the turn before's (`Tallies.left`): only for
 //   what asks after it then (`blockLeft`, `blockToHeat`).
 // - A foe with the moon behind it (foe-words/moon.ts): each turn past the leaf on the light its order brings then, for the
-//   train's hits and the hand's; and what she kept of the turn, its energy (`next`) and its cards (`Leaf.kept`), as the plays
-//   it adds to the next. What the hand of a later turn would keep is not read: there it spends all it has.
+//   train's hits and the hand's, and dark from the hit that takes it to half its health until its order has begun again; and
+//   what she kept of the turn, its energy (`next`) and its cards (`Leaf.kept`), as the plays it adds to the next. What the
+//   hand of a later turn would keep is not read: there it spends all it has.
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
 // - What the fight carries into the run (promise 17: lingering earns nothing): each carriage that starts the next fight
@@ -69,7 +70,7 @@ import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
 import { ridesOn } from "./carry.ts";
 import { besideStays } from "./foe-words/beside.ts";
-import { keepsAll, lightOn } from "./foe-words/moon.ts";
+import { keepsAll, lightOn, putsOut, toHalf } from "./foe-words/moon.ts";
 import { enemyOpApply, foeOwn, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
@@ -197,10 +198,10 @@ export function needless(standing: readonly FoeView[], uid: number): boolean {
 type Foe = { hp: number; block: number; flagged: number };
 /**
  * What a copy's port writes to: the tally under way, the hand's Cinders, the ash pan's, the discard pile, the cards drawn so
- * far, how many turns past the leaf it is, the Block left as its next turn starts, and the foes as the train sees them,
- * null once one has changed since they were read.
+ * far, how many turns past the leaf it is, the Block left as its next turn starts, the foes as the train sees them,
+ * null once one has changed since they were read, and the foe whose order was set to go on from another place, and when.
  */
-type Tallies = { ran: Ran; hand: HandCard[]; pan: number; discard: number[]; drawn: number; hired: number; turns: number; left: number; seen: readonly FoeView[] | null };
+type Tallies = { ran: Ran; hand: HandCard[]; pan: number; discard: number[]; drawn: number; hired: number; turns: number; left: number; seen: readonly FoeView[] | null; order: { readonly foe: number; readonly place: number; readonly turns: number } | null };
 
 /**
  * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
@@ -230,6 +231,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     foes: views,
     names: real.names,
     shown: (uid) => {
+      if (at.order?.foe === uid && at.turns > at.order.turns) return at.order.place + at.turns - at.order.turns - 1;
       const now = real.shown(uid);
       return now === null ? null : now + Math.max(0, at.turns - 1);
     },
@@ -253,10 +255,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     bolted: real.bolted,
     uses: real.uses,
     over: () => views().length === 0,
-    hit: (uid, n) => {
+    hit: (uid, n, _by, _attack, most = Infinity) => {
       const x = hp.get(uid);
       if (x === undefined || x.hp <= 0 || n <= 0) return 0;
-      const lands = x.flagged > 0 ? mulBps(n, leaf.takesMore) : n;
+      const lands = Math.min(most, x.flagged > 0 ? mulBps(n, leaf.takesMore) : n);
       const met = Math.min(x.block, lands);
       x.block -= met;
       const took = Math.min(x.hp, lands - met);
@@ -357,7 +359,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       if (ev === "held") at.ran.hpLost += n * burn;
     },
     foeHit: () => 0,
-    goesOnFrom: () => {},
+    goesOnFrom: (foe, place) => void (at.order = { foe, place, turns: at.turns }),
     // A foe that joins has its hits on average for its blow: what its move is as it falls, nobody knows here.
     hire: () => FIRST_HIRED - at.hired++,
     blow: (uid) => Math.round(leaf.blows[uid] ?? 0),
@@ -377,7 +379,7 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
   const s = copyTrain(base.s);
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0, flagged: leaf.flagged[f.uid] ?? 0 }]));
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true }));
-  const at: Tallies = { ran: freshRan(), hand: cinders, pan: leaf.pan, discard: [...base.port.discarded()], drawn: 0, hired: 0, turns: 0, left: base.port.block(), seen: null };
+  const at: Tallies = { ran: freshRan(), hand: cinders, pan: leaf.pan, discard: [...base.port.discarded()], drawn: 0, hired: 0, turns: 0, left: base.port.block(), seen: null, order: null };
   const burn = Math.min(base.ash.burn, boltedHolds(base.port.bolted(), "softCinders", base.ash.burn));
   return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, [...foes], hp, at, base, burn) } };
 }
@@ -496,11 +498,14 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
       const foe = handAim();
       if (foe === null) break;
       const x = c.hp.get(foe)!;
-      const more = (x.flagged > 0 ? leaf.takesMore / 10000 : 1) * lightOn(c.ctx, foe, foeOwn(c.ctx, foe));
+      const own = foeOwn(c.ctx, foe);
+      const more = (x.flagged > 0 ? leaf.takesMore / 10000 : 1) * lightOn(c.ctx, foe, own);
       if (more === 0) break;
-      const t = Math.min(x.hp, left * more);
+      const half = toHalf(c.ctx, foe, own);
+      const t = Math.min(x.hp, half ?? Infinity, left * more);
       x.hp -= t;
       c.at.seen = null;
+      if (t === half) putsOut(c.ctx, foe);
       left -= t / more;
       took += t;
     }

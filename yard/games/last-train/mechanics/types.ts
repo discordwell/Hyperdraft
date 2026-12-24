@@ -178,8 +178,10 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   yours; `back`: it has, on a page (foe-words/beside.ts; the Devil at his table).
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
  *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
- *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). `now`: what a hit counts at the moment, on a
- *   page (foe-words/moon.ts; the Devil in the moon).
+ *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). A hit that would take it past half its health
+ *   takes it to half: it puts the light out, and its order begins again (`lampOut`). On a page, `now`: what a hit
+ *   counts at the moment, and `cord`: it is still to put the light out, or did so this turn (foe-words/moon.ts; the Devil in
+ *   the moon).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -207,7 +209,7 @@ export type FoeData = {
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
   readonly beside?: { readonly n: number; readonly back?: true };
-  readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number };
+  readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number; readonly cord?: "held" | "pulled" };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -657,6 +659,7 @@ export type RoadRun = {
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage. `beside` (n of them): so many of your places are beside the foe's train now.
  *   `comesBack` (foe; n of them): in place of its move its train comes back along the whole of yours, and all your places are beside it.
+ *   `lampOut` (foe): a foe with the moon behind it puts the light out at half its health, told after the hit that took it there.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
@@ -669,7 +672,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -812,8 +815,8 @@ export type TrainPort = {
   readonly uses: (word: Word) => boolean;
   /** Whether the fight is over (won or lost): every act stops. */
   readonly over: () => boolean;
-  /** A hit on a foe, by a card or a fitting (the log credits it). Returns the health it took. */
-  readonly hit: (foe: number, n: number, by: By, attack: boolean) => number;
+  /** A hit on a foe, by a card or a fitting (the log credits it), for no more than `most` whatever its statuses make of it. Returns the health it took. */
+  readonly hit: (foe: number, n: number, by: By, attack: boolean, most?: number) => number;
   readonly gainBlock: (n: number) => void;
   readonly loseBlock: (n: number) => void;
   /** Draws up to n cards. */

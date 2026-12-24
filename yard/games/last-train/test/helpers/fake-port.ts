@@ -179,9 +179,9 @@ export function fakePort(f: FakeFight): TrainPort {
     bolted: () => [...bolted(...f.fittings), ...f.bolted],
     uses: () => true,
     over: () => f.hp <= 0 || f.foes.every((x) => x.hp <= 0),
-    hit: (foe, n, by) => {
+    hit: (foe, n, by, _attack, most = Infinity) => {
       const x = f.foes.find((y) => y.uid === foe && y.hp > 0);
-      const took = x === undefined ? 0 : Math.min(x.hp, Math.max(0, n));
+      const took = x === undefined ? 0 : Math.min(x.hp, most, Math.max(0, n));
       if (x !== undefined) x.hp -= took;
       f.log.push({ e: "hit", foe, n, by, took });
       return took;
