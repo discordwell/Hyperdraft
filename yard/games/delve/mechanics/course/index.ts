@@ -34,7 +34,7 @@ import { revealed } from "./ops/lights.ts";
 import { gapsOf } from "./ops/marks.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast, losesOf } from "./foes/index.ts";
+import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, losesOf, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast, wallsUnmet } from "./foes/index.ts";
 import { blocksRun, shockWords } from "./foes/eel.ts";
 import { closeGaps } from "./foes/gaps.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
@@ -236,7 +236,7 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   if (rear > 0) emitAbout(es, "behind", rear, { foe: by });
   // Guard first (F2's other way): it takes its share before the walls see the rest.
   const guarded = t.wallsFirst || behind ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
-  const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by);
+  const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by, behind ? [] : wallsUnmet(es, c, by));
   owe(struck);
   return { pass: rear + guarded + pass, block: true };
 }

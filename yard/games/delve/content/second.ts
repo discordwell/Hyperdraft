@@ -2,7 +2,8 @@
 // Hard", and then of their ordinary rooms). In a hard room it is whoever that room's noise sends: its one foe was felled on turn one
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
-// room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
+// room whose own second wave is there by a set turn keeps only that (as asked), but for Stone Hounds, where one more comes last
+// (`LAST`; 2026-12-24). The bosses have none. The
 // middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf and Crawlers name nobody, where one more
 // of the kind was too many. The Lamp-thief has a Lamp-eater beside his Hound: it comes for the lights in his sack and creeps
 // in before it strikes (as asked, 2026-12-23). The page names each from the first turn on (course/joins.ts). He comes in after

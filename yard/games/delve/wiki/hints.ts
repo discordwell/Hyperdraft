@@ -136,8 +136,8 @@ export const hints: Hints = {
     delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and any hit, or 3 noise in all, brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
     delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch, and in The Flooded Stair on Hard it goes past your walls.",
-    delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker. Alone in its room on Hard it lets nothing in on the turns of its Spines, so keep the strong hit for the turn after.",
-    delve_crawler: "Lay your hits under it, or use cards that hit every foe. Fell it before it gets to block 1, or it drops on you.",
+    delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker. Alone in its room on Hard it lets nothing in on the turns of its Spines, so keep the strong hit for the turn after. With the Lake Eel beside it, one hit goes into the shell and the others into the Eel.",
+    delve_crawler: "Lay your hits under it, or use cards that hit every foe. Fell it before it gets to block 1, or it drops on you. In Glow Moss on Hard only the wall it hangs over meets its blow, so build where it will hang next.",
     delve_watch: "Leave the block in his lamplight empty, or lay Guard left of it. Walls don't stop his spear.",
     delve_serpent: "One card can take only one coil, so lay several middling hits, not one huge one. Cracks run through every coil.",
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
@@ -148,7 +148,7 @@ export const hints: Hints = {
     delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
-    delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
+    delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody. In his own fight on Hard the Watch before him strikes on turn one, so lay Guard beside the dig.",
     // ---- Act 3
     delve_tender: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
     delve_tender2: "Fell him first, as he gets each fallen foe up again once, on Hard at once. What falls after him stays down.",
@@ -160,7 +160,7 @@ export const hints: Hints = {
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
-    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks.",
+    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks. On Hard its left foot comes down on turn one already: have a wall or Guard for that in your first Work.",
     delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. His third blow passes your walls: by then have small hits for his number, or Guard.",
   },
 

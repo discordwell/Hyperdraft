@@ -756,6 +756,16 @@ describe("the King's walking house in the replay", () => {
     expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
   });
 
+  // As asked, 2026-12-24: "on Hard one foot comes down on turn one".
+  it("comes down on turn one on Hard with its left foot alone, and falls over then where a wall holds that", () => {
+    const on = (row: Row) => {
+      const f = foeFight([{ key: "kinghouse" }], row, { ...PLAIN, hard: true }), { seen } = played({ inner: f.s, row: [] }, () => {});
+      return [own(seen), seen.flatMap((c) => c.beats).some((b) => b.beat === "attack" && b.who === foeFigure(f.foes[0]!))];
+    };
+    expect(on([])).toEqual([[[HOUSE_STEPS, 0], [HOUSE_LIFTS, null]], false]);
+    expect(on([{ stands: { kind: "wall", health: 90 } }])).toEqual([[[HOUSE_HELD, 0], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]], false]);
+  });
+
   it("falls over where a wall holds a foot, draws back the leg that is free, kicks with it, and then gets up", () => {
     const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
     expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0], [HOUSE_DRAWS, null]]);

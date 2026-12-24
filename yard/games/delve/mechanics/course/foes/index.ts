@@ -36,6 +36,7 @@ import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
+import { grazer } from "./grazer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
@@ -104,6 +105,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
   coiled,
   flood,
+  grazer,
   rider,
   veined,
 };
@@ -431,6 +433,12 @@ export function asItStrikes(es: EncSim, c: CourseState, foe: FoeRef): CourseStat
   return then;
 }
 
+/** The walls of hers that do not meet a foe's blow now, by its own rule (foe.ts `unmet`). */
+export const wallsUnmet = (es: EncSim, c: CourseState, foe: FoeRef): readonly number[] => {
+  const a = asked(es, c, foe);
+  return a?.foe.unmet?.(a.x) ?? [];
+};
+
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
@@ -684,7 +692,7 @@ export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | 
   const me = c.foes?.[e.uid], foe = FOES[keyOf(questionOf(c, e))], hard = es.run.difficulty === "hard";
   if (foe === undefined) return {};
   const uid = e.uid as unknown as FoeRef, n = me === undefined ? undefined : (besideNow(es, c, uid, me) ?? numberNow(es, c, uid, me, me.n));
-  return { says: foe.says(hard, n, me?.at), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at) }) };
+  return { says: foe.says(hard, n, me?.at, me), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at, me) }) };
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */

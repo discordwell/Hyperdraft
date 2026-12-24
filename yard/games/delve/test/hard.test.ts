@@ -168,6 +168,8 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
 describe("Hard's foes", () => {
   // 2026-12-22, as asked: a few points off the Menders' hits, on Hard alone.
   const SOFTER = ["delve_tender", "delve_tender2"];
+  /** Moves that strike on Hard alone (2026-12-24, as asked: the King's house has a foot down on turn one). */
+  const HARD_ALONE = ["The King: Come Nearer"];
   it("are Regular's or stronger: none has less health, and no move hits for less but the Menders'", () => {
     for (const e of ENEMIES) {
       expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));
@@ -175,7 +177,7 @@ describe("Hard's foes", () => {
       const [hard, regular] = [movesOf(e, "hard"), movesOf(e, "regular")];
       regular.forEach((r, i) => {
         const [h, move] = [hard[i]!, `${e.name}: ${e.pattern.actions[i]!.name}`];
-        expect(h.length, move).toBe(r.length);
+        expect(h.length, move).toBe(HARD_ALONE.includes(move) ? r.length + 1 : r.length);
         r.forEach((n, j) => expect(h[j]!, move).toBeGreaterThanOrEqual(n));
       });
     }
