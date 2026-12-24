@@ -101,6 +101,8 @@ const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly o
 /** Between the lamp's middle and what hangs beside it, on a desk's page. */
 const LAMP = 42;
 const WORD = { under: 64, least: 30 } as const;
+/** What the page keeps over the line things hang on: for the pipe itself, and in the pump room, whose words are over the things, for how far a thing stands over that line. */
+const PIPE = { bare: 40, words: 18 } as const;
 
 /** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
 export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
@@ -108,7 +110,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   const room = { w: props.room.w, h: props.room.h - props.foot }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
   const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
   const under = Math.max(WORD.least, Math.round(WORD.under * k0));
-  const at = placeIn(frame, room, pump ? 0 : under + band, centre, true);
+  const at = placeIn(frame, room, pump ? 0 : under + band, centre, pump ? under + PIPE.words * k0 : PIPE.bare * k0);
   const least = Math.min(at.ledge, room.h - under - band);
   // Beside the gods' offer Velvet stands on the kerb, between their slips and the page's way on.
   const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w;

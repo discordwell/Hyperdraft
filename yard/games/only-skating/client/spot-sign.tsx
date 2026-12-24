@@ -20,6 +20,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
+import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
@@ -98,6 +99,38 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
 }
 /** How far down the page the sign itself reaches. */
 export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
+/** What of the place stands on its sign. */
+function signHas(line: LineView) {
+  const { spot } = line, trick = spot.trick, gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && rowOf(trick.key)?.again === true);
+  /**
+   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
+   * "exactly one trick" done and with it lost, and nothing said which.
+   */
+  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
+  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
+  const says = trick === null || (gone && !trick.still) ? null : trick;
+  return { gone, over, says, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays };
+}
+/** How wide a figure of the sign is, of its size. */
+const FIGURE = 0.44;
+/**
+ * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
+ * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
+ * the coin a landing costs in the Private View.
+ */
+export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
+  const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = sign?.marks ?? [];
+  if (says === null && over === null && kinds.length === 0) return z.x;
+  const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px), kz = kinds.length > 2 ? CLOSE[box.form === "phone" ? "phone" : "desk"] : z;
+  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
+  const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
+  const paid = pays.map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
+  const more = kinds.map((k) => kz.mark + (line.spot.bonus ? (GIVES[k].glyph === undefined ? 0 : kz.gap / 3 + kz.mark * 0.8) + kz.gap / 3 + wide(GIVES[k].n, kz.markN * 0.86) : 0));
+  const groups = [does, paid, more].filter((x) => x.length > 0), all = groups.flat();
+  const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
+  const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
+  return z.x + thing + paper;
+}
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
 export function linesOf(says: string, lines: number): readonly string[] {
@@ -279,7 +312,7 @@ function useFirstPress(fresh: boolean): boolean {
     if (!stands) return;
     const lies = (): boolean => store.getSnapshot().shell.drawer !== null || wiki.isOpen() || document.querySelector(OVER_THE_FIGHT) !== null;
     const pressed = (e: PointerEvent): void => {
-      if (!besideIt(e.target as Element | null)) setStands(false);
+      if (!fellBetween(e.target) && !besideIt(e.target as Element | null)) setStands(false);
     };
     const key = (e: KeyboardEvent): void => {
       if (!NO_PLAY.has(e.key) && !opens(e.key) && !lies() && !(e.key === " " && besideIt(e.target as Element | null))) setStands(false);
@@ -305,22 +338,12 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
-  const row = trick === null ? null : rowOf(trick.key);
-  const gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && row?.again === true);
+  const row = trick === null ? null : rowOf(trick.key), { gone, over, says, kinds, pays } = signHas(line);
   const goes = paid !== null && paid.to === null && row?.again !== true;
-  /**
-   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
-   * "exactly one trick" done and with it lost, and nothing said which.
-   */
-  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? "done" : "lost";
-  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
-  const says = trick === null || (gone && !trick.still) ? null : trick;
-  const kinds = spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [];
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
   const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
   const whole = useRef<HTMLSpanElement>(null);
-  const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
     says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
