@@ -193,7 +193,7 @@ export const choices: readonly Choice[] = [
     answer("tie", "Tie your lantern to it", outAfter(2), gold(8)),
   ] },
   // Midnight Sound
-  { id: "shark", act: 3, name: "The Old Shark", line: "It has followed your blood for three days.", answers: [
+  { id: "shark", act: 3, name: "The Old Shark", line: "A big old shark swims round your boat.", answers: [
     answer("bite", "Let it bite, once", lose(13), omen("beacon", { foes: { bleeding: 18 } })),
     answer("tooth", "Pull a tooth", most(-7), rare("brine")),
     answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 6 } })),

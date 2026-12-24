@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { createLog, newRun, observe, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import type { RoomData } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 
 /** What stands over the foes' heads on turn 1. */
@@ -14,7 +15,7 @@ function overhead(room: CaseDef, n: number): string {
   if (screen.view !== "encounter") throw new Error("no fight");
   return JSON.stringify(screen.enemies.map((e) => [e.name, e.intent?.name, e.intent?.parts, (e.traits ?? []).filter((t) => t.n !== undefined).map((t) => [t.id, t.n])]));
 }
-const rooms = Object.values(game.content.cases), either = rooms.filter((c) => c.mech?.[MOULT] !== undefined);
+const rooms = Object.values(game.content.cases), either = rooms.filter((c) => (c.mech?.[MOULT] as RoomData | undefined)?.or !== undefined);
 const SEEDS = Array.from({ length: 40 }, (_, n) => n + 1);
 
 describe("A room that opens in two ways", () => {

@@ -24,7 +24,7 @@ const people: readonly EnemyDef[] = [
 export const breakwaterLight: Fight = {
   kase: {
     id: BREAKWATER_LIGHT, name: "The Breakwater Light", act: 2, tier: "normal", street: false,
-    mech: says("Only the man in the light can be hit, and he can't swing. It's on you first, and again when you've hit one: no hitting, and spend 1 card fewer. A lens on the lamp holds it.", "Hit one, and it turns on you", { rule: { id: "beam", keeper: NYE } }),
+    mech: says("Only the man in the light can be hit, and he can't swing. It's on you first, and again when you've hit one: no hitting, and spend 1 card fewer. A lens on the lamp holds it.", "Hit one, and it turns on you", { pic: "turns_the_lamp" }, { rule: { id: "beam", keeper: NYE } }),
     place: { plate: "bg/case/the_breakwater_light", mirror: false, ways: [] },
     opening: null,
     people: [],

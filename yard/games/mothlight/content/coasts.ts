@@ -32,7 +32,8 @@ const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly no
  * The health that waits in every ordinary room at the end of an act, on Hard: from its third stop to its eighth each room's
  * foes grow towards it, the small ones most. A lantern kept lit has 7 Flame by the seventh fight, and with it real decks
  * ended a third of the first act's late rooms on turn 1 ("The next two groups each died in one turn": a stranger who kept
- * theirs lit, 2026-12-23); now 6 in 100, and 2 in 100 in the dark. The other acts have foes who come after the first.
+ * theirs lit, 2026-12-23); now 6 in 100, and 2 in 100 in the dark. The other acts have foes who come after the first: 17 and 11 in 100 there, and runs
+ * end in their ordinary rooms as it is (`players`, who has a test player that keeps its lantern now, the same day).
  */
 const LATE: Readonly<Partial<Record<ActNo, number>>> = { 1: 140 };
 const GROWS = [3, 8] as const;
@@ -174,5 +175,5 @@ export const acts = [
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
     boss("light", "The Light That Walks", [c.lighthouse]),
-    boss("whale", "The Swallowed Lamp", [c.whale])),
+    boss("whale", "The Whale", [c.whale])),
 ] as const;

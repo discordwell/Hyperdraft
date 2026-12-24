@@ -40,7 +40,7 @@ export const lastWordRule: RoomRule = {
   },
   observe: (es) => {
     const { dinner } = dataOf(es);
-    return es.enc.turn < dinner ? { left: { n: dinner - es.enc.turn, of: dinner - 1 } } : { short: "Dinner is served" };
+    return es.enc.turn < dinner ? { left: { n: dinner - es.enc.turn, of: dinner - 1 } } : { short: "Dinner is served", sign: { off: true } };
   },
   narrate: (now) => {
     const n = (now as { readonly left?: { readonly n: number } }).left?.n;

@@ -18,7 +18,7 @@
 
 import type { Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
-import { swallowReleaseClick } from "./click.ts";
+import { clickFor, swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -197,7 +197,7 @@ function clickCard(uid: number, from: string, pressed: EventTarget | null, at: P
   // Once the page has the card back in its place.
   queueMicrotask(() => {
     const on = (pressed as Partial<Element> | null)?.isConnected === true ? pressed : cardInPlace(uid, from);
-    on?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY }));
+    if (on !== null) clickFor(on, at);
     swallowReleaseClick();
   });
 }
