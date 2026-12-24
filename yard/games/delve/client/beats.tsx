@@ -48,7 +48,7 @@ import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./
 import { onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
-import { type Within, giftBeats, partBeats } from "./keeps.tsx";
+import { type Within, giftBeats, partBeats, underGift } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
@@ -846,10 +846,10 @@ function underDeal(cue: Cue<DelveEvent>, at: At): number | null {
   return outer.block === "turnStart" ? null : cue.t === "event" && isHeroHit(cue.event) ? HOLD.struckDeals : HOLD.actsDeals;
 }
 
-/** The beats of a cue the new hand is dealt under: whoever struck sets out for home when he would have. */
+/** The beats of a cue the new hand is dealt under, or what a keepsake gave before it: whoever struck sets out for home when he would have. */
 function dealtUnder(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   if (("level" in at && at.level === "off") || beats.every((b) => b.beat === "sound" || b.beat === "turn")) return beats;
-  const ms = underDeal(cue, at);
+  const ms = (cue.t === "event" ? underGift(cue.event, cue.within, at.log ?? []) : null) ?? underDeal(cue, at);
   if (ms === null) return beats;
   const act = cue.t === "event" ? cue.within.at(-1) : undefined, uid = act?.block === "enemyAct" && cue.t === "event" ? actorOf(act, cue.within.slice(0, -1), at) : null;
   const by = uid === null || cue.t !== "event" ? null : weightOf(uid, cue, at);
@@ -1142,7 +1142,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at), ...paysHealth(e, at)];
     case "triggered":
-      return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
+      return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(cue.within, placeOf(cue), at.log ?? []) : [];
     case "shuffled": {
       // The deck of a fight with the Great Tor is shuffled as it stands, and the deal follows: it was heard under the hill coming up (2026-12-23).
       const prev = before(cue)[0];
