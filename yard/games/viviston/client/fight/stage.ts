@@ -2346,7 +2346,7 @@ export class Stage {
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? (/* it is of stone, and no metal comes off it */ fx.k === "chips" && (fx.of === HANGS || fx.of === HAS_GATES || fx.of === GATE) ? { ...fx, color: STONE } : fx) : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
   /** How far on it is, 0 to 1. */
-  private readonly aged = (e: Fx): number => (e.k === "say" && e.since !== undefined ? Math.max(this.sat - e.since, /* what a great one lost goes with it */ this.now - Math.max(e.from, this.ended) - 0.4) : this.now - e.from) / e.life;
+  private readonly aged = (e: Fx): number => (e.k === "say" && e.since !== undefined && /* what a ship lost that is no more doesn't wait for the hand to rest: the next one came to its place, and the two numbers stood on each other (asked for so, 2026-12-24) */ !(e.lost !== undefined && e.lost.id[0] === "f" && this.view !== null && foeOf(this.view, e.lost.id) === undefined) ? Math.max(this.sat - e.since, /* what a great one lost goes with it */ this.now - Math.max(e.from, this.ended) - 0.4) : this.now - e.from) / e.life;
   /** When a great one broke that ends slowly; until then never. */ private ended = Infinity;
   /** What a ship loses or gains sets out on the outer side of its number and goes up and away from it, while the new number stays where it always is: both stood on one place, and then so close that they read as one (asked for so by the lead, 2026-12-23). A ship that is thrown has it at the end that points away from the hit, for the other's is there too. */
   counts(id: string, n: number): void {
@@ -3573,13 +3573,13 @@ export class Stage {
       const was = rules.bays?.(this.asIs, a.id) ?? [], news = handOf(this.asIs, a.id) === undefined ? [] : (rules.bays?.(then, a.id) ?? []).filter((rib) => !was.includes(rib)), ship = foeOf(then, a.on);
       for (const rib of news) {
         const gives = ship === undefined ? [] : (rules.seats?.(then, ship.id).find((q) => q.rib === rib)?.gives.filter((q) => q.arm === a.id) ?? []);
-        this.frames(t, rib, "gives"); if (this.before(then, rib) === null) this.framed.add(rib); if (gives.length > 0) this.gained.set(rib, this.gainAt(t, rib, gives));
+        const free = this.before(then, rib) === null; this.frames(t, rib, "gives", false, /* no veil over the ship that stands there */ !free); if (free) this.framed.add(rib); if (gives.length > 0) this.gained.set(rib, this.gainAt(t, rib, gives));
       }
     }
   }
-  private frames(t: CanvasRenderingContext2D, rib: number, how: "open" | "struck" | "gives" | "into" | "spoken", hit = false): void {
+  private frames(t: CanvasRenderingContext2D, rib: number, how: "open" | "struck" | "gives" | "into" | "spoken", hit = false, bare = false): void {
     const z = this.z, { x, y, wide, high } = this.bayAt(rib), [fill, line, width] = { open: [TAKES.fill, TAKES.line, 1.5], struck: [TAKES.bright, TAKES.edge, 2.4], gives: [hit ? TAKES.bright : GAINS.fill, GAINS.line, 3], into: [TAKES.bright, "#ffffff", 3], spoken: [GAINS.quiet, GAINS.edge, 2] }[how] as [string, string, number];
-    t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = fill; t.fill(); /* the bay that is struck is the brightest, beside one that gives something too (asked for so, 2026-12-23) */ if (hit && how !== "into") { t.shadowColor = line; t.shadowBlur = 16 * z; } t.lineWidth = width * z; t.strokeStyle = line; t.stroke(); t.restore();
+    t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = fill; if (!bare) t.fill(); /* the bay that is struck is the brightest, beside one that gives something too (asked for so, 2026-12-23) */ if (hit && how !== "into") { t.shadowColor = line; t.shadowBlur = 16 * z; } t.lineWidth = width * z; t.strokeStyle = line; t.stroke(); t.restore();
   }
   /** What may be had at each bay for what is carried, by the bay. */
   private seatsOf(puts: readonly Move[]): ReadonlyMap<number, Seating> { return new Map((puts[0] === undefined ? [] : (this.o.rules.seats?.(this.asIs, puts[0].who) ?? [])).map((q) => [q.rib, q])); }
