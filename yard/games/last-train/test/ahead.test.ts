@@ -200,6 +200,8 @@ describe("what the page promises, played", () => {
     expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(carsOf(s).map((c) => ["this", c]));
     expect(said.fire!.gone.filter((g) => g.fells.includes(first)).map((g) => keyOf(s, g.card))).toEqual(["powder_car"]);
     expect(said.fire!.foes).toBeNull();
+    // Every one of their cards is in the next hand, and the page is told of them all.
+    expect([said.next.back, said.fire!.gone.map((g) => g.back)]).toEqual([4, [true, true, true, true]]);
     // Each deals every foe its own burn, and the Powder Car its blast besides.
     expect(said.cars.filter((w) => w.when === "burnUp").map((w) => w.deals.filter((d) => d.foe === second).length)).toEqual([1, 1, 2, 1]);
     expect(said.foes[String(first)]).toEqual({ n: 0, sure: true, falls: "before" });
@@ -207,6 +209,7 @@ describe("what the page promises, played", () => {
     // Four Cinders in the hand burn after them, one for each carriage of the Wide open.
     expect(said.burned).toBe(4);
     const after = keeps(game, said, s, "");
+    expect(handOf(after).slice(0, 4)).toEqual(carsOf(s));
     expect(healthOf(after, second)).toBe(said.foes[String(second)]!.n);
     expect(after.run.hp).toBe(s.run.hp - said.daisy.hits - said.daisy.cinders);
     expect(said.daisy.cinders).toBeGreaterThan(0);
@@ -342,7 +345,7 @@ describe("what the page promises, played", () => {
     const mail = Object.values(s.run.deck).find((c) => (c.card as string) === "mail_car")!.uid as number;
     if (!handOf(s).includes(mail)) encOf(s)!.piles.hand[0] = { ...encOf(s)!.piles.hand[0]!, uid: mail as never };
     const said = turnAhead(game, s, `${mail}@1`)!;
-    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0 });
+    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0, back: 0 });
     expect(said.cars[0]).toMatchObject({ when: "laid", card: mail, draws: 1 });
     const next = keeps(game, said, s, `${mail}@1`);
     const inPass = said.cars.filter((w) => w.when === "pass").reduce((n, w) => n + w.draws, 0);
@@ -507,6 +510,24 @@ describe("what the page promises, played", () => {
       expect([said.won, said.fire?.gone.map((g) => [g.at, g.card, g.sure])], `seed ${n}`).toEqual([false, [["next", cars[1], false]]]);
     }
     expect(won.size, "some won it").toBe(2);
+  });
+
+  // Regression (random trains, 2026-12-24): a card shuffled the discard pile in, and every draw the page read brought a Cinder
+  // that burned the last of her health. The train never went on in any of them, so the foe's health was said as sure; then no
+  // Cinder came up, and the train hit it.
+  it("a card that may draw the Cinder that fells her says nothing of what comes after it as sure", () => {
+    const own = gameWith({ milk_run: { played: [{ do: "draw", n: 1 }] }, headbutt: { coupled: [{ do: "hit", n: 5 }] } }, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside" }, cycle: [move("Wait", null, [])] } }));
+    const falls = new Set<boolean>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { s: dealt, hand } = fightWith(own, { foes: "second", hand: ["milk_run"], cars: ["headbutt"], draw: Array.from({ length: 30 }, () => "cinder" as const), seed });
+      const s = edit(dealt, (es) => {
+        es.run.hp = 2;
+        es.enc.piles.discard = es.enc.piles.window;
+        es.enc.piles.window = [];
+      }, own);
+      falls.add(done(own, playsAsSaid(own, s, `play:${hand[0]}`), "").falls);
+    }
+    expect([...falls].sort()).toEqual([false, true]);
   });
 
   // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full

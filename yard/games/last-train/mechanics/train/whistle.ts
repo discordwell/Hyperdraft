@@ -11,8 +11,9 @@
 // 4. What listens for the end of the turn hears it (`turnEnd`). The foes are settled.
 // 5. Runaway Boiler's burn: for each clause, 1 damage for every `boilerEvery` Heat left.
 // 6. The fires: each alight car's count falls by 1, and those at 0 burn up, front to back. Each comes off the train to the
-//    discard pile (it answers its own loss) and then every foe takes `burnUp`, the car's own. One that can't be destroyed
-//    or never burns up stays, and its fire goes out.
+//    discard pile (it answers its own loss) and then every foe takes `burnUp`, the car's own. Its card is promised to the
+//    next turn's hand, front one first, unless something else has promised it there or back onto the train. One that can't
+//    be destroyed or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
 //    settled.
 // 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`.
@@ -32,6 +33,7 @@ import { holding, reaches, stays } from "./holds.ts";
 import { payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
+import { isBoxcar } from "./side.ts";
 import { strike } from "./strike.ts";
 
 /** The end of the turn on a payload. */
@@ -40,6 +42,8 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   settleFoes(ctx);
   s.turn.ending = "laid";
   if (!port.over()) coupleLaid(ctx, w.lays);
+  // The last lay of the turn is paid for: what comes back to the hand from here on is there for the next.
+  delete s.turn.returned;
   if (!port.over() && w.lever !== "end") {
     s.turn.ending = "lever";
     port.spendEnergy(leverCost(ctx, w.lever));
@@ -121,6 +125,7 @@ function burnCars(ctx: TrainCtx): void {
       continue;
     }
     leave(ctx, f, "discard", undefined, "burnUp");
+    isBackNextTurn(ctx, uid);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of port.foes().map((x) => x.uid)) {
       if (port.over()) break;
@@ -128,6 +133,18 @@ function burnCars(ctx: TrainCtx): void {
     }
     settleFoes(ctx);
   }
+}
+
+/** The card of a carriage that burned up will be in the next turn's hand. A Cinder is burned with it and gone, whatever has promised it back, and a boxcar is no card. */
+function isBackNextTurn(ctx: TrainCtx, uid: number): void {
+  const { next } = ctx.s;
+  if (ctx.port.card(uid).cinder) {
+    next.hand = next.hand.filter((c) => c !== uid);
+    next.back = next.back.filter((b) => b.card !== uid);
+    return ctx.port.burn(uid);
+  }
+  if (isBoxcar(ctx, uid) || next.hand.includes(uid) || next.back.some((b) => b.card === uid)) return;
+  next.hand.push(uid);
 }
 
 /** Whether a car whose time is up stays: it can't be destroyed, it never burns up, or it is one of the first this fight that don't. */

@@ -91,6 +91,8 @@ describe("the copy of the train it plays ahead on", () => {
     };
     s.turn.lineup = [7];
     s.turn.landing = { struck: null, none: 0, took: [], gone: [] };
+    s.turn.returned = [7];
+    s.fight.blockLeft = { turn: 2, n: 5 };
     const copy = copyTrain(s);
     expect(copy).toEqual(s);
     const shared: string[] = [];
@@ -215,21 +217,51 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(trainOn(["coal_shovel", "runaway_boiler", "steam_hammer"], { hp: 1000 }).ctx, leafWith({ hp: 1000 }))).toBeGreaterThan(runsWorth(trainOn(["coal_shovel", "runaway_boiler"], { hp: 1000 }).ctx, leafWith({ hp: 1000 })));
   });
 
-  it("a fire: an alight train fires twice in the pass it has left, deals its burn and is gone, so a long fight loses the train by it and one at its end need not", () => {
-    const lit = (hp: number, turns: number): TrainCtx => {
-      const { ctx } = trainOn(["coal_shovel", "steam_hammer"], { hp });
-      ctx.s.alight = { "1": turns, "2": turns };
+  it("a fire: an alight train fires twice in the pass it has left and deals its burn; its cards come back to the hand, where they are worth the plays they would take the place of, so the train is gone", () => {
+    const lit = (hp: number, turns: number, cars: readonly CardKey[] = ["coal_shovel", "steam_hammer"]): TrainCtx => {
+      const { ctx } = trainOn(cars, { hp });
+      ctx.s.alight = Object.fromEntries(cars.map((_, i) => [String(i + 1), turns]));
       return ctx;
     };
-    // The Hammer twice, and 3 for each of the two that burn up; then no train.
-    expect(playRuns(lit(1000, 1), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16 + 2 * 3, 0, 0]);
+    const dmg = (ctx: TrainCtx): number[] => playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 4);
+    // The Hammer twice, and 3 for each of the two that burn up.
+    expect(dmg(lit(1000, 1))).toEqual([2 * 16 + 2 * 3, 0, 0, 0]);
     // With two turn ends left, two such passes.
-    expect(playRuns(lit(1000, 2), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16, 2 * 16 + 2 * 3, 0]);
-    const whole = (hp: number): number => runsWorth(trainOn(["coal_shovel", "steam_hammer"], { hp }).ctx, leafWith());
-    for (const hp of [75, 120, 400]) expect(runsWorth(lit(hp, 1), leafWith()), `a foe at ${hp}`).toBeLessThan(whole(hp));
-    expect(runsWorth(lit(30, 1), leafWith())).toBeGreaterThan(whole(30));
+    expect(dmg(lit(1000, 2))).toEqual([2 * 16, 2 * 16 + 2 * 3, 0, 0]);
+    // A long fight loses by the fire what the train would have done, and the more the longer the train.
+    const after = (n: number): number => {
+      const cars = Array.from({ length: n }, (): CardKey => "headbutt");
+      return runsWorth(lit(1000, 1, cars), leafWith()) - runsWorth(trainOn(cars, { hp: 1000 }).ctx, leafWith());
+    };
+    expect(after(3)).toBeLessThan(0);
+    expect(after(8)).toBeLessThan(after(3));
     // A burned-up train is worth what a fight with no train is.
     expect(runsWorth(trainOn([], { hp: 400 }).ctx, leafWith())).toBe(0);
+  });
+
+  it("a Flying Switch lays one of the cards that come back, the best carriage of them", () => {
+    const { f, ctx } = trainOn(["headbutt", "buckshot"], { hp: 1000 });
+    ctx.s.alight = { "1": 1, "2": 1 };
+    f.fittings.add("flying_switch");
+    // Buckshot's three hits, not the Headbutt's one.
+    expect(playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * (2 + 3) + 2 * 3, 3, 3]);
+  });
+
+  it("a Knuckle Coupler lays every card that comes back, and the hand plays on", () => {
+    const { f, ctx } = trainOn(["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { hp: 1000 });
+    ctx.s.alight = { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1 };
+    const third = (): number => playRuns(ctx, leafWith()).runs[2]!.dmg;
+    expect(third()).toBe(0);
+    f.fittings.add("knuckle_coupler");
+    expect(third()).toBe(5 * 2);
+  });
+
+  it("the Block the foes leave as a turn starts, for a carriage that asks after it then: what the train and the hand made of it, less their hits", () => {
+    const { f, ctx } = trainOn(["brace", "sleeping_car"], { hp: 1000 });
+    f.block = 3;
+    const draws = (hits: number): number[] => playRuns(ctx, leafWith({ hits, typicalHits: hits })).runs.map((r) => r.draws).slice(0, 3);
+    // 3 left now; then 2 of the Brace and 2 of its own against 3 or against 4.
+    expect([draws(3), draws(4)]).toEqual([[1, 1, 1], [1, 0, 0]]);
   });
 
   it("cows at what they add to the carriage they ride, and to the next one once theirs burns up", () => {
