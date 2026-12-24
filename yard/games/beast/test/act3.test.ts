@@ -65,7 +65,7 @@ describe("act three's encounters", () => {
     // the figures that stand aside).
     const chainOf = (c: (typeof ACT_THREE.cases)[number]): string[] => {
       const g = caseDataOf(joined, c.id).gate;
-      return g === undefined ? [] : [g.risen, g.door, g.part, g.terminal, g.portal, g.spider];
+      return g === undefined ? [] : [g.risen, ...(g.with === undefined ? [] : [g.with]), g.door, g.part, g.terminal, g.portal, g.spider];
     };
     const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
