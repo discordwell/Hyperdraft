@@ -81,9 +81,9 @@ const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 /** A rule's words without the Markdown bold its book marks its terms with. */
 const plain = (s: string): string => s.replace(/\*\*/g, "");
 
-/** A module's rules as pages, titled by the last part of each id ("course.work-order": "Work order"). */
+/** A module's rules as pages, each under its own title, or by the last part of its id where it has none ("course.work-order": "Work order"). */
 export function moduleRules(game: Game): AskRule[] {
-  return modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => ({ id: r.id, title: cap((r.id.split(".").at(-1) ?? r.id).replace(/-/g, " ")), text: plain(r.text) })));
+  return modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => ({ id: r.id, title: r.title ?? cap((r.id.split(".").at(-1) ?? r.id).replace(/-/g, " ")), text: plain(r.text) })));
 }
 
 /** A hash of the file's words, so a reader caching an answer knows the wiki changed (FNV-1a, 64 bits). */
