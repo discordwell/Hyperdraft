@@ -169,9 +169,9 @@ function fightOf(key: string, hand: readonly KindKey[]): BeastState {
 const thingsOf = (s: BeastState, k: ThingKey): number[] => encOf(s).enemies.filter((e) => e.enemy === thingId(k)).map((e) => e.uid as unknown as number);
 const cardIn = (s: BeastState, k: KindKey): number => encOf(s).piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]!.card === kindId(k))!;
 
-/** The Tenant's room: one Hall Moth, the only thing standing. */
+/** The Tenant's room: one D-Class, the only thing standing. */
 const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
-/** The guards' room: two Night Guards. */
+/** The guards' room: two Site Security. */
 const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
 
 function boxAt(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox {
@@ -856,7 +856,7 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   };
   const DESK = boxAt(1728, 934);
 
-  it("on the Night Guard's middle it is on him, though his pole lies over it", () => {
+  it("on the Site Security's middle it is on him, though his pole lies over it", () => {
     const { t, uid, card, own } = fight("guard", DESK);
     const held = t.draw();
     const pole = `[data-his-door="${uid}"]`;

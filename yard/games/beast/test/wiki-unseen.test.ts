@@ -299,7 +299,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:bedtime": trophy("bedtime", (tr) => readOf(play(fight(["cold_spot", "duck"], tr), "cold_spot"))),
   // Funhouse Mirror: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
-  // In the lab, since a Hall Moth would fly in behind the second whatever its Fright.
+  // In the lab, since a D-Class would fly in behind the second whatever its Fright.
   "trophy:name_tags": trophy("name_tags", (tr) => {
     const s = at(fight(["pile_in", "peekaboo", "duck"], tr, { caseKey: "a2_lab" }), (es, _c, [, b, t], n) => {
       setFright(es, b!, n - 1);

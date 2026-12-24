@@ -341,7 +341,7 @@ describe("the counts reading reads a choice a card's play pauses for as that car
     const seeds = [1, 2], runs = { difficulty: "hard", fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] } as const;
     const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds, steps: 40, ...runs });
     const used = r.counts.find((c) => c.key === "cage.used")!;
-    // A thing may take a card as the turn ends (a Clerk, SCP-914's Rough): the turn raised it in those fights alone.
+    // A thing may take a card as the turn ends (Law's Left Hand, SCP-914's Rough): the turn raised it in those fights alone.
     const taken = new Set<number>();
     let fight = 0;
     const said = countRefs(pack).find((c) => c.key === "cage.used")!;

@@ -47,7 +47,7 @@ function opened(name: string, n: number, first: readonly KindKey[], { room, then
 }
 
 const firstHand = (n: number, k: keyof typeof TRIES, better: boolean): GameState => opened(nameOf(k, better), n, [k, ...TRIES[k].beside], TRIES[k], better ? [k] : []);
-/** Hall Moths, who all go in as one breaks: something to catch him, to calm, to run out and to shut in from the second hand on. */
+/** The D-Class of D Block, who all go in as one breaks: something to catch him, to calm, to run out and to shut in from the second hand on. */
 const theEight = (n: number, better: boolean): GameState =>
   opened(nameOf("the_eight", better), n, EIGHT_FIRST, { room: fightId("moths"), then: [...EIGHT_THEN, "hello", "put_up_bars"], deck: [], gold: 20 }, better ? [...EIGHT_FIRST, ...EIGHT_THEN] : []);
 

@@ -1,4 +1,4 @@
-// The Fence Walker (mechanics/cage/foes/fence_walker.ts): too few bars let it out, however little it pushes.
+// SCP-3008-2 (mechanics/cage/foes/fence_walker.ts): too few bars let it out, however little it pushes.
 
 import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
@@ -11,7 +11,7 @@ import { asShown, foeFight, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const walker: ThingPut = { key: "fence_walker", in: true };
 
-describe("the Fence Walker", () => {
+describe("SCP-3008-2", () => {
   it.each([[false, 11, false], [false, 12, true], [true, 13, false], [true, 14, true]] as const)("steps over a wall under 12, 14 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
     const turn = asShown(foeFight([walker, "monitor"], [], { hard, bars }));
     expect([turn.heads, turn.signs.map((s) => s.kind)]).toEqual(held ? [1, []] : [0, ["stepsOver"]]);
@@ -37,7 +37,7 @@ describe("the Fence Walker", () => {
     expect(viewOf(beside).door.keepsNobody).toBeUndefined();
   });
 
-  it("Force It Shut is refused behind so low a wall, and with others in there it takes them and lets the Fence Walker out", () => {
+  it("Force It Shut is refused behind so low a wall, and with others in there it takes them and lets SCP-3008-2 out", () => {
     expect(() => playIn(foeFight([walker, "monitor"], ["final_round"], { bars: 8 }), 0)).toThrow(/not legal/);
     const f = playIn(foeFight([walker, { key: "crawler", in: true }, "monitor"], ["final_round"], { bars: 8 }), 0);
     expect([cageIn(f.s, f.game).cells.map((c) => c.kinds), f.signs]).toEqual([[["beast_a3_crawler"]], []]);

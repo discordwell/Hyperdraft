@@ -84,7 +84,7 @@ const LOUDERS_OWN = loud("louder") * (1 + LOUDER);
 /** The hand that puts the Hall Moth 2 past what it breaks at, with Last to Leave's bars up and its dare on two: lost as the turn ends. */
 const LOST_DARE = [card("Dare", "last_to_leave"), card("Surprise", "surprise"), card("Hello", "hello"), card("Prize", "prize")];
 
-/** A Night Guard given Creepy Doll's Chills, made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
+/** A Site Security given Creepy Doll's Chills, made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
 const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Mask", "creepy_mask"), card("Stars", "free_samples"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)], held("creepy_doll"));
 const MARKING = plays("Mask>G", "Stars", "Like", "Hide", "Plus>G");
 
@@ -260,7 +260,7 @@ export const PROOFS: Proofs = {
   },
   "force-fits": {
     says: "fact",
-    shows: "Three moths are in the cage, one of them 2 past what it breaks at. It pushes 6 and the others 4 each. On 6 bars Force It Shut shuts that one in, and the other two get out at half of what they break at, with hits no harder than before. Pushing 8 it does not fit on 6 bars, and one of the others does.",
+    shows: "Three D-Class are in the cage, one of them 2 past what it breaks at. It pushes 6 and the others 4 each. On 6 bars Force It Shut shuts that one in, and the other two get out at half of what they break at, with hits no harder than before. Pushing 8 it does not fit on 6 bars, and one of the others does.",
     plays: [
       { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round"), ...rest(6)]), script: [...plays("Surprise>M1", "Hello1", "Bars"), now(...thing(0, { push: 6 }), ...thing(1, { push: 4 }), ...thing(2, { push: 4 }), bars(6)), ...plays("Force"), now(board("M2", "M3"), seen("cells", 1), hp(HP), ...thing(0, { fright: 4 + loud("final_round"), inCage: false }), status("M2", CORNERED, 0), status("M3", CORNERED, 0))] },
       { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round")]), script: [...plays("Surprise>M1", "Hello1", "Hello2", "Bars"), now(...thing(0, { push: 8 }), ...thing(1, { push: 4 }), bars(6)), ...plays("Force"), now(board("M1", "M3"), seen("cells", 1), hp(HP))] },

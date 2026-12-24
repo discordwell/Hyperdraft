@@ -15,31 +15,31 @@ export const SIGN = "sign";
 const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
-  follows: ({ who }) => `${who} flies in right behind.`,
+  follows: ({ who }) => `${who} runs in right behind.`,
   shutsDoor: ({ who }) => `${who} shuts the cage's door.`,
   walksOut: ({ who, on, n }) => `${who} shuts the door ${n} ${n === 1 ? "bar" : "bars"} short, and ${on} walks straight out.`,
-  noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
+  noBars: ({ who, n }) => `${who} knocks down the ${n === 1 ? "bar" : `${n} bars`} of your card.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   letOut: ({ on }) => `A bear of ${on}'s lets it out again as the door shuts.`,
-  walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
-  rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
+  walksIn: ({ who }) => `Not one sound this turn, so ${who} is standing in the cage.`,
+  rams: ({ who, n }) => `A door shut without ${who}, and he rams you for ${n}.`,
   strikes: ({ who, n }) => `${who} is right behind you, and hits you for ${n}.`,
-  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,
+  cuts: ({ who, on, n }) => `${who} shoots you for ${n}: ${on} left in your hand.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
-  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  types: ({ who, on, n }) => `${who} plays ${on} back, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes the noise of ${on} land ${n} harder.`,
-  rolls: ({ who, on, n }) => `${who} rolls ${n} Fright on to ${on}.`,
+  rolls: ({ who, on, n }) => `${who} passes ${n} Fright on to ${on}.`,
   handsBack: ({ who, on }) => `${who} hands ${on} back to you.`,
   harder: ({ on, n }) => `${on} hits ${n} harder from now on.`,
-  misses: ({ on }) => `Your card misses ${on}, up out of its reach.`,
-  forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
+  misses: ({ on }) => `Your card misses ${on}.`,
+  forgets: ({ on, n }) => `${on} takes his shot and forgets: the ${n} Fright on him is gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
-  eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
-  eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
+  eatsInside: ({ who }) => `${who} takes the noise, so nothing in the cage hears it.`,
+  eatsOutside: ({ who }) => `${who} takes the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
   copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
@@ -64,7 +64,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   chainOff: ({ who, n }) => `A chain comes off ${who}, and it pushes ${n} harder.`,
   leans: ({ who, n }) => `${who} pushes, and ${n} ${n === 1 ? "bar breaks" : "bars break"}.`,
   breaksIn: ({ who, n }) => `The bars give, and ${who} comes at you with all it pushes: ${n}.`,
-  tomorrow: ({ who }) => `${who} waits. It runs in with your next turn's first card.`,
+  tomorrow: ({ who }) => `${who} waits, and runs in with your next turn's first card.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
@@ -88,7 +88,7 @@ const memoryText = (x: Asking): readonly string[] =>
 
 /**
  * Said first of a thing that asks nothing in this room, though it does wherever else he meets it. The coordinator's
- * words, 2026-12-22, as one line. Regression (a player, the same day): the Office Chair of Room for One More looked as it
+ * words, 2026-12-22, as one line. Regression (a player, the same day): the Researcher (the Researcher's rule) of Room for One More looked as it
  * does in any fight, and they planned their hand on its rolling the Fright on, which it does not do there.
  */
 export const PLAIN = "In here only its Fright and its push count.";

@@ -336,7 +336,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("mixed", "plus_one", 1)).toContain("Frighten it 6, +4 for each such thing (10 now).");
       expect(says("mixed", "plus_one", 1, guests(1))).toContain("(14 now).");
     });
-    // Regression (2026-12-22): a thing let back out of its cell (a Masked Man, SCP-106) was shut in this run, as the play
+    // Regression (2026-12-22): a thing let back out of its cell (a Fire Eater, SCP-106) was shut in this run, as the play
     // counts it, and the hand's number left it out.
     it("Tally Marks' number in the hand counts what was let back out of a cell, as its play does", () => {
       for (const tier of [0, 1] as const) {

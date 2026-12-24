@@ -1,6 +1,6 @@
 // Which thing a press with a card in the air belongs to: the one whose sign or plate it is on, the one it is on, whatever
 // is drawn over it there, or the nearest one beside it. Regressions (2026-12-23): in three fights a player's press on the
-// Night Guard's middle put the card back, for his pole's hover lay over him; and a press on the sign over a small thing
+// Site Security's middle put the card back, for his pole's hover lay over him; and a press on the sign over a small thing
 // went to the tall one beside it, whose body was nearer than the small one's head.
 
 import type { Game } from "../../../packages/core/src/index.ts";

@@ -227,7 +227,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
           c.bars = bars;
         }),
       ).find((l) => l.startsWith("  End of turn:"))!;
-    // A Hall Moth pushes 4 (content/things.ts): at 4 bars the door takes every bar, at 30 it leaves 26.
+    // A D-Class pushes 4 (content/things.ts): at 4 bars the door takes every bar, at 30 it leaves 26.
     const even = at(4);
     expect(even).toContain("the cell takes every bar");
     expect(even).not.toContain("The Old Padlock");
