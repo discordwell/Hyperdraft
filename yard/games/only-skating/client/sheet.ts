@@ -51,6 +51,8 @@ ${TITLE} [data-kept-press] { translate: 0 2px; }
 ${WAYS} [data-asking] { background: var(--game-spray); box-shadow: none; color: var(--on-paper); }
 ${WAYS} [data-start-line] { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; max-width: 520px; color: var(--game-bone); letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
 ${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
+/* What a way asks lies where that line is, and has its place alone while it asks. */
+${WAYS}:has([data-asking]) ~ [data-row="said"] { visibility: hidden; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
 ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
