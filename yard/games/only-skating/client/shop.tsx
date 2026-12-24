@@ -4,7 +4,7 @@
 // page (`TakeOutDeck`), where one is looked at and only then paid for, with a way back that costs nothing.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CardFaceView, CardView, FenceView } from "../../../packages/core/src/index.ts";
 import { shelfParts } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -216,6 +216,11 @@ export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Si
   const back = useCallback(() => setOpen(false), []);
   const t = props.shop.takeOut;
   const deckOpen = open && t !== null;
+  // A card gone, the deck is shut: undone, she is back at the cart.
+  const gone = t === null;
+  useEffect(() => {
+    if (gone) setOpen(false);
+  }, [gone]);
   return (
     <>
       <div inert={deckOpen} style={{ display: "contents" }}>
