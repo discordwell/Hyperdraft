@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Nearness } from "./berths.ts";
 import { under } from "./her-layer.tsx";
+import { opening } from "./move/pace.ts";
 import { CITY, type Sheet, burning, comes, dark, has, lamp, sheetOf, unlit } from "../look/city/draw.ts";
 import { staysOf } from "../look/city/order.ts";
 
@@ -31,7 +32,7 @@ export function Quarters({ s, shown = 1, near, of, drawn, quarter, style }: { re
     const on = (el: HTMLCanvasElement, at: Sheet): CanvasRenderingContext2D => { el.width = Math.ceil(at.w * fine); el.height = Math.ceil(at.h * fine); const c = el.getContext("2d")!; c.setTransform(fine, 0, 0, fine, -at.x * fine, -at.y * fine); return c; };
     // Where a light has gone out it can still be seen that there was one.
     return inTurn([() => { const ground = on(base!, sheets[0]!); dark(ground, near); for (let q = 0; q < of; q++) unlit(ground, q, s, near); },
-      ...quarters.map((el, q) => () => { const c = on(el, sheets[q + 1]!); burning(c, q, s, near); lamp(c, q, s, near); })], near === "far" ? 8 : 3);
+      ...quarters.map((el, q) => () => { const c = on(el, sheets[q + 1]!); burning(c, q, s, near); lamp(c, q, s, near); })], /* one goes back to it as it stood */ opening() === 0 ? Infinity : near === "far" ? 8 : 3);
   }, [s, shown, sheets, near, of, here]);
   return (
     <div ref={host} className="hf-city" aria-hidden="true" style={style}>

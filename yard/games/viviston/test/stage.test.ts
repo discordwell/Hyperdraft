@@ -1627,18 +1627,26 @@ test("brought to the middle of a hand at work, a part whose gift is for a hand h
   }
 });
 
-test("on the new page the whole of a hand at work takes such a part, and the ship it is on takes it by its stern", async () => {
-  whole = backed = rests = true; let seen!: { p(id: string): Spot; keel(f: unknown): Spot };
+test("on the new page a part whose gift is for a hand goes to a hand wherever over a ship it is let go of: to the nearest of those there that may have it, a chain's too, and to the ship only where there is none", async () => {
+  whole = backed = rests = true; let seen!: { p(id: string): Spot; keel(f: unknown): Spot; onto: string | null };
   // Its number is on its wrist, a little way from its fingers.
   heel = (id) => { const p = seen.p(id); return { x: p.x, y: p.y + 70 }; };
+  const parts = Object.values(PARTS).filter((p) => p.gives === "hand").map((p) => p.id);
   try {
-    for (const [where, wants] of [["fingers", ["grab:a0:a1"]], ["wrist", ["grab:a0:a1"]], ["stern", ["grab:a0:f1"]]] as const) {
-      const s = board({ hand: ["goodBoots", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 }), stage = up(); seen = stage as unknown as typeof seen;
+    for (const [where, more, wants] of [
+      ["fingers", {}, "a1"], ["wrist", {}, "a1"], ["bow", {}, "a1"], ["stern", {}, "a1"],
+      ["fingers", { on: { a1: "f1", a2: "f1" } }, "a1"], ["bow", { on: { a1: "f1", a2: "f1" } }, "near"], ["stern", { on: { a1: "f1", a2: "f1" } }, "near"],
+      ["bow", { on: { a1: "f1", a2: "a1" } }, "chain"], ["stern", { on: {} }, "f1"], /* It hangs on that ship itself. */ ["bow", { foes: [{ kind: "picket", pull: 40 }], on: { a0: "f1", a1: "f1" } }, "a1"],
+    ] as const) for (const card of parts) {
+      const s = board({ hand: [card, "palm", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2, ...more }), stage = up(); seen = stage as unknown as typeof seen;
       await lies(stage, s); done = [];
-      const from = { ...seen.p("a0") }, hand = seen.p("a1"), ship = seen.p("f1"), bow = seen.keel(stage.view?.foes[0]), to = { fingers: { x: hand.x, y: hand.y - 10 }, wrist: { x: hand.x, y: hand.y + 70 }, stern: { x: ship.x - 1.2 * bow.x, y: ship.y - 1.2 * bow.y } }[where];
+      const from = { ...seen.p("a0") }, hand = seen.p("a1"), ship = seen.p("f1"), bow = seen.keel(stage.view?.foes[0]), to = { fingers: { x: hand.x, y: hand.y - 10 }, wrist: { x: hand.x, y: hand.y + 70 }, bow: { x: ship.x + 1.1 * bow.x, y: ship.y + 1.1 * bow.y }, stern: { x: ship.x - 1.2 * bow.x, y: ship.y - 1.2 * bow.y } }[where];
+      const what = `${card} at the ${where}, ${JSON.stringify(more)}`, far = (id: string): number => Math.min(...[seen.p(id), heel!(id)!].map((p) => Math.hypot(p.x - to.x, p.y - to.y)));
       stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
       for (let i = 1; i < 6; i++) frame?.(50000 + 100 * i);
-      stage.up(to); expect(done, where).toEqual(wants);
+      const near = far("a1") <= far("a2") ? "a1" : "a2", goes = wants === "chain" ? seen.onto : wants === "near" ? near : wants;
+      expect(String(seen.onto), `${what}: lit beforehand`).toMatch(wants === "chain" ? /^a[12]$/ : new RegExp(`^${goes}$`));
+      stage.up(to); expect(done, what).toEqual([expect.stringMatching(new RegExp(`^(grab|move):a0:${goes}$`))]);
       stage.dispose();
     }
   } finally { whole = backed = rests = false; heel = null; }
