@@ -599,6 +599,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // whom no landing reaches as he stands, a card of hers that somebody has until he falls, and a card that is fixed already
+  "unreached", "kept", "fixed_card",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten

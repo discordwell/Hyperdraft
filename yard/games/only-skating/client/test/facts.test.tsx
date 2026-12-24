@@ -314,7 +314,7 @@ describe("the facts", () => {
     expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
     expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
     const foes = client.facts.figures!(obsOf(byId("seized"))).filter((x) => x.figure !== "hero");
-    expect(foes.some((x) => (x.statuses["seized"] ?? 0) > 0)).toBe(true);
+    expect(foes.some((x) => (x.statuses["kept"] ?? 0) > 0)).toBe(true);
   });
 
   it("say who has the card her hand is short of, on her and on him", () => {

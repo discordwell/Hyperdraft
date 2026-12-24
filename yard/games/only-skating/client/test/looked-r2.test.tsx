@@ -428,12 +428,12 @@ describe("the replay of their turn", () => {
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
-  it("stands who is across a gap apart from the others, with the rope's sign on him", () => {
+  it("stands who is across a gap apart from the others, with the sign of whom no landing reaches on him", () => {
     const o = engine.observe(fightOf(game, fight("a2-gap"), STARTER, { seed: SEED, act: 2 } as never));
     const enc = encounterOf(o)!;
     const laid = foesLaid(enc);
     expect(laid.map((f) => f.apart === true)).toEqual([false, false, true]);
-    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "roped"))).toEqual([false, false, true]);
+    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "unreached"))).toEqual([false, false, true]);
     for (const box of [boxOf(1728, 934), box1024]) {
       const [a, b, c] = layoutFor(box, enc).foes.map((f) => f.feet.x);
       expect(c! - b!).toBeGreaterThan((b! - a!) * 1.2);
