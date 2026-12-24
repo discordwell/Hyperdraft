@@ -191,7 +191,7 @@ describe("Force It Shut", () => {
   it("says who goes in and what becomes of the rest", () => {
     expect(words("final_round")).toEqual([
       "Shut in the hardest pushers the bars hold. The rest get out and lose their move. Loud 1.",
-      "Shut in the hardest pushers the bars hold. The rest get out and lose their move. Draw a card. Loud 1.",
+      "Shut in the hardest pushers the bars hold. The rest get out and lose their next 2 moves. Loud 1.",
     ]);
   });
   it("takes the hardest pusher first, and then each that still fits", () => {
@@ -217,10 +217,18 @@ describe("Force It Shut", () => {
     }
   });
   // Played by mouse, 2026-12-24: the rest got out and hit, so holding the door was the better end every time.
-  it("takes the move of whoever gets out, as the page says before the turn ends", () => {
-    const f = force([caged(SMALL), caged(SMALL), SMALL], push(SMALL));
-    expect(asShown(f).lost).toBeGreaterThan(asShown(foeFight([SMALL])).lost);
-    expect(asShown(playIn(f, 0)).lost).toBe(asShown(foeFight([SMALL])).lost);
+  it("takes the move of whoever gets out, as the page says before the turn ends, and two with the better face", () => {
+    const row = [caged(SMALL), caged(SMALL)];
+    expect(asShown(force(row, push(SMALL))).lost).toBeGreaterThan(0);
+    for (const tier of TIERS) {
+      const turns: number[] = [];
+      for (let f = playIn(force(row, push(SMALL), tier), 0) as FoeFight; turns.length < 3; ) {
+        const end = asShown(f);
+        turns.push(end.lost);
+        f = end.after;
+      }
+      expect(turns.map((lost) => lost > 0)).toEqual([false, tier === 0, true]);
+    }
   });
   it("is refused where the bars hold nobody, and with nobody in there", () => {
     expect(goes(force([caged(BIG)], 0))).toEqual([]);

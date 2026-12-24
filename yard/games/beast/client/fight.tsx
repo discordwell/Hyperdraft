@@ -1373,14 +1373,14 @@ const CAGED_INTENTS_OVER = 40;
  * looker-first-timer 8, 2026-12-15): at 1280 by 720 two guards in the cage read "✸13 |x| ✸13 |x|2", the first's cut
  * under the second's hit.
  */
-export function CagedIntents(props: { readonly cage: Rect; readonly top: number; readonly rows: readonly { readonly figure: FigureId; readonly intent: Intent | null }[] }) {
+export function CagedIntents(props: { readonly cage: Rect; readonly top: number; readonly rows: readonly { readonly figure: FigureId; readonly intent: Intent | null; readonly style?: CSSProperties }[] }) {
   if (props.rows.length === 0) return null;
   const w = props.cage.w * CAGE_BODY + 2 * CAGED_INTENTS_OVER;
   return (
     <div data-caged-intents="" style={{ position: "absolute", left: props.cage.x - CAGED_INTENTS_OVER, top: props.top, width: w, transform: "translateY(-100%)", display: "flex", flexWrap: "wrap-reverse", justifyContent: "center", alignItems: "flex-end", columnGap: 10, rowGap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
       {props.rows.map((r) => (
         <span key={r.figure} style={{ pointerEvents: "auto" }}>
-          <IntentRow figure={r.figure} intent={r.intent} u={1} />
+          <IntentRow figure={r.figure} intent={r.intent} u={1} {...(r.style === undefined ? {} : { style: r.style })} />
         </span>
       ))}
     </div>
@@ -2421,7 +2421,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, lostBy(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
+          if (e === undefined) return [];
+          // One the card in the air lets out has the sign it would have out there, as a phone's has.
+          const sign = signAfter(enemyShown(e, v), aimedAt(t.uid)?.move, lostBy(lineOf(cage, t.uid)));
+          return [{ figure: t.figure, intent: withTaken(intentOf(sign.enemy, caughtByEvery(shownTurn, t.uid), played, cage?.waiting, sign.lost), shownTurn, t.uid, preview), style: sign.style }];
         })}
       />
       {/* His line is read as the fight opens: no tooltip stands on it while it can stand elsewhere, nor a held card's at all. */}

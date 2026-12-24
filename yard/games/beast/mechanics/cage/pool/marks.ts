@@ -61,7 +61,7 @@ export const MARKS_KINDS = {
   // cells A Hundred Days shut, one card's.
   tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByCaught", 5)), upgraded: face(0, c("bars", 6), c("barsByCaughtAgain", 5)) },
   // 2026-12-24: it held a short door at half the price; it shuts in what the bars hold, and he chooses who by who is in there.
-  final_round: { name: "Force It Shut", group: "cage", aimed: false, rarity: "rare", base: face(1, c("shutFit")), upgraded: face(1, c("shutFit"), c("draw", 1)) },
+  final_round: { name: "Force It Shut", group: "cage", aimed: false, rarity: "rare", base: face(1, c("shutFit", 1)), upgraded: face(1, c("shutFit", 2)) },
   // ---- variety (synthesis 5.11; L28: something pays for variety) ----
   // 2026-12-24: two cards in one, by where it goes; the one card aimed at a thing in the cage. It put Jumpy and 2 Chills on the room.
   trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: true, rarity: "rare", base: face(0, c("eitherSide", 6)), upgraded: face(0, c("eitherSide", 6), c("draw", 1)) },

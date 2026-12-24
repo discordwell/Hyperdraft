@@ -108,7 +108,7 @@ const ROWS: readonly Row[] = [
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
   // Its 4 bars hold one D-Class, and the other gets out at half of 8.
-  { card: "final_round", from: { caged: [0, 0], bars: 4 }, plain: { him: 1, cells: 1, moth: 4 + 1, bars: 0, hand: 0 }, better: { him: 1, cells: 1, moth: 4 + 1, bars: 0, hand: 1 } },
+  { card: "final_round", from: { caged: [0, 0], bars: 4 }, plain: { him: 1, cells: 1, moth: 4 + 1, bars: 0 }, better: { him: 1, cells: 1, moth: 4 + 1, bars: 0 } },
   // The Show.
   { card: "thumbnail", from: { hype: 5 }, plain: { him: 6 + 1, camera: 1, hype: 5 + 1 }, better: { him: 6 + 1, camera: 2, hype: 5 + 2 } },
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },

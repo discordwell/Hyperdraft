@@ -385,7 +385,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   2026-12-24: `tug` (this turn, n percent of the push of what is loose counts as bars at the door), `ajar` (this turn's door stays open where the bars
  *   hold: what is in the cage waits there), `barsNextByHeads` (and as the next turn starts puts up n bars for each head), `jam` and `jamLeast` (this
  *   turn, only the hardest push in the cage counts, or only the weakest), `shutFit` (the door shuts now on as many as the bars hold, the hardest pushers
- *   first, and the rest get out at half their nerve and lose their move).
+ *   first, and the rest get out at half their nerve and lose their next n moves).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
  *   n more; Down the Chute, 2026-12-22); `giveAll` (use up the hand); `giveaway` (power: each card used up

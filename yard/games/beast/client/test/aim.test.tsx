@@ -627,6 +627,9 @@ describe("a card picked up, before it is over anything", () => {
     expect([rings(null), rings(DROP.stage)]).toEqual([shut("dashed"), shut("solid")]);
     const out = (/data-let-out="([^"]*)"/.exec(page)?.[1] ?? "").split(" ").map(Number);
     expect(out.sort()).toEqual(f.things.slice(0, 3).filter((u) => !shutsIn.includes(u)).sort());
+    // Each of those loses its move, and its sign says so already.
+    const lost = (m: string): number => (m.match(/data-glyph="lost"/g) ?? []).length;
+    expect(lost(page) - lost(table(f.s, boxAt(w, h, form)).draw())).toBe(out.length);
     // Played, they are where it said.
     const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
     if (!r.ok) throw new Error("Force It Shut is not played");
