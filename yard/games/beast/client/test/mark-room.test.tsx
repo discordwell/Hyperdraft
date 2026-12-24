@@ -11,6 +11,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { meanOf } from "../letters.ts";
 import { Card } from "../pictured.tsx";
 import type { Shape } from "../shape.tsx";
 import type { BeastFace } from "../table.tsx";
@@ -27,10 +28,10 @@ describe("a card whose words leave its picture no room for the mark", () => {
 
   beforeAll(async () => {
     const at = openDocument();
-    // A letter is half as wide as it is high, the name and the frame take 48 px, and only the words' box has a size.
+    // A letter is as wide as the words' own are, the name and the frame take 48 px, and only the words' box has a size.
     const words = (el: Node): Node => el.childNodes[0] as Node;
     const box = (el: Node): boolean => el.attributes.has("data-fit-text");
-    const tall = (el: Node, size: number, line: number): number => Math.ceil((el.textContent.length * size * 0.5) / (on.w - 10)) * size * line;
+    const tall = (el: Node, size: number, line: number): number => Math.ceil((el.textContent.length * size * meanOf("plain")) / (on.w - 10)) * size * line;
     Object.defineProperties(Object.getPrototypeOf(at), {
       firstElementChild: { get(this: Node) { return words(this) ?? null; } },
       clientHeight: { get(this: Node) { return box(this) ? on.h - 48 - px((this.parentNode!.childNodes[1] as Node).style["height"]) : 0; } },

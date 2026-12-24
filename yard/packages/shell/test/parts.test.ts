@@ -146,7 +146,7 @@ describe("a card", () => {
     expect(text("Give a thing 4 Chills. Frighten it 2.")).toBe("Give a thing 4_Chills. Frighten it_2.");
     expect(text("Hit it 3, +2 for each. Draw 2 cards.")).toBe("Hit it_3, +2 for each. Draw 2 cards.");
     const m = render(testStore().store, createElement(Card, { face: face({ text: "Hit a thing 8.", was: { text: "Hit a thing 5.", cost: null } }), w: 152, h: 212 }));
-    expect(m).toContain('thing\u00a0<mark class="card-new">8.</mark>');
+    expect(m).toContain('thing\u00a0<span style="white-space:nowrap"><mark class="card-new">8</mark>.</span>');
   });
 
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {

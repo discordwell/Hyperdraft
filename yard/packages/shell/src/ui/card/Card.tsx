@@ -408,7 +408,7 @@ export function RulesText(props: { readonly text: string; readonly size: number;
       <>
         {runs.map((run, i) => (
           <Fragment key={i}>
-            {i > 0 && ((/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{")) || STOPS_ON.test(run[0]!.text) ? "\u00a0" : " ")}
+            {i > 0 && ((/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{")) || STOPS_ON.test(run.map((p) => p.text).join("")) ? "\u00a0" : " ")}
             {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
           </Fragment>
         ))}

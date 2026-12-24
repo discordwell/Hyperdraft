@@ -686,7 +686,8 @@ describe("a room a tip has named", () => {
     const leans = toldAt("The Moth Catcher", own, [own, room("a", 412, 106), room("b", 412, 155)], sheet);
     expect(leans).toMatchObject({ x: 354 + 36 - leans.w, y: 159 });
     // With one on each side, it lies across its own.
-    expect(toldAt("The Moth Catcher", own, [own, room("b", 412, 155), room("c", 296, 155)], sheet).y).toBe(137);
+    const across = toldAt("The Moth Catcher", own, [own, room("b", 412, 155), room("c", 296, 155)], sheet);
+    expect(across.y).toBe(own.cy - across.h / 2);
     expect(toldAt("The Night Shift's Lockers", room("edge", 68, 131), [], sheet).x).toBe(68);
     // The room where the course narrows stands across the way it would lie: it leans the other way, on the sheet.
     const top = room("top", 183, 8);
