@@ -215,6 +215,12 @@ const STOPS = { past: 0.8, room: 0.5, on: 0.35, lies: 0.5 } as const;
 const TRAVELS = { nears: 380, inside: 0.05, beyond: 0.28, half: 0.42 } as const;
 /** After the pause of its blow a figure comes back up out of it once, over this long. */
 const RISES_MS = 240;
+
+/** A blow's light `ms` after it landed, 0 to 1: it falls to half while the two are held at it, then to nothing. */
+const lightOf = (ms: number, hs: number): number => (ms < hs ? 1 - (0.5 * ms) / hs : 0.5 * Math.max(0, 1 - (ms - hs) / RISES_MS) ** 2);
+
+/** A light of the whole stage from `t0` to `t1`, `peak` at its brightest: a blow's, held `hs` ms, or a fall's (null), which goes out evenly. */
+type Glow = { readonly t0: number; readonly t1: number; readonly peak: number; readonly hs: number | null };
 /** One the ground goes from under and who keeps his feet: thrown back as by a blow of so much, that far of his height, in so long. */
 const REELS = { amount: 9, force: 0.8, ms: 110, far: 0.12 } as const;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
@@ -888,6 +894,9 @@ export class Director {
   private light: FigureId | null = null;
   private acting: FigureId | null = null;
   private readonly flashes: number[] = [];
+
+  /** The lights of the whole stage lit in the last second (`glow`). */
+  private readonly glows: Glow[] = [];
   /** A snap landed since the scene was last placed, so the next placement lands without sliding. */
   private snapped = false;
   /** Whether a scene has been placed: figures in the first stand there, later ones come in. */
@@ -2704,8 +2713,25 @@ export class Director {
     if (part === 0) return UNBENT;
     if (k.through <= 0) return r.looks.blocks === "stands" ? UNBENT : { bend: BRACED * part, light: 0 };
     const grown = (least: number): number => (k.force === undefined ? 1 : least + (1 - least) * k.force);
-    const lit = since <= 0 ? 1 - (0.5 * (t - k.t)) / k.hs : 0.5 * Math.max(0, 1 - since / RISES_MS) ** 2;
-    return { bend: grown(0.35) * part, light: k.dark === true ? 0 : grown(0.6) * lit };
+    return { bend: grown(0.35) * part, light: k.dark === true ? 0 : grown(0.6) * lightOf(t - k.t, k.hs) };
+  }
+
+  /** How far the whole stage is lit at `t` by a blow or a fall the game built up to, 0 to 1. */
+  glowAt(t: number): number {
+    if (this.reduced) return Math.max(0, ...[...this.rigs.values()].map((r) => (r.took?.force ?? 0) * this.bentAt(r, t).light));
+    return Math.max(0, ...this.glows.map((g) => (t < g.t0 || t >= g.t1 ? 0 : g.peak * (g.hs === null ? (g.t1 - t) / (g.t1 - g.t0) : lightOf(t - g.t0, g.hs)))));
+  }
+
+  /**
+   * Lights the whole stage. A row of blows is no flicker: one that lands while the light of a blow as strong is still on
+   * the stage adds none, and nothing lights it a fourth time in a second.
+   */
+  private glow(g: Glow): void {
+    while (this.glows.length > 0 && this.glows[0]!.t0 <= g.t0 - 1000) this.glows.shift();
+    const last = this.glows.at(-1);
+    if (g.hs !== null && last !== undefined && g.t0 < last.t1 && g.peak <= last.peak) return;
+    if (last?.t0 === g.t0) this.glows.pop();
+    if (this.glows.length < MOTION.flashesPerSecond) this.glows.push(g);
   }
 
   /** The picture is where it stands. */
@@ -2871,6 +2897,7 @@ export class Director {
       const n = striker !== null && v.chain.by === striker && t <= v.chain.until ? v.chain.n + 1 : 1;
       v.chain = { by: striker, n, until: t + dur + 60 };
       v.took = { t, amount, blocked, by: striker, hs, through, ...(built === undefined ? {} : { force: built }) };
+      if (built !== undefined && through > 0) this.glow({ t0: t, t1: t + hs + RISES_MS, peak: built * (0.6 + 0.4 * built), hs });
       const heavy = heavyBlow(amount, aw) && !whole;
       this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple, held, light, ends, upon, ...(touches || pulls ? { on, pulls, shakes: pulls && a.shakes } : {}) });
       if (this.reduced && !whole && this.answers(v)) v.struck = { t0: t, toward, ...howHard(v.weight, amount), flash: false, still: t + dur };
@@ -3498,6 +3525,7 @@ export class Director {
   private jolt(who: FigureId, t: number, force: number): void {
     if (this.reduced || force <= 0) return;
     this.fx.push({ kind: "jolt", who, t0: t, t1: t + 200 + 240 * force, force });
+    this.glow({ t0: t, t1: t + 200 + 240 * force, peak: force, hs: null });
     this.punch(t, 1, 0, 12 * force);
   }
 
@@ -3972,6 +4000,7 @@ export class Director {
     this.strikes.clear();
     this.cut = null;
     this.punches = [];
+    this.glows.length = 0;
     this.quakes = [];
     this.stay();
     this.pauses = [];
