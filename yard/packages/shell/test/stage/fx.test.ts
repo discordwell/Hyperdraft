@@ -12,7 +12,7 @@ import { ManualClock } from "../../src/stage/clock.ts";
 import type { Locate } from "../../src/stage/fx/fx.ts";
 import { Effects, poseAt } from "../../src/stage/fx/fx.ts";
 import { FxLayer, popText } from "../../src/stage/fx/FxLayer.tsx";
-import type { NumberSaid } from "../../src/stage/fx/numbers.ts";
+import type { NumberSaid, NumberStands } from "../../src/stage/fx/numbers.ts";
 import { createReplayer } from "../../src/stage/timeline.ts";
 import type { FxEvent, FxShape } from "./fixture.ts";
 import { act, fixtureCues, fixtureEngine, fold, view } from "./fixture.ts";
@@ -77,6 +77,26 @@ describe("the effects layer", () => {
     page = "fight";
     for (let i = 0; i < 500; i++) clock.advance(10);
     expect(fx.active()).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): where a figure had no room for a second number it went to the next free place, and a boss's
+  // -284 stood over the player.
+  it("tells a game whose number stands where, and lets the next one of a figure take the place of the one it covers", () => {
+    const seen = (at: (n: number, there: readonly NumberStands[]) => number) => {
+      const clock = new ManualClock(), r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => "full", strict: true }), whose: string[][] = [];
+      r.reset(V);
+      r.setSpeed("normal");
+      const fx = new Effects(r, clock, { locate: (s) => PAGE[s] ?? null, capture: () => null, numbers: { stands: 5000, place: (said, there) => (whose.push(there.map((t) => `${t.who} ${t.of}`)), { x: 10, y: at(said.n, there), w: 40, h: 20 }) }, page: () => "fight" });
+      for (const amount of [4, 3]) {
+        const log: Log<FxEvent> = [{ e: "hurt", who: "e1", amount }];
+        r.play({ shown: log, expected: log.flatMap((x) => ("children" in x ? [] : [x])).reduce(fold, r.view()), kind: "other", panels: [] });
+        for (let i = 0; i < 400 && r.busy(); i++) clock.advance(10);
+        clock.advance(10);
+      }
+      return { whose, stand: fx.active().map((it) => (it.kind === "pop" ? it.n : null)) };
+    };
+    expect(seen((_, there) => 100 - 25 * there.length)).toEqual({ whose: [[], ["e1 hit"]], stand: [4, 3] });
+    expect(seen(() => 100).stand).toEqual([3]);
   });
 
   it("flies a card from where it is drawn to the zone it goes to, landing on the cue's end, scaled to fit", () => {

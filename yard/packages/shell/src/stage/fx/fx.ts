@@ -216,6 +216,9 @@ const standing = (it: Item, t: number): boolean => it.until > t || (it.kind === 
 const cardIn = (uid: number, zone: string): string => `${attrIs(ATTR.cardUid, String(uid))}${attrIs(ATTR.cardZone, zone)}`;
 const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
 
+/** Whether one number is drawn over another: the middle of either is on the other, for a game may draw one smaller than its place. */
+const covers = (a: Rect, b: Rect): boolean => Math.abs(a.x + a.w / 2 - b.x - b.w / 2) < Math.max(a.w, b.w) / 2 && Math.abs(a.y + a.h / 2 - b.y - b.h / 2) < Math.max(a.h, b.h) / 2;
+
 export type EffectsOptions = {
   readonly locate?: Locate;
   readonly capture?: Capture;
@@ -573,8 +576,11 @@ export class Effects {
 
   /** A number of the game's own, where the game has it among those that stand still. */
   private own(look: Pick<NumberLook, "stands" | "place">, said: NumberSaid, from: number, dur: number, still: boolean, pace: number): void {
-    const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [it.own.r] : [])));
+    const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [{ ...it.own.r, who: it.who, of: it.of }] : [])));
     if (r === null) return;
+    // One that outlives its replay is told by the page's clock.
+    const late = this.clock.now() - (this.now() ?? this.clock.now());
+    this.items = this.items.map((it) => (it.kind === "pop" && it.own !== undefined && it.who === said.who && it.of === said.of && covers(r, it.own.r) ? { ...it, until: Math.min(it.until, it.free === true ? from + late : from) } : it));
     this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
   }
 
