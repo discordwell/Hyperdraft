@@ -36,6 +36,7 @@ import { scp1048 } from "./scp_1048.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
 import { scp939 } from "./scp_939.ts";
+import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -99,6 +100,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_096: scp096,
   scp_1048: scp1048,
   scp_939: scp939,
+  scp_2006: scp2006,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -272,6 +274,15 @@ export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
   return a?.foe.misses?.(selfOf(s, a)) === true;
 }
+
+/** Whether a thing has seen a card of this kind before (`Foe.knows`). */
+export function foeKnows(s: CageState, uid: number, kind: string): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.knows?.(selfOf(s, a), kind) === true;
+}
+
+/** What n Fright of a card's own comes to on a thing: half, rounded up, so that none is ever nothing, where the thing has seen the card before. `each`: what lands at once, of a noise that lands more than once. */
+export const takenBy = (s: CageState, uid: number, card: Pick<CardInfo, "kind"> | null, n: number, each = n): number => (n > 0 && card !== null && foeKnows(s, uid, card.kind) ? n - Math.floor(each / 2) * Math.floor(n / each) : n);
 
 /** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */
 export function foeCounts(s: CageState, th: ThingView, fright: number): { readonly finds?: number; readonly brink?: number } {

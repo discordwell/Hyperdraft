@@ -306,6 +306,14 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     contact: `the instant it bites: its front legs flat to the floor and its whole neck thrown forward, the jaw as wide as it goes, ${LEFT}`,
     caged: "lying along the whole of the cage's floor with its snout between the bars, still listening",
   }),
+  beast_scp_2006: actThing({
+    name: "SCP-2006", act: 1, height: 1.25, noun: "thing",
+    kind: "SCP-2006, a huge horned monster under a bed sheet that is too small for it",
+    look: "A huge monster on two thick furry legs under one plain old bed sheet, washed grey, that ends above its knees. Two round holes are cut in the sheet, not the same size and not at the same height, and through them look two round, hopeful eyes. Its two horns push the sheet up into two points, long pale claws stand out where its hands are, and a heavy dark tail lies behind it.",
+    idle: `both arms up like a child that plays a ghost, waiting to see whether that was scary, ${LEFT}`,
+    contact: `throwing itself forward with both arms out and the claws spread, the sheet slipped back off its head and the jaw of its real head wide open, ${LEFT}`,
+    caged: "sitting in the cage with its knees at its chin and the sheet pulled tight round it, only its eyes, the points of its horns and its toes to be seen",
+  }),
   // Act 2 (story 7.2).
   beast_a2_security: actThing({
     name: "Office Security", act: 2, height: 0.72, noun: "guard",

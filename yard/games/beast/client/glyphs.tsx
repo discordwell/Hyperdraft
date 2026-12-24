@@ -173,6 +173,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
   lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
+  // An eye half shut: it is not frightened by what it has seen before.
+  seen: { svg: line("M2.2 10.4h19.6", 2.6) + line("M2.8 11.4c2.5 4.6 5.6 6.8 9.2 6.8s6.7-2.2 9.2-6.8", 2) + solid("M7.6 10.8h8.8a4.4 4.4 0 0 1-8.8 0Z"), title: "It has seen this card before" },
   // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
   // (2026-12-23; it was an hourglass, and read as a count of turns).
   winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits next turn" },

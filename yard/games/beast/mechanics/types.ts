@@ -1027,6 +1027,7 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "learns",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
