@@ -103,6 +103,6 @@ export function titleStill(name: TitleStill, scale: number, most: number): strin
   const on: Sheets = { pen: sheet(scale), edge: sheet(scale), them: sheet(1), alone: sheet(1) };
   const picture = drawn(on, { name, shot, face, pixels }) as HTMLCanvasElement;
   let url = "";
-  for (let quality = 0.9; quality >= 0.5; quality -= 0.04) if ((url = picture.toDataURL("image/jpeg", quality)).length * 0.75 <= most) break;
+  for (let quality = 0.9; quality >= 0.4; quality -= 0.02) if ((url = picture.toDataURL("image/jpeg", quality)).length * 0.75 <= most) break;
   return url;
 }

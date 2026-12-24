@@ -20,16 +20,23 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL("index.html", values.at).href);
   const file = `/@fs${join(SKIN, "title-shots.ts")}`;
-  const all = () => page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file);
-  // A page server that meets the file for the first time makes three.js ready and loads the page anew, in the middle of this.
-  await all().catch(() => undefined);
-  await page.waitForTimeout(4000);
-  await page.waitForLoadState();
-  const names = positionals.length > 0 ? positionals : await all();
+  // A page server that meets a file for the first time makes ready what it needs and loads the page anew, in the middle of this.
+  const asked = async <T>(what: () => Promise<T>, left = 4): Promise<T> => {
+    try {
+      return await what();
+    } catch (e) {
+      if (left === 0 || !(e as Error).message.includes("context was destroyed")) throw e;
+      await page.waitForTimeout(3000);
+      await page.waitForLoadState();
+      return asked(what, left - 1);
+    }
+  };
+  const names = positionals.length > 0 ? positionals : await asked(() => page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file));
   mkdirSync(join(SKIN, "title"), { recursive: true });
   for (const name of names) {
-    const url = await page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): string }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST });
+    const url = await asked(() => page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): string }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST }));
     const jpeg = Buffer.from(url.split(",")[1]!, "base64");
+    if (jpeg.length > MOST) throw new Error(`${name} is ${jpeg.length} bytes, and ${MOST} is the most`);
     writeFileSync(join(SKIN, "title", `${name}.jpg`), jpeg);
     console.log(`${name}.jpg: ${480 * SCALE} by ${240 * SCALE}, ${Math.round(jpeg.length / 1000)} KB`);
   }
