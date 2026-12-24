@@ -122,7 +122,7 @@ describe("The Gas Toad", () => {
     const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["waymark"], { ...HARD, before: gas(4) });
     const t = asShown(f);
     expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], 18, 1]);
-    expect(kinds(asShown(nextTurn(f, t.next, [])))).toEqual(["blows", "spreads"]);
+    expect(kinds(asShown(nextTurn(f, edit(t.next, (es) => void (es.run.hp = 70), game), [])))).toEqual(["blows", "spreads"]);
   });
 
   it("stays as it is while the toad loses its move, with every block too, and a card still sets it off", () => {

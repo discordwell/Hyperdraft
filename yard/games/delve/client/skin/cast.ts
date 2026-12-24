@@ -71,7 +71,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => look(key).family === "person" || ["tor", "badger", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => look(key).family === "person" || ["tor", "badger", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
