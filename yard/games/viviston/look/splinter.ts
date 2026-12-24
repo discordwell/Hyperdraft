@@ -35,3 +35,15 @@ export function splinter(g: G, from: HTMLImageElement, n: number, long: number):
 export function tornEnd(g: G, from: HTMLImageElement, side: 'bow' | 'stern', one: number, spar: { readonly n: number; readonly lies: number } | null): void {
   const { box: [x, y, w, h], at, thick } = spar === null ? GALLERY[side] : BARE[spar.n % BARE.length]!, k = one / thick; g.save(); if (spar !== null) { g.rotate(spar.lies); if (side === 'bow') g.scale(-1, 1); } g.drawImage(from, x, y, w, h, -at[0] * k, -at[1] * k, w * k, h * k); g.restore();
 }
+
+/** What comes off stone: chips of it, cut out of the front of the Adjutant, each with the side it broke along in the shade. In shares of its length, from the upper left on round it, and then that side (asked for so, 2026-12-24). */
+const CHIPS: readonly { readonly round: readonly (readonly [number, number])[]; readonly broke: readonly (readonly [number, number])[] }[] = [
+  { round: [[-0.5, -0.12], [-0.18, -0.34], [0.3, -0.26], [0.5, 0.04], [0.22, 0.32], [-0.3, 0.26]], broke: [[0.5, 0.04], [0.22, 0.32], [-0.3, 0.26], [-0.16, 0.12], [0.24, 0.1]] },
+  { round: [[-0.44, -0.22], [0.12, -0.3], [0.5, -0.06], [0.2, 0.24], [-0.38, 0.14]], broke: [[0.5, -0.06], [0.2, 0.24], [-0.38, 0.14], [0.12, 0.06]] },
+  { round: [[-0.5, 0.06], [-0.24, -0.24], [0.34, -0.2], [0.46, 0.12], [0.04, 0.22]], broke: [[-0.5, 0.06], [0.04, 0.22], [0.46, 0.12], [0.06, 0.08]] }];
+/** The picture they are cut from. */
+export const STONE = 'adjutant';
+export function chip(g: CanvasRenderingContext2D, im: HTMLImageElement, n: number, long: number): void {
+  const { round, broke } = CHIPS[n % CHIPS.length]!, line = (at: typeof round): void => { g.beginPath(); for (const [x, y] of at) g.lineTo(x * long, y * long); g.closePath(); };
+  g.save(); line(round); g.clip(); g.drawImage(im, 60 + 130 * (n % CHIPS.length), 440, 120, 90, -0.5 * long, -0.375 * long, long, 0.75 * long); g.fillStyle = 'rgba(38,30,42,.55)'; line(broke); g.fill(); g.restore();
+}

@@ -83,7 +83,7 @@ export const SHIPS = {
   },
   bosun: {
     name: "Adjutant", act: 2,
-    looks: "A square block with one great hammer in a frame on the front of it.",
+    looks: "A low body of pale stone, and one great block that hangs over the hollow it fits.",
     does: "Doesn't strike. Unless it's caught, everybody else strikes twice.",
     asks: "Do you go for the one that isn't striking?",
     parts: ["dinnerGong", "captainsChair", "sorryGun"],
@@ -215,7 +215,7 @@ export const HARD = {
   },
   knowYourStation: {
     name: "Rank", act: 2, prisoner: "keepDry",
-    looks: "Eight blades side by side in one frame, with four, three, two and one drawn up in front of it.",
+    looks: "Eight slabs of pale stone side by side, each over a hollow of its own, and before it four smaller ones, with four, three, two and one.",
     does: "Can't be hurt while a smaller one stands. Each time one of them breaks, it strikes harder.",
     asks: "Can you do small things first?",
     parts: ["churchOrgan", "looseOne", "nightWatchman"],

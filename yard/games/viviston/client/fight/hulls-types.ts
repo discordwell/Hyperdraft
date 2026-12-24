@@ -55,6 +55,8 @@ export type Hull = {
   readonly marks?: readonly number[];
   /** The blow it strikes just now. */
   readonly blow?: Doing | null;
+  /** Seconds since each of the blows of others fell for which it gave the order, less than 0 before that (asked for so, 2026-12-24). */
+  readonly orders?: readonly number[];
   /** What it takes something with, on its way there and back. */
   readonly takes?: Taking | null;
   /** It strikes a hand of hers aside: at which place, and since when, s. */
@@ -122,6 +124,8 @@ export type Hulls = {
   great?(kind: string): boolean;
   /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
   long?(kind: string): number;
+  /** Whether it lies level whatever happens, and never hurries (asked for so, 2026-12-24). */
+  level?(kind: string): boolean;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

@@ -1,54 +1,48 @@
-// What a page cannot be seen without: asked for as soon as it is known that the page comes, before all that is only fetched ahead, and each once
-// (asked for so, 2026-12-23: numbers stood in the sky before the arms that carry them, and the first fight waited for every picture there is).
-import { useEffect } from 'react';
+// What of ours a page cannot be seen without, for the pages that can be told before the second script is here: she herself, the chart, a fight (`needs-behind.ts` has the others, `client/needs.ts` says when they are asked for). By the run as
+// it is there, the most important first (asked for so, 2026-12-24: on a slow line a fight was an empty sky for ten seconds, and the ships of other fights had the line before its own).
+import { drawnIn, PAINTED } from '../client/berths.ts';
+import { craftOf } from '../client/craft.tsx';
 import type { Fight } from '../client/fight/seam.ts';
-import { idle } from '../client/her-layer.tsx';
+import { type Body, partsOf } from '../client/her.ts';
+import { boxPaint, paintNumber } from '../client/racks.ts';
 import type { Observation } from '../rules/observe.ts';
-import { drawingsOpen, outlines } from '../ship-painted/ahead.ts';
-import { aboutOf } from './about.ts';
-import { picture, url } from './art.ts';
-import { CALLS } from './calls/index.ts';
-import { gripIn, gripOf, ownPictures } from './grips.ts';
-import { holds } from './holds.ts';
-import { homeAt } from './home.ts';
+import { NAMES, url } from './art.ts';
+import { SKY } from './corrigan.ts';
+import { FLANK } from './flank.ts';
+import { gripPicture, ownPictures } from './grips.ts';
 import { theArms, theShips } from './late.ts';
-import { partIn } from './parts.ts';
-import { isPainted, picturesOf } from './ships.ts';
-import { sentFor } from './there.ts';
+import { machinesOn, pieceFile } from './pieces.ts';
+import { handNames } from './plain-hands.ts';
+import { isPainted, smallShip, wholeOf } from './ships.ts';
 
-const all = (what: readonly Promise<unknown>[]): Promise<void> => Promise.allSettled(what).then(() => undefined);
-type Drawn = Pick<Fight, 'foes' | 'arms'>;
-/** The same for a fight, also one that no run stands in: the tutorial's. */
-export function fightBrings({ foes, arms }: Drawn): Promise<void> {
-  /* asked for, and nobody waits for them */ if (typeof document !== 'undefined') void outlines(foes.map((f) => f.kind));
-  return all([theArms().then((m) => m.brings()), theShips(), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card)), arms.flatMap((a) => ownPictures(a.card).map(picture)))).then(() => { for (const name of namesIn({ foes, arms })) come.add(name); });
+/** An address, or a promise for what is made out of pictures. */
+export type Need = string | Promise<unknown>;
+/** What is seen of a fight that has another board under it than the run's: the tutorial's. */
+export type Drawn = Pick<Fight, 'foes' | 'arms'>;
+export const at = (names: readonly string[]): readonly string[] => names.map(url), one = <T>(all: readonly T[]): readonly T[] => [...new Set(all)], some = <T>(...all: readonly (T | null | undefined)[]): readonly T[] => all.filter((x) => x != null);
+
+/** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, and what her parts have left in her. */
+const HERSELF = at([...some(FLANK.picture, FLANK.postless, FLANK.closed?.picture, FLANK.doors?.picture), ...[1, 2, 3, 4, 5].flatMap((n) => [`jib-${n}`, `jib-hand-${n}`])]);
+export function herself({ deck, people, arms, containers, racks }: Pick<Observation, 'deck' | 'people' | 'arms' | 'containers' | 'racks'>): readonly string[] {
+  const body: Body = { deck, people, arms, containers, racks: racks.all }, finds = partsOf(body).filter((q) => q.seat !== undefined).sort((a, b) => a.seat! - b.seat!).map((q) => q.what ?? '');
+  return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? [])];
 }
-const come = new Set<string>(), namesIn = ({ foes, arms }: Drawn): readonly string[] => [...foes.map((f) => f.kind), ...arms.map((a) => a.card)];
-/** Whether this fight can be drawn at once: all that is seen of it has been asked for before, and is here. */
-export const hasCome = (fight: Drawn): boolean => namesIn(fight).every((name) => come.has(name));
-/** Settles when everything this page needs can be drawn. What does not come keeps nobody waiting. */
-export function brings(obs: Observation): Promise<void> {
-  const { page } = obs;
-  if ('at' in page) {
-    if (page.at === 'quiet') { const home = homeAt(obs); return home === null ? all([]) : all([sentFor(url(home.file))]); }
-    // It is known what waits there as she sets out, so it comes while the chart still shows her under way (asked for so, 2026-12-24).
-    if (page.at === 'signal') { const call = CALLS[page.id]; return call === undefined ? all([]) : all([theArms().then((m) => m.brings()), ...[...call.pictures(aboutOf(obs)), ...(call.desk.who !== undefined && 'cut' in call.desk.who ? [call.desk.who.cut] : [])].map(picture)]); }
-    return page.at === 'fight' ? fightBrings(page.fight as unknown as Drawn) : all([]);
-  }
-  return page.ask !== 'wrecks' ? all([]) : all([holds(false), holds(true), ...page.wrecks.flatMap((w) => w.parts.flatMap((c) => partIn(c.id)?.src ?? []))].map((src) => sentFor(src)));
+/** Of three great ones a wall is drawn that is no part of the ship (`client/fight/blocks.ts`, `niches.ts`, `gates.ts`). */
+const WALLS: Readonly<Record<string, RegExp>> = { sentence: /^sentence-blocks$/, appeal: /^appeal(-wall)?(-broken)?$/, everythingInItsPlace: /^absolute-(wall|gate)/ };
+export const ofKind = (kind: string): readonly string[] => { const wall = WALLS[kind]; return [...(isPainted(kind) ? wholeOf(kind) : []), ...(wall === undefined ? [] : NAMES.filter((n) => wall.test(n)))]; };
+/** What is in the sky and what holds it, for a fight. */
+export const fighting = ({ foes, arms }: Drawn): readonly string[] => at(one([...foes.flatMap((f) => ofKind(f.kind)), ...handNames(), ...arms.flatMap((a) => [...some(gripPicture(a.card)), ...ownPictures(a.card)])]));
+/** The chart from its first moment: the ships that lie on it, its stops, the city and the planet with its moons; none of it comes one after the other (asked for so, 2026-12-24). */
+function charted({ act, chart: { stops } }: Observation): readonly string[] {
+  const drawn = drawnIn(stops), small = (id: string, n: number, own: boolean, afar: boolean): readonly string[] => smallShip(id, n, own, afar) ?? some(own ? null : craftOf(id));
+  return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawn(s).flatMap((f, i) => small(f.id, i, false, false)))),
+    ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`, ...SKY])]);
 }
-let opened = false;
-/** Until this page is seen whole nothing is fetched that is not on it: the pictures of everybody she may ever meet stood in the way of the first fight (measured 2026-12-23). */
-let opening: Promise<void> = Promise.resolve();
-export const pageStands = (): Promise<void> => opening;
-async function opens(obs: Observation): Promise<void> {
-  await brings(obs); if (!('at' in obs.page) || obs.page.at !== 'fight') return;
-  for (let i = 0; i < 40 && document.querySelector<HTMLElement>('.hf-dark')?.dataset['up'] !== 'true'; i++) await new Promise((done) => setTimeout(done, 200));
+/** What can be told of this page before the second script is here; of one that is drawn with that only she herself. */
+export function needsFirst(obs: Observation): readonly Need[] {
+  const { page } = obs, her = herself(obs);
+  if ('at' in page && page.at === 'fight') return [...at(some(FLANK.picture)), ...one([...fighting(page.fight as unknown as Drawn), ...her, ...at(['city-far'])]), theShips(), theArms()];
+  return 'at' in page && page.at === 'chart' ? [...her, ...charted(obs)] : her;
 }
-/** `newest`: where the run is already, while the page before still plays its end. */
-export function useNeeds(newest: Observation | null): void {
-  const at = newest === null ? '' : 'at' in newest.page ? (newest.page.at === 'signal' ? newest.page.id : newest.page.at) : newest.page.ask;
-  useEffect(() => { if (newest !== null) opening = opens(newest); }, [at]);
-  // While the chart is read, and once: her hands, and what the card needs long for as a fight opens.
-  useEffect(() => { if (at !== 'chart' || opened) return; const soon = setTimeout(() => idle(() => { opened = true; void theArms().then((m) => m.shapes()).catch(() => undefined).then(() => drawingsOpen(pageStands)); }), 900); return () => clearTimeout(soon); }, [at]);
-}
+/** What a stranger's first chart shows whatever lies on it: fetched while the title is read. */
+export const FIRST_CHART: readonly string[] = at([...Object.keys(PAINTED).map((kind) => `stop-${kind}`), 'city-far', ...SKY]);

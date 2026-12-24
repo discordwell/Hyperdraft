@@ -10,7 +10,7 @@ import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { theArms, theCovers, theShips, theWhale } from './late.ts';
-import { SHEET, splinter } from './splinter.ts';
+import { chip, SHEET, splinter, STONE } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
 export const whale: HerBody = {
@@ -34,8 +34,9 @@ export const whale: HerBody = {
   },
   shard(g, n, long, of) {
     /* a tether is all strands: hands that haul on it break nothing off */ if (of === 'cable') return true;
-    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? SHEET : 'splinters', im = pieces.get(name);
+    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, /* no metal comes off stone, and not much of it (asked for so, 2026-12-24) */ stone = of !== undefined && shipOf(of, 0)?.stiff === true; if (stone && n > 2) return true; const name = stone ? STONE : spars ? SHEET : 'splinters', im = pieces.get(name);
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
+    if (stone) { chip(g, im, n, 0.5 * long); return true; }
     if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
@@ -82,7 +83,7 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   const now = (): Hulls => it ?? hulls;
   return {
     // Until they are there nothing is seen in their places: not for a moment those of the old look.
-    draw: (...a) => { last = a; told(); const [all, ...how] = a; if (it === null && late) hulls.draw(all.map((q) => (isPainted(q.kind) && q.ghost !== true ? { ...q, alpha: 0.005 } : q)), ...how); else now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => now().covers?.(c) ?? 0, along: (id) => now().along?.(id) ?? [], bears: (id) => now().bears?.(id) ?? [], panes: (id) => now().panes?.(id) ?? [], off: (id, at) => now().off?.(id, at) ?? null, slim: (kind, along) => now().slim?.(kind, along) ?? false, tall: (kind) => now().tall?.(kind) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
+    draw: (...a) => { last = a; told(); const [all, ...how] = a; if (it === null && late) hulls.draw(all.map((q) => (isPainted(q.kind) && q.ghost !== true ? { ...q, alpha: 0.005 } : q)), ...how); else now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => now().covers?.(c) ?? 0, along: (id) => now().along?.(id) ?? [], bears: (id) => now().bears?.(id) ?? [], panes: (id) => now().panes?.(id) ?? [], off: (id, at) => now().off?.(id, at) ?? null, slim: (kind, along) => now().slim?.(kind, along) ?? false, tall: (kind) => now().tall?.(kind) ?? false, level: (kind) => shipOf(kind, 0)?.level === true, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { /* known before their pictures are here: they were given their places by it, and slid aside a moment later */ long: (kind) => (it !== null || late ? shipOf(kind, 0)?.long.far : undefined) ?? (now().long ?? hulls.long)?.(kind) as number }),
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); now().dispose(); },
   };
 }

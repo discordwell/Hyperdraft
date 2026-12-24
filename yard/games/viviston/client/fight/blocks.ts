@@ -4,7 +4,8 @@
 // her, all of it. The first time it lies there for a moment, lifts off and draws itself up to where it began; the second time it
 // breaks on her, and that is its coming turned round: its lines go out one after the other, and without them nothing holds the stone. The stage says when; where it hangs and how large it is, is said here.
 
-import { picture } from "../../look/art.ts";
+import { url } from "../../look/art.ts";
+import { fetched, isHere } from "../../look/fetched.ts";
 import type { Spot } from "./arms-types.ts";
 import { write } from "./ink.ts";
 import type { Fight, Foe } from "./seam.ts";
@@ -44,14 +45,14 @@ const next = (f: Foe): number => share(((f.max - f.hull) * MANY) / Math.max(1, f
 export type Said = { readonly text: string; readonly at: Spot; readonly px: number };
 type Piece = { readonly cell: number; readonly x: number; readonly y: number; readonly k: number; readonly lean: number; /** Seconds after it broke: its lines go out, and it slides. */ readonly dark: number; readonly slides: number };
 export class Blocks {
-  private art: HTMLImageElement | null = null;
   /** How near it is, 0 on the first turn to 1 on the last; and the step it is just making. */
   private near: number | null = null; private step: { readonly from: number; readonly to: number; readonly t: number } | null = null; private sets = false;
   /** Since when it falls, and since when what is left of it drifts off. */
   private fell: number | null = null; private rose: number | null = null; /** So far under its place it is now. */ private under = 0; private landed = false; private apart: { readonly t: number; readonly all: readonly Piece[]; readonly room: Room; readonly said: readonly Said[]; readonly over: number } | null = null;
   /** When each block came loose. */
   private readonly went = new Map<number, number>();
-  constructor() { void picture("sentence-blocks").then((im) => { this.art = im; }).catch(() => undefined); }
+  /** Only a fight that has it asks for it: every other one waited for it too (measured 2026-12-24). */
+  private get art(): HTMLImageElement | null { const src = url("sentence-blocks"), im = isHere(src); if (im === null) void fetched(src).catch(() => undefined); return im; }
 
   /** Seen by the turn that begins: one step nearer. */
   private steps(f: Foe, now: number, calm: boolean): number {
