@@ -1857,8 +1857,10 @@ export function TipLayer() {
     // own words' tooltips may stand over it.
     const mine = rel(root.el.getBoundingClientRect());
     const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
+    // On a drawing that takes the page (ui/Drawer.tsx) only what stands on it counts: what it lies over is out of sight.
+    const seen: Element = root.el.closest("[data-spread]") ?? host;
     const boxesOf = (attr: string): readonly Box[] =>
-      [...host.querySelectorAll(`[${attr}]`)].flatMap((el) => {
+      [...seen.querySelectorAll(`[${attr}]`)].flatMap((el) => {
         const r = rel(el.getBoundingClientRect());
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });
@@ -1869,7 +1871,7 @@ export function TipLayer() {
     // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
     const spare = (): readonly (readonly Box[])[] => {
       const by = new Map<string, Box[]>();
-      [...host.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
+      [...seen.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
         const key = el.getAttribute(TIP_SPARE) || `${i}`;
         by.set(key, [...(by.get(key) ?? []), rel(el.getBoundingClientRect())]);
       });

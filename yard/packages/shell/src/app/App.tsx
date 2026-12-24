@@ -23,9 +23,10 @@ import { drags, putDown } from "../ui/drag.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { kindOfPointer } from "./input.ts";
+import { CornerLayer } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
-import { Drawer } from "../ui/Drawer.tsx";
+import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -36,6 +37,7 @@ import { levelOf } from "../stage/level.ts";
 import { stagePart } from "../stage/Stage.tsx";
 import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
+import { hasCorner } from "./corner.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { letGo } from "../art/coming.ts";
@@ -268,9 +270,8 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
-  if (store.game.views.own?.includes(props.name) === true) return <V box={props.box} model={snap.model} send={send} />;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true}>
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, props.box)}>
       <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );
@@ -591,6 +592,8 @@ export function App() {
           )}
         </>
       )}
+      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
