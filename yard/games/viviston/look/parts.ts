@@ -130,6 +130,8 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'convoy-line': { w: 511, h: 568, knuckles: 160, wrist: { x: 388, y: 526 }, half: 52, heel: 432, pinch: { x: 237, y: 195 }, works: { x: 327, y: 269, way: -0.86 }, edge: 'left', angle: 2.136 },
   'in-tow': { w: 593, h: 903, knuckles: 135, wrist: { x: 513, y: 861 }, half: 57, heel: 808, pinch: { x: 238, y: 476 }, works: { x: 420, y: 529, way: -1.61 }, edge: 'right', angle: -1.535 },
   'pile-up': { w: 603, h: 470, knuckles: 160, wrist: { x: 349, y: 428 }, half: 74, heel: 366, pinch: { x: 297, y: 119 }, works: { x: 297, y: 119, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-dead-ahead': { w: 710, h: 402, knuckles: 145, wrist: { x: 403, y: 360 }, half: 45, heel: 300, pinch: { x: 303, y: 131 }, works: { x: 122, y: 129, way: -1.56 }, edge: 'below', angle: 0 },
+  'arm-thin-skin': { w: 441, h: 436, knuckles: 145, wrist: { x: 218, y: 394 }, half: 48, heel: 340, pinch: { x: 222, y: 240 }, works: { x: 222, y: 240, way: -0.00 }, edge: 'below', angle: 0 },
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };
