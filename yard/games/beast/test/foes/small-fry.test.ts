@@ -29,7 +29,7 @@ describe("SCP-4743, Screaming Balloons", () => {
   });
 
   it("one pops the next: a single card brings in all three, each a scream of its own", () => {
-    const near: ThingPut = { key: "balloons", fright: 3 };
+    const near: ThingPut = { key: "balloons", fright: 4 };
     const g = playIn(foeFight([near, near, near], ["surprise"], { bars: 20 }), 0, 0);
     expect(g.signs.filter((s) => s.kind === "pops")).toHaveLength(3);
     expect(inside(g)).toEqual([0, 1, 2]);
@@ -39,7 +39,7 @@ describe("SCP-4743, Screaming Balloons", () => {
   it("doesn't pop where it goes in without breaking, and its scream is no noise of his turn", () => {
     const paid = playIn(foeFight(["balloons", "balloons"], ["pay_you_to_get_in"]), 0, 0);
     expect([inside(paid), kinds(paid), lineOf(paid, 1).fright]).toEqual([[0], [], 0]);
-    const g = playIn(foeFight([{ key: "balloons", fright: 5 }, "balloons"], ["surprise"], { bars: 9 }), 0, 0);
+    const g = playIn(foeFight([{ key: "balloons", fright: 6 }, "balloons"], ["surprise"], { bars: 9 }), 0, 0);
     expect(cageIn(g.s, g.game).noise).toBe(1);
   });
 });
@@ -183,7 +183,7 @@ describe("SCP-3586, One More Gull", () => {
     expect(heads).toEqual([1, 2, 3, 4, 4]);
     expect(BROOD).toBe(3);
     const v = viewOf(f);
-    expect(v.things.slice(1).map((t) => [t.push, t.foe?.spent])).toEqual([[3, true], [3, true], [3, true]]);
+    expect(v.things.slice(1).map((t) => [t.push, t.foe?.spent])).toEqual([[5, true], [5, true], [5, true]]);
     expect(v.pays.rungs.at(-1)).toEqual({ least: 16, most: 16 });
     expect(asShown(f)).toMatchObject({ does: "shut", heads: 4 });
   });

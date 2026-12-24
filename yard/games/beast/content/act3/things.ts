@@ -398,7 +398,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   },
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-1661: 6, 6. It takes half of the bars his cards put up
   // while it flies (mechanics/cage/foes/scrap.ts).
-  scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
+  scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 6, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
   portal: {
     name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Tearing Open")],

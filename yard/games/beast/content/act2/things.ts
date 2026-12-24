@@ -234,9 +234,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   },
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-3586: 5, 6. Up to three more come out of it in the
   // cage (mechanics/cage/foes/gull.ts), so its push is a quarter of what the cage has to hold.
-  gull: { name: "SCP-3586", role: "regular", nerve: 12, push: 3, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
+  gull: { name: "SCP-3586", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
   // SCP-4723: 6, 9. Only noise finds him (mechanics/cage/foes/suit.ts), so his nerve is small.
-  suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 5, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
+  suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 3, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
 };
 
 function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {

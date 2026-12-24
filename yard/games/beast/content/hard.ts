@@ -34,7 +34,7 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
   a2_overtime: 6, a2_lab: 6, a3_fence: 8,
   // The small fry's (2026-12-24): four gulls would each have it, and three of the scrap.
-  a2_lunch: 2, a2_casual: 2, a3_parts: 3, a3_assembly: 3,
+  a2_lunch: 4, a2_casual: 2, a3_parts: 6, a3_assembly: 0,
   // Eight of them peck in one turn, each that much harder.
   a2_boss_3199: 2,
 };

@@ -58,9 +58,10 @@ describe("a thing that winds up as it gets out of the cage", () => {
         let s = encounterState(game, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
         for (let t = 1; t <= 2 && s.screen.screen === "encounter"; t++) {
           for (const e of s.screen.enc.enemies) {
-            // The Doorman's furnace adds the card that burns as he hits, which nobody knows yet: his sign says so.
+            // The Doorman's furnace adds the card that burns as he hits, which nobody knows yet: his sign says so. And
+            // whether SCP-3198 shoots at him at all is up to who stands in front of it by then.
             const f: FoeFight = { game, s, things: [e.uid as number], hand: [] };
-            if (keyOf(e.enemy) === "gate_fire" || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
+            if (["gate_fire", "scout"].includes(keyOf(e.enemy)) || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
             for (const [out, inside] of [[0, true], [1, true], [1, false]] as const) {
               const g = put(f, out, inside), at = `${c.id}, ${difficulty}, turn ${t}: ${e.enemy}, out ${out} times, ${inside ? "in the cage" : "loose"}`;
               const [soon, late] = [winds(signOf(g)), winds(signOf(g), "windsLong")], then = press(g).after;
