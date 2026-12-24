@@ -22,12 +22,12 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
 import { asShown, foeFight, shown, thingId, viewOf } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
-import { barsForHim } from "../cage.tsx";
+import { barsForHim, breaksLine, endLine } from "../cage.tsx";
 import { CageBars, overHim } from "../door.tsx";
 import { engine } from "../engine.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
-import type { BeastState, CageTold, Model, PlayPreview, Shape } from "../shape.tsx";
+import type { BeastState, CageTold, EndOffer, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
 import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
@@ -110,6 +110,14 @@ describe("before it is let go", () => {
       expect(all(then, attr), attr).toHaveLength(1);
       expect([all(now, attr), all(held, attr)], attr).toEqual([[], all(then, attr)]);
     }
+  });
+
+  // Regression (found by sign-words.test.tsx on the kept moment, 2026-12-24): that number said nothing of itself, and END TURN that the bars stay up.
+  it("END TURN and that number say it in words, too", () => {
+    const [some, none] = [7, 5].map((bars) => engine.observe(played(boss(bars)).s as BeastState).turn!.ends[0]!) as [EndOffer, EndOffer];
+    expect([breaksLine(some), breaksLine(none)]).toEqual(["The hits on you break 5 bars first, and 2 bars stay up.", "The hits on you break every bar first."]);
+    expect(endLine(some)).not.toContain("Nothing is in your cage");
+    expect(endLine(some)).toContain("bars take");
   });
 
   it.each(FORMS)("with somebody in there it goes to a thing as before, and no number stands at his shield, on a %s", (form) => {
