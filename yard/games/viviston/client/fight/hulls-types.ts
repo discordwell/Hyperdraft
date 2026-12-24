@@ -1,6 +1,7 @@
 // What a drawing of the enemy ships and their wrecks is told, sixty times a second. Places are in CSS pixels of the
 // canvas, which lies over the shots and under her arms. Numbers, rings and lines are the board's.
 
+import type { Painting } from "../../look/softly.ts";
 import type { Blow, Shield, Whose } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Way } from "./blows.ts";
@@ -99,7 +100,7 @@ export type Hulls = {
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
-  outline?(kind: string): HTMLImageElement | null;
+  outline?(kind: string): Painting | null;
   /** Draws what this ship strikes a hand aside with, over that hand; false: the board does. */
   shoots?(id: string, over: CanvasRenderingContext2D): boolean;
   /** What of a ship that strikes lies before the hand it has between its blades, drawn over that hand. */

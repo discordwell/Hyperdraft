@@ -1,7 +1,8 @@
 // What a card shows of itself: the words on it that open, and the steps it plays.
 
 import { describe, expect, test, vi } from "vitest";
-import { momentOf, bits, meaning, OPENS } from "../client/steps/explain.ts";
+import { bits, meaning, OPENS } from "../client/steps/explain.ts";
+import { momentOf } from "../client/steps/moment.ts";
 import { alone, stand, ups, written } from "../client/steps/place.ts";
 import type { Frame } from "../client/steps/play.ts";
 import { steps, stepsNow } from "../client/steps/play.ts";

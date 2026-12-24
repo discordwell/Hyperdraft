@@ -1,5 +1,6 @@
 // The title: she lies there whole, and her cranes are at work. One of them at a time swings a container over and sets it down, her eye goes to it before it moves, the line of fire at her flukes breathes and the stars drift (asked for so, 2026-12-23).
 // What is where is said by `look/work.ts`, the cranes are drawn by `look/cranes.ts`, and the containers that stand are her own. With less motion asked for nothing moves, and all is there.
+import type { Painting } from "../look/softly.ts";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -46,7 +47,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
     // Fewer hands than posts stand spread along her, as they do in her picture.
     const works = new Works(HERS, own, free, dealt(`work ${racks} ${parts} ${containers}`), Array.from({ length: many }, (_, i) => Math.floor(((i + 0.5) * 5) / many)));
     const back = new Path2D(); back.moveTo(-400, -400); back.lineTo(-400, BACK[0]!.y + BEHIND); for (const p of BACK) back.lineTo(p.x, p.y + BEHIND); back.lineTo(2400, BACK.at(-1)!.y + BEHIND); back.lineTo(2400, -400); back.closePath();
-    let frame = 0, last = 0, t = 0, gone = false, told: unknown = null, sees = "", laid = "", shown = "", left: number | null = null, falls: ReturnType<Works["drops"]> = new Map(), had: readonly Crane[] = [], boxes: readonly HTMLImageElement[] = [], flame: HTMLCanvasElement | null = null, make: Awaited<ReturnType<typeof cranes>> | null = null, size = "", k = 0, ox = 0, oy = 0, d = 1;
+    let frame = 0, last = 0, t = 0, gone = false, told: unknown = null, sees = "", laid = "", shown = "", left: number | null = null, falls: ReturnType<Works["drops"]> = new Map(), had: readonly Crane[] = [], boxes: readonly Painting[] = [], flame: HTMLCanvasElement | null = null, make: Awaited<ReturnType<typeof cranes>> | null = null, size = "", k = 0, ox = 0, oy = 0, d = 1;
     void Promise.all([cranes(), Promise.all([0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`)))]).then(([it, those]) => { make = it; boxes = those; }, (e: unknown) => { console.warn("her cranes did not come", e); stand(); });
     if (!stops) void fire().then((it) => { if (gone) return; flame = it; it.className = "hf-fire"; host.append(it); laid = ""; }, () => undefined);
     /** Where she lies when nothing moves her, and how far she is from there now. */
@@ -66,7 +67,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       const out = left === null ? 0 : now - left, { cranes: hands, did, sees: near } = left === null ? works.step(t) : { cranes: had, did: null, sees: null }; had = hands;
       // Her containers stand where the cranes have put them; the one in a hand is drawn here.
       const lands = falls.size === 0 || out >= DROPS; if (lands && works.elsewhere !== told) { told = works.elsewhere; void her()?.tell({ stands: works.elsewhere }); }
-      if (did !== null) (did.what === "set" ? sound.rack : sound.leaves)({ gain: -12, rate: 0.92 });
+      if (did !== null) (did.what === "set" ? sound.rack : sound.leaves)({ gain: did.what === "set" ? -15 : -12, rate: 0.92 });
       const at = near === null ? "" : `${Math.round((ox + near.x * k) / 3)} ${Math.round((oy + near.y * k) / 3)}`; if (at !== sees) { sees = at; void her()?.tell({ sees: near === null ? null : { near: { x: ox + near.x * k, y: oy + near.y * k } } }); }
       // One that only leans is laid once and drawn as it leans, and all of it only when that can be seen.
       const all = hands.map(({ post, hand, kind }): Stands => ({ ...stance(post, hand), end: kind })), lean = hands.map((c) => Math.round(c.leans * 800) / 800), key = `${JSON.stringify([all.map((c) => [c.wrist.x, c.wrist.y, c.end]), lean])}${out}`; if (key === shown) return; shown = key;

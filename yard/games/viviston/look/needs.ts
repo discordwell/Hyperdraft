@@ -6,12 +6,13 @@ import type { Fight } from '../client/fight/seam.ts';
 import { type Body, partsOf } from '../client/her.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import type { Observation } from '../rules/observe.ts';
-import { NAMES, url } from './art.ts';
+import { nameOf, NAMES, url } from './art.ts';
 import { beforeOf } from './city/before.ts';
 import { SKY } from './corrigan.ts';
 import { FLANK } from './flank.ts';
 import { gripPicture, ownPictures } from './grips.ts';
 import { theArms, theShips } from './late.ts';
+import { FACES } from './people.ts';
 import { machinesOn, pieceFile } from './pieces.ts';
 import { handNames } from './plain-hands.ts';
 import { isPainted, smallShip, wholeOf } from './ships.ts';
@@ -22,11 +23,11 @@ export type Need = string | Promise<unknown>;
 export type Drawn = Pick<Fight, 'foes' | 'arms'>;
 export const at = (names: readonly string[]): readonly string[] => names.map(url), one = <T>(all: readonly T[]): readonly T[] => [...new Set(all)], some = <T>(...all: readonly (T | null | undefined)[]): readonly T[] => all.filter((x) => x != null);
 
-/** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, and what her parts have left in her. */
+/** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, what her parts have left in her, and who is aboard. */
 const HERSELF = at([...some(FLANK.picture, FLANK.postless, FLANK.closed?.picture, FLANK.doors?.picture), ...[1, 2, 3, 4, 5].flatMap((n) => [`jib-${n}`, `jib-hand-${n}`])]);
 export function herself({ deck, people, arms, containers, racks }: Pick<Observation, 'deck' | 'people' | 'arms' | 'containers' | 'racks'>): readonly string[] {
   const body: Body = { deck, people, arms, containers, racks: racks.all }, finds = partsOf(body).filter((q) => q.seat !== undefined).sort((a, b) => a.seat! - b.seat!).map((q) => q.what ?? '');
-  return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? [])];
+  return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? []), ...at(people.flatMap((p) => (p.id in FACES ? [`face-${p.id}`] : [])))];
 }
 /** Of three great ones a wall is drawn that is no part of the ship (`client/fight/blocks.ts`, `niches.ts`, `gates.ts`). */
 const WALLS: Readonly<Record<string, RegExp>> = { sentence: /^sentence-blocks$/, appeal: /^appeal(-wall)?(-broken)?$/, everythingInItsPlace: /^absolute-(wall|gate)/ };
@@ -47,3 +48,6 @@ export function needsFirst(obs: Observation): readonly Need[] {
 }
 /** What a stranger's first chart shows whatever lies on it: fetched while the title is read. */
 export const FIRST_CHART: readonly string[] = at([...Object.keys(PAINTED).map((kind) => `stop-${kind}`), 'city-far', ...SKY]);
+/** What stands softly on a page grows sharp in this order, all of one line at once: she herself with her hands and all she carries, then what else is there, and last what is the largest to fetch or is not seen yet: the planet, and a ship as it strikes (asked for so, 2026-12-24). */
+const HERS = /^(bays|box|jib|bare|hand|hold|thumb|arm|fight|grip|hang|seat|machine|loose)\b/, LAST = /^(corrigan|moon)|-(strikes|open)$/, rank = (src: string): 0 | 1 | 2 => { const name = nameOf(src) ?? ''; return HERS.test(name) ? 0 : LAST.test(name) ? 2 : 1; };
+export const inOrder = (all: readonly string[]): readonly (readonly string[])[] => [0, 1, 2].map((n) => all.filter((src) => rank(src) === n));

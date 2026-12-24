@@ -10,10 +10,10 @@ import { meets } from "../fight/seam.ts";
 import { stands } from "../move/pace.ts";
 import { peopleOf } from "../peoples.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
-import { RATE, TAIL, stops } from "./band.ts";
-import * as B from "./beds.ts";
 import { ownOf } from "./bosses.ts";
 import { HEARD, bound } from "./heard.ts";
+import { late } from "./late.ts";
+import { LENGTHS, RATE, TAIL } from "./numbers.ts";
 import type { Near } from "./sounds.ts";
 import { NEAR, boss, comes, drawn, joins, lent } from "./sounds.ts";
 import { NEW_LOOK } from "../weapons.ts";
@@ -21,24 +21,8 @@ import { NEW_LOOK } from "../weapons.ts";
 // ---------------------------------------------------------------------------
 // The beds.
 
-const PLACES = {
-  title: { secs: B.TITLE_FIRST, play: B.title },
-  "chart.1": { secs: B.LANES, play: B.lanes },
-  "chart.2": { secs: B.RING, play: B.theRing },
-  "chart.3": { secs: B.ROADS, play: B.roads },
-  "fight.1": { secs: B.FIGHT1, play: B.fight1 },
-  "fight.2": { secs: B.FIGHT2, play: B.fight2 },
-  "fight.3": { secs: B.FIGHT3, play: B.fight3 },
-  hard: { secs: B.HARD, play: B.hard },
-  "boss.1": { secs: B.BOSS1, play: B.boss1 },
-  "boss.2": { secs: B.BOSS2, play: B.boss2 },
-  "boss.3": { secs: B.BOSS3, play: B.boss3 },
-  quiet: { secs: B.QUIET, play: B.quiet },
-  port: { secs: B.PORT, play: B.port },
-  won: { secs: B.WON, play: B.won },
-  lost: { secs: B.LOST, play: B.lost },
-} as const satisfies Record<string, { readonly secs: number; play(ctx: BaseAudioContext, grown: number): void }>;
-export type Place = keyof typeof PLACES;
+export type Place = Exclude<keyof typeof LENGTHS, typeof OPENS>;
+const PLACES = Object.keys(LENGTHS).filter((id) => id !== "chart.1.opens") as Place[];
 
 /** How far she has grown is heard in four steps, each a bed of its own: the same notes, more and darker voices. */
 const STEPS = [0, 1, 2, 3] as const;
@@ -62,17 +46,23 @@ const early = new Map<Bed, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
 
 type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
-const bed = (id: Bed, secs: number, play: (ctx: BaseAudioContext, grown: number) => void, grown = 0): DrawnBed => ({
-  seconds: secs, tail: TAIL, rate: RATE,
-  draw: (ctx) => {
+const bed = (id: Bed, of: keyof typeof LENGTHS, grown = 0): DrawnBed => ({
+  seconds: LENGTHS[of], tail: TAIL, rate: RATE,
+  draw: async (ctx) => {
     asked.add(id);
-    if (early.has(id) && stops(ctx)) lay(id, ctx);
-    else play(ctx, grown);
+    const had = early.get(id);
+    early.delete(id);
+    const drawn = await had?.catch((e: unknown) => console.error(`drawn early: ${id}: ${String(e)}`));
+    if (drawn === undefined) return (await late()).plays(of, ctx, grown);
+    const s = ctx.createBufferSource();
+    s.buffer = drawn;
+    s.connect(ctx.destination);
+    s.start();
   },
 });
 const BEDS = {
-  ...Object.fromEntries((Object.keys(PLACES) as Place[]).flatMap((place) => STEPS.map((step) => [named(place, step), bed(named(place, step), PLACES[place].secs, PLACES[place].play, step / 3)]))),
-  [OPENS]: bed(OPENS, B.LANES_FIRST, B.lanes),
+  ...Object.fromEntries(PLACES.flatMap((place) => STEPS.map((step) => [named(place, step), bed(named(place, step), place, step / 3)]))),
+  [OPENS]: bed(OPENS, OPENS),
 } as Record<Bed, DrawnBed>;
 
 export async function begin(ids: readonly Bed[]): Promise<void> {
@@ -86,23 +76,6 @@ export async function begin(ids: readonly Bed[]): Promise<void> {
     await bed.catch(() => early.delete(id));
   }
 }
-function lay(id: Bed, ctx: OfflineAudioContext): void {
-  const bed = early.get(id)!;
-  early.delete(id);
-  void ctx.suspend(0).then(async () => {
-    try {
-      const s = ctx.createBufferSource();
-      s.buffer = await bed;
-      s.connect(ctx.destination);
-      s.start();
-    } catch (e) {
-      console.error(`drawn early: ${id}: ${String(e)}`);
-    } finally {
-      void ctx.resume();
-    }
-  });
-}
-
 /** How grown she is when the page has not said: the racks that hold parts, and her hands beyond the first four. */
 let told: number | null = null;
 export function tell(grown: number | null): void {

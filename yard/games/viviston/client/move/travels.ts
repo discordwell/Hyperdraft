@@ -64,8 +64,10 @@ const pageHere = (): HTMLElement | null => document.querySelector<HTMLElement>("
 type Carried = { readonly el: HTMLElement; /** It belongs to the page she leaves. */ readonly old: boolean; readonly by: (q: Lens) => string };
 const inside = (...hosts: readonly HTMLElement[]): readonly HTMLElement[] => hosts.flatMap((host) => [...host.children].filter((el): el is HTMLElement => el instanceof HTMLElement));
 const leaves = (el: HTMLElement): boolean => el.dataset["leaves"] !== undefined;
+/** What makes a layer go away softly. What goes round on it for ever, as the sky's drift does, is none of that, and has no end to be put at. */
+export const fading = (el: Pick<HTMLElement, "getAnimations">): readonly Animation[] => el.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
 /** How what she leaves goes (`leave.ts`). */
-const fades = (all: readonly Carried[]): readonly Animation[] => all.flatMap(({ el, old }) => (old ? el.getAnimations() : []));
+const fades = (all: readonly Carried[]): readonly Animation[] => all.flatMap(({ el, old }) => (old ? fading(el) : []));
 
 export class Travels {
   /** Where she is, and where she is seen; null: she is not. */
@@ -156,7 +158,7 @@ export class Travels {
   /** What she leaves stays as it is until she sets out, and all of it goes together. */
   private takes({ el, old }: Carried, ms: number): void {
     el.style.transformOrigin = "0 0"; el.style.willChange = "transform";
-    if (old) for (const a of el.getAnimations()) { a.effect?.updateTiming({ duration: GONE * ms }); if (this.way?.since === null) a.pause(); }
+    if (old) for (const a of fading(el)) { a.effect?.updateTiming({ duration: GONE * ms }); if (this.way?.since === null) a.pause(); }
   }
   /** Her arms of the page she leaves are put back by that page as it is cleared away, some of them a picture later. */
   private armsToo(ms: number): void {

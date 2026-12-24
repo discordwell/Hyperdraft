@@ -1,4 +1,5 @@
 // What is on its way in her hands: the arm, the thumb behind the box, the box, the fingers before it. All of it is before her: a box comes out of its bay towards us, over the rim, and goes in again the same way, whether that bay is closed above or not (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { clamp, layer, picture } from './art.ts';
 import { elbowOf } from './crane.ts';
@@ -32,7 +33,7 @@ export type Loads = { /** Draws them all as they are now, and answers what they 
 /** `before`: what lies over them, on her. */
 export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads> {
   const [hand, thumb, stood] = await Promise.all([picture('hand-grip'), picture('thumb'), cranes()]), behind = layer(host)[0], arm = layer(host)[0], [front, g] = layer(host); for (const c of [behind, arm, front]) before.before(c);
-  const arms = await armsOn(behind, arm), strip = Object.assign(document.createElement('canvas'), { width: STRIP, height: hand.naturalHeight }); strip.getContext('2d')!.drawImage(hand, STRIP / 2 - HAND.whole[0], 0);
+  const arms = await armsOn(behind, arm), strip = Object.assign(document.createElement('canvas'), { width: STRIP, height: hand.height }); strip.getContext('2d')!.drawImage(hand, STRIP / 2 - HAND.whole[0], 0);
   let size = '', empty = true;
   /** What the hand has, where it is by now. Something that is no container is seen where it is, and not here, before the hand has it and after. `out`: so much of it comes towards us as it leaves its bay. */
   const thing = (q: Load, is: Posed, high: number, held: boolean, out: number): void => {
@@ -68,7 +69,7 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
       });
       arms.draw(reaches, now, false);
       others.forEach(({ q, is, high, hand: at }, i) => {
-        const { has } = reaches[i]!, lay = (im: HTMLImageElement): void => { if (has === null) return; const { turn, dir, s } = has; g.save(); g.setTransform(d, 0, 0, d, d * at.x, d * at.y); g.rotate(turn); g.scale(dir * s, s); g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
+        const { has } = reaches[i]!, lay = (im: Painting): void => { if (has === null) return; const { turn, dir, s } = has; g.save(); g.setTransform(d, 0, 0, d, d * at.x, d * at.y); g.rotate(turn); g.scale(dir * s, s); g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
         lay(thumb);
         thing(q, is, high, has !== null, 1);
         lay(hand);

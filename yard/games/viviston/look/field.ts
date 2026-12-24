@@ -1,10 +1,11 @@
 // A wreck field in the new look: what drifts there, large in the dark over her, and her hands, of which each thing takes so many. Pointed at, exactly these rise and reach for it; taken, they have hold of it and stay with it, and what the hands left are too few for sinks back into the dark (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { her, under } from '../client/her-layer.tsx';
 import { opening } from '../client/move/pace.ts';
-import { clamp, hash, herBack, picture } from './art.ts';
+import { clamp, hash, herBack, picture, url } from './art.ts';
 import { fetched } from './fetched.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
@@ -53,8 +54,8 @@ const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderi
 async function lit(pieces: readonly Piece[], w: number, h: number): Promise<Lit> {
   const got = await Promise.all(pieces.map(async (p) => [p, await fetched(p.src)] as const)), [raw, r] = sheet(w * 1.3, h * 1.3); r.translate(raw.width / 2, raw.height / 2); let across = 0.9 * w, down = 0.9 * h;
   for (const [{ upper = 1, at = [0, 0], wide = 1, turn = 0 }, im] of got) {
-    const high = im.naturalHeight * upper, k = got.length === 1 ? Math.min(w / im.naturalWidth, h / high) : (w * wide) / im.naturalWidth; r.save(); r.translate(at[0] * w, at[1] * w); r.rotate(turn);
-    const [one, o] = sheet(im.naturalWidth * k, high * k); o.drawImage(im, 0, 0, im.naturalWidth, high, 0, 0, one.width, one.height); if (got.length === 1) [across, down] = [one.width, one.height];
+    const high = im.height * upper, k = got.length === 1 ? Math.min(w / im.width, h / high) : (w * wide) / im.width; r.save(); r.translate(at[0] * w, at[1] * w); r.rotate(turn);
+    const [one, o] = sheet(im.width * k, high * k); o.drawImage(im, 0, 0, im.width, high, 0, 0, one.width, one.height); if (got.length === 1) [across, down] = [one.width, one.height];
     // An arm that is painted with it goes out in the dark.
     if (upper < 1) { o.globalCompositeOperation = 'destination-out'; const ends = o.createLinearGradient(0, one.height * 0.72, 0, one.height); ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(1, '#000'); o.fillStyle = ends; o.fillRect(0, 0, one.width, one.height); }
     r.drawImage(one, -one.width / 2, -one.height / 2); r.restore();
@@ -87,7 +88,7 @@ export class Field {
   /** What each arm does or did last, and how far it is there. */ private readonly works = new Map<number, { work: Work; far: number; on: boolean; short: boolean; /** How far it has closed. */ shut: number }>();
   /** The arms of the hands that have something: they come up from behind her. */ private readonly rear = Object.assign(document.createElement('div'), { className: 'lk-call-seen' }); private readonly holds: Arms; private hand: readonly [HTMLImageElement, HTMLImageElement] | null = null;
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: { readonly calm: boolean; readonly pace: () => number }) {
-    this.how = how; host.append(this.canvas); under().hold.append(this.back, this.rear); this.arms = make(host); this.holds = make(this.rear); void Promise.all([picture('hold-up'), picture('hold-up-front')]).then((both) => { this.hand = both; }); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
+    this.how = how; host.append(this.canvas); under().hold.append(this.back, this.rear); this.arms = make(host); this.holds = make(this.rear); void Promise.all([fetched(url('hold-up')), fetched(url('hold-up-front'))]).then((both) => { this.hand = both; }); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   tells(told: Told): void {
     this.told = told; const { box } = told, dots = (this.dots = Math.min(2, devicePixelRatio)), size = `${innerWidth} ${innerHeight} ${dots} ${box.scale}`;
@@ -177,7 +178,7 @@ export class Field {
   private async wrecks(): Promise<void> {
     const size = this.asked, [torn, plates, bow] = await Promise.all([picture('torn'), picture('harrow-plates'), picture('harrow-bow')]); if (this.asked !== size || this.told === null) return;
     const c = this.back.getContext('2d') as CanvasRenderingContext2D, { scale, offset } = this.told.box, k = scale * this.dots; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height);
-    const cut = (im: HTMLImageElement, [x, y, w, h]: readonly [number, number, number, number], at: readonly [number, number], long: number, turn: number, seen: number): void => {
+    const cut = (im: Painting, [x, y, w, h]: readonly [number, number, number, number], at: readonly [number, number], long: number, turn: number, seen: number): void => {
       const s = (long * k) / w, [one, o] = sheet(w * s, h * s); o.drawImage(im, x, y, w, h, 0, 0, one.width, one.height); o.globalCompositeOperation = 'source-atop'; o.fillStyle = `rgba(${DARK},${1 - seen})`; o.fillRect(0, 0, one.width, one.height);
       const falls = o.createLinearGradient(0, 0, one.width * 0.5, one.height); falls.addColorStop(0.2, `rgba(${DARK},0)`); falls.addColorStop(1, `rgba(${DARK},.8)`); o.fillStyle = falls; o.fillRect(0, 0, one.width, one.height);
       c.save(); c.translate((at[0] * scale + offset.x) * this.dots, (at[1] * scale + offset.y) * this.dots); c.rotate(turn); c.drawImage(one, -one.width / 2, -one.height / 2); c.restore();
