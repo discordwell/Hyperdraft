@@ -3,10 +3,10 @@
 // make sense, not tuned. "Grows" in each comment is the maintainer's ruling 17: "an ordinary enemy left alive gets
 // worse with time".
 
-import type { EnemyDef, Op } from "@yard/core";
+import type { ActionDef, EnemyDef, Op } from "@yard/core";
 import { EVERYTHING, cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, onTheCase, player, self, stoppedBy, summon, takesOff } from "../dsl.ts";
+import { action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onHard, onceFilled, onTheCase, player, self, stoppedBy, summon, takesOff } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -37,7 +37,7 @@ const bottle = action("bottle_and_drunk", "Bottle", [attack(10), { op: "addDrunk
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
 // Three small hits: his Grit counts three times.
 const spray = action("spray", "Spray", [attack(4, 3), apply("grit", 1, self)], "gun");
-const reload = action("reload", "Reload", []);
+export const RELOAD = action("reload", "Reload", []);
 const pick = action("pick", "Pickaxe", [attack(11)], "club");
 export const SHORE_UP = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
@@ -76,7 +76,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
   { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
-  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
+  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, RELOAD]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
   { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, SHORE_UP]), triggers: [] },
   // Grows: the room's Grit, every third turn.
@@ -138,13 +138,20 @@ export const act2OnTheCase: readonly EnemyDef[] = [
 const callItIn = action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]);
 const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
 
-/** What Benny has in the envelope for you, if you go slow for him. */
-const FOR_YOU = 20;
-/** What you owe for what he gives (the room's rule: mechanics case/rooms/act2/bought.ts), while he gets ready with the other hand. */
-const goSlow: readonly Op[] = [{ op: "mech", id: "case", ev: "slow", n: 1 }, apply("grit", 2, self)];
-const paysYou = onTheCase("lips", action("pays_you_to_go_slow", "Pays You to Go Slow", [{ op: "mech", id: "case", ev: "bought", n: FOR_YOU }, ...goSlow]));
-/** First only a drink: with money beside it, the drink pays for the slow turn and the money is a present. */
-const pours = onTheCase("lips", action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }, ...goSlow]));
+/** What Benny has in the envelope for you, if you go slow for him: at the shop, a common card at half price. */
+const FOR_YOU = 25;
+/**
+ * What you owe for what he gives (the room's rule: mechanics case/rooms/act2/bought.ts), and while he has you at it he
+ * gets ready with the other hand. The slow turn costs everybody about the same; his Grit costs whoever is still in the
+ * room with him two whips later. So with him nearly down you drink it, and behind you tell him no.
+ */
+export const TAKEN = 3;
+export const TAKEN_ON_HARD = 5;
+const goingSlow = (grit: number): readonly Op[] => [{ op: "mech", id: "case", ev: "slow", n: 1 }, apply("grit", grit, self)];
+const slowly = (id: string, name: string, gives: Op): ActionDef => onTheCase("lips", onHard([gives, ...goingSlow(TAKEN_ON_HARD)], action(id, name, [gives, ...goingSlow(TAKEN)])));
+const paysYou = slowly("pays_you_to_go_slow", "Pays You to Go Slow", { op: "mech", id: "case", ev: "bought", n: FOR_YOU });
+/** First only a drink, and a good one: with money beside it, the drink pays for the slow turn and the money is a present. */
+const pours = slowly("have_a_drink_augie", "Pours a Drink", { op: "addCard", card: BOURBON, upgraded: true, temporary: true });
 
 export const act2Elites: readonly EnemyDef[] = [
   // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
@@ -159,7 +166,7 @@ export const act2Elites: readonly EnemyDef[] = [
     pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")], [onceFilled("get_the_men_out_of_the_forms", pour)]),
     triggers: [],
   },
-  // Grows: 2 Grit with every envelope. The first comes with a drink that helps you now and bills you next turn (rule 144).
+  // Grows: his Grit, with every envelope you take. The first comes with a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([pours], [

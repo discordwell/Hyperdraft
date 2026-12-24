@@ -11,15 +11,14 @@
 // what any one trick is.
 
 import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
+import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
-import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
@@ -27,7 +26,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -46,7 +45,7 @@ export const said = (w: Says, hard: boolean): string => (typeof w === "string" ?
 
 /** What a trick pays, in words: "30 coin, and a part"; where it pays one of them, "35 coin, or a card offered already Fixed". */
 export const payWords = (pays: readonly SpotPay[], either = false): string => {
-  const words = pays.map((p) => `${payOf(p).words}${p.for === undefined ? "" : ` for ${KIND_WORD[p.for].many}`}`);
+  const words = pays.map((p) => payOf(p).words);
   const last = either ? "or" : "and";
   return words.length < 3 ? words.join(`, ${last} `) : `${words.slice(0, -1).join(", ")}, ${last} ${words.at(-1)!}`;
 };
@@ -107,6 +106,9 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
   const at = here(es, s);
   return at?.row.swings?.(at, landing) ?? null;
 }
+
+/** How whoever is next comes in, where the place has its own way, or null for as the room is cleared. */
+export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s)?.row.comes ?? null;
 
 /** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
 export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
@@ -231,7 +233,6 @@ export function spotTurnStarts(es: EncSim, s: LineState): void {
     es.enc.bonusRewards.push({ grant: "more", of: "relics", n: TIP_PARTS });
     useMark(s, "tip");
   }
-  if (es.enc.turn === 1) licensed(es, s, theirs(es));
   // Nobody is sure it was her (Wanted): each Provost of the act looks twice before he moves.
   if (es.enc.turn === 1 && holdsMark(s, "unseen") > 0) for (const uid of [...kindOf(es, "provost"), ...kindOf(es, "marshal")]) waits(es, uid);
   const at = openAt(es, s);
@@ -328,9 +329,9 @@ export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
 };
 
 /** What the place has him get back up with when he falls; null where it has no say. */
-export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
+export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId, felled: readonly number[] = []): Rises | null => {
   const at = openAt(es, s);
-  return at?.row.rises?.(at, enemy) ?? null;
+  return at?.row.rises?.(at, enemy, felled) ?? null;
 };
 
 /** The health of those the place has still to bring in. */
@@ -365,15 +366,9 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
     if (swing.noHit === true) placeCostsHer({ es, s }, swing.n);
     else heHitsHer(es, uid as number, swing.n);
   }
-  licensed(es, s, [uid as number]);
   const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
+  if (what?.paid === true && (bringing === undefined || s.arrivals?.some((a) => a.what === what) === true)) return;
   if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
-}
-
-/** A Privateer whose licence she has pays her as he meets her, for the rest of the act. */
-function licensed(es: EncSim, s: LineState, uids: readonly number[]): void {
-  if (holdsMark(s, "licence") === 0) return;
-  for (const _ of kindOf(es, "privateer").filter((x) => uids.includes(x))) gainGold(es, LICENCE_PAYS);
 }
 
 /** The move one of them shows for the turn to come, and his attack, as the place has them. */
@@ -398,11 +393,14 @@ export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly Fo
 /** Whether riding on out of somebody's hands costs nothing here. */
 export const spotDrags = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.drags === true;
 
+/** Whether he is one the fight itself brought, there from the start or in a later room (core `s0`, `w0s0`), and not somebody a move called or a debt sent. */
+const itsOwn = (origin: string): boolean => /^(w\d+)?s\d+$/.test(origin);
+
 /** One of them has gone: the first of the spot's own to fall takes the trick with him, unless it is open to the end. One who gets back up hasn't fallen, and a debt's Bailiff is none of theirs. */
 export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
   const at = openAt(es, s);
   if (at === null) return;
-  const did = at.row.gone?.(at, uid as number) ?? null;
+  const did = at.row.gone?.(at, uid as number, itsOwn(fallen.was.origin)) ?? null;
   const by = underWay.get(at.now);
   const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
   if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
@@ -436,13 +434,19 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     noteBad: note !== null && typeof note !== "string",
     good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
-    rule: own?.rule ?? said(row.rule, isHard(es)),
+    rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
     still: still !== null,
     pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
-    asks: open ? (row.asks?.(at) ?? []) : [],
-    who: open ? (row.who?.(at) ?? null) : null,
+    who: open ? (row.who?.(at) ?? []) : [],
+    sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
   };
+}
+
+/** A place's small sign as its fight opens: on the map's stop and in the wiki. */
+export function spotSign(key: string, hard: boolean): { readonly thing: string; readonly figure: SpotFigure; readonly pays: readonly SpotPay[] } | null {
+  const row = rowOf(key);
+  return row === null ? null : { thing: row.thing, figure: row.sign(hard, null), pays: row.pays };
 }
 
 /** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */

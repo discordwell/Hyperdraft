@@ -98,6 +98,8 @@ const MOUTH = { x: 772 / 1728, y: 350 / 972 } as const;
 const SAYS = { right: 128, up: 246 } as const;
 /** Where the way on begins, from the right. */
 const WAY = 462 + 26;
+/** Where the thing on the table ends, across its painting. */
+const THING_TO = 0.535;
 
 /** What he kept, on the table beside his cards: two large, a dozen small. */
 const relicSize = (n: number): number => (n <= 2 ? 72 : n <= 6 ? 46 : n <= 12 ? 34 : 27);
@@ -123,6 +125,9 @@ export function Room9() {
   const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
   const drawn = !own && (panel === null || panel.status === "drawn");
   const speaks = own && thingKey === "panel/room9.last_page";
+  const run = snap.obs?.run;
+  // After a loss as after a win, somebody else may tell the next.
+  const others = run === undefined ? null : othersFor(store.pageGame, snap, run);
   const frame = useFrameNow();
   const phone = frame?.form === "phone";
   const size = frame?.size ?? DRAWN;
@@ -131,17 +136,16 @@ export function Room9() {
   // The painting covers the page. Where a thing lies on the table and nobody sits at it, it is taken a little nearer, so that
   // the thing stands above the leaves and beside the large one.
   const cover = Math.max(w / PANEL.w, (h + 5) / PANEL.h) * (speaks ? 1 : 1.15);
-  const at = { left: speaks ? (w - PANEL.w * cover) / 2 : 0, top: h + (speaks ? 5 : 34) - PANEL.h * cover };
+  // Where others may tell the next, they stand over the way on, and in a narrow window the painting goes left until the thing is clear of them.
+  const left = speaks ? (w - PANEL.w * cover) / 2 : others === null ? 0 : Math.min(0, w - WAY - THING_TO * PANEL.w * cover);
+  const at = { left, top: h + (speaks ? 5 : 34) - PANEL.h * cover };
   const mouth = { x: at.left + MOUTH.x * PANEL.w * cover, y: at.top + MOUTH.y * PANEL.h * cover };
   // It is dark, the bulb comes on, and then he speaks: what he says is typed, and a press on the room shows all of it.
   const pace = usePace();
   useHold(pace === 0 ? null : BULB.catches * pace, () => sound("bulb"));
   const said = [...(line === null ? [] : [line]), ...(under === null ? [] : [under])];
   const typing = useTyping(typedLength(said), scene, pace === 0, { cps: STRAND_CPS / (pace === 0 ? 1 : pace), from: BULB.holds * pace, on: (nth) => said.join(" ")[nth] !== " " && sound("key") });
-  const run = snap.obs?.run;
   const teller = witnessOf(run?.tuning?.name);
-  // After a loss as after a win, somebody else may tell the next.
-  const others = run === undefined ? null : othersFor(store.pageGame, snap, run);
   const says: CSSProperties = speaks ? { left: mouth.x + SAYS.right, top: Math.max(24, mouth.y - SAYS.up) } : { left: 840, top: Math.max(24, h * 0.08) };
   // Whoever may tell the next stands above the way on, and on a phone they come up beside what he says.
   const room = w - Number(says.left) - (others !== null && phone ? WAY + 20 : 40);

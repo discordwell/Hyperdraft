@@ -96,15 +96,17 @@ const WITH = "virtual:yard-client-with";
 
 /**
  * The game's client module and another module (`other`, an absolute path), loaded through vite's module runner in one
- * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
+ * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words,
+ * and the pages it draws behind the title here (game.ts `Views.part`; vite's runner imports nothing more afterwards).
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
  * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
  * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not). `plugins`: vite's, for a
- * reader that marks the modules as they load. What the client fetches behind its title (src/app/later.ts) is here with it:
- * afterwards nothing more can be fetched, and a page that waits for it would be drawn empty (2026-12-23: a game's pages held
- * no mark at all).
+ * reader that marks the modules as they load. `late`: the pictures the client fetches behind its title (game.ts
+ * `art.part`) are here with it: afterwards nothing more can be fetched, and a page that waits for it would be drawn empty (2026-12-23: a
+ * game's pages held no mark at all). The title drawn into a built page (node/early.ts) goes without: it would carry every
+ * late picture as text.
  */
-export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = []): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
+export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = [], late = true): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -114,7 +116,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     enforce: "pre" as const,
     resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
     // `also`: a third module in the same graph (the heard check's shell part, which a plant hands in from its own root).
-    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nexport { client };\nawait client.art?.part?.want();\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nawait client.views?.part?.want();\n${late ? "await client.art?.part?.want();\n" : ""}export { client };\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
   };
   const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, {
     root: SHELL,

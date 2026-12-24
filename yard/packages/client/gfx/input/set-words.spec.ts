@@ -14,8 +14,8 @@ const SIZES = [
   { width: 1024, height: 768 },
 ] as const;
 
-/** The intro's panels with words set on them, by their place in the intro (panel 2's paper is folded: no words, W11). */
-const SET = [{ panel: 3, key: "panel/intro/stove" }] as const;
+/** The intro's panels with words set on them, by their place in the intro. */
+const SET = [{ panel: 1, key: "panel/intro/desk" }, { panel: 3, key: "panel/intro/stove" }] as const;
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Measured = {
@@ -79,7 +79,7 @@ async function place(page: Page, tags: readonly string[]): Promise<void> {
 const inside = (a: Rect, b: Rect, slack = 1): boolean => a.x >= b.x - slack && a.y >= b.y - slack && a.x + a.w <= b.x + b.w + slack && a.y + a.h <= b.y + b.h + slack;
 const show = (r: Rect): string => `${r.x.toFixed(1)},${r.y.toFixed(1)} ${r.w.toFixed(1)}x${r.h.toFixed(1)}`;
 
-test("the words set on the intro's stove stay in their blanks at every window size", async ({ page }) => {
+test("the words set on the intro's paper and stove stay in their blanks at every window size", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
@@ -190,7 +190,7 @@ test("the opening's beats, every run's black with no words and the panels with t
 // ledgerKey), Down Number Nine's crates, and Act 2 day 5's toe tag and Pour Night's note opened large at OPEN_W.
 // Her Mark 4c (item 5): the crates drawn in code on Down Number Nine's walt_home close.
 const PLAYED: readonly { readonly key: string; readonly at1024: number; readonly at1440: number }[] = [
-  { key: "panel/intro/stove", at1024: 922, at1440: 1100 },
+  ...["panel/intro/desk", "panel/intro/stove"].map((key) => ({ key, at1024: 922, at1440: 1100 })),
   ...["panel/a1.pages", "panel/a2.pithead", "panel/a3.carbon", "panel/ledger@2-closing", "panel/ledger@ending"].map((key) => ({ key, at1024: 901, at1440: 1262 })),
   ...["jungle", "study", "anchor", "under_the_pier", "sal", "last_call", "bennys_envelope", "coyles_furnace", "last_rally", "sluice_gate", "hill_account", "stewards_report", "glass_plates", "numbers_man", "bag_man", "down_number_nine", "down_number_nine.walt_home", "stop_press.fire_unanswered", "reading_room", "every_death"].map((c) => ({ key: `close/${c}`, at1024: 900, at1440: 1200 })),
   { key: "office/prop/sal_card", at1024: 520, at1440: 520 },

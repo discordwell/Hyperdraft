@@ -28,7 +28,7 @@ import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -74,6 +74,8 @@ const COASTS_MS = 3200;
 const HERO = "hero";
 /** How long a sign is seen before it is a mark on the plate, in ms. */
 const SIGN_MS = 300;
+/** How long a light is on its way to the foe who pulls at it. */
+export const EBBS_MS = 620;
 /** The last page of a run won: when all of it has come in at the plain speed (scenes/end.ts), and how long a press leaves it for that. */
 const HOME_MS = 9500, HURRIES_MS = 700;
 /** How much of the picture that page leaves free, from its top. */
@@ -375,6 +377,8 @@ export function Crossing(props: StageProps) {
 
     /** When the last page of a run won came, and when it was pressed: null on every other. */
     let came: { readonly at: number; readonly pace: number; pressed: number | null } | null = null;
+    /** Where the water lay before it. */
+    let lay = 0;
     const hurry = () => { if (came !== null) came.pressed ??= driver.time.now(); };
     /** It comes in with its page's own clock (road/arrive.ts), and at a press all of it is soon there. */
     function homeMs(t: number): number | null {
@@ -447,7 +451,8 @@ export function Crossing(props: StageProps) {
       });
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
       const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp), ends = homeMs(stamp);
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"] }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
+      if (ends === null) lay = ground;
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
@@ -567,6 +572,7 @@ export function Crossing(props: StageProps) {
       if (b.beat !== "own") return;
       const adds = addsOf(b.move), brings = bringsOf(b.move), box = facts?.figures.find((f) => f.id === b.who)?.box;
       if (adds !== null) signs.adds(adds, b.who, adds.after * factor, factor);
+      if (box != null && ebbsOf(b.move) > 0) signs.ebbs(b.who, ebbsOf(b.move), { ...box, x: box.x + x, y: box.y + y }, EBBS_MS * factor);
       if (brings === null || box == null) return;
       underWay.set(`${b.who} ${brings.mark}`, t + brings.lands * factor);
       signs.brings(b.who, brings.mark, brings.late, { ...box, x: box.x + x, y: box.y + y }, brings.lands * factor, SIGN_MS * factor, NUMBER_K[now.form ?? "desk"] * 1.2);
@@ -589,6 +595,7 @@ export function Crossing(props: StageProps) {
         const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
+          if (struck.held <= 0 && struck.through <= 0) says("none", b.who, 0);
           // What gets through a shield is seen after what the shield took.
           says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
           const after = b.who === HERO && struck.held > 0 ? TORN_MS : 0;

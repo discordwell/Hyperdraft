@@ -115,7 +115,7 @@ export function Bench(props: {
   const at = going === null ? null : L.cards[things.indexOf(going)]!;
   const { back } = props;
   // Escape puts the card picked back, then shuts the deck.
-  useEscape(page, () => (going !== null ? setPicked(null) : back?.on?.()), works === undefined);
+  useEscape(() => (going !== null ? setPicked(null) : back?.on?.()), works === undefined);
   // Picked by the keyboard, the button that takes it is the next thing Enter presses; put back, the card is.
   const byKey = useRef(false);
   const was = useRef<number | null>(null);

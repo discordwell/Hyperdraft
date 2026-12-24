@@ -100,12 +100,12 @@ describe("Buck's cards", () => {
   });
 
   // Regression (the look at the stops, 2026-12-23): the bar stood dim over his cab, and DECK opened nothing there.
-  it("leave the deck, the rules and the settings open over the cab, each number on the page once", () => {
+  it("leave the four of the corner open over the cab, each number on the page once", () => {
     for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
       const store = atSwitch();
       const markup = redrawOver(store, size, form);
-      const cab = markup.slice(markup.indexOf('data-region="scene-over"'));
-      for (const control of ["deck", "rules", "settings"]) expect(tagsWith(cab, { "data-control": control }), control).toHaveLength(1);
+      expect(tagsWith(markup, { "data-region": "corner" })[0]).not.toContain("inert");
+      for (const control of ["deck", "map", "rules", "settings"]) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
       expect(tagsWith(markup, { "data-value-of": "deck" })).toHaveLength(1);
       // The page's own bar, dead under him, lies under the live one: only that one is on the bars' layer.
       const bars = tagsWith(markup, { "data-region": "run-bar" });

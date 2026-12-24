@@ -82,8 +82,11 @@ export const reachOf = (flame: number, caught = 0): number => 0.95 + 1.14 * Math
 /** How bright it burns: a third at none, and never past what a page can be read over. */
 export const burnOf = (flame: number, caught = 0): number => 0.34 + 2.05 * (1 - Math.exp(-Math.max(0, flame) / 13)) + 0.42 * caught;
 
-/** How much of the moon the eclipse has taken: none before Act 3, more with every stop of it, all of it before its keeper. */
-export const eclipseOf = (act: number, tier: number, near = 1): number => (act < 3 ? 0 : tier === 2 ? 1 : 0.4 + 0.32 * near + (tier === 1 ? 0.12 : 0));
+/**
+ * How much of the moon the Eclipse has taken: a bite as the game begins, more with every stop, all of it in the last fight.
+ * It is the one villain, there from the first minute (the owner, 2026-12-24).
+ */
+export const eclipseOf = (act: number, tier: number, near = 1): number => (act < 3 ? 0.14 * act - 0.02 + 0.13 * near : tier === 2 ? 1 : 0.46 + 0.28 * near + (tier === 1 ? 0.1 : 0));
 
 /** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
@@ -150,6 +153,8 @@ export const say = {
   helps: (n: number) => `helps:${n}`,
   /** Something one has adds to the blow that is drawn back for, `after` ms from here. */
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
+  /** `n` of the energy goes to the foe who pulls at it. */
+  ebbs: (n: number) => `ebbs:${n}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** A foe that burns down is `n` shorter. */
@@ -165,13 +170,15 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
-/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts. */
-export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy"; readonly after: number };
+/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts, and Red Tide in play. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red"; readonly after: number };
 /** What `say.adds` said; null for another move. */
 export function addsOf(move: string): Adds | null {
-  const m = /^adds:(grit|exposed|bleeding|block|energy):(\d+)$/.exec(move);
+  const m = /^adds:(grit|exposed|bleeding|block|energy|red):(\d+)$/.exec(move);
   return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
 }
+/** What `say.ebbs` said; 0 for another move. */
+export const ebbsOf = (move: string): number => Number(/^ebbs:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.helps` said; 0 for another move. */
 export const helpsOf = (move: string): number => Number(/^helps:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.brings` said; null for another move. */

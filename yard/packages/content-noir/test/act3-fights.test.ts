@@ -353,8 +353,8 @@ describe("Act 3's elites", () => {
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
-    // On turn 2 he signs your name, which is two cards; the turn after he plays all three.
-    const long = (deck: CardDef) => end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30)));
+    // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
+    const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
     let s = long(HEAVY);
     const hp = s.run.hp;
     s = end(s);
@@ -443,6 +443,24 @@ describe("Act 3's rooms", () => {
     expect(hp - s.run.hp).toBeLessThan(his);
     expect(offs(s)).toEqual([0, 0]);
     expect(intentOf(s)).toBe("Has You by the Lapels");
+  });
+
+  // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.
+  it("Lindauer's: whoever takes his last step shows the blow it brings him to, a whole turn before it lands", () => {
+    const swing = "has_you_by_the_lapels";
+    let s = start("after_hours_at_lindauers", NOTHING);
+    let blows = 0;
+    for (let turn = 1; turn <= 5; turn++) {
+      const was = new Map(seen(s).enemies.map((e) => [e.uid, e] as const));
+      s = act(s, "endTurn:");
+      for (const e of seen(s).enemies.filter((x) => x.intent?.action === swing)) {
+        const { intent, next } = was.get(e.uid)!;
+        // One who had you by the lapels already goes on, and is not told twice.
+        expect(intent?.action === swing ? next : next?.text).toBe(intent?.action === swing ? undefined : e.intent!.text);
+        blows++;
+      }
+    }
+    expect(blows).toBeGreaterThan(4);
   });
 
   it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {

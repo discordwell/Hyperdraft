@@ -488,6 +488,16 @@ export function becomes(turn: TurnAhead | null, uid: number, kind: string): Turn
 }
 
 /**
+ * Who falls by a turn's end, a sign each, in the order they stand: the skull for one that never acts, the skull behind an
+ * arrow for one that acts first (ahead.tsx `strikesFirst`), and its own for one that falls and fights on.
+ */
+export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
+  foes.flatMap(({ uid, kind }) => {
+    const falls = turn?.foes[String(uid)]?.falls ?? null;
+    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
+  });
+
+/**
  * The Town's word as its chips: the crane with the health its model costs it, where it builds one, and the two shells as
  * the hits they are. Regression (played, 2026-12-22): the crane showed the shells' number.
  */

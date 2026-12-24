@@ -197,7 +197,7 @@ const attacks = (def: EnemyDef, action: ActionId): boolean => {
 };
 export const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
 /** Whether it cannot smell her in the move it is in (beasts.ts `BeastData.blind`). */
-const cannotSmell = (es: EncSim, e: EnemyState): boolean => e.intent !== null && (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as { readonly blind?: readonly string[] } | undefined)?.blind?.includes(e.intent.action) === true;
+export const cannotSmell = (es: EncSim, e: EnemyState): boolean => e.intent !== null && (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as { readonly blind?: readonly string[] } | undefined)?.blind?.includes(e.intent.action) === true;
 /** The foes that would drop what they are about to do and go for her. One that is busy eating comes too. */
 function turners(es: EncSim): EnemyUid[] {
   const busy = fightOf(es)?.busy ?? [];
@@ -261,7 +261,9 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   const shed = worn + more;
   const beside = besides(es, s);
   const might = mightOf(es, s, shed, per, beside);
-  const back = s.lost;
+  // Limbs grow back once a turn: with every moult of a turn they cost nothing, and Eat One of Your Own beside Split the Back
+  // and Shan't Miss It went round for ever (2026-12-24, test/endless.test.ts).
+  const grows = s.moultsNow === 0, back = grows ? s.lost : 0;
   if (!keep) loseBlock(es, PLAYER, worn - Math.min(worn, sum(es, "keeps")));
   s.shedLast = shed;
   s.oldShed = beside;
@@ -275,8 +277,8 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   s.moultsNow += 1;
   s.moults += 1;
   s.holds += TUNING.grows;
-  s.lost = 0;
-  s.grown += sum(es, "grows");
+  s.lost -= back;
+  if (grows) s.grown += sum(es, "grows");
   s.tight = 0;
   s.tightPer = null;
   if (holdsRule(es, "oil")) s.oil = true;
@@ -370,7 +372,7 @@ const missing = (s: Fight): number => Math.max(0, s.lost - s.spared);
 function busy(es: EncSim, s: Fight, uid: EnemyUid): void {
   hesitate(es, uid);
   if (!s.busy.includes(uid)) s.busy.push(uid);
-  emitMech(es, MOULT, "busy", 1, () => null, { foe: uid });
+  emitMech(es, MOULT, "busy", 1, () => "", { foe: uid });
 }
 /** What stands on a foe she keeps waiting, or has. */
 function waiting(s: Fight, foe: EnemyUid): readonly { readonly id: string; readonly name: string; readonly says: string; readonly n: number }[] {
@@ -526,6 +528,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     s.holds *= n;
   },
   strip: (es, s, n) => void (s.dropped += loseBlock(es, PLAYER, n)),
+  // Taken by the foe that asked for it (mechanics/beasts.ts `given`).
+  gives: () => undefined,
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
   hang(es, s) { s.hung += loseBlock(es, PLAYER, es.enc.player.block); },
   dropCast: (es, s) => layCast(es, s, s.dropped),
@@ -922,9 +926,9 @@ export const viewOf = (enc: { readonly mech?: Readonly<Record<string, Json>> | u
 export const DOUBLE = "Shell still on from last turn counts double.";
 export const RULES = [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds} at first; what goes over is lost.` },
-  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back. ${DOUBLE}` },
+  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
-  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. A moult grows them all back. You start with four and never lose the last." },
+  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with four and never lose the last." },
   { id: "moult.cast", text: "The cast is the last shell you shed. Cards use it. A cast that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ] as const;
 
@@ -1212,13 +1216,13 @@ const mechanic: Mechanic<Fight & Json> = {
         if (es.enc.outcome !== null) return;
         const to = enemyByUid(es, foe);
         if (to === null) continue;
-        emitMech(es, MOULT, "pinch", n, () => null, { foe });
+        emitMech(es, MOULT, "pinch", n, () => "", { foe });
         dealHit(es, SELF.source, PLAYER, foeUnit(foe), n, might === true);
       }
       for (const h of [...s.held]) {
         if (es.enc.outcome !== null) return;
         if (enemyByUid(es, h.foe) === null) continue;
-        emitMech(es, MOULT, "pinch", h.n, () => null, { foe: h.foe });
+        emitMech(es, MOULT, "pinch", h.n, () => "", { foe: h.foe });
         asHeld(es, () => dealHit(es, { src: "card", card: h.card, attack: true }, PLAYER, foeUnit(h.foe), h.n, true));
         h.n += h.more;
       }
