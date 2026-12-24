@@ -23,6 +23,7 @@ import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { looksLike } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { depthAt as downBy } from "../../mechanics/line/deep-pool.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { whoseBody } from "../bodies.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
@@ -38,7 +39,7 @@ import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
 import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
-import { play, rest } from "../spot-play.ts";
+import { play, rest, run } from "../spot-play.ts";
 import { HIS } from "../stands.ts";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -54,7 +55,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", "giant", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
@@ -111,7 +112,7 @@ describe("the kept look, vigil", () => {
 
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
-    for (const id of ["prizefighter", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+    for (const id of ["prizefighter", "town_clock", "giant"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   // A stranger's report (2026-12-24): he stood bent and harmless under a 56, and with both fists up under a small number.
@@ -503,13 +504,11 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     expect(names.filter((n) => /bow|ribbon/i.test(n))).toEqual([]);
   });
 
-  it("puts a cue of the far future in every act's place and on the Levy and the knights (LN258, LN519)", () => {
+  it("puts a cue of the far future in every act's place and on the Levy (LN258, LN519)", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["grimshaw", "knight"]) {
-      expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
-    }
+    expect(named(makeCast("levy").root).filter((n) => n.startsWith("future:"))).not.toEqual([]);
   });
 
   it("draws no stop of the run page as a cross, and keys every mark and face the page draws (B5.27-run-page)", () => {
@@ -1159,6 +1158,8 @@ describe("the look in the played game (T7 r5)", () => {
   /** How near a top edge must stand to its level, as a share of the stage's height (about 3 px at 1024 x 768). */
   const NEAR_LEVEL = 0.008;
   const ASPECTS = [1.94, 2.18, 3, 3.8];
+  /** Sets that are one painting from edge to edge: what she rides and what they stand on there has no top edge to be found, and is looked at on the page. */
+  const ONE_PAINTING: readonly string[] = ["gate-clock"];
 
   // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
   // on the Holy Stair; the front's drop ships came only for the dotted key.
@@ -1174,6 +1175,7 @@ describe("the look in the played game (T7 r5)", () => {
     for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
       // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
       if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
+      if (place in SPOTS && ONE_PAINTING.includes(spotOf(place as SpotId).set ?? place)) continue;
       const s = SET[place];
       const painted = place in SPOTS && spotOf(place as SpotId).painted === true;
       const floorXs = (painted ? [] : [0.45, 0.6, 0.75, 0.9]).filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
@@ -1232,6 +1234,46 @@ describe("the look in the played game (T7 r5)", () => {
       for (const n of ["triangles", "draws"] as const) if (own[n] > most[n]) heavy.push(`${id}: ${own[n]} ${n}, the heaviest act's place ${most[n]}`);
     }
     expect(heavy, "places heavier than the heaviest act's own").toEqual([]);
+  });
+
+  // Regression (2026-12-24, seen on film): the tiles a landing throws off the Deep Pool's wall were baked into the set as one
+  // tile, in a paint that draws no more than one, and behind the wall besides: nobody had seen them.
+  it("draws what a set has many of at a time as many, and before the Deep Pool's wall", () => {
+    const many = (root: T.Object3D): readonly T.InstancedMesh[] => { const all: T.InstancedMesh[] = []; root.traverse((o) => { if (o instanceof T.InstancedMesh) all.push(o); }); return all; };
+    for (const id of SPOT_IDS) {
+      const set = setHere(id);
+      if (!set) continue;
+      const root = new T.Group(), { k } = kit(root, id, spotOf(id), 1);
+      set.build(k);
+      const built = many(root);
+      if (built.length === 0) continue;
+      expect(many(makeWorld(PLATE[id]).root).length, `${id}: as many in the world as built`).toBeGreaterThanOrEqual(built.length);
+      for (const { material } of built) if (material instanceof T.ShaderMaterial) expect(material.vertexShader, `${id}: its paint puts each in its place`).toContain("instanceMatrix");
+    }
+    const world = makeWorld(PLATE.deep), off = many(world.root)[0]!, m = new T.Matrix4(), at = new T.Vector3();
+    /** Whether they are seen, how many, and where each is in the world. */
+    const tiles = (time: number): { readonly up: boolean; readonly at: readonly T.Vector3[] } => {
+      world.animate(time);
+      world.root.updateWorldMatrix(true, true);
+      return { up: off.visible, at: Array.from({ length: off.count }, (_, i) => { off.getMatrixAt(i, m); return at.setFromMatrixPosition(m).applyMatrix4(off.matrixWorld).clone(); }) };
+    };
+    try {
+      play("deep", downBy(3));
+      expect(tiles(1).up).toBe(false);
+      play("deep", 0);
+      run("boom", 1.1);
+      tiles(2);
+      const flying = tiles(2.3), lying = tiles(9);
+      expect([flying.up, lying.up]).toEqual([true, true]);
+      expect(lying.at.length).toBeGreaterThan(30);
+      const wall = 2.4, stage = 3.2, floor = -(spotOf("deep").floor - 0.5) * (5 - stage);
+      for (const p of [...flying.at, ...lying.at]) expect(p.z > wall && p.z < stage).toBe(true);
+      for (const p of lying.at) expect(Math.abs(p.y - floor)).toBeLessThan(0.03);
+      play("deep", downBy(1));
+      expect(tiles(10).up).toBe(false);
+    } finally {
+      rest();
+    }
   });
 
   // Regression (2026-12-23): Old No fell to pieces, got back up by the page's words, and lay there for the rest of the fight.

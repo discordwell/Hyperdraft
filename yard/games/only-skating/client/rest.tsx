@@ -6,6 +6,7 @@
 // open the deck, which has a way back. While the gods offer here too, Velvet has rolled up to sell it.
 
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { OnPaper, OnTail, OverTail, Tail } from "./way-on.tsx";
@@ -105,8 +106,17 @@ const WORD = { under: 64, least: 30 } as const;
 /** What the page keeps over the line things hang on: for the pipe itself, and in the pump room, whose words are over the things, for how far a thing stands over that line. */
 const PIPE = { bare: 40, words: 18 } as const;
 
+/**
+ * What the gods' offer takes of a Rest's page, kept once it is taken: what hangs there stays where it was seen.
+ * Regression (played by thumb, 2026-12-24): the hammock and the tools moved as the gift was taken, and a tap on FIX raised REST.
+ */
+export function useKept(takes: number): number {
+  const most = useRef(0);
+  return (most.current = Math.max(most.current, takes));
+}
+
 /** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
-export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
+export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; /** Who sells the gods' offer stands beside it. */ readonly sells?: boolean; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
   const { things, pump, band = 0 } = props, phone = useForm() === "phone";
   const room = { w: props.room.w, h: props.room.h - props.foot }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
   const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
@@ -114,7 +124,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   const at = placeIn(frame, room, pump ? 0 : under + band, centre, pump ? under + PIPE.words * k0 : PIPE.bare * k0);
   const least = Math.min(at.ledge, room.h - under - band);
   // Beside the gods' offer Velvet stands on the kerb, between their slips and the page's way on.
-  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w;
+  const velvet = !pump && props.sells === true, right = col.x + col.w;
   const left = (i: number): number => (things.length === 1 ? centre : i === 0 ? centre - LAMP * at.k : centre + LAMP * at.k);
   const hung = things.map((t, i) => {
     const h = HUNG[t.name], share = pump ? (at.w / Math.max(2, things.length)) * 0.98 : things.length === 1 ? col.w * 0.6 : i === 0 ? left(0) - col.x - 6 : right - left(1) - 6;

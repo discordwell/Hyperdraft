@@ -67,7 +67,7 @@ const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 
 // ---- the pieces ------------------------------------------------------------------------------------------------------
 
-/** A thing of the act: one of its own kinds (act2/things.ts), or Act 1's Rat Swarm, which is under the floor here too. */
+/** A thing of the act: one of its own kinds (act2/things.ts), or Act 1's SCP-610, which is under the floor here too. */
 export type Foe = ActTwoThingKey | "rats";
 export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : actTwoThingId(k));
 const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]);
@@ -108,7 +108,7 @@ export type Piece = {
 
 /** Ruth, behind him at the picture's left, until the middle room. */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
-/** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
+/** SCP-2662, hiding behind the guards at the control room's door (story 7.2). */
 const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
 // The ways of the second waves of 2026-12-22: the top of the stairs, and the back office's door.
@@ -132,7 +132,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Row 2 (the bible's day 2). Three typewriters typing the same page. 2026-12-23: one more at the door on Hard made it 12
   // health for the test player with a person's habits, where it cost 7, so nobody stands there.
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
-  // Clerks in the drawers: one shows, one hides in its drawer.
+  // Left Hands in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hardDoor: true, hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
   { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "white"] },
@@ -182,7 +182,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // thing there it cost 7 health more than Held, and with nobody 5 less.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "specimen", "specimen"], hardDoor: "clerk", hides: ["specimen"], people: [RUTH_BEHIND] },
   // The last guard post, one of three a run (2026-12-23): it was the control room's door in every run. What each asks:
-  // The Control Room, four cards a turn: two of her guards side by side, each with his net, the Thing from the Bottom hiding
+  // The Control Room, four cards a turn: two of her guards side by side, each with his net, SCP-2662 hiding
   // behind them. 2026-12-22: no third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same
   // decks it costs 8 health where it cost 15. And only the front one shoots on turn one: with both, no play of a third of
   // the real decks lost less than 7 there, and seven runs that came in with 15 health or less ended in it.
@@ -357,7 +357,7 @@ const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"]
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them: Ruth,
- * Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
+ * Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and SCP-2662.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
