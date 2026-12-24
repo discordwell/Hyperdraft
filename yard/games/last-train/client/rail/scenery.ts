@@ -206,6 +206,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   let played: string | null = null;
   /** How many blows the card at work has struck: the crate, and then the barrel. */
   let struck = 0;
+  /** Where the shell last drew each of them, its blow and all, px, and when. */
+  const drawnAt = new Map<FigureId, { readonly x: number; readonly t: number }>();
 
   /** How a vehicle of the train is placed in it: the engine 0, each flatcar its number, the caboose after them. */
   const place = (id: FigureId): number | null => (id === FIG.engine ? 0 : id === FIG.caboose ? running.flatcars + 1 : flatcarOfFigure(id));
@@ -422,8 +424,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const nth = struck++;
       const flung = flungOf(kind, from === FIG.hero, nth);
       // It goes for him where the shell's star stands (the stage's director, `react`; effects.ts, `landsOn`): ahead of his
-      // middle while he is upright, about on it as he lies there, thrown back by the blow; and off the ground as high as
-      // that is, however he hops.
+      // middle while he is upright, about on it as he lies there, and off the ground as high as that is, however he hops.
+      // The blow throws him back, or into the page where the hurt drawing has no room before its edge: so from the blow on
+      // it goes by where he was last drawn.
       const struckOne = scene?.figures.find((f) => f.id === who);
       const { knock, high, hold, recover } = CLASS[struckOne?.weight ?? "medium"];
       const ahead = struckOne?.faces === "right" ? 1 : -1, gait = gaitOf(struckOne?.art ?? "");
@@ -432,7 +435,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const s = figure(who) ?? inPlace(who), foot = inPlace(who)?.y ?? s?.y;
         if (s === null || foot === undefined) return { x: 0, y: 0 };
         const thrown = knock * (size === 0 ? 0.4 : 0.9) * ((view.right - view.left) / 1440) * (1 - over(stage, t + dur + hold, recover));
-        return { x: s.x + ahead * (before * s.w - thrown), y: foot - up * s.h };
+        const was = drawnAt.get(who);
+        return { x: (was !== undefined && was.t >= t + dur ? was.x : s.x - ahead * thrown) + ahead * before * s.w, y: foot - up * s.h };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
       const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
@@ -977,6 +981,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       lost.dress(who, at, on.load, stage, moving, travel.clock);
       if (afloat(at.art)) pot.dress(who, at, on.pot, stage, moving);
       if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y, travel.ahead * scaleNow());
+      if (man !== undefined) drawnAt.set(who, { x: man.x, t: stage });
       return whole;
     },
     camera: () => camera,
