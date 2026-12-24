@@ -70,9 +70,27 @@ What is odd about somebody works while the end goes down, and is seen then. As l
 as far as it goes (a stranger, 12-24, five floors of five). That plan now costs three to seven rungs more on every floor but the first than thinking does (`node games/put-it-down/players/fights.ts`), and
 each floor has one such habit, two at most.
 
-**The lift** stands open at her end, and whatever falls off there stands in it. Each weight lights a square of its sign, and when all are lit it goes down with them, whole and at
-once, and they are home. It is back when that turn ends, with others. Two trips, of eight squares each, and nobody who comes with it is heavy enough to fill it: one
-waits, carries them, and throws them together. There throwing early is wrong. That way of the lift is called Full Up.
+**The lift** stands open at her end, and whoever falls off there stands in it. Each weight of his lights a square of its sign: eight of them on Hard, five on Regular. When a throw is over and it is just full, it goes down with them, whole
+and at once, and they are home. One too many and it stands there, as every lift does, and when the turn ends they all get on again. It is back at the end of the turn in which it went, with others, and three trips win. That way of the lift is called Full Up.
+Whom do I send down, and who stays up here? Her rungs answer beforehand, one by one, how full each would make it: 6/8, 8/8, 10/8.
+
+| What is so | Why |
+|---|---|
+| Eight and not one more | As long as too many went down as well, every turn had the same answer: a crate, a rung or two, and all of them in. A thinking player won 98 of 100 so, for under three rungs |
+| More of them come with it than it takes | With as few as fit, just full was only a matter of trying every rung: 95 of 100. Now four get out with it who weigh 3, 3, 2 and 2, and somebody has to stay up here |
+| Only people light squares, and a crate falls there as it falls everywhere | A crate is one square, so it closed every gap, and decks of crates won nearly always where the others won half |
+| The throw is over first, and whoever it sent home weighs nothing | So strength is an answer too: she throws them all in, and the one too many goes home. If it is just full with him, it goes with him |
+| One more gets out every turn, on Regular too | Whoever waits for the right ones gets the wrong ones as well |
+| They want it as much as those by the cage | At the numbers of the first floor a deck of the last one sent home whoever was too many, stood on an empty lid until the right ones came, and won 79 of 100, with twelve rungs and more 94 |
+| On Regular others come with it, three at a time | With the caretaker in the aunt's place 4 newcomers of 100 found the sum. Now 62 do: the boy jumps, and the aunt and the widow are just five |
+
+What each way of a deck does there: there and back throws his end first, and whoever is off there is not in the sum; crates roll in whoever would have held on, at the gentlest slope, so nearly two trips of three go with a crate through them; music sends home whoever is too
+many, and weakens him while one waits; one deep pull throws them all in and has the surplus go home by the same blow; rungs to spend buys a second throw in the turn and carries whoever got on; the middle seat takes one of them off the lid for two turns, into the piano, and out of the sum.
+It is lost by riding with her end low: four new ones get on just there, in the same turn, and the count on END TURN says so before.
+
+By the doors of 84 runs that came to it on Hard, played by who thinks a turn through and no further: 62 of 100 won, with twelve rungs and more 78, for seven and a half rungs in 6.8 turns; crates 60, there and back 62, music 60. Who looks a turn further won 7 of 14. On Regular all 21, and of the newcomers 62 of 100, where 44 did before.
+With too many let in and all else the same it was 89 of 100 in 4.4 turns, so most of it is the question and not the crowd. Seven squares and nine were both harder than eight and took ten turns and more. The first ten keys with six of one way, on sixteen rungs and with nothing on the lid (40 fights each): the ten alone 3 of 100, crates 8, there and back 18,
+the middle seat 18, music 53, one deep pull 55, and rungs to spend all of them, for three rungs: with Already Scratched the two carry whatever gets on. It won every fight of the four others counted there as well: Mind the Step, the party, the recital and the night floor.
 
 **The other way of the lift: Mind the Step.** A run meets one of the two, which one is dealt with the house. Here the cage has stopped under her end, so and so many rungs down, and the next one of them
 stands in it. One sees how far down it hangs, how far down it will hang next, who gets out next and when, and eighteen squares.
@@ -89,7 +107,7 @@ stands beside her end for a turn before he gets on, five on the lid at most, and
 | They want it twice what they want on a floor | At the numbers of a floor they were gone by the second turn, and nobody was left to mind |
 
 What each way of a deck has to do there: there and back lights squares twice in a turn; crates at his end roll through all who sit towards hers; music takes from everybody while one waits for a deep stop; rungs to spend throws once
-more. Counted from the doors of 80 runs with the keys one picks and 80 with keys by chance (Hard): nobody who thinks a turn through lost at either; Full Up is over in 2.2 turns, Mind the Step in 3.9 with the keys one picks and 4.7 with keys by chance.
+more. Counted from the doors of 80 runs with the keys one picks and 80 with keys by chance (Hard): nobody who thinks a turn through lost at it, and it is over in 3.9 turns with the keys one picks and 4.7 with keys by chance.
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
 together and somebody plays), the middle seat (the lid opens under whoever has it, and every key strikes him), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
@@ -118,7 +136,7 @@ That'll Do: whoever slides at the gentlest slope that moves him wants it half as
 That'll Do costs one black key of hers and not one of each, and takes no less for it.
 
 **The ten new keys by count** (12-24, Hard, whole runs). As an eleventh key, all others by chance, 300 runs each, 65 of 100 won with none: Heavier Than He Looks 55 while it held for one turn, 69 now, 81 tuned. Of 2100 runs with keys by chance, more or fewer won of 100 with the key in the deck than without, by the player who thinks one turn and the one who looks a turn further: Nobody Saw That +9 and +8, Other Side, Please +9 and +5, What a Racket +4 and +4, Heave +2 and -1, That'll Do -6 and +2, Make Yourself Useful -9 and +10, In You Go -10 and 0, Best Seat -6 and -6, Put Your Back into It -15 and -1, After You -10 and -8. After You with two keys drawn was no better and stayed as it was: it is for somebody who reads signs, and no test player does.
-Two decks on the eleventh floor, each on top of the first ten, 40 fights each: one round the middle seat, the other round the deep pull. In the lift both win nearly all, as the plain one does; among the sailor's people 5 of 100 each, on the night floor 8 and 28, and the plain one none. On the eighth both win nearly all, the plain one 8 to 75. The pairs that might have been too much are not: Best Seat, Floor Wax and Heavier Than He Looks win 40 on the eleventh, 13 with a Brace for the last, and four crate keys win 97 to 100 with it or a Brace.
+Two decks on the eleventh floor, each on top of the first ten, 40 fights each: one round the middle seat, the other round the deep pull. In the lift, before it asked for just eight, both won nearly all, as the plain one did; among the sailor's people 5 of 100 each, on the night floor 8 and 28, and the plain one none. On the eighth both win nearly all, the plain one 8 to 75. The pairs that might have been too much are not: Best Seat, Floor Wax and Heavier Than He Looks win 40 on the eleventh, 13 with a Brace for the last, and four crate keys win 97 to 100 with it or a Brace.
 
 **Who runs into whom** (`fight/blows.tsx`) stands on a red sign for each who is hit, one beside the other on the lid and one over the other on the floor, and with several each says who and whom. Heavier Than He Looks is about nothing else, and the signs lay on one heap. Whoever walks round to the other end takes one gold way along the floor, with a branch to each seat.
 Under the piano, beside the counts, stands a sign for each of Heavier Than He Looks, What a Racket (with what the next crate takes) and Other Side, Please while it holds (`heldIn` in `fight/counts.ts`), and it is there as soon as the key is in the hand over the board. Played on an empty lid they had left nothing to be seen, for the iron weights stand only at people.

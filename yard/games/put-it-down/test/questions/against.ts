@@ -15,9 +15,10 @@ import { GROUP_NAMES, STOPS, words } from "../../content/words.ts";
 import { type Body, CLINGS, type End, type Ev, type Fight, MID, OWN, START, type Shown, asleep, isThing, lit, people, plan, signOf } from "../../fight/beam.ts";
 import { CARDS } from "../../fight/cards.ts";
 import { door, wants as wantsMore } from "../../fight/door.ts";
-import { CAGE, GROUPS, KINDS, LATER, MOST, RISES, TRIPS } from "../../fight/foes.ts";
+import { CAGE, GROUPS, KINDS, LATER, MOST, RISES, TAKES } from "../../fight/foes.ts";
 import { meansOf } from "../../fight/means.ts";
 import { layIn, spotOf } from "../../fight/moves.ts";
+import { outcomesOf } from "../../fight/outcomes.ts";
 import { BOOK } from "../../wiki/questions.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { type One, act, landing, wants } from "../landing.ts";
@@ -224,8 +225,10 @@ export const PROOFS: Proofs = {
       g = turns({ ...g, who: g.who.filter((w) => w !== people(g)[0]) }, 4);
       expect(people(g).length).toBe(began - 1);
       for (const difficulty of ["hard", "regular"] as const) {
-        const lift = floor(13, "lift", { difficulty }), at = (n: number): number => people(turns(lift, n)).length - people(lift).length, every = RISES[difficulty];
-        expect([every > 1 ? at(every - 1) : 0, at(every), at(2 * every), people(turns(lift, 12)).length]).toEqual([0, 1, 2, MOST]);
+        for (const [group, every] of [["lift", 1], ["step", RISES[difficulty]]] as const) {
+          const lift = floor(13, group, { difficulty }), at = (n: number): number => people(turns(lift, n)).length - people(lift).length;
+          expect([group, every > 1 ? at(every - 1) : 0, at(every), at(2 * every), people(turns(lift, 12)).length]).toEqual([group, 0, 1, 2, MOST]);
+        }
       }
     },
   },
@@ -289,21 +292,24 @@ export const PROOFS: Proofs = {
 
   // ---- the lift ---------------------------------------------------------------------------------------------------------------------------------
   "lift-at-nothing": {
-    says: "yes", shows: "three men who want 4 more fall in by one throw and are at 0: their nine squares send the lift down; two of them do not, and are home with no square lit",
+    says: "yes", shows: "two men and an aunt who want 4 more fall in by one throw and are at 0: their eight squares send the lift down; two of them do not, and are home with no square lit; with the widow they are too many, and when she alone is at 0 the lift goes with the rest",
     run() {
-      const three: readonly One[] = [["sitter", 7, 4], ["sitter", 6, 4], ["sitter", 5, 4]], night: One = ["night", 2, 300];
-      expect(TRIPS[0]!.takes).toBe(3 * KINDS["sitter"]!.weight);
-      const full = act(lifted([...three, night]), "lift:1=5");
+      const night: One = ["night", 1, 300], eight = KINDS["sitter"]!.weight * 2 + KINDS["aunt"]!.weight;
+      const some = (want: number): readonly One[] => [["sitter", 7, want], ["sitter", 6, want], ["aunt", 5, want]];
+      expect(TAKES.hard).toBe(eight);
+      const full = act(lifted([...some(4), night]), "lift:1=5");
       expect([full.lift!.gone, full.lift!.here, people(full).map((w) => w.id)]).toEqual([1, false, ["night"]]);
-      const two = act(lifted([...three.slice(1), night]), "lift:1=5");
+      const two = act(lifted([...some(4).slice(1), night]), "lift:1=5");
       expect([two.lift!.gone, two.lift!.here, lit(two), people(two).map((w) => w.id)]).toEqual([0, true, 0, ["night"]]);
+      const her = (want: number): Fight => act(lifted([...some(300), ["widow", 4, want], night]), "lift:1=4");
+      expect([lit(her(300)), her(300).lift!.gone, her(4).lift!.gone, people(her(4)).map((w) => w.id)]).toEqual([eight + KINDS["widow"]!.weight, 0, 1, ["night"]]);
     },
   },
   "lift-stays": {
     says: "no", shows: "a man, an aunt and the boy fall in and light their squares; after the turn they are on the lid, and no square is lit; with Make Yourself Useful they are still in it, and what they lit is lit",
     run() {
       const f = lifted([["sitter", 7, 300], ["aunt", 6, 300], ["night", 2, 300]], 0, ["useful"]), g = act(f, "lift:1=5"), then = ended(g);
-      expect([lit(f), lit(g), signOf(g)]).toEqual([0, KINDS["sitter"]!.weight + KINDS["aunt"]!.weight, TRIPS[0]!.takes]);
+      expect([lit(f), lit(g), signOf(g)]).toEqual([0, KINDS["sitter"]!.weight + KINDS["aunt"]!.weight, TAKES.hard]);
       expect([lit(then), then.lift!.gone, places(then, "sitter")[0]! >= 0, places(then, "aunt")[0]! >= 0]).toEqual([0, 0, true, true]);
       const stay = ended(act({ ...g, breath: [9, 9] }, "play:c1"));
       expect([lit(stay), places(stay, "sitter"), places(stay, "aunt")]).toEqual([lit(g), [-1], [-1]]);
@@ -311,21 +317,16 @@ export const PROOFS: Proofs = {
       expect([lit(boy), lit(ended(boy))]).toEqual([2 * KINDS["boy"]!.weight, 0]);
     },
   },
-  "lift-heavy": {
-    says: "fact", shows: "he eats two turns and lights five squares, a crate beside him one more; whoever gets out next has his squares lit for a turn, and is on the lid after it",
+  "lift-too-full": {
+    says: "fact", shows: "two men, an aunt and the widow are eleven squares, and it stands there with them; at the gentler slope she holds on and it goes, and so it does when she is at his end; her rungs said both sums; a crate lights nothing, and behind her it sends her in at the least slope of all",
     run() {
-      const f = turns(lifted([["sitter", 7, 300], ["night", MID, 300]]), 2), most = KINDS["sitter"]!.weight + 2, next = people(f).at(-1)!;
-      expect(one(f, "sitter").weight).toBe(most);
-      expect([people(f).length, next.place, lit(f)]).toEqual([3, -1, next.weight]);
-      expect(ended(f).who.find((w) => w.uid === next.uid)!.place).toBeGreaterThanOrEqual(0);
-      for (const difficulty of ["hard", "regular"] as const) {
-        const begun = floor(13, "lift", { difficulty }), at = (n: number): number => lit(turns(begun, n));
-        expect([at(RISES[difficulty] - 1), at(RISES[difficulty])]).toEqual([0, KINDS[TRIPS[0]!.then[0]!]!.weight]);
-      }
-      const alone = { ...f, who: f.who.filter((w) => ["sitter", "night"].includes(w.id)).map((w) => (w.id === "sitter" ? { ...w, place: 7 } : { ...w, place: 2 })) };
-      expect(lit(act(alone, "lift:1=5"))).toBe(most);
-      const box = { ...landing([7, 7], [["crate", 8]]).who[0]!, uid: "w99" };
-      expect(lit(act({ ...alone, who: [...alone.who, box] }, "lift:1=5"))).toBe(most + 1);
+      const three: readonly One[] = [["sitter", 7, 300], ["aunt", 6, 300], ["sitter", 5, 300]], on = lifted([...three, ["widow", 4, 300]]), all = TAKES.hard + KINDS["widow"]!.weight;
+      const goes = (f: Fight, to: number): readonly number[] => ((g) => [g.lift!.gone, lit(g)])(act(f, `lift:1=${to}`)), says = (f: Fight, to: number) => outcomesOf(f).at.get(`1=${to}`)?.fills;
+      expect([goes(on, 4), says(on, 4), goes(on, 5), says(on, 5)]).toEqual([[0, all], [all, TAKES.hard], [1, 0], [TAKES.hard, TAKES.hard]]);
+      expect(goes(lifted([...three, ["widow", -1, 300, 0]]), 4)).toEqual([1, 0]);
+      const she: readonly One[] = [["widow", 6, 300]], box = lifted([["crate", 5], ...she]);
+      expect([goes(lifted(she), 6), goes(box, 6), says(box, 6)]).toEqual([[0, 0], [0, KINDS["widow"]!.weight], [KINDS["widow"]!.weight, TAKES.hard]]);
+      expect(act(box, "lift:1=4").who.map((w) => w.id)).toEqual(["widow"]);
     },
   },
   "lift-which": {

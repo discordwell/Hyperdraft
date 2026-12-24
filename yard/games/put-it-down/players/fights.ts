@@ -72,7 +72,7 @@ const HE = { rung: 14, body: 8, trip: 400, off: 10, wide: 3 };
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
-  return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), f.who.reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone) + (f.cage === undefined ? 0 : HE.rung * f.cage.lit);
+  return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), people(f).reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone) + (f.cage === undefined ? 0 : HE.rung * f.cage.lit);
 }
 /** `d`: a roll of his own, 0 to 1. */
 export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off)[0]!.keys;

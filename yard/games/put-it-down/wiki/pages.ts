@@ -8,7 +8,7 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import type { Kind, Way } from "../fight/foes.ts";
-import { CAGE, KINDS, RISES, TRIPS, everySo } from "../fight/foes.ts";
+import { CAGE, KINDS, RISES, TAKES, TRIPS, everySo } from "../fight/foes.ts";
 import { CLINGS, PLAYS } from "../fight/beam.ts";
 import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
@@ -28,7 +28,7 @@ export const DOES: Readonly<Record<Way, readonly [string, ...string[]]>> = {
   tug: ["Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs.", "Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit.", "Alone he gets on like everybody."],
   rope: [`Has a rope round him: where it slopes more than ${CLINGS} he holds on by it, and only somebody or a crate that runs into him takes him along.`, "When the turn ends he does nothing."],
   sleep: ["Is asleep: his own slide takes nothing off him. What runs into him does, and so do music and every key that takes it off him itself.", "When a turn ends he goes 3 places towards the middle seat, and lies there.", "Whoever runs into him stops, and he does not wake. On the middle seat he weighs on neither end.", "With nobody else left he wakes, and a slide takes it off him like anybody."],
-  lift: ["One way to meet the lift: Full Up. It stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign.", `When all are lit it goes down with them, and they are home. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")}.`, `When it has gone down it is back at the end of the turn with the next people, who get on at once. ${everySo(RISES.hard)} one more gets out of it, on Regular every ${RISES.regular} turns. If somebody goes home by himself, another gets out.`],
+  lift: ["One way to meet the lift: Full Up. It stands at her end. Whoever is on the floor there stands in it, and each weight of his lights a square of its sign. A crate lights none.", `It takes ${TAKES.hard} and not one more, on Regular ${TAKES.regular}. When a throw is over and it is just full it goes down with them, and they are home. Too full it stays where it is, and they get on again when the turn ends. It makes ${TRIPS.length} trips.`, "When it has gone down it is back at the end of the turn with the next people, more than it takes, who get on at once. Every turn one more gets out of it."],
   none: ["Wants nothing."],
 };
 /** The lift's other way, in Mind the Step. */
@@ -44,7 +44,7 @@ export const slidesOf = (k: Kind): string => `Slides ${k.way === "rope" ? `where
 /** The one question each of them puts to whoever carries it. */
 export const ASKS: Readonly<Record<string, string>> = {
   sitter: "Now, or when he hits harder?", aunt: "Whom does it roll through?", boy: "Who runs into him, or do you throw twice?", widow: "Is she off by then?", keeper: "Which end pulls him up again?",
-  sailor: "Is a deep pull worth it without him?", night: "Who runs into him?", lift: "Are there enough of them to fill it?", cage: "This stop, or the next one?",
+  sailor: "Is a deep pull worth it without him?", night: "Who runs into him?", lift: "Who goes, and who stays?", cage: "This stop, or the next one?",
 };
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 

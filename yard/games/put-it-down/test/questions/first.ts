@@ -12,10 +12,10 @@ import { lesson } from "../../client/lesson.ts";
 import { MORNING, type Mine, TURN_MINUTES, book, game } from "../../content/index.ts";
 import { floorOf } from "../../content/says.ts";
 import { words } from "../../content/words.ts";
-import { BOX, BUMP, ENDS, type End, type Ev, type Fight, LOWEST, OWN, PLACES, PLAYS, START, type Shown, TIRE, health, lit, own, people } from "../../fight/beam.ts";
+import { BOX, BUMP, ENDS, type End, type Ev, type Fight, LOWEST, OWN, PLACES, PLAYS, START, type Shown, TIRE, health, lit, own, people, signOf } from "../../fight/beam.ts";
 import { CARDS, KEPT } from "../../fight/cards.ts";
 import { BREATH, comesTo, door, makes, whyNot } from "../../fight/door.ts";
-import { CAGE, GROUPS, KINDS, LATER, TRIPS } from "../../fight/foes.ts";
+import { CAGE, GROUPS, KINDS, LATER, TAKES, TRIPS } from "../../fight/foes.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import type { Proof, Proofs } from "../helpers/proof.ts";
 import { type One, act, landing, wants } from "../landing.ts";
@@ -353,20 +353,20 @@ export const PROOFS: Proofs = {
     expect([place(f, "widow"), place(next, "widow")! >= 0, wants(next)["night"]]).toEqual([-1, true, wants(f)["night"]]);
     expect(wants(act(strong(next), "end"))["night"]).toBe(wants(next)["night"]! + PLAYS);
   }),
-  "lift-not-beaten": proof("fact", "Both ways of it with everybody sent home: not won, and others come. Then the last of three trips, one weight short and full; and the squares of the cage, one short and all.", () => {
+  "lift-not-beaten": proof("fact", "Both ways of it with everybody sent home: not won, and others come. Then the last of three trips, one weight short, just full and one too many; and the squares of the cage, one short and all.", () => {
     for (const group of ["lift", "step"]) {
       const s = meets(group), f = fightOf(s), gone = act({ ...strong(tired(f)), who: tired(f).who.map((w) => ({ ...w, want: 0 })) }, "lift:1=6");
       expect([group, people(gone), door.over(gone)]).toEqual([group, [], null]);
       expect(people(act(gone, "end")).length).toBeGreaterThan(0);
     }
     const loaded = (gone: number, weight: number): Fight => ((f) => down({ ...f, lift: { gone, here: true, since: f.turn }, who: f.who.map((w) => (w.id === "sitter" ? { ...w, weight } : w)) }, 1, 2))(on([["sitter", 7, 900], ["night", 4, 900]]));
-    TRIPS.forEach(({ takes }, i) => {
-      expect([i, loaded(i, takes - 1).lift!.gone, loaded(i, takes).lift!.gone]).toEqual([i, i, i + 1]);
-      expect([i, door.over(loaded(i, takes))]).toEqual([i, i === TRIPS.length - 1 ? "won" : null]);
+    TRIPS.forEach((_, i) => {
+      expect([i, ...[-1, 0, 1].map((more) => loaded(i, TAKES.hard + more).lift!.gone)]).toEqual([i, i, i + 1, i]);
+      expect([i, door.over(loaded(i, TAKES.hard))]).toEqual([i, i === TRIPS.length - 1 ? "won" : null]);
     });
     const caged = (lit: number): Fight => down({ ...on([["night", 4, 900]]), cage: { lit, n: 0, out: 0 } }, 1, 1);
     expect([door.over(caged(CAGE.squares - 2)), door.over(caged(CAGE.squares - 1))]).toEqual([null, "won"]);
-    expect(answer("lift-not-beaten")).toMatch(/3 times, with a weight of 9, 10 and 10 in it\. .* 24 rungs in all\.$/);
+    expect(answer("lift-not-beaten")).toMatch(/3 times, with a weight of exactly 8 in it, on Regular 5\. .* 24 rungs in all\.$/);
   }),
 
   // ---- the house ------------------------------------------------------------------------------------------------------
@@ -420,7 +420,7 @@ export const PROOFS: Proofs = {
     }
     expect(answer("not-all-forty")).toContain("on floor 13, and it ends there.");
     const step = go(within(meets("step"), (f) => ({ ...f, cage: { ...f.cage!, lit: CAGE.squares - 1 } })), "f:lift:1=6");
-    const lift = go(within(meets("lift"), (f) => ({ ...f, lift: { ...f.lift!, gone: TRIPS.length - 1 }, who: f.who.map((w) => ({ ...w, weight: 20 })) })), `f:lift:1=${LOWEST}`);
+    const lift = go(within(meets("lift"), (f) => ({ ...f, lift: { ...f.lift!, gone: TRIPS.length - 1 }, who: f.who.map((w) => ({ ...w, weight: signOf(f) / f.who.length })) })), `f:lift:1=${LOWEST}`);
     for (const s of [step, lift]) expect([s.place, rules.ended(s), legal(s)]).toEqual([{ at: "end", won: true }, "won", []]);
   }),
 };

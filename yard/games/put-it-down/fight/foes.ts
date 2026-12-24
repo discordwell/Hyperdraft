@@ -54,7 +54,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
   meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)
   // The lift, one way or the other: a run meets one of the two.
-  lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 3.1, 3.1
+  lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 23.8, 23.8 (3% won)
   step: { act: 1, rank: "boss", foes: ["cage", "sitter", "boy", "widow"] },
 };
 
@@ -71,24 +71,31 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
 /** How many of them there are on a floor, counted from 0: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 ? 2 : 3);
 
-/** One trip of the lift: how many squares its sign has, one for each weight, who comes with it, and who gets out of it later, one after the other. */
-export type Trip = { readonly takes: number; readonly lets: readonly string[]; readonly then: readonly string[] };
+/** One trip of the lift: who comes up with it, on Hard and on Regular, and who gets out of it later, one after the other. The first ones are on the lid as the fight begins. */
+export type Trip = { readonly lets: Readonly<Record<"hard" | "regular", readonly string[]>>; readonly then: readonly string[] };
 /**
- * Whoever comes with it is too light to fill it: it takes one more who got out, a man who has sat long enough, or crates. So one lets them come, and
- * carries them, or throws what there is at once with something heavy behind it.
+ * From the second trip on more of them come than it takes, and what they weigh makes the sum in some ways and not in others: 3, 3, 2 of 3, 3, 2, 2. So one looks for who goes and who
+ * stays; with as few as fit one only waited for enough of them (12-24). On Regular three come, and the boy who jumps leaves the other two in it. With the caretaker there in the aunt's
+ * place, who weighs as much as the widow, 4 newcomers of 100 found out how and not 62.
  */
 export const TRIPS: readonly Trip[] = [
-  { takes: 9, lets: ["sitter", "boy"], then: ["widow", "boy"] },
-  { takes: 10, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
-  { takes: 10, lets: ["widow", "keeper", "boy"], then: ["aunt", "sitter"] },
+  { lets: { hard: ["sitter", "boy"], regular: ["sitter", "boy"] }, then: ["widow", "boy"] },
+  { lets: { hard: ["widow", "keeper", "boy", "aunt"], regular: ["boy", "aunt", "widow"] }, then: ["keeper", "sitter"] },
+  { lets: { hard: ["sitter", "widow", "aunt", "boy"], regular: ["sitter", "aunt", "boy"] }, then: ["aunt", "sitter"] },
 ];
+/**
+ * What it takes, one square for each weight, on Hard and on Regular: so much and not one more. Fewer are not easier by themselves, for it goes by the sum: on Hard 7 and 9 were both won
+ * less often than 8, and took longer (12-24).
+ */
+export const TAKES = { hard: 8, regular: 5 } as const;
 /**
  * Mind the Step, the lift's other way: its brake has failed, and the cage hangs under her end, so many rungs down (`stops`, one after the other and then again
  * from the first). Her end goes down no further, and is taken up again by the lift, a square for each rung; with `squares` of them it is won. `then`: who is still in it, and gets out one after the other.
- * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors.
+ * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors, and so do those of Full Up: at the numbers of the first floor a deck
+ * of the twelfth sent home whoever was too many, and stood on an empty lid until the right ones came (12-24).
  */
 export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 24, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
-/** After so many turns each time one more gets out: on Hard, and on Regular. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
+/** After so many turns each time one more gets out of the cage: on Hard, and on Regular. By the other way of the lift it is every turn. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
 /** And that in words. */
 export const everySo = (turns: number): string => (turns === 1 ? "Every turn" : `Every ${turns} turns`);
