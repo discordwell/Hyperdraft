@@ -121,6 +121,10 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 @keyframes burns { 0% { transform: scale(1, 0.94) rotate(-2deg); } 35% { transform: scale(0.95, 1.04) rotate(1.5deg); } 70% { transform: scale(1.03, 0.97) rotate(-0.5deg); } 100% { transform: scale(0.97, 1.05) rotate(2.5deg); } }
 .light:not([data-lit]) :is(.light-streak, .light-halo) { opacity: 0; }
 .light:not([data-lit]) .light-flame { opacity: 0; scale: 0.2; }
+/* What the card held would take of them. */
+.light[data-goes] .light-flame { opacity: 0.5; scale: 0.5; }
+.light[data-goes] .light-halo { opacity: 0.25; }
+.lights[data-would] .lights-n { color: var(--focus); }
 .light-dish { left: -36px; top: -8px; width: 72px; height: 48px; background-image: ${dish}; }
 .lights[data-catches] .light[data-wick] .light-flame { scale: 1.6; }
 .lights[data-catches] .light[data-wick] .light-halo { scale: 2.1; }

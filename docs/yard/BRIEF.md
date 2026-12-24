@@ -5701,3 +5701,17 @@ Of the first of two designs for one wiki in every game: "yeah, solid". It is the
   was ever seen. Where the three rows of 5.136 lie together, look first at how many turns a
   fight takes, then at whether anything asks for a card that the player's hand alone cannot
   answer. More health is not the answer to either.
+
+### 5.143 A little + beside the title; every name can be looked up (2026-12-24)
+
+> also cards should show if they have an upgrade or not. Little + next to the card title!
+
+- Wherever an upgraded card or its name stands: hand, table, deck, offers, shop, log,
+  tooltip, wiki. Other marks may stay beside it, never instead of it.
+
+> it would be nice, if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!
+
+- Whatever says a name on the page can be looked up from there, the map included. Events are
+  a section of every wiki, each with all its choices. This takes back that an Unknown is met
+  only by meeting it, for the wiki; the map goes on hiding it from whoever has nothing that
+  reveals it.

@@ -80,8 +80,8 @@ const FLIES_MS = 260;
  * The energy left. `catches`: ending the turn now would light the wick. `played`, `stands`, `pace`: as flight.tsx has them:
  * what a card costs flies to it from here.
  */
-export function Lights(props: { readonly n: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
-  const { n, turn, catches, at, pace } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
+export function Lights(props: { readonly n: number | null; /** What the card held would leave of it: the flames it takes burn low, and the number says what is left. */ readonly will?: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
+  const { n, turn, catches, at, pace, will = null } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
   const tip = useTip({ title: n === null ? "Energy" : `${n} energy`, line: props.line });
   const was = useRef<{ n: number | null; turn: number; most: number }>({ n: null, turn, most: 0 }), stood = useRef(new Map<number, Stand>()), layer = useRef<HTMLDivElement>(null), dropped = useDrop();
   // A light spent this turn leaves the cork it stood on.
@@ -105,16 +105,16 @@ export function Lights(props: { readonly n: number | null; readonly turn: number
   });
   return (
     <>
-      <div {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-none={n === 0 ? "" : undefined} style={{ left: at.x, top: at.y, width: w, height: h }}>
+      <div {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-none={n === 0 ? "" : undefined} data-would={will === null ? undefined : ""} style={{ left: at.x, top: at.y, width: w, height: h }}>
         {seats.slice(0, Math.max(1, most)).map(([x, y, near], i) => (
-          <span key={i} className="light" data-lit={i < seen || (i === 0 && catches) ? "" : undefined} data-wick={i === 0 ? "" : undefined} style={{ left: x, top: y, zIndex: Math.round(y), "--k": near, "--beat": `${1.1 + ((i * 0.37) % 0.7)}s`, "--phase": `${-0.6 * i}s` } as CSSProperties}>
+          <span key={i} className="light" data-lit={i < seen || (i === 0 && catches) ? "" : undefined} data-wick={i === 0 ? "" : undefined} data-goes={will !== null && i >= will && i < seen ? "" : undefined} style={{ left: x, top: y, zIndex: Math.round(y), "--k": near, "--beat": `${1.1 + ((i * 0.37) % 0.7)}s`, "--phase": `${-0.6 * i}s` } as CSSProperties}>
             <i className={i === 0 ? "light-dish" : "light-cork"} />
             <i className="light-streak" />
             <i className="light-halo" />
             <i className="light-flame" />
           </span>
         ))}
-        <span className="lights-n display" style={{ zIndex: 200 }}><span data-value-of="energy">{n ?? ""}</span></span>
+        <span className="lights-n display" style={{ zIndex: 200 }}><span data-value-of="energy">{will ?? n ?? ""}</span></span>
       </div>
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }} />
     </>

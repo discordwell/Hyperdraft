@@ -3,10 +3,13 @@
 // moult.ts does them; words.ts words them. A new one is a line here and a line in the table of moult.ts.
 
 import type { Amount, Condition } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 
 /** So many pearls, in words: what she pays with (`gold` to the core). */
 export const pearls = (n: number): string => (n === 1 ? "1 pearl" : `${n} pearls`);
 export const MOULT = "moult";
+/** The relic with which every card costs nothing and is gone once played (Bill of Fare). Faces are read from a run alone, so it goes by its name. */
+export const ONCE = relicId("fare");
 
 export type Does =
   /** Moult now, beside the turn's own; at 1 Might for every n Shell. */
