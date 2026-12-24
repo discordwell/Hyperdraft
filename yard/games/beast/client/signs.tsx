@@ -26,7 +26,7 @@ import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** It stands in the cage by now, as the turn's end is told: what said that it would go in is done. */ readonly in?: boolean; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
@@ -1004,7 +1004,7 @@ export function Signs(props: SignsProps) {
         );
       })}
       {props.things.filter((t) => missedBy(does).includes(t.x.uid) || props.fates?.misses.includes(t.x.uid) === true).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
-      {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
+      {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe && t.in !== true).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
       <AtTheDoor things={props.things} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
