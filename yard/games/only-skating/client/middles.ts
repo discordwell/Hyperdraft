@@ -68,8 +68,8 @@ const SHOWN = 0.6;
 /** Its height is cut nowhere but by a hair. */
 const DOWN = 0.45;
 
-/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off. */
-export function cardMiddle(art: string): readonly [across: number, down: number] {
+/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off, where `shown` of its width is seen. */
+export function cardMiddle(art: string, shown = SHOWN): readonly [across: number, down: number] {
   const key = art.slice("card/".length), at = MIDDLES[key] ?? UNTIL_PAINTED[key] ?? MIDDLE;
-  return [Math.round(100 * Math.min(1, Math.max(0, (at - SHOWN / 2) / (1 - SHOWN)))) / 100, DOWN];
+  return [Math.round(100 * Math.min(1, Math.max(0, (at - shown / 2) / (1 - shown)))) / 100, DOWN];
 }
