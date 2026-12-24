@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { addEnemy, answersToTry, arrivalOrigin, beginModuleChoice, beginPick, cardId, caseId, changeEnergy, cloneState, continueRetired, createCard, createLog, doneChoosing, drive, emitMech, encSim, endTurn, fireHook, handChoiceOptions, legalActions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, step, takesBack, toHandOrDiscard, addBlock, faceOf, partsInHand } from "../src/index.ts";
+import { addEnemy, answersToTry, arrivalOrigin, beginModuleChoice, beginPick, cardId, caseId, changeEnergy, cloneState, continueRetired, createCard, createLog, doneChoosing, drive, emitMech, encSim, endTurn, fireHook, handChoiceOptions, legalActions, listOpen, observe, playCard, relicId, runEffect, seed, newRun, startEncounter, applyStatus, chooseCard, step, takesBack, toHandOrDiscard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -277,6 +277,18 @@ describe("cards of a list", () => {
     expect([open_.unplayed, open_.own!.done, open_.taken, open_.cards.map((x) => x.card.uid)]).toEqual([undefined, "done", 1, pile.filter((uid) => uid !== pile[1])]);
     doneChoosing(es);
     expect([es.enc.pending, es.enc.piles.resolving, es.enc.piles.discard.map((uid) => es.run.deck[uid]!.card)]).toEqual([null, null, ["sell"]]);
+  });
+
+  it("lets an effect that played the card go on after it, whether he takes or leaves", () => {
+    for (const takes of [true, false]) {
+      const { picks, ownOp } = shop();
+      const { es } = open(CARDS, { picks: picks!, ownOp: { ...ownOp!, apply: (at, s, ev, n, ctx) => (ev === "plays" ? (playCard(at, at.enc.piles.hand[0]!.uid, null), true) : ownOp!.apply(at, s, ev, n, ctx)) } });
+      runEffect(es, [own("plays"), { op: "block", amount: 4 }], { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+      expect([listOpen(es.enc) !== null, es.enc.player.block]).toEqual([true, 0]);
+      if (takes) chooseCard(es, es.enc.piles.unseen[0]!);
+      doneChoosing(es);
+      expect([es.enc.pending, es.stack.length, es.enc.player.block, inHand(es).includes("sell")]).toEqual([null, 0, 4, !takes]);
+    }
   });
 
   it("closes by itself once nothing more can be paid for", () => {

@@ -83,16 +83,15 @@ export function takeFromList(es: EncSim, card: CardUid): void {
   if (choice === null || !takeable(es, choice).includes(card)) throw new Error(`chooseCard: card ${card} is not one to take`);
   const { stack } = enc.pending!;
   enc.pending = null;
+  // What waits under it goes on after it: where an effect played the card, the rest of that effect.
+  es.stack.push(...stack);
   if (choice.play !== undefined) {
     es.picked = { card, laid: choice.laid };
     playNow(es, choice.play.card, choice.play.target, choice.play.how);
     // Its word never came: the fight ended first, or the play did something else.
     if (es.picked !== undefined) unlay(es, choice.laid);
     es.picked = undefined;
-    return;
-  }
-  es.stack.push(...stack);
-  takeOne(es, choice, card);
+  } else takeOne(es, choice, card);
   drive(es);
 }
 
