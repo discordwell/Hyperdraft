@@ -124,9 +124,13 @@ export function watchSettling(root: Element, s: Settling): () => void {
     s.came(x, Infinity, by);
   };
   const seen = new MutationObserver((all) => {
+    /** What was here before this change, taken out and put in again elsewhere among its neighbours (a list with a new one before it): it has not come. */
+    const moved = new Set<Node>(), fresh = new Set<Node>();
     for (const m of all) {
-      if (m.type === "childList") m.addedNodes.forEach(came);
-      else if (m.attributeName === "inert" ? !(m.target as Element).hasAttribute("inert") : m.oldValue !== null && (m.target as Element).hasAttribute("data-action-key") && (m.target as Element).getAttribute("data-action-key") !== m.oldValue) came(m.target);
+      if (m.type === "childList") {
+        m.removedNodes.forEach((x) => fresh.has(x) || moved.add(x));
+        m.addedNodes.forEach((x) => moved.has(x) || (fresh.add(x), came(x)));
+      } else if (m.attributeName === "inert" ? !(m.target as Element).hasAttribute("inert") : m.oldValue !== null && (m.target as Element).hasAttribute("data-action-key") && (m.target as Element).getAttribute("data-action-key") !== m.oldValue) came(m.target);
     }
   });
   seen.observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["inert", "data-action-key"] });
