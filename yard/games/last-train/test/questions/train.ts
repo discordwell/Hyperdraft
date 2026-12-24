@@ -10,7 +10,7 @@
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, observe } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
@@ -21,7 +21,7 @@ import { trainTuning } from "../../mechanics/train/tuning.ts";
 import type { Act, TrainRun } from "../../mechanics/types.ts";
 import { TRAIN, flatActs } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { fightTrain, take } from "../helpers/chart-walk.ts";
+import { fightTrain, runTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
@@ -95,7 +95,7 @@ const nextFight: Step = { act: { do: "stop", kind: "fight" } };
 const pickUp: readonly Step[] = [{ act: { do: "stop", kind: "pickup" } }, { act: { do: "hub", id: TRAIN, payload: "road:mabel" } }];
 
 /** The run's train with this many flatcars and a card of the deck (its place in it, from 1) in the Berth on flatcar 2. */
-const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid } } satisfies TrainRun as unknown as Json });
+const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid }, byFive: true } satisfies TrainRun as unknown as Json });
 
 // ---- the checks --------------------------------------------------------------------------------------------------------
 
@@ -234,6 +234,42 @@ export const PROOFS: Proofs = {
       },
       { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("old_flatcar")] }), script: [now(seen("free", t.cap + OLD))] },
       { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap), { check: "carried", id: TRAIN, at: "flatcars", is: t.cap })] },
+    ],
+  },
+
+  "carriage-most": {
+    says: "fact",
+    shows: `A full train of ${t.cap} fights with ${t.cap}, with ${t.cap + OLD} beside Old Flatcar and with ${t.cap - 1} beside Flying Switch or Gravity Yard, and the next rider pays ${t.pickUpAtCap} money.`,
+    plays: [
+      {
+        setup: bull([...BLAST, ...spares(7)], { mech: flatcars(t.cap) }),
+        script: [now(seen("free", t.cap)), ...blast("Bull"), ...pickUp, now({ check: "events", id: TRAIN, are: ["pickUp:0"] }, { check: "carried", id: TRAIN, at: "flatcars", is: t.cap })],
+      },
+      ...([["old_flatcar", t.cap + OLD], ["flying_switch", t.cap - 1], ["gravity_yard", t.cap - 1]] as const).map(([key, has]) => ({ setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting(key)] }), script: [now(seen("free", has))] })),
+    ],
+  },
+  "carriage-few": {
+    says: "fact",
+    shows: `A run starts with ${t.startFlatcars}, and Buck's makes it ${t.startFlatcars + 1} before its first fight. A rider's makes one more, and once the Hangman has the back one a fight starts with one fewer than the run has.`,
+    plays: [
+      {
+        setup: bull([...BLAST, ...spares(7)], { mech: flatcars(5) }),
+        script: [now(seen("free", 5)), ...blast("Bull"), ...pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: 6 }), { act: { do: "scene", id: "a1-late" } }, nextFight, now(seen("free", 5))],
+      },
+    ],
+    run: () => {
+      expect(runTrain(newRun(game, { seed: seed(1), difficulty: "regular" })).flatcars).toBe(t.startFlatcars + 1);
+    },
+  },
+  "switch-riders": {
+    says: "no",
+    shows: `Flying Switch on, a rider makes a run's 5 carriages 6, and the fights go from 4 to 5. A full train has ${t.cap - 1} in a fight, with Gravity Yard too.`,
+    plays: [
+      {
+        setup: bull([...BLAST, ...spares(7)], { mech: flatcars(5), relics: [fitting("flying_switch")] }),
+        script: [now(seen("free", 4)), ...blast("Bull"), ...pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: 6 }), nextFight, now(seen("free", 5))],
+      },
+      ...(["flying_switch", "gravity_yard"] as const).map((key) => ({ setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting(key)] }), script: [now(seen("free", t.cap - 1))] })),
     ],
   },
 
@@ -412,7 +448,7 @@ export const PROOFS: Proofs = {
   },
   "lay-many": {
     says: "fact",
-    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Blowdown gives the energy for the fourth. On two flatcars only two can be laid.",
+    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Second Wind gives the energy for the fourth. On two flatcars only two can be laid.",
     plays: [
       {
         setup: drovers([c("Blow", "blowdown"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),

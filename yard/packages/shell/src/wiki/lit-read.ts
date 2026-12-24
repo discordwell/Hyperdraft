@@ -5,12 +5,12 @@
 // entry stays lit with its name; one points at a thing and its answer stands beside it"; and the same day: "whatever says a
 // name on the page can be looked up from there, the map included."
 //
-// It is read before the page steps back and goes inert: what lies under something else is found by asking what is hit
-// there. Where it stands is asked again as long as it is drawn (`standsAt`), for a card held up sinks back once the
-// pointer is gone from it, and a window changes its size.
+// It is read as the wiki opens, before the page steps back, and again under the wiki as something comes to it: what lies
+// under something else is found by asking what is hit there. Where it stands is asked again as long as it is drawn
+// (`standsAt`), for a card held up sinks back once the pointer is gone from it, and a window changes its size.
 //
 // It takes nothing of the shell's: each client says itself where a thing leads and what is a card (`LitOn`; the shell's
-// is lit.ts, Harrow's packages/client/src/shared/wiki/Frame.tsx).
+// is lit.ts, and packages/client has one of its own).
 
 import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
@@ -33,10 +33,14 @@ const NOT = '[inert], [data-region="corner"], [data-region="wiki"], [data-region
 
 type Raw = { readonly el: Element; readonly to: string; readonly who: string | null; readonly r: DOMRect; readonly title: string; readonly says: string; readonly card: ReturnType<LitOn["card"]>; readonly drawn: readonly Element[] };
 
+/** What of the page is hit at a point. Under the wiki the page is asked alone: what lies over it there is the wiki's. */
+const hitOn = (page: Element, x: number, y: number): Element | null =>
+  page.hasAttribute("data-away") ? (page.ownerDocument.elementsFromPoint(x, y).find((el) => page.contains(el)) ?? null) : page.ownerDocument.elementFromPoint(x, y);
+
 /** Whether some of it can be seen: one of five points of it is hit, on it, in it, or on the button it stands in. */
-function seen(el: Element, r: DOMRect, doc: Document): boolean {
+function seen(el: Element, r: DOMRect, page: Element): boolean {
   for (const [x, y] of [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.25, 0.75], [0.75, 0.75]] as const) {
-    const hit = doc.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+    const hit = hitOn(page, r.left + r.width * x, r.top + r.height * y);
     if (hit !== null && (hit === el || el.contains(hit) || (hit.contains(el) && hit.matches(`${ANCHOR}, button`)))) return true;
   }
   return false;
@@ -63,19 +67,19 @@ const whoseIs = (el: Element): string | null => {
 /** The stop of the run's map it is, or stands on. */
 const stopOf = (el: Element): string | null => el.closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
 
-/** The words that can be read on it as it stands there: what is drawn, and no label that comes only under the pointer. */
-function textsOn(el: Element): readonly Text[] {
+/** The words that can be read on it as it stands there: what is drawn, and no label that comes only under the pointer. `scale`: how large the page is drawn. */
+function textsOn(el: Element, scale: number): readonly Text[] {
   const found: Text[] = [], walk = (at: Element): void =>
     at.childNodes.forEach((n) => {
       if (n.nodeType === 1 && getComputedStyle(n as Element).opacity !== "0") walk(n as Element);
-      else if (n.nodeType === 3 && n.textContent!.trim() !== "" && at.getBoundingClientRect().width >= 2) found.push(n as Text);
+      else if (n.nodeType === 3 && n.textContent!.trim() !== "" && at.getBoundingClientRect().width >= 2 * scale) found.push(n as Text);
     });
   walk(el);
   return found;
 }
 
 /** Those words in one line, each part's apart from the next one's: a cost and a name beside it are two words. */
-export const readOn = (el: Element): string => textsOn(el).map((t) => t.textContent!).join(" ").replace(/\s+/g, " ").trim();
+export const readOn = (el: Element, scale = 1): string => textsOn(el, scale).map((t) => t.textContent!).join(" ").replace(/\s+/g, " ").trim();
 
 const mid = (r: Pick<DOMRect, "left" | "width">): number => r.left + r.width / 2;
 const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.height;
@@ -84,6 +88,8 @@ const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.heigh
 const FACE = 0.75;
 /** The least a foe's figure measures, in the page's px; under it, it is its sign or its name. */
 const FIGURE = { desk: { w: 90, h: 70 }, phone: { w: 44, h: 56 } } as const;
+/** What is smaller either way, in the page's px, is not drawn to be seen. */
+const DRAWN = 8;
 /** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. */
 const SIGN_H = 60;
 /** How far one part of a thing may stand under the other, in the page's px; a plate that names whose it is, further: a figure can stand high over its own. */
@@ -106,11 +112,11 @@ export function cardsIn(obs: unknown): ReadonlyMap<string, CardAt> {
 }
 
 /** Where words and numbers can be read on it, in shares of `box`. */
-function readsOn(els: readonly Element[], box: Pick<DOMRect, "left" | "top" | "width" | "height">): readonly Part[] {
-  return els.flatMap(textsOn).flatMap((text) => {
+function readsOn(els: readonly Element[], box: Pick<DOMRect, "left" | "top" | "width" | "height">, scale: number): readonly Part[] {
+  return els.flatMap((el) => textsOn(el, scale)).flatMap((text) => {
     const range = text.ownerDocument.createRange();
     range.selectNodeContents(text);
-    return [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1).map((r) => ({ x: (r.left - box.left) / box.width, y: (r.top - box.top) / box.height, w: r.width / box.width, h: r.height / box.height }));
+    return [...range.getClientRects()].filter((r) => r.width > scale && r.height > scale).map((r) => ({ x: (r.left - box.left) / box.width, y: (r.top - box.top) / box.height, w: r.width / box.width, h: r.height / box.height }));
   });
 }
 
@@ -119,11 +125,23 @@ function readsOn(els: readonly Element[], box: Pick<DOMRect, "left" | "top" | "w
  * (`[data-region="app"]`). `cards`: what the numbers on it stand for (`cardsIn`).
  */
 export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: ReadonlyMap<string, CardAt> = new Map()): readonly LitThing[] {
-  const doc = root.ownerDocument;
-  if (typeof doc.elementFromPoint !== "function") return [];
-  const scale = root.getBoundingClientRect().width / (root.offsetWidth || 1);
+  if (typeof root.ownerDocument.elementFromPoint !== "function") return [];
+  const page = root.querySelector<HTMLElement>('[data-region="under"]') ?? root;
+  // Under the wiki it is inert and takes no hit: it is let take them for as long as it is read.
+  const inert = page.hasAttribute("inert");
+  if (inert) page.removeAttribute("inert");
+  try {
+    return thingsOn(page, on, form, cards);
+  } finally {
+    if (inert) page.setAttribute("inert", "");
+  }
+}
+
+/** Those of `page`: all of the page but its corner, at home or stepped back (step-back.ts), however small it is drawn there. */
+function thingsOn(page: HTMLElement, on: LitOn, form: Form, cards: ReadonlyMap<string, CardAt>): readonly LitThing[] {
+  const scale = page.getBoundingClientRect().width / (page.offsetWidth || 1);
   const plated = `[${ATTR.plateOf}]`;
-  const plates = [...root.querySelectorAll(plated)].filter((el) => el.closest(NOT) === null).map((el) => ({ el, who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
+  const plates = [...page.querySelectorAll(plated)].filter((el) => el.closest(NOT) === null).map((el) => ({ el, who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
   // Regression (2026-12-24, a phone, where the plates stand in a row of their own): the sign on one foe's plate was taken for a
   // part of the figure over it, another foe of the same kind.
   /** Whose a small sign is that does not say so: the plate's it lies on. */
@@ -134,11 +152,11 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
   const raws: Raw[] = [];
   /** The cards of a row that are held up now, by the button in the row: what is held up is the card. */
   const up = new Map<Element, Element>();
-  for (const face of root.querySelectorAll("[data-peek][data-peek-of]")) {
-    const own = root.querySelector(`[data-hand-card="${face.getAttribute("data-peek-of")}"]`);
+  for (const face of page.querySelectorAll("[data-peek][data-peek-of]")) {
+    const own = page.querySelector(`[data-hand-card="${face.getAttribute("data-peek-of")}"]`);
     if (own !== null && face.closest(NOT) === null) up.set(own, face);
   }
-  for (const el of root.querySelectorAll(ANCHOR)) {
+  for (const el of page.querySelectorAll(ANCHOR)) {
     if (el.closest(NOT) !== null || el.closest("[data-peek]") !== null) continue;
     // A word on a card or in a thing is read there, and a card in its button is that button's.
     const round = el.parentElement?.closest("[data-thing], [data-card-uid]") ?? null;
@@ -147,9 +165,9 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
     const held = up.get(el.closest("[data-hand-card]") ?? el) ?? null;
     // Regression (2026-12-24, a phone's hand): a ticket holds the face of its card undrawn, for its explanation to read, and
     // the whole hand was dark. What is on the page there is the ticket.
-    const own = faced !== null && faced.el.getBoundingClientRect().width >= 8 ? faced.el : el;
+    const own = faced !== null && faced.el.getBoundingClientRect().width >= DRAWN * scale ? faced.el : el;
     const r = (held ?? own).getBoundingClientRect();
-    if (r.width < 8 || r.height < 8 || !seen(held ?? own, r, doc)) continue;
+    if (r.width < DRAWN * scale || r.height < DRAWN * scale || !seen(held ?? own, r, page)) continue;
     const title = el.getAttribute("data-tip") ?? faced?.face.title ?? "";
     const leads = on.page(el as HTMLElement, title);
     const numbered = leads === null ? cards.get(el.getAttribute(ATTR.cardUid) ?? "") : undefined;
@@ -176,6 +194,8 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
     if (own === undefined) things.push({ main: raw, parts: [raw] });
     else own.parts.push(raw);
   }
+  /** What no explanation may cover (ui/Tip.tsx `data-tip-clear`) is no place for a name either. */
+  const clear = [...page.querySelectorAll("[data-tip-clear]")].filter((el) => el.closest(NOT) === null).map((el) => ({ el, r: el.getBoundingClientRect() }));
   // A plate may say nothing of itself; it is still whose figure stands over it.
   const under = (r: DOMRect): string | null =>
     plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR.plate * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
@@ -192,12 +212,13 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
       to: main.to,
       kind,
       // A card in its button: the button's box and the card's are one part.
-      parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
+      parts: card !== null ? [main.drawn] : [...parts.map((p) => p.drawn), ...(kind === "thing" ? standsIn(main.r, clear).map((c) => [c.el]) : [])],
       title: says.title || (card?.face.title ?? ""),
       says: says.says,
-      // A foe's plate that says the name itself says it for the figure too.
-      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map(readOn).join(" ").slice(0, 300),
-      ...(kind === "card" || kind === "sign" ? {} : { reads: readsOn(parts.map((p) => p.el), box) }),
+      // A foe's plate that says the name itself says it for the figure too, and nothing for a sign that lies on it.
+      // Regression (2026-12-24): a sign of Strength wore its foe's health, and the page as a list said "Strength 39 / 39".
+      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who && (main.to.startsWith("e:") || !p.el.contains(main.el))).map((p) => p.el)])].map((el) => readOn(el, scale)).join(" ").slice(0, 300),
+      ...(kind === "card" || kind === "sign" ? {} : { reads: readsOn(parts.map((p) => p.el), box, scale) }),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
@@ -206,8 +227,39 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
   });
 }
 
+/**
+ * What was read before (`was`), with what has come to the page since (`now`). Each thing keeps its number, for by that it is
+ * pointed at, and one that is gone from the page stands nowhere (`standsAt`). One that has got more to it, a figure to its
+ * plate, is read anew in its place. `was` itself where nothing came.
+ */
+export function moreLit(was: readonly LitThing[], now: readonly LitThing[]): readonly LitThing[] {
+  const left = new Set(now);
+  let more = false;
+  const all = was.map((t) => {
+    const own = new Set(t.parts.flat()), same = [...left].find((n) => n.to === t.to && n.parts.some((part) => part.some((el) => own.has(el))));
+    if (same === undefined) return t;
+    left.delete(same);
+    if (same.parts.every((part) => part.every((el) => own.has(el)))) return t;
+    more = true;
+    return same;
+  });
+  return more || left.size > 0 ? [...all, ...left] : was;
+}
+
 /** A plate is so wide of the whole at the least, and begins so far down at the soonest. */
 const PLATE = { wide: 0.35, down: 0.4 } as const;
+
+type Side = Pick<DOMRect, "left" | "top" | "width" | "height">;
+/**
+ * Which of these stand in a thing's box, as its numbers do, and are not the thing itself. Regression (2026-12-24, the
+ * Beast on a phone): the cage and its plate are one place for the finger there, the counts on the plate take no touch,
+ * and the name lay over them.
+ */
+export const standsIn = <T extends { readonly r: Side }>(whole: Side, of: readonly T[]): readonly T[] =>
+  of.filter(({ r }) => {
+    const x = r.left + r.width / 2 - whole.left, y = r.top + r.height / 2 - whole.top;
+    return r.width > 0 && r.height > 0 && x > 0 && y > 0 && x < whole.width && y < whole.height && r.width * r.height < (whole.width * whole.height) / 2;
+  });
 
 /**
  * Where it stands now on the page, in the page's own px, or null where nothing of it is drawn any more. `page`: the page's

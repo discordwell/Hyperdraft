@@ -110,7 +110,8 @@ const HIS = 0.45;
 /**
  * A first meeting's name under its feet, or over its head where the detective stands beside them; on a phone set right of the left column where it would stand under the piles
  * (verify r1: Bridget's name under the draw pile), and every second one of a crowd stands a line higher, over the shoes:
- * five along a wall are nearer each other there than their names are long.
+ * five along a wall are nearer each other there than their names are long. So on a small desk (seen at 1024 by 768,
+ * 2026-12-24: in the Midnight Incline three names in a row lay on one another).
  */
 export function nameAt(m: EncounterModel, e: Extra): CSSProperties {
   const { feet, height } = m.layout.augie;
@@ -118,10 +119,11 @@ export function nameAt(m: EncounterModel, e: Extra): CSSProperties {
   const col = m.layout.leftColumn;
   const phone = m.layout.phone === true;
   const size = nameSize(m);
-  const half = (e.name.length * size) / 4 + 6;
+  const halfOf = (x: Extra): number => (x.name.length * size) / 4 + 6;
+  const half = halfOf(e);
   const aside = phone && e.feet.x - 48 < col.x + col.w;
-  const others = phone && !aside ? m.extras.filter((x) => x !== e && x.kind === "person") : [];
-  const up = others.some((x) => Math.abs(x.feet.x - e.feet.x) < CROWDED) && others.filter((x) => x.feet.x < e.feet.x).length % 2 === 1 ? 20 : 0;
+  const others = aside ? [] : m.extras.filter((x) => x !== e && x.kind === "person");
+  const up = others.some((x) => Math.abs(x.feet.x - e.feet.x) < (phone ? CROWDED : half + halfOf(x))) && others.filter((x) => x.feet.x < e.feet.x).length % 2 === 1 ? (phone ? 20 : size * 1.1 + 8) : 0;
   // Whoever owes you one stands over the shoes of whoever is with you, and the name goes over them.
   const cards = m.layout.favors.filter((r) => Math.abs(r.x + r.w / 2 - e.feet.x) < r.w / 2 + half);
   const owed = cards.length === 0 ? null : Math.min(m.layout.favorsHead?.y ?? Infinity, ...cards.map((r) => r.y));

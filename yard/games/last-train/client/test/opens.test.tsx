@@ -114,7 +114,10 @@ function toChart(from: GameState): GameState {
 
 /** The run on the chart, one press from the act's boss. */
 function beforeBoss(): { readonly state: GameState; readonly key: ActionKey } {
-  const s = newRun(game, { seed: seed(21), difficulty: "regular" });
+  const dealt = newRun(game, { seed: seed(21), difficulty: "regular" });
+  const { deal } = dealt.run;
+  // The Hangman and his Hook Car: the act's boss who does not come alone, so that every foe is waited for.
+  const s: GameState = { ...dealt, run: { ...dealt.run, deal: { ...deal!, places: { ...deal!.places, 1: { ...deal!.places[1]!, boss: fightId("a1_hangman") } } } } };
   const stops = s.run.map!.stops;
   const boss = stops.find((x) => x.to.length === 0)!;
   const there = toChart(walkTo(s, stops.find((x) => x.to.includes(boss.id))!.id).state);

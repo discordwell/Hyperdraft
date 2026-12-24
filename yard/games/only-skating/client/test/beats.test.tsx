@@ -16,7 +16,8 @@ import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe } from "../../content/keys.ts";
+import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
@@ -33,7 +34,6 @@ import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
-import { blowSays } from "../sum.tsx";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
@@ -44,7 +44,8 @@ import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
-import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
+import { landLine } from "../bill-words.ts";
+import { claimsOf, leavesAt, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
@@ -61,7 +62,8 @@ const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
 /** Takes one action by its key and lays its shown log out as the replay does, at Normal speed. */
-function take(s: GameState, key: string, level: MotionLevel = "light", speed: Speed = "normal"): Step {
+/** `flies`: how long a played card is on its way to whom it acts on, as the page has it; without it no card goes there. */
+function take(s: GameState, key: string, level: MotionLevel = "light", speed: Speed = "normal", flies: number | null = null): Step {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
   const r = step(game, s, l.action);
@@ -69,7 +71,7 @@ function take(s: GameState, key: string, level: MotionLevel = "light", speed: Sp
   const before = observe(game, s);
   const after = observe(game, r.state);
   const shown = playerEvents(r.events, before, after) as unknown as Log<GameEvent>;
-  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0 } }, speed).cues;
+  const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(after), before: skate(before), timing: { level, reach: () => 0, ...(flies === null ? {} : { plays: () => flies }) } }, speed).cues;
   return { state: r.state, laid };
 }
 
@@ -206,10 +208,12 @@ describe("a card played", () => {
     for (const tier of [0, 1]) {
       const on = plays(fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED }), ["slow_grind", "lap_of_honour"], ["slow_grind"]).state;
       const s = edit(game, on, (es) => void Object.values(es.run.deck).filter((c) => (c.card as string) === "lap_of_honour").forEach((c) => Object.assign(c, { tier })));
-      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`), long = trickFor("lap_of_honour").ms;
+      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`, "light", "normal", 200), long = trickFor("lap_of_honour").ms;
       const sets = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === FIG.hero && b.pose === "lap_of_honour" ? [c.at] : [])));
       const blow = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero))!;
       expect(sets, `tier ${tier}`).toHaveLength(tier + 1);
+      const card = laid.find((c) => c.plays !== undefined)!;
+      expect(card.at + card.plays!.leaves, "the card is gone from her hand before she is back").toBeLessThan(sets[0]! + long / 2);
       expect(blow.at - sets.at(-1)!, "they step up to her once she is back").toBeGreaterThanOrEqual(long * 0.9);
       if (tier === 1) expect(sets[1]! - sets[0]!, "and she goes again once she is back").toBeGreaterThanOrEqual(long * 0.9);
     }
@@ -319,6 +323,11 @@ describe("a landing", () => {
     expect(deals).toBeGreaterThan(2);
     const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
     expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+    // With a Kicker what goes on counts for more, on him and in the number that lay there before (2026-12-24: both left it out).
+    const kicks = edit(game, s, (es) => void es.run.relics.push(part("kicker")));
+    const goesOn = (deals - 1) * lineTuning(game).parts.kicker;
+    expect(beatsOf(take(kicks, "endTurn:land:1").laid, "hit").slice(0, 2).map((h) => h.amount)).toEqual([deals, goesOn]);
+    expect(turnOf(kicks)!.ends.find((e) => e.key === "endTurn:land:1")!.over!.slice(0, 2)).toEqual([{ uid: 1, n: deals }, { uid: 2, n: goesOn }]);
   });
 
   it("says what stood on him while she pointed at it, through some Block, through none and where nothing comes through", () => {
@@ -328,7 +337,7 @@ describe("a landing", () => {
         Object.assign(es.enc.enemies[0]!, { hp, maxHp: 999, block });
       });
       const end = turnOf(s)!.ends.find((e) => e.key === "endTurn:land:1")!;
-      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(blowSays(end, block));
+      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(end.over![0]!.n);
     }
   });
 
@@ -838,7 +847,7 @@ describe("a ride and their turn", () => {
   });
 
   // Regression (seen on film, 2026-12-24): her health went as the cart began to tip, half a second before any sand, with no number of hers.
-  it("has the sand of the Deep Pool cost her as it reaches her, a blow with its number", () => {
+  it("has the sand of the Deep End cost her as it reaches her, a blow with its number", () => {
     const s = plays(spotFight("a3-deep"), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state;
     const { laid } = take(s, "endTurn:ride"), cart = only(laid.filter((c) => c.beats.some((b) => b.beat === "hold" && b.ms === SAND_CART.strikes)), "carts");
     const sand = laid.find((c) => c.seq > cart.seq && c.cue.t === "event" && c.cue.event.e === "hp")!;
@@ -983,7 +992,7 @@ describe("a boss who gets back up", () => {
     const end = turnOf(s)!.ends.find((e) => e.foe === him)!;
     const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
     expect([leavesAt(end, full), upAt(end)]).toEqual([0, Math.ceil(full / 2)]);
-    expect(tookWords(end.took, () => "He")).toBe(`He takes ${full}, falls and gets back up with ${Math.ceil(full / 2)}`);
+    expect(landLine(end, () => "He", full, s.run.hp)).toContain(`He falls and gets back up with ${Math.ceil(full / 2)}.`);
     // What the page claims of his health is no plain loss, so it claims none.
     expect(claimsOf(end).some((c) => c.what === "hits")).toBe(false);
   });

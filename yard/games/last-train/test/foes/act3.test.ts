@@ -199,7 +199,7 @@ const ASKS: readonly Asks[] = [
     not: { ...SEATS, at: least, sight: least },
   },
   {
-    fight: "a3_hounds", asks: "Each bites once for every hound still standing: can you drop one now?", deck: GUNS,
+    fight: "a3_hounds", asks: "Each bites harder for every hound still standing: can you drop one now?", deck: GUNS,
     answers: { ...PAIRS, at: least },
     not: { ...PAIRS, at: most },
   },

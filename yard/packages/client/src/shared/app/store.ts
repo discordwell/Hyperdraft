@@ -1642,6 +1642,9 @@ export class Store {
     // A card has to be chosen from the hand, and every card left in it is staged: they lie in the hand again to be chosen
     // from (a player's log, 2026-12-23: empty places, END TURN gray, and nothing to press).
     const waits = enc.pending !== null && enc.pending.choice !== "scryPlace" && !obs.legal.some((l) => l.action.t === "doneChoosing");
+    // A card that may go on the case at once, over the limit, leaves the slot it was put in.
+    const asked = enc.pending === null || enc.pending.choice === "scryPlace" ? [] : (enc.pending.cards ?? []).map((c) => c.card);
+    spend = spend.filter((u) => !asked.includes(u));
     if (waits && enc.hand.length > 0 && enc.hand.every((h) => spend.includes(h.uid))) spend = spend.filter((u) => !enc.hand.some((h) => h.uid === u));
     if (enc.pending === null) {
       while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {

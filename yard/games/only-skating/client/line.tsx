@@ -216,44 +216,6 @@ export function claimsOf(end: End): readonly Says[] {
   ];
 }
 
-/**
- * What an end's step did to each foe, in words: the health it takes, and a mend on their turn said as its own (a foe
- * mended whole is said too: its health is back where it was).
- */
-export function tookWords(took: readonly Took[], name: (uid: number) => string): string {
-  return took
-    // Whoever is only gone, and was hit by nothing: the end's own words have said what takes him.
-    .filter((t) => t.goes !== true || t.hp > 0 || t.healed !== undefined)
-    .map((t) => {
-      const who = name(t.uid);
-      const healed = t.healed ?? 0;
-      if (t.up !== undefined) return t.twice === true ? `${who} falls, gets back up with ${t.up} and falls again` : `${who} takes ${t.hp + healed}, falls and gets back up with ${t.up}`;
-      if (t.falls || t.goes === true) return `${who} takes ${t.hp} and ${t.falls ? "falls" : "is gone"}`;
-      if (healed === 0) return `${who} takes ${t.hp}`;
-      return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
-    })
-    .join(", then ");
-}
-
-/** What their turn does after an end, in a sentence, from the step: the health and coin it takes, the Grip, a wipe-out. */
-export function afterLine(end: Pick<End, "after">, hp: number | null = null): string {
-  const a = end.after;
-  if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
-  // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `That takes all your health. Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}.`;
-  // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
-  if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
-  const takes = a.takes === 0 ? "You take nothing" : `You take ${a.takes}`;
-  // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
-  const grip = a.grip > 0 ? `, and lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}` : "";
-  const wipe = a.wipeOut ? ", and wipe out" : "";
-  const coin = a.coin > 0 ? `, and lose ${a.coin} coin` : "";
-  return `${takes}${grip}${wipe}${coin}.`;
-}
-
-
-
-
 /** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
 export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
@@ -261,10 +223,13 @@ export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find
 /** Whether he is out of the fight with it: gone, or down and not up again. */
 export const outOf = (t: Took): boolean => t.goes === true || (t.falls && (t.up === undefined || t.twice === true));
 
+/** What he is hit for, whatever their turn gives him back. */
+export const hitOf = (t: Took): number => t.hit ?? t.hp + (t.healed ?? 0);
+
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after); none of one who is out of the fight with it. */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
-  return t === undefined ? hp : t.falls || t.goes === true ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
+  return t === undefined ? hp : t.falls || t.goes === true ? 0 : Math.max(0, hp - hitOf(t));
 };
 
 /**

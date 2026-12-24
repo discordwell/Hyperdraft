@@ -69,7 +69,8 @@ class Knot {
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   matches(what: string): boolean {
-    return what.split(",").some((one) => {
+    // What has the focus here has it by a key.
+    return what === ":focus-visible" || what.split(",").some((one) => {
       const [, tag, attr, value] = /^([a-z]*)(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(one.trim() || "-") ?? [];
       return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
     });
@@ -123,17 +124,24 @@ export async function mounted(node: ReactNode) {
     if (!stopped) body.hears.get(type)?.(e);
   });
   return {
-    /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
-    point: async (attr: string, value = "") => {
+    /** The mouse goes onto the first element with this attribute, or off the page where there is none. `how`: what else the browser says of it. */
+    point: async (attr: string, value = "", how: object = {}) => {
       const from = under;
       under = body.all().find((k) => k.attrs.get(attr) === value) ?? null;
-      await fire("pointerout", from, under);
-      if (from === null) await fire("pointerover", under, null);
+      await fire("pointerout", from, under, how);
+      if (from === null) await fire("pointerover", under, null, how);
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** A key takes the focus to the first element with this attribute. */
+    focus: (attr: string, value: string) => fire("focusin", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null),
+    /** It moves, over that element: whoever listens on the page's window hears it first, and the element the same move, before anything is drawn anew. */
+    moves: (attr: string, value: string, how: object) => act(async () => {
+      for (const on of [...(hears.get("pointermove") ?? [])]) on({ type: "pointermove", ...how });
+      await fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how);
+    }),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */

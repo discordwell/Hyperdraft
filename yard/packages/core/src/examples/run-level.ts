@@ -254,6 +254,8 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
       return { t: "finishStudy" };
     case "choose":
       return { t: "chooseCard", card: cardOfLabel(labels, a.card) };
+    case "takeOff":
+      return { t: "chooseStep", step: a.step };
     case "doneChoosing":
       return { t: "doneChoosing" };
   }
@@ -361,7 +363,7 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
       for (const r of screen.relics) {
         const rarity = relicDef(game.content, r.relic).rarity;
         const full = rarity === "fence" ? eco.relicPrice.common : rarity === "boss" ? (eco.fence.counter ?? null) : eco.relicPrice[rarity];
-        if (r.price !== full) bad.push(`${r.relic} costs ${r.price}`);
+        if (r.price !== full && !(rarity === "common" && r.price === eco.fence.cheapRelic)) bad.push(`${r.relic} costs ${r.price}`);
       }
       if (screen.cards.length !== check.cards) bad.push(`${screen.cards.length} cards`);
       if (half !== check.halfPrice) bad.push(`${half} at half price`);

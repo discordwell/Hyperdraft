@@ -13,7 +13,7 @@ import { dealRule } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
@@ -28,8 +28,8 @@ export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
 
-/** A counted amount as it stands: `n`, said right after the words `after` of the card's text. */
-export type AmountNow = { readonly n: number; readonly after: string };
+/** A counted amount as it stands: `n`, said right after the words `after` of the card's text; null where what it counts is hidden from her now, which is written "?". */
+export type AmountNow = { readonly n: number | null; readonly after: string };
 
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
@@ -74,8 +74,10 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
  * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
  * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ * `says`: its clause as the fight stands, given what it lands for with every status counted, where the word alone does not
+ * tell it (last-train: a bet on damage, and later in the fight on Block). Absent: `enemyOp.text`.
  */
-export type WordHit = { readonly n: number; readonly now: boolean };
+export type WordHit = { readonly n: number; readonly now: boolean; readonly says?: (lands: number) => string };
 
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
@@ -158,8 +160,9 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
  * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
+ * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -602,6 +605,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /** Once a scry is done, its cards back where they were put, before what waits for one happens. */
+    readonly scried?: (es: EncSim, s: S) => void;
     /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
     readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
     /**
@@ -846,12 +851,19 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop.
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * the case, `steps` are those it may be put on by hand, and `take` is told which; not told, the module says.
    */
   readonly handChoice?: {
-    readonly take: (es: EncSim, s: S, ev: string, card: CardUid) => void;
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey) => void;
+    readonly steps?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly StepKey[];
+    /** One symbol comes off a step, where the word asks for those and not for cards (choose.ts `beginStepChoice`); `pickStep` is the test players' next. */
+    readonly takeOff?: (es: EncSim, s: S, ev: string, step: StepKey) => void;
     readonly words: (ev: string) => HandChoiceWords;
     readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
+    readonly pickStep?: (es: EncSim, s: S, ev: string) => StepKey | null;
+    /** What the card is worth with none of them, then what each one taken so far has added, for the page to say. */
+    readonly sum?: (es: EncSim, s: S, ev: string) => readonly number[];
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -1046,8 +1058,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
+   * `run`: the run it is held in or offered to, for words that say what it comes to there; absent, the relic by itself.
    */
-  readonly relicText?: (game: Game, relic: RelicDef) => string | null;
+  readonly relicText?: (game: Game, relic: RelicDef, run?: RunState) => string | null;
   /**
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
@@ -1404,6 +1417,14 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
   }
 }
 
+/** As a scry is done (`hooks.scried`). */
+export function runScried(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.scried;
+    if (hook !== undefined) ask(es, m, "scried", hook);
+  }
+}
+
 /** As a card's play has finished (`hooks.cardDone`). */
 export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null): void {
   for (const m of modulesOf(es.game)) {
@@ -1744,7 +1765,7 @@ export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
     const now = m.amountNow;
     const said = now === undefined ? null : ask(es, m, "amountNow", now, card);
     const at = said === null ? -1 : out.indexOf(said.after);
-    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n} now)${out.slice(at + said.after.length)}`;
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n ?? "?"} now)${out.slice(at + said.after.length)}`;
   }
   return out;
 }
@@ -1764,6 +1785,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let pass = hit.amount;
   let block = true;
   let { amount } = hit;
+  let gold = 0;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
@@ -1772,8 +1794,9 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
     amount = a.amount ?? amount;
+    gold += a.gold ?? 0;
   }
-  return { pass, block, amount };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */
@@ -2130,8 +2153,9 @@ export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readon
 }
 
 /** The module's words for an enemy's `mech` operation, a clause: as written, or in play at the n it shows (`n`) and what a word whose number is a hit's lands for (`lands`). An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number }): string {
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number; readonly says?: WordHit["says"] }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
+  if (now?.says !== undefined && now.lands !== undefined) return now.says(now.lands);
   return enemyOpOf(game, op.id).op.text(op.ev, now?.n ?? op.n, now?.lands);
 }
 
@@ -2266,9 +2290,24 @@ function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; reado
 }
 
 /** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
-export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid): void {
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey): void {
   const { m, choice } = handChoiceOf(es.game, by.id);
-  ask(es, m, "handChoice", choice.take, by.ev, card);
+  ask(es, m, "handChoice", choice.take, by.ev, card, on);
+}
+
+/** One symbol off a step for a module's word (choose.ts `chooseStep`). */
+export function mechTakeOff(es: EncSim, by: ModuleWord, step: StepKey): void {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  if (choice.takeOff === undefined) throw new Error(`${by.id}: ${by.ev} takes no symbols off the case`);
+  ask(es, m, "handChoice", choice.takeOff, by.ev, step);
+}
+
+/** The steps a card the open choice may take can be put on by hand; none where the choice puts nothing on the case. */
+export function mechChoiceSteps(es: EncSim, card: CardUid): readonly StepKey[] {
+  const open = es.enc.pending?.choice;
+  if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
+  const { m, choice } = handChoiceOf(es.game, open.by.id);
+  return choice.steps === undefined ? [] : ask(es, m, "handChoice", choice.steps, open.by.ev, card);
 }
 
 /** How the module says its choice (`HandChoiceWords`). */
@@ -2278,6 +2317,18 @@ export const mechChoiceWords = (game: Game, by: ModuleWord): HandChoiceWords => 
 export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
   const { m, choice } = handChoiceOf(es.game, by.id);
   return ask(es, m, "handChoice", choice.pick, by.ev);
+}
+
+/** The test players' next step to take a symbol off, or null to stop. */
+export function mechStepPick(es: EncSim, by: ModuleWord): StepKey | null {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return choice.pickStep === undefined ? null : ask(es, m, "handChoice", choice.pickStep, by.ev);
+}
+
+/** What the card that asks is worth with no symbol, then what each one taken has added; empty where its module says nothing of it. */
+export function mechStepSum(es: EncSim, by: ModuleWord): readonly number[] {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return choice.sum === undefined ? [] : ask(es, m, "handChoice", choice.sum, by.ev);
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
@@ -2331,9 +2382,9 @@ export function mechCardHead(game: Game, card: CardDef, tier: number, now?: Card
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
-export function moduleRelicText(game: Game, relic: RelicDef): string | null {
+export function moduleRelicText(game: Game, relic: RelicDef, run?: RunState): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.relicText?.(game, relic) ?? risk?.relicText?.(game, relic) ?? null;
+  return defining.relicText?.(game, relic, run) ?? risk?.relicText?.(game, relic, run) ?? null;
 }
 
 /** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */

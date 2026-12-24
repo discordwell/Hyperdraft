@@ -21,7 +21,8 @@ export const ASH_CARDS = {
     played: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 8, to: "all" }], else: [{ do: "hit", n: 5, to: "all" }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 12, to: "all" }], else: [{ do: "hit", n: 7, to: "all" }] }]],
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13, to: "all" }] }]],
   },
-  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }], [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
+  // 2026-12-24: Blowdown before, a word of the trade that everyone took to clear Cinders away; it drops one.
+  blowdown: { name: "Second Wind", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }], [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
   slag_shot: {
     name: "Slag Shot", rarity: "common", cost: [1, 1], paint: "ash",
     played: [
@@ -47,7 +48,8 @@ export const ASH_CARDS = {
   },
   // One card for a Cinder: at two, a Highball fills the hand in any deck.
   shake_the_grate: {
-    name: "Shake the Grate", rarity: "common", cost: [0, 0], paint: "ash",
+    // 2026-12-24: Shake the Grate before, which is how one gets rid of Cinders; it puts two in the hand.
+    name: "Hot Potato", rarity: "common", cost: [0, 0], paint: "ash",
     played: [
       [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 6 }],
       [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 9 }],

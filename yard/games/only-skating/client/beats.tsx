@@ -50,7 +50,7 @@ import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
-import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
+import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
 import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { TIPS } from "./tips.ts";
 import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
@@ -634,6 +634,8 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const trick = moved !== undefined && joinsLine(block, moved.card);
   // The card leaves her hand on the press itself, and the trick begins with it (`ontoLine`).
   if (moved !== undefined && goesOnLine(block, moved.card)) return [];
+  // One that sends her round goes to her first, and she is off with it (`LINE_EV.lapped`).
+  if (block.children.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.lapped))) return [];
   const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
   if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
@@ -959,7 +961,8 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
   if (own?.all === true) return null;
   const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
   const deals = (own?.landing ?? landingOn(at.before, landedOn(of.entries)))?.deals;
-  return deals === undefined ? null : deals - hits.slice(0, hits.indexOf(e)).reduce((n, x) => n + x.amount, 0);
+  const was = at.before ?? at.obs;
+  return deals === undefined ? null : reachesNext(deals, hits.slice(0, hits.indexOf(e)), carries(playedBy(was), (was?.run.relics ?? []).map((r) => r.relic)));
 }
 
 /**
@@ -968,9 +971,8 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
  */
 function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null, times = 1): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  const shown = through > 0 ? Math.max(through, (reaches ?? 0) - e.absorbed) : e.amount;
   const weighs = e.target.unit === "player" ? hurts(through) : force === undefined ? {} : { force, jolt: joltOf(force, times) };
-  return { ...weighs, beat: "hit", who: whoOf(e.target), amount: shown, blocked: e.amount > 0 && through <= 0, by: null, ...(e.absorbed > 0 ? { held: e.absorbed } : {}) };
+  return { ...weighs, beat: "hit", who: whoOf(e.target), amount: blowSays(e, reaches), blocked: e.amount > 0 && through <= 0, by: null, ...(e.absorbed > 0 ? { held: e.absorbed } : {}) };
 }
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
@@ -1116,8 +1118,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", ...does, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.lapped:
-      // The card itself sent her off on the first of them (`playBeats`).
-      return at.level === "off" ? [] : [...(e.n > 1 ? [move(LAP_CARD, AS.card)] : []), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)];
+      // The mark is what each time round does, and the card's own effect: it goes from her hand to her and on to its pile, and does not wait there for the hit they answer with.
+      return [stamp(HERO, "ride"), ...(at.level === "off" ? [] : [move(LAP_CARD, AS.card), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)])];
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];

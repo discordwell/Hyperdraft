@@ -1,12 +1,11 @@
-// The run between fights, on the zine's double page (B5.27-run-page; packet-vigil.md section 7; LN20, LN22). The act's
-// map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine the run is
-// travelled on, over the act's own painted place, dark (`ART.plate(act)`), the route left to
-// right across the gutter, the boss big at the far edge. Her pen line, in her verdigris, is the way taken, dotted pencil
-// the ways ahead, and a stop she left behind is scribbled out. On each stop stands who waits there or what
-// it is (stop-figure.tsx), so the page has no key: a fight's biggest foe, a dark shape where nobody can say yet who it is,
-// Wheels, a hammock, a Stash's coins, and Scuff where she is. A hard fight is bigger and ringed twice. What a place helps
-// and pays is said by the stop she points at, and what can't be reached yet lies quieter. No word crosses a stop, a road
-// or the place's sky.
+// The run between fights: the act's map, a sheet of paper on the wall (paper-map.tsx; the owner's sheet, 2026-12-24, section
+// 11). As the engine shows it (`RunLayer.map` = the observation's `run.map`) it is laid out left to right, the boss at the far
+// end. Every road is drawn in ink: the way taken in her verdigris, dashed the ways she can go now, dotted the ways ahead. On
+// each stop stands a figure on a base, whoever waits there or what the place is (stop-figure.tsx), so the map has no key: a
+// fight's biggest foe, a shape in ink where nobody can say yet who it is, Wheels, a hammock, a Stash's coins, and Scuff where
+// she is; one she has ridden is roped off after her (roped.tsx). The base's rim says the rest: bone where she can go now, verdigris where she is, red round a hard fight, which is
+// bigger too. What a place helps and pays is said by the stop she points at, and what can't be reached yet lies quieter. No
+// word crosses a stop, a road or the place's sky.
 //
 // The shell's `RunMap` draws a stop by its kind's glyph alone, every stop one size and every road ahead solid, so the
 // page is drawn here with its contract (page.ts `ATTR.stop`, `.stopKind`, `.path`, `.stopMark`, `.markOf`, `.markN`,
@@ -20,7 +19,7 @@ import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, capitalize } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -38,22 +37,24 @@ import { wayOf } from "../content/keys.ts";
 import { readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
-import { POCKET, SIGN_RED } from "./skin/palette.ts";
+import { COSTS, MAP, POCKET } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
+import { Deed, unit as unitStyle } from "./cost.tsx";
+import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
-import { HER, StopFigure, bossFoe, caseAt, leadOf, standsAt } from "./stop-figure.tsx";
-import { mapSeen } from "./life.ts";
-import { PageLife, ToAndFro } from "./living-page.tsx";
+import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
+import { NoWayBack, ROPED, Sweeps, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
-import { ART, pageObs, partyOfMark, stopTerm } from "./shape.tsx";
+import { pageObs, partyOfMark, stopTerm } from "./shape.tsx";
 import { underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
 import { PlaceFace, signMeans } from "./spot-sign.tsx";
 import { useSetsAhead } from "./sets-ahead.ts";
+import { Wall } from "./wall.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
 
@@ -143,9 +144,9 @@ export function spotLineOf(s: Pick<Stop, "name" | "case">, g: Game = game): Case
   return ((c?.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined) ?? null;
 }
 
-/** What of her run a stop's spot is read with: its difficulty, whether anything of hers reads a spot's kinds, and the stops where the place's trick came off. */
-export type Reads = { readonly hard: boolean; readonly kinds: boolean; readonly came?: readonly string[] };
-export const readsOf = (run: Observation["run"], came: readonly string[] = []): Reads => ({ came, hard: run.difficulty === "hard", kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
+/** What of her run a stop is read with: its difficulty, whether anything of hers reads a spot's kinds, the stops where the place's trick came off, and whether the act's giants are the Cook's (`endsOnTheCook`). */
+export type Reads = { readonly hard: boolean; readonly kinds: boolean; readonly came?: readonly string[]; readonly cooks?: boolean };
+export const readsOf = (run: Observation["run"], came: readonly string[] = []): Reads => ({ came, cooks: endsOnTheCook(run.map), hard: run.difficulty === "hard", kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
 const NO_READS: Reads = { hard: false, kinds: false };
 
 /** The kinds of trick a fight's spot helps (LN616): none at one with a trick of its own, or none at all, unless something of hers reads them. */
@@ -167,11 +168,8 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 /** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
-/** A party's name as a mark says it, with a capital: "The Levy". */
-const partyName = (p: PartyId): string => {
-  const n = parties[p].name;
-  return n.charAt(0).toUpperCase() + n.slice(1);
-};
+/** A party's name as a mark says it, with a capital: "The Levy"; the giants with whose they are, where they are the Cook's. */
+const partyName = (p: PartyId, cooks: boolean): string => capitalize(p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
@@ -193,7 +191,7 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
   const named = s.name ?? null;
-  const who = party !== null ? `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
+  const who = party !== null ? `${partyName(party, reads.cooks === true)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
   // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
@@ -206,17 +204,31 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
-/** The sign a stop's fight will have, as it opens, under its words: the same as in the fight, with what each picture on it means. */
-export function stopSign(s: Stop, reads: Reads, phone: boolean): TipExtra | undefined {
+/** What a stop a tap has lifted is drawn larger by, the gap an explanation keeps on either side of it, and the least it is made wider for a sign's rows (`TipExtra`, at a sentence of `of`; a phone's is of `on` at most). */
+const LIFTED = 1.14, WORDS = { gap: 8, least: 300, of: 14, on: 16 } as const;
+/** The room for a stop's words beside it, on the side of the page that has more. */
+export const besideStop = (x: number, size: number, w: number): number => Math.max(x, w - x) - (size * LIFTED) / 2 - 2 * WORDS.gap;
+/**
+ * How wide a stop's words stand for the rows of its sign: on a phone no wider than the room beside it (`beside`), and where that
+ * is little, the slip's own width. Regression (Act 3 played by a finger at 844 by 390, 2026-12-24): too wide for either side
+ * and too tall for over and under, they lay on the stop itself, and the second tap, which goes there, fell on them.
+ */
+export function signWide(wide: number, beside: number | null): number | undefined {
+  const most = beside === null ? wide : Math.floor((beside * WORDS.of) / WORDS.on);
+  return most >= wide ? wide : most >= WORDS.least ? most : undefined;
+}
+
+/** The sign a stop's fight will have, as it opens, under its words: the same as in the fight, with what each picture on it means. `beside`: the room beside it on a phone's page, null on a desk's. */
+export function stopSign(s: Stop, reads: Reads, beside: number | null): TipExtra | undefined {
   const key = trickOf(s), sign = key === null ? null : spotSign(key, reads.hard);
   if (key === null || sign === null) return undefined;
-  const either = rowOf(key)!.either === true, means = signMeans(sign.figure, sign.pays, either);
+  const either = rowOf(key)!.either === true, means = signMeans(sign.figure, sign.pays, either), wide = means === undefined ? undefined : signWide(means.wide, beside);
   return {
     key: `${key}:${reads.hard}`,
-    ...(means === undefined ? {} : { wide: means.wide }),
+    ...(wide === undefined ? {} : { wide }),
     node: (
       <span style={{ display: "block", marginTop: 4 }}>
-        <PlaceFace thing={sign.thing} figure={sign.figure} pays={sign.pays} either={either} phone={phone} />
+        <PlaceFace thing={sign.thing} figure={sign.figure} pays={sign.pays} either={either} phone={beside !== null} />
         {means?.node}
       </span>
     ),
@@ -373,16 +385,8 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 
 /** The share of the page the place's sky takes along the top, over the stops. */
 const SKY = 0.15;
-/** How the dark lies over the map's place: thin over the sky's band, whole from the first stops down. */
-const PAGE_VEIL = "linear-gradient(rgb(0 0 0 / .35), #000 26%)";
-
-/**
- * The page's inks: the skin's tokens, the game's own where the look gives them (her pen is her verdigris, packet 7). A
- * stop is a slate disc with bone letters in a steel ring over the soot-dark page, and the key a dark band, as the look's
- * own run page draws them (client/skin/map.ts; packet sections 5 and 7: "never a bright sheet"). T7 r6 (looker-screen 5,
- * first-timer 5): the stops were cream discs over a cream key band, the brightest things on the page.
- */
-const INK = { pen: "var(--game-hero, var(--game-verdigris, var(--hot)))", pencil: "var(--game-pearl, var(--line))", key: "var(--game-iron-edge, var(--line))", paper: "var(--game-slate, var(--ink))", onPaper: "var(--paper)", tag: "var(--ink)", page: "var(--game-night, var(--ink))" } as const;
+/** The page's inks: what is written small on ink, and a stop taken off the page. */
+const INK = { paper: "var(--game-slate, var(--ink))", onPaper: "var(--paper)", tag: "var(--ink)", key: "var(--game-iron-edge, var(--line))" } as const;
 
 export type ZineMapProps = {
   readonly map: MapFacts;
@@ -390,7 +394,7 @@ export type ZineMapProps = {
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly w: number;
   readonly h: number;
-  /** The act, for its place behind the page (`ART.plate(act)`). */
+  /** The act, for its ground printed on the paper (paper-map.tsx). */
   readonly act: number;
   /** What of her run a stop's spot is read with (`readsOf`). */
   readonly reads?: Reads;
@@ -402,18 +406,22 @@ export type ZineMapProps = {
 };
 
 /**
- * The zine's page of the act: every stop and road, the ways open now its controls. Each stop is who stands there or what it
- * is, so the page has no key; its words and what it pays are the stop's own, pointed at. The stops she may go to next are
- * lit, and the ones past them lie quiet until one is pointed at.
+ * The act's map: every stop and road, the ways open now its controls. Each stop is who stands there or what it is, so the map
+ * has no key; its words and what it pays are the stop's own, pointed at. The stops she may go to next stand on a base with a
+ * rim of bone, and the ones past them lie quiet until one is pointed at.
  */
 export function ZineMap(props: ZineMapProps) {
-  const { map, w, h } = props;
+  const { map } = props;
   useSetsAhead(map.stops, props.open, props.act);
   const [course, toggle] = useCourse(map);
   // By a finger, which points at nothing before it presses: a tap on a stop lifts it, its words out, and the next one on it
   // is the press. A mouse's and the keyboard's first press is the press.
-  const phone = useForm() === "phone";
-  const geo = zineGeometry(map, w, h, game, phone);
+  const phone = useForm() === "phone", box = useDesignBox();
+  // The act is laid out on the sheet; a phone's, which has no room to give, on all of the page.
+  const sheet = sheetOf(props.w, props.h, phone), on = phone ? { x: 0, y: 0, w: props.w, h: props.h } : sheet, { w, h } = on;
+  const geo = zineGeometry(map, w, h, game, phone), feet = geo.stop * BASE.feet;
+  /** Where the roads meet at a stop: at the feet of whoever stands there. */
+  const at = (id: string) => { const p = geo.at(id); return { x: p.x, y: p.y + feet }; };
   const [up, setUp] = useState<string | null>(null);
   const tapped = (e: PointerEvent): void => {
     if (e.pointerType !== "mouse") setUp((e.target as Element).closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null);
@@ -429,18 +437,13 @@ export function ZineMap(props: ZineMapProps) {
   const bound = props.bound ?? null;
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
   const start = map.at == null ? startOf([...next].map(geo.at), geo, h) : null;
-  const way = bound === null ? null : { from: map.at == null ? (start ?? { x: -geo.stop, y: geo.at(bound).y }) : geo.at(map.at), to: geo.at(bound) };
+  const way = bound === null ? null : { from: map.at == null ? (start === null ? { x: -geo.stop, y: at(bound).y } : { x: start.x, y: start.y + feet }) : at(map.at), to: at(bound) };
   /** Open now; while she is on her way what was open stays as it stood, and what is only looked at shows the same. */
   const isOpen = (id: string): boolean => props.open[id] !== undefined || ((way !== null || props.looked === true) && next.has(id));
-  const lights: Light[] = map.stops.flatMap((s): Light[] => {
-    if (s.been === "passed" || s.lifted !== undefined || isHole(s)) return [];
-    const of = map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead";
-    return [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of }];
-  });
-  if (start !== null && way === null) lights.push({ id: "start", ...start, r: geo.stop / 2, of: "her" });
   /** She stands at the way down or below: what the undercity's people say is said to her now. */
   const down = map.stops.some((x) => (isHole(x) && next.has(x.id)) || (x.id === map.at && (isHole(x) || isBelow(x))));
-  const unit = geo.stop / 56;
+  /** A px of a page whose plain stop is 80. */
+  const unit = geo.stop / 80;
   const rings = map.stops.map((s) => ({ ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2 }));
   /** The most room whoever stands at a stop takes. Brother Many has the pocket's and more: the way down is seen before the rest. */
   const roomFor = (s: MapStopFacts, size: number): ZineGeometry["figure"] => {
@@ -448,58 +451,42 @@ export function ZineMap(props: ZineMapProps) {
     const broad = many ?? geo.figure.broad * k;
     return { tall: Math.min(many ?? geo.figure.tall * k, headroom({ ...geo.at(s.id), r: size / 2 }, broad, rings)), broad };
   };
+  const swept = byId.get(sweptOf(map, way !== null) ?? "");
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
-    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
+    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
       <style>{QUIET}</style>
-      {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", background: INK.page }}>
-        <Art artKey={ART.plate(props.act)} w={w} h={h} fit="cover" />
-        <PageLife on={mapSeen(props.act)} sky={props.act} />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${INK.page}, ${INK.page})`, opacity: 0.7, maskImage: PAGE_VEIL }} />
-      </div>
+      <Wall w={props.w} h={props.h} />
+      <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={props.w / 1728} page={box !== null && Math.abs(box.size.w - props.w) > 1 ? null : props.w} phone={phone} />
+      <div style={{ position: "absolute", left: on.x, top: on.y, width: w, height: h }}>
+      {/* On the horizon, so the roads run before it. */}
+      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} />}
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        <StopLights lights={lights} />
-        {start !== null &&
-          [...next].map((id) => {
-            const q = geo.at(id), over = start.y + geo.stop * FEET - geo.figure.tall;
-            return (
-              <g key={`start>${id}`}>
-                <line x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={9.5 * unit} strokeLinecap="round" opacity={0.42} />
-                <line data-start-road={id} x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />
-              </g>
-            );
-          })}
+        {start !== null && way === null && [...next].map((id) => <path key={`start>${id}`} data-start-road={id} d={startRoad({ x: start.x, y: start.y + feet }, at(id), [...next].map(at), geo.stop)} fill="none" {...road("open", unit)} />)}
         {map.paths.map(([a, b]) => {
-          const p = geo.at(a);
-          const q = geo.at(b);
+          const p = at(a), q = at(b), line = { x1: p.x, y1: p.y, x2: q.x, y2: q.y };
           const closed = shut.has(`${a}>${b}`) || byId.get(a)?.lifted !== undefined || byId.get(b)?.lifted !== undefined;
           const walked = taken.has(a) && taken.has(b);
-          const onNow = a === map.at && next.has(b);
           const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-          // Her rose pen solid behind her; dotted pencil ahead, darker on the ways open now; faint where it is shut. The
-          // ways down the hole are its signs' red, so no stop's own ways are lost among them.
-          const look = walked
-            ? { stroke: INK.pen, width: 5, dash: undefined, opacity: 1 }
-            : isHole(byId.get(b)) && !behind
-              ? { stroke: SIGN_RED, width: onNow ? 5 : 3.5, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
-            : onNow
-              ? { stroke: INK.pen, width: 5.5, dash: `${0.1 * unit} ${9.5 * unit}`, opacity: 1 }
-              : behind
-                ? { stroke: INK.pencil, width: 2, dash: `${2 * unit} ${8 * unit}`, opacity: 0.3 }
-                : { stroke: INK.pencil, width: 3.6, dash: `${0.1 * unit} ${8 * unit}`, opacity: 0.95 };
+          // In ink: solid in her colour behind her, in dashes where she can go now, dotted ahead, faint where it is shut; the
+          // ways down the hole red, so no stop's own ways are lost among them. What of a road runs in the pocket is as light as that is dark.
+          const look: Road = walked ? "walked" : behind ? "behind" : isHole(byId.get(b)) ? "down" : a === map.at && next.has(b) ? "open" : "ahead";
+          const under = geo.below === null || geo.orient !== "across" ? null : inPocket(p, q, geo.below.y);
           return (
             <g key={`${a}>${b}`}>
-              {!behind && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={(look.width + 4) * unit} strokeLinecap="round" opacity={0.42} />}
-              <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
-              {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={2.5 * unit} strokeDasharray={`${6 * unit} ${5 * unit}`} strokeLinecap="round" opacity={0.85} />}
+              {onCourse(a, b) && !walked && !closed && <line {...line} stroke={COSTS.hers} strokeWidth={16 * unit} strokeLinecap="round" opacity={0.85} />}
+              {walked && <line {...line} {...road("cased", unit)} />}
+              {/* The last road crosses the dome, which is as dark as ink. */}
+              {look === "open" && byId.get(b)?.kind === LAST_STOP && <line {...line} stroke={MAP.under} strokeWidth={10 * unit} opacity={0.6} />}
+              <line data-path={`${a}>${b}`} data-road={look} {...line} {...road(look, unit)} />
+              {under !== null && !walked && <line x1={under.p.x} y1={under.p.y} x2={under.q.x} y2={under.q.y} {...road(look, unit)} stroke={look === "down" ? POCKET.down : MAP.under} />}
             </g>
           );
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
-      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
+      {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
@@ -508,15 +495,10 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, isOpen(s.id));
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
       <AtTheEnd map={map} geo={geo} w={w} hard={reads.hard} />
-      {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
-      {map.stops.flatMap((s) => {
-        if (s.been !== "passed") return [];
-        const p = geo.at(s.id);
-        return [<Scribble key={`${s.id}:x`} x={p.x} y={p.y} size={geo.sizeOf(s, false)} />];
-      })}
+      {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
       {/* The ring she struck stays lit on a place whose trick she has done, with what it paid; the places she chooses between show their thing and what it would pay. */}
       {map.stops.flatMap((s) => {
         const key = trickOf(s as Stop);
@@ -528,7 +510,7 @@ export function ZineMap(props: ZineMapProps) {
       {(map.shut ?? []).map((r) => {
         const p = geo.at(r.from);
         const q = geo.at(r.to);
-        return <ShutMark key={`${r.from}>${r.to}`} from={r.from} to={r.to} mark={r.mark} says={r.says} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} />;
+        return <ShutMark key={`${r.from}>${r.to}`} from={r.from} to={r.to} mark={r.mark} says={r.says} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2 + feet} />;
       })}
       {map.stops.flatMap((s) => {
         const p = geo.at(s.id);
@@ -538,40 +520,47 @@ export function ZineMap(props: ZineMapProps) {
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={MARKS.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={size} />]),
         ];
       })}
-      {way !== null && <Ride key={bound} from={way.from} to={way.to} size={geo.stop} line={5 * unit} ink={INK.pen} />}
+      {way !== null && <Ride key={bound} from={way.from} to={way.to} size={geo.stop} line={ROADS.walked.w * unit} ink={COSTS.hers} cased={{ line: ROADS.cased.w * unit, ink: MAP.road }} />}
+      </div>
     </div>
   );
 }
 
-/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. On a phone, where it is half as large and in the hand, it keeps its light: they were hard to tell from the dark there (played by thumb, 2026-12-24). */
-const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-form="phone"] [data-region="map"] [data-far] { filter: saturate(.75) brightness(1.18) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
+/**
+ * Whoever stands at a stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of
+ * his colour and his light, a little less so on a phone, where he is half as large. His base keeps all of its red. A stop pointed at is picked up off the paper. One she has
+ * left behind is print: whoever stood there is on the paper and no longer on it.
+ */
+const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) } [data-region="map"] [data-far]:is(:hover, :focus-visible) img { filter: none }
+[data-region="map"] [data-stop] { transition: translate .12s ease-out } [data-region="map"] :is(button, [data-stop-been="taken"])[data-stop]:is(:hover, :focus-visible) { translate: 0 -6px }
+[data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
 
-/** The light a stop stands in on the dark page, by what it is to her: its colour, how much, and how far it goes, in halves of the stop. */
-const LIGHTS = {
-  her: { ink: "var(--game-brass, var(--paper))", much: 0.5, far: 2.5 },
-  open: { ink: INK.pen, much: 0.46, far: 2.4 },
-  last: { ink: "var(--game-rose, var(--hot))", much: 0.42, far: 2.7 },
-  ahead: { ink: INK.pencil, much: 0.32, far: 2.3 },
-} as const;
-type Light = { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS };
-/** The lights under the stops, each at the middle of whoever stands there: a still picture, laid before the roads. */
-function StopLights(props: { readonly lights: readonly Light[] }) {
-  return (
-    <>
-      <defs>
-        {(Object.keys(LIGHTS) as (keyof typeof LIGHTS)[]).map((k) => (
-          <radialGradient key={k} id={`stop-light-${k}`}>
-            <stop offset="0.3" stopColor={LIGHTS[k].ink} stopOpacity={LIGHTS[k].much} />
-            <stop offset="0.62" stopColor={LIGHTS[k].ink} stopOpacity={LIGHTS[k].much * 0.32} />
-            <stop offset="1" stopColor={LIGHTS[k].ink} stopOpacity={0} />
-          </radialGradient>
-        ))}
-      </defs>
-      {props.lights.map((s) => (
-        <circle key={s.id} data-light={s.of} cx={s.x} cy={s.y - s.r * 0.55} r={s.r * LIGHTS[s.of].far} fill={`url(#stop-light-${s.of})`} />
-      ))}
-    </>
-  );
+type Road = "walked" | "cased" | "open" | "ahead" | "down" | "behind";
+/** The roads in ink, in px where a plain stop is 80 (the owner's sheet, section 11): how wide, how dashed, how much of it. The way she has come is her colour in a line of ink. */
+const ROADS: Readonly<Record<Road, { readonly w: number; readonly dash?: readonly [number, number]; readonly ink: string; readonly much: number; readonly butt?: true }>> = {
+  cased: { w: 10, ink: MAP.road, much: 1 },
+  walked: { w: 5, ink: COSTS.hers, much: 1 },
+  open: { w: 6, dash: [15, 9], ink: MAP.open, much: 1, butt: true },
+  ahead: { w: 5, dash: [0.14, 11.4], ink: MAP.road, much: 0.95 },
+  down: { w: 5.5, dash: [0.14, 11.4], ink: MAP.down, much: 1 },
+  behind: { w: 2.5, dash: [2, 9], ink: MAP.road, much: 0.35 },
+};
+function road(look: Road, unit: number) {
+  const { w, dash, ink, much, butt } = ROADS[look], wide = Math.max(look === "behind" ? 1.2 : look === "cased" ? 4.6 : 2.4, w * unit), k = wide / w;
+  return { stroke: ink, strokeWidth: wide, strokeDasharray: dash?.map((n) => (n * k).toFixed(2)).join(" "), strokeLinecap: butt === true ? ("butt" as const) : ("round" as const), opacity: much };
+}
+
+type Point = { readonly x: number; readonly y: number };
+/** What of a road from `p` to `q` lies lower than `top`, the pocket's; null where none of it does. */
+function inPocket(p: Point, q: Point, top: number): { readonly p: Point; readonly q: Point } | null {
+  if (p.y <= top && q.y <= top) return null;
+  const cut = (a: Point, b: Point): Point => (a.y >= top ? a : { x: a.x + ((b.x - a.x) * (top - a.y)) / (b.y - a.y), y: top });
+  return { p: cut(p, q), q: cut(q, p) };
+}
+/** From where she waits to one of an act's first stops, round any that stands between: a straight one through it said that the far one lies past the near one. */
+function startRoad(from: Point, to: Point, all: readonly Point[], stop: number): string {
+  const between = all.some((o) => o.y > to.y && o.y < from.y && Math.abs(o.x - to.x) < stop / 2);
+  return between ? `M${from.x} ${from.y}C${from.x - stop * 0.98} ${from.y - stop * 0.4} ${to.x - stop * 0.98} ${to.y + stop * 0.4} ${to.x} ${to.y}` : `M${from.x} ${from.y}L${to.x} ${to.y}`;
 }
 
 /**
@@ -580,7 +569,7 @@ function StopLights(props: { readonly lights: readonly Light[] }) {
  * beside it. A picture, never a control.
  */
 function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; readonly w: number; readonly h: number; readonly across: boolean; readonly pays: boolean }) {
-  const { x, y, w, h } = props.box;
+  const { x, y, w, h } = props.box, phone = useForm() === "phone";
   // The same edge each time the page is drawn: it is worn into the paper.
   const worn = (i: number): number => ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 5 + Math.sin(i * 1.7) * 3;
   const edge: string[] = [];
@@ -605,18 +594,21 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
             <stop offset=".45" stopColor={POCKET.dim} />
             <stop offset="1" stopColor={POCKET.dark} />
           </radialGradient>
+          <clipPath id="under-hole"><path d={d} /></clipPath>
         </defs>
         <path d={d} fill="url(#under-lamp)" stroke={POCKET.rim} strokeWidth={5} strokeLinejoin="round" />
-        {[0, 1, 2].map((k) => (
-          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
-        ))}
+        <g clipPath="url(#under-hole)">
+          {[0, 1, 2].map((k) => (
+            <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
+          ))}
+        </g>
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
-        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", textShadow: `0 1px 2px ${POCKET.shade}` }}>
-          <span className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>The Undercity</span>
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
+          <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : 27, lineHeight: 1 }}>The Undercity</span>
           {props.pays && (
-            <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", color: "var(--game-spin)" }}>
+            <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               <Glyph name="gold" size={24} />
               Fights pay {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}
             </span>
@@ -671,29 +663,44 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 /** How far under an act's first stops she stands as its page opens, in stops. */
 const BEFORE_FIRST = 2.2;
 
-/** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
-function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
+/** How far under a stop's middle its own sign ends, and the least she may stand there and still be known, in stops. */
+const SIGN_ENDS = 0.75, LEAST_HER = 0.9;
+/** She as she waits before an act's first stops: her place, and how tall she stands on it. */
+export type Waiting = { readonly x: number; readonly y: number; readonly tall: number };
+
+/**
+ * Where she stands before an act's first stops: under the lowest of them, and on a short page as low as it goes, as tall as
+ * the room under that stop's sign is. Null where that is too little to know her by.
+ * Regression (played by thumb at 844 by 390, 2026-12-24): a phone's Act 2 opened with nobody on its map, so it did not say
+ * where she was.
+ */
+export function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): Waiting | null {
   if (geo.orient !== "across" || first.length === 0) return null;
-  const low = first.reduce((a, b) => (b.y > a.y ? b : a)), y = low.y + geo.stop * BEFORE_FIRST;
-  return y + geo.stop * FEET + GAP > h ? null : { x: low.x, y };
+  const low = first.reduce((a, b) => (b.y > a.y ? b : a));
+  const y = Math.min(low.y + geo.stop * BEFORE_FIRST, h - GAP - geo.stop * FEET);
+  const tall = Math.min(geo.figure.tall, y + geo.stop * FEET - (low.y + geo.stop * SIGN_ENDS));
+  return tall < geo.stop * LEAST_HER ? null : { x: low.x, y, tall };
 }
 
 /** She stands before an act's first stops until she goes to one. A picture, never a control. */
-function AtTheStart(props: { readonly x: number; readonly y: number; readonly geo: ZineGeometry }) {
-  const { x, y, geo } = props;
+function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
+  const { x, y, tall, geo } = props;
   return (
-    <span data-region="at-the-start" aria-hidden="true" style={{ position: "absolute", left: x, top: y + geo.stop * FEET, width: 0, height: 0, pointerEvents: "none" }}>
-      <ToAndFro>
-        <StopFigure who={{ art: HER }} most={geo.figure} />
-      </ToAndFro>
+    <>
+    <span aria-hidden="true" style={{ position: "absolute", isolation: "isolate", left: x - geo.stop / 2, top: y - geo.stop / 2, width: geo.stop, height: geo.stop, pointerEvents: "none" }}>
+      <Base rim="her" size={geo.stop} stop={geo.stop} />
     </span>
+    <span data-region="at-the-start" aria-hidden="true" style={{ position: "absolute", left: x, top: y + geo.stop * FEET, width: 0, height: 0, pointerEvents: "none" }}>
+      <StopFigure who={{ art: HER }} most={{ tall, broad: geo.figure.broad }} />
+    </span>
+    </>
   );
 }
 
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
-const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
+const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
 /**
  * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
  * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
@@ -714,9 +721,9 @@ const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
 /**
  * The dome over the Deep End, lit, on the horizon behind the last stop: far off in Act 1 and near in Act 2, so she rides
- * toward it all the way and nobody has to say where she is going; and he who keeps it. A picture, never a control.
+ * toward it all the way and nobody has to say where she is going. A picture, never a control.
  */
-function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
+function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number }) {
   const { map, geo } = props;
   const last = map.stops.find((s) => s.kind === LAST_STOP), size = DOME[props.act];
   if (last === undefined || size === undefined) return null;
@@ -724,19 +731,20 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
   const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
-  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), tall = geo.stop * AT_THE_DOME.tall;
   return (
-    <>
-      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
-        <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
-      </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} w={props.w} />}
-    </>
+    <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+      <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
+    </div>
   );
 }
 
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
-function AtTheDome(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
+function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
+  const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
+  if (last === undefined || him === undefined || DOME[props.act] === undefined) return null;
+  return <BeforeIt kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={geo.at(last.id).y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={geo.stop * AT_THE_DOME.tall} w={props.w} />;
+}
+function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
   const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false });
   if (who === null) return null;
@@ -765,7 +773,7 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   return (
     <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
       <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
-      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} left={ring * 0.6} edge={props.w - 2 - p.x} />
+      <DoesTag kase={last.case!} hard={props.hard} px={px} y={ring * 0.2} left={ring * 0.6} edge={props.w - 2 - p.x} />
     </div>
   );
 }
@@ -775,16 +783,18 @@ function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonl
   const key = trickOf({ case: props.kase }), sign = key === null ? null : spotSign(key, props.hard);
   if (key === null || sign === null) return null;
   return (
-    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(min(max(-50%, ${-props.left}px), calc(${props.edge}px - 100%)))`, ...(props.says ? { pointerEvents: "auto" } : {}) }}>
-      <Glyph name={thingGlyph(sign.thing)} size={props.px} />
-      {sign.figure.n}
+    <span data-does={key} style={{ ...tagAt(0, props.y, props.px), transform: `translateX(min(max(-50%, ${-props.left}px), calc(${props.edge}px - 100%)))`, ...(props.says ? { pointerEvents: "auto" } : {}) }}>
+      <Deed h={deedOf(props.px)}>
+        <Glyph name={thingGlyph(sign.thing)} size={props.px} />
+        {sign.figure.n}
+      </Deed>
     </span>
   );
 }
 
 /**
- * One stop: whoever stands there or what it is (stop-figure.tsx) in an inked ring, a hard fight's ringed twice, Scuff in
- * her own ring where she is. Open now, it is the control that goes there; ahead, a press marks it on the way she plans;
+ * One stop: whoever stands there or what it is (stop-figure.tsx) on its base (paper-map.tsx `Base`), Scuff on her own where
+ * she is. Open now, it is the control that goes there; ahead, a press marks it on the way she plans;
  * behind her, it is only looked at.
  */
 function ZineStop(props: {
@@ -792,6 +802,8 @@ function ZineStop(props: {
   readonly word: string;
   readonly glyph: GlyphName;
   readonly hard: boolean;
+  /** How large a plain stop is on this page. */
+  readonly plain: number;
   readonly x: number;
   readonly y: number;
   readonly size: number;
@@ -812,6 +824,8 @@ function ZineStop(props: {
   readonly finger: "up" | "down" | null;
   /** The room round it that is its own to press (`ZineGeometry.press`). */
   readonly press: number;
+  /** The room beside it for its words (`besideStop`). */
+  readonly beside: number;
 }) {
   const s = props.stop;
   const open = props.actionKey !== undefined;
@@ -822,14 +836,11 @@ function ZineStop(props: {
   // held stop's explanation carries the way there (a stop open now or ahead takes its own click).
   const term = stopTerm(s.kind);
   const lifts = props.finger === "down" && (open || ahead);
-  const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger !== null) : undefined;
+  const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
   const tip = useTip({ title: words.title, line, ...(sign === undefined ? {} : { extra: sign }) }, { ...(term === null ? {} : { page: `t:${term}` }), ...(lifts ? { acts: false } : {}) });
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const far = ahead && !props.near && !props.planned && !hole;
-  /** The way down glows once she stands before it: till then nothing on the page is lit but what she may press to go. */
-  const glows = hole && props.near;
-  const ring = props.here || props.lit ? INK.pen : glows ? SIGN_RED : INK.key;
   const look: CSSProperties = {
     position: "absolute",
     left: props.x - size / 2,
@@ -843,19 +854,28 @@ function ZineStop(props: {
     display: "grid",
     placeItems: "center",
     textTransform: "none",
-    background: INK.paper,
+    background: "none",
     color: INK.onPaper,
-    border: `${props.here || props.lit ? 4 : 3}px solid ${ring}`,
-    // A hard fight's second ring; a stop marked on the way she plans, her pen round it.
-    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", glows ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
+    border: "none",
+    boxShadow: "none",
     overflow: "visible",
-    ...(props.finger === "up" && (open || ahead) ? { transform: "scale(1.14)", filter: "drop-shadow(0 6px 8px rgba(0, 0, 0, .7))" } : {}),
+    isolation: "isolate",
+    ...(props.finger === "up" && (open || ahead) ? { transform: `scale(${LIFTED})`, filter: `drop-shadow(0 6px 6px rgba(${MAP.shade}, .6))` } : {}),
   };
+  const rim = props.here ? "her" : props.lit ? "open" : s.been === "taken" ? "been" : props.hard || end ? "hard" : "plain";
   // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
-  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(far ? { "data-far": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
+  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
   // A finger needs more than a small ring: all the room up to the next stop is this one's.
   const more = props.finger === null ? 0 : Math.max(0, (Math.min(props.press, PHONE.tap) - size) / 2);
-  const face = <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} />;
+  const face = (
+    <>
+      {s.been === "passed" ? <Worn size={size} stop={props.plain} /> : <Base rim={rim} hard={props.hard || end} size={size} stop={props.plain} {...(end ? { wide: BOSS_BASE, foot: BOSS_IN_RINGS.foot } : {})} />}
+      {props.planned && <Planned size={size} stop={props.plain} />}
+      {/* Pressed and pointed at on whoever stands there too, and not only at his feet (2026-12-23, of Brother Many). */}
+      {props.finger === null && !hole && s.been === undefined && <span data-body="" style={{ position: "absolute", left: `calc(50% - ${size * 0.5}px)`, top: `calc(50% + ${size * FEET - props.stands.tall}px)`, width: size, height: props.stands.tall, pointerEvents: "auto" }} />}
+      <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} />
+    </>
+  );
   if (open)
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
@@ -872,14 +892,14 @@ function ZineStop(props: {
       </UiButton>
     );
   return (
-    <div {...attrs} {...tip} role="img" aria-label={props.word} style={{ ...look, opacity: s.been === "passed" ? 0.55 : 1 }}>
+    <div {...attrs} {...tip} role="img" aria-label={props.word} style={look}>
       {face}
     </div>
   );
 }
 
-/** How far under a stop's middle the feet of whoever stands there are, and a done place's tag, in its size. */
-const FEET = 0.34, TAG_IN = 0.42;
+/** How far under a stop's middle the feet of whoever stands there are, and a place's tag, in its size. */
+const FEET = BASE.feet, TAG_IN = 0.52;
 
 /** How tall Brother Many stands in the hole in the street, for as long as he is there to meet, in heights of the pocket. */
 const MANY_IN_POCKET = 1.3;
@@ -901,12 +921,14 @@ function StopFace(props: { readonly stop: Stop; readonly word: string; readonly 
   const { stop, size } = props;
   // Whoever the act ends on stands here himself (`AtTheEnd`).
   if (!props.here && stop.kind === LAST_STOP && props.drawn) return null;
-  const who = props.here ? { art: HER } : isHole(stop) && stop.been !== "taken" ? { art: cutOut("many") } : standsAt(stop, props.glyph);
+  const behind = !props.here && stop.been === "taken";
+  if (behind && isBelow(stop)) return <NoWayBack size={size} />;
+  const who = props.here ? { art: HER } : behind ? { art: ROPED } : isHole(stop) ? { art: cutOut("many") } : standsAt(stop, props.glyph);
   if (who === null) return <Glyph name={props.glyph} size={Math.round(size * 0.6)} title={props.word} />;
-  const figure = <StopFigure who={who} most={props.stands} />, { tall } = props.stands;
+  const { tall } = props.stands;
   return (
     <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: `${50 + FEET * 100}%`, width: 0, height: 0, pointerEvents: "none" }}>
-      {props.here ? <ToAndFro>{figure}</ToAndFro> : figure}
+      <StopFigure who={who} most={props.stands} />
       {/* Brother Many stands twice as high over his ring as anybody else, and is pressed and pointed at on his body too: all of him looked it, and only the ring at his feet answered (2026-12-23). */}
       {!props.here && isHole(stop) && stop.been !== "taken" && <span data-body="" style={{ position: "absolute", left: -tall * MANY_BROAD / 2, top: -tall, width: tall * MANY_BROAD, height: tall, pointerEvents: "auto" }} />}
     </span>
@@ -922,36 +944,25 @@ function Struck(props: { readonly px: number }) {
   );
 }
 
-/** A tag on the page, its middle at a point, its pictures so large. */
-const tagAt = (x: number, y: number, px: number, edge = "var(--game-iron-edge)"): CSSProperties => ({
-  position: "absolute", left: x, top: y - (px + 4) / 2, transform: "translateX(-50%)", height: px + 4, padding: "0 4px", display: "flex", alignItems: "center", gap: 4,
-  background: INK.tag, border: `var(--stroke-hair) solid ${edge}`, borderRadius: (px + 4) / 2, fontSize: px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none",
-});
+/** How high a sign of ink is, its pictures `px` large. */
+const deedOf = (px: number): number => Math.round(px * 1.42);
+/** A sign on the page, its middle at a point, its pictures so large. */
+const tagAt = (x: number, y: number, px: number): CSSProperties => ({ position: "absolute", left: x, top: y - deedOf(px) / 2, transform: "translateX(-50%)", display: "flex", pointerEvents: "none" });
 
 /** At a stop's foot: on a place whose own trick she has done the ring she struck, on one she may go to next the place's own thing; and what it paid, or would. */
 function TrickTag(props: { readonly stop: string; readonly trick: string; readonly came: boolean; readonly x: number; readonly y: number; readonly px: number }) {
   const row = rowOf(props.trick), all = (row?.pays ?? []).filter((p) => payMark(p).glyphs.length > 0);
   // Ahead of her it is a glance: the place's thing, and one pay or two. Four of them are in the stop's words.
   const pays = props.came || all.length <= 2 ? all : [];
-  const edge = props.came ? "var(--game-brass)" : "var(--game-iron-edge)";
   return (
-    <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} data-trick-of={props.stop} data-trick={props.trick} {...(props.came ? { "data-came": "" } : {})} className="display" style={{ ...tagAt(props.x, props.y, props.px, edge), ...(props.came ? { boxShadow: `0 0 10px ${edge}` } : {}) }}>
-      {props.came ? <Struck px={props.px} /> : <Glyph name={thingGlyph(row?.thing ?? "")} size={props.px} />}
-      {pays.map((p, i) => (
-        <PayMark key={i} pay={p} size={props.px} />
-      ))}
+    <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} data-trick-of={props.stop} data-trick={props.trick} {...(props.came ? { "data-came": "" } : {})} style={tagAt(props.x, props.y, props.px)}>
+      <Deed h={deedOf(props.px)} {...(props.came ? { rim: "var(--game-brass)" } : {})}>
+        {props.came ? <Struck px={props.px} /> : <Glyph name={thingGlyph(row?.thing ?? "")} size={props.px} />}
+        {pays.map((p, i) => (
+          <PayMark key={i} pay={p} size={props.px} />
+        ))}
+      </Deed>
     </span>
-  );
-}
-
-/** A scribble across a stop left behind, in pencil. */
-function Scribble(props: { readonly x: number; readonly y: number; readonly size: number }) {
-  const r = props.size / 2;
-  const d = `M ${-r} ${-r * 0.5} L ${r * 0.8} ${-r * 0.8} L ${-r * 0.9} ${0} L ${r} ${-r * 0.1} L ${-r * 0.8} ${r * 0.6} L ${r * 0.9} ${r * 0.5}`;
-  return (
-    <svg aria-hidden="true" width={props.size} height={props.size} viewBox={`${-r} ${-r} ${props.size} ${props.size}`} style={{ position: "absolute", left: props.x - r, top: props.y - r, pointerEvents: "none", overflow: "visible" }}>
-      <path d={d} fill="none" stroke={INK.key} strokeWidth={Math.max(2, props.size / 22)} strokeLinecap="round" strokeLinejoin="round" opacity={0.7} />
-    </svg>
   );
 }
 
@@ -966,11 +977,12 @@ function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits
       aria-label={props.says}
       {...{ [ATTR.stopMark]: props.mark, [ATTR.markOf]: props.stop }}
       {...(props.n === null ? {} : { [ATTR.markN]: String(props.n) })}
-      className="display"
-      style={{ position: "absolute", left: props.x + props.size * 0.3, top: props.y - props.size * 0.8, display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 5px", rotate: "-3deg", background: INK.paper, color: INK.onPaper, fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}
+      style={{ position: "absolute", left: props.x + props.size * 0.3, top: props.y - props.size * 0.8, display: "inline-flex" }}
     >
-      <Glyph name={props.glyph} size={px} />
-      {props.n !== null && <span>{props.n}</span>}
+      <Deed h={deedOf(px)}>
+        <Glyph name={props.glyph} size={px} />
+        {props.n !== null && <span>{props.n}</span>}
+      </Deed>
     </span>
   );
 }
@@ -979,8 +991,8 @@ function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits
 function ShutMark(props: { readonly from: string; readonly to: string; readonly mark: string; readonly says: string; readonly x: number; readonly y: number }) {
   const tip = useTip({ title: props.says, line: "" }, { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={props.says} {...{ [ATTR.pathShut]: `${props.from}>${props.to}` }} className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, -50%)", padding: "1px 8px", borderRadius: 4, background: INK.paper, color: INK.onPaper, border: `var(--stroke-hair) solid ${INK.key}`, fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
-      {props.mark}
+    <span {...tip} role="img" aria-label={props.says} {...{ [ATTR.pathShut]: `${props.from}>${props.to}` }} className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, -50%)", display: "inline-flex" }}>
+      <Deed h={26}>{props.mark}</Deed>
     </span>
   );
 }

@@ -20,6 +20,7 @@ import { drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
+import { escapeLeavesScreen } from "./app/screen.ts";
 import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
@@ -178,6 +179,7 @@ leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
+escapeLeavesScreen();
 if (runlog !== null) {
   // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.
   document.addEventListener("visibilitychange", () => {

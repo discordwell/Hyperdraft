@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type { CaseId, Game } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
@@ -30,6 +31,12 @@ export function bossFoe(kase: string, g: Game = game): string | null {
   return leadOf(fight?.waves.at(-1)?.enemies ?? fight?.enemies ?? [], g);
 }
 
+/** Whether this act ends on the Cook: its giants are his then, on the map and in a fight. In a run that was dealt another boss nobody names him (test/one-villain.test.ts). */
+export function endsOnTheCook(map: { readonly stops: readonly (Named & { readonly kind: string })[] } | null | undefined): boolean {
+  const kase = map?.stops.find((s) => s.kind === LAST_STOP)?.case;
+  return kase !== undefined && bossFoe(kase) === "cook";
+}
+
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
 type Stands = { readonly art: string; readonly dark?: true };
 
@@ -40,8 +47,8 @@ export function standsAt(s: Named, glyph: string): Stands | null {
   return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };
 }
 
-/** Whoever is known, off the dark behind him by a thin edge of light; and one who is not: his shape alone, in the blue of the smoke. */
-const LIT = "drop-shadow(0 0 1px rgb(185 197 211 / .75)) drop-shadow(0 2px 3px rgb(0 0 0 / .7))", SHADE = "brightness(0) invert(.17) sepia(1) saturate(2) hue-rotate(178deg) drop-shadow(0 0 1px rgb(214 224 236)) drop-shadow(0 0 1px rgb(214 224 236 / .8))";
+/** Whoever is known, as he is; and one who is not: his shape alone, in ink. */
+const SHADE = "brightness(0)";
 
 /**
  * The picture of `who`, no taller and no broader than `most`, its feet at the middle of its place's foot. `edge`: the room
@@ -58,7 +65,7 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       draggable={false}
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
-      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? SHADE : LIT }}
+      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true ? { filter: SHADE, opacity: 0.86 } : {}) }}
     />
   );
 }

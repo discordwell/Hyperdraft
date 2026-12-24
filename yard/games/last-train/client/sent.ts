@@ -12,7 +12,7 @@ const HIS = 1868;
 
 export const sent: SentTable = {
   "char.": { tall: Math.ceil(HIS * FOE) },
-  // On the title and the new-run page (front.ts) the engine, the caboose and, on HARD, the Devil stand larger than they are painted.
+  // The engine as the title has it, the caboose on the last page of a run, and the Devil beside HARD's car (front.ts).
   "char.devil": { tall: 858 },
   "char.engine.": { tall: 496 },
   "char.car_": { tall: 260 },

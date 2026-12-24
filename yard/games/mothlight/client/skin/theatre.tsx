@@ -494,7 +494,9 @@ export function Crossing(props: StageProps) {
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
       // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
       const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does, said.warmed) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
-      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
+      const other = mood.act !== night.act || mood.beacons !== night.beacons || (came !== null && mood.home === undefined);
+      // So was another act's water, and the ferry's quay, as a last page gave way to the title or to a new run (filmed 2026-12-24).
+      if ((mood.page === PAGE.fight ? before === PAGE.open : mood.page === PAGE.open && before !== PAGE.covered && other) && !still && !held && !slept) { draw(); goesOver(surface!, host!, mood.page === PAGE.fight && flies !== null); }
       page = mood.page;
       const ends = page === PAGE.open ? mood.home : undefined;
       // One that stood on its painting till now is all there.

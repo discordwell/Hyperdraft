@@ -60,8 +60,8 @@ function shapeFault(lays: readonly Lay[], name: Namer): string | null {
   const cards = new Set<number>();
   const on = new Map<number, number>();
   for (const l of lays) {
-    if (l.flatcar < 1) return `${name(l.card)} is laid on carriage 0: carriages are counted from 1`;
-    if (cards.has(l.card)) return `${name(l.card)} is laid twice`;
+    if (l.flatcar < 1) return `${name(l.card)} is coupled on carriage 0: carriages are counted from 1`;
+    if (cards.has(l.card)) return `${name(l.card)} is coupled twice`;
     const other = on.get(l.flatcar);
     if (other !== undefined) return `${name(other)} and ${name(l.card)} are both on carriage ${l.flatcar}: a carriage takes one card`;
     cards.add(l.card);
@@ -101,7 +101,7 @@ const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "
 /** Why the train does not take this end of the turn now, or null (the module's `problem`). */
 export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
   const w = written(payload);
-  if (w === null) return `"${payload}" is not an end of the turn: write each card laid as card@carriage, carriages from 1, joined by commas, and :hb last to highball or :wo for Wide open (12@1,17@3:hb)`;
+  if (w === null) return `"${payload}" is not an end of the turn: write each card you couple as card@carriage, carriages from 1, joined by commas, and :hb last to highball or :wo for Wide open (12@1,17@3:hb)`;
   const shape = shapeFault(w.lays, name);
   if (shape !== null) return shape;
   const lays = byFlatcar(w.lays);
@@ -116,7 +116,7 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
   const energy = ctx.port.energy();
   if (laying + lever <= energy) return null;
   const parts = [
-    ...(lays.length === 0 ? [] : [`laying ${andList(lays.map((l) => name(l.card)))} costs ${laying} energy`]),
+    ...(lays.length === 0 ? [] : [`coupling ${andList(lays.map((l) => name(l.card)))} costs ${laying} energy`]),
     ...(w.lever === "end" ? [] : [lays.length === 0 ? `${w.lever === "wide" ? "Wide open" : "a highball"} costs ${lever} energy` : `${w.lever === "wide" ? "Wide open" : "the highball"} ${lever} more`]),
   ];
   return `${parts.join(" and ")}: you have ${energy}`;
@@ -268,7 +268,7 @@ export function whistleName(payload: string, card: Namer, price: (w: Whistle) =>
   const pulled = w.lever === "end" ? "" : ` and ${LEVER_WORDS[w.lever]}`;
   if (w.lays.length === 0) return `End turn${pulled}${paid}`;
   const laid = andList(w.lays.map((l) => `${card(l.card)} on carriage ${l.flatcar}`));
-  return `End turn: lay ${laid}${pulled !== "" && w.lays.length > 1 ? "," : ""}${pulled}${paid}`;
+  return `End turn: couple ${laid}${pulled !== "" && w.lays.length > 1 ? "," : ""}${pulled}${paid}`;
 }
 
 /**
@@ -306,7 +306,7 @@ const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+(?:carriage|flatcar)\s+([0-9]{
 export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
   const { before, lever } = leverTyped(typed.replace(/\s+/g, " ").trim().replace(PRICE, ""));
   if (/^end turn$/i.test(before)) return NOTCH[lever];
-  const m = /^end turn:\s*lay\s+(.+)$/i.exec(before);
+  const m = /^end turn:\s*(?:couple|lay)\s+(.+)$/i.exec(before);
   if (m === null) return null;
   const body = m[1]!;
   const lays: Lay[] = [];
@@ -318,7 +318,7 @@ export function whistleRead(typed: string, card: (named: string) => number | nul
     pos = ITEM.lastIndex;
     const named = x[1]!.trim();
     const flatcar = Number(x[2]);
-    if (flatcar === 0) return { refused: `${named} is laid on carriage 0: carriages are counted from 1` };
+    if (flatcar === 0) return { refused: `${named} is coupled on carriage 0: carriages are counted from 1` };
     const uid = card(named);
     if (uid === null) return { refused: `${named} is not a card in your hand` };
     names.set(uid, named);

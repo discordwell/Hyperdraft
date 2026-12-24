@@ -3,7 +3,9 @@
 import { bodies } from './future.js'
 import { HARM } from './tones.js'
 
-const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost']), DEAL = '#f2f6fc', FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+/** How something ends that is gone for good. */
+export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost'])
+const DEAL = '#f2f6fc', FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }, ends = (g) => (g.long ? { ...END, bow: [g.long[1] - 0.3, 0], stern: [g.long[0] + 0.2, 0] } : END) /* half of a great ship: ../shadow/ends/halves.mjs */
 
 /** What a blow brought, and who stopped how much of it: the armor of that side, what lay in that bay, or her bulkheads. The box of a number adds up to it. (2026-12-23: "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6; three of them brought 12, the armor took 2 and the Gun that lay there 2.) */
@@ -24,7 +26,7 @@ export function taken({ seen, turns: [turn] }) {
     if (e.t !== 'hit') continue
     if (e.to === 'him' && g) { const c = g.bays[e.bay], place = e.side ?? c?.side ?? 'bow', m = into(place, c ? (c.at[0] - g.at[0]) * g.facing[0] + (c.at[1] - g.at[1]) * g.facing[1] : ends(g)[place][0], e.dmg, e.side ? e.n ?? e.dmg : e.dmg, e.by); if (m) counts(m, e); if (e.lost && c) crosses.push({ to: 'him', bay: e.bay, cells: c.cells }) }
     else if (g) { const c = g.bays[e.bay], o = c && (c.side === 'port' ? 1 : -1); if (c) counts(add(e.to, e.bay, [c.at[0] - o * g.facing[1] * 0.75, c.at[1] + o * g.facing[0] * 0.75], e.dmg, e.by), e); else end(e.to, e.side ?? endAt(e.cell), e.dmg, e.by, null, e); if (e.lost && c) crosses.push({ to: e.to, bay: e.bay, cells: c.cells, mine: true }) }
-    else if (body.has(e.to) && (e.dmg > 0 || e.took > 0)) { counts(add(e.to, '', body.get(e.to).at, e.dmg || e.n, e.by), { n: e.dmg || e.n, dmg: e.dmg || e.n, by: e.by }); if (!e.dmg) marks.get(`${e.to} `).of = e.size } // of: a foe that takes less than its size in a turn loses nothing by it, so there stands how much of it is reached, "3 of 5", and no −3
+    else if (body.has(e.to) && (e.dmg > 0 || e.took > 0)) { const had = e.took - e.n; if (had > 0 && !marks.has(`${e.to} `)) counts(add(e.to, '', body.get(e.to).at, had, 'seam'), { n: had, dmg: had, by: 'seam' }) /* what has stayed open there counts first */; counts(add(e.to, '', body.get(e.to).at, e.dmg || e.n, e.by), { n: e.dmg || e.n, dmg: e.dmg || e.n, by: e.by }); if (!e.dmg) marks.get(`${e.to} `).of = e.size } // of: a foe that takes less than its size in a turn loses nothing by it, so there stands how much of it is reached, "3 of 5", and no −3
   }
   for (const e of turn?.gone ?? []) if (GONE.has(e.why) && body.has(e.id)) crosses.push({ to: e.id, cells: body.get(e.id).cells, mine: e.id === 'me' || !!body.get(e.id).mine })
   for (const m of marks.values()) if (m.all) m.armor = great.him.armor?.[m.place]?.armor ?? 0, m.at = from(great.him, m.u / m.all, crosses.some((c) => c.to === 'him' && great.him.bays[c.bay]?.side === m.place) ? 0 /* a bay there has its cross: the number stands behind it, along the middle of him */ : END[m.place][1])
@@ -54,6 +56,15 @@ const mid = (cells) => [0, 1].map((i) => cells.reduce((n, c) => n + c[i], 0) / c
 /** What a mark says: "0" on a side of his whose armor was reached and passed while what lies in his bays took the rest: his hull loses nothing, and the crosses say what is gone ("8 of 8" stood there, and his armor takes 2: act 2 by hand, 2026-12-24). "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "3 of 6" of a side of his whose armor takes 6; and −2 as soon as 2 go through. One look, one meaning: so much of what it takes is there. ("0 of 6" stood there for a quarter of an hour, none of six through, and "of" meant two things.) */
 /** What its box says: whose number it is, one line for each that brings it, and who stops how much of it. Whoever brings something has the name that a player knows, and a part of hers has one too: "rail: 1" stood here for her Deck Guard. (Act 2 by hand, 2026-12-24.) */
 export const called = (id, words) => words.cards[id]?.name ?? words.kinds[id]?.name ?? words.parts[id]?.name ?? words[id]?.name /* the rubble */ ?? id
+/** Who makes an end of that ship of hers in this turn, for its box, or null where nobody does. What she does herself is called hers. (Act 2 by hand, 2026-12-24: her own Torpedo struck the Fighters she had sent before it, and nothing said so.) */
+export function lostBy({ seen, turns: [turn] }, id, words) {
+  const events = turn?.events ?? [], end = events.findIndex((e) => e.t === 'gone' && e.id === id && GONE.has(e.why)); if (end < 0) return null
+  const { why } = events[end], before = events.slice(0, end), plain = { fuel: 'no fuel', crushed: 'he crushes it' /* hers go out of her own way */, cut: 'his cable' }[why]; if (plain) return plain
+  const body = new Map(bodies(seen).map((q) => [q.id, q])); for (const e of events) if (e.t === 'new' && e.piece) body.set(e.piece.id, e.piece)
+  /** A torpedo is spent in the blow it strikes: of whom it was is known by that one. */
+  const own = (i) => { const e = events.slice(i + 1).find((e) => !(e.t === 'gone' && e.id === id)); return e?.t === 'gone' && e.why === 'spent' && !!body.get(e.id)?.mine && body.get(e.id).card === events[i].by }
+  const by = before.flatMap((e, i) => (e.t === 'hit' && e.to === id ? [`${own(i) ? 'your own ' : ''}${body.has(e.by) ? called(body.get(e.by).card ?? body.get(e.by).kind, words) : called(e.by, words)}`] : [])); return [...new Set(by)].join(', ') || null
+}
 export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
   const { to, place } = m, g = { me: seen.me, him: seen.him }[to], side = g?.bays[place]?.side ?? place, body = new Map([...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q]))
   const who = (id) => { const q = body.get(id); return id === 'him' || id === 'me' ? 'Gun' : q ? words.cards[q.card]?.name ?? called(q.kind, words) : called(id, words) }

@@ -4,6 +4,7 @@
 import { expect } from "vitest";
 import type { Effect, GameState, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, contentHash, initialRun, legalActions, makeMap, opsIn, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import { gods } from "../../bible/story.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
@@ -130,11 +131,13 @@ export const PROOFS: Proofs = {
   },
   "a-good-deck": {
     says: "fact",
-    shows: "the four are ways the wiki's own hints tell, by their names, each with cards of the pack",
+    shows: "the four are ways the wiki's own hints tell, each with cards of the pack",
     run: (a) => {
-      const told = hints.ways!.filter((w) => a.includes(w.name.toLowerCase().replace("block", "Block")));
-      expect(told).toHaveLength(4);
-      for (const w of told) expect(w.cards!.length, w.name).toBeGreaterThan(2);
+      const told: Readonly<Record<string, string>> = { "Big spins": "many spins", "Many free tricks": "many tricks that cost 0", "Throw your Block": "a lot of Block and cards that hit with it", "One of each kind": "one of each kind of trick" };
+      for (const [name, says] of Object.entries(told)) {
+        expect(a).toContain(says);
+        expect(hints.ways!.find((w) => w.name === name)?.cards?.length, name).toBeGreaterThan(2);
+      }
     },
   },
   "what-a-shop-costs": {
@@ -465,8 +468,13 @@ export const PROOFS: Proofs = {
   },
   "pay-a-debt": {
     says: "fact",
-    shows: "owing the Carver in Act 1: four spins pay him, one each of three with a spin does, four flips do not, and four spins with him knocked out do not",
-    run: () => {
+    shows: "owing the Carver in Act 1: four spins pay him, one each of three with a spin does, four flips do not, and four spins with him knocked out do not; four of a kind pay the god the answer gives that kind to; in Act 2 four spins pay nobody",
+    run: (a) => {
+      for (const [k, one] of [["spin", "spins"], ["grind", "grinds"], ["hands", "hand tricks"], ["flip", "flips"]] as const) {
+        expect(a).toMatch(new RegExp(`\\b${gods[k].name}(?: wants)? ${one}\\b`, "i"));
+        expect(debtIn(game, lands(lined(owes([k]), 5, { [k]: 4 }))).letGo).toHaveLength(1);
+      }
+      expect(debtIn(game, lands(lined(owes(["spin"], false, 2), 5, { spin: 4 }))).letGo).toHaveLength(0);
       const s = owes(["spin"]);
       const owed = (x: GameState, bar: Partial<Bar>): number => debtRunOf(lands(lined(x, 5, bar)).run)!.owed.length;
       const inFight = (x: GameState, bar: Partial<Bar>): number => debtIn(game, lands(lined(x, 5, bar))).letGo.length;
@@ -510,6 +518,18 @@ export const PROOFS: Proofs = {
         return now;
       });
       expect(seen).toEqual([["flip"], ["flip", "spin"], ["flip", "spin", "hands"]]);
+    },
+  },
+  "what-to-buy": {
+    says: "fact",
+    shows: "the first card taken out costs the price named, and it leaves the deck one card smaller",
+    run: (a) => {
+      const s = shop(1);
+      if (s.screen.screen !== "fence") throw new Error("no shop");
+      expect(a).toContain(`for ${s.screen.stock.removalPrice} coin`);
+      const out = legal(s).find((k) => k.startsWith("removeCard:"));
+      expect(out, "a card can be taken out").toBeDefined();
+      expect(deckOf(act(game, s, out!).state).length).toBe(deckOf(s).length - 1);
     },
   },
 };

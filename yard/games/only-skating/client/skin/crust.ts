@@ -27,11 +27,12 @@ const MADE = `
 
 /** The material of a piece of her cloth, `laid` on the net, in stone. */
 export function stoneOf(cloth: T.Material): T.Material {
-  const it = cloth.clone(), told = crackUniforms(true);
+  // As the cloth is now: a picture's light (studio-light.ts) is laid on both later, each for itself.
+  const it = cloth.clone(), told = crackUniforms(true), before = cloth.onBeforeCompile.bind(cloth), key = cloth.customProgramCacheKey();
   // It is drawn over the cloth, and its shadow falls on it.
   Object.assign(it, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   it.onBeforeCompile = (shader, renderer) => {
-    cloth.onBeforeCompile(shader, renderer);
+    before(shader, renderer);
     Object.assign(shader.uniforms, told);
     shader.vertexShader = `attribute vec2 laid;\nvarying vec2 vLaid;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLaid=laid;')}`;
     shader.fragmentShader = MADE+shader.fragmentShader
@@ -63,6 +64,6 @@ export function stoneOf(cloth: T.Material): T.Material {
         }
         #include <dithering_fragment>`);
   };
-  it.customProgramCacheKey = () => `stone ${cloth.customProgramCacheKey()}`;
+  it.customProgramCacheKey = () => `stone ${key}`;
   return it;
 }

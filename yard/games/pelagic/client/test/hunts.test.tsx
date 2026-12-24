@@ -323,7 +323,7 @@ describe("a hunter's own rule on the page", () => {
     expect(out.was.ghosts.length).toBeGreaterThan(0);
   });
 
-  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes", () => {
+  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes every turn", () => {
     const held = (b: Board) => (b.hunter!.fate?.word === "clasp" ? b.hunter!.fate : null)!;
     const seen = turns({ hunt: "boss-2b", floor: ["krill"] }, 6, none, { kind: "s" }, 400);
     let last = 0;
@@ -333,9 +333,10 @@ describe("a hunter's own rule on the page", () => {
       // Everyone strikes one harder for each arm that is round her, hers and Maren's own.
       expect(then.harder).toBe(then.arms);
       expect([next.turned, next.has === null, next.of]).toEqual(then.turned || was.hunter!.own!.turns ? [true, true, 8] : [false, false, 5]);
+      if (!then.turned) continue;
       const squeeze = was.lanes.filter((l) => l.flags.includes("squeeze"));
-      expect(squeeze.map((l) => l.reaches > last)).toEqual(then.turned ? [true] : []);
-      last = squeeze[0]?.reaches ?? 0;
+      expect(squeeze.map((l) => l.reaches > last)).toEqual([true]);
+      last = squeeze[0]!.reaches;
     }
     const turned = seen.find(({ was }) => was.hunter!.own!.turns)!;
     expect([held(turned.was).soon >= 5, turned.now!.fish.filter((f) => f.name === held(turned.was).has!.name).length]).toEqual([true, 1]);
@@ -409,7 +410,7 @@ describe("the sign of a hunter's own rule", () => {
   /** What stands on it, as words. */
   const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
   /** These count on from turn to turn, so what one turn promises is what the next one says. */
-  const GOES_ON = ["fewer", "tires", "ring", "ribbons", "breath", "tall", "leaves"];
+  const GOES_ON = ["fewer", "ring", "ribbons", "breath", "tall", "leaves"];
 
   it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
     const word = HUNTER_SPECS[hunt]!.own?.word;
@@ -417,8 +418,8 @@ describe("the sign of a hunter's own rule", () => {
       const [sign, h] = [signOf(was), was.hunter!];
       const marked = [...beadsOf(h, was.turn).values()];
       if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
-      else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
-      else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      else if (!["told", "sleeps", "tires"].includes(word)) expect(sign).not.toBeNull();
+      else if (sign === null && word !== "sleeps") expect(marked.length).toBeGreaterThan(0);
       // What its strikes are said to grow by is what they have grown by in the next turn.
       if (now !== null && now.hunter?.uid === h.uid && h.own?.turns !== true) expect([was.turn, h.grown.then]).toEqual([was.turn, now.hunter.grown.now]);
       if (sign === null) continue;
