@@ -69,7 +69,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
     // Out the door at the room's left edge and down: facing left, stepping out (boot). The plate paints no doorway yet
     // (screen-art-asks item 4), and every pose is painted facing right, so until the left-facing boot is painted he
     // stands at the room's edge in the boot pose, not shouldering the bed in the force pose (screen fix 2, defect 5).
-    { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", subject: { thing: "the door", at: 0 } })], people: [] },
+    { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, out: 0.09, pose: "boot", faces: "left", subject: { thing: "the door", at: 0 } })], people: [] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -205,7 +205,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
         step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens", subject: { thing: "her bedroll", at: 0.24 } }),
         // tune-attrition (2026-12-05): 5 (was 3): the expert closed the midpoint in two turns in 30% of its fights, and
         // the set piece cost it 4.2 HP with a P90 of 9 at 4: at 5 the bulls are met (5.2, P90 10).
-        step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, pose: "lips" }),
+        step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, out: -0.05, pose: "lips" }),
       ],
     },
   ],

@@ -19,10 +19,12 @@ import { enemyFile } from "../shared/assets/catalog.ts";
 import { awakeIn, figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
 import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
+import { stepsOf } from "../encounter/beats.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
 import type { CaseView } from "@yard/mechanics";
 import { MADE } from "./made.ts";
+import type { Stand } from "../shared/layout/stand.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
@@ -141,9 +143,10 @@ export type StageScene = {
 /**
  * What the step he works is done to, which answers as each symbol comes home in it (director.ts `work`): whom, or a thing
  * the plate paints, where a hand is laid on it (`hand`: it is worked by hand, and not only looked at or read). Absent where
- * it is done to nobody: he reads what he has, or searches the floor.
+ * it is done to nobody: he reads what he has, or searches the floor. `out`: it is a way out of the room, and he goes through
+ * it: where its sill is, and how many symbols take him there.
  */
-export type DoneTo = { readonly who: readonly (number | `p:${string}`)[] } | { readonly thing: Point; readonly hand: boolean };
+export type DoneTo = { readonly out: Stand; readonly need: number } | { readonly who: readonly (number | `p:${string}`)[] } | { readonly thing: Point; readonly hand: boolean };
 export type Air = { readonly n: number; readonly of: number };
 
 type Known = ReadonlyMap<number, Pick<KnownEnemy, "coat" | "figure" | "enemy" | "comes">>;
@@ -215,6 +218,7 @@ const LOOKS_AT = { lens: 0.08, else: 0.5 } as const;
 function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: DoneTo } {
   const kase = i.content.cases[i.enc.case.id];
   const step = kase === undefined ? undefined : everyBeat(kase).flatMap((b) => b.steps).find((s) => s.key === i.step);
+  if (step?.out !== undefined) return { to: { out: standAt(i.layout.picture, step.out), need: stepsOf(i.enc.beats).find((s) => s.key === i.step)?.size ?? 1 } };
   if (step?.subject !== undefined && "thing" in step.subject) {
     const { x, y, scale } = standAt(i.layout.picture, step.subject.at);
     return { to: { thing: { x, y: y - (i.pose === "lens" ? LOOKS_AT.lens : LOOKS_AT.else) * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };

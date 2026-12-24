@@ -25,7 +25,7 @@ const SIZES = [
 ] as const;
 
 /** The sizes every page is asked at; at the others the first of each screen, for they differ in what stands on it and not in where. */
-const ALWAYS = SIZES.filter(([w]) => w === 1728 || w === 1024 || w === 844);
+const ALWAYS = SIZES.filter(([w]) => w === 1728 || w === 1024 || w === 667);
 
 /** Runs on Hard and how many of their actions: a whole act of the first, and the second for pays it never met. */
 const RUNS = [{ seed: 5, actions: 157 }, { seed: 23, actions: 33 }];
@@ -116,6 +116,8 @@ async function* opened(page: Page, stop: Stop, most = Infinity): AsyncGenerator<
   await goBack(page);
   await waitIdle(page);
   await hooks(page, (y) => y.place(["screen:map"]));
+  // The district under the pointer says its name, wherever a pin stands.
+  await page.mouse.move(1, 200);
   yield "the map";
   yield* cards(page, "the map", "[data-pin]", most);
 }

@@ -113,7 +113,7 @@ Files: `encounter/drag.ts`, `DragLayer.tsx`, `AimLayer.tsx`, `fx/fx.ts` (play, l
 **3. A symbol into its step (221 symbols, 44 steps).**
 Now: signs of 26 px cross 1500 px in 100 ms, then lie in a heap on the tile for 350. The cards leave as loose letters. Augie walks to the step after it is stamped, then stands with his arm out at an empty door for a whole turn.
 Shall be: each symbol peels off its card in 80 and is a paper disc of 52 px, ink on paper with a hard shadow. They wait in a row over the clip, moving 3 px up and down, until their step is up. Then they fly 90 apart, 400 each, up the right side and left over the heads: a curve whose control point is 400 px right of the start, at the ring's height. Each goes into its own ring and shrinks into it in the last 60. As the first one leaves, the tile comes out over the place at half as large again, in 90, and its halo opens; it goes back after the slam. When the last is home, 80 of breath, then the yellow slam as today, with nothing left lying on it. The spent cards fly to the discard at the same time, with their real small face.
-Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. Whoever the step is done to gives way at each landing too, a little more each time, and everybody on their side at the slam; a thing it is done to gives paper strokes where his hand is. A step has its thing written in the case (`subject: { thing, at }`), as far as the picture shows one, and he stands within reach of it; only a step with nothing there has no answer but his own. At a door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. HUNCH: the slip rises over his head and its symbols come out of his notebook.
+Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. Whoever the step is done to gives way at each landing too, a little more each time, and everybody on their side at the slam; a thing it is done to gives paper strokes where his hand is. A step has its thing written in the case (`subject: { thing, at }`), as far as the picture shows one, and he stands within reach of it; only a step with nothing there has no answer but his own. At a shut door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. An open way out (`out` in the step: where its sill is) is gone through and never struck: as the first symbol leaves he turns his back on the room and walks to the sill, there with the last; the stamp that closes the case sends him through it in 340, smaller and darker, his steps heard on the other side, each 3 dB less. If the turn goes on instead he walks back before the first of them strikes. A man is gone to: he stands an arm's length before the nearest of those the step is done to and shoves once at each landing; where he cannot be there in time he strikes nothing. HUNCH: the slip rises over his head and its symbols come out of his notebook.
 Sound: `placed` at each landing, `stepFilled` on the slam.
 Why: this is what the game is about, and today one sees neither the symbol nor the man doing it.
 Files: `encounter/fx/fx.ts` (spent, placed), `FxLayer.tsx`, `SpendClip.tsx`, `CaseBand.tsx`, `model.ts` (`augieOf`), `stage/driver.ts`, `stage/director.ts` (`spent`).
@@ -132,7 +132,7 @@ Shall be, from the last contact:
 | 1190 | 1890 | Still. Coins fly into the purse, 60 apart. His bar takes the heal. |
 | 1890 | | The reward, which begins with this stamp in this place. |
 
-Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing and his arms sink, the others 90 apart, each with the click of a lamp (over the stamp by 11 dB and more from 2 kHz up, though it is as quiet as a card). Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
+Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing, down to 0.55, his arms sink and his bar goes out where he stands, the others 90 apart, each with the click of a lamp (over the stamp by 11 dB and more from 2 kHz up, though it is as quiet as a card). Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
 Sound: the thud at 540, `encounterEnded` at 1190, `coin` as each arrives.
 Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable. On the table it covers nobody.
 Files: `encounter/cues.ts`, `fx/fx.ts`, `FxLayer.tsx`, `CaseBand.tsx`, `EncounterScreen.tsx`, `stage/director.ts` (`defeat`, `encounterEnded`, `darken`).
@@ -248,10 +248,11 @@ Files: `run/hub/Office.tsx` (the case file), `run/LeadCard.tsx`, `shared/app/App
 
 **6. The way home and the morning (25, 36).**
 Now: 1600 of dots, then the office with the next day already on the wall.
-Shall be: 900. The dots come one by one. The map shrinks onto the office wall in 240. Then the calendar's leaf tears off and falls, 320. Then the new pins drop, 90 apart.
-Sound: `step` at each dot, `leaf`, `pin` at each pin.
-Why: a day has gone and leads have come. He should see both.
-Files: `run/hub/Close.tsx`, `Office.tsx`, `run/Calendar.tsx`.
+Shall be: one thing is carried all the way. He takes his card: the others drop, the case's folder is seen to shut, and what was found is drawn out of its back as it shuts, growing to its place in 240; the shut folder goes off by the lower edge in 160 (`run/Reward.tsx` `Shuts`, kept over the next page for 260 by `shared/app/App.tsx`). He goes on: the city lies under it, its light coming up in 240, and in the same 240 the found picture goes small and round onto the case's pin (`run/hub/Close.tsx` `toPin`); where the case tells no scene the folder itself does. The first of the dots leaves as it sits, the last at 600. The map shrinks onto the office's wall in 240, alone.
+There is one pad and one deck. They lie over every page outside a fight, each page says where, and no moving page has them printed on it: while the map goes up, the pad goes from its corner to the calendar's nail and the deck to its place on the desk, and back as the map comes off the wall (`run/hub/HisGoes.tsx`). The pad keeps the day of the case until its leaf is torn off, and the leaf that falls is the pad's own. Then the new pins drop, 90 apart.
+Sound: `fileShuts` on the frame it is shut, `fileGoes` as it leaves, `pin` as the picture sits, `step` at each dot, `leaf`, `pin` at each pin.
+Why: a day has gone and leads have come. He should see both, and where what he found has gone to.
+Files: `run/Reward.tsx`, `run/hub/Close.tsx`, `Carry.tsx`, `HisGoes.tsx`, `Office.tsx`, `shared/ui/His.tsx`, `shared/app/App.tsx`.
 
 **7. The office, the map and back.**
 Shall be: the map on the wall grows into the page in 280 and goes back the same way. Its pins light 60 apart. Today it is a cut.
@@ -267,8 +268,9 @@ Files: `shared/ui/Drawer.tsx`, `run/drawers/Drawers.tsx`, `run/Settings.tsx`.
 
 **9. Rest and study (11, 8).**
 Now: the rest shows a corner of the cot enlarged, then a page of numbers. An upgraded card is simply another.
-Shall be: the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills, and the slip in the corner counts up with it, number for number. On a phone the bar lies over UNDO, not under it. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
-Sound: `stamp`.
+Shall be: each comes out of its thing in the office in 240 and goes back into it in 160 (`run/Laid.tsx` `Out`): the study as a circle of light that opens from the desk's lamp, the cot as itself, drawn nearer. His pad and his deck come to their corners in the same time. His cards are dealt from his deck to their places from 160 on, all of them lying there by 480, the one that stands large after them (`run/goods.ts`); a second look the same day finds them there. A press while they are dealt has them all lie there, and takes none. Where the night ends and the lamp goes out, it is heard (`run/hub/Dawn.tsx`).
+Then the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills, and the slip in the corner counts up with it, number for number. On a phone the bar lies over UNDO, not under it. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
+Sound: `stamp`, `lampOff`; the page turns with the first of his cards.
 Why: these are his two rewards for a day not worked.
 Files: `run/Rest.tsx`, `run/hub/Close.tsx`, `run/Study.tsx`, `run/PickedUp.tsx`.
 
@@ -279,8 +281,9 @@ Why: somebody comes in from outside. One hears that before one sees it.
 Files: `run/hub/Office.tsx`, `AtTheDoor.tsx`, `Caller.tsx`.
 
 **11. The shop (6).**
-Shall be: coins fly from the purse to the counter and the purse falls with them. The thing flies to the deck or the shelf in 320. SOLD falls as a stamp. Today the price is gone and SOLD is there.
-Sound: `coin`, `fly`, `stamp`.
+Shall be: the shop grows out of its sign on the map in 240, whoever keeps it behind the counter, and goes back into it in 160; the city stays under it. The bell rings on the frame it stands. Then the wares are laid out: six cards from the right, 35 apart, the four things up from under the counter onto the shelf, REMOVE A CARD last, by 480 (`run/goods.ts`). The buttons stand at their places from the first frame and take a press when they did (500); only what is drawn in them is on its way.
+Coins fly from the purse to the counter and the purse falls with them. The thing flies to the deck or the shelf in 320. SOLD falls as a stamp. Today the price is gone and SOLD is there.
+Sound: `shop`, `laid` with the first ware to land and the last, `coin`, `fly`, `stamp`.
 Why: money is short in this game, and today one does not see it go.
 Files: `run/Fence.tsx`, with `Flights.tsx`.
 

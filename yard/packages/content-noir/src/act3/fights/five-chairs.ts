@@ -78,7 +78,7 @@ export const fiveChairs: Fight = {
     beats: inOrder(
       step(TRAY, "Whose gloves are on the tray", [symbols(3, "lens"), deed("lift his towel", "his towel", { did: "rule" }, 1, { pic: "pole" })], { at: 0.38, pose: "lens", subject: { thing: "the gloves on the tray", at: 0.565 } }),
       step("serve_the_papers", "Serve the papers", [symbols(7, "boot", "lips")], { at: 0.34, pose: "lips", startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }], onFill: [fleeAll(HIM)] }),
-      step("past_the_striped_pole", "Past the striped pole", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the door by the striped pole", at: 0.96 } }),
+      step("past_the_striped_pole", "Past the striped pole", [symbols(3, "boot", "key")], { at: 0.38, out: 0.96, pose: "force", subject: { thing: "the door by the striped pole", at: 0.96 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
   },

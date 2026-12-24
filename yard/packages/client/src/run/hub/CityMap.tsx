@@ -19,6 +19,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
@@ -570,7 +571,9 @@ export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: nu
 /** A lead's card turned up beside its pin (§3.3) or what brought it, kept on screen. */
 export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observation; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly frame: Frame; readonly must: boolean; /** Whether it can be followed from here. */ readonly follow?: boolean; readonly onClose: () => void }) {
   const store = useStore();
-  const at = leadPopAt(props.frame, props);
+  // The card grows with his words, as far as the page has room.
+  const more = useTextFactor();
+  const at = leadPopAt(props.frame, { ...props, w: props.w * more, h: Math.min(props.h * more, Math.max(props.h, props.frame.size.h - POP_TOP - 8)) });
   // Esc puts the card back, and the map stays. Regression (2026-12-24, somebody who opened the map over every page): it shut the map.
   useEscape(true, props.onClose, props.follow === false ? "map" : null);
   return (

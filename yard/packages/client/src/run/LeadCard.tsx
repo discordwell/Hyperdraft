@@ -34,6 +34,7 @@ import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
+import { useTextFactor } from "../shared/theme/text.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -314,32 +315,42 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 /**
  * What whoever brought it says, as many whole lines as the card has room for: one at least on a desk, and none on a phone
  * whose card is full (2026-12-24: at 750 by 340 the one line was printed over how the job pays). The rest is under the
- * pointer or a finger. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and
- * nothing showed that it did.
+ * pointer or a finger. The card's words are as large as he has them where all of them stand on it so, else at the largest
+ * size under it at which they do, else at the largest that leaves the name and one line their room. Regression
+ * (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing showed that it did.
  */
 function Speech(props: { readonly says: string; readonly by: string | undefined; readonly onCut: (cut: boolean) => void }) {
   const box = useRef<HTMLSpanElement>(null);
   const { says, by, onCut } = props;
+  const most = useTextFactor() - 1;
   useLayoutEffect(() => {
     const el = box.current;
     const text = el?.firstElementChild as HTMLElement | null | undefined;
-    if (el === null || text === null || text === undefined) return;
+    const face = el?.parentElement;
+    const card = el?.closest<HTMLElement>(".lead-body");
+    if (el === null || text === null || text === undefined || !face || !card) return;
+    const isCut = () => text.scrollHeight > el.clientHeight + 2;
+    const lineOf = () => Number.parseFloat(getComputedStyle(text).lineHeight);
+    /** Whether a line of it has room over what stands under it: letters stand in the middle three quarters of their line. */
+    const stands = () => el.clientHeight >= lineOf() * 0.75 && el.getBoundingClientRect().bottom <= face.getBoundingClientRect().bottom + 1;
+    const at = (more: number) => card.style.setProperty("--text-more", String(more));
+    const sizes = most > 0 ? [6, 5, 4, 3, 2, 1, 0].map((n) => (most * n) / 6) : [0];
+    const tried = (fits: () => boolean) => sizes.some((more) => (at(more), fits()));
     const fit = () => {
       text.style.webkitLineClamp = "none";
-      const line = Number.parseFloat(getComputedStyle(text).lineHeight);
-      const cut = text.scrollHeight > el.clientHeight + 2;
-      if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / line))}`;
-      // Letters stand in the middle three quarters of their line.
-      text.style.opacity = el.clientHeight < line * 0.75 ? "0" : "";
+      if (!tried(() => stands() && !isCut())) tried(stands);
+      const cut = isCut();
+      if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / lineOf()))}`;
+      text.style.opacity = stands() ? "" : "0";
       onCut(cut);
     };
     fit();
-    if (typeof ResizeObserver === "undefined" || el.parentElement === null) return;
+    if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(fit);
-    ro.observe(el.parentElement);
+    ro.observe(face);
     void document.fonts?.ready.then(fit);
     return () => ro.disconnect();
-  }, [says, onCut]);
+  }, [says, most, onCut]);
   return (
     <span ref={box} className="lead-hook typed" data-hook="true" data-said-by={by}>
       <span>{says}</span>
@@ -399,7 +410,7 @@ function RouteButton(props: { readonly name: string; readonly other: string; rea
   return (
     <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
-      FOLLOW
+      <span className="lead-word">FOLLOW</span>
     </ActionButton>
   );
 }
