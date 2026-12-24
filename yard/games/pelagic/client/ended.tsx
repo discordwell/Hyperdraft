@@ -25,6 +25,7 @@ import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Slope, fellAcross } from "./slope.tsx";
+import { UndoControl } from "./undo.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 export const WON_PICTURE = ART.won;
@@ -58,24 +59,38 @@ const LINE = { w: 820, letter: 15.6 } as const;
 /** The places at the page's foot that the line and the controls are read and pressed in, and the RULES control's over them. */
 const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly Rect[] =>
   form === "phone"
-    ? [{ x: 0, y: h - 58, w: 400, h: 58 }, { x: w - 440, y: h - 58, w: 440, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
-    : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 770, y: h - 116, w: 770, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
+    ? [{ x: 0, y: h - 58, w: 300, h: 58 }, { x: w - 520, y: h - 58, w: 520, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
+    : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 920, y: h - 116, w: 920, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
 
 const tallOf = (phone: boolean) => ({ flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" }) as const;
 /** A quiet control, which stands on the slope itself. */
 const ON_WATER = { ...QUIET, background: "color-mix(in srgb, var(--ink) 55%, transparent)" } as const;
 
+/** How large UNDO is beside the title's control. */
+const BACK = { desk: { w: 136, h: 57 }, phone: { w: 92, h: PHONE.tap } } as const;
+/** On Regular a lost run is gone back into: UNDO, first in the row, where the page has something to go back to. */
+function WayBack({ model, box }: Pick<Page, "model" | "box">) {
+  const size = BACK[formOf(box)];
+  if (model.shell.undoDepth === 0) return null;
+  return (
+    <span style={{ position: "relative", flex: "none", width: size.w, height: size.h }}>
+      <UndoControl rect={{ x: 0, y: 0, ...size }} phone={box.form === "phone"} kept={null} given={null} />
+    </span>
+  );
+}
+
 /** What the run was, and on from it: the title, and the next run, one press away. `why`: what else can be asked here. */
-function Foot({ o, box, send, won, why }: Page & { readonly won: boolean; readonly why?: ReactNode }) {
+function Foot({ model, o, box, send, won, why }: Page & { readonly won: boolean; readonly why?: ReactNode }) {
   const phone = box.form === "phone";
   const { h, edge } = BAND[formOf(box)];
   const at = { position: "absolute", bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", zIndex: 4 } as const;
   return (
     <>
-      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 390 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
+      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 300 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
         {endingSaid(o, won)}
       </p>
       <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
+        <WayBack model={model} box={box} />
         {why}
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...tallOf(phone), ...ON_WATER }}>
           TITLE

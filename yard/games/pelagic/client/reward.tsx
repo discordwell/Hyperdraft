@@ -70,9 +70,9 @@ const DRESS = `
 
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 
-/** When each of `n` in a row sets out, in ms: the middle one first, and then to its sides. */
+/** When each of `n` in a row sets out, in ms: the middle one first, and then to its sides. On a page she went back to they are there. */
 function setsOut(m: Model, n: number): { readonly factor: number; readonly at: (i: number) => number } {
-  const { motion, speed } = m.shell.settings, factor = levelOf(motion) === "off" ? 0 : speedFactor[speed];
+  const { motion, speed } = m.shell.settings, factor = m.shell.back === true || levelOf(motion) === "off" ? 0 : speedFactor[speed];
   const place = (i: number): number => Math.abs(i - (n - 1) / 2), order = [...Array(n).keys()].sort((a, b) => place(a) - place(b) || a - b);
   return { factor, at: (i) => (OUT.first + OUT.each * order.indexOf(i)) * factor };
 }
