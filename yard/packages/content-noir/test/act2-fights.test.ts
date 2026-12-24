@@ -295,6 +295,22 @@ describe("Crates Off the Molly B.", () => {
     expect([names.length, under(t)]).toEqual([2, undefined]);
   });
 
+  // Regression (a player, 2026-12-24): the sign over an Exposed man said 12, and he lost 18.
+  it.each([["as he stands", 0, 0], ["Exposed", 2, 0], ["behind Block", 0, 5], ["Exposed behind Block", 1, 7]] as const)("says over a man what he will lose: %s", (_, exposed, block) => {
+    const s = edit(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), (x) => { const he = enc(x).enemies[0]!; (he.statuses as { exposed: number }).exposed = exposed; he.block = block; });
+    const he = view(s).enemies[0]!;
+    const lost = he.hp - view(pitch(s)).enemies[0]!.hp;
+    expect(he.traits!.find((t) => t.id === "under_the_hook")!.n).toBe(lost);
+    expect(signNow(s).sign.n).toBe(lost);
+  });
+
+  it("says over you what comes at you, before your Block", () => {
+    let s = start(noir, { case: "crates_off_the_molly_b", deck: JABS });
+    for (let i = 0; i < 6 && under(s) !== undefined; i++) s = pitch(well(s));
+    const n = (exposed: number) => signNow(edit(s, (x) => void ((x.screen as { enc: { player: { statuses: { exposed: number } } } }).enc.player.statuses.exposed = exposed))).sign.n;
+    expect([n(0), n(1)]).toEqual([12, 18]);
+  });
+
   // Regression (a player, 2026-12-23): "The hook is over you" stood by a pitch that closed the case, and the crate fell on a Torpedo.
   it("says in the plan whom this pitch's crate comes down on, a step it fills counted", () => {
     const s = nearly(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), 0);
@@ -306,7 +322,7 @@ describe("Crates Off the Molly B.", () => {
 });
 
 /** The rule's sign and its words now: struck out where it has nothing to say this turn. */
-const signNow = (s: GameState) => (view(s).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
+const signNow = (s: GameState) => (view(s).mech!["case"] as { says: { short: string; sign: { off?: true; n?: number | string } } }).says;
 
 // Regression (a player, 2026-12-23): what a room's rule does stood by END TURN on turns it did nothing.
 describe("a rule's sign is struck out while it does nothing", () => {

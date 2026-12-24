@@ -44,7 +44,7 @@ import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, effectSentences } from "./render.ts";
+import { cardText, countedSentences, effectSentences } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
@@ -52,17 +52,29 @@ const quiet = createLog(false);
 /** What a card reads aimed at one enemy, where that is not its text. */
 export type TextAgainst = { readonly target: EnemyUid; readonly text: string };
 
-/** The card's text, its numbers as playing it now would give them; `against`: what it reads aimed at each enemy it does otherwise to. */
-export function handCardText(es: EncSim, uid: CardUid): { readonly text: string; readonly against: readonly TextAgainst[] } {
+/** A card in your hand in words. */
+export type HandText = {
+  /** Its numbers as playing it now would give them. */
+  readonly text: string;
+  /** What it reads aimed at each enemy it does otherwise to. */
+  readonly against: readonly TextAgainst[];
+  /**
+   * The sentences of it whose number is counted off something, as printed ("Deal 15 damage, plus 3 for each Grit you have."),
+   * for a screen to say where one asks: the number on the face is all that Grit and the rest make of it. Null when it has none.
+   */
+  readonly rule: string | null;
+};
+
+export function handCardText(es: EncSim, uid: CardUid): HandText {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
   const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
-  if (words !== null) return { text: words, against: [] };
+  if (words !== null) return { text: words, against: [], rule: null };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceNow(es, uid);
-  if (face === null) return { text: cardText(later, def, upgraded), against: [] };
+  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null };
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
   const targets = aimed ? targetsOf(es, uid, face) : [];
@@ -70,7 +82,11 @@ export function handCardText(es: EncSim, uid: CardUid): { readonly text: string;
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
   const text = cardText(later, def, upgraded, body);
   const against = targets.map((target, i) => ({ target, text: cardText(later, def, upgraded, each[i]!) })).filter((a) => a.text !== text);
-  return { text, against };
+  // One that already reads as printed says it itself; an attack that misses says other sentences, and none of this.
+  const counted = countedSentences(face.effect);
+  const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
+  const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
+  return { text, against, rule: rule.length === 0 ? null : rule.join(" ") };
 }
 
 /**

@@ -60,8 +60,8 @@ const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Sha
 
 /** What one sentence of a card's text promises, or "none" for a sentence with no number to check, or null for one this test does not read. */
 function promises(sentence: string): Expect[] | "none" | null {
-  // A counted number's rule stands beside it in brackets; the number is what the play is held to.
-  const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/ \([^()]*(?:equal to|for each)[^()]*\)/g, "");
+  // A counted number is held to as any other: how it is worked out is said beside the card (`HandCardView.rule`).
+  const s = sentence.replace(/ (instead|again)\.$/, ".");
   let m: RegExpExecArray | null;
   // Rounds of hits as they land: "Deal 4 damage 5 times, then 3 twice"; a round against several is one number for each of them.
   const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
@@ -598,7 +598,9 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   const goesOn = ended === undefined;
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
   if (plan.falls) return { checked: true, bad };
-  if (plan.closes && goesOn) say("says the case closes, and it goes on");
+  if ((plan.closes || plan.closesThen === true) && goesOn) say("says the case closes, and it goes on");
+  // One who is taken in is out of the case, and nothing of it is closed.
+  if (!plan.closes && plan.closesThen !== true && ended?.e === "encounterEnded" && ended.way !== "unpaid") say("says nothing of it, and the case closes");
   // Up to the draw of the next turn: what comes after it nobody knows yet. A step that fills as the turn opens is told, with what your Habits make of it.
   const filled = new Set(ofSteps(real.events));
   const opens = events.findIndex((e) => e.e === "turnStarted");

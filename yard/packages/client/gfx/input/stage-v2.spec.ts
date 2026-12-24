@@ -293,10 +293,9 @@ test("a card dragged at a target lies on him before it is let go, his ring is wh
 
 // Screen look 2, defect 10 (2026-12-04): while an aimed card was dragged, the SPEND ON THE CASE frame round the band's
 // whole strip ran through Big Sal's Block and Grit chips, and PLAY ON A TARGET sat under them. The drag test above held
-// the dragged card off the target's parts, never the zones' frames and labels off the chips. Here a Jab is dragged at
-// Big Sal (his chips stand in the band's strip) and at a Goon in the crowd of five, at three sizes: no zone's frame edge
-// and no zone label crosses a chip row.
-test("while an aimed card is dragged, no drop zone's frame or label crosses a chip row, at three sizes", async ({ page }) => {
+// the dragged card off the target's parts, never the zones' frames off the chips. Here a Jab is dragged at Big Sal (his
+// chips stand in the band's strip) and at a Goon in the crowd of five, at three sizes: no piece of a frame crosses a chip row.
+test("while an aimed card is dragged, no drop zone's frame crosses a chip row, at three sizes", async ({ page }) => {
   for (const [id, who] of [["v2-crowd5", "big_sal"], ["v2-crowd5", "goon"]] as const) {
     for (const size of SIZES) {
       const errors = await open(page, id, size, { freeze: false });
@@ -314,18 +313,7 @@ test("while an aimed card is dragged, no drop zone's frame or label crosses a ch
         const rows = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map((x) => x.getBoundingClientRect());
         const cross = (a: DOMRect | { left: number; top: number; right: number; bottom: number }, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         const out: string[] = [];
-        for (const z of document.querySelectorAll(".enc-zone")) {
-          const r = z.getBoundingClientRect();
-          const bw = parseFloat(getComputedStyle(z).borderTopWidth) + 1;
-          const edges = [
-            { left: r.left, top: r.top, right: r.right, bottom: r.top + bw },
-            { left: r.left, top: r.bottom - bw, right: r.right, bottom: r.bottom },
-            { left: r.left, top: r.top, right: r.left + bw, bottom: r.bottom },
-            { left: r.right - bw, top: r.top, right: r.right, bottom: r.bottom },
-          ];
-          for (const row of rows) if (edges.some((ed) => cross(ed, row))) out.push(`the ${z.getAttribute("data-zone")} zone's frame crosses a chip row`);
-        }
-        for (const lab of document.querySelectorAll(".enc-zone-label")) for (const row of rows) if (cross(lab.getBoundingClientRect(), row)) out.push(`"${lab.textContent}" crosses a chip row`);
+        for (const run of document.querySelectorAll("[data-room-run]")) for (const row of rows) if (cross(run.getBoundingClientRect(), row)) out.push("the room's frame crosses a chip row");
         return out;
       });
       expect([...new Set(found)], `${id} at ${size.width}, aiming at ${who}`).toEqual([]);

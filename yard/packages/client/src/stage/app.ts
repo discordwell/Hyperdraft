@@ -849,11 +849,11 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
-  /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. */
+  /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. Where he leans, the top of his outline is his back, and his head is ahead of it. */
   face(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
     const r = this.driver.director.rigs.get("augie");
     const top = this.destroyed || r === undefined ? null : (this.views.get("augie")?.headIn(r, r.rest) ?? null);
-    return r === undefined || top === null ? null : { x: r.slot.final() + top.x - 0.12 * r.height, y: r.feetY - top.up, w: 0.24 * r.height, h: 0.2 * r.height };
+    return r === undefined || top === null ? null : { x: r.slot.final() + top.x - 0.12 * r.height, y: r.feetY - top.up, w: 0.4 * r.height, h: 0.2 * r.height };
   }
 
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
