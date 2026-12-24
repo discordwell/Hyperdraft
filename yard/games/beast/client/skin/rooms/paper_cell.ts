@@ -5,7 +5,7 @@ import { dusk } from "./strokes.ts";
 
 // The Tenant (2026-12-23): a cell somebody has made himself at home in. He has kept every paper: eleven stacks, one for each year. He is behind the last of
 // them, and has not looked up.
-// The moon comes in by the curtain, through a hole with wings.
+// The moon comes in by the curtain, through a hole in the shape of a man running (2026-12-24, asked for so).
 
 const { deep, light, signal } = ROOM_INKS.paper_cell;
 
@@ -16,8 +16,8 @@ const READER = 1270;
 /** The eleven stacks: their middles, how wide, how tall. */
 const STACKS = [[-1790, 190, 610], [-1560, 176, 500], [-1330, 196, 566], [-1100, 170, 430], [-880, 186, 520], [-650, 178, 376], [-420, 190, 470], [-180, 172, 300], [80, 180, 170], [580, 186, 206], [860, 176, 402]] as const;
 
-/** The moth that made it: wings above, wings below, two feelers; its middle at 0,0. */
-const MOTH = "M0 -34C-8 -62 -26 -82 -44 -92L-46 -86C-32 -76 -20 -58 -14 -38C-48 -84 -106 -104 -144 -92C-150 -52 -128 -4 -84 14C-110 26 -116 62 -98 98C-70 112 -30 88 -12 44L0 84L12 44C30 88 70 112 98 98C116 62 110 26 84 14C128 -4 150 -52 144 -92C106 -104 48 -84 14 -38C20 -58 32 -76 46 -86L44 -92C26 -82 8 -62 0 -34Z";
+/** Who went through it, running: one arm and one knee before him, a foot in the air behind; his middle at 0,0. */
+const RUNNER = "M29 -99A31 31 0 1 1 56 -99C65 -94 72 -85 76 -74L94 -47L116 -81C123 -94 146 -85 139 -69L110 -16C103 -4 90 -7 83 -16L56 -45C54 -25 49 -9 43 7L99 22C114 27 119 40 114 54L94 116L123 123C134 128 132 143 119 143L69 141C58 139 56 130 60 119L74 63L18 49L-13 47L-25 94C-27 110 -38 116 -52 114L-108 108L-105 134C-108 146 -123 148 -128 137L-139 87C-141 74 -130 67 -119 69L-58 74L-52 27C-54 4 -45 -13 -34 -31L-56 -31L-65 2C-69 16 -92 13 -92 -2L-85 -47C-83 -58 -74 -63 -63 -65L0 -94C9 -99 20 -99 29 -99Z";
 
 /** Paper on the wall, from a year when it was the fashion: brown stripes, and a leaf in every other one. */
 function paper(b: Brush, pen: Pen): void {
@@ -34,14 +34,18 @@ function paper(b: Brush, pen: Pen): void {
 }
 function window(b: Brush, pen: Pen): void {
   const { x, top, w, h } = WINDOW;
-  // Night, and a moon right behind the hole; the bars before it.
+  // The moon fills it, and of the bars before it three are sawn through.
   b.rect(x - w / 2, top, w, h, "#101c3c");
   b.within(new Path2D(`M${x - w / 2} ${top}H${x + w / 2}V${top + h}H${x - w / 2}Z`), () => {
-    b.glow(HOLE.x + 20, HOLE.y - 10, 190, 190, "#9ac8ff90");
-    b.oval(HOLE.x + 20, HOLE.y - 10, 116, 116, light);
-    for (let k = -2; k <= 2; k++) { b.rect(x + k * 68 - 8, top, 16, h, "#0c1430"); }
+    b.oval(HOLE.x, HOLE.y, 230, 230, "#a9d6ff");
+    b.oval(HOLE.x + 6, HOLE.y - 16, 128, 128, "#d3ecff");
+    b.oval(HOLE.x + 6, HOLE.y - 16, 84, 84, light);
+    for (const [at, from, to] of [[-118, 0, 0], [-62, -78, 34], [-6, -52, 16], [50, -58, 4], [106, 0, 0]] as const) for (const [y, foot] of from === to ? [[top, top + h]] as const : [[top, HOLE.y + from], [HOLE.y + to, top + h]] as const) {
+      b.rect(HOLE.x + at - 9, y, 18, foot - y, b.across(HOLE.x + at - 9, HOLE.x + at + 9, "#0f1838", "#33478a", "#0f1838"));
+    }
   });
-  curtain(b, pen, MOTH.replace(/-?\d+/g, (n) => String(Math.round(Number(n) * 1.1))));
+  // The one on the wall is cut open wide: the one that moves hangs before it, and nothing of this one's hole may look out of that one's.
+  curtain(b, pen, "M-150 -156H150V156H-150Z");
   rod(b);
 }
 /** The curtain: its folds, its hole, and the hole's edge, lit from behind. */
@@ -109,21 +113,21 @@ function wall(pen: Pen): void {
 export const paper_cell: Room = {
   wall,
   tints: { carpet: "#8a4a34", pile: "#3a1814", lamp: signal },
-  // A carpet, with the moon on it: two wings, long.
+  // A carpet, with the moon on it.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec2 at = fract(pos / vec2(1.1,.8) + vec2(.5*mod(floor(pos.y/.8),2.),0.)) - .5;
     float leaf = 1.-smoothstep(.0,.04,abs(at.x)*1.6 + at.y*at.y*2. - .28);
     vec3 color = mix(pile, carpet, .35+.5*leaf) * (.08 + .13*near);
     float down = pos.y + 5.1, from = abs(pos.x - ${(HOLE.x / 100).toFixed(2)}) / (1.+.12*(down+1.));
-    float wings = (1.-smoothstep(1.5,1.75,from + .25*abs(down-.7))) * smoothstep(-.9,-.6,down - .5*from + .6) * (1.-smoothstep(1.3,1.7,down - .35*from + .3*(1.-smoothstep(0.,.5,from))));
-    color += lamp * .13 * wings + lamp * .03 * exp(-pow(from*.4,2.)) * exp(-.4*(down+.9));
+    float pool = (1.-smoothstep(1.1,1.75,from + .2*abs(down-.7))) * smoothstep(-.9,-.4,down) * (1.-smoothstep(1.1,1.8,down));
+    color += lamp * .13 * pool + lamp * .03 * exp(-pow(from*.4,2.)) * exp(-.4*(down+.9));
     return color * (.88+.2*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
     // The curtain breathes, over its own like on the wall, which is for the floor to give back; its rod holds still.
-    { w: 620, h: 500, at: [WINDOW.x, WINDOW.top - 22], hold: [310, 14], does: spell({ every: 20, from: 0, to: 12.4 }, breath({ wide: 0.022, tall: 0.02, every: 6.2 })), paint(pen) { pen.translate(310 - WINDOW.x, 36 - WINDOW.top); curtain(brush(pen, ROOM_INKS.paper_cell), pen, MOTH); } },
+    { w: 620, h: 500, at: [WINDOW.x, WINDOW.top - 22], hold: [310, 14], does: spell({ every: 20, from: 0, to: 12.4 }, breath({ wide: 0.022, tall: 0.02, every: 6.2 })), paint(pen) { pen.translate(310 - WINDOW.x, 36 - WINDOW.top); curtain(brush(pen, ROOM_INKS.paper_cell), pen, RUNNER); } },
     { w: 620, h: 44, at: [WINDOW.x, WINDOW.top - 22], paint(pen) { pen.translate(310 - WINDOW.x, 44 - WINDOW.top); rod(brush(pen, ROOM_INKS.paper_cell)); } },
-    // Dust off its wings, in the moon; it has only just come in.
+    // Dust in the moon yet where he went.
     ...[0, 1, 2, 3, 4, 5].map((k): Part => ({ w: 14, h: 14, at: [HOLE.x + 150 * Math.sin(k * 2.4), HOLE.y - 60], color: "#f4fbff", lit: true, does: shown({ every: 20, from: 12, to: 20 }, steam({ up: -330, sways: 34, every: 11, late: (k * 0.23) % 1, seen: 0.75, grows: 0 })) })),
     { w: 660, h: 540, at: [HOLE.x, HOLE.y + 10], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.02, every: 6.2 }) },
   ],
