@@ -214,7 +214,7 @@ export function CardsBeside(props: BesideProps) {
   const first = useTip({ title: act?.title ?? "", line: "Pick a card first." });
   const deed = act !== undefined && (
     <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex", flex: "none", maxWidth: "100%" }}>
-      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={() => act.onPressed?.(has(picked)!)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap } : { minHeight: 48, minWidth: 160 }) }}>
+      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={() => act.onPressed?.(has(picked)!)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
         {(has(picked)?.word ?? act.word)}
       </ActionButton>
     </span>
@@ -231,7 +231,7 @@ export function CardsBeside(props: BesideProps) {
   const said = [act?.says, ...cards.flatMap((c) => [c.says, c.why])].filter((x) => x != null && x !== "");
   const saying = Math.max(0, ...said.map((x) => (typeof x === "string" ? Math.ceil((x.length * SAYS.letter) / wide) : 1)));
   const name = `${zone}-list`;
-  const attrs = { "data-region": name }, rows = { "data-zone": zone, "data-glide": "" };
+  const attrs = { "data-region": name, "data-beside-list": "" }, rows = { "data-zone": zone, "data-glide": "" };
   return (
     <div ref={box} data-cards-beside={zone} className="row" style={{ flex: "1 1 0", alignSelf: "stretch", width: "100%", height: "100%", minHeight: 0, minWidth: 0, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center", gap: phone ? HAND.gap : z.aside }}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, minHeight: 0, alignItems: phone ? "stretch" : "center", justifyContent: phone ? "flex-start" : "center", gap: phone ? 6 : GAP }}>
@@ -240,7 +240,8 @@ export function CardsBeside(props: BesideProps) {
             <div className="row" data-beside-side="" style={{ flex: "none", flexWrap: "nowrap", alignItems: "center", justifyContent: "flex-end", gap: PHONE.gap }}>
               <div style={{ flex: "1 1 0", minWidth: 0 }}>
                 {props.over}
-                {act?.says !== undefined && <span style={{ display: "block", fontSize: 13, lineHeight: 1.2, opacity: 0.85 }}>{act.says}</span>}
+                {/* Beside a pair the lines are narrow, and the two cards say what comes of it. */}
+                {act?.says !== undefined && !pair && <span style={{ display: "block", fontSize: 13, lineHeight: 1.2, opacity: 0.85 }}>{act.says}</span>}
               </div>
               {deed}
               {props.under}

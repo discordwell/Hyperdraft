@@ -83,7 +83,7 @@ const LIST_SIGN = 2 * 21;
 const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
 /** What a press inside lands on: the ask, the deck, the column of the picked card, a control. Anywhere else is outside, and shuts the deck. */
-const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-list-card], [data-beside-place], [data-beside-side], button";
+const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-beside-list], [data-beside-place], [data-beside-side], button";
 
 /** A card's size, or as large as `h` px let it be. */
 const fitted = (big: Size, h: number): Size => (big.h <= h ? big : { w: Math.round((h * big.w) / big.h), h });
@@ -134,13 +134,13 @@ const once = (e: MouseEvent) => {
   if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
 };
 
-/** Over the deck: what is asked, and one line under it. */
-function Ask(props: { readonly words: TakeOutWords; readonly sign?: ReactNode; readonly line: ReactNode }) {
+/** Over the deck: what is asked, and one line under it. `narrow`: over a phone's lines beside two large cards. */
+function Ask(props: { readonly words: TakeOutWords; readonly sign?: ReactNode; readonly line: ReactNode; readonly narrow?: boolean }) {
   const phone = useForm() === "phone";
   return (
     <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
       {props.sign ?? (
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
+        <h2 className="display" style={{ margin: 0, fontSize: !phone ? "var(--fs-xl)" : props.narrow === true ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1 }}>
           {props.words.ask}
         </h2>
       )}
@@ -197,7 +197,7 @@ function ShellsDeck(props: TakeOutProps) {
         {...(copies ? { copy: (c: ListedCard) => `${c.takes == null}|${of.get(c.face.uid)!.copy}` } : {})}
         zone={props.zone}
         act={{ word: word(words.take, props.price), title: words.take, says: words.gone, control: TAKE_OUT.take, onPressed: (c) => props.onTaken?.(c.face.uid) }}
-        over={<Ask words={words} sign={props.signs?.ask} line={line} />}
+        over={<Ask words={words} sign={props.signs?.ask} line={line} narrow={cards.some((c) => c.becomes !== undefined)} />}
         under={<Back back={props.back} onBack={props.onBack} />}
         first={props.first ?? null}
         onBack={props.onBack}
