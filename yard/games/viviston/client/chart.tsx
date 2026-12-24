@@ -34,6 +34,7 @@ import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
 import { Icon } from "../look/icon.tsx";
+import { theShips } from "../look/late.ts";
 import { partIn } from "../look/parts.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
@@ -188,7 +189,7 @@ export function ChartPage(props: Props) {
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const berthAt = (id: string): At => berth(spot(id), [...solidsOf(id, stops, { spots, moored }, l.phone), ...(ends === null ? [] : [ends])], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
-  useEffect(() => { const wait = setTimeout(() => { void import("../look/corvettes.ts"); }, 400); return () => clearTimeout(wait); }, []);
+  useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
   useEffect(() => { if (gone) goes(); }, [gone]);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.

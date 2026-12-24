@@ -94,14 +94,15 @@ export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly
 }
 /** How large the letters are in which the ship at the end of the act is named, in pixels. */
 export const endLetters = (phone: boolean): number => (phone ? 14 : 20);
-/** Where that name stands, all through the act, so that a deck can be built towards it (asked for so, 2026-12-23): under its sign, else over it or beside it, where it covers no stop, no ship, not the city, and least of the ways. `long`: of how many letters it is. */
+/** Where that name stands, all through the act, so that a deck can be built towards it (asked for so, 2026-12-23): under its sign, else over it or beside it, where it covers no stop, no ship, not the city and its number, and least of the ways, as near its ship as that goes. `long`: of how many letters it is. */
 export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways">, city: At, size: Size, l: Layout): Rect {
   const at = spots.get(end.id) ?? { x: 0, y: 0 }, mark = markOf("boss", drawnIn(stops)(end).length, l.phone), px = endLetters(l.phone), [w, h] = [long * px * 0.28 + 4, px * 0.62], [mw, mh] = [mark[0] / 2 + 8, mark[1] / 2 + 5];
-  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, { ...city, w: l.city, h: l.city }], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
+  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, { ...city, w: l.city, h: l.city }, { x: city.x, y: city.y + l.city * 1.08, w: 40, h: 14 }], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
   let best: At = { x: within(at.x), y: at.y + mh + h }, least = Infinity;
-  for (const far of [0, 14, 30, 48, 70]) for (const [x, y, more] of [[at.x, at.y + mh + h + far, 0], [at.x, at.y - mh - h - far, 1], [at.x - mw - w - far, at.y, 2], [at.x + mw + w + far, at.y, 2]] as const) {
+  const round = (far: number): readonly (readonly [x: number, y: number, more: number])[] => [...[0, 0.35, -0.35, 0.7, -0.7].flatMap((off) => [[at.x + off * mark[0], at.y + mh + h + far, Math.abs(off) * 2] as const, [at.x + off * mark[0], at.y - mh - h - far, 1 + Math.abs(off) * 2] as const]), [at.x - mw - w - far, at.y, 2], [at.x + mw + w + far, at.y, 2]];
+  for (const far of [0, 14, 30, 48, 70]) for (const [x, y, more] of round(far)) {
     const c = { x: within(x), y }, meets = (r: Rect): boolean => Math.abs(r.x - c.x) < r.w + w && Math.abs(r.y - c.y) < r.h + h;
-    const cost = more + far * 0.1 + (y - h < l.bar + 6 || y + h > size.h - 8 ? 90 : 0) + solids.filter(meets).length * 40 + ways.reduce((n, q) => n + q.fall.points.filter((p) => meets({ ...p, w: 4, h: 4 })).length * 3, 0);
+    const cost = more + far * 0.2 + (y - h < l.bar + 6 || y + h > size.h - 8 ? 90 : 0) + solids.filter(meets).length * 40 + ways.reduce((n, q) => n + q.fall.points.filter((p) => meets({ ...p, w: 4, h: 4 })).length * 3, 0);
     if (cost < least) [best, least] = [c, cost];
   }
   return { ...best, w, h };
