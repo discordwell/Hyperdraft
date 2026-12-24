@@ -55,7 +55,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { withCount } from "./train-said.tsx";
+import { round, withCount } from "./train-said.tsx";
 import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, givesOver, goneAt, meantAt, neverActs, nowHitRect, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
@@ -615,6 +615,14 @@ function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; re
   );
 }
 
+/** Whether its car has no picture, so that its load is drawn on a bare one (`CarLoad`). */
+const isCrate = (card: TrainCard): boolean => card.kind !== null && !hasOwnCar(card.kind);
+/**
+ * All that is drawn of a carriage with this card on it. Regression (a player's look, 2026-12-24): the crate of a boxcar
+ * stands over its car's own box, and said nothing when it was pointed at; the wheels under it did.
+ */
+const drawnCar = (car: Rect, card: TrainCard): Rect => (isCrate(card) ? (round([car, crateRect(car)]) ?? car) : car);
+
 /** Marks a car that sits out this pass; the stage draws the car itself in the dark (scene.tsx `figuresOf`). */
 function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
   return <span data-sits-out={props.flatcar} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none" }} />;
@@ -1099,7 +1107,7 @@ export function Fight(props: Props) {
       {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), clear: Math.min(box.size.w, ...l.foes.flatMap((f) => [f.box.x, f.plate.x])), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} count={o.count} riding={ridersOn(trainInFight(o, []).seated, { engine: l.engine, cars: [], caboose: l.caboose })} aboard={o.aboard ?? []} />}
-      {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
+      {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={drawnCar(l.cars[f.flatcar - 1]!.box, f.coupled)} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
       {[...claims.keys()].map((n) => (l.cars[n - 1] === undefined ? null : <ClaimedCar key={n} flatcar={n} car={l.cars[n - 1]!} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
@@ -1188,7 +1196,7 @@ export function Fight(props: Props) {
           <div key={f.flatcar} style={trainIn}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} />}
-            {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
+            {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
             {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
             <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}

@@ -47,6 +47,7 @@ import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } f
 import { skins } from "../skin.tsx";
 import { TicketFace } from "../ticket.tsx";
 import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
+import { boxOf } from "./page-at.tsx";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
@@ -822,6 +823,9 @@ describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
     const loads = els.filter((e) => "data-car-load" in e.attrs).map((e) => e.attrs["data-car-load"]);
     expect(hasOwnCar("cinder")).toBe(false);
     expect(loads).toEqual(["1"]);
+    // Regression (a player's look, 2026-12-24): pointed at, a boxcar's crate said nothing; its wheels did.
+    const [crate, said] = [`[data-car-load="1"]`, `[data-carriage-said="1"]`].map((q) => boxOf(`"${select(els, q)[0]!.attrs["style"]}`));
+    expect([said!.x <= crate!.x, said!.y <= crate!.y, said!.x + said!.w >= crate!.x + crate!.w, said!.y + said!.h >= crate!.y + crate!.h]).toEqual([true, true, true, true]);
   });
 });
 

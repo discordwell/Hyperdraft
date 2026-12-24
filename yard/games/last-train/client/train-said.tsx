@@ -4,16 +4,28 @@
 
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
+import type { RelicId } from "../../../packages/core/src/index.ts";
 import type { Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../content/index.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
-import { countWords } from "../mechanics/train/carriages.ts";
+import { countWith, countWords } from "../mechanics/train/carriages.ts";
 import { aspectOf } from "./art.tsx";
 import { FIG } from "./shape.tsx";
 
 /** Words of a thing of the train with the count on a line of its own after them; the words alone where no run has a train. */
 export const withCount = (words: TipWords, count: TrainCount | undefined): TipWords => (count === undefined ? words : { ...words, line: words.line === "" ? countWords(count) : `${words.line}\n${countWords(count)}` });
+
+/**
+ * Words of a fitting that is offered, with what it makes of the count on a line of its own where it moves it. Regression
+ * (a player's look, 2026-12-24): the cards of a phone's shop cover the train, so nothing there said how many carriages she
+ * had while Flying Switch asked 220 to take one.
+ */
+export function withFitting(words: TipWords, count: TrainCount | undefined, relic: string): TipWords {
+  const moved = count === undefined ? null : countWith(count, game.content.relics[relic as RelicId]!);
+  return moved === null ? words : { ...words, line: `${words.line}\n${moved}` };
+}
 
 /** The box round some of a train's vehicles. */
 export function round(of: readonly Rect[]): Rect | null {

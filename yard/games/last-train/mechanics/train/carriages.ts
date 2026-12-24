@@ -62,6 +62,12 @@ export const countParts = (c: TrainCount): readonly string[] => [
 /** The same as the train says it when it is pointed at: "7 of 7 carriages. Flying Switch takes one." */
 export const countWords = (c: TrainCount): string => countParts(c).map(sentence).join(" ");
 
+/** What a fitting that is offered makes of the count: "5 of 7 carriages now, 4 of 6 with it."; null for one that leaves it as it is. */
+export function countWith(c: TrainCount, relic: RelicDef): string | null {
+  const n = boltedHolds([{ key: relic.id, rules: relicRules(relic) }], "moreCars", 0);
+  return n === 0 ? null : `${c.has} of ${c.most} carriages now, ${Math.max(1, c.has + n)} of ${c.most + n} with it.`;
+}
+
 /** That the train takes no more, and what comes instead: "Your train is full, 8 of 8: a rider brings 15 money instead." `gets`: who pays it. */
 export function fullWords(game: Game, c: TrainCount, gets: string, n = 1): string {
   // The one he holds is hers again once he is beaten, so there is no room for another meanwhile.

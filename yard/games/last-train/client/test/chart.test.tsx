@@ -226,6 +226,9 @@ describe("the act's chart", () => {
       expect(unescape(html)).toContain(`aria-label="${pickedWords(n, { has: n, most: 8, full: n === 0, why: [] }).title}"`);
     }
     expect(pickedWords(4, { has: 4, most: 8, full: false, why: [] })).toEqual({ title: "A carriage picked up: 4 now", line: "Your train has one more place for a card.\n4 of 8 carriages." });
+    // Regression (a player's look, 2026-12-24): the note of a full train said nothing of the money that came instead.
+    const signs = draw(modelOf(ways, { picked: 0 })).split('data-region="picked"')[1]!.split("</div>")[0]!.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*>/g, " ");
+    expect(signs).toMatch(/\d\/8\s+\+15\b/);
     expect(pickedWords(0, { has: 8, most: 8, full: true, why: [] })).toEqual({ title: "No room for a carriage", line: "Your train is full, 8 of 8: you got 15 money instead." });
   });
 
