@@ -202,6 +202,8 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
 }
 
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
+/** What the Bullseye Lantern puts on a card's hit now: your Flame, once more. */
+const flameAgain = (es: EncSim): number => (holds(es, "bullseye") && countsAsOne(es) ? es.enc.player.statuses.grit : 0);
 /** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
 export const darkCosts = (game: Game, run: RunState): boolean => run.act > 1 && heldRule(game, run, "neverLit") === null;
 /** The cards a turn brings by the relics of a run in the dark, as core counts them in a fight. */
@@ -648,9 +650,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   hitBonus: (es, _s, foe, source) => {
     if (source.src !== "card") return 0;
     const per = rules(es, "red").reduce((n, x) => n + x, 0);
-    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0);
+    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0) + flameAgain(es);
   },
   afterFoeHit(es, s, hit) {
+    if (hit.source.src === "card" && Object.keys(s.play.dealt).length === 0 && flameAgain(es) > 0) worked(es, "bullseye");
     if (es.enc.piles.resolving !== null && hit.source.src === "card") s.play.dealt[hit.foe] = (s.play.dealt[hit.foe] ?? 0) + hit.lost;
   },
   afterHit(es, s, hit) {

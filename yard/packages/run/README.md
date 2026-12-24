@@ -23,7 +23,7 @@ two players a person lies between: how many each won, how long a run is, where i
 ## Two layers
 
 **The shape** (`src/`) is in every run: a state that is a place and a queue of asks, plain JSON; a step that changes a copy and says what it did; dice by
-stream, counted, so undo stops at whatever showed something hidden (`reveals`); verbs that are what they do and how they are said; and the door to the
+stream, counted, so undo stops at whatever showed something hidden (`reveals`; `undoSpan` says what one press takes back); verbs that are what they do and how they are said; and the door to the
 fight, eleven functions behind which the run never looks (`fight-door.ts`). Outside a fight nothing takes the health under 1: a run is lost in a fight, or where
 a place of the game's own says `w.end(false)`. It is won with the last act's boss, or by `w.end(true)` on a map that has none.
 
@@ -32,7 +32,7 @@ a place of the game's own says `w.end(false)`. It is won with the last act's bos
 | Key | What comes with it |
 |---|---|
 | `map: rows({...})` | a chart of rows, its stops by weight, what every way across it meets, how forks differ. Any `{ kinds, draw, ahead }` stands in for it |
-| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it; after a boss only where `offers.boss` says of what rarity |
+| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it, and the first of a run out of `offers.first`, each of another `build`; after a boss only where `offers.boss` says of what rarity |
 | `gold`, `shop` | what a won fight pays, and where it goes |
 | `artifacts`, `prizes` | what lasts, and where it comes from: `find`, `hard` fights, the `opening`, after a `boss`. What `prizes` leaves out gives none |
 | `rest` | what a rest offers, one of them each time |

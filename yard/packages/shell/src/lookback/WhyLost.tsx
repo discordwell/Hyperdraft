@@ -15,30 +15,28 @@ import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
 const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes a minute or two." } as const;
+const ASKS = "WHY DID I LOSE?";
 const SHOW = { title: "Show me", line: "See that turn as you played it, then the other way." } as const;
-const FAILED = "That did not work this time. Ask again.";
+const FAILED = "That did not work this time. You can ask again.";
 
-/** `style`: where the page has it stand, the button's and the box's alike. `onShow`: what a place that lies over the page does first, as the wiki shuts. */
-export function WhyLost(props: { readonly style?: CSSProperties | undefined; readonly onShow?: (() => void) | undefined }) {
+/** `style`: where the page has the button stand; `box`: where its lines do, once it is pressed, where that is another place. `onShow`: what a place that lies over the page does first, as the wiki shuts. */
+export function WhyLost(props: { readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined; readonly onShow?: (() => void) | undefined }) {
   const store = useStore() as unknown as Store<GameShape>;
   const phone = useForm() === "phone";
   const lost = useLostFight();
   if (lost === null) return null;
-  const { thinking, told, failed } = lost.answer, tap: CSSProperties = phone ? { minHeight: PHONE.tap } : {};
-  if (thinking === null && told === null)
+  const { thinking, told, failed } = lost.answer, tap: CSSProperties = { fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) };
+  if (thinking === null && told === null && !failed)
     return (
-      <div data-region="why-lost" style={props.style}>
-        <TipButton words={ASK} data-control="why-lost" style={{ ...QUIET, ...tap }} onClick={lost.ask}>
-          WHY DID I LOSE?
-        </TipButton>
-        {failed && <p role="status">{FAILED}</p>}
-      </div>
+      <TipButton words={ASK} data-control="why-lost" style={{ ...QUIET, ...(phone ? tap : {}), ...props.style }} onClick={lost.ask}>
+        {ASKS}
+      </TipButton>
     );
   const show = told?.end === "found" ? told.show : undefined;
   return (
-    <section data-region="why-lost" data-thinks={thinking !== null ? "true" : undefined} data-end={told?.end ?? undefined} data-form={phone ? "phone" : "desk"} aria-label={ASK.title} style={props.style}>
+    <section data-region="why-lost" data-end={told?.end ?? undefined} data-form={phone ? "phone" : "desk"} aria-label={ASK.title} style={props.box ?? props.style}>
       <div aria-live="polite">
-        {(told?.lines ?? []).map((line) => (
+        {(failed ? [FAILED] : (told?.lines ?? [])).map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
@@ -47,6 +45,11 @@ export function WhyLost(props: { readonly style?: CSSProperties | undefined; rea
           <span>{thinking.of === 0 ? `${thinking.doing} ...` : `${thinking.doing}, ${Math.min(thinking.n + 1, thinking.of)} of ${thinking.of}`}</span>
           <progress max={Math.max(1, thinking.of)} value={thinking.n} aria-hidden="true" />
         </p>
+      )}
+      {failed && (
+        <TipButton words={ASK} data-control="why-lost" style={tap} onClick={lost.ask}>
+          {ASKS}
+        </TipButton>
       )}
       {show !== undefined && (
         <TipButton

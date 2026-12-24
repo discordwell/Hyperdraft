@@ -121,7 +121,7 @@ describe("UNDO takes back", () => {
       for (const l of answers) {
         const r = engine.step(s, l.key);
         if (!r.ok) continue;
-        expect(engine.undoable(r.action, r.log), l.key).toBe(true);
+        expect(engine.undoable(r.action, r.log, s), l.key).toBe(true);
         const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
         expect(session.act(l.key).ok).toBe(true);
         expect(session.undo()).toBe(true);

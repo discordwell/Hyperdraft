@@ -49,7 +49,9 @@ describe("a sign", () => {
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
         // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
         const over = (glyph: string) => (encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => ({ e, chips: (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph) }));
-        const next = new Map(over("winds").map(({ e, chips: drawn }): [number, readonly string[]] => {
+        // A blow further off has its number, and how many turns off it is stands before it.
+        const further = new Set(over("inTurns").filter((x) => x.chips.length > 0).map((x) => x.e.uid));
+        const next = new Map(over("winds").filter((x) => !further.has(x.e.uid)).map(({ e, chips: drawn }): [number, readonly string[]] => {
           expect(drawn.length, `${id} turn ${turn}, ${e.name}`).toBeLessThan(2);
           expect(drawn.filter((c) => c.n !== null), `${id} turn ${turn}, ${e.name}`).toEqual([]);
           return [e.uid as unknown as number, drawn.flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`))];

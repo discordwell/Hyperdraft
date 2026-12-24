@@ -193,7 +193,7 @@ export class Session<G extends GameShape> {
     const lines = this.engine.narrate(r.log, before, after);
     const ended = this.engine.ended(r.log);
     if (ended !== null) this.won = ended === "won";
-    const undoable = this.engine.undoable(r.action, r.log);
+    const undoable = this.engine.undoable(r.action, r.log, this.state);
     if (undoable) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey });
     else this.undoStack.length = 0;
     if (ended !== null && this.mode === "run") this.profile = this.engine.profiles.afterRun(this.profile, r.state, ended);
