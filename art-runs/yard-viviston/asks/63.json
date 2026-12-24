@@ -1,0 +1,23 @@
+[
+ {
+  "out": "../in/look/glasshouse-planter.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A piece of the floor of a ship of the Bitaxi, a people who grow their ships out of ivory: it has been lifted out of the floor of their glass house whole, with what grows there. Below it is a smooth half shell of ivory, the same ivory as the spars of the third reference, all of one piece and a little longer than deep, one end drawn out a little more than the other, like the hull of a small boat. It lies tilted, its open side up and a little towards us, so that one looks into it. Its edge is thin and plain. It is full of dark brown earth to the edge, and a thick root ball stands high out of it, and out of that grow broad fresh green leaves and one small red flower spike; some leaves hang over the edge of the shell. The shape, the size, the tilt and the place in the picture are those of the second reference. It is no flower pot: no rim, no lip, no foot, no grooves, no ribs, no seam, no pattern, no hole. No feathers, no person, no hand, no number.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "refs/planter.webp",
+   "../in/look/glasshouse-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-planter-broken.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A sheet of separate pieces, each by itself with empty space round it, none touching another, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the piece of floor of the second reference, same ivory, same earth, same plants, just broken. FIVE pieces. In the middle the bare root ball with its plants, its earth crumbling below and thin roots hanging out of it, two of its leaves snapped. Round it the ivory half shell in exactly four large curved shards, all of different shapes: two show their smooth outer side, two their hollow inner side with some earth still on it. The broken edges are clean, sharp and pale. A few small crumbs of earth lie close to the root ball. No splinters, no dust, no fire, no smoke. It is no flower pot: no rim, no lip, no foot, no grooves, no ribs, no seam, no pattern, no hole. No feathers, no person, no hand, no number.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-planter.png"
+  ],
+  "transparent": true
+ }
+]
