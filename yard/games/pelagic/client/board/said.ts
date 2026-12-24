@@ -23,7 +23,7 @@ export const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCa
 /** One or two sentences; what is over that goes unsaid, so the first are what matters most. */
 const said = (...lines: readonly (string | null)[]): string => lines.filter((x): x is string => x !== null && x !== "").slice(0, 2).join(" ");
 const afterOf = (b: Board): After | null => b.outcome?.after ?? null;
-const foeOf = (b: Board, uid: number): string => (b.hunter?.uid === uid ? "the hunter" : (b.kin.find((k) => k.uid === uid)?.name ?? "a kin"));
+const foeOf = (b: Board, uid: number): string => (b.hunter?.uid === uid ? "the hunter" : (b.kin.find((k) => k.uid === uid)?.name ?? "a small one"));
 const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lands: After["hunt"][number] | null } | null => {
   const lane = b.lanes.find((l) => l.ref === ref);
   return lane === undefined ? null : { lane, lands: afterOf(b)?.hunt.find((x) => x.ref === ref) ?? null };
