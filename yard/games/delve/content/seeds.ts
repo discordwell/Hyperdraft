@@ -37,7 +37,7 @@ export type Partner = { readonly card: KindKey; readonly says: string };
  * won no more than passing it did (Hard, 40 runs each).
  */
 export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
-  // 2026-12-22: with Heaped Cairn or Waymark, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
+  // 2026-12-22: with Heaped Cairn or Lamp Cairn, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
   // the first act, where 15 of 21 did that took nothing here. Over the same 16 starts these three got 15, 12 and 13 past it.
   drive: [
     { card: "foot", says: "It hits at every Work, and Drive Home hits twice with it." },
@@ -47,7 +47,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   fold: [
     { card: "turf", says: "Lay a Pick just right of this wall, and it hits twice." },
     { card: "hurdle", says: "Lay a card between the two: one hits, the other is healed." },
-    { card: "raisecourse", says: "Every wall gains health, and the Fold counts all that stand." },
+    { card: "raisecourse", says: "Every wall gains health, and Ring Wall counts all that stand." },
   ],
   // 2026-12-23: the Hatchet stood here, and three Rocks fell to it in the first Work, before they had moved. Over 12 starts on Hard
   // it ended 6 of the runs' first fights in one Work, and each other pair none; with the Drill as many runs get past the act.
@@ -58,27 +58,27 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave
   // back 12 and not 6), for neither lights a third light. Over the same 8 starts each, 1 ended with the jar, 1 with Moonstone, 2 with
-  // the Niche and 4 with Waymark.
+  // the Niche and 4 with Lamp Cairn.
   lightroom: [
     { card: "glowworm", says: "With the jar and your Lampstone lit, every card gains." },
     { card: "moonstone", says: "Lay it first, then the Room: every card after them gains." },
     { card: "niche", says: "A wall beside it holds a light, and the Room counts it." },
   ],
   burst: [
-    { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
+    { card: "auger", says: "The more the Deep Drill digs, the harder the vein bursts." },
     { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
     { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
     { card: "drill", says: "Drill on the ore to crack every foe, then double it all." },
-    { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+    { card: "scoring", says: "Make the first Cracks with Starter Crack, then double them." },
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
     { card: "hammer", says: "Lay the Hammer beside it, and a tool in hand swings too." },
     { card: "crowbar", says: "The widest goes first, even a Crowbar you have no room for." },
-    { card: "sledge", says: "A Sledge is two tools, so two of your hand strike after it." },
+    { card: "sledge", says: "A Sledgehammer is two tools, so two of your hand strike after it." },
   ],
   doubleshift: [
     { card: "hail", says: "Twice at every foe, and then twice more." },
@@ -97,9 +97,9 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "barrow", says: "What you hone comes back to your hand, and climbs again." },
   ],
   cast: [
-    { card: "shim", says: "The light, the Shim, then a tool: every foe, 2 levels up." },
+    { card: "shim", says: "The light, the Step Up, then a tool: every foe, 2 levels up." },
     { card: "wedge", says: "After the light, every hit of the row cracks every foe." },
-    { card: "adze", says: "After the light, the Adze Undermines every foe at once." },
+    { card: "adze", says: "After the light, the Undercut Undermines every foe at once." },
   ],
   heaped: [
     { card: "drive", says: "It counts as two, so Drive Home hits four times, a level up." },

@@ -408,7 +408,7 @@ describe("where a peek stands", () => {
   });
 
   // Regression (G2 r1 p1, looker-screen 3): a reward card's peek stood one place to its left in the reward's row, at the
-  // cards' height and a card's size, and the row read "Read the Grain, Read the Grain, Cairn, Chisel".
+  // cards' height and a card's size, and the row read "Staircase, Staircase, Cairn, Chisel".
   it("beside a card in a row of cards, stands raised out of the row", () => {
     const row = [0, 1, 2].map((i) => ({ x: 266 + i * (SIZE.w + 18), y: 252, ...SIZE }));
     for (const c of row) {
@@ -602,7 +602,7 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
         const at = page.indexOf(`data-peek-of="${uid}"`);
         // A card at the top tier, junk, and a card a tier up changes nothing of have none (G2 r2, looker-first-timer F8):
         // the card as the observation holds it says which.
-        // The name as the markup escapes it (ADDENDUM-12, 2026-12-19: Keld's Commission at the trader's read as no card's).
+        // The name as the markup escapes it (ADDENDUM-12, 2026-12-19: Keld's Favour at the trader's read as no card's).
         const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1]?.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
         const own = o.run.deck.find((c) => (c.uid as unknown as number) === uid) ?? facesNamed(o, name ?? "")[0];
         if (own !== undefined && !raisesTo(own)) {

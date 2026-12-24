@@ -1,0 +1,111 @@
+// The Adder in the game's own blocks (2026-12-24; mechanics/course/foes/adder.ts): one body along a line, thin at the tail
+// and thick at the neck. A piece of it lies over each block of her row and is a picture by itself, so that it can lift over
+// what is laid there and fall off; its neck goes from the end of the row up to the stage (../adder.tsx); its head and the
+// rest of the neck are its figure there (cast.ts).
+
+import { INK as I, UNLIT, tone } from "../skin.tsx";
+import type { Drawn } from "./foe-things.ts";
+import type { Blow } from "./foes.ts";
+import { Model, Raster, cached, type Frame, type Grain, type V3 } from "./voxels.ts";
+
+/** A place along it: so many cells right and up, and half as thick as it is there. */
+export type Along = readonly [x: number, y: number, r: number];
+type Put = (middle: V3, axes: Frame["axes"], half: V3, ink: string, grain: Grain) => void;
+
+/** Half as thick as its first and its last piece are, in cells. */
+const THIN = 2.1, THICK = 4.6;
+/** How far its lit top lies over the line it is drawn along, past half its thickness, in cells: it is as deep as that. */
+export const LID = 2.6;
+/** Half as thick as piece `i` of `n` is. */
+export const thickAt = (i: number, n: number): number => (n < 2 ? THICK : THIN + ((THICK - THIN) * i) / (n - 1));
+/** Along its back, one link after another: how far up the dark of its zigzag stands. */
+const ZIGZAG = [.75, .35, .05, .35];
+/** A link of it is so long. */
+export const LINK = 2.2;
+
+/** Its body along a line through `way`: a dark zigzag on its back, a pale belly. */
+function body(put: Put, way: readonly Along[], z = 0) {
+  const line: Along[] = [];
+  way.slice(1).forEach((to, i) => {
+    const from = way[i]!, before = way[Math.max(0, i - 1)]!, after = way[Math.min(way.length - 1, i + 2)]!;
+    for (let t = 0; t < 1; t += .05) line.push([0, 1, 2].map((k) => .5 * (2 * from[k]! + (to[k]! - before[k]!) * t + (2 * before[k]! - 5 * from[k]! + 4 * to[k]! - after[k]!) * t * t + (3 * from[k]! - before[k]! - 3 * to[k]! + after[k]!) * t ** 3)) as unknown as Along);
+  });
+  line.push(way.at(-1)!);
+  let walked = LINK, n = 0;
+  for (const [i, [x, y, r]] of line.entries()) {
+    const [u, v] = line[Math.max(0, i - 1)]!;
+    walked += Math.hypot(x - u, y - v);
+    if (walked < LINK) continue;
+    walked = 0;
+    const [ahead, behind] = [line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!], a = Math.atan2(ahead[1] - behind[1], ahead[0] - behind[0]), c = Math.cos(a), s = Math.sin(a);
+    const axes: Frame["axes"] = [[c, s, 0], [-s, c, 0], [0, 0, 1]], over = (part: number, deep: number): V3 => [x - s * r * part, y + c * r * part, z + deep];
+    put(over(0, 4), axes, [LINK * .87, r, 3.4], I.jade, "hide");
+    put(over(-.62, 3.9), axes, [LINK * .87, r * .4, 3.6], I.beard, "bed");
+    if (r > 1.6) put(over(ZIGZAG[n % ZIGZAG.length]!, .6), axes, [LINK * .87, r * .27, 1], I.coal, "hide");
+    n++;
+  }
+}
+
+/** Its body along `way` as a picture, one unit to a cell; (0, 0) of the way is `x` from its left and `y` over its foot. */
+function pictured([way, dark]: readonly [readonly Along[], boolean]): Drawn {
+  const thick = Math.max(...way.map(([, , r]) => r)) + 1, xs = way.map(([x]) => x), ys = way.map(([, y]) => y);
+  const x = Math.ceil(thick - Math.min(...xs)), y = Math.ceil(thick - Math.min(...ys));
+  const r = new Raster(x + Math.ceil(Math.max(...xs) + thick + 4), y + Math.ceil(Math.max(...ys) + thick + LID));
+  body((middle, axes, half, ink, grain) => r.turned([middle[0] + x, middle[1] + y, middle[2]], axes, half, ink, grain), way);
+  const { pixels } = r.contact();
+  if (dark) pixels.forEach((ink, i) => { if (ink) pixels[i] = tone(ink, -UNLIT); });
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${r.w} ${r.h}" preserveAspectRatio="none" shape-rendering="crispEdges">${r.paths()}</svg>`, w: r.w, h: r.h, x, y };
+}
+const drawn = cached(96, (key) => pictured(JSON.parse(key) as [Along[], boolean]));
+const near = (n: number): number => Math.round(n * 4) / 4;
+const along = (way: readonly Along[], dark: boolean): Drawn => drawn(JSON.stringify([way.map((p) => p.map(near)), dark]));
+
+/** Piece `i` of `n` over a block `w` cells wide: its middle `y` up, its ends at `ends`. (0, 0) is the block's left edge, at the height those are told from. */
+export function pieceOver(i: number, n: number, w: number, y: number, ends: readonly [number, number], dark: boolean): Drawn {
+  const r = thickAt(i, n), last: Along = [w - .6, ends[1], r * .94];
+  return along(i === 0 ? [[-3.2, ends[0] - 1, .5], [2.6, ends[0], 1.2], [w * .58, y, r], last] : [[.6, ends[0], r * .86], [w / 2, y, r], last], dark);
+}
+
+/** Its neck from the end of the row at (0, 0) to the foot of its figure, `dx` right and `dy` up. */
+export const neckTo = (dx: number, dy: number, dark: boolean): Drawn => along([[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]], dark);
+
+type Stance = Blow & { readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
+/** Its neck from the foot of its figure on, as it stands, and where its head is on it. */
+const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
+export const HEAD = [21, 23] as const;
+/** The same once it is felled: the neck along the ground, and the head flat on it. */
+const NECK_LIES: readonly Along[] = [[0, 0, 5.1], [5, 5, 4.9], [12, 5.4, 4.6], [19, 5, 4.6], [26, 4.8, 4.6]];
+const HEAD_LIES = [20, 6.4] as const;
+/** What its bends turn about. */
+const FOOT = [3, 4] as const;
+
+/** Its head: where its throat is, how far (radians) its snout is down, how far its mouth is open (3 is shut), whether its eyes burn, and how much of its tongue is out (0 to 1). */
+export type HeadAt = { readonly x: number; readonly y: number; readonly z: number; readonly a: number; readonly open: number; readonly eyes: boolean; readonly tongue: number };
+export function headOf(m: Model, { x, y, z, a, open, eyes, tongue }: HeadAt) {
+  const c = Math.cos(a), n = Math.sin(a);
+  m.turn({ o: [x + 10, y + 3, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => {
+    const b = m.add.bind(m);
+    b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
+    b(I.coal, 8,9,-4, 10,2,2, "hide"); b(I.coal, -2,5.6,-4, 10,2,2, "hide");
+    if (eyes) { b(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); b(I.coal, 5,3.4,-5.4, 1.4,3,1); }
+    b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
+    for (const at of [-8, -2]) b(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
+    const long = 20 * tongue;
+    if (long >= 1) { b(I.scarf, -2-long,-open+1,-6, long,1.2,1); b(I.scarf, -5-long,-open+2.2,-6, 3,1.2,1); b(I.scarf, -5-long,-open-.2,-6, 3,1.2,1); }
+  }));
+}
+
+/** Its figure: the neck out of the ground and the head, long and broad, that looks at her. */
+export function adder(m: Model, s: Stance) {
+  // Felled, it goes down as far as its fall has bent it.
+  const lies = s.down ? 1 : s.hit ? Math.min(1, Math.max(0, -s.bend / 90)) : 0, to = (a: number, b: number): number => a + (b - a) * lies;
+  // The higher a part of it is, the further it goes with a bend.
+  const bent = ([x, y]: readonly [number, number]): readonly [number, number] => {
+    const k = Math.min(1, Math.max(0, y / 24)), a = (-(s.bend * .34 + s.tilt * .6) * k * Math.PI) / 180, [dx, dy] = [x - FOOT[0], y - FOOT[1]];
+    return [FOOT[0] + dx * Math.cos(a) - dy * Math.sin(a) + s.reach * 1.4 * k, Math.max(4, FOOT[1] + dx * Math.sin(a) + dy * Math.cos(a) + (s.rise - s.low) * k)];
+  };
+  body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i): Along => { const [u, v] = i === 0 ? [x, y] : bent([x, y]), down = NECK_LIES[i]!; return [to(u, down[0]), to(v, down[1]), r]; }), 6);
+  // Its head goes with the bend of its neck: down as it strikes, up as it draws back.
+  const [hx, hy] = bent(HEAD), [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 + s.nod * .25) * Math.PI) / 180, 0), open = 3 + s.jaw * 1.3;
+  headOf(m, { x, y, z: 0, a, open, eyes: !s.hit && !s.down, tongue: s.jaw < 4 ? 1 : 0 });
+}

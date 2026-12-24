@@ -197,9 +197,9 @@ describe("case facts", () => {
 describe("a boss's page in a game with a map", () => {
   it("says that a run meets one of several, where its act has several, and nothing of it where the act has one", () => {
     const [first, second] = delve.content.acts, reached = (g: Game, id: CaseId): readonly string[] => caseFacts(g).find((c) => c.def.id === id)!.reachedBy;
-    const [, ...later] = delve.content.acts, two: Game = { ...delve, content: { ...delve.content, acts: [{ ...first!, others: { ...first!.others, bosses: [second!.boss] } }, ...later] } };
-    expect(reached(delve, first!.boss.fallback).join(" ")).not.toContain("a run meets one of them");
-    expect(reached(two, first!.boss.fallback).join(" ")).toContain("every path ends there. The act has 2, and a run meets one of them: one you have not met yet, or the one you met longest ago.");
+    const [, ...later] = delve.content.acts, meets = (...bosses: readonly (typeof first & object)["boss"][]): Game => ({ ...delve, content: { ...delve.content, acts: [{ ...first!, others: { ...first!.others, bosses } }, ...later] } });
+    expect(reached(meets(), first!.boss.fallback).join(" ")).not.toContain("a run meets one of them");
+    expect(reached(meets(second!.boss), first!.boss.fallback).join(" ")).toContain("every path ends there. The act has 2, and a run meets one of them: one you have not met yet, or the one you met longest ago.");
   });
 });
 

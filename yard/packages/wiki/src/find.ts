@@ -3,14 +3,15 @@
 //
 // An entry is a handful of fields that answer unequally well: its name, the ways a player has asked for it, what it looks
 // like, the line that says what it is, all it says besides. A question of the game's own is found by all the ways it was
-// asked before, by its answer and by the name of what it is about. Of both it is measured how much of what was typed they
+// asked before, by its answer and by the name of what it is about. A hint is found by its own words and by the names of the
+// things it is about. Of all of them it is measured how much of what was typed they
 // answer, each word by how telling it is: "card" stands in half of all questions and says little of any. So the two can be
 // held against each other, and first stands what answers most of the line, unless the line names a thing outright.
 //
 // Browser-safe: it imports only entries.ts. No lookbehind in a pattern: older Safaris refuse the whole script.
 
-import type { Address, AnyEntry, Ask, Entries, SectionId, Turn } from "./entries.ts";
-import { SECTION_OF, allEntries, bare } from "./entries.ts";
+import type { AnyEntry, Ask, Entries, HintAt, SectionId, Turn } from "./entries.ts";
+import { SECTION_OF, allEntries, bare, hintsOf } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
 const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show".split(" "));
@@ -58,7 +59,8 @@ function sought(line: string): readonly string[] {
 type Field = { readonly is: number; readonly long: boolean; readonly words: ReadonlySet<string>; readonly text: string };
 /** One way a thing was asked for: its words, the same with their endings off and by their other names, and what kind of question it is. */
 type Way = { readonly own: readonly string[]; readonly words: ReadonlySet<string>; readonly kind: string };
-export type Doc = { readonly to: Address; readonly entry: AnyEntry; readonly section: SectionId; readonly fields: readonly Field[]; readonly ways: readonly Way[] };
+/** An entry, or a hint, which has none (`entry` null). `name`: what it is called; a hint's is its head. */
+export type Doc = { readonly to: string; readonly entry: AnyEntry | null; readonly name: string; readonly section: SectionId; readonly fields: readonly Field[]; readonly ways: readonly Way[] };
 /** `about`: the names of what the question is about. */
 type AskDoc = { readonly ask: Ask; readonly ways: readonly Way[]; readonly answer: ReadonlySet<string>; readonly about: ReadonlySet<string> };
 
@@ -98,6 +100,10 @@ const turnSays = (t: Turn): string => `${t.name ?? ""} ${t.signs.map((s) => s.sa
 /** What stands in its name, in the ways it is asked for, in what it looks like, in the line that says what it is, in what it belongs to, in the rest of its words, and in what only its page says. */
 const IS = { name: 1, asks: 0.95, looks: 0.85, line: 0.8, about: 0.6, text: 0.55, exact: 0.4 };
 
+/** The same of a hint: its head, the names of the things it is about, the rest of its words. Typed by its name a thing answers all of the line, and what a hint says of it still stands beside it (`ENTRY.named`). */
+const HINT_IS = { head: 0.8, about: 0.7, text: 0.65 };
+const hintFields = (h: HintAt, names: ReadonlyMap<string, string>): Field[] => [field(HINT_IS.head, h.head), field(HINT_IS.about, ...h.about.map((to) => names.get(to))), field(HINT_IS.text, ...h.text)];
+
 function fieldsOf(e: Entries, x: AnyEntry, fights: ReadonlyMap<string, Entries["fights"][number]>, words: ReadonlyMap<string, string>): Field[] {
   const { it } = x;
   const own = [field(IS.name, it.name), field(IS.asks, ...(it.asks ?? [])), field(IS.looks, it.looks)];
@@ -128,8 +134,12 @@ function fieldsOf(e: Entries, x: AnyEntry, fights: ReadonlyMap<string, Entries["
 export function indexOf(e: Entries): Index {
   const fights = new Map(e.fights.map((f) => [f.id, f]));
   const words = new Map(e.words.map((w) => [w.id, w.name]));
-  const docs = allEntries(e).map((entry): Doc => ({ to: entry.to, entry, section: SECTION_OF[entry.kind], fields: fieldsOf(e, entry, fights, words).filter((f) => f.text !== ""), ways: (entry.it.asks ?? []).map(wayOf) }));
-  const at = new Map(docs.map((d) => [d.to, d.entry.it]));
+  const all = allEntries(e), at = new Map(all.map((x) => [x.to, x.it])), names = new Map(all.map((x): [string, string] => [x.to, x.it.name]));
+  const said = (fields: readonly Field[]): Field[] => fields.filter((f) => f.text !== "");
+  const docs = [
+    ...all.map((entry): Doc => ({ to: entry.to, entry, name: entry.it.name, section: SECTION_OF[entry.kind], fields: said(fieldsOf(e, entry, fights, words)), ways: (entry.it.asks ?? []).map(wayOf) })),
+    ...hintsOf(e).map((h): Doc => ({ to: h.to, entry: null, name: h.head, section: "hints", fields: said(hintFields(h, names)), ways: [] })),
+  ];
   const asks = e.asks.map((ask): AskDoc => {
     const on = at.get(ask.on);
     return { ask, ways: [ask.q, ...(ask.also ?? [])].map(wayOf), answer: withStems(tokens(bare(ask.a))), about: withStems([on?.name ?? "", ...(on?.asks ?? [])].flatMap(sought)) };
@@ -141,7 +151,7 @@ export function indexOf(e: Entries): Index {
   for (const d of docs) count(d.fields.flatMap((f) => [...f.words]));
   for (const a of asks) count(a.ways.flatMap((w) => [...w.words]));
   const called = new Map<string, string[]>();
-  for (const { kind, it } of docs.map((d) => d.entry)) {
+  for (const { kind, it } of all) {
     if (kind !== "t") continue;
     for (const [one, ...more] of (it.asks ?? []).map(tokens)) {
       if (one === undefined || more.length > 0 || STOP.has(one)) continue;
@@ -278,11 +288,13 @@ export function find(index: Index, line: string): Found | null {
     for (const t of looks) sum += t.tells * Math.max(...doc.fields.map((f) => (asked && f.long ? LONG_IS : 1) * f.is * meets(t, f.words)));
     if (sum === 0) continue;
     const base = Math.max(sum / tells, ...doc.ways.map((w) => IS.asks * answers(index, looks, kind, w)));
-    const { it } = doc.entry, name = it.name.toLowerCase(), isName = plain(name) === whole, isAsked = (it.asks ?? []).some((a) => plain(a) === whole);
+    const name = doc.name.toLowerCase(), isName = plain(name) === whole, isAsked = (doc.entry?.it.asks ?? []).some((a) => plain(a) === whole);
     if (base < (asked ? LEAST.asked : LEAST.named)) continue;
-    const named = isName ? NAMED.name : isAsked ? NAMED.asked : name.startsWith(low) ? NAMED.begins : name.includes(low) ? NAMED.has : 0;
+    // A hint's head is a sentence and no name: a word that stands in it names nothing.
+    const named = isName ? NAMED.name : isAsked ? NAMED.asked : doc.entry === null ? 0 : name.startsWith(low) ? NAMED.begins : name.includes(low) ? NAMED.has : 0;
     const said = low.length > 5 && doc.fields.some((f) => f.text.includes(low)) ? NAMED.says : 0;
-    hits.push({ doc, sum: (base + named + said) * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), base: base * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), exact: isName || isAsked });
+    const less = who && doc.entry?.kind !== "e" ? NOT_WHO : 1;
+    hits.push({ doc, sum: (base + named + said) * less, base: base * less, exact: isName || isAsked });
   }
   hits.sort((a, b) => b.sum - a.sum);
   const asks: AskHit[] = [];
@@ -297,7 +309,7 @@ export function find(index: Index, line: string): Found | null {
 // ---- what of it is shown ---------------------------------------------------------------------------------------------
 
 /** How many of a section stand in the answer to a name typed. */
-const MOST: Readonly<Record<SectionId, number>> = { how: 2, cards: 5, decks: 3, foes: 4, relics: 3, events: 3, words: 4, hints: 0, plan: 0 };
+const MOST: Readonly<Record<SectionId, number>> = { how: 2, cards: 5, decks: 3, foes: 4, relics: 3, events: 3, words: 4, hints: 3, plan: 0 };
 /** Of the entries that a question finds, so many of a section; and of the foes, where it asks who. */
 const FEW = 2, WHO = 4;
 
@@ -321,7 +333,7 @@ export function shownOf(f: Found): Shown {
   const topAsk = f.asks[0]?.sum ?? 0, { least, most } = f.asked ? SHOWS.asked : SHOWS.named;
   const asks = f.asks.filter((a) => a.exact || (a.sum > least && a.sum > topAsk * SHOWS.share)).slice(0, most);
   // "What does Drag do" wants the word itself; every other question wants its answer.
-  const word = f.means === null ? undefined : f.hits.find((h) => h.doc.section === "words" && stem(tokens(h.doc.entry.it.name).join("")) === stem(tokens(f.means!).join("")));
+  const word = f.means === null ? undefined : f.hits.find((h) => h.doc.section === "words" && stem(tokens(h.doc.name).join("")) === stem(tokens(f.means!).join("")));
   const leads = f.who ? topAsk > best : f.asked ? topAsk >= FIRST.sure || topAsk * FIRST.less >= best : topAsk > best + FIRST.more;
   const asksFirst = asks.length > 0 && word === undefined && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads));
   const by = new Map<SectionId, Hit[]>();

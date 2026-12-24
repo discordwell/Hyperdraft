@@ -88,7 +88,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-drawn": "A small fish that came to a bigger one's light and stayed.",
   "kin-hagfish": "It smells the dead from far off, and ties itself in a knot to pull off a bite.",
   "kin-isopod": "It walks the sea bed, and rolls up in its shell when it is touched.",
-  "kin-cookie": "A shark no longer than your arm. Its bite is as round as a biscuit.",
+  "kin-cookie": "A shark as long as your arm. Its bite is as round as a biscuit.",
   "kin-pack": "One of Carmine's own, pale with cold. It does not leave until he says.",
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",

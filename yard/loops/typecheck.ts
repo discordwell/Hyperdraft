@@ -32,6 +32,7 @@ const NAMED = [
   "packages/run",
   "packages/lint",
   "packages/lookback",
+  "packages/count",
   "tools/audio",
   "packages/shell",
   "harness/scaffold/client",

@@ -197,8 +197,10 @@ function Verdict(props: { readonly board: Board; readonly rect: Rect }) {
   const v = verdict === null ? null : VERDICT[verdict];
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line(props.board) ?? "Nothing ends this turn." });
   if (v === null) return null;
+  // YOU WIN looks like a key, lime like END TURN's shell under it, and people press it: it presses END TURN. YOU DIE is a sign alone.
+  const press = verdict === "wins" ? () => document.querySelector<HTMLElement>(`[data-control="${CONTROL.endTurn}"]`)?.click() : undefined;
   return (
-    <div {...tip} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} onClick={press} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, ...(press && { cursor: "pointer" }), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {doubt && <Glyph name="hidden" size={20} />}

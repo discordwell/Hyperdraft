@@ -104,12 +104,12 @@ export type AtNext = { readonly who: ArrivalView; readonly stops: readonly strin
 export type MapHeads = Readonly<Record<string, Waiting>>;
 
 /**
- * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
- * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
- * would then wait with the act's boss (`boss`), beside him who waits now, and his health after each press to come (`steps`).
+ * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
+ * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
+ * (`boss`), beside him who waits now.
  * `last`: the choice on the page is its last, and with it she leaves the face.
  */
-export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps" | "own"> & Pick<AtBoss, "boss" | "grew">;
+export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left" | "own"> & Pick<AtBoss, "boss" | "grew">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
@@ -237,7 +237,7 @@ export type Outcome = {
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
    * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
    * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
-   * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `guarded`: what Wren's Guard
+   * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Bounce Back). `guarded`: what Wren's Guard
    * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
@@ -275,7 +275,7 @@ export type Outcome = {
    * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
    */
   readonly onFace: number | null;
-  /** The blocks the Work leaves sanded, each with the tiers the card laid there next turn gains (Sand the Blocks; 2026-12-22). */
+  /** The blocks the Work leaves sanded, each with the tiers the card laid there next turn gains (Salt the Ice; 2026-12-22). */
   readonly sand: Readonly<Record<number, number>>;
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
@@ -319,7 +319,7 @@ export type Beside = {
  * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
+ * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
@@ -336,7 +336,7 @@ export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers 
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
- * cards that stay there for next turn (Set Aside, Salt Pouch) with the tiers each gains for the fight, and the cards that
+ * cards that stay there for next turn (Set Aside, Deep Pocket) with the tiers each gains for the fight, and the cards that
  * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires;
  * and the Rubble that leaves the fight (Clear the Rubble).
  */
@@ -819,15 +819,13 @@ export const GLYPHS = [
   // the belt and piles
   "health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "asleep", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "snap-past", "arrive", "asleep", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",
   // a foe's marks on the course (CourseView.foes): in Wren's lamp, lit, in the dark, a night thing; turned to stone (a
   // card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",
-  // what the meadow's dark lets by (table.tsx `darkDoes`)
-  "past-guard",
   // the dark drawing in on a fight that stands still (rule noise.draws-in)
   "closing",
   // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)
@@ -836,7 +834,13 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "foot", "gold-off", "gold-on",
+  "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas", "stone-open", "ore-out",
+  // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
+  "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
+  // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
+  "reach-later",
+  // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
+  "blast",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",
@@ -1015,8 +1019,8 @@ export type Material = TierName | "lampstone";
 export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
 
 /**
- * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Turf Wall
- * (standing or flat) and a Gate Hurdle, which hit when a card beside them does (2026-12-22: they were drawn as every other wall, and nothing on the course said which one would), a Lampstone,
+ * What stands on a block or beside the course: a drystone wall (standing or flat; Ring Wall is one), a Turf Wall
+ * (standing or flat) and a Swinging Gate, which hit when a card beside them does (2026-12-22: they were drawn as every other wall, and nothing on the course said which one would), a Lampstone,
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
  * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
@@ -1084,8 +1088,8 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 /** A key the page takes (Views.keys' part for a page). */
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
-/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
+/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. `king`: who waits at the end of the run, on a phone's map, which shows him under that depth. */
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number; readonly king?: KingComes | undefined };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

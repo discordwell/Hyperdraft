@@ -43,11 +43,14 @@ export class Piece extends THREE.Group {
     const own = SURFACES.get(color);
     geometry.rotateZ(tilt).translate(left, up, depth);
     const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
+    // A shape that runs from one colour into another brings a share of `color` for each point.
+    const shade = geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
     const offset = this.vertices.length / 3;
     for (let index = 0; index < position.count; index++) {
       this.vertices.push(position.getX(index), position.getY(index), position.getZ(index));
       this.normals.push(normal.getX(index), normal.getY(index), normal.getZ(index));
-      this.colors.push(tint.r, tint.g, tint.b);
+      if (shade === undefined) this.colors.push(tint.r, tint.g, tint.b);
+      else this.colors.push(tint.r * shade.getX(index), tint.g * shade.getY(index), tint.b * shade.getZ(index));
       if (own !== undefined) this.surface.push(own[0], own[1]);
       else this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06);
     }
@@ -146,6 +149,8 @@ export type Mood = {
   readonly down: number;
   /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. */
   readonly flees: number;
+  /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
+  readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
   readonly pale: number;
   /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */

@@ -1,11 +1,11 @@
-// What helps against each hunter: what somebody who lost to it would want to have known, in a few plain sentences. The line
-// stands on the hunter's page in RULES, and with the other hints (./hints.ts) in whatever wiki reads them.
+// What helps against each hunter and each of its kin: what somebody who lost to it would want to have known, in a few plain
+// sentences. The line stands on the foe's page in the wiki, with the other hints (./hints.ts).
 //
 // A hint that is not true is worse than none: test/wiki-hints.test.ts plays each line in the hunt it speaks of, on Regular
-// and on Hard. Change a line and its proof together. A new hunter takes a line here and a proof there. A number stands here
+// and on Hard. Change a line and its proof together. A new hunter or kin takes a line here and a proof there. A number stands here
 // only where it is the same on both, and no line names another hunter.
 
-import type { FightKey } from "../content/foes.ts";
+import type { FightKey, Kin } from "../content/foes.ts";
 import { hunterOf } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 
@@ -63,5 +63,33 @@ export const HELPS: Readonly<Partial<Record<FightKey, string>>> = {
   "boss-3c": "The two cards he will take lie open all through your turn. 30 damage to him saves the first of them, and 60 both. One that you draw is saved as well. If you can do without them, let them go and keep your guards at home. The more cards your deck has, the later he frenzies.",
 };
 
-/** The same by the hunter's id in the content. */
-export const helps: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(HELPS as Readonly<Record<string, string>>).map(([fight, line]) => [idOf(hunterOf(fight)), line]));
+/** A kin in the act whose body it has, as content/foes.ts `kinKey` writes it. */
+type KinIn = `${Kin}-${1 | 2 | 3}`;
+
+/** By the kin and its act. Its body is the same on Regular and on Hard. */
+export const KIN_HELPS: Readonly<Partial<Record<KinIn, string>>> = {
+  "kin-squid-1": "As long as it has eaten nothing, a guard with 2 power sinks it when it strikes. On the turn it wants to eat, let yours eat all the food, and it does nothing at all.",
+  "kin-thread-1": "Heat ink sinks it, and nobody is stung. Put a ghost before it when it strikes. On the turn after that it is tired and can't step in front of yours, so strike then.",
+  "kin-gannet-1": "It has only 1 toughness, so even a fry that guards against it sinks it. Heat ink sinks every bird that is there.",
+  "kin-silky-1": "Don't sink it. It bites whoever has lost health this turn. So put a guard before each strike of the hunter's and hurt him, and it bites him and leaves you alone.",
+  "kin-mouth-1": "It strikes hardest of the four, but any guard stops it, even a fry. Nobody who strikes it is hurt or stung.",
+  "kin-tentacle-1": "Whoever strikes it or guards against it is Stung 2, and one with 3 toughness lives through that. Tricks hit it and nobody is stung. Any guard stops its strike, so put one there that you can spare.",
+  "kin-brood-1": "Sink it first. It never strikes, and it neither hurts nor stings whoever strikes it. So send your small ones too. What it has lost stays lost.",
+  "kin-squid-2": "Don't sink it, for the hunter eats it and strikes more often. Put a ghost before it, which has no power. On the turn it wants to eat, let yours eat all the food, and it does nothing at all.",
+  "kin-light-2": "On the turn after it struck it is tired and can't step in front of yours, so strike then. A guard with 3 power sinks it.",
+  "kin-drawn-2": "It strikes every turn, and whatever struck last turn is tired and can't step in front of yours. So only one that has just come can. A guard with 2 power sinks it, and Heat ink sinks all that are there.",
+  "kin-cookie-2": "Put anybody before it, even a ghost, and your biggest is not bitten. Heat ink leaves it with 1 toughness for the turn, and then a fry that guards sinks it.",
+  "kin-barrel-2": "Leave it alive. As long as there are two of them, none of yours is taken. It strikes only every other turn, for 3, and a guard with 4 toughness lives through that.",
+  "kin-squid-3": "Whoever guards against it can do everything again next turn, and whoever guards against the hunter can't. So put your best guards here. One with 3 power sinks it, as long as it has eaten nothing.",
+  "kin-hagfish-3": "On the turn it wants to eat, let yours eat all the food, and it does nothing at all. If no food lies there as your turn starts, it strikes instead. As long as it has eaten nothing, a guard with 4 power sinks it.",
+  "kin-isopod-3": "It strikes for 2, and only every other turn, so a ghost stops it and lives. Don't spend much on sinking it, for every hit on it does 1 less. Strike on the turn after it struck, when it can't step in front of yours.",
+  "kin-waver-3": "Each time it strikes it grows by 1, so sink it soon. The first time, a guard with 5 power is enough, and after Heat ink one with 2.",
+  "kin-sponge-3": "It stops only one of your strikers, the biggest, and it hurts nobody. The others all reach the hunter. To sink it you need 9 damage in one turn, for its wounds close again.",
+  "kin-pack-3": "It strikes for 2 every turn, so a ghost stops it and lives. After that it is tired and can't step in front of yours. A guard with 3 power sinks it, and Heat ink sinks all that are there.",
+};
+
+/** The same by the foe's id in the content. */
+export const helps: Readonly<Record<string, string>> = Object.fromEntries([
+  ...Object.entries(HELPS as Readonly<Record<string, string>>).map(([fight, line]) => [idOf(hunterOf(fight)), line]),
+  ...Object.entries(KIN_HELPS).map(([kin, line]) => [idOf(kin), line]),
+]);
