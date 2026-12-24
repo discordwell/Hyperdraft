@@ -14,7 +14,7 @@ import type { Laid } from "./end.ts";
 import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
-import type { Out } from "./limbs.ts";
+import { LAPS, type Out } from "./limbs.ts";
 import { TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
@@ -438,7 +438,8 @@ function gripOf(s: Scene, a: Actor): Out | null {
     const line = lineOf(s, a, r);
     if (line === null) return null;
     const way = wayThrough(line.pts);
-    return { way, tip: way.len, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
+    // Its end is under the ring round the catch, and does not come out on the other side.
+    return { way, tip: way.len - LAPS, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
   }
   return null;
 }
