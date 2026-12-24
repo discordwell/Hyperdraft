@@ -124,7 +124,12 @@ describe("the cue table's cases (SPEC §8.5)", () => {
   });
 
   it("a loss stops the music; the closing of the case is what the tune gives way to the furthest", () => {
-    expect(soundsFor({ e: "encounterEnded", result: "loss", way: null, turn: 4 }, ctx())[0]).toEqual({ id: "run.lost", stopMusic: true });
+    const lost = (knelt: boolean) => soundsFor({ e: "encounterEnded", result: "loss", way: null, turn: 4 }, ctx({ knelt }));
+    for (const knelt of [false, true]) expect(lost(knelt)[0]!.stopMusic, `${knelt}`).toBe(true);
+    // Regression (measured 2026-12-24): the rest of it began before his knee was down, with a fall of its own, and his knee was heard nowhere.
+    expect(ids(lost(false))).toEqual(["fall.knee.stone", "run.lost"]);
+    expect(lost(false)[1]!.delay!).toBeGreaterThan(lost(false)[0]!.delay! + 150);
+    expect(ids(lost(true)), "the blow had put him down already").toEqual(["run.lost"]);
     const closed = soundsFor({ e: "encounterEnded", result: "victory", way: "cracked", turn: 4 }, ctx())[0]!;
     expect(closed.id).toBe("case.closed");
     expect(closed.duck!.db).toBeLessThan(hit(40, 0, foe("gun"))[0]!.duck!.db);
