@@ -16,7 +16,7 @@ const OFF = { down: 420, up: -200 } as const;
 /** The light goes in to her over this long, ms at Normal. */
 const GOES_IN = 600;
 
-/** What goes, and how: the hand's band and every plate, and whatever bears `data-goes`; what stands over a head (`out`), or on the place (`all-out`, whatever is in it), is too far up to leave by an edge, and goes out where it is. */
+/** What goes, and how: the board her hand lies on and every plate, and whatever bears `data-goes` (all that lies on that board does); what stands over a head (`out`), or on the place (`all-out`, whatever is in it), is too far up to leave by an edge, and goes out where it is. */
 const GOING = { foot: '[data-region="kerb"]', down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="place-sign"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
 
 export function FightEnds(props: { readonly ends: Ends | null; /** Where she fell (table.tsx `herPlaceAtTheEnd`): she lies on her back behind it. */ readonly hero: { readonly feet: Point; readonly height: number }; /** How far the kerb comes down (kerb.tsx `kerbFalls`). */ readonly falls: number }) {

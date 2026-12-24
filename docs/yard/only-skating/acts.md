@@ -112,7 +112,7 @@ Weight is from 1 to 5. The first, the third and the sixth are in the game.
    the Block she lands with; the sign of who is next in and the landing's words say it before. Clearing a room now has a price,
    and so has a turn spent all on points. 66 fights of 37 decks that runs brought to Act 3, with and without: 5.9 health a
    fight before, 8.4 after (2.5 more, give or take 0.6); 18 cost more, none less; 5 and 6 of them lost. Next: the same in
-   Act 2, at its level. Since 24 December it is only a tap (3 on Hard), and whom she leaves standing hits hard instead
+   Act 2, at its level. Since 24 December it is only a tap on Hard (3 or 4, in both acts), and whom she leaves standing hits hard instead
    ([level.md](level.md)).
 2. **A second room for the Huntsman and for Act 1's boss and hard fights, on Hard** (5; `content/act2.ts` `WAVES2`, `content/act1.ts`
    `ACT1_WAVES`). They fall by turn 2 in 61 to 89 of 100; Suet, with two rooms, in 28. Before any more health.
