@@ -48,9 +48,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   },
   // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
   strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
-  // SCP-3199 squats, shakes, and is up again beside its egg; and an egg jumps as what is in it comes out.
-  lays: { ms: 620, aim: "none", at: (t) => ({ tall: 1 - 0.26 * trip(t, 0, 200, L + 40, 560) + 0.1 * swell(t, L + 60, 480, 620), wide: 1 + 0.16 * trip(t, 0, 200, L + 40, 560), across: 0.02 * sin(t / 11) * trip(t, 80, 160, L, 420), tip: -0.08 * trip(t, 0, 200, L + 40, 560) }) },
-  hatches: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 220, 0.1) + leap(t, 230, 420, 0.07), tall: 1 + 0.2 * swell(t, 160, L, 520), wide: 1 - 0.08 * swell(t, 160, L, 520), tip: 0.09 * sin(t / 20) * trip(t, 0, 80, 200, 340) }) },
+  // SCP-3199 squats with its plates on end, has the egg out of its beak as it lands on the floor, and looks at it; and an egg
+  // shakes, cracks, has a leg out, and what is in it stands there (both are scp_3199.ts's).
+  lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900, tall: 1 - 0.07 * swell(t, 0, 170, L + 60), wide: 1 + 0.06 * swell(t, 0, 170, L + 60) }) },
+  hatches: { ms: 820, aim: "none", at: (t) => ({ hatches: t / 820, up: leap(t, 0, 160, 0.05) + leap(t, 380, 640, 0.09), tip: 0.09 * sin(t / 20) * trip(t, 0, 60, 260, 420) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
     ms: 760, aim: "on",
@@ -326,6 +327,10 @@ export const STANCES = {
 
   // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.
   egg: ofItsBody,
+  // Out of it: in the cage with its hands on the rim and its neck out over the top; the smallest of them under its hat; and
+  // before it pecks, its neck drawn back and a foot off the floor.
+  peers: ofItsBody, tiny: ofItsBody,
+  cranes: (t: number): FoePose => ({ across: 0.04 * ease(t, 0, 320) }),
 
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
@@ -480,7 +485,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   scp_939: "springs",
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
-  scp_3199: "tilts",
+  scp_3199: "cranes",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

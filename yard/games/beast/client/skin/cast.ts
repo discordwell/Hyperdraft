@@ -131,6 +131,8 @@ export type Figure = {
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
   readonly sees?: (at: Sight) => void;
+  /** How far before its middle its blow ends, in its own heights, for one whose blow reaches far out of its place (the shell's cinema/scene.tsx `Cast`). */
+  readonly reach?: () => number;
   /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
   readonly lens?: (held: number) => void;
   /** Stands the Beast in a stance of a picture's own (hero.ts `poses`): only he does. */
@@ -187,7 +189,7 @@ export function makeCast(key: string, close = false): Figure {
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, seeks: 0, pale: 0, comes: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -208,6 +210,8 @@ export function makeCast(key: string, close = false): Figure {
   let hero: Hero | null = null;
   let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
+  // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
+  let strikes: number | null = null;
   // An arm that keeps its place in the room however its body turns, and how far off what it holds is, in its own heights.
   let still: THREE.Group | null = null, reach = heldAt(key) ?? 0, reached = reach;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
@@ -295,7 +299,7 @@ export function makeCast(key: string, close = false): Figure {
   const build = FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, reaches: across => { strikes = across; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -705,6 +709,8 @@ export function makeCast(key: string, close = false): Figure {
     mood.flees = pose?.flees ?? 0;
     mood.seeks = pose?.seeks ?? 0;
     mood.comes = pose?.comes ?? null;
+    mood.lays = pose?.lays ?? null;
+    mood.hatches = pose?.hatches ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
@@ -775,7 +781,7 @@ export function makeCast(key: string, close = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }) };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------
