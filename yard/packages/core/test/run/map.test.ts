@@ -160,6 +160,29 @@ describe("MapSpacing.lastFork: the last fork is a choice", () => {
   });
 });
 
+// MapSpacing.forks (Mothlight, 2026-12-24): of 200 beginners the second room of Act 2 ended 45 of the 85 who came to it, with
+// no way to health before it.
+describe("MapSpacing.forks: a kind every way can turn to on an early row, in the acts it names", () => {
+  const inAct = (act: 1 | 2): Game => mapGame({ ...RULES, rows: 7, spacing: { from: { rest: 4 }, forks: [{ row: 1, kind: "rest", acts: [act] }] } });
+  const game = inAct(1), other = inAct(2);
+  const ends = (m: MapState) => rowOf(m, 0).map((s) => s.to.map((t) => m.stops.find((x) => x.id === t)!.kind));
+
+  it("each stop before the row leads to one and to something else, before the row the kind stands from, and no other act has it", () => {
+    for (const s of SEEDS) {
+      const m = mapOf(game, s);
+      expect(mapFaults(game, m), `seed ${s}`).toEqual([]);
+      expect(ends(m).every((k) => k.includes("rest") && (k.length === 1 || new Set(k).size > 1)), `seed ${s}`).toBe(true);
+      expect(m.stops.filter((x) => x.kind === "rest" && (x.row === 2 || x.row === 3)), `seed ${s}`).toEqual([]);
+      expect(rowOf(mapOf(other, s), 1).some((x) => x.kind === "rest"), `seed ${s}`).toBe(false);
+    }
+  });
+
+  it("names a stop that leads to none of the kind", () => {
+    const m = mapOf(game, 1), bare = { ...m, stops: m.stops.map((s) => (s.row === 1 ? { ...s, kind: "shop", case: null } : s)) };
+    expect(mapFaults(game, bare)).toContain("1a leads to no rest on row 2");
+  });
+});
+
 /** Every case a road meets twice, over every road of the map (stops bound as the map was made). */
 function roadRepeats(m: MapState): string[] {
   const byId = new Map(m.stops.map((s) => [s.id, s]));

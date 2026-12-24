@@ -107,7 +107,7 @@ export type Fight = {
   halfway: number[];
   /** This turn: the foe held in front of her, and whether it hits the others; foes hitting for twice as much, once for each; foes whose hits land on themselves, and with her Might. */
   front: { readonly foe: EnemyUid; readonly both: boolean } | null; doubled: EnemyUid[]; turned: { readonly foe: EnemyUid; readonly might: boolean }[];
-  /** The health the last foe to fall had started with. */
+  /** The health the last foe to fall had started with, in this fight or the one before (things.ts `slain`). */
   fell: number;
   /** The biggest cast she has left lying under a later one, with the Shell it still had then: only Perkin Loy has a use for it. */
   under?: number;
@@ -890,6 +890,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   castFours: (_es, s) => Math.floor(castOf(s) / 4),
   castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
+  // 45: what a run begun before 2026-12-24 has, where nobody has written it down yet; the card said 9 until then.
+  felled: (_es, s) => Math.floor((s.fell || 45) / 5),
   anyCast: (_es, s) => (s.cast > 0 || s.stand !== null ? 1 : 0),
   soft: (es) => (soft(es) ? 1 : 0),
   shelled: (es) => (soft(es) ? 0 : 1),
@@ -1136,7 +1138,7 @@ const mechanic: Mechanic<Fight & Json> = {
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], most: null, grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
-      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, brokenBy: 0,
+      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: ((es.run.mech?.[MOULT] ?? {}) as { readonly slain?: number }).slain ?? 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, brokenBy: 0,
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, putOff: null, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
   },

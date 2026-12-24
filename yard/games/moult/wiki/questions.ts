@@ -85,7 +85,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:stop-fight": [
     { id: "end-turn-number", q: "What does the number on End turn mean?", a: "It is the health you lose if you end your turn now, and with no number there you lose none. Point at the button and it says how much Shell you wake with.", also: ["what is the minus on End turn", "why does End turn say nothing when I am being hit"] },
     { id: "more-to-come", q: "I killed everybody. Why isn't the fight over?", a: "On Hard, some fights have more foes on the way. The sign at the edge of the picture shows how many, and which turn they come after. They come in even if nobody is left.", also: ["what is the 2 at the top right", "where did the two extra ants come from", "how many more foes are coming"] },
-    { id: "jar-is-no-card", q: "Does a jar count as a card I played?", a: `No, and neither does a moult. A foe that counts your cards or eats one takes no notice of either, except that the ${foe("death_watch")} counts a moult. A hit from a jar is a hit like any other, though.`, also: ["does a jar set off a foe that waits for my first card", `does a jar make ${card("stool")} weaker`, "does moulting count as playing a card"] },
+    { id: "jar-is-no-card", q: "Does a jar count as a card I played?", a: `No, and neither does a moult. A foe that counts your cards or eats one takes no notice of either, except that the ${foe("death_watch")} counts a moult. A hit from a jar is a hit like any other, though.`, also: ["does a jar set off a foe that waits for my first card", `does a jar stop ${card("stool")} landing twice`, "does moulting count as playing a card"] },
     { id: "hard-what-changes", q: "What is different on Hard?", a: `The foes in ordinary fights have more health, and more of them come into some of those fights. You heal nothing after a won fight and less after a boss, and your deck starts with a ${card("grit_in")}, a card you can't play. You can't undo past anything new you have seen.`, also: ["Regular or Hard, what changes", "what is the difference between Regular and Hard"] },
     { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to the last boss you beat or to the start of the run, over whole fights and even after you have died. On Hard, only back to where you last saw something new.", also: ["how do I play the last fight again", "what can I do after I died"] },
     { id: "undo-hard", q: "Why won't it let me undo on Hard?", a: "You have seen something new since: a card you drew, the foes' turn, or the next stop. What showed you nothing new can be taken back.", also: ["undo is greyed out", "why can I undo some cards and not others"] },
@@ -333,6 +333,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:jar_clove": [
     { id: "clove-then-moult", q: `If I drink ${card("jar_clove")} and then moult, do I get all my limbs back?`, a: `Yes, if it is your first moult this turn. You keep the energy and the cards the jar gave you, and next turn you draw ${said(N.draw)} again.`, also: [`can I grow back the limbs ${card("jar_clove")} took`] },
+  ],
+
+  "c:drag": [
+    { id: "nobody-dead-yet", q: `Who does ${card("drag")} stand up if nobody has died yet in this fight?`, a: "The last one you killed in the fight before. So kill the one with the most health last, and you have it with you in the next fight.", also: ["do I need to kill a foe first", `which foe does ${card("drag")} use`] },
   ],
 
   // ---- hits that miss -------------------------------------------------------------------------------------------------

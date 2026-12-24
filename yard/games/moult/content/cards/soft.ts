@@ -4,7 +4,7 @@ import type { CardDef } from "../../../../packages/core/src/index.ts";
 import { atLeast, card, does, draw, energy, exactly, hit, isSoft, just, lasts, might, next, on, own, rule, scale, turnStart, when } from "./kit.ts";
 
 export const softCards: CardDef[] = [
-  card("slip", "Slip", "common", 2, (up) => [does("slip", up ? 2 : 1)], ["Only while Soft. The next hit on you misses.", "Only while Soft. The next two hits on you miss."], { needs: () => ({ is: isSoft, why: "You are not Soft." }) }),
+  card("slip", "Slip", "common", 1, (up) => [does("slip", up ? 2 : 1)], ["Only while Soft. The next hit on you misses.", "Only while Soft. The next two hits on you miss."], { needs: () => ({ is: isSoft, why: "You are not Soft." }) }),
   card("left", "Lead With the Left", "common", 0, (up) => [hit(4, up ? 2 : 1), when(isSoft, when(atLeast(own("health"), 2), does("pays"), draw(1)))], ["Deal #0 damage. If you are Soft, lose 1 health and draw a card.", "Deal #0 damage @2. If you are Soft, lose 1 health and draw a card."], { needs: () => ({ is: [exactly(own("soft"), 0), atLeast(own("health"), 2)], why: "You would not live through it." }) }),
   card("count", "On One Knee", "common", 1, (up) => [does(up ? "countsTimes" : "counts", 2)], ["If you end this turn Soft, next turn you have #0 more energy and draw #0 more cards.", "If you end this turn Soft, next turn you have twice the energy and draw twice the cards."]),
   // New (the owner's order, 2026-12-24).
