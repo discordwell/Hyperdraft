@@ -87,6 +87,8 @@ type Props = {
   readonly turn: TurnView | null;
   /** What the card in her hand that is held lights in the water: what each empty place gives by it, and the hunter's own rule that it crosses out. */
   readonly held: Pick<HandView, "rooms" | "hushes"> | null;
+  /** Whom the card in the hand means by her biggest follower, then who that would be without it (hand.tsx `meansBiggest`). */
+  readonly biggest: readonly number[];
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
@@ -546,6 +548,8 @@ export function Water(props: Props) {
   const foeName = (uid: number): string => b.kin.find((x) => x.uid === uid)?.name ?? b.hunter?.name ?? "the hunter";
   const after = b.outcome?.after ?? null;
   const heldId = live.scene?.hand?.id ?? null;
+  // The card in the hand means its biggest: the first of them that is still there once it is let go.
+  const meant = props.biggest.find((id) => b.fish.some((f) => f.id === id && f.dies !== "now" && !f.leaves));
   const gives = b.hunter?.fate?.word === "sword" ? b.hunter.fate.gives : null;
   const clasp = b.hunter?.fate?.word === "clasp" ? b.hunter.fate : null;
   const squeeze = b.lanes.find((l) => l.flags.includes("squeeze") && l.comes);
@@ -600,7 +604,7 @@ export function Water(props: Props) {
 
       {/* Her fish. */}
       {b.fish.map((f, i) => (
-        <FishAnchor key={f.id} f={f} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
+        <FishAnchor key={f.id} f={f} reached={reached(f) || f.id === meant} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
       <Rooms board={b} u={u} k={k} size={small} held={props.held?.rooms ?? 0} />
@@ -876,7 +880,7 @@ const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, paddi
 const named = (naming: Naming | null, t: "e" | "f", id: number): ActionKey | null => (naming !== null && (t === "e" ? naming.foes : naming.fish).has(id) ? naming.key(t, id) : null);
 const NAMED: CSSProperties = { ...PLATE.aimed, borderRadius: "46%" };
 
-function FishAnchor(props: { readonly f: Fish; readonly box: Rect | undefined; readonly pin: Pin | undefined; readonly k: number; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly naming: Naming | null; readonly send: Send<Shape>; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
+function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches it, wherever that is held. */ readonly reached: boolean; readonly box: Rect | undefined; readonly pin: Pin | undefined; readonly k: number; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly naming: Naming | null; readonly send: Send<Shape>; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
   const { f, k } = props;
   const act = named(props.naming, "f", f.id);
   const point = (on: boolean): void => {
@@ -905,14 +909,14 @@ function FishAnchor(props: { readonly f: Fish; readonly box: Rect | undefined; r
         {...SPARED}
         data-control={CONTROL.follower(f.id)}
         data-figure-of={f.fig}
-        data-reached={reached(f) ? "" : undefined}
+        data-reached={props.reached ? "" : undefined}
         data-rooms={f.view.rooms > 0 ? f.view.rooms : undefined}
         data-order={f.order.kind}
         data-selected={props.picked ? "true" : undefined}
         aria-pressed={props.picked}
         aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}${f.then === null ? "" : `, this turn ${f.then.power}/${f.then.toughness}`}, ${ORDER[f.order.kind].word.toLowerCase()}${f.dies === null ? "" : f.goes === "in" ? ", is swallowed" : f.goes === "over" ? ", dies and joins the hunt" : ", dies"}. Key ${props.n}.`}
         onClick={(e) => e.detail === 0 && (act !== null ? props.send({ kind: "act", key: act }) : props.planning && props.onPick())}
-        style={{ ...bare, ...(act !== null ? NAMED : reached(f) ? REACHED : {}), boxSizing: "border-box", width: props.box?.w, height: props.box?.h, cursor: act !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
+        style={{ ...bare, ...(act !== null ? NAMED : props.reached ? REACHED : {}), boxSizing: "border-box", width: props.box?.w, height: props.box?.h, cursor: act !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
       />
     </Pinned>
   );

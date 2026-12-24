@@ -8,13 +8,14 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import type { HandView } from "../mechanics/fall/observe.ts";
+import type { HandView, JoinDeed } from "../mechanics/fall/observe.ts";
 import type { ManaCost } from "../mechanics/types.ts";
 import { figureOf } from "../skin/roster.ts";
 import type { Measure } from "./board/measure.ts";
 import { countedEnd } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { pipsOf } from "./cards.tsx";
+import type { GlyphName } from "./shape.tsx";
 import { DROP } from "./shape.tsx";
 
 export type Way = "whole" | "young";
@@ -47,11 +48,14 @@ function Cost(props: { readonly cost: ManaCost; readonly size: number }) {
   );
 }
 
+const DEED: Readonly<Record<JoinDeed, GlyphName>> = { strike: "strike", grow: "grow", stings: "stung", calls: "crowd", again: "round", food: "fall" };
+
 function Bubble(props: { readonly way: Way; readonly card: string; readonly view: HandView; readonly rect: Rect; readonly over: boolean }) {
   const { view, rect, way } = props;
   const young = way === "young";
   const body = young ? { power: 1, toughness: 1 } : view.body?.now;
   const food = young ? (view.young?.food ?? 0) : 0;
+  const deed = view.young?.joins ?? null;
   const size = Math.max(13, Math.round(rect.w * 0.15));
   return (
     <div data-way={way} aria-hidden="true" style={{ ...at(rect), zIndex: 12, pointerEvents: "none", borderRadius: "50%", boxSizing: "border-box", ...PLATE.aimed, ...(props.over ? PLATE.landing : {}), background: PLATE.bubble }}>
@@ -68,6 +72,8 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
             {Array.from({ length: food }, (_, i) => <i key={i} style={{ width: size * 0.48, height: size * 0.48, borderRadius: "50%", border: "2px solid var(--game-glow)", boxSizing: "border-box" }} />)}
           </span>
         )}
+        {/* What it does as it joins: whole now, young once that food is in it. */}
+        {deed !== null && <span data-deed={young ? "later" : "now"} style={{ display: "inline-grid", marginLeft: 3, color: "var(--game-glow)", opacity: young ? 0.45 : 1 }}><Glyph name={DEED[deed]} size={Math.round(size * 1.1)} /></span>}
       </span>
     </div>
   );

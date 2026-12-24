@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { caseId, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endAhead } from "../mechanics/fall/observe.ts";
 import { costNow } from "../mechanics/fall/mana.ts";
-import { wholeCost } from "../mechanics/fall/data.ts";
+import { cardOf, faceAt, wholeCost, youngOf } from "../mechanics/fall/data.ts";
 import { FALL } from "../mechanics/types.ts";
 import { endTurn, fallIn, packWith, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
@@ -155,6 +155,49 @@ it("a follower says what it will cost once it has risen, all that changes it cou
 });
 
 // The owner, 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"
+describe("whom and what a card means, before it is let go", () => {
+  const seen = (w: Water, key: string) => view(w.game, w.state).hand.find((c) => c.name === key)!;
+
+  it("names the biggest of hers, of two the same the first that joined, and nobody on a card that does not mean it", () => {
+    // Regression (2026-12-24, by mouse): with two as big as each other nothing said which the card meant.
+    const w = new Water({ floor: ["krill", "rockfish^2", "rockfish^2", "krill^3"], hand: ["stir-the-silt", "nip"], food: 4 });
+    const before = w.floor;
+    const meant = seen(w, "Stir Up Food").biggest[0];
+    expect(meant).toBe(view(w.game, w.state).followers.find((f) => f.name === "Rockfish")!.id);
+    expect(seen(w, "Nip").biggest).toEqual([]);
+    const at = w.s.followers.findIndex((f) => f.id === meant);
+    w.cast("stir-the-silt");
+    expect(w.floor.flatMap((f, i) => (f === before[i] ? [] : [i]))).toEqual([at]);
+  });
+
+  it("knows what every Young follower puts off as it comes young", () => {
+    const faces = Object.keys(pack.content.cards).flatMap((k) => { const fc = cardOf(pack, k); return fc === null ? [] : [[k, faceAt(fc, 0)] as const]; });
+    const young = faces.filter(([, face]) => youngOf(face) > 0);
+    expect(young.length).toBeGreaterThan(3);
+    for (const [k, face] of young) {
+      const w = new Water({ hand: [k.replaceAll("_", "-")] });
+      const v = view(w.game, w.state).hand[0]!;
+      expect([k, v.young?.joins !== null]).toEqual([k, face.rule.some((l) => /^joins( once)?:/.test(l))]);
+    }
+  });
+});
+
+describe("how many cards she keeps", () => {
+  it("tells the limit it was on the first turn of the first hunt past the change, and on no other", () => {
+    // Regression (2026-12-24): from Act 3 on she keeps one card less, and nothing said so as it happened.
+    const told = (act: number, closed: readonly string[], first?: "dealt") => {
+      const w = new Water({ hunt: "a3-first-slime", ...(first === undefined ? {} : { first }) });
+      Object.assign(w.state.run, { act, closed: closed.map((k) => caseId(k.replaceAll("-", "_"))) });
+      const { handLimit, limitWas } = view(w.game, w.state);
+      return [limitWas, handLimit];
+    };
+    expect(told(3, ["a1-shark"], "dealt")).toEqual([8, 7]);
+    expect(told(3, ["a1-shark"])).toEqual([null, 7]);
+    expect(told(3, ["a1-shark", "a3-first-frozen"], "dealt")).toEqual([null, 7]);
+    expect(told(2, ["a1-shark"], "dealt")).toEqual([null, 8]);
+  });
+});
+
 describe("the + of a practised card", () => {
   it("stands behind its name on the floor, in the hand and in what is told of it, and behind nobody else's", () => {
     const w = new Water({ floor: ["brittle-star+", "krill"], hand: ["bait-ball+", "nip"] });

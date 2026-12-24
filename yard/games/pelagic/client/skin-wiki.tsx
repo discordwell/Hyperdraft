@@ -50,6 +50,8 @@ const CSS = `
   --w-head-weight: 700; --w-r: 14px;
 }
 .wk[data-wiki-ground], .wk .wk-filters { background: ${p.paper} !important; }
+/* the cross on the seahorse's bubble (corner.tsx), over that paper */
+[data-cross="paper"] { color: ${p.ink}; text-shadow: 0 0 2px ${p.paper}, 0 0 2px ${p.paper}, 0 0 4px ${p.paper}; }
 
 /* the shelf: the water going down */
 .wk .wk-rail { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-hot: ${p.paper}; --w-hot-ink: ${p.ink}; --w-raise: ${p.deep}; --w-line: ${p.deep}; background: ${SHELF}; border-right: ${LINE}; }
