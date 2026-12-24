@@ -270,30 +270,6 @@ const REST = `
 .m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }
 `;
 
-const RULES = `
-[data-region="wiki"] > [role="dialog"] { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: ${INK.iron}; }
-[data-region="wiki"] > [role="dialog"]:not([data-sheet]) { width: min(500px, 100%) !important; padding: 18px 22px 0 !important; }
-/* The page goes pale and the leaf of rules comes in from the edge; it takes a press from its first frame. */
-[data-wiki-scrim] { animation: m-pales .16s ease-out; } @keyframes m-pales { from { opacity: 0; } }
-[data-region="wiki"] > [role="dialog"] { animation: m-slides .2s cubic-bezier(.2, .8, .3, 1); } @keyframes m-slides { from { translate: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { [data-wiki-scrim], [data-region="wiki"] > [role="dialog"] { animation: none; } }
-[data-region="wiki"] h2 { font-size: 30px !important; text-transform: lowercase; }
-[data-region="wiki"] h2::first-letter, [data-region="wiki"] [data-wiki-ask] button::first-letter { text-transform: uppercase; }
-[data-region="wiki"] [data-wiki-ask] button { text-transform: lowercase; display: inline-block; font-size: 19px; }
-[data-region="wiki"] [data-wiki-question] { font-family: var(--font-body); font-size: 18px; color: ${INK.iron}; background: ${INK.flake}; border: 1.5px solid ${INK.line}; border-radius: 0; padding: 4px 10px 6px; }
-[data-region="wiki"] [data-wiki-question]:focus { outline: none; border-color: ${INK.iron}; box-shadow: inset 0 -3px 0 ${INK.lobster}; }
-[data-region="wiki"] [data-wiki-question]::placeholder { color: ${INK.umber}; opacity: 1; }
-[data-region="wiki"] .wiki-row { font-size: 17px; font-weight: 500; line-height: 1.25; box-shadow: none; padding: 8px 22px 9px 2px; }
-[data-region="wiki"] .wiki-row .kw { display: inline-block; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: ${INK.lobster}; margin-right: 3px; }
-[data-region="wiki"] .wiki-row .kw::first-letter { text-transform: uppercase; }
-[data-region="wiki"] [data-wiki-answer] { font-size: 19px; }
-[data-region="wiki"] [data-wiki-link]:not(.wiki-row) { font-size: 17px; display: inline-block; }
-[data-region="wiki"] :not(p) > [data-wiki-link]:not(.wiki-row)::first-letter { text-transform: uppercase; }
-[data-region="wiki"] p [data-wiki-link]:not(.wiki-row) { display: inline; font-size: 1em; box-shadow: none; text-decoration: underline; text-decoration-color: ${INK.line}; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-[data-region="wiki"] article h3 { font-size: 26px !important; margin-top: 8px !important; }
-[data-region="wiki"] article p { font-size: 18px; font-weight: 500 !important; }
-`;
-
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(24 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
 .m-event .m-head { box-sizing: border-box; gap: calc(18 * var(--u)); }
@@ -355,4 +331,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

@@ -25,6 +25,7 @@ import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { hints } from "./hints.ts";
+import { once } from "./once.ts";
 import { LAST, said } from "./run.ts";
 import { moveSigns, symbols } from "./signs.ts";
 import { signs } from "./pictures.ts";
@@ -159,8 +160,10 @@ const SIGN_LINES: Readonly<Record<string, string>> = {
   orderNext: "What nobody may do next turn.",
   again: "It strikes once more on the turn it says, if the Sac lives.",
 };
-/** The foe a sign at the feet belongs to, where it is the rule of few. */
-function ruleOf(sign: string): Pick<SignEntry, "to"> {
+/** Whose a sign is: the relic's that has its name, else the foe's whose rule it is, where few have that rule. */
+function ruleOf(sign: string, name: string): Pick<SignEntry, "to"> {
+  const relic = Object.values(content.relics).find((r) => r.name === name);
+  if (relic !== undefined) return { to: `r:${relic.id}` };
   const its = Object.values(content.enemies).filter((d) => !LAST.is(d.id) && (d.traits ?? []).some((t) => t.id === sign));
   return its.length === 0 || its.length > 4 ? {} : { to: `e:${its[0]!.id}` };
 }
@@ -169,7 +172,7 @@ function keyOfSigns(): readonly SignEntry[] {
   const moves = Object.entries(moveSigns()).flatMap(([sign, g]) => ("line" in g && typeof g.line === "string" ? [{ sign, name: g.title, line: g.line }] : []));
   const all = [...moves, ...symbols().map((s) => ({ sign: s.glyph!, name: s.name, line: s.short }))].map((s) => ({ ...s, line: SIGN_LINES[s.sign] ?? s.line }));
   const had = new Set<string>();
-  return all.filter((s) => { const as = `${signs.paintOf(s.sign)} ${s.name}`; return !had.has(as) && had.add(as) !== undefined; }).map((s) => ({ ...s, ...ruleOf(s.sign) }));
+  return all.filter((s) => { const as = `${signs.paintOf(s.sign)} ${s.name}`; return !had.has(as) && had.add(as) !== undefined; }).map((s) => ({ ...s, ...ruleOf(s.sign, s.name) }));
 }
 
 // ---- questions ------------------------------------------------------------------------------------------------------
@@ -273,7 +276,7 @@ export const entries: OwnEntries = {
   foes: FOES,
   aims: { limbs: "your limbs", cast: "your old shell", shell: "your Shell", hand: "your cards", relics: "your relics" },
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
-  when,
+  when, once,
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),

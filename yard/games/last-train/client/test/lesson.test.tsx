@@ -1,4 +1,4 @@
-// The first fight's lesson as a player meets it: which step the page asks for, where its ticket stands, and when it says
+// The Tutorial's lesson as a player meets it: which step the page asks for, where its ticket stands, and when it says
 // nothing. Every seed's first hand, either opening, any of Buck's cards, by a mouse and by a finger.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/lesson.test.tsx --maxWorkers 2
@@ -39,7 +39,7 @@ function act(s: Store<Shape>, key: ActionKey | null | undefined): void {
   s.settleNow();
 }
 /** A run begun, its opening passed and Buck's `buck`th card taken (0: none), in its first fight. */
-function begun(s: Store<Shape>, seed: number, buck = 1): Store<Shape> {
+function run(s: Store<Shape>, seed: number, buck = 1): Store<Shape> {
   s.newRun("regular", { seed });
   s.closeIntro();
   s.settleNow();
@@ -48,6 +48,14 @@ function begun(s: Store<Shape>, seed: number, buck = 1): Store<Shape> {
   if (encounterOf(modelOf(s).obs) === null) throw new Error("the run does not open on a fight");
   return s;
 }
+/** The lesson over the first fight of the run of a seed, as the Tutorial lays its own (the shell's `openTutorial`). */
+function begun(s: Store<Shape>, seed: number, buck = 1): Store<Shape> {
+  s.tutorialOn(stateOf(run(page(memoryStore()), seed, buck)));
+  s.send({ kind: "local", msg: client.guided!.msg! });
+  return s;
+}
+/** The run's state on the page: every pile in its order, every die still to be thrown. A save alone has it for the shell's users, and the Tutorial writes none. */
+const stateOf = (s: Store<Shape>): Shape["state"] => (s.currentSession() as unknown as { readonly now: { readonly state: Shape["state"] } }).now.state;
 /** What the hand can do now: a card at a foe, on an empty carriage, anywhere else. */
 function ways(s: Store<Shape>) {
   const { legal, obs } = modelOf(s);
@@ -55,7 +63,8 @@ function ways(s: Store<Shape>) {
   const plays = uids.flatMap((u) => playsOf(legal, u));
   return { foe: plays.find((p) => p.target !== null)?.key, ground: plays.find((p) => p.target === null)?.key, lay: uids.flatMap((u) => laysOf(legal, u)).find((l) => l.over !== true)?.key, ...endsOf(legal) };
 }
-const fighting = (s: Store<Shape>): boolean => encounterOf(modelOf(s).obs) !== null;
+/** Its last board stays on the page once it is over. */
+const fighting = (s: Store<Shape>): boolean => encounterOf(modelOf(s).obs) !== null && !s.guidedOver();
 /** Nothing rides the train, and nothing is laid to. */
 const bare = (s: Store<Shape>): boolean => modelOf(s).obs!.fight!.train.flatcars.every((f) => f.card === null) && modelOf(s).obs!.lays.length === 0;
 /** The holes in the ticket's stub. */
@@ -91,14 +100,28 @@ function needed(s: Store<Shape>, size: Size, form: "desk" | "phone"): readonly R
   return [l.bar, l.hero.plate, l.hero.box, l.heat, ...leverRows(lever), ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.box), ...counts];
 }
 
-describe("the first fight's lesson", () => {
+describe("the Tutorial's lesson", () => {
+  // The owner, 2026-12-24: "a tutorial that you can click on". It began by itself in a device's first fight until then.
+  it("opens by a press on its own fight, begins in no run by itself, and is left for what was there", () => {
+    const storage = memoryStore();
+    const s = run(page(storage), 3);
+    expect(modelOf(s).lesson).toBeUndefined();
+    const [left, save] = [stateOf(s), storage.getItem(storageKey(client.ns, "save"))];
+    const fights = [s, page(memoryStore())].map((at) => {
+      expect(at.openTutorial()).toBe(true);
+      expect([at.inTutorial(), asked(at)]).toEqual(["guided", "lay"]);
+      return stateOf(at);
+    });
+    expect(fights[0]).toEqual(fights[1]);
+    act(s, ways(s).lay);
+    expect(s.leaveTutorial()).toBe(true);
+    expect([stateOf(s), storage.getItem(storageKey(client.ns, "save")), modelOf(s).lesson]).toEqual([left, save, undefined]);
+  });
+
   it("leads through its six steps in the fight itself, whatever the hand, the opening and Buck's card, each ticket clear of all a player needs", () => {
     const shown = new Set<Step>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const storage = memoryStore();
-      // The second of two runs left at once opens on the other fight.
-      const s = begun(page(storage), seed, seed % 4);
-      if (seed % 2 === 0) begun(s, seed, seed % 4);
+      const s = begun(page(memoryStore()), seed, seed % 4);
       const told = follows(s, (step) => {
         shown.add(step);
         // The lay again only where a foe has knocked everything off the train.
@@ -190,47 +213,16 @@ describe("the first fight's lesson", () => {
     expect(moves("reduced")).toEqual({ slides: false, breathes: false });
   });
 
-  it("goes on where it was when the page is opened again, and UNDO asks for no step twice", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 3);
+  it("asks again for the step that UNDO took back", () => {
+    const s = begun(page(memoryStore()), 3);
     expect(asked(s)).toBe("lay");
     act(s, ways(s).lay);
     expect(asked(s)).toBe("foe");
     s.undo();
-    expect(asked(s)).toBe("foe");
-    const again = page(storage);
-    expect(again.continueRun()).toBe(true);
-    again.settleNow();
-    expect(asked(again)).toBe("foe");
-  });
-
-  it("ends for good at SKIP, and comes again from its first step when the rules are asked for it, on the title too", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 5);
-    s.send({ kind: "local", msg: { t: "lesson", to: "skip" } });
-    expect(asked(s)).toBeNull();
-    const next = page(storage);
-    expect(asked(begun(next, 6))).toBeNull();
-    next.toTitle();
-    next.send({ kind: "local", msg: client.wiki!.front!.msg });
-    expect(asked(begun(page(storage), 7))).toBe("lay");
-    // In the middle of a fight it begins at once.
-    s.send({ kind: "local", msg: client.wiki!.front!.msg });
-    expect(asked(s)).toBe("lay");
-  });
-
-  it("says nothing in a second run", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 9);
-    for (let i = 0; i < 80 && s.getSnapshot().legal.length > 0 && fighting(s); i++) act(s, ways(s).endTurn);
-    expect(modelOf(s).obs?.inner.screen.view).toBe("over");
-    s.toTitle();
-    expect(modelOf(begun(s, 10)).lesson).toBeUndefined();
+    expect([asked(s), holes(s)]).toEqual(["lay", []]);
   });
 });
 
-/** The run's state as the browser keeps it: every pile in its order, every die still to be thrown. */
-const stateIn = (storage: KeyValueStore): unknown => (JSON.parse(storage.getItem(storageKey(client.ns, "save"))!) as { readonly state: unknown }).state;
 const missed = (s: Store<Shape>): string | null => modelOf(s).lesson?.missed ?? null;
 const pressesAgain = (s: Store<Shape>): string | null => (s.send({ kind: "turnBack" }), s.settleNow(), missed(s));
 /** Every card of the turn played and none laid, then END TURN. */
@@ -242,10 +234,8 @@ function laysNone(s: Store<Shape>): void {
 describe("a turn of the lesson that comes again", () => {
   it("is the turn it was, to the last card of the draw pile and the last number on the page, after a turn with nothing laid", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const storage = memoryStore();
-      const s = begun(page(storage), seed, seed % 4);
-      if (seed % 2 === 0) begun(s, seed, seed % 4);
-      const began = stateIn(storage);
+      const s = begun(page(memoryStore()), seed, seed % 4);
+      const began = stateOf(s);
       const pages = [redraw(s, DESK, "desk").markup, redraw(s, PHONE, "phone").markup];
       laysNone(s);
       expect(missed(s), `seed ${seed}`).toBe("lay");
@@ -254,9 +244,9 @@ describe("a turn of the lesson that comes again", () => {
         expect(at, `seed ${seed}, ${form}`).not.toBeNull();
         expect(needed(s, size, form).filter((r) => meets(r, at!)), `seed ${seed}, ${form}, ${JSON.stringify(at)}`).toEqual([]);
       }
-      expect(stateIn(storage)).not.toEqual(began);
+      expect(stateOf(s)).not.toEqual(began);
       expect(pressesAgain(s)).toBeNull();
-      expect(stateIn(storage), `seed ${seed}`).toEqual(began);
+      expect(stateOf(s), `seed ${seed}`).toEqual(began);
       expect([redraw(s, DESK, "desk").markup, redraw(s, PHONE, "phone").markup], `seed ${seed}`).toEqual(pages);
       // Played as the ticket asks, it is offered no more.
       expect(asked(s)).toBe("lay");
@@ -265,26 +255,6 @@ describe("a turn of the lesson that comes again", () => {
       act(s, ways(s).endTurn);
       expect(missed(s), `seed ${seed}`).toBeNull();
     }
-  });
-
-  it("comes again after the page was closed on it, in the turn and past its end", () => {
-    const storage = memoryStore();
-    const began = ((s) => (act(s, ways(s).foe), s))(begun(page(storage), 3));
-    began.undo();
-    const state = stateIn(storage);
-    act(began, ways(began).foe);
-    const second = page(storage);
-    second.continueRun();
-    laysNone(second);
-    const third = page(storage);
-    third.continueRun();
-    expect(missed(third)).toBe("lay");
-    expect(pressesAgain(third)).toBeNull();
-    expect(stateIn(storage)).toEqual(state);
-    expect(asked(third)).toBe("lay");
-    const fourth = page(storage);
-    fourth.continueRun();
-    expect([asked(fourth), missed(fourth)]).toEqual(["lay", null]);
   });
 
   it("is offered once the turn has played out, not while it plays", () => {
@@ -336,13 +306,11 @@ describe("a turn of the lesson that comes again", () => {
     expect(asked(s)).toBe("lay");
   });
 
-  it("stands as it was played once the player goes on, skips the lesson or has had two turns", () => {
-    for (const goes of ["play", "end", "skip"] as const) {
-      const storage = memoryStore();
-      const s = begun(page(storage), 4);
+  it("stands as it was played once the player goes on or has had two turns", () => {
+    for (const goes of ["play", "end"] as const) {
+      const s = begun(page(memoryStore()), 4);
       laysNone(s);
       if (goes === "play") act(s, ways(s).foe ?? ways(s).ground);
-      else if (goes === "skip") s.send({ kind: "local", msg: { t: "lesson", to: "skip" } });
       else act(s, ways(s).endTurn);
       // Of the second turn, ended the same way, it is offered; the first is gone.
       expect(missed(s), goes).toBe(goes === "end" ? "lay" : null);
@@ -352,18 +320,14 @@ describe("a turn of the lesson that comes again", () => {
       act(s, ways(s).endTurn);
       act(s, ways(s).endTurn);
       expect([encounterOf(modelOf(s).obs)!.turn, missed(s)]).toEqual([4, null]);
-      const now = stateIn(storage);
+      const now = stateOf(s);
       s.send({ kind: "turnBack" });
-      expect(stateIn(storage)).toEqual(now);
+      expect(stateOf(s)).toEqual(now);
     }
   });
 
-  it("is in no run past a device's first, where the lesson says nothing", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 9);
-    for (let i = 0; i < 80 && s.getSnapshot().legal.length > 0 && fighting(s); i++) act(s, ways(s).endTurn);
-    s.toTitle();
-    begun(s, 10);
+  it("is in no run", () => {
+    const s = run(page(memoryStore()), 10);
     laysNone(s);
     expect(modelOf(s).lesson).toBeUndefined();
     expect(s.turnBack()).toBe(false);

@@ -131,10 +131,17 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
-/** Whether the game has the frame every game's wiki has, handed in with its terms. */
+let unheard: () => void = () => {};
+/**
+ * Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as the entries come,
+ * whoever asked for them. Regression (2026-12-24): they were read only where this file had asked, and of a page of offered
+ * cards the wiki lit the money and the health and none of the cards.
+ */
 export function setFramed(on: boolean): void {
   if (on === framed) return;
   framed = on;
+  unheard();
+  unheard = on ? ENTRIES.subscribe(emit) : () => {};
   emit();
 }
 
@@ -143,7 +150,7 @@ export function setFramed(on: boolean): void {
  * terms has no file beside its page (packages/shell/bin/build.ts `writeShellAsk`), so none is asked for.
  */
 export function wantPages(): void {
-  if (framed && typeof fetch === "function") return void (ENTRIES.now().it === null && ENTRIES.want().then((came) => came && emit()));
+  if (framed && typeof fetch === "function") return void ENTRIES.want();
   if (file !== null || asking || terms === undefined || typeof fetch !== "function") return;
   asking = true;
   void askFile().then((f) => {
