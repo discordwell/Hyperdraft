@@ -351,7 +351,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
     const y = intentY.get(p.uid)!, face = FACES[foes.find((f) => f.uid === p.uid)!.enemy], off = (face?.side ?? HEAD_SIDE) * p.drawn + OVER_HEAD.half;
     const free = (x: number): boolean => x >= part.from && x + OVER_HEAD.half <= W && order.every((o) => (o.x - p.x) * (x - p.x) <= 0 || Math.abs(o.x - x) >= 2 * OVER_HEAD.half);
-    if (y <= p.contact - p.drawn * crest.get(p.uid)! + 2) return { x: Math.round(p.x), y };
+    // By where it would be with his head all the way up: one of the Two Brothers has it over his head on either end of his way.
+    const up = p.contact - p.drawn * crest.get(p.uid)!;
+    if (Math.max(y - (headOf(p) - up), stage.y + over(p.uid)) <= up + 2) return { x: Math.round(p.x), y };
     if (raises.has(p.uid) && free(p.x + off)) return { x: Math.round(p.x + off), y, starts: true };
     if (free(p.x - off)) return { x: Math.round(p.x - off), y, ends: true };
     return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };
