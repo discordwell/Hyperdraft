@@ -117,6 +117,8 @@ const AWAITED: Readonly<Record<string, readonly [name: string, until: string]>> 
   pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
 };
 const PICTURE: Readonly<Record<string, string>> = { ...NAMED, ...Object.fromEntries(Object.entries(AWAITED).map(([id, [name, until]]) => [id, name in PAINTED ? name : until])) };
+/** Another's picture stands for it until its own is here. */
+export const awaited = (find: string): boolean => find in AWAITED && !(AWAITED[find]![0] in PAINTED);
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */

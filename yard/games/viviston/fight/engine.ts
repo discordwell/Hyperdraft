@@ -706,6 +706,8 @@ export class Fight implements C {
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
+    // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
+    if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
     if (y > 0) {
       for (const a of s.arms.slice()) if (holds(a, f.id) && this.inPlay(a)) {
@@ -2032,7 +2034,6 @@ export class Fight implements C {
       // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
       const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
       if (f) {
-        this.ev.push({ t: "city", to: f.id, n: s.city });
         this.hurt(f, s.city, "city");
       }
     }

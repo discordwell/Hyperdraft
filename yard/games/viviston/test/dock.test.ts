@@ -12,7 +12,7 @@ import { CARDS } from "../content/cards.ts";
 import { CRANES, OVER_HER, UNDER_HER, clear, needOf, shapeOf, standing } from "../look/dock-lay.ts";
 import { FLANK, SITS, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
-import { partIn, partOf } from "../look/parts.ts";
+import { awaited, partIn, partOf } from "../look/parts.ts";
 import { SHOTS } from "../look/shots.ts";
 import { PEOPLE } from "../content/people.ts";
 import { berthed, berthsBy, berthsOf, idles } from "../look/stows.ts";
@@ -64,7 +64,7 @@ it("every part whose hand is painted is shown in it: 22 hands lay there and had 
 });
 it("every part there is has a picture of this look, wherever it is shown, and only a Palm is a plain hand: the last five were photographs of the old one (asked for so, 2026-12-24)", () => {
   expect(Object.keys(CARDS).filter((id) => partIn(id) === null)).toEqual(["palm"]);
-  const seen = Object.keys(CARDS).flatMap((id) => partIn(id)?.src ?? []); expect(seen.filter((src, i) => seen.indexOf(src) !== i)).toEqual([]);
+  const seen = Object.keys(CARDS).filter((id) => !awaited(id)).flatMap((id) => partIn(id)?.src ?? []); expect(seen.filter((src, i) => seen.indexOf(src) !== i)).toEqual([]);
 });
 it("no class is laid out by two style sheets of the look: with the list there every hand of a dock lay on one place", () => {
   const sheets = import.meta.glob<Record<string, unknown>>("../look/*-css.ts", { eager: true }), of = new Map<string, Set<string>>();

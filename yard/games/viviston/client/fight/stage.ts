@@ -22,6 +22,7 @@ import type { Weapon } from "../weapons.ts";
 import { NO_HOLD, takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile, type Way } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo, turn as turned } from "./strikes.ts";
+import { Runs } from "./runs.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends, type Dent } from "./bends.ts";
 import { RULES } from "../../fight/engine.ts";
@@ -110,7 +111,7 @@ const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns}
 export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "stacks" | "shard" | "tool"> & Partial<Pick<Answers, "pick" | "falls">> & {
   /** The run ends, and her hands will leave her back (`HerBody.loosens`). */
   readonly loosens?: (won: boolean) => Loosens | null;
-  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "dented" | "lights" | "sees" | "pulled" | "open" | "swings">): void;
+  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "dented" | "lights" | "sees" | "pulled" | "open" | "swings" | "runs">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
   /** These of them are not on her back any more. */
@@ -1353,6 +1354,7 @@ export class Stage {
   /** A ship that goes for a hand of hers. */
   private cutsAt(f: Foe, hand: string): Aim { const a = handOf(this.view as Fight, hand); return { ...this.strikesAt(f, this.wrist(hand), false, a !== undefined && holds(a, f.id)), hand }; }
   private readonly hauls = new Hauls();
+  private readonly downs = new Runs();
   /** Whether a ship of this kind is painted striking and taking, so that nothing of that is drawn over it. */
   private painted(kind: string): boolean { return (this.hulls?.way?.(kind) ?? null) !== null; }
   /** A ship with what it takes things with; `what`: a thing or a hand of hers. */
@@ -1907,6 +1909,7 @@ export class Stage {
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
     this.strikes.ready(this.armed(v), soon); this.hauls.ready(this.takers(v), soon);
     this.strikes.follows((hand) => (handOf(v, hand) === undefined ? null : this.wrist(hand)), this.now); this.astray = this.hauls.away(this.now, this.strikes.away(this.now, this.place, this.z), this.place, this.z, (hand) => { if (this.playing !== null) { v.arms = v.arms.filter((a) => a.id !== hand); this.shorn.add(hand); } });
+    this.astray = this.downs.away(this.now, this.astray);
     this.hushes(v); for (const { hand, on } of this.clasps.shut(this.now)) this.clasped(hand, on);
     for (const q of this.quills.strikes(this.now)) this.knocks(q);
     this.tightens(v); if (!this.o.calm) this.raises(this.sees(v), dt);
@@ -2339,6 +2342,18 @@ export class Stage {
     const z = this.z, now = this.fx.filter((e) => e.k === "say" && fx.from - e.from < e.life);
     const free = [0, -44].flatMap((y) => [0, 62, -62, 124, -124].map((x) => ({ x: fx.x + x * z, y: fx.y + y * z }))).find((q) => now.every((e) => e.k !== "say" || Math.abs(e.x - q.x) > 58 * z || Math.abs(e.y - q.y) > 40 * z));
     return free === undefined ? fx : { ...fx, ...free, ...(fx.of === undefined ? {} : { of: { ...fx.of, x: fx.of.x + free.x - fx.x, y: fx.of.y + free.y - fx.y } }) };
+  }
+  /** Where her brow is, the foremost of her. */
+  private brow(): Spot { const { under } = this.o.her, tail = under(-9999), head = under(9999), long = (head?.x ?? 0) - (tail?.x ?? 0); return head === null ? this.rib(0) : { x: head.x + 0.27 * long, y: head.y + 0.16 * long }; }
+  /** She sets out for the ship that is held out before her brow, and is there in `lead` seconds; the harder, the farther (Dead Ahead: asked for so, 2026-12-24). */
+  runsDown(id: string, lead: number, harm: number): void {
+    if (this.o.calm || !this.pos.has(id)) return; const p = this.p(id), brow = this.brow(), far = (24 + 1.2 * Math.min(25, harm)) * this.k, r = this.radius(id), x = Math.min(this.w - 0.9 * r, brow.x + far + 0.75 * r);
+    this.downs.add(id, { x: x - p.x, y: brow.y - p.y }, far, this.now, lead); this.o.her.tell({ runs: { lead: lead / this.rate, far } }); this.happens = { at: () => this.p(id), until: this.now + lead + 0.9 };
+  }
+  /** And meets it: plates fly, and for a moment all of it stands still. */
+  runDown(id: string, harm: number): void {
+    const p = this.p(id), z = this.z, how = Math.min(1, harm / 20); this.shake(id, 1); this.add({ k: "bits", x: p.x - 0.5 * this.radius(id), y: p.y, n: 12 + Math.round(26 * how), color: "#c9d3dc", from: this.now, life: 0.8, seed: this.now * 7 + p.x }); if (this.o.calm) return;
+    this.add({ k: "ring", x: p.x - 0.5 * this.radius(id), y: p.y, r: (60 + 60 * how) * z, color: "rgba(255,214,170,.6)", from: this.now, life: 0.35 }); this.jolt(0.35 + 0.65 * how); this.stop = { left: 0.03 + 0.05 * how, owes: 0 };
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
