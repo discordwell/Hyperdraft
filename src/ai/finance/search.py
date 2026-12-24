@@ -9,9 +9,10 @@ from __future__ import annotations
 import itertools
 import random
 from dataclasses import dataclass
-from typing import Callable, Mapping, Optional
+from typing import Callable, Collection, Mapping, Optional
 
 from src.ai.finance.judge import Judge, chance
+from src.ai.finance.win import look
 from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth
 from src.engine import finance_core as C
 from src.engine.finance_core import HIDDEN, Floor, Move, Piece
@@ -30,7 +31,8 @@ class Level:
     looks: int = 1      # how often in one turn it may look on from where a line has brought it, before it ends the turn there
 
 
-STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
+STEP = 0.004            # of two lines that end alike, the shorter
+MOVED = 0.05            # what it has to be worth to carry a Debt from one Trader to another: nobody does that for fun
 OPEN = 0.02             # what a Cash still in hand is worth while the turn goes on
 LEAST = 120             # positions a plan looks at whatever the clock says: a few hundredths of a second, and all that Regular ever has
 
@@ -184,17 +186,19 @@ def ended(f: Floor, seat: int, j: Judge) -> float:
 
 
 def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
-         clock: Optional[Callable[[], bool]] = None) -> list[Line]:
-    """The best lines for the rest of ``seat``'s turn from ``f``, best first (each the moves to make, "end" left out)."""
+         clock: Optional[Callable[[], bool]] = None, been: Collection[tuple] = (), paid: Collection[str] = ()) -> list[Line]:
+    """The best lines for the rest of ``seat``'s turn from ``f``, best first (each the moves to make, "end" left out).
+    ``been``: where the turn has stood already, as ``look`` has it: it does not go round in a circle. ``paid``: the Traders
+    that have been repaid in it."""
     start = f.copy()
     beam = [Line((), start, ended(start, seat, j))]
     lines = list(beam)
-    seen = {start.key()}
+    seen = {look(start, seat), *been}
     left = level.nodes
     while beam and left > 0:
         grown: list[tuple[float, Line]] = []
         for line in beam:
-            repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"])
+            repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"]).union(paid)
             for step in steps(line.floor, seat, no_debt, repaid):
                 if left <= 0:
                     break
@@ -202,7 +206,7 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
                 left -= 1
                 if not take(child, step):
                     continue
-                key = child.key()
+                key = look(child, seat)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -223,6 +227,36 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
         beam = [x[1] for x in grown[:level.width]]
     lines.sort(key=lambda x: -x.value)
     return lines
+
+
+def made(f: Floor, moves: tuple[tuple[Move, ...], ...], seat: int, j: Judge) -> Optional[Line]:
+    """These steps from ``f`` as a line; None where one of them cannot be done."""
+    g, cut = f.copy(), 0
+    for n, step in enumerate(moves, 1):
+        before = g
+        g = g.copy()
+        if not take(g, step):
+            return None
+        if not cut and (C.may_spring(before, step[-1]) or C.drew(before, g)):
+            cut = n
+    return Line(moves, g, ended(g, seat, j) - STEP * len(moves), cut)
+
+
+def plain(f: Floor, line: Line, seat: int, j: Judge) -> Line:
+    """``line`` from ``f`` without what it borrows on one Trader only to repay as much on another, where that comes to
+    next to nothing."""
+    least = line.value - MOVED
+    while True:
+        moves = [step[0] for step in line.moves]
+        for i, k in itertools.product([i for i, m in enumerate(moves) if m[0] == "borrow"], [k for k, m in enumerate(moves) if m[0] == "repay"]):
+            n = min(moves[i][2], moves[k][2])
+            less = [(*m[:2], m[2] - n) if at in (i, k) else None for at, m in enumerate(moves)]
+            fewer = made(f, tuple([step if new is None else (new,) for step, new in zip(line.moves, less) if new is None or new[2]]), seat, j)
+            if fewer is not None and fewer.floor.winner is None and fewer.value >= least:
+                line = fewer
+                break
+        else:
+            return line
 
 
 ENOUGH = 0.01           # a step of the quick player has to better the position by this much

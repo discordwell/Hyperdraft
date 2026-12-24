@@ -8,7 +8,7 @@
  *
  * `tests/wiki/test_kit.py` holds the copy to what is written down here (`from.json`).
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +37,11 @@ const clear = (folder) => {
 };
 clear('');
 for (const [file, { text }] of files) { mkdirSync(dirname(join(KIT, file)), { recursive: true }); writeFileSync(join(KIT, file), text); }
-execFileSync(process.execPath, [join(HERE, 'node_modules/typescript/bin/tsc'), ...FROM.map((file) => join(KIT, file)),
+// What the frame promises is written out also where its own code trips over our older types of React: yardkit checks that code, with React 19.
+const typed = spawnSync(process.execPath, [join(HERE, 'node_modules/typescript/bin/tsc'), ...FROM.map((file) => join(KIT, file)),
   ...'--declaration --emitDeclarationOnly --removeComments --strict --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --jsx react-jsx --types react'.split(' '),
-  '--rootDir', KIT, '--outDir', join(KIT, 'types')], { stdio: 'inherit' });
+  '--rootDir', KIT, '--outDir', join(KIT, 'types')], { encoding: 'utf8' });
+if (typed.status) console.log(`${typed.stdout}${typed.stderr}(said of the copy by our TypeScript; what it promises is written all the same)`);
 writeFileSync(join(KIT, 'README.md'), `The wiki's frame, copied from \`${IN}\` of the branch \`yard-trunk\` by \`frontend/kit-wiki.mjs\`. Nobody edits it here: changes go to yardkit.\n`);
 const list = Object.fromEntries([...files].map(([file, { blob }]) => [file, blob]).sort(([a], [b]) => (a < b ? -1 : 1)));
 writeFileSync(join(KIT, 'from.json'), `${JSON.stringify({ commit, files: list }, null, 2)}\n`);

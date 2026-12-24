@@ -235,6 +235,8 @@ def about() -> list[Row]:
          "get lost on a land", "get lost now or keep it", "why did they get two maps"),
         ("Seam Rip", "What can Seam Rip take?", "Anything of theirs that costs 2 or less, but no land. A token costs nothing, so it can take one. What counts is the cost printed on the card: Quantum Riddler counts 5, also when they cast it for 2 with warp. When Seam Rip is destroyed, the card comes back.",
          "he warped the riddler for 2 can seam rip take it", "seam rip on a warped creature", "seam rip on a token", "how do i get my card back from seam rip", "does warp change the mana value"),
+        ("Stock Up", "When should I cast Stock Up?", "In a turn when nothing of theirs needs an answer. It costs 3 mana and can be cast only in your own turn, so you may lack that mana for a counterspell in theirs. A hand of nothing but lands is mended by it.",
+         "stock up now or a creature", "stock up on turn three"),
         ("Stock Up", "Does Stock Up count as drawing cards?", "No. You look at the top five, take two into your hand and put the rest under your library. So The Unagi of Kyoshi Island gives them nothing for it, and Quantum Riddler gives you no third one. With a nearly empty library leave it: it takes two cards more.",
          "stock up", "stock up which cards"),
         ("No More Lies", "How do I play around No More Lies?", "Keep 3 mana more than your spell costs. When No More Lies takes effect you are asked for 3, and if you pay, your spell happens. If you do not, it is exiled. Hexing Squelcher makes all your spells safe from it.",
@@ -366,6 +368,12 @@ def about() -> list[Row]:
          "escape tunnel cant be blocked"),
 
         # about no one card
+        ("Promising Vein", "When should I use Promising Vein?", "When you have a card with landfall. Lay it, pay 1 and give it up: a basic land comes out of your library, tapped, and that counts as a second land this turn. By itself it gives no coloured mana.",
+         "does promising vein count as landfall", "promising vein now or later", "sacrifice promising vein"),
+        ("Agna Qel'a", "When should I use Agna Qel'a?", "When 3 more mana are left over, in their turn too: you draw a card and then throw one away, a land you do not need for example. It comes tapped unless you have a basic land, so lay an Island or a Mountain first.",
+         "why does agna qela enter tapped", "agna qela discard what", "draw a card with agna qela"),
+        ("#cards", "Are tokens real creatures?", "A creature token is: it attacks, blocks and dies like any other, and in the turn it comes it can attack only with haste. When it leaves the table it is gone for good, so sent back to a hand it is as good as dead.",
+         "do tokens count as creatures", "can i block with a token", "what is a token", "what happens to a token in my hand", "can a token attack"),
         ("#cards", "Which lands count for landfall?", "Every land that comes onto your side of the table: the one you lay, one a card fetches out of your library, and one that comes back after earthbend. "
          "So with Fabled Passage it happens twice in a turn. A land that goes to your hand does not count, and neither does one of theirs.",
          "what triggers landfall", "landfall twice in one turn", "does a fetched land count", "how do i get more landfall"),

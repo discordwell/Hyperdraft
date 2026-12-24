@@ -5,10 +5,11 @@ import re
 
 from src.cards.pokemon.printed.cards import CARDS
 from src.engine import pokemon_core as C
-from src.wiki import about
+from src.table.games.pokemon import TYPES
+from src.wiki import about, pokemon
 from src.wiki.about.pokemon import ALWAYS, MONS, RULES, SERVED
 from tests.cards.pokemon.test_printed_cards import attack, hand_card, name, pick, position
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("pokemon")}
 
@@ -58,6 +59,17 @@ def test_what_is_said_to_beat_a_card_does_double_damage():
         for foe in re.findall(r"\[([^\]]+)\]", prey):
             g = position([(card.name, "")], [foe])
             assert g.dealt(0, g.seats[0].active, g.seats[1].active, 50) in (100, 0), (card.name, foe)  # 0: a Mimikyu before an ex
+
+
+def test_what_an_attack_is_said_to_need_is_enough_for_it():
+    letter = {name: k for k, name in TYPES.items()}
+    many = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+    for card in MONS:
+        for i, a in enumerate(card.attacks):
+            needs = re.search(rf"{re.escape(a.name)} needs (.*?)(?: and does (\d+))?\. ?", SAID[card.name, f"How much damage does {card.name} do?"])
+            paid = "".join(letter.get(kind, "R") * many[n] for n, kind in re.findall(rf"({'|'.join(many)}) (\w+)", needs[1]))
+            g, short = position([(card.name, paid)], ["Raikou"]), position([(card.name, paid[1:])], ["Raikou"])
+            assert C.why_attack(g, 0, i) is None and C.why_attack(short, 0, i), (card.name, a.name, paid)
 
 
 def test_who_reaches_the_bench_and_what_keeps_it_off():
@@ -410,3 +422,37 @@ def test_resistance():
         if foe:
             g = position([foe.name], [card.name])
             assert g.dealt(0, g.seats[0].active, g.seats[1].active, 50) == 20
+
+
+@plays("pokemon", "Can I do something in their turn?", "How many cards do I draw each turn?", "Do I have to attack?", "Can I attack more than once a turn?", "Does the Pokémon I attack hit back?")
+def test_a_turn_and_its_one_attack():
+    assert asked_out_of_turn("pokemon") <= {"target", "choice"}
+    g = position([("Raikou", "LL"), ("Raikou", "LL")], ["Charizard ex", "Pidgey"])
+    assert ("end",) in C.moves(g)
+    before = len(g.seats[1].hand)
+    attack(g, "Electro Fall")
+    assert g.mover == 1 and len(g.seats[1].hand) == before + 1
+    assert g.seats[0].active.damage == 0 and g.seats[1].active.damage > 0
+
+
+@plays("pokemon", "How many Pokémon can I have?", "Can I swap cards at the start?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_the_cards_and_where_they_lie():
+    g = position(["Raikou", *["Pidgey"] * 4], ["Raikou"], hand=["Ralts", "Ralts", "Professor's Research"])
+    C.make(g, can(g, "bench")[0])
+    assert len(g.seats[0].mons()) == 6 and not can(g, "bench")
+    play(g, "Professor's Research")
+    assert "Professor's Research" in {name(g, c) for c in g.seats[0].discard}
+    for deck in pokemon.build().decks:
+        assert sum(c.count for c in deck.cards) == 60
+        assert all(c.count <= 4 or CARDS[c.key.name].kind == "energy" for c in deck.cards)
+
+
+@plays("pokemon", "What is a Stage 2?", "Can the Pokémon in front evolve too?")
+def test_a_line_of_three():
+    assert (CARDS["Charizard ex"].evolves_from, CARDS["Charmeleon"].evolves_from) == ("Charmeleon", "Charmander")
+    g = position([("Charmander", "R", 30), "Pidgey"], ["Raikou"], hand=["Charmeleon", "Charizard ex"])
+    g.afflict(g.seats[0].active, "poisoned")
+    C.make(g, next(m for m in can(g, "evolve") or can(g, "play") if m[1] == hand_card(g, "Charmeleon")))
+    front = g.seats[0].active
+    assert g.face(front).name == "Charmeleon" and front.damage == 30 and len(front.energy) == 1 and front.status == ()
+    assert not any(m[1:2] == (hand_card(g, "Charizard ex"),) for m in C.moves(g)), "not in the same turn"

@@ -444,7 +444,6 @@ def test_more_blue_and_delve():
 @plays("draft", "Whose creatures count for Blood Artist?", "When does Tragic Slip kill a large creature?", "Is it worth a creature to make Vicious Offering stronger?")
 def test_when_something_dies():
     s = Scene(hand=["Doom Blade", "Raise the Alarm", "Village Rites"], theirs=["Blood Artist"], colours="WB").cast("Raise the Alarm").cast("Village Rites")
-    D.apply(s.g, ("pick", D.PLAYERS[0]))
     assert through(s).life == (19, 21), "my token died"
     s = Scene(hand=["Doom Blade"], mine=["Blood Artist"], theirs=[ELVES], colours="B").cast("Doom Blade", ELVES)
     s.pick("them") if asked(s) else None
@@ -783,3 +782,16 @@ def test_what_may_be_done_with_a_creature():
 
 def test_every_question_is_played():
     assert unplayed("draft") == ([], [])
+
+
+@plays("draft", "Are tokens real creatures?")
+def test_a_creature_token_is_a_creature_like_any_other():
+    s = Scene(hand=["Raise the Alarm", "Overrun"], mine=[BEAR], colours="WG", lands=12).cast("Raise the Alarm")
+    assert s.id("Soldier") not in D.can_attack(s.g, 0)
+    s.cast("Overrun")
+    assert s.size("Soldier") == (4, 4)
+    s = Scene(hand=["Raise the Alarm", "Village Rites"], colours="WB", lands=12).cast("Raise the Alarm")
+    s.cast("Village Rites")
+    assert s.count("Soldier") == 1 and "Soldier" not in s.names("grave")
+    s = Scene(hand=["Raise the Alarm"], colours="WU", lands=12).cast("Raise the Alarm").end().end()
+    assert s.id("Soldier") in D.can_attack(s.g, 0)

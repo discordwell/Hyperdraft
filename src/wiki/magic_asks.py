@@ -66,7 +66,7 @@ FIGHT = (
     ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that "
      "it cannot.",
      "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack"),
-    ("Why is my creature tapped?", "It attacked, or you used what it can do. It stands up when your next turn begins.",
+    ("Why is my creature tapped?", "It attacked, or you used what it can do, or one of their cards tapped it. It stands up when your next turn begins, unless a card says otherwise.",
      "why is my creature sideways", "my creature lies on its side", "how do i untap my creature", "when does my creature untap"),
     ("Can I attack a creature?", "No. You attack the player, and they choose who blocks. To hit a creature you need a spell or an ability.",
      "can i attack a creature directly", "hit their creature", "kill their creature with mine", "choose who i attack"),

@@ -412,6 +412,7 @@ def test_damage_that_no_guard_stops():
     order(s, "Implosion", "Triton")
     assert hull(s) == 25 - 7 and s.shot is None and (CARDS["Triton"].hull, CARDS["Black Demon"].hull) == (8, 6)
     s = ready({}, {"Triton": MID, "Magnetic Mine": MID, "Wolf Cub": DEEP}, ("Charge Pattern", "Heavy Torpedo"), quiet=False)
+    assert not any(m.source == "Charge Pattern" and SURFACE in m.targets for m in C.moves(s))
     order(s, "Charge Pattern", MID)
     assert (hull(s), hull(s, "Triton"), hull(s, "Magnetic Mine"), hull(s, "Wolf Cub")) == (21, 4, 0, 2) and not s.seen(s.boats["Triton"])
     assert not played(s, "Heavy Torpedo")

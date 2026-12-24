@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls, Hand, Thing, usePlay } from '../table/kit';
+import { Controls, Hand, Pile, Thing, usePlay } from '../table/kit';
 import MatchPage from '../table/Match';
 import { markIntro } from '../table/memory';
 import { defineGame, loadGame } from '../table/module';
@@ -15,13 +15,14 @@ vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGam
 const Table = () => (
   <div>
     {usePlay().zone('foe.units').map((u) => <Thing key={u.id} id={u.id} />)}
+    <Pile of="you.graveyard" label="Your graveyard" />
     <Hand />
     <Controls />
   </div>
 );
 const small = defineGame({
   id: 'small', name: 'Small', line: '', theme: {}, Board: Table, Face: ({ card }) => <i>{card?.name}</i>, wiki: true, intro: [{ title: '1', text: '', picture: null }, { title: '2', text: '', picture: null }],
-  about: (card) => ({ name: card.name, wiki: `card-src-cards-${card.name.toLowerCase()}` }),
+  about: (card) => ({ name: card.name, wiki: card.hidden ? undefined : `card-src-cards-${card.name.toLowerCase()}` }),
 });
 const card = (id: string, name: string, text: string) => ({ id, name, kind: 'Spell', tiers: [{ cost: '1', worth: 1, text: [{ text }] }] });
 const ENTRIES = {
@@ -31,7 +32,7 @@ const ENTRIES = {
   pages: [{ id: 'start', name: 'The start', text: ['You draw 4 cards.'] }],
   asks: [{ id: 'start', on: 'u:start', q: 'How does a match begin?', a: 'You draw 4 cards.', also: ['mulligan'] }],
 };
-const board = { turn: 3, you: { hand: ['bolt', 'rock'] }, foe: { units: ['imp'] }, cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp' } } } as unknown as Board;
+const board = { turn: 3, you: { hand: ['bolt', 'rock'], graveyard: ['bolt2', 'hidden', 'imp2'] }, foe: { units: ['imp'] }, cards: { bolt: { name: 'Bolt' }, bolt2: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp' }, imp2: { name: 'Imp' }, hidden: { name: 'Face down', hidden: true } } } as unknown as Board;
 const end = { id: 'end', label: 'End turn', kind: 'end_turn', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] } as Move;
 const match = {
   id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: 0, turn: 'you', ask: 'main', moves: [end], undo: { can: false, why: 'Nothing to undo' },
@@ -118,7 +119,8 @@ describe('over a match', () => {
     expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
     fireEvent.click(screen.getByText('As a list'));
     await waitFor(() => expect(document.querySelector('.wk-nowpage')).not.toBeNull());
-    expect([...document.querySelectorAll('.wk-nowpage .wk-cardbox')].map((el) => el.getAttribute('data-wk-to')).sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+    const parts = [...document.querySelectorAll('.wk-nowpage section')].map((part) => [part.querySelector('h2 span')?.textContent, [...part.querySelectorAll('[data-wk-to]')].map((el) => el.getAttribute('data-wk-to'))]);
+    expect(parts).toEqual([['Your hand', ['c:bolt', 'c:rock']], ['Theirs', ['c:imp']], ['Your graveyard', ['c:imp', 'c:bolt']]]);
   });
 
   it('knows where the numbers stand on a thing, so that no name is written over one', () => {

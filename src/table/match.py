@@ -676,7 +676,8 @@ class Match:
             raise keep.Unfit("it is somebody else's move")
         boards = {who: self.rules.board(game, who) for who in self.seats}  # also of a side nobody looks from: all has to be there
         for who in seen:
-            if _lying(boards[who]) != _lying(seen[who][-1].board):
+            left = _lying(seen[who][-1].board)
+            if _lying(boards[who]) != left and all(_lying(drawn[who]) != left for drawn in self._opened()):
                 raise keep.Unfit("the cards do not lie where they lay")
         if self._ended is None:
             self._settle([])
@@ -687,6 +688,17 @@ class Match:
             elif kept["ended"] is None:  # a match that is over stays as it was seen
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
+
+    def _opened(self) -> list[dict[str, dict[str, Any]]]:
+        """The boards of a match that is over once more, with what ``at_end`` turns over. Both ways are the same match: it may have been
+        kept before its game turned anything over. Regression (2026-12-24): a trap that lay open at the end of Nine Fires was taken for a
+        card that lies elsewhere, and the match was refused after the next update."""
+        return [{who: self.rules.at_end(self._game, who) for who in self._seen}] if self._ended else []
+
+    def lies(self) -> set[str]:
+        """What ``lies`` can have said of this match when it was written down."""
+        drawn = [{who: self.rules.board(self._game, who) for who in self._seen}, *self._opened()] if self._ended else []
+        return {lies(self.now), *(_lies(self.now, boards) for boards in drawn)}
 
     def replayed_unseen(self) -> None:
         """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
@@ -720,8 +732,11 @@ def mark(written: dict[str, Any]) -> str:
 def lies(now: Standing) -> str:
     """Which cards lie where on the boards that were seen last, whose move it is and whether it is over, in a few letters. It
     outlives most changes to the rules, which ``mark`` does not: a number on a card, a field a class has gained."""
-    boards = {who: _lying(steps[-1].board) for who, steps in now.seen.items() if steps}
-    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, boards], sort_keys=True).encode()).hexdigest()
+    return _lies(now, {who: steps[-1].board for who, steps in now.seen.items() if steps})
+
+
+def _lies(now: Standing, boards: dict[str, dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, {who: _lying(b) for who, b in boards.items()}], sort_keys=True).encode()).hexdigest()
 
 
 def _lying(board: dict[str, Any]) -> dict[str, list[str]]:

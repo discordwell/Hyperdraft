@@ -22,7 +22,7 @@ import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, toldAt } from './kit/signs';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, spotsOf, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -354,12 +354,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const sole = useCallback((move: Move) => !!game.sole?.(move, board), [game, board]);
   const give = useCallback((spot: Spot) => {
-    let got = answer(moves, hold ?? NOTHING, spot, nowhere, sole);
+    const got = answer(moves, hold ?? NOTHING, spot, nowhere, sole);
     if (!got) return;
-    // What a thing marked `exact` is let go on may have been meant for something else, which it cannot do now: then it is asked, and says why not.
-    const { source, picked } = hold ?? NOTHING, no = got.kind === 'move' && source !== null && !picked.length && el(thing(source))?.dataset.exact !== undefined
-      ? moves.filter((m) => !can(m) && m.source === source && spotsOf(m).join() === spot) : [];
-    if (got.kind === 'move' && no.length) got = { kind: 'ways', moves: [got.move, ...no] };
     const lie = got.kind === 'more' ? unseen(got.hold) : null;
     if (got.kind === 'move') {
       setAim(spot);

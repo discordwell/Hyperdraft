@@ -4,10 +4,11 @@
 side answering as well as Regular itself would, over a few deals of what it cannot see.
 
 **Hard** plays the match out. Each look deals the hidden cats again, walks down what it has learned so far (choosing
-by the upper confidence bound), and finishes the match at random; the first move it came back to most is its move.
+by the upper confidence bound), plays the round it is in to its end at random and asks a learned ``judge`` how the match
+stands then; the first move it came back to most is its move.
 Each side has its own tree, keyed by what that side sees happen, so neither the bot nor the opponent it imagines
 plays by a cat still under the blanket (information set tree search, many observers). A visiting AI is told what the
-same search finds in many more looks, with a learned ``judge`` in place of the random ending.
+same search finds in many more looks.
 """
 from __future__ import annotations
 
@@ -191,5 +192,5 @@ class Bot:
         if self.level == "regular":
             return action(game, one_trick_ahead(game, me, self.rng))
         deadline = time.monotonic() + CEILING_S if self.clock is not None else None
-        found = search(game, me, self.looks, self.rng, deadline)
+        found = search(game, me, self.looks, self.rng, deadline, Judge(game))
         return action(game, max(moves, key=lambda m: found[m][0] if m in found else -1))

@@ -106,6 +106,24 @@ it('hangs a stolen monster over the page for half as long once one of its name i
   expect([lasts([]), lasts(['w2']), lasts(['w1']), lasts(['w1'], { what: 'burn', cards: ['a'], n: 1, why: 'card' })]).toEqual([2.6, 2.6, 1.3, 3.1]);
 });
 
+// Press Conference showed the card without a moment of its own (2026-12-24).
+it('hangs a small curtain where the thieves have looked, and none for the guards', () => {
+  const cards = { ...board([]).cards, k7: { name: 'The Concrete Saint', kind: 'monster' } }, cells = [{ place: 'cell/1', card: 'in/1', heat: 1 }];
+  const told = (mine: string) => {
+    const was = { ...board([]), cards: { ...cards, 'in/1': { hidden: true } }, cells, you: side(mine, []) } as unknown as Scp, after = { ...was, cards, cells: [{ ...cells[0], card: 'k7' }] } as unknown as Scp;
+    return played({ n: 1, by: 'you', kind: 'play', label: '', source: 'a', targets: [], undoes: null, beats: [{ what: 'look', place: 'cell/1', card: 'k7' }, { what: 'draw', side: 'you' }], board: after } as unknown as Step<Scp>, was, beat);
+  };
+  const [looked] = told('thieves');
+  expect(looked.beat).toMatchObject({ kind: 'look', card: 'k7', place: 'cell/1', says: 'Behind the curtain of cell 1: The Concrete Saint, a monster' });
+  expect(looked.board.cells[0].card).toBe('in/1'); // the one in its cell stays shut until then
+  expect(told('guards').map((x) => x.beat.kind)).not.toContain('look');
+});
+
+it('says who breaks a door once it is closed, for what, and when they cannot pay it', () => {
+  expect([SAYS.closed('Marshal Rane Cross', 0, 6), SAYS.closed('Chief Sato', 3, 6), SAYS.closed('Chief Sato', 5, 2), SAYS.closed(undefined, 0, 6)]).toEqual([
+    'Once it is closed, Marshal Rane Cross breaks it for no money.', 'Once it is closed, Chief Sato breaks it for 3 money.', 'Once it is closed, Chief Sato breaks it for 5 money, and they have 2.', 'Nobody of their crew can break it.']);
+});
+
 // The best bluff of a match took ten money: the curtain said "A lie" and was gone, and a second later a small "-10" stood in a corner (2026-12-24).
 describe('what a curtain takes and gives', () => {
   const at = board(['a', 'b']), cards = { ...at.cards, k1: { name: 'The Bureaucratic Labyrinth', kind: 'door' } };
