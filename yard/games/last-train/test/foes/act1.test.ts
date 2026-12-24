@@ -38,7 +38,7 @@ describe("Act 1's foes", () => {
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
     riverboat_queen: { at: "alongside", hard: ["200", "bet 10"], regular: ["170", "bet 9"] },
-    medicine_show: { at: "alongside", hard: ["112", "hit 12, drinks 1", "hit 3x3, drinks 1", "cure 16, drinks 1"], regular: ["95", "hit 11, drinks 1", "hit 2x3, drinks 1", "cure 16, drinks 1"] },
+    medicine_show: { at: "alongside", hard: ["180", "hit 12, drinks 1", "hit 3x3, drinks 1", "cure 16, drinks 1"], regular: ["153", "hit 11, drinks 1", "hit 2x3, drinks 1", "cure 16, drinks 1"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {

@@ -95,6 +95,8 @@ const boardSize = (cells: number, u: number): { readonly w: number; readonly h: 
 
 /** How long before he stands there he is heard: as long as it takes him to say who he is. */
 const VOICE_MS = 700;
+/** The tune of Doctor Sulfur's organ as he comes: how far apart its notes are, ms, and how high each is. */
+const ORGAN = { beat: 330, tune: [1, 1.5, 0.75, 1.5, 1.12, 1.68, 0.75, 1.68] } as const;
 /** So many wagons are heard to stand as they are cast, in shares of his coming from the middle of it. */
 const CASTS = { n: 5, from: 0.05, each: 0.055 } as const;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
@@ -164,6 +166,16 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
       // Her first bet is set down as she draws level (rail/pot.ts).
       if (by.how === "boat") sounds({ sound: "scrip.in", after: pressed ? 0 : VOICE_MS, gain: -2 });
     }, pressed ? 0 : Math.max(0, by.beside - VOICE_MS));
+    return () => clearTimeout(at);
+  }, [pressed]);
+  // His fairground organ is heard long before he is there, low note and high, nearer and nearer.
+  useEffect(() => {
+    if (by === null || by.how !== "wagon" || pressed || by.beside === 0) return;
+    const late = by.beside < 1500 ? 0 : 0.22 * by.beside;
+    const at = setTimeout(() => {
+      const every = ORGAN.beat, n = Math.floor((by.beside - VOICE_MS - late) / every);
+      for (let i = 0; i < n; i++) sounds({ sound: i % 2 === 0 ? "voice.tuba" : "voice.horn", after: every * i, rate: ORGAN.tune[i % ORGAN.tune.length]!, gain: -16 + (12 * i) / n });
+    }, late);
     return () => clearTimeout(at);
   }, [pressed]);
   // What casts a train as it comes is heard at it, wagon by wagon (rail/copies.ts), unless a press has it all there.

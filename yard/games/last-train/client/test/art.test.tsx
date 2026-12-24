@@ -62,7 +62,8 @@ const CARDS = game.content.cards as Readonly<Record<string, { readonly name: str
 /** The junk cards, which the train carries on a bare flatcar. */
 const JUNK: readonly string[] = ["cinder", "ear_tag", "boxcar"];
 /** The cards the train carries as a car (every card but the junk ones). */
-const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && !JUNK.includes(k));
+// A bottle is a card that is never coupled, so it has no carriage.
+const CAR_KINDS = Object.keys(CARDS).filter((k) => { const data = CARDS[k]!.mech?.[TRAIN] as CardData | undefined; return data !== undefined && data.bottle !== true && !JUNK.includes(k); });
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {

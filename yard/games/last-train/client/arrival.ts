@@ -7,6 +7,7 @@
 
 import { BEAT, FALLS_IN } from "../audio/roll.ts";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
+import { standsOf } from "../content/keys.ts";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Model } from "./shape.tsx";
@@ -15,8 +16,8 @@ import { goesUnder } from "./layout.tsx";
 import { afloat, rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
-/** What comes: a train on its own rails, one that casts its own train under hers as it comes, a town on wheels, a rider, or a boat; and any foe of a hard fight. */
-export type Comer = "train" | "casts" | "town" | "rides" | "boat" | "hard";
+/** What comes: a train on its own rails, one that casts its own train under hers as it comes, a town on wheels, a rider, a boat, or a wagon on the road; and any foe of a hard fight. */
+export type Comer = "train" | "casts" | "town" | "rides" | "boat" | "wagon" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
@@ -98,7 +99,7 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   const boss = enc.enemies[0];
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const art = ART.foe(String(boss.enemy));
-  const how = afloat(art) ? "boat" : goesUnder(String(boss.enemy)) ? "casts" : HOWS[rigOf(art) ?? "engine"];
+  const how = afloat(art) ? "boat" : goesUnder(String(boss.enemy)) ? "casts" : rigOf(art) === undefined && standsOf(String(boss.enemy))?.on === "road" ? "wagon" : HOWS[rigOf(art) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
   if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };

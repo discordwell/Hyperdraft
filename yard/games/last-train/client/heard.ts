@@ -21,7 +21,7 @@ import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import { gaitOf } from "./rail/ride.ts";
@@ -77,6 +77,9 @@ export const FOES: Readonly<Record<string, Foe>> = {
   hook_car: { voice: "voice.crane", on: "iron", falls: "falls.machine", by: "by.hook" },
   // Her chips land as a club does, and her boat is of wood.
   riverboat_queen: { ...ENGINE, on: "wood", rate: 0.82, by: "by.club" },
+
+  // A gramophone's horn for his patter, a wagon of boards, and a fairground mallet.
+  medicine_show: { voice: "voice.horn", on: "wood", falls: "falls.machine", by: "by.club", rate: 1.12 },
 
   model_one: MACHINE,
   rail_gang: { ...MAN, rate: 0.94, by: "by.club" },
@@ -142,6 +145,8 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
   copy_works: { lies: "goes.house", parts: [["voice.machine", 0, { dip: 14, rate: 0.8 }], ["by.hammer", 460, { rate: 1.1, dip: 6 }], ["fire.catch", 520, { rate: 0.8 }], ["goes.screams", 980, { rate: 0.7, gain: -5 }], ["goes.house", 1450, { rate: 0.86, dip: 16 }], ["goes.ploughs", 2060, { gain: -5 }]] },
   riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 420, { rate: 1.1, dip: 18 }], ["goes.house", 640, { dip: 8 }], ["goes.ploughs", 880], ["falls.machine", 1150, { rate: 0.85, gain: -3 }]] },
+  // His corks, each a little higher than the one before; he sits down in the road; his organ's last breath, and the great bottle.
+  medicine_show: { lies: "goes.house", parts: [["voice.clown", 0, { dip: 14, rate: 0.9 }], ...POPS_MS.map((t, i): GoesBy["parts"][number] => ["by.shot", t, { rate: 1.5 + 0.09 * i, gain: -5 }]), ["goes.thrown", 900], ["voice.tuba", 1080, { rate: 0.62, gain: -2 }], ["goes.house", 1480, { dip: 16 }], ["goes.bursts", 1600, { rate: 1.35, gain: -3 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;

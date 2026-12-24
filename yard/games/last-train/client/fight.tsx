@@ -1221,6 +1221,8 @@ export function Fight(props: Props) {
           <div key={f.uid} data-aimed={over === f.uid ? "" : undefined} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} {...(climbs ? { style: { opacity: 0 } } : lost ? { style: { opacity: 0, transition: "opacity 160ms ease-in" } } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {/* What it takes and gains is shown on its body, where the blow lands: over its plate it hid the health it is about. */}
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
+            {/* The bottles he puts in her hand come out of his (beats.tsx). */}
+            {fight?.train.shows.some((x) => x.foe === f.uid) === true && <span data-zone={ZONE.foe(f.uid)} aria-hidden="true" style={{ ...at(heldOut(f.box)), pointerEvents: "none" }} />}
             {never && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} works={turn?.worksBoarded === true} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? []) : null} />}
             {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} now={again !== null} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn)} />}
@@ -1651,6 +1653,13 @@ function takenOf(p: { readonly l: TrainLayout; readonly phone: PhoneTrainLayout 
       { rect: l.caboose.box, costs: p.pulls ? 40 : 140 },
     ],
   };
+}
+
+/** Where Doctor Sulfur holds a bottle out, by his picture at rest: a small card's size about it. */
+const HELD_OUT = { u: 0.022, v: 0.53, h: 0.2 } as const;
+function heldOut(box: Rect): Rect {
+  const h = HELD_OUT.h * box.h, w = 0.72 * h;
+  return { x: box.x + HELD_OUT.u * box.w - w / 2, y: box.y + HELD_OUT.v * box.h - h / 2, w, h };
 }
 
 /** The foes by name, two of one name told apart by where they stand: "Committee Man (left)". */

@@ -126,7 +126,7 @@ export const ACT1_FOES = {
   // so what a bottle costs is another thing each turn. One left is Strength of his for good, which his three small hits have
   // three times.
   medicine_show: {
-    name: "Doctor Sulfur", role: "boss", hp: 112, stands: { tall: 1.5, on: "road" },
+    name: "Doctor Sulfur", role: "boss", hp: 180, stands: { tall: 1.5, on: "road" },
     data: { at: "alongside", bottles: { rounds: [["horsepower"], ["horsepower", "eye_opener"], ["horsepower", "eye_opener", "horsepower"]], turns: 3 } },
     cycle: [move("The Strong Man", "club", [hit(12), word("drinks", 1)]), move("The Juggler", "bottle", [hit(3, 3), word("drinks", 1)]), move("The Miracle Cure", null, [word("cure", 16), word("drinks", 1)])],
   },

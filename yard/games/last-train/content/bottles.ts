@@ -7,7 +7,7 @@ import type { CardRow } from "../mechanics/train/cards.ts";
 type Bottle = Pick<CardRow, "name" | "paint" | "played">;
 
 export const BOTTLES = {
-  horsepower: { name: "Horsepower", paint: "lemon", played: [[{ do: "energy", n: 3 }], [{ do: "energy", n: 3 }]] },
+  horsepower: { name: "Horsepower", paint: "lemon", played: [[{ do: "energy", n: 2 }], [{ do: "energy", n: 2 }]] },
   eye_opener: { name: "Eye-Opener", paint: "azure", played: [[{ do: "draw", n: 3 }], [{ do: "draw", n: 3 }]] },
 } as const satisfies Readonly<Record<string, Bottle>>;
 

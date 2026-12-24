@@ -2,7 +2,7 @@
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
 // one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat,
-// showing off; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
+// showing off; a wagon on the road bounces past on its springs, the light of what it carries on the dust before it; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
 // he rides about his place (`Carry`), so a press has him there without a jump.
 //
 // Every time here is the stage's, which his plates and his line wait by. Regression (a stranger's film, 2026-12-24): he
@@ -22,7 +22,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, casts: 0.5, rides: 0.62, boat: 0.5 } as const;
+const SEEN = { train: 0.5, casts: 0.5, rides: 0.62, boat: 0.5, wagon: 0.5 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -54,6 +54,10 @@ function left(how: Comer, v: number): number {
     case "rides": {
       const u = clamp((v - SEEN.rides) / (1 - SEEN.rides));
       return u < 0.58 ? 1 - 1.16 * (1 - (1 - u / 0.58) ** 2.4) : -0.16 * (1 - smooth((u - 0.58) / 0.42));
+    }
+    case "wagon": {
+      const u = clamp((v - SEEN.wagon) / (1 - SEEN.wagon));
+      return u < 0.66 ? 1 - 1.09 * (1 - (1 - u / 0.66) ** 2) : -0.09 * (1 - smooth((u - 0.66) / 0.34));
     }
     case "boat": {
       const u = clamp((v - SEEN.boat) / (1 - SEEN.boat));
@@ -149,7 +153,11 @@ export class Arrival {
   }
 
   carry(base: Carry, clock: number): Carry {
-    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far, past: true };
+    if (this.on === null) return base;
+    const way = this.leftAt(clock);
+    // A wagon rocks from one side to the other of the road, less and less as it draws up.
+    const rocks = this.on.how === "wagon" && this.on.ended === null ? Math.min(1, 3 * Math.abs(way)) * Math.sin(clock / 95) : 0;
+    return { ...base, dx: base.dx + way * this.on.far, dy: base.dy - 5 * Math.abs(rocks), turn: base.turn + 0.035 * rocks, past: true };
   }
 
   /** The heaves of a town's wheels since the last frame: the ground gives under each. */
@@ -165,10 +173,10 @@ export class Arrival {
     const { on, smoke } = this;
     if (on !== null && g.moving && on.ms >= SHORT_MS) {
       const over = on.ended === null ? 1 : 1 - clamp((clock - on.ended.at) / (2 * THERE_MS));
-      const rides = on.how === "rides";
+      const rides = on.how === "rides" || on.how === "wagon";
       const rolls = this.atlas.smoke[g.act];
-      // Dust is of the ground it comes from.
-      smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
+      // Dust is of the ground it comes from, and a wagon's has the light of its great bottle on it.
+      smoke.layer.tint = on.how === "wagon" ? DRAW.lamp : rides ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
         const u = ((clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
         if (u <= 0 || u >= 1) continue;

@@ -523,6 +523,8 @@ export const ZONE = {
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
   lay: (flatcar: number): string => `lay:${flatcar}`,
+  /** What a foe who puts cards in your hand holds out (Doctor Sulfur's bottle): they come from there. */
+  foe: (uid: number): string => `foe:${uid}`,
 } as const;
 
 /** Drop targets (`data-drop`): a play with no target, a foe, a flatcar. */
