@@ -47,8 +47,8 @@ function took(e: Engine<GameShape>, player: EnginePlayer<GameShape>, r: Run, key
   return true;
 }
 
-/** How often a run that is being played is told of, in keys. */
-const FAR = 25;
+/** How often a run that is being played is told of, in keys: a machine with much to do makes few in minutes, and one cut off goes on from the last told. */
+const FAR = 5;
 
 /** Whether a run is through an act: in a later one, or won. */
 export const through = (w: Pick<Walk, "act" | "result">, act: number): boolean => w.act > act || w.result === "won";
