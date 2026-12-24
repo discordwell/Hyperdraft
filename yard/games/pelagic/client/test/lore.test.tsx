@@ -16,6 +16,7 @@ import { TERM } from "../../content/term-ids.ts";
 import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS, built } from "../../mechanics/fall/gang.ts";
 import { foe } from "../../wiki/foes.ts";
+import { helps } from "../../wiki/helps.ts";
 import { KEEPSAKE_WITH } from "../../wiki/keepsakes.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
@@ -81,6 +82,12 @@ it("draws a page for every foe, with the health it has at that difficulty", () =
 });
 
 const pageOf = (id: string, links: readonly string[] = []) => ({ id, kind: id.startsWith("c:") ? ("card" as const) : ("trophy" as const), title: id, text: "", links, questions: terms.questions?.[id] ?? [] });
+
+it("says on a hunter's page what helps against it, whole, and nothing of the kind on a kin's", () => {
+  const plain = (markup: string): string => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
+  const said = (id: string): string | undefined => /<section data-lore-helps="">.*?<\/section>/s.exec(drawn(FoePage, { id, hard: false }))?.[0];
+  expect(FOES.filter((id) => (said(id) === undefined ? undefined : plain(said(id)!)) !== (helps[id] === undefined ? undefined : `What helps${helps[id]}`))).toEqual([]);
+});
 
 it("shows a card beside what practice makes of it, and a source, which nobody practises, alone", () => {
   const forms = (id: string): number => (drawn(CardPage, { page: pageOf(id) }).match(/data-card=/g) ?? []).length;

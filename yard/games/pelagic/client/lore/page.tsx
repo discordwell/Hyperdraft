@@ -17,6 +17,7 @@ import { TERM } from "../../content/term-ids.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { Blow, HuntPart, HuntTurn, KinTurn } from "../../wiki/foes.ts";
+import { helps } from "../../wiki/helps.ts";
 import { enemyParts, foe, huntOfFoe, kinRound, laterOf, ruleSaid } from "../../wiki/foes.ts";
 import { PLATE } from "../board/skin-paint.ts";
 import { depthSaid } from "../run-said.ts";
@@ -157,6 +158,7 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
         <span>{foe(id)?.role}{place}</span>
       </p>
       {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={later === null ? says : `${says} ${later}`} way="link" /></p>}
+      {helps[id] !== undefined && <section data-lore-helps=""><h3>What helps</h3><p><Words text={helps[id]} way="link" /></p></section>}
       <p>{foe(id)?.line}</p>
       <div data-lore-under="">
         {hunt !== null && <Hunt id={id} parts={hunt} />}
