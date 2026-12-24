@@ -60,7 +60,7 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "scried" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
   /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. `tried`: the cards were used on it, whatever came of it, so they are no bad hand (rule 29). */
   readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool; readonly tried?: true };
   /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. Asked for the card's own words too, so it changes nothing. */

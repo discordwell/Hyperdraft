@@ -30,9 +30,11 @@ const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ o
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
+/** Shows you the next two cards. */
+const SCRIES = card("test_scries", ["lips"], { cost: 0, keywords: [], effect: [{ op: "scry", n: 2 }] } as unknown as ReturnType<typeof face>);
 /** Eight Block as the case opens. */
 const AWNING: RelicDef = { id: relicId("test_awning"), name: "test_awning", rarity: "common", passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "block", amount: 8 }] }], statics: [] } };
-const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -596,6 +598,17 @@ describe("Act 3's rooms", () => {
     expect(hp - s.run.hp).toBeLessThan(his);
     expect(offs(s)).toEqual([0, 0]);
     expect(intentOf(s)).toBe("Has You by the Lapels");
+  });
+
+  // Regression (2026-12-24): the one in the doorway went on showing his 12 after a scry had held him, while the sum said 0.
+  it("Lindauer's: a scry holds them all there and then, so nobody shows a blow that does not come", () => {
+    const s = act(start("after_hours_at_lindauers", SCRIES), "endTurn:");
+    expect(seen(s).incoming.total).toBeGreaterThan(0);
+    const looking = act(s, `play:${seen(s).hand[0]!.uid}`);
+    const held = act(looking, legalActions(game, looking)[0]!.key);
+    expect(seen(held).enemies.flatMap((e) => (e.intent === null || e.intent.hesitate ? [] : [e.intent.text]))).toEqual([]);
+    expect(seen(held).incoming.total).toBe(0);
+    expect(act(held, "endTurn:").run.hp).toBe(held.run.hp);
   });
 
   // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.

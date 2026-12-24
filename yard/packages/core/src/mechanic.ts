@@ -603,6 +603,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /** Once a scry is done, its cards back where they were put, before what waits for one happens. */
+    readonly scried?: (es: EncSim, s: S) => void;
     /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
     readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
     /**
@@ -1402,6 +1404,14 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDrawn;
     if (hook !== undefined) ask(es, m, "cardDrawn", hook, card);
+  }
+}
+
+/** As a scry is done (`hooks.scried`). */
+export function runScried(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.scried;
+    if (hook !== undefined) ask(es, m, "scried", hook);
   }
 }
 
