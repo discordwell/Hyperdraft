@@ -2,6 +2,7 @@
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
 import type { Icon } from "../../look/icons.ts";
+import type { Since } from "../../rules/fight-door.ts";
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
@@ -47,6 +48,8 @@ export interface Rules {
   tries(f: Fight, key: string): Tried;
   /** Whether the act can be done now. */
   can(f: Fight, key: string): boolean;
+  /** The fight without the last act of this hand: what can be done there, the key of that act, whose acts go with it, and what is called otherwise there, by the name it has now. null: it has done nothing that can be taken back (asked for so, 2026-12-24). */
+  takesBack?(since: Since<Fight>, hand: string): { readonly state: Fight; readonly keys: readonly string[]; readonly did: string; readonly goes: readonly string[]; readonly names: ReadonlyMap<string, string | null> } | null;
   /** The end of this turn, up to where the next begins. */
   ends(f: Fight): Tried;
   /** The grip of a hand on what it holds, or on this one of several. */
