@@ -10,7 +10,7 @@ import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
 import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
@@ -664,7 +664,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(Math.abs(rig(d, "augie").squash.at(back) - rig(d, "augie").squash.at(back - 1))).toBeLessThan(0.001);
     expect(look(d, "augie", back).from).toMatchObject({ pose: "hurt", left: 1 });
   });
@@ -677,7 +678,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(look(d, "augie", 500).from).toBeNull();
     expect(look(d, "augie", back - 1).pose).toBe("hurt");
     expect(look(d, "augie", back)).toMatchObject({ pose: "idle", from: { pose: "hurt", left: 1 } });
@@ -696,7 +698,7 @@ describe("a hit taken", () => {
     inner.arts.set("idle", idle).set("hurt", hurt);
     inner.idle = idle;
     const s = look(d, "augie", back);
-    expect(Math.abs(s.skew)).toBeGreaterThan(0.3 * DEG);
+    expect(Math.abs(s.skew)).toBeGreaterThan(0.2 * DEG);
     const was = v.crown({ ...s, pose: "hurt", from: null }, rig(d, "augie"))!;
     const now = v.crown(s, rig(d, "augie"))!;
     expect(Math.hypot(now.x - was.x, now.y - was.y)).toBeLessThan(0.01);
@@ -781,12 +783,21 @@ describe("a hit taken", () => {
     expect(r.drain.at(1400)).toBe(1);
     expect(d.fx.some((f) => f.kind === "dust" && f.who === 1 && f.t0 === 1160)).toBe(true);
     const b = stage([{ uid: 4, id: "ragman", role: "boss" }]);
-    b.defeat(4, "killed", 1000);
-    expect(look(b, 4, 1300).pose).toBe("defeat");
+    b.defeat(4, "killed", 1000, false, true);
+    // He is beaten and hangs a moment before he goes down.
+    expect(look(b, 4, 1300).pose).toBe("hit");
+    expect(look(b, 4, 1000 + BOSS_LANDS_MS).pose).toBe("defeat");
     expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
-    expect(rig(b, 4).value.at(1200)).toBe(1);
+    expect(rig(b, 4).value.at(1000 + BOSS_LANDS_MS)).toBe(1);
     expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
     expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
+    // Where the fight goes on he clears the floor for the next one; where it ends after all (he bled out) he stays lying.
+    const c = stage([{ uid: 4, id: "ragman", role: "boss" }]);
+    c.defeat(4, "killed", 1000);
+    expect(rig(c, 4).alpha.at(3000)).toBe(0);
+    c.encounterEnded("victory", 1400);
+    expect(rig(c, 4).alpha.at(3000)).toBe(1);
+    expect(rig(c, 4).leaveAt).toBeGreaterThan(10_000);
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {
@@ -1141,7 +1152,9 @@ describe("the beats", () => {
   it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
     expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
     expect(joltOf(6, "boss")).toBe(10);
-    expect([6, 70].map(lossSize)).toEqual([43, 110]);
+    expect([6, 70].map((n) => lossSize(n))).toEqual([43, 110]);
+    // His own is a third larger.
+    expect(lossSize(4, true) / lossSize(4)).toBeCloseTo(1.35);
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {

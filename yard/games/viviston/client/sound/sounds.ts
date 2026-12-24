@@ -38,7 +38,7 @@ export const nearOf = (id: Sound): Near => (otherLook(id) || /* whose turn it is
 const JOINS: readonly Sound[] = ["piece.sits", "bay.melk", "bay.bitaxi", "bay.court", "bay.own"];
 /** What the title and a first fight ask for in its first two turns, in that order. */
 const FIRST: readonly Sound[] = [
-  /* the doors of her back are seen as they fall, and must not be missing: they are drawn while the title stands (asked for so, 2026-12-23) */ "doors.shut", "closes", "doors.open", "lay", "breath", "box.stands", "comes.melk", "day", "out", "take", "creeps", "through", "grip.look", "grip.melk", "brace", "lurker.look", "missile.melk", "raider.look", "wound", "batter", "pelts", "burn", "squeeze.look", "squeeze.melk", "letGo.look", "stows.box", "stows.wreck", "more", "heart",
+  /* the doors of her back are seen as they fall, and must not be missing: they are drawn while the title stands (asked for so, 2026-12-23) */ "doors.shut", "closes", "doors.open", "lay", "breath.out", "box.stands", "comes.melk", "day", "out", "take", "creeps", "through", "grip.look", "grip.melk", "brace", "lurker.look", "missile.melk", "raider.look", "wound", "batter", "pelts", "burn", "squeeze.look", "squeeze.melk", "letGo.look", "stows.box", "stows.wreck", "more", "heart",
   "slick.look", "snatcher.look", "scavenger.look", "boarder.look", "fuse.look", "catcher.look",
   "guillotine.melk", "weight.melk", "ram.melk", "hammer.melk", "saw.melk", "press.melk", "drill.melk",
   // And what may join her after it.

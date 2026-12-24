@@ -15,7 +15,7 @@ import { countedWhy } from "../table.tsx";
 import type { SignChip } from "../cage.tsx";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredDoes, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, PlayPreview, SignMark } from "../shape.tsx";
-import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
+import { FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
 import { tipOf } from "../who.ts";
@@ -40,7 +40,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
-  out.push({ key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
+  out.push({ key: "push", glyph: "push", n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, does: corneredDoes(x), attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
   const changed = (id: string, n: number): boolean => preview?.marks !== undefined && (preview.marks[id] ?? 0) !== n;
   for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });
@@ -57,10 +57,10 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   if (preview !== null && told !== null && told.mark !== "fright") {
     const tip = { title: told.title, line: told.line };
     const attrs = { "data-preview": "", ...(preview.inCage && !x.inCage ? { "data-runs-in": fig } : {}) };
-    if (told.mark === "exact") out.push({ key: "forecast", glyph: "exact", n: null, tip, attrs, tone: "exact" });
-    else if (told.mark === "panic") out.push({ key: "forecast", glyph: "panic", n: `+${told.added}`, tip, attrs, field: VALUE.panicAdded(fig), tone: "warn" });
-    else if (told.mark === "push") out.push({ key: "forecast", glyph: CLASS_GLYPH[x.cls], n: `→${preview.push}`, tip, attrs });
-    else out.push({ key: "forecast", glyph: "calm", n: preview.panic, tip, attrs, field: VALUE.panicAfter(fig) });
+    // An exact break is told by the gate at the end of its Fright (phone/play.tsx), and what the card puts on its push or
+    // takes off it by the push's own sign (as asked, 2026-12-23: one sign for one thing).
+    if (told.mark === "runs") out.push({ key: "forecast", glyph: "runs", n: null, tip, attrs });
+    else if (told.mark !== "exact" && preview.push !== x.push) out.push({ key: "forecast", glyph: "push", n: `→${preview.push}`, tip, attrs, ...(told.mark === "panic" ? { tone: "warn" as const } : {}) });
   }
   return out.map((c) => (c.key === "block" ? c : { ...c, tip: tipOf(x.name, c.tip) }));
 }
@@ -93,9 +93,6 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
   return kept;
 }
 
-/** The ground of a number that is new on a card made better, as the card's own new words have it (the shell's `.card-new`). */
-export const FRESH_GROUND = "color-mix(in srgb, var(--focus) 55%, var(--chip))";
-
 /** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
 export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
 
@@ -105,7 +102,7 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
-        <span key={i} data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper, ...(x.fresh ? { background: FRESH_GROUND, borderRadius: 3 } : {}) }}>
+        <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}

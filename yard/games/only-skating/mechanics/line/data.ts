@@ -8,7 +8,7 @@ import { parties } from "../../bible/story.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
-import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
+import type { Bar, BarRead, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { countedLine, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
@@ -198,7 +198,7 @@ export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
 }
 
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
-export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, in a fight. */ readonly energy?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>> };
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>> };
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 

@@ -1,6 +1,6 @@
 // The explanations' grammar in this client (shared/ui/Tip.tsx `Tips`; the kit's GRAMMAR.md): a right click holds one and
 // it stays as the pointer moves; words inside open their own beside it, one sibling at a time and never past three; a
-// click inside opens the wiki; a press outside closes the whole chain and presses nothing, and Escape does; a word on a
+// click inside opens the wiki; a press outside closes the whole chain and presses nothing (off an office paper it goes on), and Escape does; a word on a
 // card leaves the right click and the hold to the card; and where each explanation stands.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,10 +9,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
-import { TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
-import { TipLayer, placeBeside, placeByRow, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import type { Row } from "../../src/shared/ui/TipLayer.tsx";
+import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
-import { printedCard } from "../../src/shared/wiki/pages.ts";
+import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -47,6 +48,45 @@ function press(doc: FakeDoc, lands: (sel: string) => unknown, pointerType: strin
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe("a word on a card that stands up under the mouse", () => {
+  const mouse = (clientX: number, clientY: number) => ({ pointerType: "mouse", clientX, clientY });
+  const pointed = () => {
+    const { tips } = page();
+    const over = (title: string, word: boolean) => {
+      const h = held(tips, title);
+      return { id: h.id, el: h.el, words: () => h.words, anchor: () => h.el, reduced: false, word };
+    };
+    return { tips, card: over("Shot of Rye", false), word: over("Drink", true), next: over("Energy", true) };
+  };
+
+  // Regression: a hand's card stood up as it was pointed at and took the word away from under the mouse, whose tip never came.
+  it("says what it is at the first try, though the card took it away from under the mouse", () => {
+    const { tips, card, word, next } = pointed();
+    tips.hover(card);
+    tips.hover(word);
+    tips.moved(mouse(50, 50));
+    tips.unhover(word.id, mouse(50, 50));
+    tips.hover(next);
+    tips.moved(mouse(52, 51));
+    vi.advanceTimersByTime(TIP_LATER_MS);
+    expect(titles(tips)).toEqual(["Drink"]);
+    tips.moved(mouse(80, 50));
+    expect(titles(tips)).toEqual([]);
+    vi.advanceTimersByTime(TIP_LATER_MS);
+    expect(titles(tips)).toEqual(["Energy"]);
+  });
+
+  it("is left as any other when the mouse moves on", () => {
+    const { tips, card, word } = pointed();
+    tips.hover(card);
+    tips.hover(word);
+    tips.moved(mouse(50, 50));
+    tips.unhover(word.id, mouse(50, 70));
+    vi.advanceTimersByTime(TIP_LATER_MS);
+    expect(titles(tips)).toEqual([]);
+  });
+});
 
 describe("a held explanation", () => {
   it("stays as the pointer moves: a hover or a focus elsewhere opens nothing in its place", () => {
@@ -118,6 +158,21 @@ describe("a held explanation", () => {
     tips.hold(held(tips, "Big Sal"), "mouse");
     expect(press(doc, () => null, "mouse", 2).defaultPrevented).toBe(false);
     expect(tips.chain()).toHaveLength(0);
+  });
+
+  // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
+  it("closes a paper of the office on a press outside, which goes on to what it lands on; on the paper itself it only closes", () => {
+    for (const by of ["mouse", "touch"]) {
+      const { tips, doc } = page();
+      const lies = el({ "data-tip": "Ida's paper" });
+      const paper: Held = { id: tips.id(), words: { title: "Ida's paper", line: "", through: true }, el: lies, from: lies };
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, () => null, by).defaultPrevented, by).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, (sel) => (sel === "[data-tip]" ? lies : null), by).defaultPrevented, by).toBe(true);
+      expect(tips.chain()).toHaveLength(0);
+    }
   });
 
   it("closes on Escape, which goes no further", () => {
@@ -197,6 +252,27 @@ describe("a card's held explanation", () => {
   });
 });
 
+describe("an offered card's explanation", () => {
+  // Regression (a reviewer's film, 2026-12-23): it said the card's whole face again, over the next card.
+  it("says only what is new to his deck, nothing where nothing is, and all of it once it is held", async () => {
+    await assets();
+    const { store } = s1();
+    const deck = [printedCard("jab")!];
+    const card = printedCard("duck")!;
+    const learnt = newOn(card, deck);
+    expect(newOn(card, [...deck, card])).toBeNull();
+    const draw = (only: readonly string[] | null, on: boolean) => {
+      pageTips.show(pageTips.id(), { ...cardWords(card), only }, el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      return html;
+    };
+    expect(draw(null, false)).not.toContain("data-definitions");
+    expect(draw(learnt, false)).not.toContain(`>${card.name}<`);
+    expect(draw(null, true)).toContain("data-definitions");
+  });
+});
+
 describe("what a press on the thing does", () => {
   // Regression (2026-12-22): an enemy held by a right click said "Press for its moves and its wiki page.", though the
   // press had been made and the page's own button stood under the words.
@@ -229,12 +305,53 @@ describe("where an explanation stands", () => {
     const wide = { w: 1440, h: 900 };
     const cards = (n: number, step: number) => Array.from({ length: n }, (_, i) => ({ x: 400 + i * step, y: 680, w: 150, h: 212 }));
     const sized = (w: number) => ({ w: Math.min(w, 280), h: 180 });
-    const row = { cards: cards(4, 168), from: 160, to: 1400 };
-    const at = (i: number, r = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
+    const row = { cards: cards(4, 168), from: 160, to: 1400, foes: [] };
+    const at = (i: number, r: Row = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
     expect(at(0).x + 224).toBe(392);
     expect(at(3)).toEqual({ x: 1062, y: 680 });
-    const full = { cards: cards(8, 110), from: 160, to: 1400 };
+    const full = { cards: cards(8, 110), from: 160, to: 1400, foes: [] };
     expect(at(2, full).y).toBe(640 - 8 - 180);
+    // And clear of whom the card is played at: before the first of them.
+    const faced = { ...full, foes: [{ x: 1200, y: 100, w: 120, h: 400 }, { x: 900, y: 200, w: 120, h: 420 }] };
+    expect(at(2, faced)).toEqual(at(2, full));
+    expect(at(7, faced)).toEqual({ x: 900 - 8 - 280, y: 640 - 8 - 180 });
+  });
+
+  // Regression (a reviewer's film, 2026-12-23): both lay on what is compared, the next offer and a man's bar.
+  it("stands an offer's words under it or at the row's nearer end, never on another offer", () => {
+    const wide = { w: 1728, h: 934 };
+    for (const n of [1, 2, 3, 5]) {
+      for (const h of [500, 760]) {
+        const offers = Array.from({ length: n }, (_, i) => ({ x: 864 - (n * 200 - 20) / 2 + i * 200, y: 100, w: 180, h }));
+        for (const one of offers) {
+          const others = offers.filter((o) => o !== one);
+          let size = { w: 0, h: 0 };
+          const p = placeByOffers(one, others, (w) => (size = { w: Math.min(w, 280), h: 160 }), wide);
+          const on = [one, ...others].filter((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h);
+          expect(on, `${n} offers ${h} high, at ${one.x}`).toEqual([]);
+          expect(p.x >= 8 && p.x + size.w <= wide.w - 8 && p.y >= 8 && p.y + size.h <= wide.h - 8).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("stands END TURN's words clear of everybody's bar, set wider where they reach up to one", () => {
+    const desk = { room: { w: 1728, h: 934 }, button: { x: 1500, y: 800, w: 200, h: 90 }, bars: [{ x: 1300, y: 560, w: 260, h: 60 }] };
+    const phone = { room: { w: 844, h: 390 }, button: { x: 710, y: 335, w: 128, h: 50 }, bars: [{ x: 75, y: 272, w: 350, h: 24 }, { x: 465, y: 272, w: 245, h: 24 }] };
+    for (const { room, button, bars } of [desk, phone]) {
+      for (const area of [30_000, 60_000, 90_000]) {
+        let size = { w: 0, h: 0 };
+        const p = placeUnderBars(button, bars, (w) => (size = { w, h: Math.ceil(area / w) }), room);
+        expect([button, ...bars].some((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h), `${area} at ${room.w}`).toBe(false);
+        expect(p.x >= 8 && p.x + size.w <= room.w - 8 && p.y >= 8, `${area} at ${room.w}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands a list card's word in the large card's place beside the list, under that card or over it", () => {
+    const beside = { x: 700, y: 60, w: 300, h: 540 };
+    expect(placeInRoom(beside, { x: 720, y: 150, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 498 });
+    expect(placeInRoom(beside, { x: 720, y: 220, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 122 });
   });
 
   it("opened from a word, covers neither the word nor the one before it", () => {

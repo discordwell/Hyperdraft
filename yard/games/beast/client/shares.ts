@@ -39,6 +39,20 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   return xs.map((x) => x + extra);
 }
 
+/**
+ * How much sooner than it could a row ends so that nobody in it is drawn past the picture's edge, all of them closing up
+ * alike. `past`: how far the furthest of them is over that edge in a row so much shorter.
+ */
+export function closesUp(past: (by: number) => number): number {
+  let by = 0;
+  for (let n = 0; n < 12; n++) {
+    const over = past(by);
+    if (over < 0.25) break;
+    by += over;
+  }
+  return by;
+}
+
 /** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
 const placed = (i: LayoutInput, place: "front" | "back" | "door"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
 
@@ -164,6 +178,9 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
 export const CAGE_BODY = 0.8;
+
+/** How far a cell round one thing alone reaches either side of it (table.tsx `cellBox`), by how far the thing does, in its heights. */
+export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, Math.max(0.3, reach) + 0.05));
 
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 export const HUDDLE = 0.35;

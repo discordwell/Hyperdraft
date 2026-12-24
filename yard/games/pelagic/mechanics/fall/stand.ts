@@ -2,14 +2,14 @@
 // numbers were as each was told, and never works them out from the events. With nobody looking on nothing is read.
 
 import type { EncSim, MechAbout } from "../../../../packages/core/src/index.ts";
-import type { FallState } from "../types.ts";
+import type { FallEv, FallState } from "../types.ts";
 
-/** Called as each event is told, with its `about` (the event's own object, by which it is known again), and with null once a card is paid for, before anything is told of it. */
-type Looks = (es: EncSim, s: FallState, about: MechAbout | null) => void;
+/** Called as each event is told, with which it is and its `about` (the event's own object, by which it is known again), and with null once a card is paid for, before anything is told of it. */
+type Looks = (es: EncSim, s: FallState, told: { readonly ev: FallEv; readonly about: MechAbout } | null) => void;
 
 let looks: Looks | null = null;
 
-export const seen = (es: EncSim, s: FallState, about: MechAbout | null): void => looks?.(es, s, about);
+export const seen: Looks = (es, s, told) => looks?.(es, s, told);
 
 /** Plays `step` with `by` looking on. */
 export function watched<T>(by: Looks, step: () => T): T {

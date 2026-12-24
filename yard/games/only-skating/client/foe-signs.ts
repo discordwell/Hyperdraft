@@ -10,14 +10,8 @@ export function partyOf(enemy: string): PartyId | null {
   return (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
 }
 
-/**
- * A hit's glyph by what the party hits with: the Levy's bayonet, a jaw, a broom, a bell; the Unbending's hammer; else a
- * burst. Each is titled "Hit" (glyphs.tsx): a chip's tooltip is headed by its glyph's title, and a plain
- * Rifle Butt headed "Takes coin", a Grab "Bite" (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 4). A loot's hit
- * has a coin under the blade: a sack with the number on it read as coin she would get.
- */
-const WANT: Readonly<Partial<Record<PartyId, GlyphName>>> = { conscripts: "bayonet", brutes: "jaw", keepers: "broom_hit", nuns: "bell_hit", knights: "hammer" };
-export const hitGlyphOf = (flags: readonly string[], party: PartyId | null): GlyphName => (flags.includes("cue") ? "cue" : flags.includes("loot") ? "bayonet_coin" : ((party === null ? undefined : WANT[party]) ?? "burst"));
+/** A hit is one sword whoever makes it; one that takes coin too, or lands twice if she rides, has that in its corner. */
+export const hitGlyphOf = (flags: readonly string[]): GlyphName => (flags.includes("cue") ? "cue" : flags.includes("loot") ? "hit_coin" : "hit");
 
 /**
  * A foe's word to the line or the debt (an intent's `mech` part) as its glyph: every word the modules let a foe say
@@ -26,7 +20,7 @@ export const hitGlyphOf = (flags: readonly string[], party: PartyId | null): Gly
  * landing, the glyph her own chip wears.
  */
 export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
-  polish: "broom",
+  polish: "seized",
   heave: "heave",
   rope: "roped",
   grab: "grabbed",
@@ -36,8 +30,8 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   fee: "fee",
   sand: "sand",
   eat: "floor",
-  seize: "wheel",
-  penance: "bell",
+  seize: "seized",
+  penance: "penance",
   squeeze: "grabbed",
   push: "debt",
   sign: "sign",
@@ -46,7 +40,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   aim: "aim",
   collect: "collect",
   lift: "shorthanded",
-  pocket: "hook",
+  pocket: "seized",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "squeeze", "aim"]);

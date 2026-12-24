@@ -30,7 +30,7 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, WALK_PAST, behindCount, behindOf, behindTip, doorsNote, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
 import { DRESS } from "../dress.tsx";
-import { gestures } from "../gestures.tsx";
+import { firstLike, gestures } from "../gestures.tsx";
 import {
   BLOCK_W,
   KEY_ROW_CHARS,
@@ -80,7 +80,6 @@ import {
   HALF_PRICE,
   OPEN_TAKE_OUT,
   OWN_SHELF,
-  NARROW_FACE,
   RESTED_WORDS,
   SHOP_BODY,
   SHOP_HEADING,
@@ -88,14 +87,10 @@ import {
   TAKE_OUT_WORDS,
   TAKE_TIP,
   choiceParts,
-  DECK_HEAD,
-  DECK_LEAST,
-  deckFit,
   deckGroups,
   endingLines,
   endingPagesOf,
   evenRow,
-  fitCards,
   keptWhy,
   offerWords,
   overOf,
@@ -106,7 +101,6 @@ import {
   route,
   scenePictures,
   shopParts,
-  small,
   cardsWord,
   finishWords,
   studyHeading,
@@ -913,6 +907,10 @@ describe("the trophies in the bar", () => {
     const list = renderToStaticMarkup(createElement("div", null, tip.extra!.node));
     expect(list.split("data-held-more-of=").length - 1).toBe(2);
     for (const r of rest) expect(html2text(list)).toContain(`>${r.name}</span> ${r.text}<`);
+    // Regression (2026-12-23): every trophy's hover at 1728 by 934 stood in one column, 2,318 px tall in a window of 934.
+    const every = moreTrophiesTip(Array.from({ length: 29 }, (_, i) => ({ ...rest[0]!, relic: `r${i}` })), 58).extra!;
+    expect(renderToStaticMarkup(createElement("div", null, every.node))).toContain("column-count:4");
+    expect(every.wide).toBe(4 * tip.extra!.wide!);
   });
 
   it("is scripted with every trophy held on the plan, the reward and a fight, where the gate reads the bar whole", () => {
@@ -1081,7 +1079,7 @@ describe("the pages between fights", () => {
     const base = modelOf(page("fence"));
     const scenes = [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "The Grey Man", says: "Is he gone?" }] }] }];
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
-    const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
+    const here = withScene(base.obs), m = { ...base, obs: here, shown: here } as typeof base;
     expect(overOf(m)).toBe("scene");
     expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });
@@ -1098,29 +1096,18 @@ describe("the pages between fights", () => {
     expect(rewardParts(modelOf(page("prizeRelic"))).plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
   });
 
-  // Regression (the first-timer, T7 r1 p1, 2026-12-11): at the Shop, 128 px wide, the Loud chip left the name too
-  // little room: "EVERYBOD / Y BACK IN" and "MEGAPHO / NE". A narrow face off the hand keeps its title bar to its name.
-  it("draws a card offered off the hand narrower than a hand card with its whole name", () => {
-    const face = { uid: 1, title: "Everybody Back In", text: "Loud 2.", kind: "skill", rarity: "common", art: null, glyph: "loud", cost: 2, upgraded: false } as unknown as Parameters<typeof small>[0];
-    expect(small(face, 128).cost).toBeNull();
-    expect(small(face, NARROW_FACE).cost).toBe(2);
-    const markup = renderPage(PAGES.get("fence")!, 1024, 768);
-    const shop = markup.split('data-zone="shop"')[1]!;
-    expect(shop).toContain("data-card=");
-  });
-
-  // Regression (the lookers, T7 r1 p1, 2026-12-11): I Bet I Can's rules were cut at the foot of its narrow face in the
-  // deck drawer and in the Shop's take-out row: no size the shell draws holds them there.
-  it("draws a narrow face off the hand with its name and its rules behind its hover, never its rules cut", () => {
+  // As asked, 2026-12-23: every card of a list is read without pointing. Regression (the lookers, T7 r1 p1, 2026-12-11):
+  // I Bet I Can's rules were cut at the foot of its narrow face in the Shop's take-out row; then they stood behind its hover.
+  it("lists his deck at the take-out with every card's words on it, equal ones once with their count", () => {
     const markup = renderPage(richOf(PAGES.get("fence")!), 1440, 900, OPENED);
-    const row = markup.split('data-region="take-out-deck"')[1]!;
-    const deck = page("fence").run.deck;
-    const hovers = [...row.matchAll(/<span[^>]*data-rules-hover=""[^>]*>/g)].map((m) => m[0]);
-    expect(hovers.length).toBe(deck.length);
-    for (const c of deck) expect(row).toContain(`data-card="${html(c.name)}`);
-    // The face's rules box holds no words: they are the hover's.
+    const row = markup.split('data-region="take-out-deck"')[1]!.split("data-take-out-side=")[0]!;
+    const deck = page("fence").run.deck, groups = deckGroups(deck);
+    expect(groups.length).toBeLessThan(deck.length);
+    const listed = row.split("data-copies=").slice(1).map((x) => [/data-card="([^"]*)"/.exec(x)![1]!, Number(/^"(\d+)"/.exec(x)![1])] as const);
+    expect(listed.map((x) => x.join(" ")).sort()).toEqual(groups.map((g) => `${html(faceOf(g.card, g.card.uid, null).title)} ${g.n}`).sort());
+    expect([...row.matchAll(/data-copies-chip="(\d+)"/g)].map((x) => Number(x[1]))).toEqual(listed.map((x) => x[1]).filter((n) => n > 1));
     const rules = [...row.matchAll(/data-words="rules"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").trim());
-    expect(rules.filter((r) => r !== "")).toEqual([]);
+    expect(rules.filter((r) => r !== "")).toHaveLength(groups.length);
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): a card he could not afford looked like one he could, and a click
@@ -1298,13 +1285,15 @@ describe("the pages between fights", () => {
     const keysOnPage = [...markup.matchAll(/data-action-key="([^"]+)"/g)].map((x) => x[1]!);
     expect(keysOnPage.filter((k) => removals.has(k))).toEqual([]);
     expect(markup).toContain(`>${TAKE_OUT_WORDS.ask}<`);
-    // Each card of the deck that can go is picked by its own control.
-    expect(picks(markup)).toEqual(taken(parts));
+    // Each card of the deck that can go is picked in its list, where equal ones stand once.
+    const once = [...new Set(taken(parts).map((uid) => firstLike(m.obs!, uid)))];
+    expect(picks(markup)).toEqual(once);
     // A removal's gesture opens the deck by the Shop's offer, picks its card, then presses the take-out control, which then
     // carries its key (gestures.tsx); never a single click on the card.
     for (const l of m.legal.filter((x) => x.action.t === "removeCard")) {
-      const uid = (l.action as { card: number }).card;
-      expect(gestures(l, m.obs!)).toEqual({ kind: "click", at: `[data-action-key="${l.key as string}"]`, via: [`[data-control="${TAKE_OUT.open}"]`, `[data-control="${TAKE_OUT.pick(uid)}"]`] });
+      const uid = firstLike(m.obs!, (l.action as { card: number }).card);
+      expect(once).toContain(uid);
+      expect(gestures(l, m.obs!)).toEqual({ kind: "click", at: `[data-action-key="removeCard:${uid}"]`, via: [`[data-control="${TAKE_OUT.open}"]`, `[data-control="${TAKE_OUT.pick(uid)}"]`] });
     }
   });
 
@@ -1326,7 +1315,7 @@ describe("the pages between fights", () => {
     expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999).line);
     const open = renderPage(rich, 1440, 900, OPENED);
     expect(open).toContain('data-region="take-out"');
-    expect(picks(open)).toEqual(taken(parts));
+    expect(picks(open)).toEqual([...new Set(taken(parts).map((uid) => firstLike(obsOf(rich), uid)))]);
     expect(open).toContain(`data-control="${WAY_BACK}"`);
     // The Shop stands under it, out of reach of a click or a key, until it shuts.
     expect(open).toMatch(/<div[^>]*inert=""[^>]*aria-hidden="true"/);
@@ -1400,9 +1389,8 @@ describe("the pages between fights", () => {
     const markup = renderPage(rich, 1440, 900, OPENED);
     const grey = markup.split('data-region="take-out-deck"')[1]!.split('data-stays-in=""').slice(1);
     expect(grey.length).toBe(kept.length);
-    // Why stands behind the face itself, the innermost thing pointed at, after what the card does.
-    const whys = grey.map((x) => html2text(/data-tip-line="([^"]*)"[^>]*data-rules-hover/.exec(x)?.[1] ?? ""));
-    for (const [i, r] of kept.entries()) expect(whys[i], r.card.name).toBe(`${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
+    // Pointed at, it stands large with why under it (packages/shell/test/take-out.test.tsx); its button says both to a reader.
+    for (const r of kept) expect(html2text(markup), r.card.name).toContain(`Read ${faceOf(r.card, r.uid, o).title}. ${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
     expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
@@ -1469,7 +1457,7 @@ describe("the pages between fights", () => {
     for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
     expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
-    expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);
+    expect(markup.split('data-card-zone="study"').length - 1).toBe(deckGroups(parts.cards.map((c) => ({ ...c.card, uid: c.uid }))).length);
     expect(markup).not.toContain(">DONE<");
   });
 
@@ -1553,40 +1541,6 @@ describe("the pages between fights", () => {
         // The last row is short of the others by fewer cards than there are rows above it.
         if (rows > 1) expect(per - (n - (rows - 1) * per), `${n} in ${most}`).toBeLessThan(rows);
       }
-  });
-
-  it("lays any deck the shop shows inside the room it has, never wider than asked", () => {
-    for (const n of [1, 10, 20, 30, 40]) {
-      const f = fitCards(n, 972, 373, 96);
-      const rows = Math.ceil(n / f.perRow);
-      expect(f.w).toBeLessThanOrEqual(96);
-      expect(f.perRow * (f.w + 8) - 8).toBeLessThanOrEqual(972);
-      expect(rows * f.h + (rows - 1) * 8, `${n} cards`).toBeLessThanOrEqual(373);
-    }
-  });
-
-  // The deck drawer's fifth row ran past the window's foot at 1024 by 768 (screen.clipping, the integrator 2026-12-11).
-  it("stands a whole deck in the deck drawer's column at every height of the grid", () => {
-    for (const [, h] of SIZE_GRID)
-      for (const n of [10, 17, 30]) {
-        const f = deckFit(n, h);
-        const rows = Math.ceil(n / f.perRow);
-        expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
-        // Whole in the column, or as small as a face is read at, and the drawer scrolls.
-        if (f.w > DECK_LEAST) expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
-        expect(f.w, `${n} at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
-      }
-  });
-
-  // Regression (the looker-screen, T7 r2, 2026-12-11): the starter's twenty faces stood at 72 px in the deck drawer at
-  // 1024 by 768, where "EVERYBODY" broke mid-word.
-  it("shows each card of the deck once in the drawer, with its copies, at a face wide enough for its name", () => {
-    const deck = page("board").run.deck;
-    const groups = deckGroups(deck);
-    expect(groups.reduce((a, g) => a + g.n, 0)).toBe(deck.length);
-    expect(new Set(groups.map((g) => `${g.card.card}:${g.card.tier}`)).size).toBe(groups.length);
-    expect(groups.length).toBeLessThan(deck.length);
-    for (const [, h] of SIZE_GRID) expect(deckFit(groups.length, h).w, `at ${h}`).toBeGreaterThanOrEqual(96);
   });
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): a scene dropped the Beast's name from his lines, so "I told him

@@ -1,6 +1,6 @@
 // What is bought, taken and practised goes home over the page (../homing.tsx), and the page never waits for it, in a real
 // browser by a real mouse at 1728 by 934: a card bought and the shop left at once; two things bought one after the other;
-// a card practised with the next stop pressed over it; a night slept, a keepsake taken, a card pressed on its way out of the one that was beaten, and a way of an Unknown; and with motion off
+// a card practised with the next stop pressed over it; a night slept, a keepsake taken, a card pressed as it comes up after a hunt, and a way of an Unknown; and with motion off
 // nothing in the air; and on a phone LEAVE stays free under the word of who stays home. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
 // On a page served by packages/shell/bin/live.ts, from yard/:
 //   node games/pelagic/client/test/homing.browser.ts [--url http://127.0.0.1:5301/]
@@ -72,7 +72,7 @@ for (const motion of ["light", "off"] as const) {
     page.evaluate(() => {
       const y = (window as unknown as Win).__yard;
       const run = (y.observation() as { readonly run: { readonly gold: number } }).run;
-      const left = ["data-homing", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
+      const left = ["data-homing", "data-aloft", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
       return { revision: y.revision(), air: document.querySelectorAll("[data-homing]").length, left, gold: [run.gold, Number(document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.textContent)] };
     });
   /** The steps the presses took, something in the air or nothing, and after it nothing left and the bar's number the engine's. */
@@ -113,15 +113,14 @@ for (const motion of ["light", "off"] as const) {
   await load(at(STOP.treasure, 100));
   await tells("a keepsake out of the hoard and the slope gone on down", 2, async () => (await press("^takeRelic"), await page.waitForTimeout(900), await press("^travel")));
   if (motion !== "off") {
-    // A card on its way out of the one that was beaten was put in its place by the press on it, and the press was lost (2026-12-23).
+    // What is on its way to its place was put there by the press on it, and the press was lost (2026-12-23).
     doing = "a card pressed on its way:";
     await load(wonAt(HARD));
     await press("^takeRelic");
     const flies = await page.waitForFunction(() => {
-      for (const e of document.querySelectorAll<HTMLElement>('[data-out] [data-action-key^="takeCard"]')) {
-        const r = e.getBoundingClientRect();
-        const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-        if (r.width > 60 && r.width < 0.8 * e.offsetWidth && e.contains(document.elementFromPoint(x, y))) return { x, y };
+      for (const e of document.querySelectorAll<HTMLElement>('[data-region="reward"] [data-action-key^="takeCard"]')) {
+        const r = e.getBoundingClientRect(), [x, y] = [r.x + r.width / 2, r.y + 0.8 * r.height];
+        if (e.querySelector(".card")?.getAnimations().some((a) => a.playState === "running") === true && e.contains(document.elementFromPoint(x, y))) return { x, y };
       }
       return null;
     }, null, { timeout: 10_000 });
@@ -151,12 +150,18 @@ for (const motion of ["light", "off"] as const) {
   await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter!(at(STOP.shop, 900)) as unknown);
   await still(page);
   await page.locator('[data-action-key^="buyCard"]').first().tap();
+  const free = async (what: string): Promise<void> => {
+    const under = await page.locator('[data-action-key^="leaveFence"]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].filter((k) => !el.contains(document.elementFromPoint(r.x + k * r.width, r.y + r.height / 2)));
+    });
+    if (under.length > 0) fault(what, "LEAVE is covered at", under.join(", "), "of its width");
+  };
+  await page.locator('[data-region="stays"]').waitFor({ timeout: 10_000 }).catch(() => fault("she is not asked who stays home"));
+  await free("asked who stays home,");
+  await page.locator("[data-one] button").first().tap();
   await page.locator('[data-region="went"]').waitFor({ timeout: 10_000 }).catch(() => fault("nobody stays home"));
-  const under = await page.locator('[data-action-key^="leaveFence"]').evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return [0.1, 0.5, 0.9].filter((k) => !el.contains(document.elementFromPoint(r.x + k * r.width, r.y + r.height / 2)));
-  });
-  if (under.length > 0) fault("LEAVE is covered at", under.join(", "), "of its width");
+  await free("one sent home,");
   console.log(doing, "LEAVE is free");
 }
 await browser.close();

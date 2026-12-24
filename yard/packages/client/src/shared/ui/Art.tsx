@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { useLater } from "../app/later.tsx";
 import { DRAWINGS } from "../app/parts.ts";
 import { usePicturesWait } from "../app/people-first.ts";
+import { middleOf } from "../assets/middles.ts";
 import { pictureIn } from "../assets/small-copy.ts";
 import { resolveAsset, undrawn } from "../assets/resolve.ts";
 import { tinyAt } from "../assets/tiny.ts";
@@ -21,7 +22,8 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
   const { url, under: copy } = r.status === "real" ? pictureIn(r.url, props.within) : { url: r.url, under: null };
   const tiny = r.status === "real" ? (copy ?? tinyAt(r.url)) : null;
   const fit = props.fit ?? "cover";
-  const under: CSSProperties = tiny === null ? {} : { backgroundImage: `url(${tiny})`, backgroundRepeat: "no-repeat", backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: props.style?.objectPosition ?? "50% 50%" };
+  const at = props.style?.objectPosition ?? middleOf(props.assetKey) ?? undefined;
+  const under: CSSProperties = tiny === null ? {} : { backgroundImage: `url(${tiny})`, backgroundRepeat: "no-repeat", backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: at ?? "50% 50%" };
   return (
     <img
       src={waits ? undefined : url}
@@ -31,7 +33,7 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
       onLoad={tiny === null ? undefined : (e) => { e.currentTarget.style.backgroundImage = "none"; }}
       data-asset={props.assetKey}
       data-asset-status={r.status}
-      style={{ display: "block", width: "100%", height: "100%", objectFit: fit, ...under, ...props.style }}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: fit, objectPosition: at, ...under, ...props.style }}
     />
   );
 }

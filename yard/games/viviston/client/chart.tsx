@@ -20,7 +20,7 @@ import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
-import { calm, under } from "./her-layer.tsx";
+import { calm, under, useSea } from "./her-layer.tsx";
 import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
@@ -68,14 +68,14 @@ function lies(ring: At, her: At, w: number): string {
 
 /** What lies behind it all, painted again when the act or the window changes. */
 function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), { sheet } = useSea().under();
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
   useLayoutEffect(() => {
     const c = canvas.current; if (c === null) return; let gone = false; const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }, by);
     // The orbits do not wait for the paintings.
     paint(painted()); if (painted() === null) void paintings().then((by) => { if (!gone) paint(by); }); return () => { gone = true; };
   }, [key]);
-  return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
+  return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, sheet);
 }
 /** The two ends of a way as one name. */
 const pair = (a: string, b: string): string => (a < b ? `${a} ${b}` : `${b} ${a}`);
@@ -109,7 +109,7 @@ function holdOf(obs: Observation): People | null {
 const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
-  readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
+  readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
   /** She goes there, or would. */
   readonly lit: boolean;
   /** While another is pointed at: whether it can be gone to from there in one press. */
@@ -118,7 +118,7 @@ type StopProps = {
   readonly onLook: (id: string, mouse?: PointerEvent) => void;
   readonly onLeave: () => void;
 };
-function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onLeave }: StopProps) {
+function Stop({ stop, act, at, ships, phone, live, touch, goes, lit, next, onLook, onLeave }: StopProps) {
   const { kind } = stop;
   const boss = kind === "boss", /** Who lies there is the stop. */ lead = boss ? (stop.foes[0]?.id ?? null) : null;
   const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
@@ -136,7 +136,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const over = (e: PointerEvent): void => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id, e); };
   const look = { onPointerEnter: over, onPointerMove: over, onPointerLeave: onLeave };
   if (stop.been || !live) return <span className="pl-stop" {...attrs} style={{ ...style, position: "absolute" }} role="img" aria-label={name}>{drawn}</span>;
-  if (!stop.open) return <button type="button" className="pl-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
+  if (!stop.open || !goes) return <button type="button" className="pl-stop" {...attrs} data-open={stop.open} data-seen={!goes || undefined} data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
   return (
     <span className="pl-stop-at" style={style} {...look} data-solid="" onClickCapture={(e) => { if (touch && !lit) { e.stopPropagation(); e.preventDefault(); onLook(stop.id); } }}>
       <ActionButton actionKey={`go:${stop.id}`} className="pl-stop" control={`go-${stop.id}`} tip={null} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
@@ -151,11 +151,12 @@ type Passing = { readonly id: string; x: number; y: number };
 /** Pixels in 60 ms: slower than that, and the mouse has come to a stop and doesn't only pass it. */
 const SLOW = 10;
 
-export function ChartPage(props: Props) {
+/** `seen`: the chart lies open over another page and is only looked at. Nothing on it is a way to press, pointing explains as it always does, and which stop that is it remembers itself (asked for so by the owner, 2026-12-24). */
+export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readonly stop: string | null; readonly at: (stop: string | null) => void } }) {
   const { box, model, send } = props;
   const { obs, local } = model;
   const touch = useInputKind() === "touch";
-  const { sails } = local;
+  const { sails } = local, stopAt = seen === undefined ? local.stop : seen.stop, turnTo = seen?.at ?? ((stop: string | null): void => send({ kind: "local", msg: { m: "stop", stop } }));
   const l = layout(box.size, isPhone(box), barOf(box));
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
@@ -206,19 +207,19 @@ export function ChartPage(props: Props) {
     frame = requestAnimationFrame(go);
     return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; };
   }, [sails]);
-  const live = !model.shell.busy;
+  const live = seen !== undefined || !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
   useReckoning(stops);
   const passing = useRef<Passing | null>(null);
   useEffect(() => () => { passing.current = null; }, [live]);
-  const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
+  const looked = stops.find((s) => s.id === stopAt && !s.been) ?? null;
   // The card of a stop goes when the mouse has left both of them, or at once with a press on the empty chart: it stayed for good (2026-12-23).
   const open = live && sails === null ? (looked?.id ?? null) : null;
   useEffect(() => {
     if (open === null) return;
-    const shuts = (): void => { passing.current = null; send({ kind: "local", msg: { m: "stop", stop: null } }); }, gone = astray(shuts);
+    const shuts = (): void => { passing.current = null; turnTo(null); }, gone = astray(shuts);
     const on = (e: globalThis.PointerEvent, what: string): boolean => e.target instanceof Element && e.target.closest(what) !== null;
     const move = (e: globalThis.PointerEvent): void => {
       if (e.pointerType === "touch") return; const r = document.querySelector(".pl-told")?.getBoundingClientRect();
@@ -229,7 +230,7 @@ export function ChartPage(props: Props) {
     return () => { gone(null); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); };
   }, [open]);
   // The bar says no more what going there would cost, whoever closed it.
-  useEffect(() => { if (local.stop === null) point.leave(); }, [local.stop]);
+  useEffect(() => { if (stopAt === null) point.leave(); }, [stopAt]);
   if (obs === null || lying === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
@@ -246,8 +247,8 @@ export function ChartPage(props: Props) {
   const look = (id: string, mouse?: PointerEvent): void => {
     if (mouse !== undefined) { if (!moved(rest.current, mouse)) return; rest.current = null; }
     const s = stops.find((x) => x.id === id);
-    if (s === undefined || (local.stop === id && point.get().will !== null)) return;
-    if (local.stop !== id) send({ kind: "local", msg: { m: "stop", stop: id } });
+    if (s === undefined || (stopAt === id && point.get().will !== null)) return;
+    if (stopAt !== id) turnTo(id);
     point.at({ will: daysWill(obs, s.days, s.after) });
   };
   // The way down to the card crosses other stops. One of them opens once the mouse slows down on it, not as it passes.
@@ -284,7 +285,7 @@ export function ChartPage(props: Props) {
   };
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
-  const calls = to === null && sails === null ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;
+  const calls = to === null && sails === null && seen === undefined ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;
   // The made-up run has a way out into a real one (asked for so, 2026-12-23).
   const trial = stops.some((s) => s.group === CALLS);
   // She came along these.
@@ -324,15 +325,15 @@ export function ChartPage(props: Props) {
           })}
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
-        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
+        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} goes={seen === undefined} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}>{to.kind === "boss" ? null : <b>{stopName(to.kind, obs.act)}</b>}<Days n={to.days} /></span>}
       </div>
-      {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
-      {trial && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
+      {feed !== null && sails === null && seen === undefined && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
+      {trial && sails === null && seen === undefined && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
       {/* She has chosen: the card would lie over the city while its lights go out (asked for so, 2026-12-24). */}
-      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
+      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} goes={touch && seen === undefined} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
     </Page>
   );
 }
@@ -371,7 +372,7 @@ export function Locked({ id, size, whole }: { readonly id: string; readonly size
 const hasGone = (obs: Observation): boolean => obs.chart.stops.some((s) => s.been && s.kind !== "gate");
 
 /** What stands at the stop that is pointed at, and what going there costs. */
-export function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
   const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
@@ -416,7 +417,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
         {cost !== null ? <Costs of={cost} /> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
-        {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
+        {goes && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>
       {stop.group !== null && (
         <>

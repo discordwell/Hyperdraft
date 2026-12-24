@@ -132,9 +132,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only a missile. At any ship.",
   },
   sorryGun: {
-    as: "At once, one blow for each other hand, whatever made it let go, for twice the grip it had at that moment. One that slips has none left and strikes nobody. When the Trip Hammer itself lets go, it does not strike.",
+    as: "At once, one blow for each other hand, whatever made it let go, for all its grip at that moment. One that slips has none left and strikes nobody. When the Trip Hammer itself lets go, it does not strike.",
     own: "It starts again each turn.",
-    metal: "From there too, for twice the grip that hand had left.",
+    metal: "From there too, for the grip that hand had left.",
   },
   looseOne: {
     as: "It need not hold anything itself, but it must not have let go this turn. If it is on that ship, it is one of the hands there. A grab of its own does nothing.",

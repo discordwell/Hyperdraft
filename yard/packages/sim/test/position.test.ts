@@ -5,6 +5,7 @@ import type { GameState } from "@yard/core";
 import { caseId, cloneState, createLog, newRun, observe, seed, startEncounter, step } from "@yard/core";
 import type { Bot } from "../src/bots.ts";
 import { ByLine, stateOf } from "../src/position.ts";
+import { noir } from "@yard/content-noir";
 import { fixture } from "./contract/fixture.ts";
 
 function begun(): GameState {
@@ -40,4 +41,16 @@ it("a fight set up by hand begins in a run that holds what its modules had gathe
   expect(held.run.mech).toEqual({ ...bare.run.mech, gathered: { n: 3 } });
   expect(held.screen).toEqual(bare.screen);
   expect(held.run.hp).toBe(31);
+});
+
+it("a fight set up by hand on a later day has the health that day gives", () => {
+  const { days, healthBps } = noir.content.cases["union_hall_the_last_rally" as never]!.grows!;
+  const people = (day: number | undefined, mech?: object): number[] => {
+    const s = stateOf(noir, { id: "rally", case: "union_hall_the_last_rally", act: 2, deck: noir.content.starterDeck, ...(day === undefined ? {} : { day }), ...(mech === undefined ? {} : { mech: mech as never }) }, 5, "hard");
+    return s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => e.maxHp) : [];
+  };
+  const [first, last] = [people(undefined), people(days[1])];
+  expect(healthBps[1]).toBeGreaterThan(healthBps[0]);
+  expect(last.every((hp, i) => hp > first[i]!)).toBe(true);
+  expect(people(days[1], {})).toEqual(last);
 });

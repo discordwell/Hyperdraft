@@ -1,8 +1,8 @@
 // How a card of her hand answers (docs/yard/only-skating/polish.md, "Fight" 5): pointed at it grows from its foot and the
 // ones beside it stand aside; picked up it stands higher and leans; carried it is under the pointer and nowhere else, and
-// leans into its speed; and what it can go on answers it, her own light where it is for nobody. The slot stays where it is
-// and takes the pointer, so nothing a card does ever takes it from under the pointer. What a card does as it is dealt, played
-// or as the row closes behind it is the shell's (ui/hand/moves.ts).
+// leans into its speed; and what it can go on answers it, her own light where it is for nobody. Which card is pointed at is
+// told by the row and not by where the cards stand (hand-on.ts), so nothing a card does ever takes it from under the
+// pointer. How a card goes from where it stood to where it stands is the shell's (ui/hand/moves.ts).
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
@@ -10,40 +10,42 @@ import type { Point } from "../../../packages/shell/src/game.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { SkateObs } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
+import type { HandLies } from "./hand-on.ts";
+import { laidW } from "./hand-row.ts";
 import type { LineView } from "./shape.tsx";
 import { pageRate } from "./pace.ts";
 
 /** How far a card picked up for its foe stands raised over the hand (packet section 6: "held, stands raised"). */
 export const RAISED = 14;
-/** How large a card is that is pointed at, and one picked up under the pointer: the top of either just reaches the line. */
-const LOOKED_AT = 1.18;
-const HELD_AT = 1.1;
-/** How far the first and the second card on either side of it stand aside, px. */
-const ASIDE = [0, 14, 7] as const;
+/** How large one picked up is beside one only pointed at: a little less, as it stands higher. */
+const HELD_AT = 0.92;
+/** How far under the others' feet one pointed at stands: it is upright, so the hand's foot has the room, and its head stays under the landing signs (line.tsx `landRect`). */
+const LOWER = 6;
 /** The lean of a card picked up, in degrees, and the most one leans into its speed. */
 const UP = 3;
 const LEAN = 8;
 
-/** A card pointed at stands over its neighbours. */
+/** A card looked at stands over its neighbours. */
 export const OVER_THE_ROW = 60;
 
 /**
- * How a card stands in its slot. `from`: how many places after the one pointed at (before it: less than 0), null while
- * none is. `up`: it is picked up. `spine`: only a strip of it shows, and its whole face is shown over it instead (`Peek`).
+ * Where the hand's `i`th card stands and how large, in the row's own px: in its place, aside for the one looked at, or
+ * that one, whole and grown from its foot. `up`: it is picked up. How it gets there is the shell's (ui/hand/moves.ts).
  */
-export function stands(props: { readonly from: number | null; readonly up: boolean; readonly spine: boolean; readonly away: boolean }): CSSProperties {
-  const { from, up, spine } = props;
-  const large = from === 0 && !spine;
-  const aside = from === null || from === 0 || spine ? 0 : Math.sign(from) * (ASIDE[Math.abs(from)] ?? 0);
-  const move = [aside === 0 ? "" : `translateX(${aside}px)`, up ? `translateY(${-RAISED}px)${spine ? "" : ` rotate(${UP}deg)`}` : "", large ? `scale(${up ? HELD_AT : LOOKED_AT})` : ""].filter((x) => x !== "").join(" ");
+export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "way">; readonly i: number; readonly h: number; readonly up: boolean; readonly away: boolean }): CSSProperties {
+  const { lies: { row, at, way }, i, h, up } = props;
+  const p = row.spots[i]!, large = i === at && way !== null, w = large ? laidW(p) : p.w;
+  const move = [up ? `translateY(${-RAISED}px) rotate(${UP}deg)` : large ? `translateY(${LOWER}px)` : "", large ? `scale(${+((way.w / w) * (up ? HELD_AT : 1)).toFixed(4)})` : ""].filter((x) => x !== "").join(" ");
   return {
     position: "absolute",
-    inset: 0,
+    left: large ? way.x + (way.w - w) / 2 : p.x + (way?.by[i] ?? 0),
+    top: 0,
+    width: w,
+    height: h,
+    zIndex: large ? OVER_THE_ROW : i + 1,
     transformOrigin: "50% 100%",
     transform: move === "" ? "none" : move,
-    // The pointer moves among the cards: what a card does under it never moves what the pointer is on.
-    transition: `transform ${large || up ? "var(--grab)" : "var(--let-go)"} var(--ride-ease)`,
-    ...(up && !spine ? { filter: "drop-shadow(0 12px 10px var(--shadow))" } : {}),
+    ...(up ? { filter: "drop-shadow(0 12px 10px var(--shadow))" } : {}),
     ...(props.away ? { opacity: 0 } : {}),
   };
 }

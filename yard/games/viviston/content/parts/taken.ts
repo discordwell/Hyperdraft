@@ -272,11 +272,11 @@ const hammers = (c: C, by: Hand | string, grip: number): void => { const f = c.w
 /** How many times this Gun has shot this turn. */
 const shotsNow = (c: C, a: Hand): number => (a.memo["on"] === c.s.turn ? Number(a.memo["shots"] ?? 0) : 0);
 export const sorryGun = part({
-  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 2 },
-  // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow. Twice that, for once it is what the hand would have squeezed (asked for so, 2026-12-24).
-  text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for {x:times} the grip it had left.",
+  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { more: 2 },
+  // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow. Once and not twice: whoever plays for it saves enough (asked for so, 2026-12-24).
+  text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for the grip it had left.",
   job: "a hand let go of early is a blow",
-  on: { otherLetGo: (c, a, n, _b, l) => { if (a.on !== null) hammers(c, a, n.x * l.grip); } },
+  on: { otherLetGo: (c, a, _n, _b, l) => { if (a.on !== null) hammers(c, a, l.grip); } },
   own: {
     name: "Running Hot", grip: 3, text: "Each further time in the same turn, it strikes {more} harder.",
     now: { text: "The next strikes {next} harder.", n: (c, a, n) => { const k = shotsNow(c, a); return k === 0 ? null : { next: n.more * k }; } },
@@ -286,13 +286,13 @@ export const sorryGun = part({
         const k = shotsNow(c, a);
         c.memo(a, "on", c.s.turn);
         c.memo(a, "shots", k + 1);
-        hammers(c, a, n.x * l.grip + n.more * k);
+        hammers(c, a, l.grip + n.more * k);
       },
     },
   },
   metal: {
     name: "Left Loaded", grip: 2, text: "It does so while it lies among the spent, too.",
-    on: { lying: (c, card, n, m, where) => { if (m.t === "letGo" && where === "gone") hammers(c, card.id, n.x * m.l.grip); } },
+    on: { lying: (c, card, _n, m, where) => { if (m.t === "letGo" && where === "gone") hammers(c, card.id, m.l.grip); } },
   },
 });
 

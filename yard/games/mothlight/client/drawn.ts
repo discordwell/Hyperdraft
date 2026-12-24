@@ -1,5 +1,5 @@
-// Whether the sea itself has been seen yet: its script is here some while before its first picture is, and the page's own
-// picture of it stands till then (pages/title.tsx).
+// What of the stage can be seen yet: the page's own picture stands till then. The sea's script is here some while before its
+// first picture is (pages/title.tsx), and a place some page has on it is put together later still (skin/places.ts).
 
 let drawn = false;
 const told = new Set<() => void>();
@@ -14,4 +14,32 @@ export function drewSea(): void {
 export function onSeaDrawn(tell: () => void): () => void {
   told.add(tell);
   return () => told.delete(tell);
+}
+
+let places: ReadonlySet<string> = new Set();
+const asks = new Set<() => void>();
+/** The places that can be stood in now (skin/places.ts). */
+export function drewPlaces(now: readonly string[]): void {
+  if (now.length === places.size && now.every((p) => places.has(p))) return;
+  places = new Set(now);
+  for (const ask of asks) ask();
+}
+export const placeDrawn = (place: string): boolean => places.has(place);
+export function onPlacesDrawn(tell: () => void): () => void {
+  asks.add(tell);
+  return () => asks.delete(tell);
+}
+
+/** Whether the sea has what a run won ends on made ready (skin/scenes/end.ts): the last page stands on it then, and else on its painting. */
+let homely = false;
+const homes = new Set<() => void>();
+export const homeStands = (): boolean => homely;
+export function standsHome(now: boolean): void {
+  if (now === homely) return;
+  homely = now;
+  for (const tell of homes) tell();
+}
+export function onHome(tell: () => void): () => void {
+  homes.add(tell);
+  return () => homes.delete(tell);
 }

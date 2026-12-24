@@ -29,7 +29,7 @@ const five = [guest("the_colonel", "The Colonel"), guest("the_widow", "The Widow
 export const fiveAtTable: Fight = {
   kase: {
     id: CASE, name: "Five at Table", act: 3, tier: "normal", street: false,
-    mech: says(`Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs ${INSULT} gold.`, "The dead repeat", { rule: { id: "seance", dead: 3, loud: raps.id, acts: [raps.id, kicks.id, stares.id, weeps.id], insult: INSULT } }),
+    mech: says(`Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs $${INSULT}.`, "The dead repeat", { pic: "ghost" }, { rule: { id: "seance", dead: 3, loud: raps.id, acts: [raps.id, kicks.id, stares.id, weeps.id], insult: INSULT } }),
     place: { plate: "bg/case/five_at_table", mirror: false, ways: [] },
     opening: null,
     people: [{ who: ZOFIA, at: { x: 0.08, lift: 0.05 } }],

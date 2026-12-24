@@ -3,6 +3,7 @@
 // relic's tag.
 
 import { readFileSync } from "node:fs";
+import type { EncounterView } from "../../../packages/core/src/index.ts";
 import { fileURLToPath } from "node:url";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { loadDrawingClient } from "../../../packages/shell/node/load.ts";
@@ -14,15 +15,18 @@ import "../client/stage/bestiary.ts";
 import { PLATES } from "../client/pages/pictures.ts";
 import { PICTURES } from "../client/stage/pictures.ts";
 
+export type Row = { readonly glyph: string; readonly name: string; readonly line: string };
+/** The signs of the page and their words (client/signs/key.ts). */
+type Signs = { deedGlyph(ev: string, by: string): string; paintOf(glyph: string): string; counters(): readonly Row[]; hers(): readonly Row[]; margin(): readonly Row[]; met(seen: readonly EncounterView[]): { readonly feet: readonly Row[]; readonly over: readonly Row[] } };
 /** What is read here of the game's client (packages/shell/src/game.ts `GameClient`, whose types want a page's). */
 type Client = {
   readonly art: { picture(key: string): string | null; standIn(key: string): (size: { readonly w: number; readonly h: number }) => string };
   readonly glyphs: Readonly<Record<string, { readonly svg: string; readonly title: string }>>;
-  readonly wiki: { cardFace(id: string): { readonly glyph: string | null } | null };
+  readonly wiki: { cardFace(id: string): { readonly glyph: string | null } | null; readonly signs: Signs };
 };
 export const manifest = readManifest("moult");
 const client = (await loadDrawingClient(manifest)) as unknown as Client;
-export const { glyphs } = client;
+export const { glyphs, wiki: { signs } } = client;
 
 // Named by its address: the file draws on a canvas as well, which this side of the game has no types for.
 const { INK: OUTLINED, OUTLINES, piecesOf } = (await import(new URL("../client/stage/outline.ts", import.meta.url).href)) as { readonly INK: string; readonly OUTLINES: readonly string[]; piecesOf(key: string): { readonly pieces: readonly Piece[]; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number } };

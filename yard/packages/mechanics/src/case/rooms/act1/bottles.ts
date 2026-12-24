@@ -22,6 +22,6 @@ export const bottlesRule: RoomRule<Fished | null> = {
     emitMech(es, "case", "bottles", got, () => (got === 1 ? "You fish a bottle out of the water." : `You fish ${got} bottles out of the water.`));
     gainGold(es, got * dataOf(es).pays);
   },
-  observe: (es, s) => ({ left: { n: left(es, s), of: dataOf(es).bottles }, ...(left(es, s) === 0 ? { short: "That was the last bottle" } : {}) }),
+  observe: (es, s) => ({ left: { n: left(es, s), of: dataOf(es).bottles }, ...(left(es, s) === 0 ? { short: "That was the last bottle", sign: { off: true } } : {}) }),
   narrate: (now) => [`Bottles still in the water: ${(now as { readonly left: { readonly n: number } }).left.n}.`],
 };

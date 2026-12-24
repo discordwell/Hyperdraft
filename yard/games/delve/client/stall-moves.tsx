@@ -6,7 +6,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { Component, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -21,7 +20,7 @@ import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
 import { CRUSHER, IN_MOUTH, SCRAPS, TURN, slotOf } from "./skin/stall.ts";
 import { COINS, CRUSHED, GIVEN, coinsFor } from "./stall-times.ts";
-import { faceFor, faceOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
 
 // ---- a ware under the pointer --------------------------------------------------------------------------------------------
@@ -29,6 +28,10 @@ import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
 /** How far a ware comes up off its shelf, and how far it stands up while it is pressed, in px. */
 const UP = 8, PRESSED = 3;
 const COMES_UP = { up: 220, down: 160, press: 60 } as const;
+
+/** The price tag of a ware the pointer comes to swings a little by its point and hangs still again (2026-12-23, as asked: "hanging wares that swing a little when one points at them"). */
+const TAG = { ms: 900, name: "delve-tag-swings" } as const;
+const SWINGS = `@keyframes ${TAG.name}{${[[0, 0], [16, 5], [38, -4], [60, 2.5], [80, -1], [100, 0]].map(([at, by]) => `${at}%{rotate:${by}deg}`).join("")}}`;
 
 /** On what comes up of a ware's button: the thing, and not its price, which stands on the shelf's board. `over`: a card held is over it. */
 export const comesUp = (over = false) => ({ "data-comes-up": over ? "over" : "" });
@@ -47,7 +50,8 @@ export function WaresComeUp() {
         // The ring the shell draws round a button the pointer is on would stay on the shelf as its ware comes up out of it: the rise says the same.
         `@media(hover:hover){${stands(thing(":hover"), ...rises)}button:enabled:hover:not(:focus-visible):has(>[data-comes-up]){outline:none}}` +
         stands(`${thing(":focus-visible")},button>[data-comes-up=over]`, ...rises) +
-        stands(thing(":active"), PRESSED, COMES_UP.press * pace, "ease-out")}
+        stands(thing(":active"), PRESSED, COMES_UP.press * pace, "ease-out") +
+        `${SWINGS}@media(hover:hover){:is([data-trade],[data-ware],[data-keepsake-ware]):hover [data-price-tag]{animation:${TAG.name} ${TAG.ms * pace}ms ease-in-out;transform-origin:0 50%}}`}
     </style>
   );
 }
@@ -60,20 +64,20 @@ export function Slot({ cart, h }: { readonly cart: CartAt; readonly h: number })
   return <span aria-hidden="true" data-slot="" style={{ position: "absolute", left: (at.x - at.w / 2) * cell, top: h - at.y * cell - 3, width: at.w * cell, height: 6, background: "var(--game-lit)", opacity: 0, pointerEvents: "none" }} />;
 }
 
-/** Where things stood on the page as a step was made: the card given, wherever the hand had it, and the cards of the pack. */
+/** Where things stood on the page as a step was made: the card given, wherever the hand had it, and the cards of the pack, each where its kind stands. */
 type Stood = { readonly gave: Box | null; readonly pack: ReadonlyMap<string, Box> };
 
 const PACK = "[data-pack-card]";
-const nameOf = (el: Element): string => el.getAttribute("data-pack-card") ?? "";
+const uidsAt = (el: Element): readonly string[] => (el.getAttribute("data-pack-card") ?? "").split(" ");
 
 /** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack; at an event's place, the deck's own tile. */
-const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
+const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
 
 function stood({ card }: PaidNow): Stood | null {
   const host = wholePage();
   if (host === null) return null;
   const boxOf = boxIn(host), gave = card === null ? null : first(HELD(String(card.uid)));
-  return { gave: gave === null ? null : boxOf(gave), pack: new Map([...document.querySelectorAll(PACK)].map((el) => [nameOf(el), boxOf(el)])) };
+  return { gave: gave === null ? null : boxOf(gave), pack: new Map([...document.querySelectorAll(PACK)].flatMap((el) => uidsAt(el).map((uid) => [uid, boxOf(el)] as const))) };
 }
 
 /** Reads the page as it was just before a step's own is drawn over it. */
@@ -96,7 +100,7 @@ const CLOSES = 260;
 /** Each card of the pack goes from where it stood to where it stands now. */
 function closeUp(was: Stood["pack"], boxOf: (el: Element) => Box, pace: number): void {
   for (const el of document.querySelectorAll(PACK)) {
-    const a = was.get(nameOf(el)), b = boxOf(el);
+    const a = was.get(uidsAt(el).find((uid) => was.has(uid)) ?? ""), b = boxOf(el);
     if (a === undefined || b.w === 0 || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1)) continue;
     hurried(el.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.w / b.w})`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }], { duration: CLOSES * pace, easing: "cubic-bezier(.3, 0, .2, 1)" }));
   }
@@ -152,7 +156,6 @@ export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: D
 function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly to: Box; readonly o: DelveObs; readonly pace: number; readonly over: () => void }) {
   const { card, from, w, h, wait, mouth, slot, to, pace } = props;
   const at = useRef<HTMLDivElement | null>(null);
-  const names = useSnap().shell.settings.labels;
   useLayoutEffect(() => {
     const el = at.current;
     if (el === null) return;
@@ -195,7 +198,7 @@ function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly
         <Glyph name="gold" size={COIN} />
       ) : (
         <SmallCard layout={layout} size={{ w, h }}>
-          <Card face={faceFor(faceOf(card, card.uid as unknown as number, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="paid" kindWord={false} />
+          <Card face={faceOf(card, card.uid as unknown as number, props.o.inner).face} w={layout.w} h={layout.h} zone="paid" kindWord={false} short={layout === SMALL_LAYOUT ? "sentences" : undefined} />
         </SmallCard>
       )}
     </div>

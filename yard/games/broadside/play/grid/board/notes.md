@@ -1,0 +1,106 @@
+# The page: decisions, one line each
+
+What is drawn
+- `plan.js` draws what End turn will do, from `see` and from END played on a copy; `page.js` draws her bays, foes, who comes and what falls. The table itself draws only what is held and where it can go. The preview is exactly what happens.
+- Colours are in `tones.js`: hers pale and mint, his red. Nothing orange on black (the owner, 2026-12-23). The ground behind words is dark and soft, so that stones go by behind them.
+- One number a bay. Several blows on one bay are one sum, and who deals it is beside it. Next turn's blow is dashed and paler.
+- His way, his orders and his armor are as certain as hers and never look like hers. A sum of blows and plates stands with whoever it is about; when the bows are near each other it stands on that one's own deck, and so do the plates where there is one space or none between them, or somebody small stands right before the bow.
+- What comes to nothing is seen: "held", "too late", "lost before it fires", "way blocked".
+- A ship that lies idle has a ring and a chip; it counts as idle when it could do something for her, not when it could only lie in the way. End turn counts the idle ones before it says what it costs.
+- A label never lies on another and never on a small ship; `apart` in page.js is the last to move them. A name whose ship is out of the picture stands at the rim with an arrow.
+- No word under 16 px from 1600 px of width on.
+
+The hand (`lift.js`, `lift.css`, `hand.js`)
+- The bottom edge is the edge of her deck; a card is a lift that has come up through its hatch, and its outline says what it is: a long deck with its line (ship), a high narrow tube (torpedo, mine, decoy), a round mount (gun), a plate with its sign painted on it (order). `form` in page.js says which.
+- An empty place is a shut hatch, and the places of what was laid stay: nothing under the pointer slides.
+- All that can be laid stand at one height for the whole turn, as high as the longest needs, and the words fill from the top. What cannot is dark and one step lower, never below its sentence. Heights say nothing else.
+- What it costs is white dots at the right end of its head, on every page that shows a card (`dots.js`). The orders she has are the same dots, larger, on a post of her deck beside the first lift (`fit` in table.js): where the eye comes from, and never under a card. With so many cards that their words need the width it stands over the first one. The piles stand at the right end. When a card is pointed at, the dots it takes go out there.
+- The piles are "to draw" and "used". "Spent" is only what one pays.
+- A key is one small outlined cap, wherever one is told (`.tb kbd`).
+- The front of a bettered card is another plate, welded on along its whole edge. In the hand its sentence is whole; on the pages the new words stand on plates of their own (`weld.js`).
+- Words get smaller only below 1400 px of width. From 16 px down nothing is read on a desk (`--least`).
+- Eight cards fit at every size. On a phone where they and the orders would meet, the orders lie side by side under the bar for the rest of that turn (`strip`).
+- A thing that is laid flies from its platform, or from where it was let go, to its place; only the empty platform goes down.
+
+What answers
+- What is drawn answers: a ray into the picture says whose body is under the pointer (`bodyUnder` in scene.js), and then the middles are asked. Any point of a lit space takes what is held; a foe drawn over it takes it first; on her hull the nearer of bay and space is meant.
+- While something is held no label and no panel takes a press. held.check.mjs has a net of points over all of it.
+- Every point on her belongs to a bay, and the row before her bow to the tube in it.
+- A press is never swallowed: what cannot be says why, where it was pressed. On a phone a finger takes ships first.
+- A ship that is held stays where it is, a little lifted, and goes when it is let go, so its weight is seen on the way.
+- A box opens beside the body it is about, on the side with the most room, and keeps off small ships.
+- A ship that will not go, or a card that will not leave its bay, says why at the first press, in one or two words at the ship (`bars`, `stands`). A press out of reach says what a drop there says.
+- A button in a mark is the whole mark, and nothing in it changes its width when it is pointed at.
+- A card that lies in a bay is what is pointed at there; an empty bay is the great ship.
+- Pointing lights the edge within 80 ms and ticks (`press.js`); pressing runs a light off the rim; what does not go gives three points, stops against its lock with a clunk and settles back, once (`LOCK`): she is heavy.
+- Escape and the other mouse button put down what is held, also while it is carried, and never open anything.
+
+What moves
+- The eye moves only while a turn plays; it stands while one gives orders, and when she swings.
+- Whatever the page moves goes by the Web Animations API, so that `_bench/film.mjs` can step it.
+- A fight begins in this order: the board, the names and orders, the cards out of their pile. Any press shows all of it. Names are placed when the eye has come, for before that they are reckoned wrong.
+- What was not played sinks into her deck, what is drawn comes up out of it (`hand.js`). What missed flies back to its platform, and its lift can be pressed at once.
+- The end of a match has its own way: the picture holds on it, a wreck stays broken, and then the page comes. Skip and a second press always show the end.
+
+What is told
+- A sentence that explains is told once in a run (`once` in page.js).
+- The lessons end with End turn, pressed by the player; the words name the place that is lit.
+
+## What stands on the board, and what only when one points (letters 35 and 36)
+- What one has to act on stands: who is idle, whose fuel is out, what comes and how much of it goes through. What is only good to know shows when one points at the thing: the names of what lies in her bays (`chip`), fuel that is left, hull 1 of 2, whose blow the next one is, where whoever is carried along will lie.
+- What he does stands beside him, one line for each (`line`), tied to its bay, and never on either hull: `clear` takes both hulls for ground that is taken.
+- What cannot leave her bay has a bar before it; the words are in its box and beside it when she is pointed at.
+- A blow of the next turn is said once: dashed at the bay it comes to. Its way is always drawn, its number at the end of the way only when one points at it.
+- `nearly` (table.js): a finger that comes down within 22 points of a small button has hit it, unless a ship of hers lies nearer. A press that begins on a button and ends beside it, because the button was drawn anew or gave way under the press, is that button's (`began`).
+- Nothing on the phone is under 12 px but the words on cards when there are seven and more.
+- Her deck is as deep as the lifts need to stand IN something: floor plates between two of them and to both sides, her side with its windows below. It takes nothing from the board, for it lies behind the lifts (`deck` in lift.js).
+
+When a turn is over (letter 37)
+- Her turn begins as his orders do: `gives` in table.js is the film in which he gives them. Her lifts rise and all can be pressed, only the marks wait until his ships are out and the picture stands. What she lays meanwhile plays after them.
+- What he orders goes out all at once, each its own way (`run` in scene.js, `own`).
+
+The order of a turn on the glass (letter 39)
+- `rows` in acts.js: whatever is small and sails before a blow sails at once; then the blows, by whom they strike, last the great ship that loses the most. Two acts change places only where they have nobody in common, do not hit the same great ship, and the one does not clear the way of the other (`first`). A test over all matches holds that (shadow/test.mjs, "in the order in which it is seen").
+- `ways`: who comes out of a bay, who is out of fuel and the rubble go side by side, a way for each, 0.1 s apart where something is heard and 0.05 s where it only sails. They begin 0.25 s before a great ship lies still.
+- Contacts of small ones are 0.15 s apart, 0.3 s around the blow that costs the most hull and around whatever breaks something. Contact is 0.32 s after a work begins, 0.40 s after a strike, 0.46 s after a clear.
+- The great ships are as slow as they were: they are what the game is called after.
+
+What is let go goes where it is seen to be let go (letter 41)
+- A point of a great ship is the point of its hull that is drawn there (`bodyUnder` gives the space under it), and beside it the height of its deck. `onHim`: first third bow, last third with the engines stern, between them the nearer side; an end that cannot be reached leaves its outer rows to the bay there, and all else says why.
+- Her nose is the tube's, as wide as it is drawn, and so is all that lies before her bow.
+- Who is no place for what is carried says why (`refuses` of the rules), and the lit space behind them does not take it, unless its middle is nearer.
+- A torpedo in hand leaves from where she lies then: that place is dashed. Whom it hits is ringed; one that hits nobody has a thin way that goes out, without a point.
+- A number at her hull is hull. What a thing in a bay takes for her is said by its name: "Gun lost".
+- Two of hers whose pictures touch: whoever is in front is taken first, the next grab at the same spot takes the other one (`behind`).
+
+## Letter 42, 23 December (two strangers: small ships that would not go)
+- A flight is drawn over the middle of its space: its craft fly on a level of their own, and askew that was a sixth of a space too high (scene.js, depth). Measured on a full board: 0.16 over it before, 0.05 under it now.
+- A ship of hers is taken up where its picture is, with a rim of 15 pixels (16 for a finger). The pointer takes the one it is on, every time; only a finger, which lies on both, takes the other one at a second tap.
+- Dragged, it is where the pointer is. Let go it goes on from there, or it flies back and the No stands where it was let go.
+- Let go ON a small thing it does its work to that thing (table.js, onThing): the space from which it stops a torpedo is asked of `stops`, and "no room" is said only where there is none.
+- While one of hers is in the hand ONE sign stands: what it does, there where it will go. Beside it only what would then burn on her.
+- A card keeps its place until the turn is over; what comes home takes the first empty lift, or stands at the right end.
+- On the board a sign stands by itself only for hull and for loss (signs.js): red −N on her, pale −N on his, there where it will go; a cross on what will be gone, a plate too. One for one place, never on a ship. On a great ship that is lost lies the cross, and the numbers stay: they say where to help. All of it is read of the events of the turn, so the red ones add up to what End turn costs.
+- A foe of a small fight that takes less than its size in a turn loses nothing: there stands "3 of 5", and no −3.
+- Everything else stands where one points: at a number (a box says what brings it, and why a ram costs what it costs), at her, at him, at a ship, at a torpedo (it can still turn, or goes straight on). A finger taps. The rows at the left open while End turn is pointed at; on the phone they stand in her box.
+- The way of a torpedo is thin and has no point where it hits nobody as things stand, in a bay and on its way. The turn in which it leaves is not one of its three (rules.mjs, runOf). In the turn she swings its arrow stands where the bay will be.
+- Fire says whom it hits and what that does, at most two things and then "n more" (page.js, struck); what breaks stands first. Ordered, the button is down and says "Fire at End turn" over the same line.
+- Her guns that will hit somebody come round when Fire is pointed at and stay so while it is ordered (guns.js; scene.aims). They go off after she has moved, so the barrel looks the way it will look then, seen from the bay as it lies now. His come round as soon as it is certain that they hit: he gives no order that one could see.
+- One line for each gun, to the one it hits. How far each comes, and those that have nobody, only while Fire is pointed at, before the press or after it.
+- With nobody in reach a press on Fire is a No and takes no order (`early`, press.js). Asked of 222 such turns in matches against the captains: in none of them did somebody come into reach after all.
+- End turn says two certain things: what this turn costs, and "already coming: −6", what is on its way and will strike if nobody gives another order. What he only could bring is no number there; while one points at End turn it stands, dashed, on whoever could bring it, and not on what is on its way already.
+- The line in his hull has its sentence under it in the last three turns only, "At this line when turn 12 ends, he is beaten.", and before that while he is pointed at. Whether one has played a match before is no longer kept.
+- The picture holds every small ship clear of the lifts of her hand, reckoned before the first order of a turn (scene.js, laps). The empty spaces round her may lie behind them, else she would be small in every fight for nothing. The line below the bar gives way where somebody lies under it.
+
+## Letter 43, 23 December (the owner: how cards display in the hand)
+- A card has a place in the row, and the place answers the pointer; it reaches to the middle of the gap on both sides and down to the edge of the page, and it never moves. What is drawn there moves (`--aside`, row.js).
+- All lifts are as wide as each other, at most 196 (118 on the phone). When there is no room, first the line that says where a card goes is left out, then the words, on all of them alike; the raised one says everything. No word is ever cut, and none is smaller than 16 at 1728, 12 on the phone.
+- The raised one stands in its own hatch, 236 wide (150 on the phone), as high as its words need, and not over the whole row: her hull ends a hand's breadth above the row at 1728x934, and there one points at things. The others close up their gaps and then go over the last ten points of each other (five on the phone), where there is bare steel.
+- Can one of hers come home this turn, the row keeps a place for it at its right end, as long as every lift stays 150 wide (100 on the phone); then nobody moves when it comes. Else the row is laid anew, and the card under the pointer stays as near to it as may be.
+- Do her orders stand in a line over the first lifts, they go up before one that is raised.
+- Whoever is outside the picture has a name at its rim, with an arrow, and one that comes says in how many turns; nothing there can be pointed at, so it cannot wait for that. Whoever is in the picture has no arrow, however near the rim.
+- Act 1 by hand, 23 December: a small ship may wait in rubble, and there it was not to be seen. The blocks move apart around it, lie lower, and close behind it (`parts` in pieces/ridges.js); a torpedo goes into them as before.
+- A mine that is laid stands as a mark on the space one chose, from the moment one points there until End turn, with an arrow from its bay to it (the lead, 2026-12-23, letter 44). The arrow is slanted: she sails on this turn, and the space is where it will lie then. `lies` of a bay says where (rules.mjs).
+- A thing in a bay that cannot go says "way blocked" unasked, for an order was spent on it. Every "in N" and "fires in N" counts End turns: 1 is this one.
+- A name at the rim stands beside the buttons, never below them in the middle of the board.
+- Who stops a blow for another (Guard Flight) is no arrow of harm: a white bar lies across the blow where it would land, a dotted line goes from the bar to the flight, and pointed at it says "stops 2". What is done to a bay of his is framed in white, what is done to hers in red.

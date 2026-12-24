@@ -4,18 +4,24 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Pile, pilesOf } from "../pages/deck.tsx";
+import { Place as Large, byPlace, placeFit, usePointed } from "../pages/beside.tsx";
+import type { Pointed } from "../pages/beside.tsx";
+import { LIST_LEAST } from "../pages/face.ts";
 import { fitCards } from "../pages/offers.tsx";
 import { faceOf } from "../table.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
+import { HIGH, Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
+import { Plank, Posts } from "../plank.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
+import { Token } from "../token.tsx";
 
-export const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "exhausted", better: "upgrade", sail: "map", bleeding: "bleeding", flame: "grit", wings: "draw" };
 export const answerKey = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
 /** What an answer is called: one thing to carry away is named by what it is. */
 export const nameOfAnswer = (answer: AnswerView): string => { const found = answer.lines.length === 1 ? answer.lines[0]!.relic : undefined; return found === undefined ? answer.says : `Take ${found.name}`; };
@@ -31,10 +37,11 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
       <style>{roadStyle}</style>
       {asked !== null && given !== null && <div className="road-lifts" />}
       {asked !== null && given === null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
-        <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
+        <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP }}>
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
-          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
-          {choice.answers.map(a => <AnswerRow key={a.id} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
+          <p style={{ margin: "0 0 12px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
+          <div className="road-rack" style={{ position: "relative", height: 0, marginBottom: -GAP }}><Posts w={620} h={HIGH} style={{ left: 0, top: -16 }} /></div>
+          {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
           <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
         </div>
       )}
@@ -42,35 +49,35 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   );
 }
 
-function AnswerRow({ answer, given, ask }: { readonly answer: AnswerView; readonly given: boolean; readonly ask: () => void }) {
+/** Between one board and the next. */
+const GAP = 20;
+
+function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly answer: AnswerView; readonly given: boolean; readonly ask: () => void }) {
   const card = answer.lines.find(l => l.card !== undefined)?.card;
   const relic = answer.lines.find(l => l.relic !== undefined)?.relic;
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = nameOfAnswer(answer);
-  /** An answer that cannot be given is faint, but not the words that say why. */
+  /** What cannot be had is seen by its wood; what it would give is faint, and its words are not. */
   const faint = answer.not === null ? 1 : 0.5;
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 168px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
-      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600, opacity: faint }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32, opacity: faint }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} faint={faint} />)}
-      {answer.not !== null && <em style={{ fontSize: 17, color: "var(--pale)" }}>{answer.not}.</em>}
+      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : <span className="tokens" style={{ marginTop: 4 }}>{answer.lines.map(l => <Line key={l.text} line={l} size={24} />)}</span>}
     </span>
-    {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
-    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
+    {relic !== undefined && <span style={{ opacity: faint }}><RelicPicture relic={relic.relic} size={92} /></span>}
+    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" textLeast={LIST_LEAST} tips /></span>}
   </span>;
-  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer" style={answer.not === null ? undefined : { opacity: 1, background: night(0.5) }} control={`answer-${answer.id}`} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{body}</ActionButton>;
+  const board = <Plank n={n} off={answer.not !== null} />;
+  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer planked" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{board}{body}</button>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
 }
 
-function Line({ line, faint }: { readonly line: LineView; readonly faint: number }) {
-  const more = line.icon === "soot" ? "A card you can neither play nor remove." : line.relic?.text;
-  const ink: CSSProperties = { color: line.cost ? "var(--danger)" : "var(--pale)" };
-  return (
-    <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start", opacity: faint }}>
-      <span style={{ ...ink, paddingTop: 2 }}><Glyph name={GLYPH[line.icon]} size={20} /></span>
-      <span style={ink}><RulesText text={line.text} size={16} tips />{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips /></span>}</span>
-    </span>
-  );
+/** What it is that an answer gives or takes, over its words. */
+const NAMES: Readonly<Record<LineView["icon"], string>> = { gold: "Buttons", health: "Health", most: "Max health", lantern: "Your lantern", dark: "Your lantern", card: "A card", relic: "A relic", soot: "Soot", burn: "Remove a card", better: "Upgrade", sail: "Sail on", bleeding: "Bleeding", flame: "Flame", wings: "Next fight" };
+/** One thing an answer does, on its plate. */
+export function Line({ line, size }: { readonly line: LineView; readonly size: number }) {
+  const more = line.icon === "soot" ? " A card you can neither play nor remove." : line.relic === undefined ? "" : ` ${line.relic.text}`;
+  return <Token said={{ title: NAMES[line.icon], line: `${line.text}.${more}`, sums: line.sums }} size={size} cost={line.cost} />;
 }
 
 /** Every card an answer may burn, large enough to read. */
@@ -78,27 +85,43 @@ function Burn(props: { readonly choice: AnswerView; readonly cards: readonly Car
   return <PickCard title={`${props.choice.says}: which card?`} cards={props.cards} wide={props.wide} keyFor={uid => answerKey(props.choice.id, uid)} back={props.back} />;
 }
 
-/** Copies of a card stand in one pile, and all of them fit as large as they can be drawn. */
+/** Copies of a card stand in one pile, their words whole, and the one pointed at stands large at the left. */
 export function PickCard(props: { readonly title: ReactNode; /** The fire on the page under this one, in its px: it burns on beside the cards. */ readonly fire?: { readonly x: number; readonly y: number }; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {
   const { fire } = props, beside = fire === undefined ? 0 : props.wide - fire.x + 140;
-  const piles = pilesOf(props.cards);
-  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180 - beside, h: ROOM_H }, 1, false);
+  const piles = pilesOf(props.cards), pointed = usePointed(piles[0]?.card.uid ?? null), place = placeFit({ w: props.wide * 0.17, h: ROOM_H }, false);
+  const shown = piles.find(({ card }) => card.uid === pointed.uid)?.card ?? piles[0]?.card;
+  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180 - beside - place.w - ASIDE, h: ROOM_H }, 1, false);
   const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
-    <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `40px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
+    <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `${TITLE}px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
       <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
-      <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px" }}>
+      <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: ASIDE }}>
+      {shown !== undefined && <Large of={{ now: faceOf(shown) }} fit={place} box={pointed.box} />}
+      <div data-zone="burn" className="pick-list" style={{ maxHeight: "100%", boxSizing: "border-box", overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px 30px" }}>
         {piles.map(({ card, uids }) => (
           <Pile key={card.uid} of={uids.length}>
-            <ActionButton actionKey={props.keyFor(card.uid)} className="road-pick" style={{ position: "relative", display: "block" }} moveOn="answer">
-              <span className="road-thing" style={{ display: "block" }}><Card face={faceOf(card)} w={w} h={h} zone="burn" tips /></span>
-            </ActionButton>
+            <Picked card={card} w={w} h={h} k={props.keyFor(card.uid)} at={pointed} />
           </Pile>
         ))}
+      </div>
       </div>
       <Quiet name="Back" control="back" onClick={props.back} />
     </div>
   );
 }
+function Picked({ card, w, h, k, at }: { readonly card: CardView; readonly w: number; readonly h: number; readonly k: string; readonly at: Pointed }) {
+  const store = useStore(), face = faceOf(card), tip = useTip({ title: store.nameOf(k) ?? face.title, line: face.text, held: "" }, byPlace(at));
+  return (
+    <div {...at.on(card.uid)}>
+      <ActionButton actionKey={k} className="road-pick" tip={tip} style={{ position: "relative", display: "block" }} moveOn="answer">
+        <span className="road-thing" style={{ display: "block" }}><Card face={face} w={w} h={h} zone="burn" textLeast={LIST_LEAST} /></span>
+      </ActionButton>
+    </div>
+  );
+}
+/** Between the card that stands large and the list. */
+const ASIDE = 44;
+/** Where the page's line stands: under the relics on their line, which hang to 66. */
+const TITLE = 74;
 /** What is left for the cards between the page's line and its way back. */
-const ROOM_H = 898 - 40 - 46 - 18 - 18 - 52 - 34 - 32;
+const ROOM_H = 898 - TITLE - 46 - 18 - 18 - 52 - 34 - 32;

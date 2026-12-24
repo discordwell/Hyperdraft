@@ -41,7 +41,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h, inset), { size } = box;
       for (const foes of [[1], [1, 2], [1, 2, 3]]) {
         const l = phoneFight(box, foes);
-        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, undo: l.undo, lantern: l.lantern, end: l.end };
+        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, book: l.book, undo: l.undo, lantern: l.lantern, end: l.end };
         for (const [name, r] of [...Object.entries(pressed), ...l.columns.map((c) => [c.id, c.r] as const)]) {
           expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
           expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);
@@ -246,12 +246,12 @@ it("lays the place the dark has taken over the last card, as each card lies over
   expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
 });
 
-// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Take one with you", the first words of a run.
 it("heads the lanterns in the strip on a phone too low to stand them under it", () => {
   const first = client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
   for (const [w, h] of [[750, 340], ...PHONES] as const) {
     const html = drawn(first, phoneBox(w, h));
-    expect.soft(html, `${w} by ${h}`).toContain("Choose your lantern");
+    expect.soft(html, `${w} by ${h}`).toContain("Take one with you");
     expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
   }
 });

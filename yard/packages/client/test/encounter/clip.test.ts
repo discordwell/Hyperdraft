@@ -12,9 +12,10 @@ import { noir, wineCellarExample } from "@yard/content-noir";
 import { lostWhy, receiptRows } from "../../src/encounter/plan.ts";
 import { spendSlotRects } from "../../src/shared/layout/encounter.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
+import type { CardUid } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
 
 /** The visible text of markup, tags and entities gone. */
@@ -51,6 +52,23 @@ describe("the spend clip", () => {
     expect(tagsWith(markup, { "data-ghost-done": "true" })).toHaveLength(2);
   });
 
+  // Regression (a player, 2026-12-23): in the Wire Chief's room a dead symbol went into a slot as no symbol at all, whose
+  // words promised a wild for it.
+  it("keeps a dead symbol struck in the slot, as it is in the hand", async () => {
+    await assets();
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_wire_chief" as never));
+    const jab = () => enc(store).hand.find((h) => h.name === "Jab")!.uid as CardUid;
+    store.stage(jab());
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    store.timeline.finish();
+    const struck = () => tagsWith(render(store), { "data-struck": "boot" }).length;
+    const inHand = struck();
+    expect(inHand).toBeGreaterThan(0);
+    store.stage(enc(store).hand.find((h) => h.struck?.includes("boot") === true)!.uid as CardUid);
+    expect(struck()).toBe(inHand);
+  });
+
   it("shows the spend limit as that many empty slots with nothing staged, and says nothing of spends", async () => {
     await assets();
     const { store } = s1();
@@ -59,7 +77,7 @@ describe("the spend clip", () => {
     expect(tagsWith(markup, { "data-slot": "0" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-slot": "1" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-slot": "2" })).toHaveLength(0);
-    expect(markup).not.toContain("data-lost=");
+    expect(markup).not.toContain("data-struck-symbol=");
     expect(markup).not.toContain("data-floor=");
   });
 

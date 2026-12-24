@@ -7,19 +7,40 @@
 import { useLayoutEffect, useRef } from "react";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { PlayedCard, Stand } from "./flight.tsx";
-import { useDrop } from "./flight.tsx";
+import { liesAt, useDrop } from "./flight.tsx";
 
-/** How long a light is on its way, how far apart those of one play set out (all within `spread`), and how long a number counts and hops, in ms at the plain speed. */
-export const RISES = { flies: 250, apart: 80, spread: 320, counts: 260, hops: 340 } as const;
-/** When the `i`th of `n` lights of a play comes in, in ms from the play. */
-export const comesIn = (i: number, n: number): number => RISES.flies + i * Math.min(RISES.apart, RISES.spread / Math.max(1, n));
+/**
+ * In ms at the plain speed: when the first light sets out, how long each is on its way, how far apart the first two set
+ * out, how much of that is left to each next one, all of them within `spread`, and how long a number counts and hops.
+ */
+export const RISES = { leaves: 60, flies: 210, apart: 110, quickens: 0.8, spread: 300, counts: 260, hops: 340 } as const;
+/** When the `i`th of `n` lights of a play sets out, in ms from the play: each sooner after the last. */
+export const leavesAt = (i: number, n: number): number => {
+  const upTo = (k: number): number => (RISES.apart * (1 - RISES.quickens ** k)) / (1 - RISES.quickens);
+  return RISES.leaves + upTo(i) * Math.min(1, RISES.spread / Math.max(1, upTo(n - 1)));
+};
+/** And when it comes in. */
+export const comesIn = (i: number, n: number): number => leavesAt(i, n) + RISES.flies;
+
+type Hand = readonly { readonly uid: number; readonly cost: number | null; readonly text: string }[];
+/** How many of the cards left in the hand a play helps: they cost less, or a number of their rule is higher. */
+export function helpedIn(before: Hand, after: Hand): number {
+  const left = new Map(after.map((c) => [c.uid, c]));
+  return before.filter((was) => {
+    const now = left.get(was.uid);
+    return now !== undefined && ((was.cost !== null && now.cost !== null && now.cost < was.cost) || risesIn(was.text, now.text) !== null);
+  }).length;
+}
 
 /** One number a text says otherwise than it did: where it stands in it, and what it was and is. */
 export type Rise = { readonly at: number; readonly from: number; readonly to: number };
 
+/** What a sum starts from stands in a card's words once something is added to it (mechanics/words.ts): "4 damage, 4 more for", then "8 damage: 4, 4 more for". */
+const START = /: (\d+), (?=\d+ more)/;
 /** The numbers of `now` that are better than in `was`, the words round them the same: higher in a rule, lower for a cost. Null: none, or other words. */
-export function risesIn(was: string, now: string, cost = false): readonly Rise[] | null {
-  if (was === now || was.replace(/\d+/g, "#") !== now.replace(/\d+/g, "#")) return null;
+export function risesIn(before: string, now: string, cost = false): readonly Rise[] | null {
+  const start = START.exec(now)?.[1], was = start === undefined || START.test(before) ? before : before.replace(/, (?=\d+ more)/, `: ${start}, `);
+  if (before === now || was.replace(/\d+/g, "#") !== now.replace(/\d+/g, "#")) return null;
   const old = [...was.matchAll(/\d+/g)].map((m) => Number(m[0]));
   const up = [...now.matchAll(/\d+/g)].flatMap((m, i) => ((cost ? Number(m[0]) < old[i]! : Number(m[0]) > old[i]!) ? [{ at: i, from: old[i]!, to: Number(m[0]) }] : []));
   return up.length === 0 ? null : up;
@@ -35,7 +56,7 @@ export function countedTo(now: string, rises: readonly Rise[], f: number): strin
   });
 }
 
-type Waiting = { readonly card: Element; readonly text: Text; readonly says: string; readonly rises: readonly Rise[]; lands: number | null; hopped: boolean };
+type Waiting = { readonly card: Element; readonly text: Text; readonly says: string; readonly rises: readonly Rise[]; lands: number | null; hopped: boolean; /** The last light of its play comes to it. */ last?: boolean };
 
 const CARDS = '[data-region="fight"] [data-card-zone="hand"][data-card-uid]';
 /** What draws the words of a card of the hand: on a phone its numbers stand over the face, whose own words are not in sight. */
@@ -59,18 +80,18 @@ function placeOf({ text, rises }: Waiting) {
   return { x: d.x + (r.left + r.width / 2 - h.left) * k, y: d.y + (r.top + r.height / 2 - h.top) * k, size: Number.parseFloat(getComputedStyle(host).fontSize) || 16 };
 }
 
-/** `replays`: a step is still being shown, so its lights are yet to come. `stands`, `pace`: as flight.tsx has them. */
-export function Rises(props: { readonly played: PlayedCard | null; readonly replays: boolean; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number }) {
+/** `clear`: where a card let go of over a foe lies as its lights leave it (flight.tsx). `replays`: a step is still being shown, so its lights are yet to come. `stands`, `pace`: as flight.tsx has them. */
+export function Rises(props: { readonly played: PlayedCard | null; readonly replays: boolean; readonly stands: ReadonlyMap<number, Stand>; readonly clear: { readonly x: number; readonly y: number }; readonly pace: number }) {
   const { played, replays, pace } = props;
   const layer = useRef<HTMLDivElement>(null), dropped = useDrop(), kept = useRef<ReturnType<typeof keep> | null>(null);
   kept.current ??= keep();
   const k = kept.current;
-  useLayoutEffect(() => k.drawn({ played, replays, pace, stands: props.stands, dropped, host: layer.current }));
+  useLayoutEffect(() => k.drawn({ played, replays, pace, stands: props.stands, clear: props.clear, dropped, host: layer.current }));
   useLayoutEffect(() => k.starts(layer.current), []);
   return <div ref={layer} aria-hidden="true" data-region="rises" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }} />;
 }
 
-type Drawn = { readonly played: PlayedCard | null; readonly replays: boolean; readonly pace: number; readonly stands: ReadonlyMap<number, Stand>; readonly dropped: ReturnType<typeof useDrop>; readonly host: HTMLElement | null };
+type Drawn = { readonly played: PlayedCard | null; readonly replays: boolean; readonly pace: number; readonly stands: ReadonlyMap<number, Stand>; readonly clear: { readonly x: number; readonly y: number }; readonly dropped: ReturnType<typeof useDrop>; readonly host: HTMLElement | null };
 
 /** Keeps what every number of the hand says, by the page's own word, and lets those that rose say it as their light comes in. */
 function keep() {
@@ -115,13 +136,14 @@ function keep() {
     host.append(glow, el);
     const r = w.rises[0]!, from = performance.now(), all = RISES.hops * pace;
     const count = () => {
-      el.textContent = String(Math.round(r.from + (r.to - r.from) * Math.min(1, (performance.now() - from) / (RISES.counts * pace))));
+      const says = String(Math.round(r.from + (r.to - r.from) * Math.min(1, (performance.now() - from) / (RISES.counts * pace))));
+      if (el.textContent !== says) el.textContent = says;
       if (el.isConnected) requestAnimationFrame(count);
     };
     count();
-    const wide = Math.min(1, w.card.getBoundingClientRect().width === 0 ? 1 : designRect(w.card).w / 124);
+    const wide = Math.min(1, w.card.getBoundingClientRect().width === 0 ? 1 : designRect(w.card).w / 124) * (w.last === true ? 1.35 : 1);
     glow.animate([{ opacity: 0, scale: 0.4 * wide }, { opacity: 1, scale: wide, offset: 0.2 }, { opacity: 0, scale: 1.5 * wide }], { duration: all * 1.4, easing: "ease-out", fill: "both" }).onfinish = () => glow.remove();
-    el.animate([{ translate: "0 0", scale: 1 }, { translate: "0 -8px", scale: 2, offset: 0.35, easing: "ease-in-out" }, { translate: "0 0", scale: 1.6, offset: 0.7 }, { translate: "0 0", scale: 1 }], { duration: all, fill: "both" }).onfinish = () => el.remove();
+    el.animate([{ translate: "0 0", scale: 1 }, { translate: "0 -8px", scale: w.last === true ? 2.5 : 2, offset: 0.35, easing: "ease-in-out" }, { translate: "0 0", scale: 1.6, offset: 0.7 }, { translate: "0 0", scale: 1 }], { duration: all, fill: "both" }).onfinish = () => el.remove();
   }
 
   /** A light from where the card was let go of to the number, and its tail. */
@@ -168,12 +190,13 @@ function keep() {
       waiting = waiting.filter((w) => seen.has(w.text));
       const set = waiting.filter((w) => w.lands === null);
       if (now.played !== null && now.played !== last && !first && set.length > 0) {
-        const at = stood.get(now.played.uid)?.at, from = now.dropped() ?? (at === undefined ? null : { x: at.x + at.w / 2, y: at.y + at.h / 2 }), t = performance.now();
+        const at = stood.get(now.played.uid)?.at, from = at === undefined ? now.dropped() : liesAt(at, now.dropped(), now.clear), t = performance.now();
         const helped = [...new Set(set.map((w) => w.card))].map((card) => ({ card, x: card.getBoundingClientRect().left })).sort((a, b) => a.x - b.x);
         helped.forEach(({ card }, i) => {
           const lands = comesIn(i, helped.length) * pace;
           set.filter((w) => w.card === card).forEach((w, n) => {
             w.lands = t + lands;
+            w.last = helped.length > 1 && i === helped.length - 1;
             if (n === 0 && from !== null) light(w, from, lands - RISES.flies * pace, now.stands.get(Number(card.getAttribute("data-card-uid"))));
           });
         });

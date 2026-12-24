@@ -10,14 +10,13 @@ import type { Can, Observation, Room } from "../rules/observe.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
+import { FourSigns } from "./corner.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
@@ -28,7 +27,7 @@ import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
-import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
+import { Her, Tendon, placeOf, useSea, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
@@ -73,16 +72,16 @@ export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box
 const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
 export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** The doors over her back, where the page has a say in it: else they are shut in a fight and open everywhere else. */ readonly doors?: Pick<Told, "open" | "swings">; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
-  const { obs } = model;
+  const { obs } = model, { over } = useSea();
   // What was pointed at on the page before is not on this one.
-  useEffect(() => () => point.leave(), [at, model.shell.revision]);
+  useEffect(() => (over ? undefined : () => point.leave()), [at, model.shell.revision]);
   useTouch(!model.shell.busy && (without === undefined || (at === "fight" && "pieces")));
   if (obs === null) return null;
   const view = stand ?? overhead(box, rest, bare);
   // What is asked at a dock is asked in the dock.
   const docked = DOCKED.has(at) && obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "port";
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
+    <div ref={over ? undefined : leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== "fight" })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
@@ -90,7 +89,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
-      {props.last !== true && <Undo />}
+      {props.last !== true && !over && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} foot={props.foot !== undefined} low={wanted && at === "wrecks"} />}
@@ -180,14 +179,14 @@ const usePointed = (el: RefObject<HTMLElement | null>): boolean => useSyncExtern
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
  * with its first tap and takes with its second; so does a mouse under which the page has changed: no press takes what is not shown yet.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** Pointing at it picks it, and its name is the button then (`picked.tsx`): not before the first press where Undo cannot bring back what it does. */ readonly picks?: boolean; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** It is pointed at too when it cannot be had, by a finger with a tap: it says what it is only then, or comes forward to be read (asked for so, 2026-12-24). */ readonly says?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** Pointing at it picks it, and its name is the button then (`picked.tsx`): not before the first press where Undo cannot bring back what it does. */ readonly picks?: boolean; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
   const { can, card, who, send } = props;
   const el = useRef<HTMLSpanElement>(null);
   const peek = (props.peek === true && card !== undefined) || who !== undefined;
   // What cannot be had promises nothing: it only shows what it is.
   const over: Over = can?.open === false ? {} : props, picked = usePointed(el) && can?.open !== false && props.picks !== false;
   const { will } = over;
-  const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined;
+  const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined || props.says === true;
   const enter = (): void => {
     const near = props.alike === undefined || el.current === null ? null : nearest(props.alike, el.current);
     const lit = near !== null && props.lit !== undefined ? cardPart(near) : props.lit;
@@ -202,6 +201,8 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       /* The browser does not say that a page came under a mouse that stood still. */
       onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current) enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
+      /* A button that is off hears no click. */
+      onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
       onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
@@ -382,7 +383,7 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     </span>
   );
 }
-function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
+function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
@@ -396,10 +397,8 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
       <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
-      <Opener words={BAR.her} mark="her" control="her" hint="H" on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
-      <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
-      {!phone && <SoundSwitch model={model} send={send} />}
-      <Opener words={BAR.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} />
+      {/* The place of the four signs in the corner, which lie over every page of the run but the last (`corner.tsx`). */}
+      {last ? <FourSigns phone={phone} /> : <i className="hf-signs" data-form={phone ? "phone" : "desk"} aria-hidden="true" />}
     </header>
   );
 }

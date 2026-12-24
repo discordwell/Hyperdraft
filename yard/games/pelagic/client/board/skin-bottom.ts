@@ -327,7 +327,7 @@ function hooked(g: G, s: Scene, H: Actor): void {
     const open = clamp(t.open);
     if (a === undefined || a.gone || open < 0.03) continue;
     const q = s.collar(a);
-    const kept = b.fish.find((f) => f.id === id)?.view.kept === true && a.lie > 0.2;
+    const kept = b.fish.find((f) => f.id === id)?.view.kept === true && a.tired > 0.2;
     const sway = s.calm ? 0 : Math.sin(clock * 1.5 + id);
     let pts: readonly Pt[];
     if (kept) {
@@ -548,11 +548,13 @@ export function paintBottomUnder(g: G, s: Scene, act: Act): void {
     const q = bedOf(s, s.m);
     cloud(g, q.x, q.y, H.size.w * 0.34, s.clock, 5, out, 0.92 * out);
   }
+  // Beaten, it lets go of what it held out.
+  const holds = H.end === null ? 1 : 1 - smooth(H.end.hold, H.end.hold + 0.2, s.clock - H.end.at);
   for (const k of s.board.kin) {
     const a = s.actor(k.fig);
     if (!carried(k) || a === undefined || a.gone) continue;
     const back = { x: H.x - H.w * 0.06, y: H.y - H.h * 0.24 };
-    limb(g, back, { x: a.x + a.w * 0.3, y: a.y - a.h * 0.1 }, clamp(a.fade) * (1 - clamp(a.dead)) * clamp(H.fade));
+    limb(g, back, { x: a.x + a.w * 0.3, y: a.y - a.h * 0.1 }, clamp(a.fade) * (1 - clamp(a.dead)) * clamp(H.fade) * holds);
   }
 }
 

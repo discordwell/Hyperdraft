@@ -53,8 +53,12 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Lift** happens under her because the best ledges in the city are what he came for, and she is on them.
 - **The undercity** is a storm drain, a way round that no soldier will take. The Management live in it, put up every NO SKATING sign in the
   city, and have come about the noise.
+- **Old No** puts a sign up against whatever she has just done, which is how every one in the city came to be there. He can't lie down
+  while one is up: somebody might skate.
 - **The act ends at the gate** because it is the only one, and the Colonel has parked his men's pay in it. She has won when it is on its
   side and she can roll through.
+- **The men before the Pay Wagon** hit once and go. A man who can't get his pay out of her takes it out of the box it was promised from,
+  and whoever has been paid goes home, because pay is all he stayed for. So its own queue can take it apart.
 
 ## Act 2, No Man's Land
 
@@ -68,6 +72,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Levy are here** because the sergeant has followed her through the gate with his sacks.
 - **The act ends at the camp** because it lies across the only road to the dome, with Nibs in it. She has won when the Cook is down: nobody
   is left to feed, so the camp wanders off.
+- **There is always another pot** because he cooks for the whole camp, and nobody eats before it's hot. He stands behind it, since whoever
+  gets past the food gets him.
 
 ### What stands by the road
 

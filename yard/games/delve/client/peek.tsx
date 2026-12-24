@@ -31,7 +31,7 @@ import type { Change } from "./event.ts";
 import { changes } from "./found.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceFor, faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
+import { faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
 
 /** The forge's raise of a card that rises more than a tier (`CardFaceView.upgrade` is one tier's); undefined for any other. */
 function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; readonly text: string } | undefined {
@@ -239,7 +239,6 @@ export function inDrawer<P extends object>(V: ComponentType<P>): ComponentType<P
  * closes it (`close`).
  */
 function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readonly tier: number; readonly w: number; readonly h: number; readonly side: PeekSide; readonly style: CSSProperties; readonly box: (el: HTMLDivElement | null) => void; readonly close: () => void }) {
-  const names = useSnap().shell.settings.labels;
   const tip = useTip(props.faced.said);
   const mark: CSSProperties =
     props.side === "right" ? { left: -PEEK_GAP, top: 0, bottom: 0, width: PEEK_GAP } : props.side === "left" ? { right: -PEEK_GAP, top: 0, bottom: 0, width: PEEK_GAP } : { left: 0, right: 0, bottom: -PEEK_GAP, height: PEEK_GAP };
@@ -265,7 +264,7 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius-card)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...cardFrame(props.tier), ...props.style }}
     >
-      <Card face={faceFor(props.faced.face, names)} w={props.w} h={props.h} zone="peek" tips kindWord={false} />
+      <Card face={props.faced.face} w={props.w} h={props.h} zone="peek" tips kindWord={false} />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="peek" size={14} />
       </span>
@@ -293,9 +292,10 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
  * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
  * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
+ * `grows`: the card is as large as the place the wrapper stands in, `w` by `h` at the least (a strip, listed.tsx).
  * `change`: what a press on it does to the deck, for the found cards' sign on the bar (found.tsx).
  */
-export function Peekable(props: { readonly change?: Change | undefined; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly change?: Change | undefined; readonly grows?: boolean; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
@@ -378,7 +378,7 @@ export function Peekable(props: { readonly change?: Change | undefined; readonly
       data-peekable={String(props.uid)}
       {...(props.change === undefined ? {} : changes(props.change))}
       data-peek-open={open ? "true" : undefined}
-      style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
+      style={{ position: "relative", display: "block", ...(props.grows === true ? { minWidth: props.w, minHeight: props.h, height: "100%" } : { width: props.w, height: props.h }), flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >
       {props.children}
       {face}

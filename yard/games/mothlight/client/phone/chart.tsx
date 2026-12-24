@@ -9,7 +9,8 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ChartProps, Spots } from "../road/chart.tsx";
-import { SAIL_MS, SWEEP_MS, beaconOf, course, lightSaid, onFrom, sentence, usePaintedAhead, useSail, useSweep, wordsOf } from "../road/chart.tsx";
+import { Ahead, Arrives, SWEEP_MS, Sailed, beaconOf, course, lightSaid, onFrom, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
+import { useSail } from "../road/sail.ts";
 import { PipMark } from "../road/mark.tsx";
 import { Mark, Painted } from "../road/place.tsx";
 import type { Point } from "../road/skin/chart.ts";
@@ -17,6 +18,7 @@ import { chartArt } from "../road/skin/chart.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
 import { berthOf } from "../berth.ts";
+import { Token } from "../token.tsx";
 import { paceOf } from "../pace.ts";
 import { pressOf, topOf } from "../table.tsx";
 import { useTurning } from "../turning.ts";
@@ -79,7 +81,10 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const spots = useMemo(() => phoneSpots(map, box), [map.stops.map((s) => s.id).join(), box.size.w, box.size.h]);
   const start = startOf(box);
   const [picked, setPicked] = useState<string | null>(null);
-  const { sailing, sail } = useSail(props.moving);
+  const at = map.at === null ? start : spots[map.at]!;
+  /** Pip over the place he is at; at one in the top row he has no room there, and stands beside it. */
+  const drawnAt = (p: Point): { readonly left: number; readonly top: number } => (p.y - 62 < topOf(box) ? { left: -33, top: 16 } : { left: Math.max(0, 36 - p.x), top: -5 });
+  const { chart, there, sail } = useSail(props.moving, (id) => course(at, spots[id]!, 0, 0), (id) => { const is = drawnAt(at), then = drawnAt(spots[id]!); return { x: then.left - is.left, y: then.top - is.top }; });
   const lit = props.onLit !== undefined;
   useSweep(props.onLit, props.moving);
   usePaintedAhead(map, road, act);
@@ -98,17 +103,13 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
     return { key: `chart-${act}-${seed}-${out.w}-${out.h}`, svg: () => chartArt(act, seed, out.w * 2, out.h * 2, keep.map(on), on({ x: beacon.x + 8, y: beacon.y - 10 })) };
   }, [spots, act, out.w, out.h]);
 
-  const at = map.at === null ? start : spots[map.at]!;
-  const pip = sailing === null ? at : spots[sailing]!;
+  const pip = there === null ? at : spots[there]!;
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
   const way = picked === null || !ahead.has(picked) ? null : onFrom(map, [picked]);
   const step = (box.size.w - fromOf(box) - TILL) / Math.max(1, map.rows - 1);
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
-  const glide = `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`;
-  /** At a stop in the top row he has no room over it, and stands beside it. */
-  const high = pip.y - 62 < topOf(box);
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
@@ -119,8 +120,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         <Painted of={picture} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x - out.x}px ${pip.y - out.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
       </div>
-      <div className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && setPicked(null))}>
-        {road.reach > 0 && <div style={{ position: "absolute", left: pip.x - pool, top: pip.y - 10 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, transition: glide, pointerEvents: "none" }} />}
+      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && (picked === null ? props.close?.() : setPicked(null)))}>
+        {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 10 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={box.size.w} height={box.size.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter((s) => s.row === 0 && (map.at === null || taken.includes(s.id))).map((s) => (
             <Way key={s.id} d={course(start, spots[s.id]!, 10, 22)} gone={taken.includes(s.id)} on={picked === s.id} dim={way !== null && picked !== s.id} />
@@ -131,14 +132,16 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             const on = way !== null && ((way.has(a) && way.has(b)) || (b === picked && a === map.at));
             return <Way key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 15 : 22, 22)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
           })}
+          <Sailed width={2.4} />
         </svg>
         <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
+          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
-        <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
+        <Arrives at={pip} size={84} />
+        <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
+          <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...drawnAt(pip)} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>
@@ -226,9 +229,9 @@ function Light({ road, lantern, map, ahead, act }: ChartProps & { readonly ahead
   const dark = map.stops.some((s) => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind));
   const said = lightSaid({ lit: lantern.lit, act, road, dark, all: road.row >= map.stops.at(-1)!.row - 1 });
   return (
-    <div className="ph-light">
-      {road.omens.map((o) => <span key={o}>{sentence(o)}</span>)}
-      {said !== null && <span data-region="light" data-lit={lantern.lit > 0 ? "" : undefined}>{said}</span>}
+    <div className="ph-light tokens">
+      <Ahead road={road} size={17} />
+      {said !== null && <Token said={said} size={17} lit={lantern.lit > 0} region="light" />}
     </div>
   );
 }
