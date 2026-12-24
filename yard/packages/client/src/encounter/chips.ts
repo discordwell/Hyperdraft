@@ -253,7 +253,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "advance": {
         const m = ctx.meter;
-        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
+        out.push(plain("harm", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
       case "fill":
@@ -285,7 +285,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const on = `"${step?.name ?? p.name}"`;
         const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
         const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
-        const chip = plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        // Yellow is for what he does for you: a step that asks more, or loses what stands on it, is against you.
+        const chip = plain((own ?? 0) > 0 || p.upTo !== undefined ? "harm" : "case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
         out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
