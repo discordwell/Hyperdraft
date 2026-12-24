@@ -28,7 +28,7 @@ function Tutorial(): ReactNode {
   useLayoutEffect(() => setFoot(first ? document.querySelector('[data-region="wiki"] > [role="dialog"]') : null), [first]);
   if (foot === null || !isKept(store) || lessonOf(snap.obs as Model["obs"]) !== null) return null;
   return createPortal(
-    <button type="button" data-control="tutorial" onClick={() => { wiki.close(); begin(store); }} style={{ flex: "none", minHeight: 44, margin: "0 0 max(8px, env(safe-area-inset-bottom))" }}>Tutorial</button>,
+    <button type="button" data-control="lesson" onClick={() => { wiki.close(); begin(store); }} style={{ flex: "none", minHeight: 44, margin: "0 0 max(8px, env(safe-area-inset-bottom))" }}>Tutorial</button>,
     foot,
   );
 }

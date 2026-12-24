@@ -92,7 +92,7 @@ export function asksFor({ where, ends }: Pick<GivenUp, "where" | "ends">): strin
   return `Press again to give up your run${where === null ? "" : `${apart ? "," : ""} ${where}`}${ends >= 2 ? `${apart ? "," : ""} and your ${ends} wins in a row` : ""}.${ends === 1 ? " It counts as a loss." : ""}`;
 }
 
-type Starts = { readonly control: Difficulty | "tutorial"; readonly name: string; /** What it is, in a line. */ readonly line?: string; /** It asks for a second press. */ readonly asks?: string | undefined; readonly lit: boolean; readonly onPress: (e: MouseEvent) => void };
+type Starts = { /** As the shell's own title names them (docs/yard/shell/starts.md): the checks that play a page press them by it. */ readonly control: `new-${Difficulty}` | "lesson"; readonly name: string; /** What it is, in a line. */ readonly line?: string; /** It asks for a second press. */ readonly asks?: string | undefined; readonly lit: boolean; readonly onPress: (e: MouseEvent) => void };
 const Start = ({ control, name, line, asks, lit, onPress }: Starts) => (
   // Held down, a key presses again and again: only the first counts.
   <button type="button" className="m-start" data-control={control} data-move-on={control} data-lit={lit ? "" : undefined} data-asks={asks === undefined ? undefined : ""} aria-label={name} aria-describedby={line === undefined ? undefined : `m-start-${control}`} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onPress}>
@@ -131,8 +131,8 @@ export function Title({ box, model, send }: Props) {
       <nav data-saved={first ? "" : undefined} data-played={store.past.last.length > 0 ? "" : undefined}>
         {first && onward}
         <div className="m-starts">
-          {WAYS.map((d) => <Start key={d} control={d} name={DIFFICULTY_NAME[d]} line={difficultyLine(words, d)} asks={asked?.of === d && gives !== null ? asksFor(gives) : undefined} lit={lit === d} onPress={start(d)} />)}
-          <Start control="tutorial" name="Tutorial" lit={lit === "tutorial"} onPress={() => begin(store)} />
+          {WAYS.map((d) => <Start key={d} control={`new-${d}`} name={DIFFICULTY_NAME[d]} line={difficultyLine(words, d)} asks={asked?.of === d && gives !== null ? asksFor(gives) : undefined} lit={lit === d} onPress={start(d)} />)}
+          <Start control="lesson" name="Tutorial" lit={lit === "tutorial"} onPress={() => begin(store)} />
         </div>
         <Tunings variant={variant} onPick={setVariant} />
         <div className="m-smalls">

@@ -29,7 +29,7 @@ export type Fight = {
   old: number; oldShed: number;
   /** The Shell that made 1 Might in the last moult, where that was a tight one (`tightPer`): what comes to it after is paid as it was. */
   tightShed?: number | null;
-  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Have It Both Ways), and what is lent (Borrowed Breastplate). */
+  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Skin and All), and what is lent (Borrowed Cuirass). */
   idle: number;
   /** A foe has sprayed her this turn: of what she wears as it ends nothing is old in the next. */
   wet: boolean;
@@ -64,7 +64,7 @@ export type Fight = {
   again: number; twice: number;
   /** The next card, attack or not, happens so many times more. What a blow that lands more than once came to when it was first worked out. */
   anyAgain: number; size: number;
-  /** For each New Claws in play, how many attacks yet to come hit once more since she moulted. */
+  /** For each Milk Claws in play, how many attacks yet to come hit once more since she moulted. */
   milk: number[];
   /** Attacks played Soft this turn; how many times the card being played lands. */
   softAttacks: number; swings: number;
@@ -113,7 +113,7 @@ export type Fight = {
   putOff: CardUid | null;
   /** Foes shut in a cast, the Shell it has left, and whether she may hit them. */
   shut: { readonly foe: EnemyUid; hp: number; readonly of: number; readonly open: boolean }[];
-  /** Cards still to be played by Play Them All, and how many times each. */
+  /** Cards still to be played by Clear the Slab, and how many times each. */
   slab: { readonly cards: CardUid[]; readonly times: number; readonly lies: readonly CardUid[] } | null; slabbed: CardUid | null;
   queue: Event[]; reacting: boolean; now: Event | null;
 };
@@ -309,7 +309,7 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 /** What lets her moult as often as she likes, by the health it asks for each past the turn's own. */
 const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(es).flatMap((side) => side.splits ?? [])];
 /** The turn's own moults she has left, and what the next one costs her: energy, and health once those are gone. Without a
- *  price a turn need not end: Comes Off Easy beside Spare Shell (2026-12-23, test/endless.test.ts). */
+ *  price a turn need not end: Already Split beside Spare Shell (2026-12-23, test/endless.test.ts). */
 const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...oftens(es)));
@@ -873,7 +873,7 @@ export function asHeld<T>(es: EncSim, pull: () => T): T {
   turnState.attacksPlayed = Math.max(1, attacksPlayed ?? 0);
   try { return pull(); } finally { if (attacksPlayed === undefined) delete turnState.attacksPlayed; else turnState.attacksPlayed = attacksPlayed; }
 }
-/** Plays the next of the cards Play Them All has taken up, each at the first foe it can be aimed at. */
+/** Plays the next of the cards Clear the Slab has taken up, each at the first foe it can be aimed at. */
 function nextOfSlab(es: EncSim, s: Fight): void {
   while (s.slab !== null) {
     const uid = s.slab.cards.shift();

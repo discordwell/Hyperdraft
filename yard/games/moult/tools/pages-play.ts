@@ -157,7 +157,7 @@ async function play(job: Job): Promise<Done> {
     await page.evaluate((o) => { const y = (window as unknown as Win).__yard; y.setSpeed(o.speed as never); }, SETTINGS);
     if (job.from === null) {
       if (v.motion === "off") await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.locator('[data-control="regular"]').click();
+      await page.locator('[data-control="new-regular"]').click();
       await comes(page, -1);
       for (let i = 0; i < 100 && hash === null; i++) await page.waitForTimeout(100);
       const ours = e.contentHash(null);

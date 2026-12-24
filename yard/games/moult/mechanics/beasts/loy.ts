@@ -243,7 +243,7 @@ export const LOY: Table<LoyRule> = {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
-      // He does not smell her: he sees a shell lying there, and comes past the Stag-Horn Shell Puller and Squid Ink, which say that nobody smells it.
+      // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Ink, which say that nobody smells it.
       const always = [
         left(a),
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),

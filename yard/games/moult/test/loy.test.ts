@@ -303,7 +303,7 @@ it("her own old shell is met whole, and the one before it still comes down on he
 });
 
 it("in her old shell a hit of his that misses is struck again, once, and the page counts it before", () => {
-  // The Slip-Away Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
+  // The Pot of Axle Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
   const at = (shell: string, slip: number): { readonly told: number; readonly lost: number; readonly left: number } => {
     const state = facing(1), [foe] = enc(state).enemies, { mech } = enc(state) as unknown as { mech: { moult: { slip: number; beasts: { loy: { at: number } } } } };
     if (shell === "loy_her") mech.moult.beasts.loy.at = 3;
@@ -381,7 +381,7 @@ describe("her own old shell, the last", () => {
 });
 
 it("a jar that breaks his shell is over when it is empty: the next card does what it says", () => {
-  // Burning Powder broke the King's shell, and a Cut that said 25 did nothing (2026-12-23, by hand).
+  // Quicklime broke the King's shell, and a Cut that said 25 did nothing (2026-12-23, by hand).
   const out = thrown(facing(10, [], ["lime"])), { enemy, maxHp, hp } = enc(out).enemies[0]!;
   expect([enemy, hp]).toEqual(["loy_open", maxHp]);
   expect(maxHp - enc(act(out, "play")).enemies[0]!.hp).toBe(6);
@@ -454,7 +454,7 @@ describe("a card that makes him move now", () => {
   for (const card of ["over", "slab"]) {
     it.each(["ropes", "runs", "tumbles", "takes_cast"])(`${card}, while he shows %s`, (move) => {
       const state = at(move, card);
-      // Play Them All plays the rest of her hand, and that is this.
+      // Clear the Slab plays the rest of her hand, and that is this.
       if (card === "slab") for (const { uid } of enc(state).piles.hand.slice(1)) Object.assign(state.run.deck[uid]!, { card: "over" });
       let next = act(state, "play");
       look(next);
@@ -473,7 +473,7 @@ describe("a card that makes him move now", () => {
   const stands = (state: GameState) => (observe(game, state).screen as unknown as { mech: { moult: { beasts: BeastsView } } }).mech.moult.beasts.loy.stands;
 
   it("lets a shell come down that his own blow broke", () => {
-    // Let Him Hit Himself and then Get It Over With: he fell out, and was in the next shell in the same breath (2026-12-23).
+    // Through His Legs and then Get It Over With: he fell out, and was in the next shell in the same breath (2026-12-23).
     const out = act(turnedAt("drags"), "play");
     expect(enc(out).enemies[0]).toMatchObject({ enemy: "loy_open", intent: { hesitate: true } });
     expect(stands(out)).toBe("loy_king");

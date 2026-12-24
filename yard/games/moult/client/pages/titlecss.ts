@@ -24,7 +24,7 @@ export const TITLE_CSS = `
 .m-start:hover b { text-decoration-thickness: 4px; }
 .m-start .m-paraph { flex: none; width: ${u(34)}; height: ${u(36)}; margin-top: ${u(5)}; }
 /* Red and blue by turns, as scribes had them. */
-.m-start[data-control="hard"] .m-paraph > :first-child { fill: ${initial.attack}; }
+.m-start[data-control="new-hard"] .m-paraph > :first-child { fill: ${initial.attack}; }
 .m-start-line { font-family: var(--font-body); font-weight: 500; font-size: max(15px, ${u(23)}); line-height: 1.16; text-wrap: balance; }
 /* Never more than two lines, so that nothing moves as it asks. */
 .m-start[data-asks] > .m-start-line { color: ${INK.hornDark}; font-size: max(14px, ${u(22)}); } .m-start-line > .m-slip.m-slip { display: none; }

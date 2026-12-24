@@ -264,7 +264,7 @@ export const beasts3: EnemyDef[] = [
   // Card for card: the same shell, and Loy in it from the start.
   beast("loy_you", "Loy in your old shell", {
     acts, hp: 1500, role: "boss",
-    // Two at the least: a relic that has the first hit of a turn miss (Slippery Silk) made doing nothing safe for as long as she liked.
+    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
     moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
     rules: [{ is: "follows" }, { is: "steps" }], grows: { follows: 3 },
   }),
