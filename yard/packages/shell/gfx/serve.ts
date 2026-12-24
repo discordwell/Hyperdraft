@@ -34,11 +34,11 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 /**
- * How long a browser may keep a file, by the site's own rule (src/server/roguelike.py): one with its content's hash in its name for good,
- * a page and its scripts asked for again each time, a picture or a sound shown as it is kept and asked for behind that. So a page opened
- * a second time has its scripts at once here too: some faults are in no first opening (2026-12-24).
+ * How long a browser may keep a file, as the site says it: a file named by what is in it for a year, anything else asked for
+ * anew each time. Without it no check opened a page the way somebody does who comes back, and a title that answered nothing
+ * after a reload was live in six games (2026-12-24; input/again.touch.spec.ts).
  */
-const keeps = (rel: string): string => (rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : /\.(?:html|json|js|css|wasm)$/.test(rel) ? "no-cache" : "public, max-age=0, stale-while-revalidate=2592000");
+export const keeps = (rel: string): string => (rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache");
 
 /** Serves the build in `dir` on `port` under SUBPATH. `takes`: who is given each run's record as the page sends it, and answers with the site's status. */
 export function serve(port: number, dir: string, takes?: (body: string) => Promise<number>): Promise<{ readonly url: string; close(): void }> {

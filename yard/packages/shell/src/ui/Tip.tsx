@@ -508,8 +508,8 @@ export class Tips {
    * asks, and its lift does nothing: at a stop, on the map, on what costs something, on the end of a turn.
    *
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
-   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (the first game by
-   * finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
+   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (another
+   * game by finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
    * was spent.
    */
   private slowPress(p: Press): boolean {

@@ -150,7 +150,7 @@ export const pictured = (was: Pictured, next: Stood, ms: number): Pictured => (w
  * until it is there, and the first over the window's own ground.
  * Regression (2026-12-23, an introduction filmed): the window came in anew with every picture, so the page under the scene,
  * the first fight, shone through between each two of them.
- * A game that draws a scene as a page of its own stands them in that page (its story-page.tsx).
+ * A game that draws a scene as a page of its own stands them in that page.
  */
 export function ScenePictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
   const next: Stood = { n: props.turn?.n ?? 0, picture: props.picture, over: props.over };
