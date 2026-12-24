@@ -20,7 +20,7 @@
     "Torpedoes hit the first thing in their way, yours too. Whoever lies right before a bay keeps a torpedo in it, and a ship of yours in the way keeps a gun from firing. Flights keep clear of guns.",
     "Her bow has a tube for one Torpedo a turn. It leaves straight ahead when the turn ends. Bow against bow it hits at once. Nothing else goes there but a Wrecking Ball, and that stays for the whole fight.",
     "When her hull is gone, the fight is lost. Nobody fires on turn one.",
-    "With no captain there, whoever is left breaks off after turn eight, and you have won."
+    "With no captain there, whoever is left leaves after turn eight, and you have won."
   ],
   "match": [
     "A captain sits across from you, in a ship like hers, and plays by your rules with a deck you can read.",
@@ -32,7 +32,7 @@
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
     "End turn shows her hull when this turn is over, and beside it, in a red rim, what the turn after can take: from what is on its way already to the most he can do. Rest on End turn, and the turn plays once and goes back.",
-    "Everything happens to both at once. If both fall in one turn, she holds together with 1 hull, and he is beaten. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. With half their hull gone and none of their ships out they are beaten at once. The captain at the end of an act stays until one of you is beaten."
+    "Everything happens to both at once. If both fall in one turn, she holds together with 1 hull, and he is beaten. After turn twelve they leave. If half their hull is gone by then, you have won. If not, nobody has. With half their hull gone and none of their ships out they are beaten at once. The captain at the end of an act stays until one of you is beaten."
   ],
   "words": [
     {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
@@ -53,8 +53,8 @@
     "thrown": "Unplayed cards go to the used pile at End turn.",
     "flown": "Fighters sent at a torpedo take it out.",
     "idle": "Ships that are out go where you send them, and it costs no order.",
-    "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
-    "leaveLast": "It is turn eight. After this turn they break off.",
+    "leave": "Only small ones are left, and a Chaser counts as one. After this turn they leave.",
+    "leaveLast": "It is turn eight. After this turn they leave.",
     "home": "{} can come home this turn, and not later.",
     "nearer": "{} can still come home if you send them toward her now.",
     "stay": "{} cannot come home any more. They can still strike, or stand in the way. Their wreck stays there as rubble.",

@@ -23,7 +23,7 @@ export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
 export const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
   readonly armor: Readonly<Record<"port" | "starboard" | "bow" | "stern", number>>;
-  /** The last turn of a match against one who breaks off, and of a small fight; and so many spaces apart a match is over before that. */
+  /** The last turn of a match against one who leaves, and of a small fight; and so many spaces apart a match is over before that. */
   readonly lasts: number; readonly long: number; readonly apart: number;
 };
 export const PARTS = core.PARTS as unknown as { readonly bunkers: { readonly go: number }; readonly patrol: { readonly fuel: number }; readonly rail: { readonly hits: number } };
@@ -354,7 +354,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "map-turn", q: "Can I change where I'm going on the map?", a: `Yes, to another stop that a way leads to, for ${TURNED.hull} hull, but never back. What you choose for nothing is always the stop after the next one.`, also: ["why do I have to pick two stops", "I chose the wrong stop", "can I turn back on the map", "why does it cost hull to go to that stop"] },
   ],
   "u:stop-fight": [
-    { id: "still-there", q: "The fight ended and one of them was still there. Did I win?", a: `Yes. Once no foe as large as a ${foe("gunboat")} is left the small ones break off a turn later, and after turn ${word(RULES.long)} everybody does. It counts as won, with the same steel and the same choice of cards.`, also: ["why did the enemies leave", "do I still get the reward if they get away", "do I have to destroy all of them"] },
+    { id: "still-there", q: "The fight ended and one of them was still there. Did I win?", a: `Yes. Once no foe as large as a ${foe("gunboat")} is left the small ones leave a turn later, and after turn ${word(RULES.long)} everybody does. It counts as won, with the same steel and the same choice of cards.`, also: ["why did the enemies leave", "do I still get the reward if they get away", "do I have to destroy all of them"] },
     { id: "next-ones-early", q: "If I break them all early, do the next ones come sooner?", a: "Yes. When nobody is left, the next one comes as that turn ends. Those after it come when they are due.", also: ["do I get a free turn when nobody is left", "why did the next wave come already", "should I leave one alive until I am ready"] },
   ],
   "u:stop-captain": [

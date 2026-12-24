@@ -38,10 +38,11 @@ export const ICONS = {
   load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
+  double: { name: 'All twice', says: 'Theirs go, strike and fire twice this turn.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
-  leaves: { name: 'Breaks off', says: 'He gets away when these turns are over, and nobody has won.' },
-  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he breaks off after these turns.' },
+  leaves: { name: 'Leaves', says: 'He gets away when these turns are over, and nobody has won.' },
+  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he leaves after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   // why one of hers does not go where it is held (the lead's letter 53, 2026-12-24: "too far: how many spaces are missing; full")
   far: { name: 'Too far', says: 'So many spaces are missing: it does not go so far in one turn.' },
