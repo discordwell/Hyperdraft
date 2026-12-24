@@ -720,23 +720,23 @@ function bossRoom(o: Observation & { readonly wonLast?: string | null }): string
   return name ?? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? null;
 }
 
-/** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
-export const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
+/** A tier that pays on top of the cells, in a sentence (the map's word for the Hard room's kind). */
+const TIER_SAID = { elite: "Hard fight", boss: "boss" } as const;
 
 /** All a won fight brought: what its purse gained from the fight's start. */
 export const paidAll = (p: Paid): number => p.pay + (p.tier?.n ?? 0) + (p.extra ?? []).reduce((n, x) => n + x.n, 0);
 
-/** One part of what a won fight brought past its cells: what paid it, in a sentence and as a phone's mark, and its number's place on the page. */
-export type PaidPart = { readonly name: string; readonly said: string; readonly glyph: GlyphName; readonly n: number; readonly field: string; readonly attrs: Readonly<Record<string, string>> };
+/** One part of what a won fight brought past its cells: what paid it, in a sentence and as its mark, and its number's place on the page. */
+export type PaidPart = { readonly said: string; readonly glyph: GlyphName; readonly n: number; readonly field: string; readonly attrs: Readonly<Record<string, string>> };
 
 /**
  * Every part past the cells, in the order it came: the dares won at the door, what paid as the fight closed (a trophy, the
  * room's bonus), what a Hard fight or a boss pays, and last what he gave back on this page for the room's bonus.
  */
 export function paidParts(p: Paid): readonly PaidPart[] {
-  const extra = (p.extra ?? []).map((x, i): PaidPart => ({ name: x.name, said: x.name, glyph: x.glyph, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } }));
+  const extra = (p.extra ?? []).map((x, i): PaidPart => ({ said: x.name, glyph: x.glyph, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } }));
   const t = p.tier;
-  const tier: readonly PaidPart[] = t === undefined ? [] : [{ name: TIER_SAID[t.of].label, said: `the ${TIER_SAID[t.of].said}`, glyph: t.of === "elite" ? "hard" : "boss", n: t.n, field: VALUE.paidTier, attrs: { "data-paid-tier": t.of } }];
+  const tier: readonly PaidPart[] = t === undefined ? [] : [{ said: `the ${TIER_SAID[t.of]}`, glyph: t.of === "elite" ? "hard" : "boss", n: t.n, field: VALUE.paidTier, attrs: { "data-paid-tier": t.of } }];
   return [...extra.filter((x) => x.n >= 0), ...tier, ...extra.filter((x) => x.n < 0)];
 }
 
@@ -759,7 +759,7 @@ export function paidLine(p: Paid): string {
   const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
   const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
   const t = p.tier;
-  const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
+  const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of]} pays ${t.n} more.` : ` A ${TIER_SAID[t.of]} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
   return `A cell pays the square of how many are in it${each}.${tier}`;
 }
 
@@ -799,7 +799,7 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
       {parts.map((x, i) => (
         <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6, ...comes(PAYS.till + between * (i + 1)) }}>
           <span style={{ marginRight: 6 }}>{x.n < 0 ? "−" : "+"}</span>
-          <span style={{ fontSize: "var(--fs-md)" }}>{x.name}</span>
+          <Glyph name={x.glyph} size={22} />
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
