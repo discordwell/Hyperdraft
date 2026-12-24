@@ -260,6 +260,24 @@ describe("a tooltip and a press, and a replay", () => {
   });
   const press = () => tips.pressed({ pointerType: "mouse", clientX: x, clientY: 10 });
 
+  // Regression (tried on the page, 2026-12-24): a card of a look at the draw pile (ui/Sort.tsx) dragged by the mouse had its words opened over the panel's line on the way.
+  it("opens nothing over a card the mouse has lifted, and again once it is let go and the mouse moves", () => {
+    tips.hover(anchor("Ollie"));
+    move();
+    press();
+    move();
+    tips.lifted(1);
+    for (let n = 0; n < 3; n++) {
+      move();
+      wait();
+      expect(open()).toBeNull();
+    }
+    press();
+    move();
+    wait();
+    expect(open()).toBe("Ollie");
+  });
+
   it("closes the open tooltip on a press and opens it again only once the mouse moves", () => {
     const work = anchor("Work");
     tips.hover(work);

@@ -199,7 +199,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
   const then = c === null || !heard || landing.trick !== undefined ? null : spotHears(es, s, c.heard, landing);
   if (then !== null) words.push(then.says);
-  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
