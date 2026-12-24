@@ -75,21 +75,16 @@ const FIGURES = {
     courses(m,local,2);
     lean(m,[8,8,-1],-28,() => { m.add(I.oak,0,0,0, 3,17,3,"grain"); m.add(I.iron,-7,15,0, 17,3,3,"steel"); m.add(I.iron,-9,12,0, 3,4,3,"steel"); m.add(I.rime,9,13,0, 3,3,3,"steel"); });
   },
-  // A Cairn with the great flat stone laid on it: it stands beside the row.
-  capped: (m, local) => {
-    courses(m,local,2);
-    m.add(I.stone,-5,10,-2, 30,5,11); m.add(I.slateLight,-4,15,-1, 28,1,9);
-  },
   // Bounce Back: a prop built out in steps, with points on it.
   buttress: (m) => {
     for (let i = 0; i < 4; i++) m.add(i%2 ? I.stone : I.slateLight,0,5*i,0, 18-4*i,5,8);
     for (let i = 0; i < 3; i++) { m.add(I.iron,18-4*i,1+5*i,2, 6,3,3,"steel"); m.add(I.rime,24-4*i,2+5*i,2, 2,1,3,"steel"); }
   },
-  // Gatepost: the post, its pin, and what is left of the gate on it.
+  // Gatepost: the post, its pins, and the gate on them.
   gatepost: (m) => {
     m.add(I.stone,0,0,0, 8,20,7); m.add(I.slateLight,-1,20,-1, 10,4,9);
-    for (const y of [4,14]) { m.add(I.iron,7,y,-1, 5,2,3,"steel"); m.add(I.oak,11,y-1,0, 9-(y > 9 ? 3 : 0),4,3,"grain"); }
-    m.add(I.wood,11,1,0, 3,18,2,"grain");
+    for (const y of [3,13]) { m.add(I.iron,7,y,-1, 4,2,3,"steel"); m.add(I.oak,10,y,0, 11,3,3,"grain"); }
+    m.add(I.wood,18,2,0, 3,15,2,"grain");
   },
   // Rebuild: the lowest stones of a wall stand, and the next come up out of the ground to lie on them.
   rebuild: (m) => {
