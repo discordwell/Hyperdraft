@@ -139,21 +139,18 @@ function dusk(k: Known, s: State): number {
 }
 const wordsOf = (f: Fight, a: Arm, ...hooks: readonly (keyof Hooks)[]): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => hooks.some((h) => d.on[h] !== undefined));
 /**
- * What the next turn can begin with, thanks to a hand's words: what is held is thrown by a hand whose words make more of a throw, a hand is
- * let go of where some hand has words for that, and an act of a hand's own. `value` sees grip and hull, and none of these: a container that
- * a Growth Gland or a Slow Fuse had held for turns was worth to it what any other is (asked for so, 2026-12-24). One after the other, each for
- * as much as it betters what is left by then. Nothing for a deck without such words, whose fights are played as before.
+ * What the next turn can begin with, thanks to a hand's words: what is held is thrown by a hand whose words make more of a throw, and an act of
+ * a hand's own. `value` sees grip and hull, and neither of these: a container that a Growth Gland or a Slow Fuse had held for turns was worth to it what any other is (asked for so, 2026-12-24). One after the other, each for
+ * as much as it betters what is left by then. Nothing for a deck
+ * without such words, whose fights are played as before.
  */
 function promised(k: Known, s: State): number {
   if (s.over !== null) return 0;
   const f = new Fight(k, s), out = s.arms.filter((a) => !a.limp && a.on !== null);
-  const throws = out.some((a) => wordsOf(f, a, "weight", "weightOther", "hurls", "fliesOn", "pierces", "threw", "otherThrew")), drops = out.some((a) => wordsOf(f, a, "otherLetGo"));
+  const throws = out.some((a) => wordsOf(f, a, "weight", "weightOther", "hurls", "fliesOn", "pierces", "threw", "otherThrew"));
   const tries: string[][] = [];
   for (const x of s.things) if ((throws || (x.kind === "crate" && x.n > RULES.crate)) && out.some((a) => holds(a, x.id))) tries.push(s.foes.map((g) => `throw:${x.id}:${g.id}`));
-  for (const a of out) {
-    if (wordsOf(f, a, "uses")) tries.push(s.foes.map((g) => `use:${a.id}:${g.id}`));
-    if (drops || wordsOf(f, a, "letGo")) tries.push([`drop:${a.id}`]);
-  }
+  for (const a of out) if (wordsOf(f, a, "uses")) tries.push(s.foes.map((g) => `use:${a.id}:${g.id}`));
   let [at, now, sum] = [s, tries.length > 0 ? value(k, s) : 0, 0];
   for (const keys of tries) {
     let top: { readonly s: State; readonly v: number } | null = null;
@@ -381,6 +378,59 @@ export const plain: Player = (k, s, d) => {
   return top.keys;
 };
 
+/**
+ * Beginnings no act after act comes to: two, three or four hands let go or throw, and then each hand acts that has words for that. A hand that
+ * lets go helps nothing by itself, so a Relay Muscle was the first to act in most turns, with nothing let go yet (asked for so, 2026-12-24).
+ * A hand that must hold while the others let go takes hold first.
+ */
+function openings(k: Known, from: Turn): readonly Turn[] {
+  const f = new Fight(k, from.s), many = new Fight(k, { ...from.s, now: { ...from.s.now, let: from.s.now.let + 3 } });
+  const ready = from.s.arms.filter((a) => !a.limp && a.stuck === null && a.out <= 0 && a.waits === null);
+  const first = ready.filter((a) => wordsOf(f, a, "otherLetGo")), last = ready.filter((a) => !first.includes(a) && (wordsOf(f, a, "letGo") || (many.hand(a.id) && many.power(many.hand(a.id) as Arm) > f.power(a))));
+  if (first.length + last.length === 0) return [];
+  const minds = new Set([...first, ...last].map((a) => a.id));
+  const go = (at: Turn, lists: readonly (readonly string[])[]): Turn | null => {
+    let top: Turn | null = null;
+    for (const move of lists) {
+      if (move.length === 0 || !can(k, at.s, move[0] as string)) continue;
+      const t = replay(k, at.s, move);
+      if (t.keys.length === move.length && (top === null || t.v > top.v)) top = { ...t, keys: [...at.keys, ...t.keys] };
+    }
+    return top;
+  };
+  /** What this hand can do now, that is more than to take back what it did. */
+  const acts = (at: Turn, id: string): string[][] => new Fight(k, at.s).keys().filter((key) => key.split(":")[1] === id && !key.startsWith("put:")).map((key) => [key]);
+  /** The ways in which this hand lets go or throws now. */
+  const lets = (at: Turn, a: Arm): string[][] => {
+    const foes = at.s.foes.map((g) => g.id);
+    if (a.on !== null) return [[`drop:${a.id}`], ...heldBy(a).filter((id) => at.s.things.some((x) => x.id === id)).flatMap((id) => foes.map((g) => [`throw:${id}:${g}`]))];
+    if (a.acted) return [];
+    const loads = at.s.things.filter((x) => (x.home !== null || x.land === null) && !at.s.arms.some((b) => holds(b, x.id))), kinds = [...new Map(loads.map((x) => [`${x.kind} ${x.n}`, x])).values()].slice(0, 3);
+    return [...foes.slice(0, 1).map((g) => [`grab:${a.id}:${g}`, `drop:${a.id}`]), ...kinds.flatMap((x) => foes.map((g) => [`grab:${a.id}:${x.id}`, `throw:${x.id}:${g}`]))];
+  };
+  const out: Turn[] = [], open = new Set<string>();
+  let at = from;
+  for (const a of first) if (a.on === null && !a.acted) at = go(at, acts(at, a.id)) ?? at;
+  for (let n = 1; n <= 4 && !at.shows && at.s.over === null; n++) {
+    let top: { readonly t: Turn; readonly id: string } | null = null;
+    const seen = new Set<string>();
+    for (const a of at.s.arms) {
+      if (minds.has(a.id) || open.has(a.id) || a.limp || a.stuck !== null || a.out > 0 || seen.has(alike(a))) continue;
+      seen.add(alike(a));
+      const t = go(at, lets(at, a));
+      if (t !== null && (top === null || t.v > top.t.v)) top = { t, id: a.id };
+    }
+    if (top === null) break;
+    at = top.t;
+    open.add(top.id);
+    if (n < 2) continue;
+    let t = at;
+    for (const a of last) if (!t.shows && t.s.over === null) t = go(t, acts(t, a.id)) ?? t;
+    out.push(t);
+  }
+  return out;
+}
+
 /** How far a player looks: ways to begin beside the best one, random beginnings, turns to try without one of their acts, how many of all these to play on, on how many deals, and for how many turns. */
 type Look = { readonly first: number; readonly random: number; readonly trim: number; readonly few: number; readonly deals: number; readonly deep: number };
 const ahead = (o: Look): Player => (k, s, d) => {
@@ -393,6 +443,7 @@ const ahead = (o: Look): Player => (k, s, d) => {
   add(greedy(k, at));
   const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key, true); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
   for (const t of first.slice(0, o.first)) add(greedy(k, t));
+  for (const t of openings(k, at)) add(greedy(k, t));
   for (let i = 0; i < o.random; i++) add(greedy(k, wander(k, at, 2, d)));
   for (const t of best(o.trim)) for (let i = 0; i < t.keys.length; i++) add(greedy(k, replay(k, seen, t.keys.filter((_, j) => j !== i))));
   const few = best(o.few);
