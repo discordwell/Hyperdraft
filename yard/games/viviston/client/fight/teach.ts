@@ -71,7 +71,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
-  say("ship", calls, "Break the three ships it sends, and it breaks with them. Nothing else hurts it.");
+  say("ship", calls, "Break the three ships it sends, and it breaks with them. Hold it, and they can be caught.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
   say("light", rules.dims(f) ? END : undefined, `Every turn we end from now on puts out a light. That's one mirror fewer to burn them with${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
