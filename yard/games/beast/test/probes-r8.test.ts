@@ -122,7 +122,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
       c.bars = 2;
     });
     expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
-    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
+    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars\.$/.test(l))).toBe(true);
   });
 
   // Looker-first-timer F3: Peer Pressure on an empty cage, and Worth the Hype at no Hype, did nothing and said nothing.

@@ -2,13 +2,14 @@
 // foe's move that freezes the course's blocks with no hit. A card's (ask T3-card-mech; Mechanic.cardOp): the third
 // game's bars, days and pot, with the enemy the card was aimed at (ask T3-card-aim).
 // Execute: the module the op names does `ev` with `n` as read now; a risk module's under the L62 comparison. A card's
-// operation with a `target` does nothing once its enemy is gone (rule 70).
+// operation with a `target` does nothing once its enemy is gone (rule 70), and is done with none where the module plays
+// the card at nobody (Mechanic.atNobody).
 // Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
 import type { Game, OpModule, TextCtx } from "../rules.ts";
 import type { MechOp } from "../ops.ts";
 import type { WordHit } from "../mechanic.ts";
-import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText, mechOwnOp, mechOwnOpText, modulesOf } from "../mechanic.ts";
+import { mechAtNobody, mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText, mechOwnOp, mechOwnOpText, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
 import { enemyByUid } from "../engine/lookup.ts";
 import { quantity, voiceOf } from "../text/grammar.ts";
@@ -20,7 +21,7 @@ export const mech: OpModule<"mech"> = {
     if (mechOwnOp(es, op, n, ctx)) return;
     if (ctx.source.src !== "card") return mechEnemyOp(es, op, n, ctx.source.src === "enemy" ? ctx.source.enemy : null);
     const target = selectEnemies(es, { sel: "chosen" }, ctx)[0] ?? null;
-    if (op.target !== undefined && target === null) return;
+    if (op.target !== undefined && target === null && (ctx.target !== null || !mechAtNobody(es, ctx.source.card))) return;
     mechCardOp(es, op, n, { card: ctx.source.card, target, ...(ctx.how === undefined ? {} : { how: ctx.how }) });
   },
   text(op, tc) {

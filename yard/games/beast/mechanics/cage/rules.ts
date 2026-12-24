@@ -295,6 +295,11 @@ export const walkPrice = (left: number, n: number): number => Math.ceil(Math.max
 
 /** Why a card that swaps two is refused while nobody is in there it can let out. */
 export const NOBODY_TO_SWAP = "nobody is in the cage to swap places with";
+/** Why it is refused while he is in there himself. */
+export const HIDES_ALREADY = "you are in the cage already";
+
+/** Whether Switcheroo goes out at nobody: with nobody in there, he changes places himself (`CageState.heHides`; as asked, 2026-12-24). */
+export const swapsHimself = (s: CageState): boolean => s.inCage.length === 0;
 
 /** Why a card that shuts the door is refused while nobody is in there but what stays. */
 export const NOBODY_TO_SHUT = "nobody in the cage can be shut in";
@@ -784,11 +789,11 @@ function cutBars(s: CageState, n: number): number {
 
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
- * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
+ * at this turn's end (`breaking`), or he is in there himself (`heHides`), the hit breaks bars first, one for each point and
+ * never more than stand, said where they break; it returns what of the hit is left to reach him. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
+  if ((s.heHides !== true && !(s.breaking ?? []).includes(by)) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
   port.emit("breaks", broke, by);
@@ -1346,6 +1351,10 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
+  if (s.heHides === true) {
+    delete s.heHides;
+    port.emit("crowd:comesOut", 0);
+  }
   delete s.through;
   if (turn > 1) {
     for (const th of port.things()) {

@@ -1005,6 +1005,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid, card: CardUid) => boolean;
   /**
+   * The defining module's only: whether this aimed card goes out at nobody now, for what it does with no target (beast's
+   * Switcheroo with nobody in the cage). It is then one play, at no target, and `aimable` says no to every enemy for it.
+   */
+  readonly atNobody?: (es: EncSim, s: S, card: CardUid) => boolean;
+  /**
    * The defining module's only: a card's weight in the roll of a card reward, read from the run as the choice comes up
    * (ask T3-weights, T3-reward-weight; LN2066 (1), narrowed by LN2068a: pelagic's rewards lean toward the deck's colours,
    * LN2008, LN2031). Every roll `rollCardOffer` makes reads it: a fight's card reward, an elite's take and a prize stop's
@@ -1969,6 +1974,12 @@ export function mechAimable(es: EncSim, enemy: EnemyUid, card: CardUid): boolean
   const m = es.game.rules.mechanics.defining;
   const say = m.aimable;
   return say === undefined ? null : ask(es, m, "aimable", say, enemy, card);
+}
+
+/** Whether the defining module plays this aimed card at nobody now (`atNobody`). */
+export function mechAtNobody(es: EncSim, card: CardUid): boolean {
+  const m = es.game.rules.mechanics.defining;
+  return m.atNobody !== undefined && ask(es, m, "atNobody", m.atNobody, card);
 }
 
 /**

@@ -1054,9 +1054,10 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // the line where it cannot.
     case "field":
       return "The antimemetic field discards a card from your hand.";
-    // A4 r3 (the integrator; LN704, LN717, LN719): a thing breaking out spends its hit on the bars first.
+    // A4 r3 (the integrator; LN704, LN717, LN719): a thing breaking out spends its hit on the bars first. 2026-12-24: and
+    // so does one that hits him in the cage, which is not getting out.
     case "breaks":
-      return `${it} ${verb("breaks", "break")} ${n} ${barsNoun(n)} getting out.`;
+      return `${it} ${verb("breaks", "break")} ${n} ${barsNoun(n)}.`;
     // The Hard tuning (2026-12-22): the Doorman's doors.
     case "swung":
       return `The door swings back on ${who ?? "him"}: ${n} Fright.`;
@@ -1468,6 +1469,8 @@ export type CageView = {
   readonly push: number;
   /** Stampede is down, so a cage that bursts this turn frightens everything (2026-12-24). */
   readonly stampede?: true;
+  /** He is in the cage himself this turn, and the bars take each hit first (Switcheroo; `CageState.heHides`, 2026-12-24). */
+  readonly heHides?: true;
   /** Under Same Again Porridge: the cards of his hand that playing now makes better, by uid (deals.ts). Absent: none. */
   readonly better?: readonly number[];
   readonly door: DoorForecast;
@@ -1691,6 +1694,7 @@ export function cageView(
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
     ...(stampedeNow(s) > 0 ? { stampede: true as const } : {}),
+    ...(s.heHides === true ? { heHides: true as const } : {}),
     door: doorForecast(s, port, ctx),
     ...(gap === undefined || wornOut(s, gap) ? {} : { gap }),
     hype: hypeShown(deck, ctx.r) ? s.hype : null,
@@ -1872,6 +1876,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const held = `hold the door (take ${v.door.hold}${key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
+  if (v.heHides === true) lines.push("  You are in the cage: until your next turn each hit on you breaks bars first, one for each point.");
   if (v.better !== undefined) lines.push("  The next Surprise!, Put Up Bars, Duck or Hello, Everybody! you play is made better.");
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
   // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).

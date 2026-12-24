@@ -370,6 +370,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   thing), `scareByGuests` (n on it for each Special Guest, loose or caged), `scareByShut` (every
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).
  *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
+ *   and with nobody in the cage, aimed at nobody, both put him in there for the turn (`CageState.heHides`),
  *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move),
  *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
@@ -633,6 +634,11 @@ export type CageState = {
    * past its hit stay up. Emptied at the turn's start. Absent: none.
    */
   breaking?: number[];
+  /**
+   * He is in the cage himself this turn (Switcheroo with nobody in there; as asked, 2026-12-24), so every hit on him breaks
+   * bars first, as the hits of `breaking` do. Gone at the turn's start. Absent: he is not.
+   */
+  heHides?: true;
   /**
    * The things whose move ends in a `swing` and that got a hit past his Block in the things' turn, by uid: the door does
    * not swing back on them (index.ts `beforeBlock`, `swing`). Emptied at the turn's start. Absent: none.

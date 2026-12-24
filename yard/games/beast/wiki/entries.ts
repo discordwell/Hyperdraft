@@ -147,7 +147,7 @@ function does(card: string): readonly string[] {
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
     "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves|stampede)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
-    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
+    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock|swap|swapNear)$/),
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
     chills: has(/creep|haunt|contagion|doubleTick/i),

@@ -20,7 +20,8 @@
 //   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
 // - Switcheroo (`swap`, `swapNear` n; 2026-12-24): what ran in last goes back out, halfway to its nerve or n short of it, and the
-//   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`.
+//   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`. With nobody in there
+//   he goes in himself for the turn, and the bars take each hit first (`CageState.heHides`; as asked, 2026-12-24).
 // - I'll Pay You to Get In (`payIn` n; 2026-12-24): the thing the card lands on walks in whatever its Fright, for 1 prize
 //   money for every n it still needs once the card is aimed at it (rules.ts `walkPrice`). One that something keeps waiting, or
 //   that asks for more than he has, stays out and is paid nothing.
@@ -39,7 +40,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
+import { HIDES_ALREADY, NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, swapsHimself, walkPrice } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -268,6 +269,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     // Out first: the one coming in may be kept waiting by the one it changes places with.
     case "swap":
     case "swapNear": {
+      if (swapsHimself(s)) {
+        port.emit("crowd:hides", s.heHides === true ? 0 : 1);
+        s.heHides = true;
+        return;
+      }
       const out = aim === undefined ? null : swapOf(s, port, aim);
       if (out === null) return port.emit("crowd:noSwap", 0);
       release(w, out, ev === "swap" ? undefined : n);
@@ -361,10 +367,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${lead}all its Fright also lands to its right, and on past what breaks`;
     case "passBoth":
       return `${lead}all its Fright also lands on both sides, and on past what breaks`;
-    // As asked, 2026-12-24, in these words.
+    // As asked, 2026-12-24: what it does with nobody in the cage is on its face.
     case "swap":
     case "swapNear":
-      return `${who === "a thing" ? "a loose thing" : who} swaps places with whatever ran in last, which gets out ${ev === "swap" ? "halfway to" : `${num} short of`} breaking`;
+      return `swap ${who === "a thing" ? "a loose thing" : who} with whatever ran in last, now ${ev === "swap" ? "halfway to" : `${num} short of`} breaking. Nobody in? You hide: bars are ${said.block}`;
     // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
     case "stampede":
       return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
@@ -406,6 +412,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Nothing loose stands beside ${it}, so its Fright goes no further.`;
     case "crowd:noSwap":
       return "Nothing in the cage can change places with it.";
+    case "crowd:hides":
+      return n === 0 ? "You are in the cage already." : "You hide in the cage. Until your next turn each hit on you breaks bars first.";
+    case "crowd:comesOut":
+      return "You come out of the cage.";
     case "crowd:stampede":
       return "If the cage bursts this turn, its push frightens everything.";
     case "crowd:tramples":
@@ -481,10 +491,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "runAll":
       return fright(k.nerve * (1 - n / 100)) * FIGHT.loose;
     // A big thing in for a small one: half a nerve more than the one let out, and better, that one is in again at a whisper.
+    // With nobody in, the hits its bars take, less those bars.
     case "swap":
-      return k.caged * fright(k.nerve);
+      return k.caged * fright(k.nerve) + (1 - k.caged) * (1 - BAR) * block(k.bars);
     case "swapNear":
-      return k.caged * (fright(k.nerve) + fright(k.nerve / 2 - n));
+      return k.caged * (fright(k.nerve) + fright(k.nerve / 2 - n)) + (1 - k.caged) * (1 - BAR) * block(k.bars);
     // On the turns the cage is short: its push on everything, and the hits of what got out.
     case "stampede":
       return (1 - FIGHT.holds) * (fright((n / 100) * CELL * k.push) * FIGHT.loose + FIGHT.hit * CELL);
@@ -648,7 +659,7 @@ export const crowd: Family = {
     const wild = stampedeNow(s);
     return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: wild > 0 ? [say("stampede", wild)] : [] };
   },
-  refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : null),
+  refuse: (ev, { s }) => (ev !== "swap" && ev !== "swapNear" ? null : swapsHimself(s) ? (s.heHides === true ? HIDES_ALREADY : null) : lastIn(s) === null ? NOBODY_TO_SWAP : null),
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {
