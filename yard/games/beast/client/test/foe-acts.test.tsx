@@ -29,6 +29,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast, type Figure } from "../skin/cast.ts";
+import { GIVES } from "../skin/prize-box.ts";
 import { inFight, type CagedScene } from "../skin/theatre.tsx";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
@@ -208,9 +209,22 @@ describe("how a thing stands while its rule holds it so", () => {
     const { root, animate, becomes } = inFight("enemy/beast_scp_2006+boos") as Figure, box = () => root.getObjectByName("prize")?.visible;
     animate(20, 0, 0);
     becomes?.("enemy/beast_scp_2006+boos+prized");
-    const seen = [29.4, 29.5, 30.2].map((time) => (animate(time, 0, 0), box()));
+    const seen = [29.4, 29.6, 30.2].map((time) => (animate(time, 0, 0), box()));
     becomes?.("enemy/beast_scp_2006+prized");
-    expect([...seen, ...[23.8, 23.9].map((time) => (animate(time, 0, 0), box()))]).toEqual([false, false, true, true, true]);
+    expect([...seen, ...[23.8, 23.9].map((time) => (animate(time, 0, 0), box()))]).toEqual([false, true, true, true, true]);
+  });
+
+  // Regression (filmed, 2026-12-24): one card's act is shorter than another's, and between his box and this one there was none.
+  it("has the box at its feet as his own goes out of his hand, however long his act is", () => {
+    const hero = inFight("hero"), { root, animate, becomes } = inFight("enemy/beast_scp_2006") as Figure;
+    animate(20, 0, 0);
+    becomes?.("enemy/beast_scp_2006+prized");
+    const seen = [0.5, 0.8, 0.93, null].map((at, i) => {
+      hero.animate(20 + i, 0, 0, at === null ? null : { name: GIVES, began: 1, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      animate(20 + i, 0, 0);
+      return root.getObjectByName("prize")?.visible;
+    });
+    expect(seen).toEqual([false, false, true, true]);
   });
 
   it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {

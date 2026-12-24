@@ -24,7 +24,7 @@ import { REARS, REARS_MS, type Won } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
 import { inItsTime } from "./own-time.ts";
-import { withPrize } from "./prize-box.ts";
+import { GIVES, withPrize } from "./prize-box.ts";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -73,7 +73,7 @@ export function inFight(key: string) {
   if (key === BURNING) return makeFire(key);
   if (key === HUGE_HAND) return makeFist(key);
   if (key === HUGE_ONE) return makeGiant(key, chainsNow);
-  if (key !== "hero") return inItsTime(withPrize(key, cast(key), () => heroTall));
+  if (key !== "hero") return inItsTime(withPrize(key, cast(key), () => heroTall, () => giving));
   const { root: him, animate, plays, fears, wins, watches } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
@@ -87,6 +87,7 @@ export function inFight(key: string) {
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
     animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
+      giving = act?.name === GIVES ? act.at : null;
       const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
       fears?.(afraid());
       wins?.(won);
@@ -107,6 +108,8 @@ export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; r
 let room: Room = ROOM;
 /** How tall he is drawn on it, in the stage's own measure (five high). */
 let heroTall = 2.5;
+/** How far he is through his act with a prize (prize-box.ts), or null. */
+let giving: number | null = null;
 /** What he does on it for having won (`CagedScene.won`). */
 let won: Won | null = null;
 /** Whether his eyes are on what stands still for it (`CagedScene.gaze`). */
