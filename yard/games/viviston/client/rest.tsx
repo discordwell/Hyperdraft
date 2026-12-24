@@ -1,4 +1,5 @@
 // Every page but the title, the chart and the fight: the second file behind the title (`behind.ts`). Nothing that those three are drawn with may ask for it by name.
+import "./late-css.ts";
 import { useEffect, useState } from "react";
 import { ahead, sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
