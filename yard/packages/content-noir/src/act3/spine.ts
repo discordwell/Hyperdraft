@@ -5,6 +5,7 @@
 
 import type { CaseDef, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
 import { BURIAL_SLIP } from "../act1/fights/box-forty-one.ts";
 import { SIDS_TESTIMONY } from "../act1/fights/cuffed.ts";
@@ -12,7 +13,7 @@ import { COYLE_PAGES, HILL_SIGNED, DROWNED_MEN, LAPEL_LAMP, PAYROLL_FIGURE, PLAT
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, MERCHANTS_LETTERS, TONIC_BOTTLE } from "../exhibits.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
-import { LAST_WAVE_TURN, call, later, rewrite, rewritten, says, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, call, later, rewrite, rewritten, says, saysOnHard, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
 
 export const THE_CIVIC_IMPROVEMENT_BALL = caseId("the_civic_improvement_ball");
@@ -101,10 +102,16 @@ const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as co
 const BOOKS = 3;
 const A_BOOK = 10;
 const PAY = 10;
+/** What the fire hits you for on Hard, for each card you keep besides the one it burns. */
+const HEAT = 8;
+
+/** The fire and its line (mechanics rooms/act3/fire.ts). */
+const fire = (line: string, short: string, heat?: number): CaseRules =>
+  ({ says: { line, short, sign: { pic: "stove" } }, rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS, ...(heat === undefined ? {} : { heat }) } });
 
 /**
  * They burn a card you kept, or a book: a hand with something worthless left in it feeds the fire, and a hand pitched
- * empty costs a book.
+ * empty costs a book. On Hard one card is enough for it, and every other you keep costs health.
  *
  * Act3-staged.md section 3.2, with run-whole.md R1 and R5 (2026-12-06), as story v2 C8 rebuilds it (Her Mark 4c): the
  * court's order opens the Trust's books. A race against the reading lamps lit one at a time in the picture (the rival,
@@ -114,14 +121,18 @@ const PAY = 10;
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
-  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns", { pic: "stove" }, { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
+  mech: saysOnHard(
+    fire("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns"),
+    fire(`While a Lamplighter is up, the cheapest card you keep burns for good, and each of the others hits you for ${HEAT}. Keep none, and he burns a book.`, `${HEAT} for each other card you keep`, HEAT),
+  ),
   place: readingRoom,
   opening: null,
   people: [dotAtTheTable],
   // Rule 185: from day 5 another Lamplighter in the first wave and an Usher in the last; from day 9 a Tenant on turn 2.
+  // On Hard those of turn 2 come with turn 3: the fire asks for turn 1, and turn 2 is no wall of blows after it.
   enemies: [cast(USHER, "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [
-    wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2),
+    wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2, undefined, { hardTurn: 4 }),
     // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): two Ushers close the library, without section
     // 3.2's Masked Guest, and the two reading steps ask 4 each (were 5): the midpoint killed 8 of 15 expert runs that met it.
     wave([slot(USHER), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal),
