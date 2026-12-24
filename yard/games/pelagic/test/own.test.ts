@@ -1208,7 +1208,7 @@ describe("Auntie Glim", () => {
     expect([comes(w).length, own(w).now]).toEqual([3, "Her light is out. She has Whisk in there until you beat her."]);
     const quiet = alone(toGo(new Water({ hunt: "boss-2", hand: ["nip"], first: "set" }), 1));
     quiet.cast("nip", { at: "hunter" });
-    expect([own(quiet).now, comes(quiet), endAhead(quiet.es, "")!.reaches]).toEqual(["Her light is out.", [], 0]);
+    expect([own(quiet).now, comes(quiet), endAhead(quiet.es, "")!.reaches]).toEqual(["Her light is out. She has Whisk in there until you beat her.", [], 0]);
     expect(comes(quiet.end())).toHaveLength(3);
   });
 

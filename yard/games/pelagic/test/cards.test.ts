@@ -1049,6 +1049,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Take any of your sources back to your hand. You can lay that many more this turn.
     practised: [
       [{ hand: ["carry-stones+"], sources: ["source-heat", "source-glow", "source-drift"] }, (w) => { w.cast("carry-stones+", { name: ["source-heat", "source-glow", "source-drift"] }); expect(w.sources).toBe(0); for (const k of w.hand) w.cast(k); }, { sources: 3, hand: [] }],
+      // Regression (a stranger, 2026-12-24): let go on the water with none named it took none, and it and its mana were gone.
+      [{ hand: ["carry-stones+"], sources: ["source-heat"] }, (w) => expect(() => w.cast("carry-stones+")).toThrow("refused"), { hand: ["carry-stones+"], sources: 1 }],
       [{ hand: ["carry-stones+", "source-glow", "source-drift"], sources: ["source-heat"] }, (w) => { w.cast("carry-stones+", { name: ["source-heat"] }).cast("source-heat").cast("source-glow"); expect(() => w.cast("source-drift")).toThrow(); }, { sources: 2 }],
     ],
   },
