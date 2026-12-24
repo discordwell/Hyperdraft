@@ -193,7 +193,7 @@ describe("the bodies out of files", () => {
   });
 
   it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
-    const { falls, goes, comes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
+    const { falls, goes, comes, flees } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
     const stood = (swells?: number): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES, ...(swells === undefined ? {} : { swells }) }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
     // On the way home from the bite that calls, and for a moment there, its head is up and its mouth open; from any other it goes on all its feet.
     const [calls, bites] = ["order", "bite"].map((by) => {
@@ -213,6 +213,12 @@ describe("the bodies out of files", () => {
     expect(out[0]!.size).toBeLessThan(0.6);
     expect(out[1]!.crown).toBeGreaterThan(out[2]!.crown);
     expect([out[2]!.z, out[2]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
+    // And the way it came it goes, down in it at the last.
+    expect(cast.plays!(flees.pose)).toBe("goes");
+    const goesIn = [0, 0.5, 1].map((of) => (cast.animate(7, 0, 0, { name: flees.pose, at: of } as never, told), settle(cast.root), { z: cast.root.position.z, y: cast.root.position.y, size: cast.root.scale.x }));
+    expect([goesIn[0]!.z, goesIn[0]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
+    expect(goesIn[2]!.z).toBeLessThan(-0.5);
+    expect(goesIn[2]!.y).toBeLessThan(goesIn[0]!.y - 0.2);
     // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
     const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
       one!.animate(0, 0, 0, null, told);
