@@ -199,7 +199,7 @@ describe("the Great Digger as it comes up", () => {
 
 describe("the Badger as he is woken", () => {
   it("goes down at his own place, and is at the block of the card that woke him before he strikes, clear of Wren", () => {
-    const f = foeFight([{ key: "badger", move: "Sleep" }], ["pick", null, null, null], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0 } }) });
+    const f = foeFight([{ key: "badger", move: "Sleep" }], ["pick", null, null, null], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0, heard: 0, of: 3 } }) });
     const who = foeFigure(f.foes[0]!), offs: number[] = [];
     let gap = Infinity;
     const { seen } = played({ inner: f.s, row: [{ uid: f.uids[0]! as unknown as number, at: 0 }] }, (stage) => {

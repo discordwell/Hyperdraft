@@ -13,6 +13,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { BADGER } from "../../content/act1/foes.ts";
+import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
 import type { Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
@@ -25,10 +26,10 @@ const CLAW = 18, FULL = 400;
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
 /** The Badger past his first notch, asleep or up, with the row of the hand's cards laid. */
-function fight(row: Row, sleeping: boolean, hp = 260, turns: number = BADGER.sleeps): DelveState {
+function fight(row: Row, sleeping: boolean, hp = 260, turns: number = BADGER.sleeps, heard = 0): DelveState {
   const f = foeFight([{ key: "badger", full: FULL, hp, ...(sleeping ? { move: "Sleep" } : {}) }], row, {
     meadow: true,
-    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns, woken: 0 } } : {}) }),
+    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns, woken: 0, heard, of: NOISE_TUNING.mark } } : {}) }),
   });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
@@ -81,7 +82,7 @@ describe("The Badger's figure", () => {
   const foe = { uid: 2, ask: "badger", as: null, at: null, under: false } as unknown as Parameters<typeof doingOf>[0];
   it("lies in his hole while he sleeps, and is up with his hackles higher for each waking", () => {
     const told = (...kinds: string[]) => ({ done: kinds.map((kind) => ({ foe: 2, kind, on: {} })) }) as unknown as Parameters<typeof doingOf>[1];
-    const down = { ...foe, asleep: { heals: 10, turns: 3, woken: 22 } } as typeof foe;
+    const down = { ...foe, asleep: { heals: 10, turns: 3, woken: 22, heard: 0, of: 3 } } as typeof foe;
     expect([doingOf(foe, told()), doingOf(foe, told("beds")), doingOf(down, told()), doingOf(down, told("wakes")), doingOf({ ...down, n: 2 } as typeof foe, told("up"))]).toEqual([null, SLEEPS, SLEEPS, "woken-1", "woken-2"]);
   });
 });

@@ -233,6 +233,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the card that wakes him: what his Claw gains for good.
   wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
+  // In his rule's place under his feet, with the count this Work makes of it (rule-signs.ts `ruleSoon`).
+  stirs: { as: "tag", glyph: "noise", title: "Hears your noise", rank: 62 },
   // After his blow: beside it over his head (table.tsx `dozesHead`), and under his feet where the dark hides that.
   beds: { as: "tag", glyph: "asleep", title: "Then digs in", rank: 40 },
   // His turns over his back say it.

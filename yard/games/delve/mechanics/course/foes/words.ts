@@ -1,5 +1,6 @@
 // The log's line for each thing a foe does to something of Wren's (types.ts `FoeSign`): one line a kind.
 
+import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import type { FoeSign } from "../../types.ts";
 
 /** What a sign says as it happens. `foe` is who does it; `thing` and `other` name a card or light and another foe. */
@@ -119,6 +120,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} has slept enough and is up.`;
     case "wakes":
       return `${foe} is woken by ${"card" in on ? at : "the noise"}, and his Claw hits ${n} harder from now on.`;
+    case "stirs":
+      return `${foe} has heard ${noiseNumber(n)} of ${NOISE_TUNING.mark} noise.`;
     case "tunnels":
       return `${foe} comes up from below at ${at}${for_}, past your walls.`;
     case "stomps":

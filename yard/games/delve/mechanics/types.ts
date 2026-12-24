@@ -685,6 +685,8 @@ export type FoeSign = {
     | "piece"
     /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and his Claw gains `n` for good. */
     | "beds" | "up" | "wakes"
+    /** Asleep, it hears what this Work makes: `n` is the noise since it dug in, up to what wakes it. */
+    | "stirs"
     /** Woken, he comes up from below through this block of hers and strikes past her walls (`n`: what it lands for). The block is as it was. */
     | "tunnels"
     /** As he falls he goes over onto the foe behind him. */
@@ -762,8 +764,8 @@ export type FoeState = {
   gas?: readonly number[];
   /** Its gas goes off by itself in its next turn (1), or in the one after (2). */
   due?: 1 | 2;
-  /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, and what it strikes for if this Work wakes it. */
-  asleep?: { readonly heals: number; readonly turns: number; readonly woken: number };
+  /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, what it strikes for if this Work wakes it, and how much of the noise that wakes it (`of`) it has heard since it dug in. */
+  asleep?: { readonly heals: number; readonly turns: number; readonly woken: number; readonly heard: number; readonly of: number };
   /** It has fallen over, and gets up in its next turn. */
   down?: true;
   /** What it alone reads, never shown. */

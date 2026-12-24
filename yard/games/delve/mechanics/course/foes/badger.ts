@@ -18,12 +18,17 @@
 // up by himself after it. Each notch sends him down once, so what he has healed is taken again and there is no new sleep;
 // and he strikes before each, so there is a blow between any two.
 //
+// Noise wakes him as it wakes all that sleeps in the game, at the mark (rule noise): what her Works have made since he dug in,
+// whoever makes it. While any noise did, he woke with nothing laid in 21 of 28 turns (2026-12-24, counted), since a Fold that
+// stands rings in every Work, and she had no choice.
+//
 // He sleeps a number of turns and not until he is back at his notch: with that, Cracks that take what he heals had him
 // asleep till he was dead.
 
 import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import { BADGER } from "../../../content/act1/foes.ts";
+import { NOISE_TUNING, noiseTuning } from "../../noise/tuning.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** What he does in place of his Claw while he is down, and as he is woken (content/act1/foes.ts, his asides). */
@@ -67,13 +72,16 @@ function wakes(x: FoeCtx, by: { readonly card: number; readonly block: number } 
   x.sign("wakes", by === undefined ? { foe: x.foe } : { card: by.card }, BADGER.angrier);
 }
 
+/** 2026-12-24, as asked: "Any hit wakes him, and so does 3 noise." */
+const WAKING = `Any hit wakes him, and so does ${NOISE_TUNING.mark} noise`;
+
 export const badger: Foe = {
   // 2026-12-24, his words as asked, and "The longer he has slept, the weaker it is" on the number over his head (client/table.tsx `asleepHead`).
-  says: () => `Three times he digs in, sleeps and heals ${BADGER.heals} each turn. Whoever wakes him gets his blow from below, past every wall; the longer he has slept, the weaker it is. So you choose when to wake him.`,
-  brief: () => "At each notch he digs in and sleeps. Any hit or noise wakes him: he comes up past your walls that very turn, weaker the longer he has slept.",
+  says: () => `Three times he digs in, sleeps and heals ${BADGER.heals} each turn. ${WAKING}. Whoever wakes him gets his blow from below, past every wall; the longer he has slept, the weaker it is. So you choose when to wake him.`,
+  brief: () => `At each notch he digs in and sleeps. ${WAKING}: he comes up past your walls that very turn, weaker the longer he has slept.`,
   more: [
     "When your Work has brought him down to a notch, he strikes on his own turn as ever, and then he digs in.",
-    "Any hit wakes him, from a card or from a thing that stands, and so does any noise your Work makes: ore dug and rings, less what a card takes off. Cracks do not wake him.",
+    `A hit wakes him at once, from a card or from a thing that stands. Noise adds up from when he digs in: ore dug and rings, whatever makes them, less what a card takes off. At ${NOISE_TUNING.mark} he wakes as the Work ends, and the next time he digs in it starts from 0. Cracks do not wake him.`,
     `Woken he comes up from below that same turn. Your walls do not stop that blow, but Guard does. It hits for ${fromBelow(1, 0)} the first time he digs in, ${fromBelow(2, 0)} the second and ${fromBelow(3, 0)} the third, and for ${BADGER.fades} less for each whole turn he has slept. Woken after his own turn, he comes up in his next.`,
     `Each time you wake him his Claw hits ${BADGER.angrier} harder for good.`,
     `Left alone he is up by himself after ${BADGER.sleeps} turns, hits no harder than before, and strikes with his Claw, which your walls stop.`,
@@ -87,9 +95,14 @@ export const badger: Foe = {
     wakes(x, hit);
     look(x);
   },
-  counted: (x, { laid, noise }) => {
-    const dug = laid.find((l) => l.dug);
-    if (noise > 0) wakes(x, dug && { card: dug.uid, block: dug.at });
+  ends: (x, { noise, loud }) => {
+    const { me } = x;
+    if (me.asleep !== undefined && noise > 0) {
+      const heard = Math.min(me.asleep.of, me.asleep.heard + noise);
+      me.asleep = { ...me.asleep, heard };
+      x.sign("stirs", { foe: x.foe }, heard);
+      if (heard >= me.asleep.of) wakes(x, loud);
+    }
     look(x);
   },
   acts: (x) => {
@@ -108,7 +121,7 @@ export const badger: Foe = {
       }
     } else if (due(x)) {
       me.own = { dug: dug(x) + 1 };
-      me.asleep = { heals: BADGER.heals, turns: BADGER.sleeps, woken: woken(x) };
+      me.asleep = { heals: BADGER.heals, turns: BADGER.sleeps, woken: woken(x), heard: 0, of: noiseTuning(x.es.game).mark };
       x.sign("beds", { foe: x.foe });
     }
   },

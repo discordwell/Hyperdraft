@@ -14,6 +14,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
+import { noiseNumber } from "../mechanics/noise/tuning.ts";
 import type { CourseView, GlyphName } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
 
@@ -39,6 +40,9 @@ const comes = (f: Foe, at: RuleAt, kind: FoeSign["kind"]): number => at.signs.fi
 /** The most one card can take from him: down to the end of the coil he is in. */
 const toCoilsEnd = (hp: number, coil: number): number => hp - Math.floor((hp - 1) / coil) * coil;
 
+/** Noise heard of what wakes a sleeper, as its count is written. */
+const noiseSaid = (heard: number, of: number): string => `${noiseNumber(heard)}/${of}`;
+
 const DIGGER = (): Rule => ({ glyph: "broken", title: "Comes up through a block" });
 const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", title: "Gets the fallen up" } : null);
 
@@ -46,7 +50,8 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
   // How often it bites stands over its head, and what each piece has left on the piece.
   adder: () => ({ glyph: "over", title: "Lies over your blocks" }),
-  badger: () => ({ glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` }),
+  // Asleep: the noise he has heard since he dug in, of what wakes him (2026-12-24, as asked: "the count stands on him while he sleeps ... 1/3").
+  badger: ({ asleep }) => (asleep === undefined ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard, said: noiseSaid(asleep.heard, asleep.of), title: `${asleep.of} noise wakes him` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),
@@ -105,8 +110,12 @@ export function ruleSign(f: Foe | undefined, at: RuleAt): Mark | null {
   return { glyph: rule.glyph, n: rule.n ?? null, ...(rule.said === undefined ? {} : { said: rule.said }), rule: true, now: true, tip: { title: rule.title, line } };
 }
 
-/** What stands on a foe's own plate in his rule's place where the Work as laid does that very thing to him: a card about to stick in a Risen Stone, "1/3" (2026-12-24, as asked: "a card laid that will stick shows ON HIM that it will"). */
+/** What stands on a foe's own plate in his rule's place where the Work as laid does that very thing to him: a card about to stick in a Risen Stone, "1/3" (2026-12-24, as asked: "a card laid that will stick shows ON HIM that it will"), and the noise the Badger will have heard. */
 export function ruleSoon(f: Foe | undefined, signs: readonly FoeSign[]): { readonly sign: FoeSign; readonly n: string } | null {
+  if (f?.asleep !== undefined) {
+    const sign = signs.find((s) => s.foe === f.uid && s.kind === "stirs");
+    return sign === undefined ? null : { sign, n: noiseSaid(sign.n ?? 0, f.asleep.of) };
+  }
   if (f?.ask !== "stone") return null;
   const sign = signs.find((s) => s.foe === f.uid && s.kind === "splits") ?? signs.find((s) => s.foe === f.uid && s.kind === "sticks");
   return sign === undefined ? null : { sign, n: `${Math.min(SPLITS, (f.n ?? 0) + 1)}/${SPLITS}` };
