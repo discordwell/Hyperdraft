@@ -794,9 +794,10 @@ export class Tips {
   private quiet(el: HTMLElement, words: TipWords): boolean {
     // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
     // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
-    // A word that is new to him is said there too (`only`): of five cards offered two said "Paired:", and nothing what it is.
+    // One of which more is so than stands on it (Card.tsx `more`) says it to the pointer too, in the room beside the list; and
+    // a word that is new to him is said there (`only`): of five cards offered two said "Paired:", and nothing what it is.
     const news = (words.only ?? []).length > 0;
-    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (!news && el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (!news && el.matches?.(".enc-card:not([data-says-more]), .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);

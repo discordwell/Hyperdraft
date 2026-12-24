@@ -2,10 +2,14 @@
 // which it is: face up on the loose pile while the next press closes the case, at the hand's left end as it closes, and
 // there before the next hand is dealt.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
 import { SCHEMA, contentHash, initialRun, leadId, progressSteps, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { Drawers } from "../../src/run/drawers/Drawers.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -73,7 +77,7 @@ describe("the last card played", () => {
     const page = render(store);
     expect(faceUp(page)).toBe(String(HAY));
     expect(page.slice(page.indexOf("data-last-played")).match(/aria-label="costs (\d)/)?.[1]).toBe("0");
-    expect(page).toContain("You played it last. It will be in your hand in the next case and cost nothing.");
+    expect(tagsWith(page, { "data-pile": "discard" })[0]).toMatch(/Deal 15 damage[^"]* You played it last\. It will be in your hand in the next case and cost nothing\./);
     press(store, plays(JAB));
     clock.advance(400);
     for (const uid of [FILE, SPIT]) if (tagsWith(render(store), { "data-staged": "true", "data-card-uid": String(uid) }).length === 0) store.stage(uid as never);
@@ -94,6 +98,11 @@ describe("the last card played", () => {
     t.store.setSettings({ speed: "instant" });
     press(t.store, (a) => a.t === "skipCard");
     t.clock.advance(4000);
+    // On the way there it stands first in the deck, as it will lie in that hand.
+    const deck = renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(Drawers, { kind: "deck" })));
+    expect(/data-listed="(\d+)"/.exec(deck)?.[1]).toBe(String(HAY));
+    expect(/aria-label="costs (\d)/.exec(deck)?.[1]).toBe("0");
+    expect(tagsWith(deck, { "data-says-more": "true" })[0]).toContain("You played it last in the case before. It costs nothing, and stays in your hand until you use it.");
     t.store.setSettings({ speed: "normal" });
     press(t.store, (a) => a.t === "follow" && a.lead === NEXT);
     const hands: string[][] = [];
