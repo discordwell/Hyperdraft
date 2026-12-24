@@ -1248,16 +1248,14 @@ test("a hand pulled off its ship lets go in the empty dark; near the ship it hol
   }
 });
 
-// It went on pointing back at the ship it had left, over the next one its arm was bent round, and it spun as it took hold there; and taken by the ship it swung with that, away over the next one (2026-12-24).
-test("a hand that is pulled from one ship to another has nothing on the way, and its fingers are up, whether it was taken or the ship that it took this turn", async () => {
+// It went on pointing back at the ship it had left, over the next one its arm was bent round, and it spun as it took hold there (2026-12-24). Pulled at itself the ship sends no hand there: see "a ship pulled at itself in the turn it was caught".
+test("a hand that is pulled from one ship to another has nothing on the way, and its fingers are up", async () => {
   rests = whole = true; off = shape;
-  for (const taken of ["a0", "f1"]) {
-    const was = board({ hand: ["palm:3"], foes: [{ kind: "picket", acts: [] }, { kind: "wrecker", hull: 60, acts: [] }], turn: 3 }), s = step(K, was, "grab:a0:f1").state, stage = up(1728, 934, false), seam = stage as unknown as Pulls; await lies(stage, s);
-    const at = s as unknown as Fight; stage.show({ see: at, next: at, played: null, clock: () => null, legal: new Set(keys(K, s, true)), since: { from: was as unknown as Fight, acts: ["grab:a0:f1"] } }); let now = 9000; const goes = (): void => { frame?.((now += 16)); }; for (let i = 0; i < 90; i++) goes();
-    const to = { ...seam.p("f2") }, ship = { ...seam.p("f1") }, out = seam.radius("f1"), its = (): Reach => reached.find((q) => q.id === "a0")!, from = taken === "a0" ? { ...seam.p("a0") } : { x: ship.x, y: ship.y + 0.9 * out }; expect(its().on).not.toBeNull(); expect(seam.under(from)).toBe(taken); stage.down(from); expect(seam.grab?.id).toBe(taken); let seen = 0;
-    for (let i = 1; i <= 40; i++) { const far = Math.min(1, i / 30), q = { x: from.x + (to.x - from.x) * far, y: from.y + (to.y - from.y) * far }; stage.move(q); goes(); if (Math.hypot(q.x - to.x, q.y - to.y) > seam.radius("f2")) continue; seen++; expect(its().on, `${taken}, ${i}`).toBeNull(); expect(its().passes, `${taken}, ${i}`).toBeGreaterThan(0.95); if (far === 1) expect(Math.hypot(seam.p("a0").x - to.x, seam.p("a0").y - to.y), `${taken}, ${i}: it stands at the ship it is brought to`).toBeLessThan(seam.radius("f2")); }
-    expect(seen).toBeGreaterThan(5); stage.up(to); stage.dispose();
-  }
+  const was = board({ hand: ["palm:3"], foes: [{ kind: "picket", acts: [] }, { kind: "wrecker", hull: 60, acts: [] }], turn: 3 }), s = step(K, was, "grab:a0:f1").state, stage = up(1728, 934, false), seam = stage as unknown as Pulls; await lies(stage, s);
+  const at = s as unknown as Fight; stage.show({ see: at, next: at, played: null, clock: () => null, legal: new Set(keys(K, s, true)), since: { from: was as unknown as Fight, acts: ["grab:a0:f1"] } }); let now = 9000; const goes = (): void => { frame?.((now += 16)); }; for (let i = 0; i < 90; i++) goes();
+  const to = { ...seam.p("f2") }, its = (): Reach => reached.find((q) => q.id === "a0")!, from = { ...seam.p("a0") }; expect(its().on).not.toBeNull(); expect(seam.under(from)).toBe("a0"); stage.down(from); expect(seam.grab?.id).toBe("a0"); let seen = 0;
+  for (let i = 1; i <= 40; i++) { const far = Math.min(1, i / 30), q = { x: from.x + (to.x - from.x) * far, y: from.y + (to.y - from.y) * far }; stage.move(q); goes(); if (Math.hypot(q.x - to.x, q.y - to.y) > seam.radius("f2")) continue; seen++; expect(its().on, `${i}`).toBeNull(); expect(its().passes, `${i}`).toBeGreaterThan(0.95); if (far === 1) expect(Math.hypot(seam.p("a0").x - to.x, seam.p("a0").y - to.y), `${i}: it stands at the ship it is brought to`).toBeLessThan(seam.radius("f2")); }
+  expect(seen).toBeGreaterThan(5); stage.up(to); stage.dispose();
 });
 
 // A hand that was led round her head had two arms for some pictures, and one of them ended in nothing (2026-12-24). It keeps the one it has until it takes hold; then that comes from her back, and the hand does not go behind her first.
@@ -1343,7 +1341,7 @@ test("a ship pulled at itself in the turn it was caught sends its hand to no oth
     stage.show({ see: at, next: at, played: null, clock: () => null, legal: new Set(keys(K, s, true)), since: { from: was as unknown as Fight, acts: ["grab:a0:f1"] } }); await opens(stage); for (let i = 1; i < 60; i++) frame?.(i * 16);
     expect(rules.caught(at, at.foes[0]!)).toBe(true); expect(seam.legalFor("a0").map((m) => m.key), "the hand itself can go there").toContain(`${TAKE_BACK}a0:grab:a0:f3`);
     let now = 2000; const cable = seam.view.foes.find((f) => f.kind === "cable")!; for (const to of ["f2", cable.id, "f4"]) for (const [x, y] of [[0, 0], [0.6, 0]] as const) {
-      const p = seam.p("f1"), from = { x: p.x + x * seam.radius("f1"), y: p.y + y * seam.radius("f1") }, had = done.length; stage.down(from); expect(seam.grab?.id).toBe("f1"); const end = { ...seam.p(to) }; stage.move({ x: (from.x + end.x) / 2, y: (from.y + end.y) / 2 }); frame?.((now += 16)); stage.move(end); frame?.((now += 16)); stage.up(end); expect(done.slice(had).filter((k) => /grab|move|strike/.test(k)), `${w}: brought to ${to}`).toEqual([]); stage.cancel(); for (let i = 0; i < 40; i++) frame?.((now += 16));
+      const p = seam.p("f1"), from = { x: p.x + x * seam.radius("f1"), y: p.y + y * seam.radius("f1") }, had = done.length; stage.down(from); expect(seam.grab?.id).toBe("f1"); const end = { ...seam.p(to) }; stage.move({ x: (from.x + end.x) / 2, y: (from.y + end.y) / 2 }); frame?.((now += 16)); stage.move(end); written.length = 0; frame?.((now += 16)); const refused = written.map((q) => q.s).join(" "); stage.up(end); expect(done.slice(had).filter((k) => /grab|move|strike/.test(k)), `${w}: brought to ${to}`).toEqual([]); if (to === "f4") expect(refused, `${w}: it says why it is not thrown there`).toMatch(/Caught this turn/); stage.cancel(); for (let i = 0; i < 40; i++) frame?.((now += 16));
     }
     stage.dispose();
   }
