@@ -15,7 +15,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
+import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
 import { withoutNone } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, opsIn, standsAsClause, withVoice } from "@yard/core";
@@ -201,12 +201,20 @@ function stepsOfHisFall(content: Content, c: CaseDef): ReadonlySet<StepKey> {
   return new Set(getsUp && steps.length === 2 ? steps.map((s) => s.key) : [ends]);
 }
 
+/** The steps of a hard case that ask for somebody who gets up again while anything else is left to do: each says that of him (core observe.ts `risesSays`). */
+function stepsHeRisesOn(content: Content, c: CaseDef): readonly StepKey[] {
+  const steps = c.beats.flatMap((b) => b.steps), beaten = (s: StepDef) => s.goals.find((g) => g.goal === "defeat")?.enemy;
+  if (c.tier === "normal" || steps.every((s) => beaten(s) !== undefined)) return [];
+  const rises = (who: ReturnType<typeof beaten>): boolean => typeof who === "string" && content.enemies[who]?.getsUp !== undefined;
+  return steps.filter((s) => rises(beaten(s))).map((s) => s.key);
+}
+
 /**
  * Rule 138 (R33): every step that does something the moment it fills says so
  * on its case page, in the sentence the screen prints for it, and no other
  * step says anything. Whether a step does something is read from the content
- * alone: its own effect, or a swap on it in the Scene's pattern or the
- * pattern of an enemy the case can bring.
+ * alone: its own effect, a swap on it in the Scene's pattern or the pattern of
+ * an enemy the case can bring, or what its man does until it is the last.
  */
 export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): CheckResult {
   const details: string[] = [];
@@ -215,7 +223,7 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
     const html = files.get(`cases/${c.slug}.html`) ?? "";
     const screen = openingView(model.game, c.def);
     const shown = screen.beats.flatMap((b) => b.steps);
-    const onHisFall = stepsOfHisFall(model.game.content, c.def);
+    const onHisFall = new Set([...stepsOfHisFall(model.game.content, c.def), ...stepsHeRisesOn(model.game.content, c.def)]);
     caseSteps(c.def).forEach((step, i) => {
       const who = `${c.def.name}, step “${step.name}”`;
       const swappers = swappersOn(model.game.content, c.def, step.key);
