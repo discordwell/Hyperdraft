@@ -63,9 +63,9 @@ export type Numbers = {
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
-  /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
-  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
+  /** Those who stand against her, by uid: the health each has, whether a landing on him puts him down for good, and what his next move hits her for. */
+  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean>; readonly hits: N }>>>;
   /** Each end of the turn open then, by its key. */
   readonly ends: Readonly<Record<string, Maybe<EndNumbers>>>;
 };
@@ -89,8 +89,8 @@ export function numbersOf(o: SkateObs): Numbers | null {
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
-    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true), hits: (e.intent?.parts ?? []).reduce((n, p) => (p.part === "hit" ? n + p.hits * p.perHit : n), 0) }])),
     ends: Object.fromEntries(ends),
   };
 }
@@ -335,6 +335,13 @@ export function fallsWith(w: Would | null, uid: number): boolean | null {
   if (w === null || now === undefined || now === UNSURE || then === UNSURE) return null;
   if (then === undefined) return true;
   return then.goesDown === now.goesDown || then.goesDown === UNSURE ? null : then.goesDown;
+}
+
+/** What the card adds to what he hits her for next (less than nothing where it takes off it), or null where that stays as it is or can't be known. */
+export function hitsMore(w: Would | null, uid: number): number | null {
+  const [now, then] = [w?.now.foes[uid], w?.then.foes[uid]];
+  if (now === undefined || now === UNSURE || then === undefined || then === UNSURE || now.hits === UNSURE || then.hits === UNSURE) return null;
+  return then.hits === now.hits ? null : then.hits - now.hits;
 }
 
 /** Whether the card changes no number of the page, not even her energy; that it leaves the hand is no number. */

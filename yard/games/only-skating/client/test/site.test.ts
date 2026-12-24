@@ -61,8 +61,8 @@ it("waits for a body that is being read, and for none whose file is still on the
   expect(over, "it comes over the line").toBe(true);
 });
 
-it("builds the fight anew for a body that comes while the introduction lies over it, and never once it is seen", async () => {
-  // Regression: on a line of 75 KB a second her body comes a minute after START. The fight under the story was built without it, and she stood in it as she is drawn in code to its end.
+it("leaves the fight's stage standing as a body comes later, under the introduction or not", async () => {
+  // Whoever it is stands in it then by himself (skin/theatre.tsx `makeCast`), and nobody comes in a second time.
   vi.useFakeTimers();
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();
@@ -79,8 +79,8 @@ it("builds the fight anew for a body that comes while the introduction lies over
   const comes = (id: string) => after(async () => (come.get(id)!(), await vi.advanceTimersByTimeAsync(0)));
   expect(built).toEqual([""]);
   await comes("scuff");
-  expect(built).toEqual(["", "scuff"]);
   await after(() => opens(false));
   await comes("trooper");
-  expect(built).toEqual(["", "scuff"]);
+  expect([...here]).toEqual(["scuff", "trooper"]);
+  expect(built).toEqual([""]);
 });
