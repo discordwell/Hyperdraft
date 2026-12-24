@@ -157,7 +157,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [light(11), light(10, "beckon"), heavy(8), heavy(10, "gape")];
+const RIBBONS: Turn = [light(10), light(9, "beckon"), heavy(7), heavy(9, "gape")];
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
