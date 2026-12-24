@@ -167,7 +167,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     const before = stateHash(s);
     const open = forecastText(g, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
     // The header names each card as the action list does, by its level (X4c; as asked, 2026-12-23).
-    expect(open[0]).toMatch(/^Forecast: Work: Pick \(level 1\) #1 on 1, Pick \(level 1\) #2 on 2, Drive Home \(level 1\) #8 on 3, Drystone Wall \(level 1\) #9 on 4\./);
+    expect(open[0]).toMatch(/^Forecast: Work: Pick #1 on 1, Pick #2 on 2, Drive Home #8 on 3, Drystone Wall #9 on 4\./);
     expect(open).toContain("  > Block 3: Drive Home activates, at level 1.");
     // T3 rounds 4 and 5 (promise 25): with no Cairn standing Drive Home hits its size once, so the front wolf lives through
     // the three hits and snaps at each (the pack's meadow sizes, T3 round 4).

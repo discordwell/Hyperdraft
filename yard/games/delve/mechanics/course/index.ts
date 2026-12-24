@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffe
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, Place, Tier, WallStruck } from "../types.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { joinsView } from "./joins.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, briefOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -185,9 +185,10 @@ function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly
 }
 
 /**
- * Ask 1 (2.11): Guard takes the hit before the walls, unless `wallsFirst` is on; out of the meadow's dark
- * it passes Guard. A snap meets Guard wherever its foe stands, and passes every wall (rule course.snaps). Of a blow with
- * the word `behind` a part comes from behind her (behind.ts): Guard meets that part first, since no wall does.
+ * Ask 1 (2.11): Guard takes the hit before the walls, unless `wallsFirst` is on, whoever strikes and wherever he stands
+ * (2026-12-24, as asked: until then a hit out of the meadow's dark passed it, against what
+ * the word Guard is explained with). A snap passes every wall (rule course.snaps). Of a blow with the word `behind` a part comes from
+ * behind her (behind.ts): Guard meets that part first, since no wall does.
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
@@ -205,19 +206,17 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
     owe([strikeWall(es, c, onto, hit.amount, 1, by)]);
     return { pass: 0, block: false };
   }
-  // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
-  const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
-  if (by === null) return { pass: hit.amount, block: !unseen };
+  if (by === null) return { pass: hit.amount, block: true };
   // Get Behind the Wall holds this turn (ops/row.ts `behindWalls`): walls before Guard, for a hit that reaches past them too.
   const behind = behindWalls(c);
   const rear = behind || !hit.flags.includes(BEHIND) ? 0 : fromBehind(hit.amount, partBehind(es)), front = hit.amount - rear;
   // Said before the hit, which is one: the page plays the part from the front on this line, and the part from behind on the hit.
   if (rear > 0) emitAbout(es, "behind", rear, { foe: by });
   // Guard first (F2's other way): it takes its share before the walls see the rest.
-  const guarded = t.wallsFirst || behind || unseen ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
+  const guarded = t.wallsFirst || behind ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
   const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by);
   owe(struck);
-  return { pass: rear + guarded + pass, block: !unseen };
+  return { pass: rear + guarded + pass, block: true };
 }
 
 /**
@@ -318,8 +317,8 @@ function example(es: EncSim, c: CourseState): string | null {
   const row = grown(v, one)[0] ?? one;
   const named = (uid: number) => {
     const inst = es.run.deck[uid as CardUid]!;
-    // Core's card name as the action list says it, its tier by the game's word (X4c's signature: the game and the card).
-    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, metalOf(es, inst.uid), uid as CardUid);
+    // Core's card name as the action list says it, with the raises of its own.
+    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, inst.tier, uid as CardUid);
   };
   return rowName(row, named);
 }
@@ -341,7 +340,6 @@ function observe(es: EncSim, s: Json): Json {
   const face = faceOf(c);
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
-  const name = (card: string) => es.game.content.cards[card as never]?.name ?? card;
   const grows = (b: Built) => r.data(b.card).spike?.grows ?? 0;
   // The hand's diggers against the face (T5 r6, findings F1 and F2): a digger fits where the blocks from its first to the
   // face are free, and digs where the tier it would fire at there reaches the seam, with what stands to its left or
@@ -390,15 +388,17 @@ function observe(es: EncSim, s: Json): Json {
     return undefined;
   };
   const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
-  const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
+  const nameOf = (uid: number) => cardName(es, uid);
   // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
   const holder = (i: number): string | null => {
     const by = shutBy(c, i);
     return by === null ? null : foeNow(es, by);
   };
+  /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
+  const PIECE = "Piece of the House";
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -412,7 +412,7 @@ function observe(es: EncSim, s: Json): Json {
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
     beside: c.built.filter((b) => b.at < 0).map((b) => {
       const d = r.data(b.card);
-      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
+      return { uid: b.uid, name: cardName(es, b.uid), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
     }),
     seam: { ...c.seam },
     dug: c.dug,
@@ -429,12 +429,12 @@ function observe(es: EncSim, s: Json): Json {
     reach: open
       ? diggers.flatMap((h) => {
           const lift = fits(h) ? liftFor(h) : undefined;
-          return lift === undefined ? [] : [{ uid: h.uid, name: name(h.card), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
+          return lift === undefined ? [] : [{ uid: h.uid, name: cardName(es, h.uid), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
         })
       : [],
-    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: name(h.card), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
+    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: cardName(es, h.uid), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
     // The hand's cards, then what stands on the course, each named once.
-    fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map(name))],
+    fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map((k) => es.game.content.cards[k as never]?.name ?? k))],
     diggers: diggers.length,
     lit: lit(c, r.data),
     // A4 r2 (LN444): the one count of light, as the cards read it.
@@ -466,8 +466,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
-      ...((brief) => (brief === null ? {} : { brief }))(briefOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
+      ...saysNow(es, c, e),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.
       ...(es.game.content.movesShown !== true || darkHides(es, c, e.uid) ? {} : { moves: movesNow(es, e) }),
@@ -635,10 +634,10 @@ const RULES: readonly MechRule[] = [
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass Guard, not walls. A light lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once, when a light Wren set first falls on it or as it comes in while one stands: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more. A light settles it, and it is no longer Ravenous.` },
@@ -658,7 +657,7 @@ function mended(es: EncSim, n: number, by: EnemyUid): number {
 }
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
-const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your blocks" };
+const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your blocks", beds: "digs in and falls asleep" };
 
 export const course: Mechanic = {
   id: COURSE,
@@ -837,8 +836,8 @@ export const course: Mechanic = {
   cardText: (game, card, tier, held) => cardText(game, card, tier, held),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
   scales: courseScales,
-  // A card reads by its level (the contract's tierWord, X4c; as asked, 2026-12-23): "Pick (level 2)".
-  tierWord: levelName,
+  // No `tierWord`: a card reads by its name and a + for each raise, "Pick++" (as asked, 2026-12-24: "cards should show if they
+  // have an upgrade or not. Little + next to the card title!"). "level 2" stays the word in sentences (words.ts `levelName`).
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
   foePuts: (game, enemy) => {

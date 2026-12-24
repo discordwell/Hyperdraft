@@ -32,6 +32,14 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} bites at ${at}${for_}.`;
     case "snaps":
       return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
+    case "chips":
+      return "card" in on ? `${at} takes ${s.off ?? 0} off ${foe}'s number: ${n} now.` : `${foe} loses ${s.off ?? 0} off his number: ${n} now.`;
+    case "patched":
+      return `${foe} gets his plates back from his menders: ${n} now.`;
+    case "closes":
+      return `${foe} closes at a notch: ${n} of ${"card" in on ? `${at}'s hit` : "it"} is lost.`;
+    case "gilds":
+      return `${foe} hangs more plates on: ${n} now.`;
     case "pick":
       return `${foe}'s pick activates on ${at}${for_}.`;
     case "stops":
@@ -93,6 +101,20 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return s.by === undefined ? `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.` : `What ${thing(s.by)} can't hold of ${foe}'s blow comes up at you${for_}, past your Guard.`;
     case "holds":
       return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${s.n === undefined ? "" : `${s.n} of `}${foe}'s blow off you.`;
+    case "beds":
+      return `${foe} digs in and falls asleep.`;
+    case "up":
+      return `${foe} has slept enough and is up.`;
+    case "wakes":
+      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and hits ${n} harder from now on.`;
+    case "stomps":
+      return `${foe}'s house steps on ${at}${for_}.`;
+    case "trips":
+      return `${s.by === undefined ? "The shield" : thing(s.by)} on ${at} holds ${foe}'s foot.`;
+    case "falls":
+      return `${foe}'s house falls over.`;
+    case "sheds":
+      return `${foe}'s house loses a piece. It falls on ${at} and stands there as a wall with ${n} health.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

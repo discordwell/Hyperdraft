@@ -14,7 +14,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { KING } from "../../content/act3/index.ts";
+import { GOLD, KING, stepOf } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -121,7 +121,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
 
   it("has its number on the wall's block and says why the wall is no help", () => {
     const s = miner(2);
-    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
+    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall+++, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
       ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
       ["Pick", "The Miner's pick activates on block 2 for 18."],
@@ -334,7 +334,7 @@ describe("The King's staff on the page before Work", () => {
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
     expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff breaks block 2 open. His next blow comes up through it, harder than the last, unless something stands there."]);
-    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
+    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall++ holds 19 of The King's blow off you.");
     expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff breaks block 4 open. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 
@@ -450,14 +450,14 @@ describe("the Mason's steps on the page before Work", () => {
           spent: page.includes('data-stopped="all"'),
         };
       };
-      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [10, 10], spared: [], spent: false });
-      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [10], spared: [[0, 10, true]] };
+      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [8, 8], spared: [], spent: false });
+      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [8], spared: [[0, 8, true]] };
       expect(shows(lay(brace)), box).toEqual({ ...broken, spent: true });
       expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
     }
-    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([10, 10]);
+    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([8, 8]);
     const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 8."]);
   });
 });
 
@@ -494,5 +494,49 @@ describe("the Shell-Beast on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       expect([...render(row(["pick", "pick"]), box).matchAll(/data-sign="ring" data-sign-n="([^"]+)"/g)].map((m) => m[1]), box).toEqual(["−6"]);
     }
+  });
+});
+
+// 2026-12-24: "One number for skin and blow, on his breastplate, and nowhere a second time", and it falls as she lays cards.
+describe("the King in gold on the page", () => {
+  const he = (move: string, row: Row): DelveState => laid([{ key: "kinggold", move }], row, { len: 6, before: (_, c) => { for (const me of Object.values(c.foes!)) me.n = me.whole = 24; } });
+  /** The numbers on breastplates, and what stands over his head: each blow, with a number where it has one. */
+  const seen = (s: DelveState, box: "desk" | "phone") => {
+    const html = render(s, box), head = html.slice(html.indexOf("data-head-of="), html.indexOf("data-region=\"course\"") < 0 ? undefined : html.indexOf("data-region=\"course\""));
+    return { gold: [...html.matchAll(/data-gold-n="(\d+)"/g)].map((m) => Number(m[1])), blows: [...head.matchAll(/data-chip-glyph="(hit|reach)"( data-chip-n="\d+")?/g)].map((m) => [m[1], m[2] !== undefined]) };
+  };
+  it.each(["desk", "phone"] as const)("wears its number on the breastplate alone, less by each hit laid that is too small (%s)", (box) => {
+    expect(seen(he("Two Blows", []), box)).toEqual({ gold: [24], blows: [["hit", false], ["hit", false]] });
+    expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
+    expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
+  });
+  it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
+    const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
+  });
+  // As asked: before the press, the forecast on him goes to the notch and no further, his number stands full again beside it, and what is lost of the hit is struck through.
+  it("at a notch stops the hit there, has its lost part struck through on the card and his number full again", () => {
+    const s = laid([{ key: "kinggold", move: "Two Blows" }], [{ kind: "mattock", tier: 3 }], { len: 6, before: (es, c) => {
+      const he = es.enc.enemies[0]!;
+      he.hp = he.maxHp - he.maxHp / GOLD.parts + 10;
+      Object.assign(Object.values(c.foes!)[0]!, { n: 5, whole: 24 });
+    } });
+    for (const box of ["desk", "phone"] as const) {
+      const lost = [...render(s, box).matchAll(/data-sign="closes" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [m[1], m[2]!.includes("line-through")]);
+      expect({ lost, gold: seen(s, box).gold }).toEqual({ lost: [["16", true]], gold: [24] });
+    }
+  });
+});
+
+describe("the King's walking house on the page", () => {
+  const steps = (row: Row): DelveState => laid([{ key: "kinghouse", move: "Step" }], row, { len: 6, before: (_, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2 }) });
+  const seen = (row: Row, box: "desk" | "phone") => {
+    const html = render(steps(row), box);
+    return { feet: [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"/g)].map((m) => [Number(m[2]) + 1, m[1]]), numbers: [...html.matchAll(/data-sign="(stomps|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]), over: /data-sign="falls"/.test(html) };
+  };
+  it.each(["desk", "phone"] as const)("has each foot over its block with its number, struck out where a wall laid there holds it, and says then that it falls over (%s)", (box) => {
+    const n = stepOf(true, 0);
+    expect(seen([], box)).toEqual({ feet: [[1, "falls"], [3, "falls"]], numbers: [["stomps", n], ["stomps", n]], over: false });
+    expect(seen([{ kind: "wall", tier: 5 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
   });
 });

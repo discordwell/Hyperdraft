@@ -1,13 +1,18 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
 // the skin of every part. All foes face left. Reflect Wren in model space.
-import { LIES } from "../foe-looks.ts";
+import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
+import { kingsHead } from "./kings-head.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
+import { gilded } from "./gilded.ts";
+import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
+import { asleep, badger } from "./badger.ts";
+import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
-type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler";
+type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler" | "house";
 type Person = { family: "person"; coat: string; hood: string; face: string; item: Tool };
 type Creature = { family: Exclude<Family, "person">; hide: string; accent: string };
 const person = (coat: string, hood: string, face: string, item: Tool): Person => ({ family: "person", coat, hood, face, item });
@@ -18,6 +23,7 @@ const cast: Record<string, Person | Creature> = {
   dam: animal("beast", I.furDeep, I.ash),
   gnawer: animal("beast", I.ash, I.furPale),
   bear: animal("bear", I.furDeep, I.furPale),
+  badger: animal("bear", I.slate, I.rime),
   thaw: animal("thaw", I.jade, I.ice),
   stone: animal("stone", I.slate, I.moss),
   pebble: animal("stone", I.stone, I.mantle),
@@ -42,6 +48,8 @@ const cast: Record<string, Person | Creature> = {
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
+  kinggold: person(I.gold, I.crown, I.slate, "staff"),
+  kinghouse: animal("house", ROSE.wall, ROSE.roof),
   toll: person(I.tile, I.oak, I.mask, "cudgel"),
   hornblower: person(I.copper, I.brass, I.mask, "horn"),
   bearer: person(I.iron, I.wine, I.mask, "shield"),
@@ -62,11 +70,11 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => look(key).family === "person" || ["tor", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "badger", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
-  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"],
+  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"], house: ["drop", "stand"],
 };
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
@@ -101,6 +109,8 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
 };
 /** How long his teeth have grown on it, in cells over his own. */
 const fedOf = (s: { readonly doing: string }): number => Number(/^fed(\d)$/.exec(s.doing)?.[1] ?? 0);
+/** How often the Badger has been woken. */
+const wokenOf = (s: { readonly doing: string }): number => Number(/^woken-(\d)$/.exec(s.doing)?.[1] ?? 0);
 /** The most that can be seen of it. */
 export const MOST_FED = 6;
 
@@ -323,9 +333,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
       return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
-    const head = king ? 14 : guard || digger ? 13 : tender ? 10 : 11;
-    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,10, king ? "rock" : "weave");
-    b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
+    if (king) return kingsHead(m, { bare: s.doing === "bare", shut: s.hit || s.down });
+    const head = guard || digger ? 13 : tender ? 10 : 11;
+    b(p.hood, -1,0,0, head,11,10, "weave");
+    b(p.face, 0,0,-1, head-3,8,2, mask ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
       for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed");
@@ -369,26 +380,18 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.greyHair, 0,-3,-2, 8,5,3, "hide");
       b(I.beard, 2,-5,-2, 4,4,3, "hide");
     }
-    if (king) {
-      if (s.doing === "bare") b(I.greyHair, -1,9,0, 14,3,10, "hide");
-      else m.joint(-2,9,-1, () => crown(m));
-      for (let j = 0; j < 5; j++) b(I.beard, j*2,-4-(j%3)*2,-2, 2,7+(j%3)*2,4, "hide", j%2 ? -2 : 0);
-      b(I.slateDeep, -1,6,-2, 13,2,4);
-      b(I.coal, 0,3,-2, 10,3,1);
-      b(I.iron, 4,2,-3, 2,4,3);
-    }
     if (mask) b(I.folkDeep, 0,3,-2, 8,3,1, "steel");
-    for (const x of [0, king ? 7 : 5]) {
+    for (const x of [0, 5]) {
       if (s.hit || s.down || blind) {
         b(I.key, x,4,-3, 3,1,1);
-      } else if (king || mask) {
-        b(king ? I.gold : I.litEye, x,4,-3, 2,2,1, "glass");
+      } else if (mask) {
+        b(I.litEye, x,4,-3, 2,2,1, "glass");
       } else {
         b(I.eye, x,3,-2, 3,2,1);
         b(I.key, x,3,-3, 2,3,1);
       }
     }
-    if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
+    b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
   if (s.doing.startsWith("laden")) {
     // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
@@ -787,8 +790,17 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
+  if (s.doing === SLEEPS) return asleep(m, about);
+  // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
+  if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
+  if (id === "kinggold") {
+    // With all his gold on him, or as many pieces of it as the stage says (king-gold.ts).
+    const [, on, bare] = /^gold(\d)(bare)?$/.exec(s.doing) ?? [];
+    return m.joint(0,s.up,0, () => gilded(m, pose === "defeat" ? { ...s, low: 7, nod: -20 } : s, on === undefined ? pose === "defeat" ? 0 : undefined : Number(on), { bare: bare !== undefined }));
+  }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
+  if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);

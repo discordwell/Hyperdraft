@@ -1,13 +1,13 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from "../../../../packages/core/src/index.ts";
+import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
-import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
+import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -15,11 +15,12 @@ import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
-/** A card by its name, as the Work's lines say it ("Drive Home"). */
-export function cardName(es: EncSim, card: number): string {
-  const id = es.run.deck[card as CardUid]?.card;
-  return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
+/** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
+export function ownName(game: Game, deck: RunState["deck"], card: number): string {
+  const own = deck[card as CardUid], def = own === undefined ? undefined : game.content.cards[own.card];
+  return own === undefined ? `card #${card}` : def === undefined ? own.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, own.tier) });
 }
+export const cardName = (es: EncSim, card: number): string => ownName(es.game, es.run.deck, card);
 
 /** Whether a card's numbers come from its tier, so its lines say the tier. */
 function byTier(es: EncSim, card: number): boolean {
@@ -168,12 +169,13 @@ export function coursePort(es: EncSim): WorkPort {
     ...(watch === null ? {} : { lifts: watch.lifts }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
-      if (e !== null) watch!.stopped(card, foe, onFoe(atPoint("hit", { es, c: courseState(es), n }), e));
+      if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
     },
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
-    toppled: (card) => toDiscard(es, card as CardUid),
+    // A piece of the King's house was no card of hers: it is gone.
+    toppled: (card) => void (courseState(es)?.pieces?.[card] === undefined && toDiscard(es, card as CardUid)),
     // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
     // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
     // foe's fall is told as it falls, so the Work says its unfired cards at once.
