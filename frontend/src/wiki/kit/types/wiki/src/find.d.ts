@@ -1,4 +1,4 @@
-import type { Address, AnyEntry, Ask, Entries, SectionId } from "./entries.ts";
+import type { AnyEntry, Ask, Entries, SectionId } from "./entries.ts";
 export declare function stem(word: string): string;
 export declare const tokens: (s: string) => string[];
 type Field = {
@@ -13,8 +13,9 @@ type Way = {
     readonly kind: string;
 };
 export type Doc = {
-    readonly to: Address;
-    readonly entry: AnyEntry;
+    readonly to: string;
+    readonly entry: AnyEntry | null;
+    readonly name: string;
     readonly section: SectionId;
     readonly fields: readonly Field[];
     readonly ways: readonly Way[];
@@ -30,6 +31,7 @@ export type Index = {
     readonly asks: readonly AskDoc[];
     readonly stands: ReadonlyMap<string, number>;
     readonly called: ReadonlyMap<string, readonly string[]>;
+    readonly same: ReadonlyMap<string, string>;
 };
 export declare function indexOf(e: Entries): Index;
 export type Hit = {

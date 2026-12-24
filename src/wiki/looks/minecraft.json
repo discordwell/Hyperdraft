@@ -32,7 +32,7 @@
   "{grey}": ["Over a lane: it is mined this turn. In a price: you do not have it.", "a grey picture of a material", "why did my resource go grey", "the dark cube over the forest"],
   "{moon}": ["So many turns until night. Yours and theirs count.", "the moon with a number at the top", "the moon with a number"],
   "{sun}": ["So many turns until day. Yours and theirs count.", "the sun with a number at the top", "the sun with a number"],
-  "{fog}": ["So many turns until the fog lifts. While it lies there, everything is dark.", "the grey box with lines and a number", "the grey cloud"],
+  "{fog}": ["So many turns until the fog lifts. While it lies there, everything is dark.", "the grey box with lines and a number", "the fog", "what is the fog", "the grey cloud"],
   "{eyes}": ["", "the two yellow eyes", "the eyes", "red and green eyes in my house", "the eyes in my base"],
   "{corners}": ["This player can be struck past all walls.", "the red corners round a player", "the red frame around me"],
   "{then}": ["What this number will be if you let go now.", "the small number above another", "small red number above the wood"],

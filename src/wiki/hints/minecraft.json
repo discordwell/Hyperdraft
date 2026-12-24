@@ -76,5 +76,77 @@
   "raider": "[Creeper] and [Ravager] break walls and [Spider] climbs over them, so keep guards awake. [Creeper Ambush] puts a [Hidden Creeper] into your base. Strike it at once with your cheapest mob in the lane before it: it deals 6 back.",
   "compleated": "At 8 oil you lose even with a Bed. Destroy [Compleated Steve] and [Phyrexian Crusader] as soon as you can: one strike of yours with an [Iron Sword] is enough for either. Break [Mycosynth Garden] early: every mob destroyed, even theirs, gives you 1 oil.",
   "horrors": "Fight in lit lanes: in the dark nothing can guard against [Shadow Crawler], and [Drag to the Dark] destroys any mob that stands there. If your own mobs are monsters, bring them in before you light the lane. Keep 1 wood, because [Lost Soul] puts out the torch in its lane. If [Sleep-Stealer] is in your base, destroy her first: while she is there your Bed does not wake you."
- }
+ },
+ "asks": [
+  {
+   "ask": "What should I mine first?",
+   "answer": "What the cards in your hand cost, for the one you want to play next turn. Go to the cave early if they want iron, redstone or diamonds.",
+   "also": [
+    "what should i dig first",
+    "where should i mine",
+    "which lane do i mine",
+    "where do i go first"
+   ]
+  },
+  {
+   "ask": "Should I mine or strike?",
+   "answer": "Mine in the first turns, while your cards still need materials. Strike yourself when it breaks their Bed, a weak guard or a monster in your base.",
+   "also": [
+    "dig or attack this turn",
+    "mine or attack",
+    "when should i attack myself"
+   ]
+  },
+  {
+   "ask": "Where does a torch help most?",
+   "answer": "On a middle square of your base: it lights that one and those beside it. In the cave it lets your folk work there.",
+   "also": [
+    "best place for the torch",
+    "where do i put the torch",
+    "where should i place torches"
+   ]
+  },
+  {
+   "ask": "How do I keep monsters out at night?",
+   "answer": "Leave no empty square dark. Torches on the middle forest and middle cave squares and a [Wall] on the front hills square are enough.",
+   "also": [
+    "how do i stop monsters at night",
+    "protect my base at night",
+    "get ready for the night",
+    "light my base",
+    "how do i defend my base"
+   ]
+  },
+  {
+   "ask": "How do I protect my Bed?",
+   "answer": "Put a [Wall] on a square in front of it, keep a mob on guard in the hills, and light the squares beside it.",
+   "also": [
+    "keep my bed safe",
+    "they attack my bed",
+    "save my bed",
+    "guard the bed"
+   ]
+  },
+  {
+   "ask": "How do I stop a mob that flies?",
+   "answer": "Only a guard that flies or has Reach stops it, such as a [Snow Golem] or a [Skeleton Archer]. On your own turn anybody can strike it.",
+   "also": [
+    "cant stop the flying one",
+    "kill the flying one",
+    "the dragon flies over my guards",
+    "how do i beat the wither"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "The Raider, the deck of the tutorial: put monsters into every dark place and strike. In matches on Regular the Compleated Dominion won most often.",
+   "also": [
+    "which deck is easy",
+    "easiest deck",
+    "which deck should i start with",
+    "best deck for a beginner",
+    "which deck is best"
+   ]
+  }
+ ]
 }

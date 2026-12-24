@@ -76,7 +76,67 @@
   "Chien-Pao": "With [Baxcalibur] in play they can Knock Out nearly anything in one attack. Knock Out [Frigibax] early, or bring out Baxcalibur with [Boss's Orders]. [Radiant Greninja] can Knock Out two small Pokémon at once; [Manaphy] protects your Bench from it.",
   "Miraidon": "They attack early, but nearly all their Pokémon give you two Prize cards. While [Iron Thorns ex] is in front, your Pokémon ex and [Radiant Greninja] have no Abilities. Bring another of theirs to the front with [Boss's Orders] before you use them. [Iron Hands ex] can take two Prize cards for a Pokémon that is worth only one.",
   "Gardevoir": "They need the cards that [Kirlia] draws, so Knock Out [Ralts] and Kirlia early. Get past [Mimikyu] with [Boss's Orders], or attack it with a Pokémon that is not an ex, such as [Raikou], [Drakloak] or [Baxcalibur].",
-  "Dragapult": "[Dragapult ex] also Knocks Out small Pokémon on your Bench, such as [Applin], [Frigibax] and [Duskull]. Evolve them soon. [Manaphy] does not stop its damage counters, but [Battle Cage] does. Knock Out [Dreepy] and [Drakloak] before they evolve. They also have one [Mimikyu]: attack it with a Pokémon that is not an ex.",
+  "Dragapult": "[Dragapult ex] also Knocks Out small Pokémon on your Bench, such as [Applin], [Frigibax] and [Duskull]. Evolve them soon. [Manaphy] does not stop its damage counters, but [Battle Cage] does. Knock Out [Dreepy] and [Drakloak] before they evolve.",
   "Festival": "[Dipplin] attacks twice while [Festival Grounds] is in play. Replace that Stadium with [Artazon] or [Battle Cage], or discard it with the attack of [Chi-Yu], and they must find another. Dipplin has only 80 HP, and each hit does 20 less for every Pokémon you Knock Out on their Bench. [Mimikyu] does not help: they have no Pokémon ex."
- }
+ },
+ "asks": [
+  {
+   "ask": "Which Pokémon should I put in front?",
+   "answer": "One that can attack soon, or one you can afford to lose. Let those you want to build up wait on the Bench.",
+   "also": [
+    "which pokemon should i put in front",
+    "which pokemon should i start with in front",
+    "who fights first"
+   ]
+  },
+  {
+   "ask": "Who should get the Energy?",
+   "answer": "The Pokémon that will attack next. Once it has enough, the one that follows it, so that it is ready in time.",
+   "also": [
+    "who gets the energy",
+    "where do i put my energy",
+    "which pokemon gets energy"
+   ]
+  },
+  {
+   "ask": "When should I retreat?",
+   "answer": "When the one in front would be Knocked Out in their turn and another on your Bench can attack now.",
+   "also": [
+    "when should i retreat",
+    "should i retreat",
+    "when do i switch"
+   ]
+  },
+  {
+   "ask": "How do I hit harder?",
+   "answer": "Attack a Pokémon that is weak to your type, evolve, and give more Energy to an attack that grows with it.",
+   "also": [
+    "how to hit harder",
+    "do more damage",
+    "make my pokemon stronger",
+    "stronger attack"
+   ]
+  },
+  {
+   "ask": "How do I beat a Pokémon with many Hit Points?",
+   "answer": "Damage stays, so hit it in two turns. Or use its Weakness, or take your Prize cards from weaker ones on their Bench with [Boss's Orders].",
+   "also": [
+    "how to beat a pokemon with 300 hp",
+    "their pokemon is too strong",
+    "beat a big pokemon",
+    "it has too much health"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Miraidon, the deck of the tutorial: nobody has to evolve. Fill your Bench, give Energy and attack.",
+   "also": [
+    "easy deck to start with",
+    "which deck is easiest",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  }
+ ]
 }
