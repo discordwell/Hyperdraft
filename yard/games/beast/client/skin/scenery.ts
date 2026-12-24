@@ -440,11 +440,6 @@ const BUILDS = {
     for (const k of [-1, 1]) p.box(cream, k * 46, 0, 0, 10, 134, 10);
     p.box(cream, 0, 66, 0, 104, 10, 10); board(p, red, 0, 0, -2, 84, 126, 6); for (const y of [34, -20]) board(p, shade, 0, y, 1.4, 56, 34, 2); p.ball(gilt, 32, 6, 5, 5);
   },
-  /** Two arms in black sleeves, folded, for somebody who has none to fold. */
-  folded: (p) => {
-    p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
-    p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
-  },
   /** The rope of the tug, taut from the teeth at its near end to those at its far one, and the rag at its middle. */
   tug_rope: (p) => { roped(p, 3.4, [[-54, -32, 18], [-35, -36, 9], [22, -39, -42], [80, -39, -92], [97, -40, -109]]); p.ball(red, 22, -39, -42, 6, 6, 6); p.box(red, 22, -51, -41, 9, 20, 2.4, .12); },
   /** A loop of rope round something long, drawn shut: its knot on top, and the rest of it taut off to the upper left. */

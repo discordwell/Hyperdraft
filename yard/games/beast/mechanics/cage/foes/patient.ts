@@ -1,4 +1,4 @@
-// A Cured Patient (2026-12-22): it stands between him and SCP-049, and in the cage it pushes nothing of its own (its
+// SCP-049-2 (2026-12-22): it stands between him and SCP-049, and in the cage it pushes nothing of its own (its
 // `push` is 0, content/act2/things.ts), only with its panic. So a big scare aimed past it lands on it as panic: the small
 // one goes first, and it is out of the way for nothing. Its panic alone changed no turn for somebody who knew it.
 

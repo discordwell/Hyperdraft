@@ -3,7 +3,7 @@ import { flame, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// Lab Rats (2026-12-23): the corridor before Lab Two, lemon tiles and a rail for trolleys. They have gone through its wall, and
+// Forget-Me-Nots (2026-12-23): the corridor before Lab Two, lemon tiles and a rail for trolleys. They have gone through its wall, and
 // it is a mousehole like any other, only that a man could go in. Theirs is the light in there, and the table is laid.
 
 const { deep, light, signal } = ROOM_INKS.rat_hole;

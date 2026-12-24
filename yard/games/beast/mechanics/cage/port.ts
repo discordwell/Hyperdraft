@@ -463,7 +463,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     row: () => runRow(es.game, es.run),
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
-      // The log's line names the thing and gives a count's new total ("Hall Moth 1 runs into the cage.", "You put up 6
+      // The log's line names the thing and gives a count's new total ("D-Class 1 runs into the cage.", "You put up 6
       // bars, to 12."), which the module's `tell` cannot: it is given the event alone, with no board.
       const say = (): string | null => {
         const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
