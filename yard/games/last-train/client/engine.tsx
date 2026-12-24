@@ -23,6 +23,7 @@ import {
   continueRetired,
   createLog,
   encSim,
+  cloneState,
   foldEvents,
   gameForRun,
   legalAction,
@@ -71,7 +72,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -122,8 +123,19 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
 }
 
-/** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
-const pullPrice = (g: Game, s: GameState, ctx: TrainCtx, lever: Pull): PullPrice => ({ energy: leverCost(ctx, lever), cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever) });
+/** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
+function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
+  const energy = leverCost(ctx, lever);
+  return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
+}
+
+/** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */
+function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhead | null {
+  const paid = cloneState(s);
+  if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
+  paid.screen.enc.player.energy = energy;
+  return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
 
 /** The sight set on a foe, as the pack's own act. */
 const aimAct = (foe: number): Action => ({ t: "mech", id: TRAIN, payload: aimPayload(foe) });
@@ -199,6 +211,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
+  const [highball, wide] = [ahead("highball"), ahead("wide")];
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -206,9 +219,9 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     highballCost: leverCost(ctx, "highball"),
     fewerCinders: holding(ctx, "fewerCinders", 0),
     end: ahead("end"),
-    highball: ahead("highball"),
-    wide: ahead("wide"),
-    pulls: { highball: pullPrice(g, s.inner, ctx, "highball"), wide: pullPrice(g, s.inner, ctx, "wide") },
+    highball,
+    wide,
+    pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),

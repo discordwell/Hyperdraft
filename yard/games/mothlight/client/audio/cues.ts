@@ -114,7 +114,9 @@ function blow(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, (0.7 * k) / row.length);
   const rate = Math.max(0.5, Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8))));
   const through = e.amount - e.absorbed;
-  if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
+  // It goes past, and is heard far off.
+  if (e.amount <= 0) return k === 0 ? [{ sound: `blow.${plan}`, rate, gain: -14 }] : [];
+  if (through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
   // Through a turn each play's blow lands louder than the last one's.
   const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k));
   const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
@@ -315,6 +317,8 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     case "mech":
       // A room of the Nautilus lights up: each one deeper in is a note higher.
       if (e.by === "foes" && e.ev === "learns") return [{ sound: "foe.learns", rate: semitones([0, 5, 7, 12, 17, 19, 24][Math.min(6, e.n - 1)]!), gain: -Math.min(4, e.n - 1), after: 60 }];
+      // The light is drawn off, and is there with a gulp (skin/theatre.tsx `EBBS_MS`).
+      if (e.by === "foes" && e.ev === "ebbs") return [{ sound: "blow.comes", rate: semitones(-4), gain: -3 }, { sound: "card.gulp", rate: semitones(-6), after: 580, real: true }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];

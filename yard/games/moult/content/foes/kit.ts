@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, EnemySlot, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BALL, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -16,6 +16,8 @@ export const over = (amount: number, times = 1): Op => ({ op: "attack", amount, 
 export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
+/** The ball getting to her: its weight, whatever that is by then. */
+export const ball = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [BALL] });
 /** The guards, who come with its move when she has broken an order. */
 export const guards = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [GUARDS] });
 export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });

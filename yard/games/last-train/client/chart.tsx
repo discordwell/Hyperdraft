@@ -17,13 +17,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, CaseDef, CaseId, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CornerSays, DesignBox, Legal, RunLayer, Send, Spread, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -57,7 +58,7 @@ import { StopPage } from "./stop.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
-import { kindOf, useGoings, useOpens } from "./going.ts";
+import { kindOf, useGoings, useOpens, useShown } from "./going.ts";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -330,17 +331,33 @@ export const FITTING = 30;
 /** Whether the act's chart is the page itself now, so that its sign has nothing to call up. */
 export const mapIsPage = (m: Model): boolean => kindOf(m) === "chart" && giftOver(m) === null;
 
-/** What the corner of the bar says (packages/shell/src/ui/RunBar.tsx `Corner`): the deck, and the act's chart, which a start's one fight is not on (start.tsx); null on a page with no bar. */
-export function cornerOf(m: Model): CornerSays | null {
+/** What the deck's sign says, by how many cards the run keeps. */
+const deckTip = (n: number): TipWords => ({ title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage." });
+
+/** The corner of every page of a run (packages/shell/src/ui/Corner.tsx): the deck, and the act's chart, which a start's one fight is not on (start.tsx). A start's own pages have no bar and none of it. */
+export function RunCorner(props: Props) {
+  const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined || startPage(m) !== null) return null;
-  const n = keptDeck(o.run.deck).length;
+  // Between fights the deck's count takes a card in as it lands there.
+  return o.screen.view === "encounter" ? <Signs {...props} o={o} deck={barNumbers(m, o).deck} /> : <SignsCounted {...props} o={o} />;
+}
+
+function SignsCounted(props: Props & { readonly o: Observation }) {
+  return <Signs {...props} deck={useShown(props.model, barNumbers(props.model, props.o)).deck} />;
+}
+
+function Signs(props: Props & { readonly o: Observation; readonly deck: number }) {
+  const { model: m, o } = props;
   const here = mapIsPage(m);
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
-  return {
-    deck: { n, field: VALUE.deck, tip: { title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage.", key: "D" } },
-    map: mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line, ...(here ? {} : { key: "M" }) } },
-  };
+  return (
+    <Corner
+      h={props.box.form === "phone" ? PHONE_BAR : BAR_H}
+      deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
+      map={mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line } }}
+    />
+  );
 }
 
 /** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
@@ -358,7 +375,7 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 }
 
 /** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
-const BAR_ITEMS = { w: 469, held: TAP + 14 } as const;
+const BAR_ITEMS = { w: 471, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
@@ -401,8 +418,7 @@ export function BarOver(props: { readonly model: Model; readonly send: Send<Shap
 function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
-  const { hp } = barNumbers(props.model, o);
-  const corner = cornerOf(props.model);
+  const { hp, deck } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
@@ -423,6 +439,8 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       }
       right={
         <>
+          {/* The shell's corner is on every page of a run but this. */}
+          {o.screen.view === "over" && <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: CONTROL.deck })} tip={deckTip(deck)} />}
           <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
           {(pageObs(props.model)?.aboard ?? []).map((r) => (
             <RiderHeld key={r.key} rider={r} />
@@ -430,7 +448,6 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
         </>
       }
       variant={o.run.tuning?.name ?? null}
-      corner={corner === null ? null : { ...corner, deck: { ...corner.deck, shown: shows.deck, field: of(VALUE.deck) } }}
     />
   );
 }
@@ -934,12 +951,12 @@ export function RunPage(props: Props) {
 const ROUND = { side: 60, up: 26 } as const;
 
 /** Where the chart stands over a page: on a desk with the page in sight round it, on a phone in all of it under the bar. */
-export function mapSpread(box: DesignBox): Spread {
+export function mapPlace(box: DesignBox): Rect {
   const { w, h } = box.size;
-  if (box.form === "phone") return { at: { x: 0, y: PHONE_BAR, w, h: h - PHONE_BAR }, bar: PHONE_BAR };
+  if (box.form === "phone") return { x: 0, y: PHONE_BAR, w, h: h - PHONE_BAR };
   const k = Math.min(1, w / 1728);
   const [side, up] = [Math.round(ROUND.side * k), Math.round(ROUND.up * k)];
-  return { at: { x: side, y: BAR_H + up, w: w - 2 * side, h: h - BAR_H - 2 * up }, bar: BAR_H };
+  return { x: side, y: BAR_H + up, w: w - 2 * side, h: h - BAR_H - 2 * up };
 }
 
 /**
@@ -951,7 +968,7 @@ export function MapOver(props: Props) {
   const o = pageObs(m)?.inner;
   const map = mapOf(o);
   if (o === undefined || map === null) return null;
-  const { w, h } = mapSpread(props.box).at;
+  const { w, h } = mapPlace(props.box);
   const phone = props.box.form === "phone";
   const owes = map.owes ?? [];
   return (

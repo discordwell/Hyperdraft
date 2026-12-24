@@ -42,6 +42,6 @@ export const headlineRule: RoomRule<Seen | null> = {
   foes: { struck: (es, s) => { if (s?.hit !== true) keep(es, { hit: true }); } },
   observe: (es, s) => {
     const { loud, quiet } = dataOf(es);
-    return { short: ours(es) ? "The foreman stopped the paper" : brings(es, s) ? `${loud}: 1 more man` : `${quiet}: asks 1 more` };
+    return ours(es) ? { short: "The foreman stopped the paper", sign: { off: true } } : brings(es, s) ? { short: `${loud}: 1 more man`, sign: { pic: "arrive", n: "+1" } } : { short: `${quiet}: asks 1 more`, sign: { n: "+1" } };
   },
 };

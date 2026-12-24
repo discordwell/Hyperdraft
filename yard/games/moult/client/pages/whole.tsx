@@ -4,7 +4,7 @@
 // the foot all move it. One pointed at stands large in its place beside them (place.tsx). Where something can be done to a
 // card, a press holds it there, and the button under it, or a second press, does it. On a phone a press opens it.
 
-import type { PointerEvent, ReactNode, RefObject } from "react";
+import type { ComponentProps, PointerEvent, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
@@ -18,6 +18,7 @@ import { pilesOf } from "./deck.tsx";
 import { EntryFace, INITIAL, LINE, Penwork, TITLE, costsAnew, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { MARGIN } from "./hers.tsx";
+import { useTipOfCard } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { onPhone, pictureOf, roomOf, sized, unitOf } from "./page.tsx";
 import type { Next } from "./place.tsx";
@@ -134,13 +135,13 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
             >
               {cards.map((c, i) => (
                 <div key={c.uid} className="m-of" onPointerEnter={(e) => { if (e.pointerType === "mouse") see(c.uid); }}>
-                  <button
-                    type="button" className="m-card" data-control={deed === undefined ? undefined : deed.control(c.uid)} data-on={c === one ? "" : undefined} data-held={c.uid === held ? "" : undefined} data-picked={picked(c)} data-stays={c.stays === true ? "" : undefined}
+                  <Listed
+                    face={c.face} className="m-card" data-control={deed === undefined ? undefined : deed.control(c.uid)} data-on={c === one ? "" : undefined} data-held={c.uid === held ? "" : undefined} data-picked={picked(c)} data-stays={c.stays === true ? "" : undefined}
                     aria-label={(deed === undefined || c.stays === true ? nameOf : (f: CardFace) => deed.label(f.title))(c.face)} aria-description={c.face.text} aria-pressed={deed === undefined ? undefined : c.uid === held}
                     onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) see(c.uid); }} onClick={(e) => press(c, e.detail < 2)}
                   >
                     <EntryFace face={c.face} n={left(c)} note={c.note ?? null} h={highs[i] ?? highOf(c, laid)} e={laid.e} k={Math.max(0.5, laid.e / 30)} zone={zone} />
-                  </button>
+                  </Listed>
                 </div>
               ))}
             </div>
@@ -158,6 +159,12 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
       </div>
     </section>
   );
+}
+
+/** One of the list. A press is the list's own; a right click or a finger held on it says what it means and what it is made better. */
+function Listed(props: ComponentProps<"button"> & { readonly face: CardFace }): ReactNode {
+  const { face, ...own } = props;
+  return <button type="button" {...useTipOfCard(face)} {...own} />;
 }
 
 /** How high each of them came out, for its bar; nothing before it is there. */

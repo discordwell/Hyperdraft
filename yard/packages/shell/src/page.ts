@@ -50,7 +50,7 @@ export const ATTR = {
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
   dragGhost: "data-drag-ghost",
-  /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it has hold of a place that takes the card (ui/AimLayer.tsx). */
+  /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it is over a place that takes the card (ui/AimLayer.tsx). */
   arrow: "data-arrow",
   drop: "data-drop",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
@@ -59,6 +59,8 @@ export const ATTR = {
   valueOf: "data-value-of",
   /** Round numbers that keep saying what they said until this mark goes, and count then (ui/numbers.ts): money that starts with the first coin. */
   valueWaits: "data-value-waits",
+  /** Round numbers the page has said before they came true (what a held card would do): they stand at once and count from nothing (ui/numbers.ts). */
+  valueSaid: "data-value-said",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
   /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */

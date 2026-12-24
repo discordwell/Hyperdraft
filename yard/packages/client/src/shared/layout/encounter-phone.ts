@@ -11,7 +11,7 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, RAIL, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { hisPlaces } from "./his.ts";
@@ -260,7 +260,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const onHim = (r: Rect): boolean => right(r) > augieBack + GAP;
   const favors = inMargin.some(onHim) && before.every((r) => right(r) <= ahead.to) ? before : inMargin;
   // Whoever stands by there is seen whole (Dot behind him, out of the cage).
-  const rail = { ...margin, h: RAIL.head + (c.inPlay ?? 0) * (PHONE.tap + GAP) };
+  const rail = { ...margin, h: (c.inPlay ?? 0) * (PHONE.tap + GAP) };
   const onSomebody = (c.inPlay ?? 0) > 0 && (c.by ?? []).some((mark) => {
     const s = standAt(picture, mark);
     const tall = figureH * s.scale;
@@ -305,6 +305,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     hand,
     handCards,
     raisedTop: handY - E.stands,
+    raisedW: card.w,
     card,
     clip,
     clipSlots,

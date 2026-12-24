@@ -386,7 +386,7 @@ describe("what each debt asks over the line as it lies", () => {
 
   it("lights the feat that pays with the tricks it takes, and gives the other debt what is left", () => {
     // Three kinds and a spin over: the first is paid with them, and the second's three kinds are spent as they are landed.
-    expect(drawn(input(bar(1, 1, 1, 1), 1, two))).toEqual([["ultimate spin spin spin spin", "hatTrick pays spin+ grind+ hands+"], ["ultimate flip+ flip flip flip", "hatTrick spent flip+ other other"]]);
+    expect(drawn(input(bar(1, 1, 1, 1), 1, two))).toEqual([["ultimate spin spin spin spin", "hatTrick pays spin+ grind+ hands+"], ["ultimate flip+ flip flip flip", "hatTrick spent flip other other"]]);
     // Four spins pay the Carver, who leaves three kinds to the Kick.
     expect(drawn(input(bar(5, 1, 0, 1), 1, two))).toEqual([["ultimate pays spin+ spin+ spin+ spin+", "hatTrick spent spin other other"], ["ultimate flip flip flip flip", "hatTrick pays flip+ spin+ grind+"]]);
   });
@@ -394,6 +394,20 @@ describe("what each debt asks over the line as it lies", () => {
   it("strikes a feat spent in this fight, and shows none spent before it", () => {
     expect(drawn(input(bar(), 1, [two[1]], { seen: ["hatTrick"] }))).toEqual([["ultimate flip flip flip flip", "hatTrick spent flip other other"]]);
     expect(drawn(input(bar(), 1, [two[1]], { seen: ["hatTrick"] }), ["hatTrick"])).toEqual([["ultimate flip flip flip flip"]]);
+  });
+
+  // Regression (2026-12-23, a stranger's first runs): the way that had paid went on filling as she played, and nothing
+  // said why it was struck, or why it was gone in the next fight.
+  it("fills no way that is spent, and says why it is", () => {
+    const why = (i: SettleIn, before?: readonly Seen[]) => asked(i, before).map((a) => a.shut);
+    const spent = input(bar(1, 1, 0, 1), 1, [two[1]], { seen: ["hatTrick"] });
+    expect(drawn(spent)).toEqual([["ultimate flip+ flip flip flip", "hatTrick spent flip other other"]]);
+    expect(why(spent, [])).toEqual(["Three kinds in one line already paid a debt, and in Act 1 each way pays only once."]);
+    expect(why(spent, ["hatTrick"])).toEqual(why(spent, []));
+    expect(why(input(bar(1, 1, 1, 1), 1, two))).toEqual([null, "This landing pays another debt with three kinds, and in Act 1 each way pays only once."]);
+    expect(why(input(bar(), 1, [two[1]], { seen: ["ultimate-flip"] }))).toEqual(["4 flips in one line already paid a debt, and in Act 1 each way pays only once."]);
+    expect(why(input(bar(), 1, two))).toEqual([null, null]);
+    expect(why(input(bar(), 2, [two[1]], { seen: ["hatTrick"] }))).toEqual([null]);
   });
 
   it("pays exactly the debts the landing pays", () => {

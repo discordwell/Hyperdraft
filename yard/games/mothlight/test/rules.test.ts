@@ -692,6 +692,8 @@ describe("11. New counts", () => {
     const drew = play(up, "play:1");
     expect([page(drew).hand.length, flame(drew)]).toEqual([6, 2]);
     expect(page(fight(FILL, { relics: ["plimsoll"] })).energy).toBe(4);
+    // It paid under 18 cards, which most runs hold till Act 2 without a thought (a count of the rules, 2026-12-24); 14 is three more than a run begins with.
+    expect([14, 15].map((n) => page(fight(Array.from({ length: n }, () => "fold"), { relics: ["plimsoll"] })).energy)).toEqual([4, 3]);
     expect(page(fight([...FILL, ...FILL, ...FILL, ...FILL, ...FILL, "fold"], { relics: ["plimsoll"] })).hand).toHaveLength(7);
   });
 
@@ -869,7 +871,7 @@ describe("15. What a card says", () => {
       const counts = (text: string): number => text.split(why).length - 1, printed = cardTextAt({ game, combat: null }, def, key.endsWith("+") ? 1 : 0);
       const rule = (text: string) => text.match(/for each [^.,:]+/g);
       for (const now of [s, play(s, "play:2"), play(s, "play:2", "play:3:e1")]) expect(rule(says(now, def.name)), def.name).toEqual(rule(printed));
-      for (const now of [s, play(s, "play:2", "play:3:e1")]) expect(counts(says(now, def.name)) > 0, `${def.name}: ${says(now, def.name)}`).toBe(counts(printed) > 0 || / equal to (your Block|the|its Bleeding)| plus your /.test(printed));
+      for (const now of [s, play(s, "play:2", "play:3:e1")]) expect(counts(says(now, def.name)) > 0, `${def.name}: ${says(now, def.name)}`).toBe(counts(printed) > 0 || / equal to (your Block|half your Block|the|its Bleeding)| plus your /.test(printed));
     }
   });
   // Regression (a stranger, 2026-12-23): First Light said "1 less for each energy you spend first", two cards later "3 more for

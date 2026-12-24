@@ -16,10 +16,12 @@ export type HandMoves = {
   readonly way: number;
   /** A card played, to where it acts (stage/fx/fx.ts). */
   readonly plays: number;
+  /** Where one waits whose blow or act comes later than it would be there: before whom it is aimed at, or raised in the hand, which it leaves in time to be there with it. */
+  readonly waits: "there" | "hand";
   /** A card an undo brings back to the hand, from where it lay on the page or out of the pile it had gone to (undone.ts). 0: it is back at once, unheard. */
   readonly undone: number;
 };
-export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, way: 1, plays: 140, undone: 170 };
+export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, way: 1, plays: 140, waits: "there", undone: 170 };
 
 /** How long the hands of a turn taken back whole take, in ms at Normal (`Store.turnBack`): the one it leaves and the one it brings. */
 export const TURN_BACK_MS = 400;
