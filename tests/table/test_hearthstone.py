@@ -110,6 +110,16 @@ def test_nothing_of_the_enemys_hidden_cards_reaches_the_player():
     assert str(other) not in GAME.board(game, seat)["cards"]
 
 
+def test_a_trap_that_never_sprang_shows_what_it_was_when_the_match_is_over():
+    game, foe, me = table("Hunter", "Mage")
+    seat, jaws = ("p1", "p2")[me], hold(game, foe, "jaws")[0]
+    make(game, f"burn:{jaws}")
+    assert str(jaws) not in GAME.board(game, seat)["cards"]
+    end = GAME.at_end(game, seat)
+    assert end["cards"][str(jaws)]["name"] == "Jaws" and str(jaws) in end["foe"]["face_down"]
+    assert str(jaws) not in GAME.board(game, seat)["cards"]
+
+
 def test_dealing_the_unseen_again_keeps_all_that_is_known():
     game, foe, me = table("Hunter", "Mage")
     seat = ("p1", "p2")[me]

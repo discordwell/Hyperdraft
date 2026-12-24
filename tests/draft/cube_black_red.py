@@ -18,7 +18,7 @@ def _():
 @card("Blood Artist")
 def _():
     s = Scene(hand=["Doom Blade"], mine=["Blood Artist"], theirs=["Penumbra Spider", "Llanowar Elves"], colours="B")
-    s.cast("Doom Blade", "Penumbra Spider").pick("them")
+    s.cast("Doom Blade", "Penumbra Spider")
     assert s.life == (21, 19)
 
 
@@ -86,9 +86,7 @@ def _():
 def _():
     s = Scene(hand=["Throat Slitter"], mine=["Changeling Outcast"], theirs=["Steel Leaf Champion", "Blood Artist"], colours="B")
     s.attack("Changeling Outcast").use("Throat Slitter", "Changeling Outcast")
-    if s.ask.kind == "target":
-        s.pick("them")
-    assert s.zone("Steel Leaf Champion") == "grave" and s.life[1] <= 18
+    assert s.zone("Steel Leaf Champion") == "grave" and s.life == (19, 19), "their Blood Artist takes one from you"
 
 
 @card("Gurmag Angler")
@@ -210,7 +208,7 @@ def _():
 
 @card("Viashino Pyromancer")
 def _():
-    assert Scene(hand=["Viashino Pyromancer"], colours="R").cast("Viashino Pyromancer").pick("them").life[1] == 18
+    assert Scene(hand=["Viashino Pyromancer"], colours="R").cast("Viashino Pyromancer").life[1] == 18
 
 
 @card("Legion Warboss")

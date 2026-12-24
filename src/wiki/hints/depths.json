@@ -161,6 +161,15 @@
     "all my boats at the same depth",
     "is it dangerous to keep all boats together"
    ]
+  },
+  {
+   "ask": "What should I do in my first turn?",
+   "answer": "Launch a boat you can pay for: on Hard the computer nearly always does. With Carrier and Deep Strike it also brings its Flagship up, with Silent Hunter it rather dives. What you do not spend you keep for the next turn.",
+   "also": [
+    "first turn what do i do",
+    "how do i open the match",
+    "best first move"
+   ]
   }
  ]
 }

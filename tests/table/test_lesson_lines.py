@@ -212,7 +212,7 @@ SAYS: dict[str, Says] = {
         "That was a lie, which burned your cards, so end your turn and then draw.": lambda o: o.all("end_turn") and o.lied(),
     },
     "draft": {
-        "Drag a land onto the table, because lands pay for your cards.": lambda o: o.all("land"),
+        "Drag a land onto the table, because lands pay for your cards.": lambda o: o.all("land") and {m.source for m in o.lit} == {*o.you["first_lands"]},
         "Keep this hand if two or more of its cards are lands.": lambda o: o.all("keep"),
         "Drag {card} onto the table, and your lands pay for it.": lambda o: o.all("cast") and o.body(),
         "Play a land first, because you may play one each turn.": lambda o: o.all("land") and o.you["land_drop"],

@@ -51,7 +51,7 @@ MANUAL = (
         ("Whose Debt is it when a Trader changes sides?", "Its new owner's. They pay for it from then on.",
          "who pays when i steal a trader with debt", "they took my trader with its debt"),
         ("How do I borrow?", "Press a dashed slip under a Trader, or bring the Trader to the pump. You get {ONE} Cash, and the Trader hits for {ONE} more while it owes.",
-         "how does borrowing work", "what does the pump do", "how do i use the pump", "give it a debt"),
+         "how does borrowing work", "what does the pump do", "how do i use the pump", "give it a debt", "bicycle pump at the bottom left what does it do", "pump does nothing when i click it", "what is the pump for"),
         ("How do I pay back Debt?", "Press a red slip under the Trader, or bring the Trader to your Cash. Each Debt costs {ONE} Cash, and its Attack goes with it.",
          "how do i pay back debt", "how to get rid of debt", "pay a debt back", "remove debt", "get rid of the red slips"),
         ("Why can’t I pay it back?", "You took it this turn: a slip with a lock on it can be paid back from your next turn on. Or you have no Cash left.",
@@ -59,7 +59,7 @@ MANUAL = (
         ("Why should I borrow?", "It gives you Cash and Attack now, and you pay for it a little every turn. That is good when it lets you play a card or hit hard today.",
          "why should i borrow", "is debt good", "is debt bad"),
         ("Why can’t I borrow more?", "The Credit of this Trader is used up. Each can carry only so much Debt, and some none.",
-         "it wont let me borrow more on this one", "cannot borrow", "no more credit"),
+         "it wont let me borrow more on this one", "cannot borrow", "no more credit", "cant borrow any more on the same animal"),
         ("How do I make a Trader hit harder?", "Borrow on it: each Debt is {ONE} more Attack while it hangs there. Or play a card that raises its Attack.",
          "how do i make my trader hit harder", "more attack", "make my trader stronger"),
     ), "test_borrowing_as_the_wiki_tells_it"),
@@ -94,7 +94,7 @@ MANUAL = (
          "why did my trader die", "my balloon popped", "my trader burst", "both died when they fought", "my trader is gone"),
         ("Why did I lose Capital when my Trader died?", "It had Debt. When a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone.",
          "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
-         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies"),
+         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more"),
     ), "test_a_death_as_the_wiki_tells_it"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
@@ -113,7 +113,7 @@ MANUAL = (
         ("Why can’t my Trader attack?", "It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them "
          "together.",
          "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice",
-         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack"),
+         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack", "wont attack i just bought it", "my calf wont attack i just bought it"),
         ("How do I block?", "When they attack, drag one of your Traders onto the attacker: none does it by itself. The two hit each other, and your Capital is spared.",
          "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital",
          "they walked right past my trader and hit me", "my traders did not stop them", "nobody blocked for me"),
@@ -125,7 +125,7 @@ MANUAL = (
          "they hit me though i had traders standing there"),
         ("Why did I lose Capital?", "What nobody blocked hits it. When you end your turn, the bill for your Debt comes off it. A Trader that dies in Debt costs it too, and so does "
          "drawing from an empty deck. The clock at the top of the table shows which.",
-         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now"),
+         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now", "lost 3 at the end of my turn and nobody even attacked"),
         ("What do the two numbers on a Trader mean?", "The black ball is its Attack, what it hits for. The white patch is its Health, how much it can take in one turn before it dies.",
          "black ball and white patch", "numbers on the balloon animals", "which number is which"),
     ), "test_an_attack_as_the_wiki_tells_it"),
@@ -172,7 +172,7 @@ MANUAL = (
         ("Why did all my Traders die?", "A card did it. Black Swan kills every Trader with Debt, on both sides, and each side pays for that Debt.",
          "black swan killed everything", "everything died", "all my traders are gone"),
         ("How do I put gear on a Trader?", "Drag it from your hand onto one of your Traders. Its numbers and its Credit become the Trader’s, for as long as the Trader is there.",
-         "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader"),
+         "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader", "how to put the umbrella on the calf"),
     ), "test_the_kinds_of_cards_as_the_wiki_tells_it"),
     ("start", "The start and the end", (
         "Both sides have {CAPITAL} Capital and a deck of {DECK} cards. Whoever begins draws {HAND}, the other side {MORE} more. Before the first turn "
