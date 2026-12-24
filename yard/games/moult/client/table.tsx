@@ -4,9 +4,11 @@
 // table, so a plate always stands under its figure.
 
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardLabel } from "../../../packages/core/src/index.ts";
+import { cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
@@ -474,6 +476,35 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (stage/waits.ts `worstHurt`).
   const cuts = (p: PartView): boolean => traits?.some((t) => t.id === "worst") === true && p.part === "hit" && p.flags?.includes(PAST) === true;
   return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : isNext(p, traits) ? [...all, ...nextChips(traits)] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
+}
+
+/** A blow as the wiki's tables of turns say it; one that is drawn back comes next turn. */
+const hitsYou = (n: number, times: number, next: boolean): string => `Hits you for ${n}${times > 1 ? `, ${times === 2 ? "twice" : counted(times, "time")}` : ""}${next ? " next turn" : ""}.`;
+/**
+ * What a foe's signs say of its next move, for the wiki's tables of turns: the page's own, with nothing of hers that would
+ * change them. What goes by her Shell (the fall when she is thrown, vinegar on it) and what goes by what she has done to it
+ * (legs that grow back) is said as its rule has it, for whoever is asked in the wiki has none and has done nothing.
+ */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
+  const means = e === undefined ? null : intentOf(e.intent, false, e.traits);
+  if (e?.intent == null || means === null) return null;
+  const { name, parts } = e.intent;
+  const falls = parts.some((p) => p.part === "hit" && p.flags?.includes(FALL) === true);
+  const whole = (ev: string): number | null => {
+    const of = game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.name === name)?.effect ?? [];
+    const does = opsIn(of).find((x) => x.op === "mech" && x.ev === ev);
+    return does?.op === "mech" && typeof does.n === "number" ? does.n : null;
+  };
+  return meantOf(means.chips, name, ({ glyph, n, times, tip }) => {
+    const throws = glyph === "winds" && tip.includes("Throws you");
+    if (throws || (glyph === "hit" && falls)) return { n: null, say: `${throws ? "Throws you next turn. " : ""}The fall takes health equal to the Shell you wear.` };
+    if (n !== null && (glyph === "hit" || (glyph === "winds" && /damage/.test(tip)))) return { say: `${hitsYou(n, times, glyph === "winds")}${/\. (Gains [1-9].*)$/.exec(tip)?.[1]?.replace(/^/, " ") ?? ""}` };
+    if (glyph === "pours") return { n: whole(glyph), say: `Takes ${whole(glyph)} of your Shell.` };
+    if (glyph === "regrows") return { n: whole(glyph), say: `${whole(glyph)} pairs of legs grow back.` };
+    if (glyph === MIGHT || glyph === "guard") return { tone: "quiet" };
+    return glyph === "cutsOther" ? { at: "whoever is hurt worst", tone: "hurts", say: `Cuts whoever has lost the most health for ${n}, past Shell.` } : {};
+  });
 }
 
 /** What is in the number of a blow already, and who takes it first: said after it. A blow that a rule of the game deals has none of it. */
