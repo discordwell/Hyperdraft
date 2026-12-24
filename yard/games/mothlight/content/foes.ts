@@ -11,11 +11,15 @@ export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
-const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
-/** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.3 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
+/**
+ * And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (2026-12-22).
+ * Not in Act 1, where the foes have more health on Hard and strike as they do on Regular: of a beginner's runs 35 of 40 ended there, and two
+ * days of cards were all that most of them saw (the owner's side, 2026-12-24).
+ */
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
 /** How much more they stand. Three first players of three won on Hard and were hardly touched in Act 3, where a hand felled 270 to 400 health (2026-12-23). */
-const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.4, boss: 1.2 } };
+const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.4, boss: 1.2 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** A blow with all it has nailed on behind it. */
 const planks = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [PLANKS] });
