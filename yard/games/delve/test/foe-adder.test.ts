@@ -87,7 +87,7 @@ describe("The Adder", () => {
 
   it("bites harder each turn", () => {
     const f = lies([20, 20, 20, 20], [null]), t = turnOf(f);
-    expect(headed(nextTurn(f, t.next, [null]))).toEqual([BITE + 2, 4]);
+    expect(headed(nextTurn(f, t.next, [null]))).toEqual([BITE + 3, 4]);
   });
 
   it("is asked anew by each hit of one card: the first fells the piece over it, and the next goes to the nearest one left", () => {
