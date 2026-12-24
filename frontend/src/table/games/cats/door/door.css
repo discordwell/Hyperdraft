@@ -82,6 +82,7 @@
   .t-door-head > .t-door-record { right: 16px; }
   .t-door-record .t-record-guest { display: none; }
   .t-door-head p { line-height: 1.15; right: 10px; }
+  @media (max-height: 380px) { .t-door-head h1 { top: calc(var(--strip) + 3px); font-size: 32px; } .t-door-head p { top: calc(var(--strip) + 34px); } } /* its last line lay under your deck's name */
   .t-seat-words { width: var(--wall-w); }
   .t-seat-words strong { font-size: 22px; }
   .t-seat-words p { margin-top: 1px; line-height: 1.15; }
