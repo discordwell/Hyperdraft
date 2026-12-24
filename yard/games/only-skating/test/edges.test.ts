@@ -163,7 +163,7 @@ describe("riding at its edges", () => {
     const falls = endTurn(G, held(1), "ride").state;
     expect([lineIn(G, falls).grabbedBy, lineIn(G, falls).grip, read(G, held(1)).run.hp - read(G, falls).run.hp]).toEqual([null, 1, hp]);
     expect(read(G, pays).enc.player.energy - read(G, falls).enc.player.energy).toBe(energy);
-    expect(words(held(1))).toContain(`You tear loose and wipe out: ${hp} of that.`);
+    expect(words(held(1))).toContain(`Tearing loose takes 2 Grip and you have 1, so you wipe out.`);
     expect(lineIn(G, falls).cards.length).toBeGreaterThan(0);
   });
 });

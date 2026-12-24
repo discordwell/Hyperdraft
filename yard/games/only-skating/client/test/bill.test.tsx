@@ -1,5 +1,6 @@
 // The numbers of the page that say what an end of the turn costs her add up by eye (bill.ts): the blows over the foes and the
-// other parts, less her Block, are the number on the button, and that is what the engine then takes. Every fight of the game is
+// other parts, less her Block, are the number on the button, and that is what the engine then takes; and the words under
+// RIDE ON have the same numbers as the signs on it (bill-words.ts). Every fight of the game is
 // played by turns nobody chose, with parts and cards nobody chose, and every end open at every moment is counted.
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -8,11 +9,13 @@ import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import type { PartWhy } from "../bill.ts";
+import type { Bill, PartWhy } from "../bill.ts";
 import { comesTo, heldByBlock, metByBlock } from "../bill.ts";
-import type { Costs } from "../costs.ts";
+import { partLine, rideLines } from "../bill-words.ts";
+import type { Costs, Over, Seen } from "../costs.ts";
 import { costsOf } from "../costs.ts";
 import { engine } from "../engine.tsx";
+import { outOf } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { UNSURE } from "../num.tsx";
 import type { End, LineTurn } from "../shape.tsx";
@@ -28,14 +31,44 @@ const LOOKS_AT = 3;
 
 /** What a part takes of her, as it is read: health back is hers, a Grip is no health, and a shield is Block. */
 const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0 };
+/** What stands over a foe of what an end takes: beside a landing's number stands what riding makes of it. */
+const its = (b: Over, e: Pick<End, "kind">): Seen => (e.kind === "ride" ? (b.ride ?? b) : b);
 /** What the page's own numbers come to for one end, read as anybody reads them: all that shines is hers to lose, less her Block; what her Block holds whole lies pale, and then, as where nothing comes that Block stops, what shines is all of it. */
 function byEye(c: Costs, e: Pick<End, "kind" | "bill">, block: number): number {
   const n = (x: number | string | null): number => Number(x ?? 0), lit = <T extends { readonly pale: boolean }>(xs: Iterable<T>): T[] => [...xs].filter((x) => !x.pale);
-  const shines = lit(c.blows.values()).reduce((a, b) => a + n(b.n as number | null), 0) + lit(c.tail).reduce((a, p) => a + (SIGN[p.part.why] ?? 1) * n(p.n as number), 0) + (e.kind === "ride" || c.place === null || c.place.pale ? 0 : n(c.place.n as number));
+  const shines = lit([...c.blows.values()].map((b) => its(b, e))).reduce((a, b) => a + n(b.n as number | null), 0) + lit(c.tail).reduce((a, p) => a + (SIGN[p.part.why] ?? 1) * n(p.n as number), 0) + (e.kind === "ride" || c.place === null || c.place.pale ? 0 : n(c.place.n as number));
   const shield = lit(c.tail).reduce((a, p) => a + (p.part.why === "block" ? 1 : p.part.why === "bares" ? -1 : 0) * n(p.n as number), block);
   return heldByBlock(e.bill, block) || metByBlock(e.bill) === 0 ? shines : shines - Math.max(0, shield);
 }
-/** What is wrong on the page while each end is pointed at, and at rest, where the numbers are the way on's. */
+/**
+ * What is wrong at rest with a landing's sum: the blows of those it leaves standing, the place's price and its strip's,
+ * less her Block. Where they strike one way or another by whom she lands on, one number can't say it: it does while that one is pointed at.
+ */
+function misreadLands(turn: LineTurn, hp: number, block: number): readonly string[] {
+  const c = costsOf(turn, null, null, { hp, block }, null), lands = turn.ends.filter((e) => (e.kind === "land" || e.kind === "thing") && !e.wins && e.goesOn !== true);
+  const out = (e: End, uid: number): boolean => !e.bill.blows.some((b) => b.uid === uid) && e.took.some((t) => t.uid === uid && outOf(t)), hits = (e: End, uid: number): number | null => e.bill.blows.find((b) => b.uid === uid)?.n ?? 0;
+  return lands.flatMap((e) => {
+    const there = [...c.blows].filter(([uid]) => !out(e, uid));
+    if (e.after === null || e.after.bail !== undefined || e.after.takes >= hp || there.some(([uid]) => lands.some((x) => !out(x, uid) && hits(x, uid) !== hits(e, uid)))) return [];
+    const parts = [...(c.strips.get(e.key) ?? []).map((p) => p.part), ...(c.place === null ? [] : [{ why: "place" as const, n: Number(c.place.n), through: true as const }])];
+    const page: Bill = { blows: there.map(([uid, b]) => ({ uid, n: b.n as number | null })), parts }, sum = comesTo(page, block), is = e.after.takes - (e.gains ?? 0);
+    return sum === is ? [] : [`at rest: ${e.key} takes ${is}, and the page adds up to ${sum}: ${JSON.stringify(page)}`];
+  });
+}
+/** What is wrong with the words under RIDE ON: a sign on it that they do not name with its number, or numbers that come to another price. */
+function missaid(turn: LineTurn, hp: number, block: number): readonly string[] {
+  const e = turn.ends.find((x) => x.kind === "ride");
+  if (e === undefined || e.after === null || e.after.bail !== undefined || e.after.takes >= hp) return [];
+  const c = costsOf(turn, null, null, { hp, block }, null), said = rideLines(e, hp, block), n = (is: RegExp): number => Number(is.exec(said.join("\n"))?.[1] ?? 0);
+  const hits = n(/^They hit you for (\d+)\.$/m), held = n(/^Your Block takes (?:all )?(\d+)\.$/m), over = [...c.blows.values()].reduce((sum, b) => sum + Number(its(b, e).n), 0);
+  const parts = c.tail.reduce((sum, p) => sum + (SIGN[p.part.why] ?? 1) * Number(p.n), 0), is = e.after.takes - (e.gains ?? 0);
+  return [
+    ...c.tail.filter((p) => !said.includes(partLine(p.part)) || (p.n !== 0 && !partLine(p.part).includes(String(p.n))) || (p.part.energy !== undefined && !partLine(p.part).includes(`${p.part.energy} energy`))).map((p) => `RIDE ON has ${p.part.why} ${p.n}, and its words don't: ${said.join(" ")}`),
+    ...(hits === over ? [] : [`${over} stands over the foes, and the words say ${hits}`]),
+    ...(hits + parts - held === is ? [] : [`it takes ${is}, and the words come to ${hits + parts - held}: ${said.join(" ")}`]),
+  ];
+}
+/** What is wrong on the page while each end is pointed at, and with RIDE ON's sum at rest. */
 function misread(turn: LineTurn, hp: number, block: number): readonly string[] {
   return [null, ...turn.ends.map((e) => e.key)].flatMap((asked) => {
     const e = asked === null ? turn.ends.find((x) => x.kind === "ride") : turn.ends.find((x) => x.key === asked);
@@ -85,7 +118,7 @@ function counted(f: (typeof FIGHT_KEYS)[number], seed: number): { readonly ends:
       const net = comesTo(e.bill, enc.player.block), lost = e.after.takes - (e.gains ?? 0);
       if (net !== lost) wrong.push(`${f} turn ${enc.turn} ${e.key}: ${JSON.stringify(e.bill)} less ${enc.player.block} is ${net}, and it takes ${lost}`);
     }
-    if (turn !== null) wrong.push(...misread(turn, s.run.hp, enc.player.block).map((x) => `${f} turn ${enc.turn} ${x}: ${JSON.stringify(turn.ends.map((e) => [e.key, e.bill]))}`));
+    if (turn !== null) wrong.push(...[...misread(turn, s.run.hp, enc.player.block), ...misreadLands(turn, s.run.hp, enc.player.block), ...missaid(turn, s.run.hp, enc.player.block)].map((x) => `${f} turn ${enc.turn} ${x}: ${JSON.stringify(turn.ends.map((e) => [e.key, e.bill]))}`));
     const legal = legalActions(g, s), stop = legal.filter((l) => l.action.t === "endTurn"), go = legal.filter((l) => l.action.t !== "endTurn");
     const x = step(g, s, (go.length > 0 && (stop.length === 0 || r.chance(PLAYS_ON)) ? pick(go) : pick(stop)).action, { events: false });
     if (!x.ok) throw new Error("a legal action was refused");
