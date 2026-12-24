@@ -1270,6 +1270,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:delve_adder": [
     {
+      id: "adder-past-walls",
+      q: "Why does The Adder hurt me behind my wall?",
+      a: "Its neck, the piece over your last block, bites past your walls. That bite comes first, and your Guard meets it. Once the neck has fallen, your walls meet every bite.",
+      also: ["The snake bites me even with a wall up", "How do I block The Adder?", "Which piece of the snake bites past walls?"],
+    },
+    {
       id: "adder-overkill",
       q: "Does extra damage on one piece of The Adder go on to the next?",
       a: "No. What a hit has over for its piece is lost. A card on two blocks strikes both pieces over it, and a hit on every foe strikes every piece.",

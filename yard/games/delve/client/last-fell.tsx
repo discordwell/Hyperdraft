@@ -3,38 +3,45 @@
 // so neither he nor the ground under him changes as it turns, and what the fight pays comes out of him there (won.tsx `usePay`).
 
 import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import { look } from "./art.tsx";
 import { phonePlacesWon } from "./phone/views.tsx";
 import type { CourseScene, LiesAt } from "./plan.ts";
 import { foeFigure, type DelveObs, type Model } from "./shape.tsx";
+import { hangsOf } from "./skin/rock.ts";
 import { unitOf } from "./skin/rooms.ts";
-import { BOSSES, encounterOf, sceneOf, type FightLayout } from "./table.tsx";
-import { fellOn } from "./slabs.tsx";
+import { encounterOf, sceneOf, type FightLayout } from "./table.tsx";
+import { edgeOf, fellOn } from "./slabs.tsx";
 import { placesWon, rewardParts } from "./views.tsx";
 
 /** Whether the step whose replay a page shows wins its fight and goes to the page after it. */
 const wins = (m: Model): boolean => m.shown?.inner.screen.view === "encounter" && m.obs?.inner.screen.view === "reward";
 
-const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesAt }>();
-/** Where he lies on the page after the fight, in the Work that wins it; null in any other, where nobody lies there, and for a boss, who goes down where he stands. */
+const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesAt | null }>();
+/** Where he lies on the page after the fight, in the Work that wins it; null in any other, and where nobody lies there. */
 export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
   if (!wins(m)) return null;
   const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}`, had = places.get(o);
-  if (fell === null || BOSSES[fell.enemy] !== undefined) return null;
-  const { lies } = had?.of === of ? had : box.form === "phone" ? phonePlacesWon(there, o, box.size) : placesWon(box.size, fell, rewardParts(there), o.face !== undefined);
+  if (fell === null) return null;
+  if (had?.of === of) return had.lies;
+  const p = box.form === "phone" ? phonePlacesWon(there, o, box.size) : placesWon(box.size, fell, rewardParts(there), o.face !== undefined);
+  const lies = p.lies.tall === 0 ? null : { ...p.lies, art: look.figureArt(fell.enemy), edge: edgeOf(p) };
   places.set(o, { of, lies });
-  return lies.tall === 0 ? null : lies;
+  return lies;
 }
 
 /** The fight's stage, and on it where the last to fall will lie: over the cards of the row, which stand before him. */
 export function stageOf(m: Model, box: DesignBox): StageScene | null {
   const scene = sceneOf(m, box) as CourseScene | null, lies = scene === null ? null : liesAfter(m, box);
-  return scene === null || lies === null ? scene : ({ ...scene, lies: { x: lies.x - scene.rect.x, y: Math.min(lies.y - scene.rect.y, scene.row - unitOf(scene.rect)), tall: lies.tall } } as CourseScene);
+  return scene === null || lies === null ? scene : ({ ...scene, lies: { ...lies, x: lies.x - scene.rect.x, y: Math.min(lies.y - scene.rect.y, scene.row - unitOf(scene.rect)) } } as CourseScene);
 }
 
 /** So much of his height he lies over the line his feet stood on, at most: his legs, and his shadow. */
 const LEGS = 0.2;
-/** How many texels of the ground under the stage are painted: as far down as he lies, under the cards of the row. It ended over the row's marks, and on a phone cut him off at the back (seen on film, 2026-12-24). */
-export const underRows = (stage: Rect, lies: LiesAt): number => Math.ceil((lies.y + lies.tall * LEGS - stage.y - stage.h) / unitOf(stage));
+/** How many texels of the ground under the stage are painted: as far down as he lies, with what of him hangs over the edge, under the cards of the row. It ended over the row's marks, and on a phone cut him off at the back (seen on film, 2026-12-24). */
+export function underRows(stage: Rect, lies: LiesAt): number {
+  const unit = unitOf(stage), tall = Math.round(lies.tall / unit);
+  return Math.ceil((lies.y - stage.y - stage.h) / unit + Math.max(tall * LEGS, hangsOf({ ...lies, tall })));
+}
 
 /** The page's own part of him as the fight is won: the picture of the ground under the stage, over which he lies (skin/theatre.tsx draws him there), and where the pay comes out of him, or up from where he stood if he left. */
 export function LastFell({ m, box, l }: { readonly m: Model; readonly box: DesignBox; readonly l: FightLayout }) {

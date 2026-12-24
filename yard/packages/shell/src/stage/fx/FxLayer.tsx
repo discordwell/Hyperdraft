@@ -171,6 +171,7 @@ export function FxLayer(props: FxLayerProps) {
         }
         if (it.own !== undefined && props.numbers !== undefined) {
           const { r, pace } = it.own, { Draw } = props.numbers;
+          const after = it.of !== "hit" ? Infinity : Math.min(...items.map((x) => (x.kind === "pop" && x.own !== undefined && x.of === "hit" && x.who === it.who && x.from > it.from && x.from <= t ? x.from : Infinity)));
           const on = landed.current.get(it.id), now = it.still ? null : (props.drawnAt?.(it.who) ?? on?.last ?? null);
           if (now !== null) landed.current.set(it.id, { was: on?.was ?? now, last: now });
           const was = on?.was ?? now;
@@ -178,7 +179,7 @@ export function FxLayer(props: FxLayerProps) {
           const goes = now === null || was === null || Math.abs(r.x + r.w / 2 - was.x) > (was.w + r.w) / 2 ? null : goneWith(was, now);
           return (
             <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, ...(goes === null ? {} : { translate: `${goes.x}px ${goes.y}px` }) }}>
-              <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />
+              <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} {...(after === Infinity ? {} : { next: (t - after) / pace })} />
             </div>
           );
         }

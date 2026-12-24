@@ -159,7 +159,7 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
-  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24); absent on the run's last page. */
+  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24), and in a fight who stands there still; absent on the run's last page, whose `dig` has them (hillmap.tsx `dugIn`). */
   readonly dug?: readonly DugStop[];
   /** Where the act has no map yet (a run's first page, where its pair of cards is chosen): the map as the act's first day will make it, with what its signs show. Absent on every other page. */
   readonly ahead?: { readonly map: MapView; readonly heads?: MapHeads; readonly king?: KingComes };

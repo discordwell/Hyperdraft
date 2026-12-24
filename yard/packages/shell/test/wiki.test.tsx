@@ -141,7 +141,7 @@ describe("the ask box's own answer", () => {
     expect(reads.answer).toMatch(/ Read by Feather and Plug, .*Shatter.* and Frost Wedge\.$/);
     expect(reads.answer).not.toMatch(/Made by|To give a foe/);
     expect(reads.pages.slice(0, 3)).toEqual(["t:cracks", "c:delve_featherplug", "c:delve_bar"]);
-    expect(answerLocal("what uses rise", delve, null).answer).toMatch(/Read by Take Down a Peg, Every Weak Spot and Tinker's Box\.$/);
+    expect(answerLocal("what uses rise", delve, null).answer).toMatch(/Read by Take Down a Peg and Tinker's Box\.$/);
   });
 });
 

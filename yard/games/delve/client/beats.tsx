@@ -41,6 +41,7 @@ import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
 import { giltAt } from "./skin/gilded.ts";
+import { FALL as MASON_FALL } from "./skin/mason.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy, waitsOn } from "./plays.ts";
@@ -58,7 +59,7 @@ import { oreBack, oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
-import { goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
+import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
 import { gainedOf } from "./slice.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -806,10 +807,17 @@ const untimed = (x: DelveEvent): boolean => x.e === "turnStarted" || x.e === "sh
 
 /** How a card goes that leaves as her Work ends, with nothing but such cards still to go: under what is still seen of it (2026-12-24: the page stood still for the hand, a quarter of every turn's wait with the deal). */
 function letGo(cue: EventCue, at: At): { readonly beside?: number; readonly behind?: true } {
-  const { list, i } = placeOf(cue), goes = (x: DelveEvent | Block<DelveEvent>): boolean => !isBlock(x) && ((x.e === "cardMoved" && x.from === "hand") || isMech(x, COURSE, "beside") || isMech(x, NOISE, "marked"));
-  // A boss's fall is not to be shared.
-  const last = list.slice(0, i).flatMap(flat).findLast((x) => !goes(x)), boss = last?.e === "defeated" && bossOf(last.enemy as unknown as number, at) !== null;
-  return cue.within.at(-1)?.block === "endTurn" && list.slice(i).every(goes) && at.obs?.inner.screen.view === "encounter" && !boss ? { beside: HOLD.lets, behind: true } : {};
+  // A boss's fall is not to be shared, but by the card used up in the blow that felled him: it goes as that is done, as any does (2026-12-24: it stood in its block till he lay).
+  if (underBoss(cue, at)) return cue.event.e === "cardMoved" && cue.event.to === "resolving" ? { beside: 0 } : {};
+  const { list, i } = placeOf(cue);
+  return cue.within.at(-1)?.block === "endTurn" && list.slice(i).every(goesOff) && at.obs?.inner.screen.view === "encounter" ? { beside: HOLD.lets, behind: true } : {};
+}
+/** A card or a mark that only leaves, with nothing done by it. */
+const goesOff = (x: DelveEvent | Block<DelveEvent>): boolean => !isBlock(x) && ((x.e === "cardMoved" && x.from === "hand") || isMech(x, COURSE, "beside") || isMech(x, NOISE, "marked"));
+/** Whether the last thing done before a cue is a boss's fall. */
+function underBoss(cue: EventCue, at: At): boolean {
+  const { list, i } = placeOf(cue), last = list.slice(0, i).flatMap(flat).findLast((x) => !goesOff(x));
+  return last?.e === "defeated" && bossOf(last.enemy as unknown as number, at) !== null;
 }
 
 /** Who comes in at the end of the foes' turn by his own feet: he waited past the seam, and has his place in the line. */
@@ -900,8 +908,11 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   const last = lastActOf(after, foe), beat = last === null ? null : lastBeat(last);
   return [beat !== null ? ({ ...beat, n: beat.ms, ms: 0 } as LastBeat) : fall(foe, at), ...lastBlow(cue, foe, at)];
 }
-/** One goes down from where it stands. */
-const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) !== null ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
+/** One goes down from where it stands. `n` of a boss: how far into his fall the pay comes out of him, once he is where he will lie. */
+function fall(foe: number, at: At): Beat {
+  const boss = bossOf(foe, at), who = foeFigure(foe);
+  return boss === null ? { beat: "own", move: FELLED, who, ms: 0 } : { beat: "own", move: BOSS_FALLS, who, n: boss === MASON ? MASON_FALL.floor + 60 : PAYS.boss, ms: 0 };
+}
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
   const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && onFoe(x, foe) && x.amount > 0) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
