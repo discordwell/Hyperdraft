@@ -86,7 +86,7 @@ function useFound(page: { readonly current: HTMLElement | null }, ready: boolean
   }, [ready]);
   useLayoutEffect(() => {
     const el = picture();
-    if (left && el !== null) toPin(el);
+    if (left && !night && el !== null) toPin(el);
   }, [left]);
 }
 
