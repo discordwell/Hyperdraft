@@ -196,8 +196,18 @@ const THINGS = {
   // Stone takes no notice, and is only ever seen to have moved: it is rocked on its foot and stands.
   stone: { runs: () => ({}), bursts: () => ({}), flinch: (t, far) => ({ tip: -0.08 * far * wags(t, 1.5) }), shut: (): FoePose => ({}) },
 } as const satisfies Readonly<Record<string, Body>>;
+/**
+ * One of the men (2026-12-24, as asked for: "more like MTF task force"): grown and trained, so nothing of him is squashed
+ * or swells. What his body does for a blow, a run and a door his own bones do (drill.ts); here is only how far it is.
+ */
+const trained: Body = {
+  runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.035 * step(t, 145) * go, tip: 0.07 * go - 0.06 * b }; },
+  bursts: (t, of) => { const o = outOf(t, of, 0.05), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.035 * step(t, 145) * go, tip: -0.07 * go, attack: 0.3 * packed(t), flees: -go }; },
+  flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH), tip: -0.09 * far * trip(t, 0, 60, 110, 260) }),
+  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), spin: 1.35 * trip(t, 20, 100, DOWN + late, DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, DOWN + late, DOWN + FALLS + late), down: down(t, late) }),
+};
 /** And the staff's: a person runs, is struck and is let out as whatever stands on two feet, and sulks behind a door. */
-export const BODIES = { ...THINGS, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
+export const BODIES = { ...THINGS, trained, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
@@ -211,6 +221,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   crawler: "rug",
   fence_walker: "legs", pole: "legs",
   scp_173: "stone", scp_1471: "stone",
+  mtf: "trained",
   office_guard: "person", security: "person", clerk: "person", masked: "person", gate_guard: "person", director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

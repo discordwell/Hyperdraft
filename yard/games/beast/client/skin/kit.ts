@@ -23,7 +23,7 @@ export const plum = 0x743573, grape = 0x482456, lilac = 0xd9afd8, chalk = 0xff38
  */
 const SURFACES = new Map<number, readonly [metal: number, glow: number]>();
 
-/** Gives a colour its own surface (metal 0 to 1, glow 0 to 1) wherever a piece is shaped in it, and returns the colour. */
+/** Gives a colour its own surface (metal 0 to 1, or below 0 to -1 for one duller than the kit's own, as cloth is; glow 0 to 1) wherever a piece is shaped in it, and returns the colour. */
 export function coat(color: number, metal: number, glow: number): number {
   SURFACES.set(color, [metal, glow]);
   return color;
@@ -128,8 +128,8 @@ export function gloss() {
     shader.vertexShader = `attribute vec2 coat; varying vec2 polish;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n polish = coat;');
     shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge;\n${shader.fragmentShader}`
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = polish.x;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.49 - polish.x * 0.45;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(polish.x, 0.0);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = polish.x < 0.0 ? 0.49 - polish.x * 0.5 : 0.49 - polish.x * 0.45;')
       .replace('#include <opaque_fragment>', `
         float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
         outgoingLight += diffuse * vColor.rgb * polish.y * (1.0 + charge);
@@ -147,8 +147,10 @@ export type Mood = {
   readonly eyes: number;
   /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
   readonly down: number;
-  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. */
+  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. Below 0 for one of the men on his way out of one that burst. */
   readonly flees: number;
+  /** How far an act of its own has it from its place, right and up, in its own heights: its legs go by it (drill.ts). */
+  readonly across: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
   readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */

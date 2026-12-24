@@ -337,6 +337,8 @@ export const STANCES = {
   cocks: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320), across: 0.1 * ease(t, 0, 320) }),
   // What shoots has it up on its shoulder, braced.
   aims: (t: number): FoePose => ({ tip: -0.1 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320), tall: 1 - 0.04 * ease(t, 0, 320) }),
+  // One of the men has his weight on his front foot and what he carries up at him: drill.ts has all of it, his bones and not his outline.
+  braced: ofItsBody,
   // The Typewriter's carriage is drawn right over, and it leans back after it (act2.ts).
   winds_on: (t: number): FoePose => ({ tip: -0.16 * ease(t, 0, 320), up: 0.09 * ease(t, 0, 320) }),
   // Left Shoes are back on their heels (act1.ts).
@@ -451,6 +453,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
  * of body. By the move's name where two of its blows start from different places.
  */
 export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
+  mtf: "braced",
   moth: "spreads",
   chair: "rears",
   guard: "cocks",

@@ -18,6 +18,7 @@ import { SCP_2006_FIGURE } from './scp_2006.ts';
 import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { MTF_FIGURES } from './mtf.ts';
 import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -97,6 +98,8 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SCP_1471_FIGURE,
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
+  // The Mobile Task Forces (2026-12-24).
+  ...MTF_FIGURES,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -187,7 +190,7 @@ export function makeCast(key: string, close = false): Figure {
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, seeks: 0, pale: 0, comes: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, seeks: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -697,12 +700,13 @@ export function makeCast(key: string, close = false): Figure {
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
     reached = time === 0 ? reach : reached + (reach - reached) * min(1, Math.max(0, time - last) * 8);
-    idle += (time - last) * (its === 'person' ? 1 : 1 - (pose?.down ?? 0));
+    idle += (time - last) * (its === 'person' || its === 'trained' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
     mood.flees = pose?.flees ?? 0;
+    mood.across = own === null ? 0 : pose?.across ?? 0;
     mood.seeks = pose?.seeks ?? 0;
     mood.comes = pose?.comes ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
