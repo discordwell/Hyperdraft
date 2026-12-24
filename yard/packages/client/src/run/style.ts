@@ -142,7 +142,7 @@ ${WORDS_CSS}
 .lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
-.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: ${asText(17)}; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: ${asText(17)}; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: ${asText(15)}; }
 .lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
@@ -412,7 +412,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .reward-grid.open-file .stamp-big { font-size: 32px; }
 [data-form="phone"] .reward-grid.open-file .receipt-facts { flex-wrap: nowrap; font-size: 28px; }
 [data-form="phone"] .reward-grid.open-file .deck-strip { gap: 22px; flex-wrap: nowrap; color: var(--ink); font-size: 26px; }
-[data-form="phone"] .reward-grid.open-file .reward-foot > .enc-line { margin: 0 158px 0 auto; }
+[data-form="phone"] .reward-foot > .enc-line { margin-left: auto; }
 [data-form="phone"] .reward-grid.open-file .tag-out { right: -4px; bottom: 0; }
 /* It comes up from below shut and opens; as he chooses, its string pulls tight and it shuts over what is left in it. */
 .open-file::before, .open-file > .col, .file-string, .open-file .tag-out { animation: file-opens calc(240ms * var(--pace)) var(--ease-out) backwards; }
@@ -508,20 +508,25 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
-[data-form="phone"] .fence-list { display: contents; }
-[data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
+[data-form="phone"] .fence-shelves { justify-content: flex-start; }
+[data-form="phone"] .fence-list { gap: 12px; margin: 0; padding: 0 0 8px; }
 /* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
-[data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }
+[data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-list) { padding-bottom: 60px; }
 [data-form="phone"] .fence-cards { gap: 8px; }
 [data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 [data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
-/* Everybody who tells it another way (Tellers.tsx), a signature under one who has signed. */
-.folder { display: grid; grid-template-columns: repeat(4, max-content); gap: 8px; }
-button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
-button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
-.front .filed { width: calc(78px * var(--k)); height: calc(78px * var(--k)); }
-.filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
-.filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
+/* A relic's tag stands beside its picture and its price, so that the counter is two screens long and not four. */
+[data-form="phone"] .fence-relics .ware { display: grid; grid-template: minmax(0, 1fr) auto / 64px minmax(0, 1fr); gap: 4px 8px; align-items: center; justify-items: center; padding: 4px; }
+[data-form="phone"] .fence-relics .ware > :is(.relic-ware, .remove-face) { display: contents; }
+[data-form="phone"] .fence-relics .ware :is(.emblem, .remove-pic) { width: 60px; height: 60px; align-self: end; }
+[data-form="phone"] .fence-relics .ware > .price { grid-area: 2 / 1; }
+[data-form="phone"] .fence-relics .ware :is(.relic-tag, .remove-said) { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+[data-form="phone"] .fence-relics .remove-said { width: 100%; box-sizing: border-box; padding: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 2px; }
+[data-form="phone"] .fence-relics .ware[data-cannot="true"] :is(.emblem, .remove-pic, .relic-tag, .remove-said) { filter: grayscale(0.7) brightness(0.55); }
+[data-form="phone"] .relic-in-hand { width: 280px; }
+[data-form="phone"] .relic-in-hand .relic-ware .emblem { width: 110px; height: 110px; }
+[data-form="phone"] .picked-up { padding: 14px 16px; gap: 12px; }
+/* A signature under whoever has signed (Tellers.tsx). */
 .filed-signed { position: absolute; left: -4%; bottom: -14%; width: 112%; height: 37%; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
 /* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
 .bulb-on { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: bulb-on calc(620ms * var(--pace)) step-end both; }

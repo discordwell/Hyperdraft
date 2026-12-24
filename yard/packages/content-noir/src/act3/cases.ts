@@ -10,7 +10,7 @@ import { TUESDAY } from "../act1/people.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
-import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
+import { JOE_PUT_DOWN, JOE_WALKED, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { CHORISTER, FINDS_YOUR_PAGE, GRAVES, GUEST_FROM_BELOW, HOLDS_THE_LAMP, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
 export const MAN_IN_THE_RAIN = caseId("the_man_in_the_rain");
@@ -55,7 +55,7 @@ export const manInTheRain: CaseDef = {
     }),
   ),
   optional: null, rival: null,
-  onClose: [{ op: "if", cond: { cond: "passed" }, then: [setFlag(JOE_PUT_DOWN)], else: [] }],
+  onClose: [{ op: "if", cond: { cond: "passed" }, then: [setFlag(JOE_PUT_DOWN)], else: [{ op: "if", cond: { cond: "flag", flag: JOE_PUT_DOWN, set: false }, then: [setFlag(JOE_WALKED)], else: [] }] }],
   followUps: [],
   find: { kind: "chalk", name: "Yellow chalk" },
 };

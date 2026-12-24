@@ -30,7 +30,7 @@ export function SecondMove(props: { readonly m: EncounterModel; readonly uid: nu
       <Sym name="chevron" size={Math.max(12, 15 * u)} />
       <span style={{ display: "inline-flex", gap: 4 * u }}>
         {chips.map((c, i) => (
-          <IntentChip key={i} chip={c} u={u * SCALE} act={m.act} reduced={props.reduced} />
+          <IntentChip key={i} chip={c} u={u * SCALE} m={m} reduced={props.reduced} />
         ))}
       </span>
     </span>

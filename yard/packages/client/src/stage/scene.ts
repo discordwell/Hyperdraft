@@ -9,7 +9,8 @@ import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, F
 import { everyBeat, windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
 import type { KnownEnemy } from "../shared/app/store.ts";
-import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening, wearing } from "../shared/assets/resolve.ts";
+import type { Seen } from "../shared/assets/resolve.ts";
+import { drawnPose, isReal, manifestOpenings, morePoses, newcomer, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { dressShare, enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
@@ -80,6 +81,8 @@ export type StageWaiting = {
    * absent, its own kind's idle. `id` stays the enemy's: its moves and its plate are its kind's.
    */
   readonly drawn?: string;
+  /** The figure he will come in as, where that is not his kind's own (`KnownEnemy.figure`). */
+  readonly figure?: string;
   readonly role: string;
   readonly name: string;
   readonly cast: string | null;
@@ -143,6 +146,8 @@ export type StageScene = {
 export type DoneTo = { readonly who: readonly (number | `p:${string}`)[] } | { readonly thing: Point; readonly hand: boolean };
 export type Air = { readonly n: number; readonly of: number };
 
+type Known = ReadonlyMap<number, Pick<KnownEnemy, "coat" | "figure" | "enemy" | "comes">>;
+
 export type SceneInput = {
   readonly layout: EncounterLayout;
   readonly presented: NonNullable<View["encounter"]>;
@@ -157,7 +162,7 @@ export type SceneInput = {
   /** The figure it is drawn as: the person its cast shows (art top-up 3), else its kind (EncounterModel `drawnAs`). */
   readonly drawnAs: (uid: number) => string | null;
   /** Everybody who has been in this fight (shared/app/store.ts `KnownEnemy`), those gone among them. */
-  readonly known: ReadonlyMap<number, Pick<KnownEnemy, "coat" | "figure" | "enemy">>;
+  readonly known: Known;
   /** The pose of Augie's step as presented, and the way it faces (core StepView.faces). */
   readonly pose: AugiePose;
   readonly faces: Facing;
@@ -272,8 +277,9 @@ const DARK: ReadonlySet<string> = new Set(["in_the_dark", "cant_see_you"]);
  * lies in an opening is seen through it (the driver in the truck's cab). The stage draws them and the screen lays their
  * tooltips, the tell and the line over the same places. Where the room acts at an opening (the cellar's drain), who it
  * brings in this turn stands in the opening too (ui-v2 D12: "the Scene's chip at the way in, and the people there").
+ * Whoever is still to come is drawn as he will come in: another than those `known` in this fight and those before him here.
  */
-export function standersOf(layout: EncounterLayout, stage: Standing, content: Content, caseId: string): { readonly people: readonly StagePerson[]; readonly waiting: readonly StageWaiting[] } {
+export function standersOf(layout: EncounterLayout, stage: Standing, content: Content, caseId: string, known: Known = new Map()): { readonly people: readonly StagePerson[]; readonly waiting: readonly StageWaiting[] } {
   const plate = stage.place.plate;
   const mirror = stage.place.mirror;
   const waves = content.cases[caseId as CaseId]?.waves ?? [];
@@ -310,6 +316,13 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   const counts = new Map<number, number>();
   // A wave's figures wait at one spot; side by side there, half a figure apart, so each is seen.
   const together = (w: PresentedStage["waiting"][number]) => stage.waiting.filter((x) => x.wave === w.wave && markX(x.at) === markX(w.at) && markLift(x.at) === markLift(w.at)).length;
+  // Whom the replay is bringing in stands where he waited until it does: he is not yet before anybody.
+  const before: Seen[] = [...known.values()].filter((k) => k.comes === undefined);
+  const next = (enemy: string, cast: string | null): Pick<StageWaiting, "figure" | "coat"> => {
+    const { figure, coat } = newcomer(enemy, cast, before, []);
+    before.push({ figure, enemy });
+    return { ...(figure === null ? {} : { figure }), ...(coat === 0 ? {} : { coat }) };
+  };
   const waiting = stage.waiting.map((w): StageWaiting => {
     const n = counts.get(w.wave) ?? 0;
     counts.set(w.wave, n + 1);
@@ -317,11 +330,12 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     // wave comes in, then fights as his kind (cast.ts WAITING_FIGURES; Her Mark 4c, W13).
     const fig = w.cast === null ? undefined : WAITING_FIGURES[w.cast]?.figure;
     const asPerson = fig !== undefined && isReal(`person/${fig}`) ? fig : null;
-    const share = asPerson !== null ? personShare(asPerson) : enemyShare(content, w.enemy);
-    const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, ...(asPerson === null ? {} : { drawn: asPerson }), role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
+    const as: Pick<StageWaiting, "drawn" | "figure" | "coat"> = asPerson === null ? next(w.enemy, w.cast) : { drawn: asPerson };
+    const share = asPerson !== null ? personShare(asPerson) : enemyShare(content, as.figure ?? w.enemy);
+    const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, ...as, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
     spots.set(base.key, { at: w.at, share });
     const opening = openingOf(w.wave);
-    if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(w.enemy) ?? { down: 0.1, across: 0 } }) };
+    if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(as.figure ?? w.enemy) ?? { down: 0.1, across: 0 } }) };
     const at = upstage(w.at, share);
     const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
     return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null, face: null };
@@ -336,10 +350,11 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const at: Mark = tell.at ?? EDGE;
     const spread = 0.36 * layout.figureH * standAt(layout.picture, at, UPSTAGE).scale;
     who.forEach((a, n) => {
-      const share = enemyShare(content, a.enemy);
-      const base = { key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true };
+      const as = next(a.enemy, null);
+      const share = enemyShare(content, as.figure ?? a.enemy);
+      const base = { key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, ...as, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true };
       spots.set(base.key, { at, share });
-      if (opening !== null) return void waiting.push({ ...base, ...standInOpening(layout.picture, opening, mirror, at, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
+      if (opening !== null) return void waiting.push({ ...base, ...standInOpening(layout.picture, opening, mirror, at, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(as.figure ?? a.enemy) ?? { down: 0.1, across: 0 } }) });
       const up = upstage(at, share);
       // At a spot, side by side about it; at the edge, the last of them at it and the rest further in.
       const dx = tell.at === null ? -(who.length - 1 - n) * spread : (n - (who.length - 1) / 2) * spread;
@@ -351,8 +366,9 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   if (room.at !== null && roomOpening !== undefined) {
     const who = room.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a));
     who.forEach((a, n) => {
-      const share = enemyShare(content, a.enemy);
-      waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
+      const as = next(a.enemy, null);
+      const share = enemyShare(content, as.figure ?? a.enemy);
+      waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, ...as, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(as.figure ?? a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
   return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage, people) };
@@ -458,14 +474,6 @@ export function stepUp(w: StageWaiting, towards: number): StageWaiting {
   return { ...w, feet: { x: w.feet.x + x, y: w.feet.y }, height: w.height * STEP_UP.grow, up: true };
 }
 
-/** Those who wait, each in the coat he comes in in: the next after whoever wore his picture in this fight, and after those of his picture before him. */
-function inTheirCoats(waiting: readonly StageWaiting[], known: SceneInput["known"]): StageWaiting[] {
-  return waiting.map((w, n) => {
-    const coat = w.drawn !== undefined ? 0 : wearing([...known.values(), ...waiting.slice(0, n).map((x) => ({ figure: x.drawn ?? null, enemy: x.id }))], w.id);
-    return coat === 0 ? w : { ...w, coat };
-  });
-}
-
 /**
  * The scene from one encounter layout: Augie at his spot and the presented View's enemies in their slots at the
  * layout's heights, each enemy's kind as the encounter model knows it and its role from content; the bystanders and
@@ -481,7 +489,7 @@ export function sceneOf(i: SceneInput): StageScene {
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = plateOf(place.plate, enc.case.id, act);
-  const standers = standersOf(layout, i.stage === null ? standingOf(enc, content) : { ...i.stage, woken: wokenIn(enc, content), lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
+  const standers = standersOf(layout, i.stage === null ? standingOf(enc, content) : { ...i.stage, woken: wokenIn(enc, content), lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id, i.known);
   const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height, windows: windowsLit(content.cases[enc.case.id]!, presented) });
   return {
     width: layout.backdrop.w,
@@ -504,7 +512,7 @@ export function sceneOf(i: SceneInput): StageScene {
     }),
     gone: new Set([...i.known.keys()].filter((uid) => !presented.enemies.some((e) => e.uid === uid) && !i.lying.some((d) => d.uid === uid))),
     people: wadeIn(standers.people, look, layout.picture),
-    waiting: inTheirCoats(standers.waiting, i.known).map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
+    waiting: standers.waiting.map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
     reducedMotion: i.reducedMotion,
     look,
     ...airOf(enc),

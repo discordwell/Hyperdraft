@@ -110,6 +110,9 @@ export type BossPhase = "dark" | "steps" | "light" | "name" | "table";
 /** What has become of a foe's intent as his side takes its turn: he does it, it is done, and his next one comes. */
 export type Deed = "does" | "done" | "next";
 
+/** The card that comes along to the next case is this long on its way to the hand's left end as the table is cleared, ms at Normal. */
+const ALONG_MS = 300;
+
 /** What lies on the table comes back over this long as his name goes. */
 const TABLE = 160;
 
@@ -117,7 +120,7 @@ const TABLE = 160;
 export type Flight = { readonly from: Point; readonly by: Point; readonly to: Rect; readonly t0: number; readonly t1: number };
 
 /** How a drawn card enters the hand: from this rectangle, over this window of the replay. */
-export type Arrival = { readonly from: Rect; readonly t0: number; readonly t1: number; readonly faceDown: boolean };
+export type Arrival = { readonly from: Rect; readonly t0: number; readonly t1: number; readonly faceDown: boolean; /** It lies there already and only comes up with the table: as large all the way. */ readonly lies?: true };
 
 /** How long a symbol the closed case had no room for takes to fall, ms. */
 const SPARE = 300;
@@ -259,8 +262,8 @@ export class EncounterFx {
   /** A boss on his way in as his fight opens; `t0` is his first step, null while others come before him. */
   private boss: { readonly session: number; readonly uid: number; t0: number | null; lit: boolean } | null = null;
   private readonly deeds = new Map<number, Deed>();
-  /** The fight is ending, and once its case closes: when that began, and the words of its stamp. */
-  private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
+  /** The fight is ending, and once its case closes: when that began, and the words of its stamp. `along`: the card that comes along to the next case, from where it lay and since when; `from` null while Augie still has it in his hand. */
+  private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null; readonly along: { readonly uid: CardUid; from: Rect | null; t0: number } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
   /** Whose last Block went to somebody else (`wentOver`). */
@@ -465,6 +468,25 @@ export class EncounterFx {
     return { file: f, stamp: this.still ? (falls >= 1 ? { words, scale: 1 } : null) : falls < 0 ? null : { words, scale: falls >= 1 ? 1 : 1.8 - 0.8 * falls * falls } };
   }
 
+  /** The card that comes along to the next case as this one closes (encounter/ComesAlong.tsx): where it set out from, and how far it is to the hand's left end, 0 to 1. Null before it does, and where none comes. */
+  goesAlong(): { readonly uid: CardUid; readonly from: Rect; readonly p: number } | null {
+    const a = this.getEnding() === "won" ? this.ending!.along : null;
+    return a === null || a.from === null ? null : { uid: a.uid, from: a.from, p: this.still ? 1 : ease((this.now() - a.t0) / ALONG_MS) };
+  }
+
+  /** The card the end of this fight names (`encounterEnded`), taken up from where it is: in the air, face up on the loose pile, or under Augie's arm till his deed is done. */
+  private takenAlong(d: Delivered): NonNullable<EncounterFx["ending"]>["along"] {
+    const t0 = this.time.of(d).t;
+    const events = [d.cue, ...this.store.timeline.pending().map((p) => p.cue)].flatMap((c) => (c.t === "event" ? [c.event] : []));
+    const end = events.find((e) => e.e === "encounterEnded");
+    const uid = end?.e === "encounterEnded" ? end.along : undefined;
+    if (uid === undefined) return null;
+    if (this.resolving.has(uid)) return { uid, t0, from: events.some((e) => e.e === "cardMoved" && e.card === uid && e.from === "resolving" && e.to !== "hand") ? null : this.inHand() };
+    const flying = this.items.find((it) => it.kind === "card" && it.uid === uid);
+    if (flying?.kind === "card") this.items = this.items.filter((it) => it !== flying);
+    return { uid, t0, from: flying?.kind === "card" ? poseAt(flying.keys, t0).r : (this.locate("[data-last-played]") ?? this.locate("[data-pile=discard]") ?? { x: 0, y: this.page.h, ...this.size }) };
+  }
+
   /** What a cue tells of the end: the blow that fells the last man or Augie, the stamp after which the case only closes, or the end itself. */
   private ends(d: Delivered): Ending | null {
     const c = d.cue;
@@ -568,7 +590,8 @@ export class EncounterFx {
       if (phase === null && boss?.t0 !== null) this.boss = null;
       this.bump();
       const closing = this.ending?.closes ?? null;
-      if (this.boss === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
+      const along = this.ending?.along ?? null;
+      if (this.boss === null && (along === null || t > along.t0 + ALONG_MS) && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
         this.looping = false;
         return false;
       }
@@ -616,7 +639,7 @@ export class EncounterFx {
       this.bump();
     }
     const ends = this.ends(d);
-    if (ends !== null && this.getEnding() === null) this.ending = { session: this.store.getSnapshot().session, how: ends, closes: null };
+    if (ends !== null && this.getEnding() === null) this.ending = { session: this.store.getSnapshot().session, how: ends, closes: null, along: ends === "won" ? this.takenAlong(d) : null };
     if (ends !== null) this.leaves(this.time.of(d).t);
     const req = runEventCue(encounterCues, d) ?? runMarkCue(encounterMarkCues, d);
     if (req === null) return;
@@ -693,6 +716,12 @@ export class EncounterFx {
         // The deed is done: out of his hand to a pile or the IN PLAY rail, or it burns there.
         if (!this.resolving.delete(req.uid)) return;
         const here = this.inHand();
+        const along = this.getEnding() === "won" ? this.ending!.along : null;
+        // The deed that closes the case is the last one: the card comes along, wherever it would have gone.
+        if (along?.uid === req.uid) {
+          Object.assign(along, { t0, from: here ?? this.locate("[data-pile=discard]") });
+          return;
+        }
         if (here === null) return;
         const burns = req.to === "exhausted";
         const target = burns ? { ...here, y: here.y - here.h } : (this.locate(req.to === "habits" ? "[data-region=in-play]" : `[data-pile="${req.to}"]`) ?? this.locate("[data-pile=discard]"));
@@ -737,6 +766,13 @@ export class EncounterFx {
         this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: req.from === "unseen" });
         return;
       }
+      case "lies": {
+        const hand = this.locate("[data-region=hand]");
+        if (hand === null || this.still) return;
+        const from = around({ x: hand.x + 0.59 * this.size.w, y: this.page.h + this.size.h / 2 }, this.size.w, this.size.h);
+        this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: false, lies: true });
+        return;
+      }
       case "taken": {
         const [from, pile, to] = [this.locate(`[data-hand-uid="${req.uid}"]`), this.locate("[data-pile=draw]"), this.locate(`[data-enemy-uid="${req.by}"]`)];
         if (this.still || to === null || (from === null && pile === null)) return;
@@ -758,7 +794,7 @@ export class EncounterFx {
         const left = [...req.symbols];
         for (const uid of req.cards) {
           this.spending.add(uid);
-          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid~="${uid}"]`);
           // One spent in the middle of the turn goes from where it was let go, or out of its place in the hand.
           const at = lay ?? dragOf(this.store).caught(uid)?.r ?? this.locate(`[data-hand-uid="${uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${uid}"]`);
           const face = this.faceOf(uid);
