@@ -200,6 +200,11 @@ const hitWho = (event: Extract<GameEvent, { readonly e: "hit" }>): FigureId => e
 /** Events in a block, including the nested carriage blocks of one END TURN. */
 const flatEvents = (entries: readonly (LtEvent | Block<LtEvent>)[]): readonly LtEvent[] => entries.flatMap((entry) => isBlock(entry) ? flatEvents(entry.children) : [entry]);
 
+const sameBlock = (a: Block<LtEvent>, b: Block<LtEvent>): boolean => a === b || (a.block === b.block && a.label === b.label);
+
+const sameHit = (a: Extract<LtEvent, { readonly e: "hit" }>, b: Extract<LtEvent, { readonly e: "hit" }>): boolean =>
+  a.target.unit === b.target.unit && (a.target.unit === "player" || (a.target as { readonly uid: number }).uid === (b.target as { readonly uid: number }).uid) && a.amount === b.amount && a.attack === b.attack && a.absorbed === b.absorbed && a.taken === b.taken && a.gold === b.gold;
+
 /** How many earlier hits on this foe belong to the same END TURN step. */
 function hitIndexInStep(cue: Told, b: Extract<Beat, { readonly beat: "hit" }>): number {
   if (cue.t !== "event" || cue.event.e !== "hit") return 0;
@@ -207,8 +212,18 @@ function hitIndexInStep(cue: Told, b: Extract<Beat, { readonly beat: "hit" }>): 
   if (turn === undefined) return 0;
   const hits = flatEvents(turn.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
   const current = hits.indexOf(cue.event as Extract<LtEvent, { readonly e: "hit" }>);
-  if (current < 0) return 0;
-  return hits.slice(0, current).filter((event) => hitWho(event) === b.who).length;
+  if (current >= 0) return hits.slice(0, current).filter((event) => hitWho(event) === b.who).length;
+
+  // A shown cue may carry a copied hit record. Its enclosing carriage block still fixes its place in this step.
+  const parent = cue.within.at(-1);
+  if (parent === undefined || parent === turn) return 0;
+  const parentAt = turn.children.findIndex((entry) => isBlock(entry) && sameBlock(entry, parent));
+  if (parentAt < 0) return 0;
+  const before = flatEvents(turn.children.slice(0, parentAt));
+  const beforeCount = before.filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit" && hitWho(event) === b.who).length;
+  const local = flatEvents(parent.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
+  const localAt = local.findIndex((event) => sameHit(event, cue.event as Extract<LtEvent, { readonly e: "hit" }>));
+  return beforeCount + (localAt < 0 ? 0 : local.slice(0, localAt).filter((event) => hitWho(event) === b.who).length);
 }
 
 /** The case of the fight a step is in, or "". */

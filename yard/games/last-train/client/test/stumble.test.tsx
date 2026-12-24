@@ -1,14 +1,40 @@
 import { describe, expect, it } from "vitest";
-import type { Beat, StageFigure } from "../../../../packages/shell/src/game.ts";
+import type { CardUid, GameState, RngKey } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Beat, Cue, StageFigure } from "../../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
+import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { STUMBLE_MS, weightOf } from "../blow.ts";
+import { cues } from "../beats.tsx";
+import { engine } from "../engine.tsx";
 import { withSound } from "../heard.ts";
+import { game } from "../../content/index.ts";
+import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import type { TrainRun } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { Bearing } from "../rail/bearing.ts";
 import { wheelsOf } from "../reach.ts";
 import { Stumbles } from "../rail/stumble.ts";
+import { layKey } from "../shape.tsx";
+import type { LtEvent, LtState } from "../shape.tsx";
 
 const still = { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 } as const;
 const figure = (id: string, art: string, faces: StageFigure["faces"] = "left"): StageFigure => ({ id, art: `enemy/${art}`, faces, feet: { x: 1000, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false });
 const light = (who: string, blocked = false): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: 4, blocked, by: null, ...weightOf(4) });
+
+const DEV = seedsOf("dev", 1)[0]!;
+const FIRST: readonly number[] = [11, 12, 1, 6, 7, 13, 2, 3, 4, 8, 5, 9, 10];
+
+function tripHammerFight(): LtState {
+  const shuffle = (n: number): RngKey => rngKeys.shuffle(encounterKey(fight("a1_gap"), null), n);
+  const deck = EXAMPLE.deck.map((k, i) => ({ card: card(i === 10 || i === 11 ? "trip_hammer" : k), upgraded: false, tier: 0 }));
+  const run = initialRun(game, { seed: seed(DEV), difficulty: "regular", deck, hp: EXAMPLE.hp, forced: { [shuffle(1)]: { forced: "order", uids: FIRST as CardUid[] } } });
+  const train = run.mech?.[TRAIN] as unknown as TrainRun;
+  run.mech = { ...run.mech, [TRAIN]: { ...train, flatcars: EXAMPLE.flatcars } };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  startEncounter({ game, state, log: createLog(false) }, { caseId: fight("a1_gap"), soured: false, street: null });
+  return engine.pack!.enter!(state);
+}
 
 function film(art: string, id = "e1"): readonly { readonly t: number; readonly dx: number; readonly dy: number; readonly turn: number; readonly tall?: number }[] {
   const f = figure(id, art);
@@ -212,14 +238,25 @@ describe("the delayed spring sounds and handcar timing", () => {
     expect(new Set(all)).toEqual(new Set([0.92, 0.97, 1.03]));
   });
 
-  it("steps two handcar clanks in one END TURN cue with one before screen", () => {
-    const event = () => ({ e: "hit", target: { unit: "enemy", uid: 1 }, amount: 4, attack: false, absorbed: 0 }) as never;
-    const events = [event(), event()];
-    const step = { block: "endTurn", label: "", children: events } as never;
-    const rates = events.map((current) => {
-      const cue = { t: "event", event: current, within: [step] } as never;
-      return withSound(cue, at("gandy_dancer", 19), [light("e1")]).find((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound" && b.sound === "train.couple")?.rate;
+  it("gives two real Trip Hammer hits in one END TURN different clanks", () => {
+    let s = tripHammerFight();
+    for (const key of [layKey({ card: 11, flatcar: 1 }), layKey({ card: 12, flatcar: 2 })]) {
+      const r = engine.step(s, key as ActionKey);
+      if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+      s = r.state;
+    }
+    const before = engine.observe(s);
+    const r = engine.step(s, "endTurn:" as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    const after = engine.observe(r.state);
+    const shown = engine.shown(r.log, before, after);
+    const at = { view: engine.present(s), obs: after, before, level: "light" as const, log: shown } as never;
+    const clanks = cuesOf<LtEvent>(shown as never).flatMap((cue) => {
+      if (cue.t !== "event" || cue.event.e !== "hit" || !cue.within.some((block) => block.block === "endTurn")) return [];
+      return withSound(cue as Cue<LtEvent>, at, cues.beats(cue as Cue<LtEvent>, at))
+        .filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound" && b.sound === "train.couple" && b.after === STUMBLE_MS.handcar)
+        .map((sound) => ({ cue, sound }));
     });
-    expect(rates).toEqual([0.97, 1.03]);
+    expect(clanks.map(({ cue, sound }) => [cue.within.at(-1)?.label, sound.rate])).toEqual([["1", 0.97], ["2", 1.03]]);
   });
 });
