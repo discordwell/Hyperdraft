@@ -252,7 +252,7 @@ export function chipRoom(drawnHigh: number, labels: boolean): CSSProperties {
   return { position: "relative", minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
 }
 
-export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; readonly label: string }) {
+export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; /** The chip itself, inside its room. */ readonly face?: CSSProperties; readonly label: string }) {
   const snap = useSnap();
   const title = useGlyphTitle(props.glyph);
   const fs = usePlateText();
@@ -268,7 +268,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
     >
       <span
         className="display"
-        style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: fs(18 * u), lineHeight: 1 }}
+        style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: fs(18 * u), lineHeight: 1, ...props.face }}
       >
         <Glyph name={props.glyph} size={Math.max(12, 20 * u)} />
         {props.children}

@@ -77,25 +77,26 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/** The signs a pull's notch has for what it adds, in words. */
+/** The signs a pull's notch has for what it gives, in words. */
 export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
-  `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}.`;
+  `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
-/** The signs on a notch for who falls by it, in words. */
-export const fellsLine = (fells: readonly string[]): string =>
+/** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
+export const fellsLine = (fells: readonly string[], wins = false): string =>
   ([["falls", "before it acts", "before they act"], ["then-falls", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
     .flatMap(([glyph, one, all]) => {
       const n = fells.filter((x) => x === glyph).length;
       return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];
     })
-    .join("");
+    .join("") + (wins ? " That wins the fight." : "");
 
 // ---- the tutorial's lesson --------------------------------------------------------------------------------------------
 
 /**
- * What each step of the lesson says beside its thing: one thing, in ten words or so. `rides`: a carriage activates as the
- * turn ends. Regression (a stranger's look, 2026-12-24): of Wide open it said "twice now, twice next turn, then burns up" and
- * not what does, and was taken to cost her the train for good: it says what activates, and that the cards come back.
+ * What each step of the lesson says beside its thing: one thing, in ten words or so. `rides`: a card was laid this turn, whose
+ * carriage activates as it ends; the ones that stood activate after the foes. Regression (a stranger's look, 2026-12-24): of
+ * Wide open it said "twice now, twice next turn, then burns up" and not what does, and was taken to cost her the train for
+ * good: it says what activates, and that the cards come back.
  */
 export function lessonLine(step: Step, kind: InputKind, rides: boolean): string {
   const drag = kind === "touch" ? "Slide" : "Drag";
@@ -105,7 +106,7 @@ export function lessonLine(step: Step, kind: InputKind, rides: boolean): string 
     case "lay":
       return `${drag} a card onto a carriage. It works every turn.`;
     case "end":
-      return rides ? "Pull to END TURN: your train activates, then they hit." : "Pull to END TURN, then they hit.";
+      return rides ? "Pull to END TURN: new carriages activate, then foes hit." : "Pull to END TURN, then foes hit.";
     case "after":
       return "The health Daisy will have when this turn ends.";
     case "highball":

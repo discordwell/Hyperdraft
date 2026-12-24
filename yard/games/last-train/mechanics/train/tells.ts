@@ -40,6 +40,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
  *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
+ * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line.
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
@@ -123,6 +124,8 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
   // The health it loses is the chassis's next line.
   bursts: () => "It bursts instead of attacking.",
+  betMet: (ev) => `You dealt the ${ev.n} damage she bet you wouldn't.`,
+  betMissed: (ev) => `You dealt less than the ${ev.n} damage she bet.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

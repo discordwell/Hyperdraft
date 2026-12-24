@@ -36,7 +36,6 @@ import { sent } from "./sent.ts";
 import { numbers } from "./numbers.tsx";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
-import { Lettered } from "./rows.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
@@ -94,7 +93,7 @@ export const client: GameClient<Shape> = {
   facts,
   audio,
   // `frame`: the wiki every game is to have, in Last Train's dress, which comes with it.
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

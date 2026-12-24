@@ -1070,6 +1070,7 @@ export const terms: GameTerms = {
     "e:repo_man": ["repo man", "repo"],
     "e:brand_inspector": ["inspector", "the inspector"],
     "e:hangman": ["hangman"],
+    "e:riverboat_queen": ["queen", "the queen", "riverboat", "steamboat", "boat"],
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
     "e:town_model": ["model t", "t-bone", "t bone"],

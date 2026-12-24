@@ -111,18 +111,18 @@ describe("a stop on its page", () => {
   });
 
   it("a choice she can't pay for is no control, and says what she has", () => {
-    const poor = standing("unknown", { act: 1, stands: "a1-desk", money: 12 });
+    const poor = standing("unknown", { act: 1, stands: "a1-desk", money: 5 });
     const claim = asks(poor).ways.find((w) => !w.can)!;
     for (const [form, size] of BOXES) {
       const { markup } = at(poor, form, size);
       expect(controls(markup, wayKey(claim))).toBe(0);
       expect(told(markup)).toContain(esc(claim.name));
-      expect(told(markup)).toContain("You have 12.");
+      expect(told(markup)).toContain("You have 5.");
     }
   });
 
   it("the auction's bid says it takes all her money, and the least it takes where she has less", () => {
-    for (const [money, says] of [[310, "All: −310"], [65, "All, 120 at the least"]] as const)
+    for (const [money, says] of [[62, "All: −62"], [13, "All, 24 at the least"]] as const)
       for (const [form, size] of BOXES) expect(told(at(standing("unknown", { act: 3, stands: "a3-auction", money }), form, size).markup), form).toContain(says);
   });
 
@@ -142,7 +142,7 @@ describe("a stop on its page", () => {
   // Regression (a player's look, 2026-12-23): a choice shut for want of a plain fight ahead, or of a card to give, said "Not now."
   it("a choice that is shut for any other reason says which", () => {
     // Every plain fight of the line is behind her.
-    const last = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    const last = standing("unknown", { act: 1, stands: "a1-desk", money: 40 });
     last.run.map = { ...last.run.map!, stops: last.run.map!.stops.map((s) => (s.kind === "fight" ? { ...s, kind: "water" as const, case: null } : s)) };
     const bare = standing("unknown", { act: 3, stands: "a3-wait", cards: [] });
     bare.run.relics = [];
@@ -355,7 +355,7 @@ describe("which one", () => {
   it("asks with the word its choices are named by, and its button says the same", () => {
     const VERBS = ["Give him", "Give up", "Leave", "Sell"];
     const said = new Set<string>();
-    for (const [name, s] of stops({ ...PLAY, money: 400 }))
+    for (const [name, s] of stops({ ...PLAY, money: 80 }))
       for (const w of waysOf(asks(s)).choices) {
         const after = choose(s, w.payload.slice("road:".length)).state;
         const stop = after.screen.screen === "board" ? stopNow(game, after.run) : null;
@@ -429,7 +429,7 @@ describe("what lies ahead of a price in health", () => {
     const { hp } = observe(game, s).run;
     for (const [form, size] of BOXES) expect(told(at(s, form, size).markup), form).toContain(`−8, ${hp - 8} left`);
     expect(leftAfter("8 health", 17)).toBe(", 9 left");
-    for (const [asked, hp] of [["12 health for good", 40], ["30 money", 40], ["8 health", 8]] as const) expect(leftAfter(asked, hp), asked).toBe("");
+    for (const [asked, hp] of [["12 health for good", 40], ["6 money", 40], ["8 health", 8]] as const) expect(leftAfter(asked, hp), asked).toBe("");
   });
 
   it("lies in boards that are read, one over the next, clear of her train, down to the line", () => {

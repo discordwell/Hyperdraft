@@ -72,17 +72,17 @@ describe("a Pick-up, before she goes there and before she chooses", () => {
   });
 
   it("with none: the money that comes instead", () => {
-    expect(onMap(withTrain({ flatcars: 8 }))).toBe("one of two riders, with some help. Your train is full, 8 of 8: a rider brings 15 money instead.");
+    expect(onMap(withTrain({ flatcars: 8 }))).toBe("one of two riders, with some help. Your train is full, 8 of 8: a rider brings 3 money instead.");
     const s = at({ flatcars: 8 });
-    expect(gives(s)).toMatch(/^Your train is full, 8 of 8: you get 15 money instead\. /);
-    expect(changed(s, choose(s, asks(s).ways[0]!.payload.slice(5)).state)).toMatchObject({ money: 15 });
+    expect(gives(s)).toMatch(/^Your train is full, 8 of 8: you get 3 money instead\. /);
+    expect(changed(s, choose(s, asks(s).ways[0]!.payload.slice(5)).state)).toMatchObject({ money: 3 });
   });
 
   // The Hangman has the eighth: seven stand in a fight, and there is no room for another.
   it("a full train the Hangman has one of is full, and says why it counts seven", () => {
     const s = at({ flatcars: 8, backCar: "taken" });
     expect(count(s)).toMatchObject({ has: 7, most: 8, full: true });
-    expect(gives(s)).toMatch(/^Your train is full, 8 of 8 with the one the Hangman has: you get 15 money instead\. /);
+    expect(gives(s)).toMatch(/^Your train is full, 8 of 8 with the one the Hangman has: you get 3 money instead\. /);
   });
 
   it("a fitting that takes a carriage makes no room for a rider's, and one that adds takes none", () => {
@@ -99,7 +99,7 @@ describe("two carriages at once", () => {
       const s = withTrain({ flatcars });
       return moreWords(game, count(s), runTrain(s), 2);
     };
-    expect([two(6), two(7), two(8)]).toEqual(["2 more carriages.", "One more carriage. Then your train is full, and you get 15 money.", "Your train is full, 8 of 8: you get 30 money instead."]);
+    expect([two(6), two(7), two(8)]).toEqual(["2 more carriages.", "One more carriage. Then your train is full, and you get 3 money.", "Your train is full, 8 of 8: you get 6 money instead."]);
   });
 });
 

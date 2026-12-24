@@ -80,7 +80,7 @@ export function doorOf(boss: Boss, from: number): GameState {
     hp: it.health,
   });
   run.act = boss.act;
-  run.mech = { ...run.mech, [TRAIN]: { flatcars: it.carriages, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json };
+  run.mech = { ...run.mech, [TRAIN]: { flatcars: it.carriages, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json };
   const map = makeMap(game, run, boss.act);
   const last = map.stops.find((s) => s.kind === LAST_STOP)!;
   const before = map.stops.find((s) => s.to.includes(last.id))!;

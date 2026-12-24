@@ -94,7 +94,7 @@ export function LumpPlaces(props: { readonly lump: LumpHeld; readonly dragged: s
     <div data-at-once="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       {lump.spots.map((s) => (
         <div key={s.id} data-mark={s.name} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-          {(aim === null || aim.id === s.id) && props.mark(s.name, aim?.id === s.id)}
+          {props.mark(s.name, aim?.id === s.id)}
         </div>
       ))}
       {dragged === undefined && lump.spots.map((s) => <LumpPlace key={s.id} spot={s} onAt={(on) => rests(on ? s.id : null)} />)}
