@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import { aboutOf, type BoardProps } from '../module';
+import { useSeasoned } from '../seasoned';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, Words, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
@@ -564,12 +565,12 @@ function Buttons() {
   const { table, game } = usePlay<MagicBoard>();
   const { moves } = table;
   const main = game.endMove?.(moves), gift = giftOf(moves);
-  const hold = moves.find((m) => m.kind === 'hold');
-  const wary = !!table.board?.stops?.hold;
+  const wary = !!table.board?.stops?.hold, more = useSeasoned(game.id) || wary;
+  const hold = more ? moves.find((m) => m.kind === 'hold') : undefined;
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
-        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
+        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
         {gift && <MoveButton move={gift.no} className="mx-small mx-no" says="You do without it, and the match goes on.">No</MoveButton>}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>

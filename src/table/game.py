@@ -106,7 +106,7 @@ class TableGame:
         raise NotImplementedError
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
-        """The board once the match is over, given up too: a game with hidden cards on the table turns them over here."""
+        """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
         return self.board(game, seat)
 
     def seat_for(self, deck: str) -> Optional[int]:

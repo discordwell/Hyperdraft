@@ -440,10 +440,11 @@ class Match:
     def _drawn(self, who: str) -> dict[str, Any]:
         """The board as ``who`` sees it. One that cannot be drawn once the match is over stays as it last stood: a drawing that breaks must
         not take back the blow that won (it did in Nine Fires, 2026-12-23)."""
+        over = self._ended is not None or self.rules.port.outcome(self._game) is not None
         try:
-            return (self.rules.board if self._ended is None else self.rules.at_end)(self._game, who)
+            return (self.rules.at_end if over else self.rules.board)(self._game, who)
         except Exception:
-            if self._ended is None and self.rules.port.outcome(self._game) is None:
+            if not over:
                 raise
             self._fault("", "the board at the end")
             return self._seen[who][-1].board

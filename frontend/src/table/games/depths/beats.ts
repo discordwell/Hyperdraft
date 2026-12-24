@@ -119,6 +119,10 @@ export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): Dep
   return answer ? { ...one, answer } : one;
 }
 
+/** With the Flagship the match is over: while she goes down the light goes to the bottom, and every shape is seen for what it is. */
+const lastLight = ({ board: { light, light_sinks_in, depths } }: Step<DepthsBoard>, { you, foe, cards }: DepthsBoard, turnsUp: (boat: string) => Record<string, unknown>): Record<string, unknown> => (
+  { light, light_sinks_in, depths, cards: Object.assign({ ...cards }, ...[...you.boats, ...foe.boats].map(turnsUp)) });
+
 function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const kind = raw.kind as Happens;
   const id = raw.target as string;
@@ -184,7 +188,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       if (step.beats.some((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'dive' && (b.sources as string[]).includes(id))) return null; // it goes down in the enemy's side
       const side = board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
-      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
+      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? lastLight(step, board, turnsUp) : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
     case 'found':
       return { kind, to: id, set: turnsUp(id), says: `${then?.name ?? called} is found` };

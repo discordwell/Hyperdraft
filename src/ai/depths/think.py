@@ -22,8 +22,8 @@ WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 LONGEST = 14  # moves of a turn that begins as it comes
-BARED = 0.2  # what a line must be good for that leaves the Flagship higher than it lay, and seen
-SHOWN = 0.05  # the same once the line is played on, in chance to win
+BARED = 0.32  # what a line must be good for that brings the Flagship up into sight, or into sight once it has moved
+SHOWN = 0.08  # the same once the line is played on, in chance to win
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
@@ -268,10 +268,12 @@ class Thinker:
         return after if after > -WIN else 0.1 * before - WIN
 
     def _bares(self, before: Sea, after: Sea) -> bool:
-        """Whether the Flagship lies higher than it did, and in sight. It moves once a turn, so there it stays through the other side's:
-        a shot for 1 or 2 is seldom worth that, and fired from where it lies it can still dive."""
-        flag = after.flagship(self.seat)
-        return after.winner is None and flag.depth < before.flagship(self.seat).depth and after.seen(flag)
+        """Whether the Flagship lies in sight and has moved, so that no dive can hide it any more this turn, where it lay dark before or
+        deeper. A shot for 1 or 2 is seldom worth that: fired from where it lies, it can still dive."""
+        if after.winner is not None:
+            return False
+        was, flag = before.flagship(self.seat), after.flagship(self.seat)
+        return flag.moved and after.seen(flag) and (flag.depth < was.depth or not before.seen(was))
 
     def _replayed(self, world: Sea, line: list[Move]) -> Sea:
         sea = world.copy()
