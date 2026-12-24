@@ -4,10 +4,13 @@
 
 import { describe, expect, it } from "vitest";
 import { gridOf } from "../../../../packages/shell/node/early.ts";
+import { sentRow } from "../../../../packages/shell/src/art/sent.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
-import { EMS, GRID, MENU_CAR, titleLayout } from "../front.ts";
+import { MENU_CARS } from "../art.tsx";
+import { BOARD_ART, EMS, GRID, MENU_CAR, titleLayout } from "../front.ts";
 import { TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { sent } from "../sent.ts";
 
 const FORMS = ["desk", "phone"] as const;
 /** Every box of the build's grid, and those between its lines. */
@@ -27,6 +30,22 @@ function apart(parts: Readonly<Record<string, Rect>>, box: Size, where: string):
 }
 
 describe("the title, wherever it is drawn", () => {
+  // Regression (a first visit filmed on a slow line, 2026-12-24): its three cars came 1300 px wide, 247 KB beside the scripts.
+  it("is sent each of its cars at twice the most it stands at in the owner's window, and no larger", () => {
+    const most: Record<string, number> = {};
+    for (const saved of [false, true])
+      for (const { id, car } of titleLayout({ w: 1728, h: 934 }, "desk", saved).boards) {
+        const name = MENU_CARS[BOARD_ART[id]]!.slice("page/".length);
+        most[name] = Math.max(most[name] ?? 0, 2 * car.w);
+      }
+    expect(Object.keys(most).sort()).toEqual(["menu_car", "menu_car_hard", "menu_car_small"]);
+    for (const [name, px] of Object.entries(most)) {
+      const { across } = sentRow(sent, name) as { readonly across: number };
+      expect(across, name).toBeGreaterThanOrEqual(Math.floor(px));
+      expect(across, name).toBeLessThan(px * 1.05);
+    }
+  });
+
   it("knows the boxes the build draws them at before the script", () => {
     for (const form of FORMS) expect(GRID[form]).toEqual(gridOf(form, true));
   });
