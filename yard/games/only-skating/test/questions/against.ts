@@ -447,6 +447,18 @@ export const PROOFS: Proofs = {
       expect(on(lands(lined(s, HUGE, { spin: 1 }), 0))).toBe(false);
     },
   },
+  "both-with-one": {
+    says: "no",
+    shows: "a landing past anybody's health on each of the two, with a Bailiff beside them and without: the one it is on falls and the Bailiff with him, and his brother has all of his health",
+    run: () => {
+      for (const o of [{}, { debt: owes(["callus"]) }])
+        for (const i of [0, 1]) {
+          const s = room("a2-plank", o), after = enemies(lands(lined(s, HUGE), i)).filter((e) => e.hp > 0);
+          expect(enemies(s).length).toBe("debt" in o ? 3 : 2);
+          expect(after.map((e) => [e.uid, e.hp])).toEqual([[enemies(s)[1 - i]!.uid, enemies(s)[1 - i]!.maxHp]]);
+        }
+    },
+  },
   "plate-by-felling": {
     says: "no",
     shows: "each man blocked whole takes the answer's number off the Wagon; a man felled takes nothing off it but what is left of the landing; a man half blocked takes nothing",

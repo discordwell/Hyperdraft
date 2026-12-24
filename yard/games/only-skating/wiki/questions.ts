@@ -374,7 +374,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "spare-damage",
       q: "What happens to damage left over?",
-      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it.",
+      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it. A few places stop it altogether, and the sign there says so.",
       also: [
         "Can one landing hit two of them?", "Can one landing hit two foes?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
@@ -1356,6 +1356,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does an ${card("ollie")} move the clock's hand?`,
       a: `No. Each trick moves it one hour, and an ${card("ollie")} is no trick. No card without a symbol moves it.`,
       also: ["Which cards move the clock?", "What can I play without moving the hand?", "Does a Block card move the clock?", "Does a Style move the clock?", "What moves the hand of the clock?"],
+    },
+  ],
+  "e:brother": [
+    {
+      id: "both-with-one",
+      q: "Can one landing take both brothers down?",
+      a: "No. What's left over never goes on into a brother. It does go on into a Bailiff who stands with them.",
+      also: ["Can I fell both brothers at once?", "Why didn't the rest of my landing hit his brother?", "Does the extra damage hit the other brother?", "I felled one brother and the other took nothing"],
     },
   ],
   "e:old_no": [
