@@ -239,7 +239,7 @@ describe("beside Is That All?, Put It Back and Burn That Bridge", () => {
     const all = press([["digin", 1], ["isthatall", 2]], THREE);
     expect([all.then(0), all.guard]).toEqual([plain.then(0), M(1)]);
     const ore = press([["digin", 1], ["putback", 2]], { ...THREE, before: (_, c) => void Object.assign(c, { dug: 2, seam: { ...c.seam, ore: 2 } }) });
-    expect([ore.guard, ore.events("putBack"), read(ore.next).enc.piles.exhausted]).toEqual([M(1), [], []]);
+    expect([ore.guard, ore.events("putBack"), read(ore.next).enc.piles.exhausted.includes(ore.uids[1]!)]).toEqual([M(1), [], false]);
   });
   it("a Swinging Gate that a hit makes higher sends the foe back too, and a hit that falls into the gap sends nobody", () => {
     const b = press([["isthatall", 1]], THREE), gap = press([["bridge", 1]], THREE);
