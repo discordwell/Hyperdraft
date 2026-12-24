@@ -6,7 +6,7 @@ import { type Cut, type Hangs, type V3, along, mix, step } from './flesh.ts';
 const { sin, cos, max, min, abs, exp, PI } = Math;
 const TAU = 2 * PI;
 
-const SKIN: V3 = [.80, .50, .36], RED: V3 = [.42, .055, .012], HAIR: V3 = [.50, .115, .022], CLOTH: V3 = [.155, .009, .020], GOLD: V3 = [.78, .42, .085];
+const SKIN: V3 = [.88, .53, .35], RED: V3 = [.42, .055, .012], HAIR: V3 = [.50, .115, .022], CLOTH: V3 = [.155, .009, .020], GOLD: V3 = [.78, .42, .085];
 const times = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 /** What is dull, what is skin, and what is gold. */
 const DULL: V3 = [-.7, .05, -.5], FLESH: V3 = [-.1, .10, -.5], METAL: V3 = [.72, .14, 0];
@@ -16,7 +16,7 @@ const near = (x: number, at: number, wide: number): number => exp(-(((x - at) / 
 export function porter(cut: Cut, white: readonly [number, number, number, number]): void {
   const on: Hangs = [[0, 1]];
   // His face and skull: narrow, with a long jaw.
-  const skull = [[-.05, .25, .3, 1.3], [.25, 1.15, 1.0, 1.35], [1, 1.85, 1.95, .95], [2, 2.35, 2.65, .5], [3.4, 2.75, 3.15, .15], [5, 3.0, 3.35, 0], [6.6, 3.1, 3.5, -.1], [8, 2.95, 3.4, -.25], [9.2, 2.2, 2.6, -.4], [10, .3, .4, -.5]] as const, here: number[] = [];
+  const skull = [[-.05, .25, .3, 1.3], [.25, .95, .9, 1.5], [1, 1.45, 1.75, 1.1], [2, 1.9, 2.45, .65], [3.4, 2.38, 3.0, .25], [5, 2.7, 3.25, .05], [6.6, 2.9, 3.4, -.1], [8, 2.85, 3.35, -.25], [9.2, 2.2, 2.6, -.4], [10, .3, .4, -.5]] as const, here: number[] = [];
   cut.sheet(44, 40, (u, v) => {
     const up = 10.05 - 10.1 * u, a = v * TAU, s = sin(a), c = cos(a), end = u === 0 || u === 1 ? 0 : 1;
     along(skull, up, here);
@@ -25,21 +25,21 @@ export function porter(cut: Cut, white: readonly [number, number, number, number
     if (c > 0) {
       const f = front ** .5;
       // A long nose, thin on its bridge; the brows over it; the hollows of the eyes; cheekbones; the two lips and the groove between them; a chin.
-      z += f * (1.75 * near(x, 0, .40 + .34 * step(5.8, 3.8, up)) * step(6.4, 4.05, up) * step(3.4, 3.85, up) + .34 * near(up, 6.35, .45) * near(side, 1.25, 1.1) - .62 * near(up, 5.45, .62) * near(side, 1.28, .72) + .32 * near(up, 4.2, .8) * near(side, 2.0, .7));
-      z += f * (.26 * near(up, 2.55, .24) + .28 * near(up, 2.0, .26)) * near(x, 0, 1.0) - f * .22 * near(up, 2.28, .10) * near(x, 0, 1.25) + f * .34 * near(up, .65, .5) * near(x, 0, .8) - f * .16 * near(up, 1.45, .3) * near(x, 0, .9);
+      z += f * (1.95 * near(x, 0, .34 + .30 * step(5.8, 3.8, up)) * step(6.4, 4.05, up) * step(3.4, 3.85, up) + .34 * near(up, 6.35, .45) * near(side, 1.25, 1.1) - .62 * near(up, 5.45, .62) * near(side, 1.28, .72) + .32 * near(up, 4.2, .8) * near(side, 2.0, .7));
+      z += f * (.13 * near(up, 2.52, .20) + .16 * near(up, 2.02, .24)) * near(x, 0, .9) - f * .14 * near(up, 2.26 + .16 * x * x, .09) * near(x, 0, 1.3) + f * .34 * near(up, .65, .5) * near(x, 0, .8) - f * .16 * near(up, 1.45, .3) * near(x, 0, .9);
     }
     return [x, up, z];
   }, on, { uv: white, coat: FLESH, tint: (_u, _v, p) => {
-    const [x, up, z] = p, side = abs(x), front = step(0, 1.2, z), lips = near(up, 2.28, .30) * near(x, 0, 1.0) * front, line = near(up, 2.28 + .05 * side * side, .07) * near(x, 0, 1.15) * front, cheek = near(up, 3.7, .8) * near(side, 1.9, .7) * front, hollow = near(up, 5.45, .5) * near(side, 1.28, .7) * front, stubble = front * near(up, 1.2, 1) * .1, nose = near(up, 3.9, .4) * near(x, 0, .6) * front;
+    const [x, up, z] = p, side = abs(x), front = step(0, 1.2, z), lips = near(up, 2.28, .30) * near(x, 0, 1.0) * front, line = near(up, 2.26 + .16 * side * side, .06) * near(x, 0, 1.2) * front, cheek = near(up, 3.7, .8) * near(side, 1.9, .7) * front, hollow = near(up, 5.45, .5) * near(side, 1.28, .7) * front, stubble = front * near(up, 1.2, 1) * .1, nose = near(up, 3.9, .4) * near(x, 0, .6) * front;
     const k = 1 - .45 * hollow - .7 * line - .28 * step(.5, -.4, up) - stubble;
     return [SKIN[0] * k * (1 + .04 * cheek), SKIN[1] * k * (1 - .20 * cheek - .28 * lips - .14 * nose), SKIN[2] * k * (1 - .22 * cheek - .28 * lips - .16 * nose)];
   } });
   // His neck, and his ears.
   cut.sheet(6, 14, (u, v) => { const y = 1.7 - 5.2 * u, a = v * TAU, r = 1.42 + .3 * step(.5, 1, u); return [sin(a) * r, y, cos(a) * r - .1]; }, on, { uv: white, coat: FLESH, tint: u => times(SKIN, .62 + .1 * u) });
-  for (const side of [-1, 1]) cut.cord([[side * 2.75, 5.7, .1, .35], [side * 3.35, 5.6, -.25, .42], [side * 3.45, 4.7, -.2, .36], [side * 3.05, 3.9, .15, .30], [side * 2.8, 4.1, .2, .1]], 9, 6, on, { uv: white, coat: FLESH, tint: () => times(SKIN, .82) });
+  for (const side of [-1, 1]) cut.cord([[side * 2.5, 5.7, .1, .35], [side * 3.05, 5.6, -.25, .42], [side * 3.15, 4.7, -.2, .36], [side * 2.75, 3.9, .15, .30], [side * 2.5, 4.1, .2, .1]], 9, 6, on, { uv: white, coat: FLESH, tint: () => times(SKIN, .82) });
   // His eyes have no pupils, only light; a lid over each, and a brow that is a little raised.
   for (const side of [-1, 1]) {
-    cut.sheet(3, 12, (u, v) => { const a = v * TAU, r = u; return [side * 1.26 + cos(a) * r * .72, 5.42 + sin(a) * r * .30 * (1 - .3 * cos(a) * side) + .06 * cos(a) * side, 2.62 + .26 * (1 - r * r) - .13 * abs(cos(a) * r) * (cos(a) * side > 0 ? 2 : 0)]; }, on, { uv: white, coat: [0, 1.9, -1], tint: () => [.62, .92, 1] });
+    cut.sheet(3, 12, (u, v) => { const a = v * TAU, r = u; return [side * 1.18 + cos(a) * r * .62, 5.42 + sin(a) * r * .215 * (1 - .3 * cos(a) * side) + .06 * cos(a) * side, 2.62 + .26 * (1 - r * r) - .13 * abs(cos(a) * r) * (cos(a) * side > 0 ? 2 : 0)]; }, on, { uv: white, coat: [0, 1.2, -1], tint: () => [.50, .88, 1] });
     cut.cord([[side * .46, 5.50, 2.86, .06], [side * .9, 5.80, 2.98, .17], [side * 1.5, 5.82, 2.86, .18], [side * 2.06, 5.50, 2.42, .06]], 8, 5, on, { uv: white, coat: FLESH, tint: () => times(SKIN, .66) });
     cut.cord([[side * .48, 6.22, 3.12, .10], [side * 1.0, 6.62, 3.24, .23], [side * 1.7, 6.74, 2.92, .20], [side * 2.45, 6.42, 2.18, .05]], 9, 5, on, { uv: white, coat: DULL, tint: () => RED });
   }

@@ -113,7 +113,7 @@ export const fingerAt = (k: number, side: number): { readonly root: V3; readonly
  * skin, the knuckles, five fingers with three joints each and a nail. `hand`, `wrist` and `fingers` are the bones it hangs on; `full`: how much thicker than bones it is, as a glove, in the colour `tone`.
  */
 export function hand(cut: Cut, side: number, hand_: number, wrist: number, fingers: readonly (readonly [root: number, half: number])[], { rows = 9, cols = 16, ring = 7, fine = 13, uv = [0, .9, 1, .1] as readonly [number, number, number, number], full = 1, tone = [1, 1, 1] as V3, coat = BONE } = {}): void {
-  const palm = [[-2.6, .75, .75], [-.8, 1.1, 1.02], [1.2, 1.55, 1.25], [3.2, 2.3, 1.18], [5.2, 3.05, 1.12], [7, 3.25, 1.0], [8.5, 2.6, .7]] as const, here: number[] = [];
+  const palm = [[-2.6, .84, .82], [-.6, 1.12, 1.04], [1.2, 1.5, 1.22], [3.2, 2.3, 1.18], [5.2, 3.05, 1.12], [7, 3.25, 1.0], [8.5, 2.6, .7]] as const, here: number[] = [];
   cut.sheet(rows + 2, cols, (u, v) => {
     const t = clamp((u * (rows + 2) - 1) / rows), end = u === 0 || u === 1, y = 2.6 - 11.1 * t, a = v * 2 * PI, s = sin(a), c = cos(a);
     along(palm, -y, here);

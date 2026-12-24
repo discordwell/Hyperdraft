@@ -83,7 +83,7 @@ export const ROOM_ACTS = {
   },
   // Nobody sees him come or go: only the blow is seen, by its number.
   wipesClean: { ms: WIPES.home + 60, aim: "him", at: (t, to): FoePose => (t < 200 || t >= WIPES.home ? {} : palmOn(to)) },
-  // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
+  // SCP-3125 unfolds out of its core where it stays, one finger after another (big/scp_3125.ts, `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },

@@ -46,7 +46,7 @@ const GLOVE = .56, PIECES = 7;
 /** The bones of the coat: so many round each half of him, at two heights. */
 const FALLS = 4;
 
-const GOLD: V3 = [.56, .335, .105], WINE: V3 = [.235, .013, .024], LINING: V3 = [.075, .006, .013], SLEEVE: V3 = [.020, .016, .022], WHITE: V3 = [.80, .80, .82];
+const GOLD: V3 = [.56, .335, .105], WINE: V3 = [.185, .0105, .022], LINING: V3 = [.075, .006, .013], SLEEVE: V3 = [.020, .016, .022], WHITE: V3 = [.80, .80, .82];
 const times = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 const CLOTH: V3 = [-.8, .06, -.85], METAL: V3 = [.74, .08, -.5], GLOVES: V3 = [-.5, .10, -.35];
 /** The nap of his coat, with a place in it that is plain white for all that is no cloth. */
@@ -93,7 +93,7 @@ function cutAll(cut: Cut, b: { readonly arms: readonly { readonly from: number; 
     const at = (u: number, v: number): V3 => coatAt(side, side > 0 ? v : 1 - v, u, cape);
     cut.sheet(rows, cols, at, (u, v) => hangs(side > 0 ? v : 1 - v, u), {
       uv: [0, 0, 6, 5], coat: CLOTH, both: true, tint: (u, v, p) => {
-        const c = side > 0 ? v : 1 - v, fall = 1 - p[1] / 86.5, folds = sin(c ** .8 * 34 + (side > 0 ? 40 : 0) + 5 * fall) * .62 + sin(c ** .8 * 61 + 2.4 * (side > 0 ? 40 : 0) - 7 * fall) * .38, frays = step(.93, 1, u) + step(.035, 0, c), k = .74 + .42 * folds * step(0, .3, fall) + .12 * (lumps(c * 14, fall * 9) - .5);
+        const c = side > 0 ? v : 1 - v, fall = 1 - p[1] / 86.5, folds = sin(c ** .8 * 34 + (side > 0 ? 40 : 0) + 5 * fall) * .62 + sin(c ** .8 * 61 + 2.4 * (side > 0 ? 40 : 0) - 7 * fall) * .38, frays = step(.93, 1, u) + step(.035, 0, c), k = .80 + .62 * folds * step(0, .3, fall) + .12 * (lumps(c * 14, fall * 9) - .5);
         const w = times(WINE, k * (1 - .22 * step(.6, 1, fall)));
         return [mix(w[0], .20, frays * .5), mix(w[1], .030, frays * .5), mix(w[2], .036, frays * .5)];
       },
@@ -119,14 +119,15 @@ function cutAll(cut: Cut, b: { readonly arms: readonly { readonly from: number; 
 }
 
 /** A key as long as a forearm: a bow of three rings, a collar, a shaft and a bit with a cross cut in it. */
-const keyShape = (): THREE.BufferGeometry => shaped('porter key', cut => {
-  const on: Hangs = [[0, 1]], gold = { coat: [.80, .07, -.5] as V3, tint: (_u: number, v: number): V3 => times(GOLD, .82 + .34 * abs(sin(v * PI))) }, ring = (x: number, y: number, r: number, wire: number): void => cut.cord(Array.from({ length: 13 }, (_, k) => { const a = k / 12 * TAU; return [x + sin(a) * r, y + cos(a) * r, 0, wire] as const; }), 20, 7, on, gold);
+const keyShape = (lit: boolean): THREE.BufferGeometry => shaped(lit ? 'porter key, turned' : 'porter key', cut => {
+  const GILT: V3 = lit ? [.62, .92, 1] : GOLD;
+  const on: Hangs = [[0, 1]], gold = { coat: [.80, .07, -.5] as V3, tint: (_u: number, v: number): V3 => times(GILT, .82 + .34 * abs(sin(v * PI))) }, ring = (x: number, y: number, r: number, wire: number): void => cut.cord(Array.from({ length: 13 }, (_, k) => { const a = k / 12 * TAU; return [x + sin(a) * r, y + cos(a) * r, 0, wire] as const; }), 20, 7, on, gold);
   ring(0, 8.4, 1.55, .46); ring(-1.95, 6.2, 1.35, .42); ring(1.95, 6.2, 1.35, .42);
   cut.cord([[0, 10.6, 0, .1], [0, 10.9, 0, .45], [0, 11.4, 0, .1]], 6, 8, on, gold);
   const lathe = (rows: readonly (readonly [number, number])[]): void => cut.sheet(rows.length - 1, 12, (u, v) => { const [y, r] = rows[Math.round(u * (rows.length - 1))]!, a = v * TAU; return [sin(a) * r, y, cos(a) * r]; }, on, gold);
   lathe([[5.6, 0], [5.5, .9], [4.9, 1.05], [4.4, .7], [4.1, 1.15], [3.6, 1.15], [3.3, .68], [2.2, .62], [2.0, .95], [1.6, .95], [1.4, .62], [-7.2, .58], [-7.3, .9], [-7.8, .9], [-7.9, .58], [-11.2, .56], [-11.6, .3], [-11.6, 0]]);
   // Its bit: a plate with teeth.
-  const plate = (x0: number, x1: number, y0: number, y1: number): void => { const z = .42, q: V3[] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], w = q.map((p): V3 => [p[0], p[1], -z]); cut.faces([q, [...w].reverse(), ...[0, 1, 2, 3].map(k => { const j = (k + 1) % 4; return [q[k]!, w[k]!, w[j]!, q[j]!]; })], on, { coat: [.80, .06, -.5], tint: () => times(GOLD, .9) }); };
+  const plate = (x0: number, x1: number, y0: number, y1: number): void => { const z = .42, q: V3[] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], w = q.map((p): V3 => [p[0], p[1], -z]); cut.faces([q, [...w].reverse(), ...[0, 1, 2, 3].map(k => { const j = (k + 1) % 4; return [q[k]!, w[k]!, w[j]!, q[j]!]; })], on, { coat: [.80, .06, -.5], tint: () => times(GILT, .9) }); };
   plate(.4, 3.6, -11.0, -10.0); plate(.4, 3.6, -8.9, -8.0); plate(.4, 1.5, -10.0, -8.9); plate(2.7, 3.6, -10.0, -8.9); plate(1.8, 2.4, -10.0, -8.9);
 });
 
@@ -187,13 +188,15 @@ export const unlocked: Build = kit => {
 
   const seen = eyes(kit, whole, EYES);
   // His keys: gold as they hang, and lit once he has turned them.
-  const gold = coated(kit, 'worn'), turned = new THREE.MeshBasicMaterial({ color: 0x9fe6ff }), keys = RING.map((n, k) => {
-    const which = HOLDS[k]!, arm = arms[which]!, on = new THREE.Object3D(), hung = new THREE.Mesh(keyShape(), gold), light = new THREE.Mesh(keyShape(), turned);
+  const gold = coated(kit, 'worn'), turned = coated(kit, 'worn'), keys = RING.map((n, k) => {
+    const which = HOLDS[k]!, arm = arms[which]!, on = new THREE.Object3D(), hung = new THREE.Mesh(keyShape(false), gold), light = new THREE.Mesh(keyShape(true), turned);
+    hung.name = 'key'; light.name = 'key, turned';
     arm.its.add(on); on.add(hung, light);
     // In a fist it stands up through it, its bow over the thumb; from the last hand the others hang by their bows.
     if (which === 5) { on.position.set((k - 5) * 1.5 * GLOVE, -11.5 * GLOVE, -1.2 * GLOVE); } else { on.position.set(0, -6.6 * GLOVE, -2.7 * GLOVE); on.rotation.z = -arm.side * PI / 2; }
     return { n, k, on, hung, light, hangs: which === 5 };
   });
+  turned.emissive.setRGB(.10, .42, .58);
   // The bell he rings for service, in the hand that offers the way.
   const bell = kit.joint(whole), BELL = [[0, 0], [3.9, 0], [3.7, .7], [2.7, 2.2], [2.3, 4], [1.5, 5.4], [0, 5.8]] as const;
   bell.shape(brass, new THREE.LatheGeometry(BELL.map(([r, y]) => new THREE.Vector2(r, y - 5.8)), 22), 0, 0, 0); bell.shape(bright, new THREE.TorusGeometry(3.85, .36, 6, 24).rotateX(PI / 2), 0, -5.7, 0); bell.ball(bright, 0, -6.2, 0, 1); bell.cord(darker, .62, [0, 0, 0], [0, 2.4, 0], [0, 4.4, 0]); bell.ball(brass, 0, 4.8, 0, .9);

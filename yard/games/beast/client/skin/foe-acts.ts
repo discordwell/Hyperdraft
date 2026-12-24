@@ -359,7 +359,7 @@ export const STANCES = {
   seen: (t: number): FoePose => ({ across: -0.12 * ease(t, 0, 200), tall: 1 + 0.05 * swell(t, 60, 200, 380) }),
   // SCP-914 on 1:1 (2026-12-22): its right door stands open a crack; once he has aimed at it, wide, for the copy. It shuts as the dial turns on (big/scp_914.ts).
   ajar: ofItsBody, gapes: ofItsBody,
-  // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's.
+  // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's and big/gate_two.ts's.
   bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
   flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),
   winds: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 360) + 0.012 * sin(t / 30) * ease(t, 300, 500), across: 0.09 * ease(t, 0, 360), tall: 1 + 0.09 * ease(t, 0, 360) }),
@@ -432,7 +432,7 @@ export const STANCES = {
   shut_2: ofItsBody,
   shut_3: ofItsBody,
 
-  // ---- each key hung on the Doorman's ring, and each he has turned (2026-12-22; mechanics/cage/ring.ts): doorman.ts draws them, and he stands as he stood.
+  // ---- each key hung on the Doorman's ring, and each he has turned (2026-12-22; mechanics/cage/ring.ts): doorman.ts and big/gate_two.ts draw them, and he stands as he stood.
   key_1: ofItsBody, key_2: ofItsBody, key_3: ofItsBody, key_4: ofItsBody, key_5: ofItsBody, key_6: ofItsBody, key_7: ofItsBody,
   lit_1: ofItsBody, lit_2: ofItsBody, lit_3: ofItsBody, lit_4: ofItsBody, lit_5: ofItsBody, lit_6: ofItsBody, lit_7: ofItsBody,
 
@@ -467,10 +467,10 @@ export const STANCES = {
   let_in: ofItsBody,
   // The door of SCP-3125's room while it is shut (scp_3125.ts), from the fight's start on; it opens as this goes.
   closed: ofItsBody,
-  // SCP-3125 while the light of its room is full (scp_3125.ts): it unfolds as this goes.
+  // SCP-3125 while the light of its room is full (big/scp_3125.ts): it unfolds as this goes.
   folded: ofItsBody,
 
-  // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (scp_3125.ts `spider` lets the room show through it).
+  // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (big/spider.ts lets the room show through it).
   thins: (t: number): FoePose => ({ up: (0.075 + 0.02 * sin(t / 380)) * ease(t, 0, 700), tall: 1 + 0.03 * sin(t / 290) * ease(t, 0, 700), tip: 0.035 * sin(t / 520) * ease(t, 0, 700) }),
   // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
   empty: ofItsBody,

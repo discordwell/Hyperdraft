@@ -18,6 +18,7 @@ export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_guard":
 export const FIRST_REACH: Readonly<Record<string, number>> = {
   hero: 0.692,
   "enemy/beast_a3_scp_2317": 0.524,
+  "enemy/beast_a3_spider": 0.45,
   "enemy/beast_chair": 0.4,
   "enemy/beast_director": 0.219,
   "enemy/beast_eyes": 0.346,

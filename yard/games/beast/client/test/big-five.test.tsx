@@ -122,7 +122,7 @@ describe("SCP-3125 itself", () => {
 describe("the Doorman unlocked", () => {
   const KEY = look.figureArt("beast_a3_gate_two");
   /** His keys that are seen: every one is a shape of its own in one of his hands. */
-  const keysIn = (root: THREE.Object3D): THREE.Mesh[] => { const out: THREE.Mesh[] = []; root.traverseVisible((x) => { if (x instanceof THREE.Mesh && x.parent?.parent instanceof THREE.Bone && !(x instanceof THREE.SkinnedMesh)) out.push(x); }); return out; };
+  const keysIn = (root: THREE.Object3D): THREE.Mesh[] => { const out: THREE.Mesh[] = []; root.traverseVisible((x) => { if (x instanceof THREE.Mesh && x.name.startsWith("key")) out.push(x); }); return out; };
   const stands = (...so: Stance[]): Figure => { const { f, to } = lives(stanced(KEY, ...so)); to(1.5); return f; };
 
   it("has a key in a hand for each card at work, and one that is lit for each he has turned", () => {
@@ -130,7 +130,9 @@ describe("the Doorman unlocked", () => {
       const words = [...Array.from({ length: hung }, (_, k) => `key_${k + 1}` as Stance), ...Array.from({ length: turned }, (_, k) => `lit_${k + 1}` as Stance)];
       const keys = keysIn(stands(...words).root);
       expect(keys, `${hung} hung, ${turned} turned`).toHaveLength(hung);
-      expect(keys.filter((k) => k.material instanceof THREE.MeshBasicMaterial), `${hung} hung, ${turned} turned`).toHaveLength(turned);
+      // Each in a hand of his: on the bone of one, and no further from it than a hand is long.
+      for (const key of keys) { const palm = key.parent!.parent!; expect(palm, `${hung} hung`).toBeInstanceOf(THREE.Bone); expect(at(key.parent!).distanceTo(at(palm)), `${hung} hung`).toBeLessThan(0.09); }
+      expect(keys.filter((k) => k.name === "key, turned"), `${hung} hung, ${turned} turned`).toHaveLength(turned);
     }
   });
 

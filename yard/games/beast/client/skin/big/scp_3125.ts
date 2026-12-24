@@ -24,7 +24,7 @@ const FANS = [[.80, .90], [.38, 1.04], [.02, 1.1], [-.34, 1.05], [-.74, .92]] as
 /** The bones of one arm by their places in it. */
 const OF = { upper: 0, elbow: 1, lower: 2, wrist: 3, palm: 4, threads: 5, finger: 7, all: 27 } as const;
 
-const ARM: readonly Girth[] = [[0, 2.6, 1.6], [2.4, 4.1, 3.2], [5, 3.8, 3.4], [9.4, 2.7, 2.7], [13, 3.6, 3.3], [16.6, 2.5, 2.5], [23, 1.75, 1.9], [29, 1.85, 1.85], [33, 2.45, 2.05], [35.2, 2.6, 1.7], [37, 1.85, 1.0]];
+const ARM: readonly Girth[] = [[0, 1.0, .8], [2.2, 3.0, 1.9], [4.6, 4.5, 3.3], [6.4, 4.3, 3.7], [9.4, 3.2, 3.1], [13, 4.1, 3.7], [16.6, 2.9, 2.8], [23, 2.05, 2.15], [29, 2.05, 2.0], [33, 2.6, 2.15], [35.2, 2.6, 1.7], [37, 1.85, 1.0]];
 const DIGIT: readonly Girth[] = [[-1.6, .5, .5], [0, 1.1, 1.05], [1.6, 1.25, 1.2], [3.4, .78, .8], [6.2, .70, .74], [8, 1.12, 1.06], [9.8, .70, .72], [12.6, .56, .58], [14.8, .8, .72]];
 
 const TURNS = new THREE.Euler();
@@ -49,7 +49,7 @@ function cutAll(cut: Cut, f: Frame, arms: readonly Arm[]): void {
   cut.sheet(50, 12, (u, v) => {
     const at = u * 5, k = Math.floor(at) % 5, t = at - Math.floor(at), a = corner(k, 12.8), b = corner(k + 1, 12.8), x = mix(a[0], b[0], t), y = mix(a[1], b[1], t), away = Math.hypot(x, y), round = -v * 2 * PI, knot = Math.exp(-((min(t, 1 - t) / .15) ** 2));
     // Its corners are rounder than five sides' are, and its bones thin in their middles.
-    const r = mix(away, 11.4, .3), wide = 2.3 + 1.3 * knot + .45 * sin(round * 3 + at * 6), thick = 3.0 + .9 * knot + .4 * sin(round * 4 - at * 5), out = r + cos(round) * wide;
+    const r = mix(away, 11.4, .3), wide = 2.3 + 1.3 * knot + .45 * sin(round * 3 + at * 6), thick = 3.0 + 1.7 * knot + .4 * sin(round * 4 - at * 5), out = r + cos(round) * wide;
     return [x / away * out, y / away * out, sin(round) * thick];
   }, [[0, 1]], { uv: [0, 0, 1, 2.4], coat: BONE, tint: (u, v) => { const t = (u * 5) % 1, inner = max(0, -cos(v * 2 * PI)); return cool((1 - .5 * inner) * (.86 + .14 * Math.exp(-((min(t, 1 - t) / .2) ** 2)))); } });
   for (const [k, arm] of arms.entries()) {
@@ -75,9 +75,9 @@ function cutAll(cut: Cut, f: Frame, arms: readonly Arm[]): void {
   // The sinews: from the side of one arm in along the ring and out along the next.
   const at = (k: number, down: number, aside: number, ahead: number): V3 => { const p = new THREE.Vector3(aside, down < ELBOW ? -down : ELBOW - down, ahead).applyMatrix4(stands(down < ELBOW ? arms[k]!.upper : arms[k]!.lower)); return [p.x, p.y, p.z]; };
   const part = (k: number, down: number): number => of(down < ELBOW ? arms[k]!.upper : arms[k]!.lower);
-  for (let k = 0; k < 5; k++) for (let n = 0; n < 7; n++) {
-    // Four thick ones lie along the ring and up the arms; the others are drawn from arm to arm wherever they hold.
-    const j = (k + 1) % 5, d = (s: number): number => dice(k * 7 + n, s), close = n < 4, a = close ? 9 + 5 * n + 5 * d(1) : 8 + 20 * d(1), b = close ? 8 + 5 * n + 5 * d(2) : 8 + 20 * d(2), z = 3.4 * (d(3) - .4), mid = (k + .5 + .3 * (d(8) - .5)) * FIFTH + (LEANS[k]! + LEANS[j]!) / 4, deep = close ? 13.4 + 1.0 * n : 15 + .16 * (a + b) * d(4), thick = close ? 1.3 - .2 * n : .20 + .3 * d(5);
+  for (let k = 0; k < 5; k++) for (let n = 0; n < 5; n++) {
+    // Four thick ones lie along the ring and up the arms; one more is drawn from arm to arm wherever it holds.
+    const j = (k + 1) % 5, d = (s: number): number => dice(k * 7 + n, s), close = n < 4, a = close ? 9 + 5 * n + 5 * d(1) : 8 + 20 * d(1), b = close ? 8 + 5 * n + 5 * d(2) : 8 + 20 * d(2), z = 3.4 * (d(3) - .4), mid = (k + .5 + .3 * (d(8) - .5)) * FIFTH + (LEANS[k]! + LEANS[j]!) / 4, deep = close ? 13.4 + 1.0 * n : 15 + .16 * (a + b) * d(4), thick = close ? 1.45 - .24 * n : .20 + .3 * d(5);
     const p = at(k, a, close ? 1.5 : 1.8, z), q = at(j, b, close ? -1.5 : -1.8, z), m: V3 = [sin(mid) * deep, cos(mid) * deep, z * .7], l = (x: V3, y: V3, t: number): V3 => [mix(x[0], y[0], t), mix(x[1], y[1], t), mix(x[2], y[2], t)], c = (x: V3, r: number): readonly [number, number, number, number] => [...x, r];
     // Beside the arm for a while before it leaves it.
     const p2 = at(k, a * .55, 2.6, z), q2 = at(j, b * .55, -2.6, z), pm = close ? l(p2, m, .25) : l(p, m, .5), qm = close ? l(q2, m, .25) : l(q, m, .5);
@@ -96,8 +96,8 @@ function cutAll(cut: Cut, f: Frame, arms: readonly Arm[]): void {
 export const part: Build = kit => {
   const { mood } = kit, f = frameOn(kit), frame = f.bone(), arms = Array.from({ length: 5 }, (_, k) => armOn(f, frame, k)), tick = ticks(), skin = bones(kit);
   f.wears(shaped('scp 3125', cut => cutAll(cut, f, arms)), skin.material);
-  const red = opening(frame, 9.9, 14);
-  red.root.position.z = 1.6;
+  const red = opening(frame, 11.4, 14);
+  red.root.position.z = -.6;
   kit.face(frame as unknown as Piece);
   // It hangs over the floor: the room it is measured by has the floor in it.
   room(kit.joint(kit.body), [-54, -62, 0], [54, 53, 0]);

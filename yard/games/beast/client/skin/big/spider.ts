@@ -15,7 +15,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** Its four bones to a leg: how long each is, and where they meet. */
 const LONG = [10, 28.5, 30, 21] as const, MEET = [10, 38.5, 68.5] as const, WHOLE = 89.5;
-const GIRTHS: readonly Girth[] = [[0, 2.5, 2.5], [4, 2.0, 2.1], [7.6, 2.35, 2.35], [10, 2.62, 2.55], [13, 2.2, 2.2], [18, 1.68, 1.8], [26, 1.45, 1.6], [32, 1.66, 1.7], [35.6, 2.2, 2.0], [38.5, 2.55, 2.25], [41.6, 2.2, 2.0], [46, 1.55, 1.64], [55, 1.32, 1.46], [62, 1.48, 1.52], [65.6, 1.95, 1.8], [68.5, 2.22, 2.0], [71.6, 1.8, 1.72], [76, 1.3, 1.38], [83, 1.24, 1.28], [87.5, 1.45, 1.35], [89.5, 1.55, 1.4]];
+const GIRTHS: readonly Girth[] = [[0, 2.5, 2.5], [4, 2.0, 2.1], [7.6, 2.35, 2.35], [10, 2.62, 2.55], [13, 2.2, 2.2], [18, 1.68, 1.8], [26, 1.45, 1.6], [32, 1.66, 1.7], [35.6, 2.2, 2.0], [38.5, 2.55, 2.25], [41.6, 2.2, 2.0], [46, 1.55, 1.64], [55, 1.32, 1.46], [62, 1.48, 1.52], [65.6, 1.95, 1.8], [68.5, 2.22, 2.0], [71.6, 1.8, 1.72], [76, 1.3, 1.38], [83, 1.24, 1.28], [87, 1.34, 1.28], [89.5, 1.0, .95]];
 /** The piece of its shin that jumps aside. */
 const SLIPS = [50.5, 57.5] as const;
 /** How large its hands are. */
@@ -254,7 +254,7 @@ export const spider: Build = kit => {
     red.at((1 - .18 * fist) * (1 + .1 * flares) * (1 - step(.35, .9, gone)), (.72 + .16 * beats + .7 * flares) * (1 - .55 * fist) * (1 - .3 * thin) * (.6 + .4 * min(1, eyes)), still ? .16 : .16 + .10 * sin(t * .7) + .5 * wound, still ? .3 : t * .32 + 1.2 * struck);
     // What is left of its picture on the last turn, by fits, and as it goes.
     const fits = max(0, sin(time * 7.3) * sin(time * 2.9)) ** 2;
-    skin.gone.value = clamp(max(thin * (.20 + .3 * fits), gone * 1.05));
+    skin.gone.value = clamp(max(thin * (.13 + .24 * fits), gone * 1.05));
     skin.beat.value = Math.floor(time * 14) % 97;
     // Seen a little from above. Its hands stay where they are as it strikes and is struck: only its body goes.
     kit.body.rotation.set(.17, 0, 0);
