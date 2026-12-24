@@ -24,7 +24,7 @@ RARER = {
 }
 LAST = {"seasick": "seasick", "hum-along": "hum", "encore": "encore", "look-what-you-did": "guilt"}
 MIDDLE = {"in-you-go": "inyougo", "best-seat-in-the-house": "bestseat", "put-your-back-into-it": "yourback"}
-FIVE = {"heavier-than-he-looks": "heavier", "what-a-racket": "racket", "nobody-saw-that": "nosaw", "thatll-do": "thatlldo", "if-he-goes-i-go": "ifhegoes"}
+FIVE = {"heavier-than-he-looks": ("heavier", (330, 0, 1080)), "what-a-racket": ("racket", (180, 20, 1310)), "nobody-saw-that": "nosaw", "thatll-do": "thatlldo", "if-he-goes-i-go": "ifhegoes"}
 CRATE = {"one-more-crate": ("toolbox", (330, 80, 1342))}
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
