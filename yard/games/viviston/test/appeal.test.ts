@@ -33,7 +33,7 @@ it("the three that took most come one after the other, the worst last, each with
   expect(end(holds(s, "f1")).comes?.map((x) => x.in)).toEqual([1, 2]);
   const two = end(s), first = named(two, "kettle"); expect([kinds(two), two.comes?.map((x) => x.in)]).toEqual([["appeal", "picket", "kettle"], [1]]);
   const plain = { ...two, foes: two.foes.map((f) => (f.id === first.id ? { ...f, memo: { blood: 21 } } : f)) };
-  const most = (x: State): number => Math.max(...named(end(end(x)), "kettle").acts.map((a) => a.n ?? 0)); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
+  const most = (x: State): number => Math.max(...named(end(end(x)), "kettle").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
   // Whoever is out can be caught only while Appeal is.
   const p = named(s, "picket").id, its = (x: State) => new Fight(K, x).caught(x.foes.find((f) => f.id === p)!);
   expect([its(holds(s, p)), its(holds(s, p, "f1"))]).toEqual([false, true]);

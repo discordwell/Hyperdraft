@@ -880,8 +880,8 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const first = numberOf("kettle", "first"), times = numberOf("kettle", "times"), plain = [first, first * times, first * times * times], siege = SIEGE.at(-1);
     expect(shots(40)).toEqual(plain.map(Math.round));
     expect(shots(siege?.lights ?? 0)).toEqual(plain.map((n) => Math.round(n) + (siege?.harder ?? 0)));
-    const held = end(end(board({ hand: ["palm+own:9"], foes: ["kettle"] })));
-    expect(shotsOf(end(press(held, "grab:a0:f1")))[0]?.n, "with a hand on it").toBe(shotsOf(held)[0]?.n);
+    const pull = KINDS["kettle"]?.pull ?? 0, next = (grip: number): number | undefined => shotsOf(end(press(board({ hand: [`palm:${grip}`], foes: ["kettle"] }), "grab:a0:f1")))[0]?.n;
+    expect([next(pull), next(pull - 1)], "caught, and with a hand on it that does not catch it").toEqual([plain[0], plain[1]].map((n) => Math.round(n ?? 0)));
   },
   turretB: () => harder("turretB"), turretC: () => harder("turretC"), turretD: () => harder("turretD"),
   knowYourStation: () => {

@@ -148,6 +148,8 @@ export type Foe = {
 /** `was`: its largest since it opened. `by`: who made it, a foe's id or a hand's. */
 /** From here on a pull is no number, but says that no grip catches that ship. */
 export const NEVER = 90;
+/** The pull of a ship that another one guards (`guards`): out of reach of any grip there is, for as long as that lasts. */
+export const GUARDED = 10 * NEVER;
 
 export type Wound = { n: number; was: number; by: string | null; /** The kind of ship that opened it: what it bleeds is that one's doing, also once it is broken. */ of?: string };
 
@@ -566,6 +568,8 @@ export type FoeOf<N> = {
   readonly n: N;
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
+  /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
+  readonly asks?: { readonly icon: "catch"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -735,8 +739,8 @@ export interface C {
   rest(): void;
   /** It may act again this turn. */
   again(a: Hand): void;
-  /** It squeezes what it holds now. */
-  squeeze(a: Hand): void;
+  /** It squeezes what it holds now. `more`: so much harder than by its grip. */
+  squeeze(a: Hand, more?: number): void;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */

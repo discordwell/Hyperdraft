@@ -105,7 +105,7 @@ export class Niches {
   /** The same of the line between this third and the next; the two ends of the wall have none. */
   private parted(j: number, now: number): number { return j < 0 || j + 1 >= THIRDS.length ? -9 : Math.max(this.leant(j, now), this.leant(j + 1, now)); }
   /** Behind all that is drawn on `g` already. How hard the page is shaken by it in this picture, 0 to 1. */
-  draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, held: boolean, gone: boolean, rises: Rises = WHOLE): number {
+  draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, held: boolean, gone: boolean, rises: Rises = WHOLE, /** The line of her back: it stands behind her. */ back: (x: number) => number | null = () => null): number {
     this.looks(v, now, gone, rises.full); this.shut = calm ? Number(held) : share(this.shut + (held ? dt : -dt) / SHUTS);
     const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0; const fine = stone.naturalWidth / WALL.w;
     const d = g.getTransform().a, { k } = page, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top(page) + (WALL.h + 220) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -126,7 +126,7 @@ export class Niches {
       const im = this.art.get("appeal"); if (im === undefined) return; s.globalAlpha = seen; s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h);
       s.translate(-HEAD.w, 0); s.save(); this.opening(s, DOORWAY); s.clip(); const wide = ease(t / END.opens), lit = t < END.dark ? 1 : 0; s.fillStyle = DARK; s.fillRect(0, 0, HEAD.w, HEAD.h); s.fillStyle = `rgba(196,201,214,${0.8 * lit})`; s.fillRect(0, 0, HEAD.w, HEAD.h);
       for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.naturalWidth / HEAD.w), 0, DOOR.half * (im.naturalWidth / HEAD.w), im.naturalHeight, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
-    }, unlit = (from: number, to: number): void => { if (t < END.dark) return; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.5; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
+    }, unlit = (from: number, to: number): void => { if (t < END.dark) return; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
     for (const i of [0, 1, 2]) {
       const { is, last } = this.at[i]!, q = this.leant(i, now), [from, to] = THIRDS[i]!; if (is === "broken" && (last || calm)) continue; if (q > SEEN) continue;
       const far = drifts(q, 0.45); piece([(from + to) / 2, WALL.h / 2], { x: [-9, 5, 15][i]! * far, y: [-26, -31, -24][i]! * far, turn: [-0.034, 0.028, 0.03][i]! * far, far: 0.035 * far }, () => { this.outline(s, i, now); s.clip(); third(i, rises.stone * fades(q)); });
@@ -136,14 +136,16 @@ export class Niches {
       if (!falls) { piece([0, 0], still, () => { head(1); unlit(-HEAD.w, 0); }); for (const i of goes) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); s.save(); third(i, 1); s.restore(); unlit(THIRDS[i]![0], THIRDS[i]![1]); }); }
       else all.forEach((q, n) => {
         const u = t - lets(n), far = drifts(u, 0.14), x = q.mid[0] - from, y = q.mid[1] - WALL.h / 2, long = Math.hypot(x, y) + 60, seen = fades(u), spin = chance(q.mid[0], q.mid[1]) - 0.5; if (seen <= 0) return;
-        piece(q.mid, { x: (48 * x * far) / long, y: (44 * y * far) / long - 9 * far, turn: 0.13 * spin * far, far: 0.02 * far }, () => {
+        piece(q.mid, { x: (64 * x * far) / long, y: (56 * y * far) / long - 9 * far, turn: 0.13 * spin * far, far: 0.02 * far }, () => {
           s.beginPath(); path(s, q.line); s.clip(); if (q.of < 0) head(seen); else { s.save(); this.outline(s, q.of, now); s.clip(); third(q.of, seen); s.restore(); }
           // The stone is lighter inside, and the line runs through it before it gives.
-          const open = share((t - END.cracks) / (END.falls - END.cracks)); s.globalAlpha = seen; s.beginPath(); path(s, q.line.slice(0, Math.ceil(q.line.length * open))); s.lineJoin = "round"; s.globalCompositeOperation = "source-atop"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.globalCompositeOperation = "source-over"; unlit(-HEAD.w - 60, WALL.w);
+          unlit(-HEAD.w - 60, WALL.w);
+          const open = share((t - END.cracks) / (END.falls - END.cracks)); s.globalAlpha = seen; s.beginPath(); path(s, q.line.slice(0, Math.ceil(q.line.length * open))); s.lineJoin = "round"; s.globalCompositeOperation = "source-atop"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.globalCompositeOperation = "source-over";
         });
       });
     } else if (!calm && this.ended === null) for (const [i, { is, last }] of this.at.entries()) if (is === "broken" && last) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); third(i, 1); });
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-over"; g.drawImage(c, 0, 0); g.restore();
+    g.save(); g.beginPath(); g.moveTo(-60, -60); for (let x = -60; x <= page.w + 60; x += 8) g.lineTo(x, back(x) ?? h / d); g.lineTo(page.w + 60, -60); g.clip();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-over"; g.drawImage(c, 0, 0); g.restore();
     const now_ = (at: number, since: number): boolean => since >= at && since - dt < at; return calm ? 0 : now_(END.falls, t) ? 1 : [0, 1, 2].some((i) => now_(0, this.leant(i, now))) ? 0.45 : 0;
   }
   /** Where a third of it is torn off, and where the line runs that it will be torn off at. */

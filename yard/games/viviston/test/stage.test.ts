@@ -1433,7 +1433,7 @@ test("where one hand can hold another or take over from it, both places are lit 
 
 test("a hand that can grab a bare rib takes it anywhere in its column, over her back or on her belly", async () => {
   // A player (2026-12-22) let go of Thick Skin over a rib twice: "There is nothing to hold here."
-  const s = board({ hand: ["thickSkin", "palm"], foes: ["cutter"], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
+  const s = board({ hand: ["thickSkin", "palm"], foes: [{ kind: "cutter", /* it can only grab a bay that something is aimed at */ acts: [0, 1, 2, 4].map((rib) => ({ t: "shot", n: 5, rib })) }], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
   await lies(stage, s);
   for (const r of [0, 1, 2, 4]) for (const at of [seen.frontOf(r), seen.rib(r), { x: seen.rib(r).x + 20, y: (seen.frontOf(r).y + seen.rib(r).y) / 2 }]) {
     done = [];
@@ -2544,6 +2544,22 @@ test("when the last ship of the run has broken its windows fall with it, held or
   for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
   expect(fell).toEqual(["f1", "f2", "f3"]);
   stage.dispose();
+});
+
+// On a phone the third block from the right was gone, and the hand there reached up to the one over it: it lay under what this turn makes of the hull, its number after the dots of the blow (2026-12-24).
+test("hands hold Sentence by its lowest blocks, beside what is said of it or under that, however little of it is left", async () => {
+  painted = rests = whole = true; const wrong = new Set<string>();
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) for (const loose of [0, 3, 6, 8, 10, 11]) for (const quiet of [3, 0]) for (const many of [1, 2, 4]) {
+      const s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["sentence"], turn: 4 - quiet, on: Object.fromEntries([0, 1, 2, 3].slice(0, many).map((i) => [`a${i}`, "f1"])) }), f = s.foes[0]!;
+      f.hull = Math.max(1, Math.round(f.max * (1 - (loose + 0.4) / 12))); f.memo = { ...f.memo, loose }; f.acts = [0, 1, 2, 3, 4].map((rib) => ({ t: "shot", rib, n: 29, ...(quiet > 0 ? { in: quiet } : {}) }) as Act);
+      const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; hulls: unknown }; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined }; await lies(stage, s); const where = `${w}, ${loose} blocks gone, falls in ${quiet}, ${many} hands`;
+      const lines = [...written.filter((q) => q.s === String(f.hull) || q.s.startsWith("→") || q.s === "✕"), ...written.filter((q) => q.s === "145").map((q) => ({ ...q, s: "the blow", x: q.x - 1.48 * q.px, w: q.w + (1.48 + 0.14 + 0.4 * quiet) * q.px }))]; if (lines.length < 2) wrong.add(`${where}: nothing is said of it`); for (const c of clashes()) wrong.add(`${where}: ${c}`);
+      for (const a of s.arms) if (a.on === "f1") { const p = seen.p(a.id), size = stage.palm(a.id), y = p.y - 1.3 * size; for (const q of lines) if (Math.min(p.x + 1.1 * size, q.x + q.w) - Math.max(p.x - 1.1 * size, q.x) > 1 && Math.min(y + size, q.y + q.h) - Math.max(y - 1.6 * size, q.y) > 1) wrong.add(`${where}: ${a.id} on "${q.s}"`); }
+      stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+  expect([...wrong]).toEqual([]);
 });
 
 test("eight ships of The Muster at once lie in two lines, and nothing that is read of one lies on what is read of another", async () => {

@@ -31,7 +31,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   fishSlice: { as: "Cuts a wreck in half, both pay", own: "Cuts all wrecks in half, all pay" },
   frontDoor: { as: "Stops a blow, throws it back", own: "Stops blows, throws them back" },
   giveAHand: "Throws a hand at {x:times} grip",
-  goodBoots: { as: "Its hand squeezes as others let go", own: "On a hand: squeezes it dry", metal: "Squeezes {x:times} as others let go" },
+  goodBoots: { as: "Squeezes as others let go, +{more}", own: "On a hand: squeezes it dry", metal: "Squeezes {x:times} as others let go" },
   goodRiddance: "+{each} grip per letting go, not the first",
   goodSilver: "+{x} hurt for each hand on its ship",
   greatArm: { as: "", own: "Takes one place after a turn", metal: "Squeezes a ship at once as well", both: "Squeezes a ship at once as well" },

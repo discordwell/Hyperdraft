@@ -1,7 +1,7 @@
 // The taken commons and uncommons: what a player sees each of them do, and each of its two ways.
 
 import { describe, expect, it } from "vitest";
-import { allowed, type Board, board as lay, events, K, night, press as does, stowKey } from "./board.ts";
+import { allowed, ask, type Board, board as lay, events, K, night, press as does, stowKey } from "./board.ts";
 import * as TAKEN from "../content/parts/taken.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State, ThingKind } from "../fight/types.ts";
@@ -519,12 +519,13 @@ describe("taken uncommons", () => {
   });
 
   // It had two acts a turn; now it squeezes in time with the others (asked for so, 2026-12-24).
+  const more = Number(TAKEN.goodBoots.n["more"]);
   it("Overdrive: the hand it is on squeezes at once for each other hand that lets go, throws or is taken over, and not for one that slips", () => {
     const o = { hand: ["goodBoots", "palm:4", "palm", "palm:1"], crates: 1, foes: [{}, {}], on: { a1: "f1", a0: "a1", a2: "c0", a3: "f2" }, turn: 2 };
     const s = board(o);
     expect(hulls(press(s, "drop:a2"))).toEqual([100 - 4, 100]);
     expect(hulls(press(s, "throw:c0:f1"))).toEqual([100 - 7 - 4, 100]);
-    expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - 4 - 4, 100]);
+    expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - 4 - (4 + more), 100]);
     // At the end of the turn all squeeze once, and the hand with 1 grip slips.
     const t = end(s);
     expect([hulls(t), arm(t, "a3").on, arm(t, "a1").grip]).toEqual([[100 - 4, 100 - 1], null, 4]);
@@ -537,13 +538,26 @@ describe("taken uncommons", () => {
     expect(wound(s, 3)).toBe(9 - 3);
     expect(hulls(press(board({ hand: ["goodBoots", "palm", "palm"], crates: 2, on: { a1: "c1", a0: "a1", a2: "c0" }, turn: 2 }), "drop:a2"))).toEqual([100]);
   });
+  // It was the same each time, and a Palm in its place gained as much (asked for so, 2026-12-24).
+  it("Overdrive: each time harder than the last, for as long as it hangs on that hand, and from the start on another", () => {
+    const s = board({ hand: ["goodBoots:4", "palm", "palm", "palm", "palm"], crates: 3, foes: [{ shots: [] }], on: { a1: "f1", a0: "a1", a2: "c0", a3: "c1", a4: "c2" }, turn: 2 });
+    const two = press(s, "drop:a2", "drop:a3");
+    expect(hulls(two)).toEqual([100 - 3 - (3 + more)]);
+    expect(ask(two).power(arm(two, "a1")), "it catches by its grip").toBe(3);
+    // The squeeze as the turn ends is by its grip; the next turn goes on where this one stopped.
+    const next = end(two);
+    expect(hulls(next)).toEqual([hulls(two)[0]! - 3]);
+    expect(hulls(press(next, "drop:a4"))).toEqual([hulls(next)[0]! - (3 + 2 * more)]);
+    const anew = press(next, "drop:a0", "end");
+    expect(anew.arms.find((a) => a.id === "a0")?.memo["beats"] ?? 0).toBe(0);
+  });
   // Its squeeze breaks a ship, by that hands let go, and by that it squeezes: this must come to an end.
   it("Overdrive with a Startle Reflex: every hand opens once, whoever drives whom, and that is the end of it", () => {
     const at = { a1: "f1", a0: "a1", a3: "f1", a2: "a3", a4: "c0", a5: "f2" }, hand = ["goodBoots", "palm", "goodBoots", "palm", "ticklishBit", "palm"], deck = Array.from({ length: 12 }, () => "palm");
     const s = press(board({ hand, deck, crates: 1, foes: [{}, {}], on: at, turn: 2 }), "drop:a4");
     for (const id of Object.keys(at)) expect(inPlay(s, id) && arm(s, id).on !== null, id).toBe(false);
     // The first Overdrive opens, then its hand: the second still holds, and its hand squeezes for each of the two.
-    expect(hulls(s)).toEqual([100 - 3 - 3, 100]);
+    expect(hulls(s)).toEqual([100 - 3 - (3 + more), 100]);
     const breaks = press(board({ hand, deck, crates: 1, foes: [{ hull: 4 }, {}], on: at, turn: 2 }), "drop:a4");
     expect(breaks.foes.map((f) => f.hull)).toEqual([100]);
     for (const id of Object.keys(at)) expect(inPlay(breaks, id) && arm(breaks, id).on !== null, id).toBe(false);
@@ -560,6 +574,8 @@ describe("taken uncommons", () => {
   it("Overdrive, Double Stroke: twice each time, and once if the ship breaks by the first", () => {
     const o = { hand: ["goodBoots+metal", "palm", "palm"], crates: 1, on: { a1: "f1", a0: "a1", a2: "c0" }, turn: 2 };
     expect(hulls(press(board(o), "drop:a2"))).toEqual([100 - 3 - 3]);
+    const both = press(board({ ...o, hand: ["goodBoots+metal", "palm", "palm", "palm"], crates: 2, on: { ...o.on, a3: "c1" } }), "drop:a2", "drop:a3");
+    expect(hulls(both), "both of the second time are harder").toEqual([100 - 3 - 3 - 2 * (3 + more)]);
     const won = press(board({ ...o, foes: [{ hull: 3 }, {}] }), "drop:a2");
     expect([won.foes.length, inHand(won, "a1")?.kind]).toEqual([1, "wreck"]);
   });
