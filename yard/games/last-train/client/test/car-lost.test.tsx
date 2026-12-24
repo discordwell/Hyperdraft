@@ -222,7 +222,7 @@ describe("a fight won", () => {
     const won = wonBy(page(at), page(state), events as unknown as Log<LtEvent>)!;
     const { line } = payWords(won).tip;
     const [fight, ...parts] = line.match(/\d+/g)!.map(Number);
-    expect(line).toBe(`${fight} for the fight, and ${parts[0]} from Cow Magnet, ${parts[1]} from Train Robbery.`);
+    expect(line).toBe(`${fight} for the fight, ${parts[0]} from Cow Magnet, ${parts[1]} from Train Robbery.`);
     expect([fight! + parts[0]! + parts[1]!, state.run.gold - at.run.gold]).toEqual([won.gold, won.gold]);
     expect(won.pays!.map((p) => [p.name, p.heal > 0])).toEqual([["Cow Magnet", false], ["Breakfast Shovel", true], ["Train Robbery", false]]);
   });

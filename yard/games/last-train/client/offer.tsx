@@ -233,7 +233,7 @@ export function payWords(w: Won): { readonly n: string; readonly tab: string | n
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
   const own = (w.pays ?? []).filter((p) => p.money > 0);
   const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
-  const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${rest} for the fight, and ${own.map((p) => `${p.money} from ${p.name}`).join(", ")}.`;
+  const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${[`${rest} for the fight`, ...own.map((p) => `${p.money} from ${p.name}`)].join(", ")}.`;
   if (w.tab === undefined) return { n, tab: null, tip: { title, line: pay } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
