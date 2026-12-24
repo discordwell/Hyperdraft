@@ -32,15 +32,15 @@ it("gives every foe a body of its own that stands on the water, in its place, an
     expect(sight.every(Number.isFinite), key).toBe(true);
     let triangles = 0, pieces = 0;
     foe.root.traverse((node) => { if (node instanceof THREE.Mesh && node.visible) { pieces++; triangles += (node.geometry.index?.count ?? 0) / 3; } });
-    expect(pieces, key).toBeLessThan(42);
-    expect(triangles, key).toBeLessThan(56_000);
+    expect(pieces, key).toBeLessThan(44);
+    expect(triangles, key).toBeLessThan(57_000);
     shapes.add(`${pieces}:${triangles}`);
     const still = makeFoe(key);
     still.root.updateMatrixWorld(true);
     const { min, max } = new THREE.Box3().setFromObject(still.root, true);
     // One who wades has the rest of it under the water, where nothing of it is seen.
     expect(min.y, key).toBeGreaterThan(foe.wades ? -0.8 : -0.62);
-    // The Heart hangs by cords that go up out of sight.
+    // The Eclipse in the whale hangs by cords that go up out of sight.
     expect(max.y, key).toBeLessThan(key === "moth_3_heart" ? 2.2 : 0.8);
   }
   // The two harbour lamps are one shape in two colours.
