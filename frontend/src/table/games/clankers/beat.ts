@@ -50,6 +50,8 @@ export interface Blow {
   side?: Who;
   off?: string[];
   broken?: string[];
+  /** Whoever strikes fires from where it stands, whatever it wears (Mortar Lieutenant). */
+  home?: boolean;
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
   /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it.
@@ -112,7 +114,7 @@ export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
-  const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(styleOf(board, b.source));
+  const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(strikesAs(b, board));
   const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
@@ -263,7 +265,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
       const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return withAnswers({
-        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
+        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
       });
     }
@@ -313,3 +315,5 @@ export function styleOf(board: Clankers, id: string): Style {
   }
   return 'ram';
 }
+/** The same of one that strikes in a beat: one that fires from home lobs its shell, though it wears a saw. With one it drove up to its target (the critic, 2026-12-24). */
+export const strikesAs = (b: Beat & Blow, board: Clankers, id = b.source!): Style => (b.home && id === b.source ? 'lob' : styleOf(board, id));

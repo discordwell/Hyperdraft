@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { closes, lossOf, programOf, sideOf, styleOf, timesOf, weighs, type Blow } from './beat';
+import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
@@ -94,7 +94,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
 
     /** Who strikes: one that goes at another, or whose gun fires by itself. One that goes by hand has gone there; a gun has not moved. */
     const byItself = !own && !!b.thrown && !!sideOf(was, b.thrown) && isShot(styleOf(was, b.thrown)), striker = own ? b.source! : byItself ? b.thrown! : null;
-    const style = striker ? styleOf(was, striker) : 'ram', from = point(striker ?? b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
+    const style = striker ? strikesAs(b, was, striker) : 'ram', from = point(striker ?? b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
     /** One of a row of blows: how many led up to it (after the heaviest they begin anew), and whether it has all the weight. */
     const { volley } = b, row = !volley ? 0 : volley.nth > volley.heavy ? volley.nth - volley.heavy - 1 : volley.nth, full = !!volley && weighs(volley);
     const strikes = () => {
@@ -102,7 +102,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       if (!isShot(style)) return void (volley && volley.nth > 1 && !full ? 0 : hear('wind', 0, stood.get(striker)!.x, -2)); // of a whole row the first are heard to swing, and the heaviest
       // The shot comes out of the gun that is welded on last.
       const robot = was.cards[striker] as Robot, spot = spotOf(striker), size = spot && sizeOf(robot, spot);
-      const gun = size && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
+      const gun = size && !b.home && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
       const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : from, force = Math.max(b.hit ?? 0, b.through ?? 0), k = 0.7 + Math.min(1.1, force * 0.06);
       const leaves = fires(style, clock);
       later(leaves, muzzle(mouth, way as 1 | -1, 70 * u * k, seed));

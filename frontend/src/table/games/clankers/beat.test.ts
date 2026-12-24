@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
-import { beat, clockOf, lossOf, setsOut, timesOf, volleyOf, weighs, type Blow } from './beat';
+import { beat, clockOf, lossOf, setsOut, strikesAs, styleOf, timesOf, volleyOf, weighs, type Blow } from './beat';
+import { isShot } from './strike';
 import type { Clankers } from './types';
 
 const board = { cards: {}, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
@@ -158,6 +159,20 @@ it('a part that comes off is answered as it falls; one that only goes elsewhere,
   expect(pays.map((raw) => beat(raw, now, step))).toEqual([null, null]);
   expect(beat(off, was, { ...step, board: { ...then, yard: [] } } as Step<Clankers>)).toBeNull(); // it goes into a hand
   expect(beat(pays[0], was, { ...step, board: { ...then, yard: [] } } as Step<Clankers>)).toMatchObject({ through: 1, thrown: 's' });
+});
+
+// It drove up to 70 px at its target before it fired from home (the critic, 2026-12-24).
+it.each([[[]], [['saw']], [['saw', 'drone']], [['lance']]])('one that fires from home stays there with %j on it, and one that a program sends goes', (parts) => {
+  const cards = { m: { name: 'Mortar Lieutenant', art: '/x/mortar_lieutenant.png', power: 3, body: 5, parts, mounts: 3 }, saw: { name: 'Tickle-Saw', kind: 'gadget', art: '/x/tickle_saw.png', power: 2, body: 1 }, drone: { name: 'Scout Drone', kind: 'gadget', art: '/x/scout_drone.png', power: 0, body: 2 }, lance: { name: 'Logic Lance', kind: 'weapon', art: '/x/logic_lance.png', power: 4, body: 1 }, t: { name: 'Skitterswarm', art: '/x/skitterswarm.png', power: 1, body: 9, parts: [], mounts: 1 } };
+  for (const [mine, theirs] of [['you', 'foe'], ['foe', 'you']] as const) {
+    const side = (robots: string[], core: string) => ({ core, robots, machines: [], workshop: 30 }), was = { cards, [mine]: side(['m'], 'a'), [theirs]: side(['t'], 'b'), yard: [] } as unknown as Clankers;
+    const then = { ...was, cards: { ...cards, t: { ...cards.t, body: 6 } } } as unknown as Clankers, hit = { what: 'hit', robot: 't', amount: 3, by: 'm' };
+    const fired = beat(hit, was, { kind: 'act', by: mine, source: 'm', targets: ['t'], board: then, beats: [hit] } as unknown as Step<Clankers>)!;
+    expect(fired).toMatchObject({ source: 'm', home: true });
+    expect(isShot(strikesAs(fired, was))).toBe(true);
+    const sent = beat(hit, was, { kind: 'run', by: mine, source: 'g', targets: ['m'], board: then, beats: [hit] } as unknown as Step<Clankers>)!;
+    expect(strikesAs(sent, was)).toBe(styleOf(was, 'm'));
+  }
 });
 
 it('an old program that a robot runs once more strikes by itself', () => { // Loop Engine ran at everybody Subroutine Cascade hits, one after another (2026-12-23)

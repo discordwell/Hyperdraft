@@ -5,7 +5,7 @@ import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
-import { clockOf, lossOf, styleOf, type SetsOut } from './beat';
+import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
 import { Does, DoesAgain, Hangs, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
@@ -36,7 +36,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = struck?.blow ? struck.beat : null;
-  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), style = acts ? styleOf(board, id) : undefined;
+  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), style = acts ? strikesAs(beat!, board) : undefined;
   const fig = useRef<HTMLSpanElement>(null), u = (hall.phone ? 0.5 : 1) * hall.s, over = beat?.kind === 'blow' ? OVER_ALL : OVER_FIGURES, under = useRef<{ all: (Animation | undefined)[]; lead: number } | null>(null);
   // It goes at the other one in the manner of its weapon, or gives way under the blow.
   useLayoutEffect(() => {
