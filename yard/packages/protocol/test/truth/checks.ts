@@ -13,8 +13,9 @@
 // rule 65 makes it on that target, so a hit on an Exposed target must be the
 // shown number with Exposed's half added (one rounding).
 
-import type { CardUid, EnemyUid, Game, GameEvent, GameState, HandCardView, IntentView, LegalAction, Observation, Op, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
+import type { CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, HandCardView, IntentView, LegalAction, LogEntry, Observation, Op, PartView, StatusId, Statuses } from "@yard/core";
+import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnPlan, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
+import { fillStep } from "../../../mechanics/src/case/steps.ts";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Instrumented, Started, Tagged } from "./instrument.ts";
@@ -48,7 +49,7 @@ export function* states({ game }: Instrumented, seedBase: number, encounters: nu
 type Expect =
   // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
   | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
-  | { readonly kind: "block" | "heal" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
+  | { readonly kind: "block" | "heal" | "energy" | "gold" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
   // Rules 167, 170 (2026-12-04): an Attack card marked to miss reads "Miss." where its damage would be and deals nothing.
   | { readonly kind: "miss"; readonly n: 0 }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
@@ -77,8 +78,8 @@ function promises(sentence: string): Expect[] | "none" | null {
   }
   if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
   // Throw Him Out, upgraded: the splash, a Fill and an energy.
-  if ((m = /^Deal (\d+) damage to all enemies, Fill (\d+) and gain (\d+) energy\.$/.exec(s))) {
-    return [{ kind: "hit", ns: [Number(m[1])], all: true, listed: false }, { kind: "fill", n: Number(m[2]) }, { kind: "energy", n: Number(m[3]) }];
+  if ((m = /^Deal (\d+) damage to all enemies, Fill (\d+) and gain (\d+) (energy|gold)\.$/.exec(s))) {
+    return [{ kind: "hit", ns: [Number(m[1])], all: true, listed: false }, { kind: "fill", n: Number(m[2]) }, { kind: m[4] as "energy" | "gold", n: Number(m[3]) }];
   }
   // A clause for each thing done, in one sentence: "Deal 24 damage and Fill 2", "Draw 1 card and Fill 1", "Deal 6 damage again and apply 2 Exposed".
   if ((m = /^((?:Deal|Draw|Gain) \d+ [^,]+?) and ((?:apply|Fill|fill) .+\.)$/.exec(s))) {
@@ -86,7 +87,7 @@ function promises(sentence: string): Expect[] | "none" | null {
     const second = promises(`${m[2]!.charAt(0).toUpperCase()}${m[2]!.slice(1)}`);
     return Array.isArray(first) && Array.isArray(second) ? [...first, ...second] : null;
   }
-  if ((m = /^Gain (\d+) energy and your spend limit is (\d+) higher this turn\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "spendLimit", n: Number(m[2]) }];
+  if ((m = /^Gain (\d+) (energy|gold) and your spend limit is (\d+) higher this turn\.$/.exec(s))) return [{ kind: m[2] as "energy" | "gold", n: Number(m[1]) }, { kind: "spendLimit", n: Number(m[3]) }];
   // Sucker Punch, upgraded: both parts, that many times over.
   if ((m = /^Apply 1 (\w+) and deal (\d+) damage, (\d+) times\.$/.exec(s)) && STATUS[m[1]!] !== undefined) {
     return [{ kind: "status", status: STATUS[m[1]!]!, n: Number(m[3]), on: "target" }, { kind: "hit", ns: Array<number>(Number(m[3])).fill(Number(m[2])), all: false, listed: false }];
@@ -95,6 +96,8 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = new RegExp(String.raw`^Apply 1 (\w+) and deal damage, (\d+) times: (${list})\.$`).exec(s)) && STATUS[m[1]!] !== undefined) {
     return [{ kind: "status", status: STATUS[m[1]!]!, n: Number(m[2]), on: "target" }, { kind: "hit", ns: m[3]!.split(/, | and /).map(Number), all: false, listed: true }];
   }
+  // The same card when it will miss: "Miss. Apply 1 Exposed, 3 times."
+  if ((m = /^Apply (\d+) (\w+), (\d+) times\.$/.exec(s)) && STATUS[m[2]!] !== undefined) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]) * Number(m[3]), on: "target" }];
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
   if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
@@ -102,6 +105,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Gain (\d+)(?: more)? energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
   if ((m = /^Gain (\d+) (Grit|Exposed|Shaken|Bleeding)\.$/.exec(s))) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]), on: "you" }];
+  if ((m = /^Gain (\d+)(?: more)? gold(?: and draw (\d+) cards?)?\.$/.exec(s))) return m[2] === undefined ? [{ kind: "gold", n: Number(m[1]) }] : [{ kind: "gold", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Draw (\d+) cards?(?: that costs? nothing and stays? in your hand until you use (?:it|them))?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
   if ((m = /^Scry (\d+)\.$/.exec(s))) return [{ kind: "scry", n: Number(m[1]) }];
   if ((m = /^Fill (\d+)\.$/.exec(s))) return [{ kind: "fill", n: Number(m[1]) }];
@@ -110,7 +114,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Drink( (\d+))?\.$/.exec(s))) return [{ kind: "drunk", n: m[2] === undefined ? 1 : Number(m[2]) }];
   if ((m = /^Your Drunk becomes (\d+)\.$/.exec(s))) return [{ kind: "drunkTo", n: Number(m[1]) }];
   // Big Score (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
-  if ((m = /^Your spend limit is (\d+) (higher|lower) this (turn|encounter)\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
+  if ((m = /^Your spend limit is (\d+) (higher|lower) this (turn|encounter|case)\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
   if ((m = /^Take (\d+) box(es)? off (?:the rival's meter|it)\.$/.exec(s))) return [{ kind: "meter", n: Number(m[1]) }];
   if ((m = /^Apply (.+?)( to all enemies)?\.$/.exec(s)) && !/equal to|for each/.test(s)) {
     const on = m[2] === undefined ? "target" : "all";
@@ -212,9 +216,22 @@ function playTagged(on: Instrumented, state: GameState, uid: CardUid, target: En
   return { events, started, after: s };
 }
 
+const once = new WeakMap<Instrumented, Instrumented>();
+/** The same game with nothing landing twice. */
+function onceOf(on: Instrumented): Instrumented {
+  const { landsTwice: _twice, ...dealRules } = on.game.content.dealRules ?? {};
+  if (!once.has(on)) once.set(on, instrument({ ...on.game, content: { ...on.game.content, dealRules } }));
+  return once.get(on)!;
+}
+
 export function checkPlay(on: Instrumented, seen: Observation, card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
   if (play.action.t !== "play") return [];
   const { game } = on;
+  // Of a card that does it all twice (Old Tuesday's telling, `HandCardView.twice`) the words say the one time, so one is played.
+  if (card.twice === true) {
+    const { twice: _twice, ...single } = card;
+    return checkPlay(onceOf(on), seen, single, play, state, r);
+  }
   // Double Shift said that this card happens twice; the card says what it does once.
   if (state.screen.screen === "encounter" && state.screen.enc.turnState.nextPlayTwice === true) return [];
   const target = play.action.target;
@@ -291,6 +308,11 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
         if (got !== total) say(`gained ${got} energy, shown ${total}`);
         break;
       }
+      case "gold": {
+        const got = of("gold").filter((t) => t.op !== null && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
+        if (got !== total) say(`gained ${got} gold, shown ${total}`);
+        break;
+      }
       case "draw": {
         const drawn = of("cardMoved").filter((t) => t.e.to === "hand" && (t.e.from === "window" || t.e.from === "unseen")).length;
         // Rule 20: a draw ends when the draw pile and the discard pile are both empty.
@@ -317,7 +339,7 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
         // Fill opens; the held count's change keeps the Fill's own wilds apart from them. What the case has no use for
         // goes on the optional step (rule 42: the Croupier's wheel, with only his Defeat left open).
         const placed =
-          of("placed").filter((t) => t.op !== null && !(t.op.op === "fill" && t.op.on === "optional")).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
+          of("placed").filter((t) => t.op !== null && !(t.op.op === "fill" && t.op.on === "optional")).reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
         if (placed !== total) say(`placed ${placed}, shown Fill ${total}`);
         break;
       }
@@ -407,7 +429,7 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const blocks = (to: "self" | "other") => sum([...of("gainBlock"), ...of("playsYours")].flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
   // Block to all of them is what each gets, the one acting among them (Arne Skog's Stacks the Ice).
   const others = new Set(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.unit.uid !== self ? [t.e.unit.uid] : []))).size;
-  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part !== "block" ? [] : p.to === "all" ? [p.amount * (to === "self" ? 1 : others)] : (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
+  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part !== "block" ? [] : p.to === "all" || p.to === "named" ? [p.amount * (to === "self" ? (p.to === "all" ? 1 : 0) : others)] : (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
     // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
     const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && self !== null && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
@@ -435,6 +457,8 @@ export function checkEnemyTurn(on: Instrumented, state: GameState): { checked: b
   // Out of scope for the screen's promise: you fall (the forecast counts every hit), or ending the turn met unseen cards.
   if (s.run.hp <= 0 || es.enc.piles.unseen.length < unseenBefore - events.filter((t) => t.e.e === "cardMoved" && t.e.from === "unseen").length) return { checked: false, bad: [] };
   if (events.some((t) => t.e.e === "cardMoved" && t.e.from === "unseen") || events.some((t) => t.e.e === "shuffled")) return { checked: false, bad: [] };
+  // What you find out only by ending the turn changes what they do (Knock Three Times), and the page says so.
+  if (v.incoming.unknown.some((u) => u.why === "foundOut")) return { checked: false, bad: [] };
   const bad: string[] = [];
   const where = `${v.case.id} turn ${v.turn}`;
   const isHit = (t: Tagged): t is Tagged & { e: Extract<GameEvent, { e: "hit" }> } => t.e.e === "hit" && t.e.target.unit === "player";
@@ -469,10 +493,8 @@ export function checkEnemyTurn(on: Instrumented, state: GameState): { checked: b
     }
     bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));
   }
-  // Under Smoked Glasses the Scene's move is what is known: a foe whose hidden move got it felled (a Habit hits back)
-  // changes the board the Scene then acts on.
-  const felledUnseen = v.intentsHidden && acting.some((t) => t.by?.src === "enemy") && events.some((t) => t.e.e === "defeated");
-  if (!felledUnseen) bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
+  // Under Smoked Glasses the Scene's move is what is known: whatever a foe does unseen changes the room it then acts in.
+  if (!v.intentsHidden || !acting.some((t) => t.by?.src === "enemy")) bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
   // Rule 154 by source: each actor's hits, and what of them got past your Block.
   if (!(v.intentsHidden && v.enemies.length > 0)) {
     const landed = new Map<number | null, { total: number; afterBlock: number }>();
@@ -490,3 +512,197 @@ export function checkEnemyTurn(on: Instrumented, state: GameState): { checked: b
 
 /** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing. */
 export const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, / };
+
+// ---------------------------------------------------------------------------
+// 3. The end of a turn with cards spent
+
+const flat = (blocks: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] => {
+  for (const x of blocks) {
+    if ("block" in x) flat(x.children, out);
+    else out.push(x);
+  }
+  return out;
+};
+
+/** The action taken; null where it closes the last act's boss case, which only a run that came that far can end on. */
+export function stepped(game: Game, state: GameState, did: LegalAction): { readonly state: GameState; readonly events: readonly EventBlock[] } | null {
+  try {
+    const res = step(game, state, did.action);
+    if (!res.ok) throw new Error(`rejected ${did.key}`);
+    return res;
+  } catch (e) {
+    if (e instanceof Error && e.message.includes("is the last act")) return null;
+    throw e;
+  }
+}
+
+/**
+ * What the page says ending the turn with this spend does, before he ends it (core's endTurnPlan), against the real
+ * step: the health lost by his next turn, each foe's as that turn begins, what his purse pays, the rival's meter, the
+ * cards that stay, and whether the case closes or he falls.
+ */
+export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAction): { checked: boolean; bad: string[] } {
+  if (end.action.t !== "endTurn" || state.screen.screen !== "encounter") return { checked: false, bad: [] };
+  const plan = endTurnPlan(game, state, end.action.payload);
+  const bad: string[] = [];
+  const say = (what: string) => bad.push(`${end.key}: ${what}`);
+  if (plan === null) return { checked: true, bad: [`${end.key}: a legal end of turn has no plan`] };
+  // Something in it nobody can know: what is said is the known part, and says so.
+  if (plan.unknown.length > 0) return { checked: false, bad: [] };
+  const real = stepped(game, state, end);
+  if (real === null) return { checked: false, bad: [] };
+  const events = flat(real.events);
+  const { enc } = state.screen;
+  const ended = events.find((e) => e.e === "encounterEnded");
+  // A closed case can begin the next at once: the act's boss.
+  const goesOn = ended === undefined;
+  if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
+  if (plan.falls) return { checked: true, bad };
+  if (plan.closes && goesOn) say("says the case closes, and it goes on");
+  // Up to the draw of the next turn: what comes after it nobody knows yet.
+  const opens = events.findIndex((e) => e.e === "turnStarted");
+  const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || e.e === "triggered" || (e.e === "cardMoved" && e.to === "hand")));
+  // What a won case mends is the close's, and the receipt says it.
+  const close = events.findIndex((e) => e.e === "encounterEnded");
+  const until = close !== -1 ? events.slice(0, close) : opens === -1 || draws === -1 ? events : events.slice(0, draws);
+  const lost = until.reduce((n, e) => n - (e.e === "hp" && e.unit.unit === "player" ? e.delta : 0), 0);
+  if (plan.lost !== lost) say(`says ${plan.lost} health lost, and ${lost} went`);
+  const paid = until.reduce((n, e) => n + (e.e === "hit" ? (e.gold ?? 0) : 0), 0);
+  if ((plan.gold ?? 0) !== paid) say(`says $${plan.gold ?? 0} goes, and $${paid} went`);
+  if (!goesOn) return { checked: true, bad };
+  for (const e of enc.enemies) {
+    const then = until.reduce((x, y) => {
+      if (y.e === "hp" && y.unit.unit === "enemy" && y.unit.uid === e.uid) return { ...x, hp: y.after };
+      if (y.e === "block" && y.unit.unit === "enemy" && y.unit.uid === e.uid) return { ...x, block: y.after };
+      if (y.e === "defeated" && y.enemy === e.uid) return { hp: 0, block: 0 };
+      if (y.e === "stoodUp" && y.enemy === e.uid) return { hp: y.hp, block: 0 };
+      return x;
+    }, { hp: e.hp, block: e.block });
+    const said = plan.foes[e.uid];
+    if (said === undefined || said.hp !== then.hp || said.block !== then.block) say(`says ${e.enemy} ${e.uid} has ${JSON.stringify(said)} then, and has ${JSON.stringify(then)}`);
+  }
+  const meter = until.reduce<number | null>((n, e) => (e.e === "meter" ? e.after : n), enc.progress.meter?.filled ?? null);
+  if (plan.meter !== meter) say(`says the meter is at ${plan.meter}, and it is at ${meter}`);
+  const enemyTurn = real.events.findIndex((b) => b.block === "enemyTurn");
+  const hand = new Set(enc.piles.hand.map((h) => h.uid));
+  for (const e of flat(enemyTurn === -1 ? real.events : real.events.slice(0, enemyTurn))) if (e.e === "cardMoved" && e.from !== e.to) e.to === "hand" ? hand.add(e.card) : hand.delete(e.card);
+  const kept = [...hand].filter((u) => enc.piles.hand.some((h) => h.uid === u));
+  if (JSON.stringify([...plan.kept].sort()) !== JSON.stringify([...kept].sort())) say(`says ${JSON.stringify(plan.kept)} stay in hand, and ${JSON.stringify(kept)} did`);
+  return { checked: true, bad };
+}
+
+// ---------------------------------------------------------------------------
+// 4. What a step gives as it fills
+
+/** Each open step filled now, and the optional one: what its tab says it does against what it did. */
+export function checkFills(on: Instrumented, state: GameState): { checked: number; bad: string[] } {
+  const { game } = on;
+  const v = screen(game, state);
+  const bad: string[] = [];
+  let checked = 0;
+  const open = [
+    // One that is somebody's life fills when the case has seen to him, and not before.
+    ...v.beats.flatMap((b) => b.steps).filter((s) => s.life === undefined).map((s) => ({ key: s.key, name: s.name, filled: s.filled, parts: s.onFillParts, optional: false })),
+    ...(v.optional === null ? [] : [{ key: v.optional.key, name: v.optional.name, filled: v.optional.filled, parts: v.optional.rewardParts, optional: true }]),
+  ].filter((s) => !s.filled && s.parts.length > 0);
+  for (const s of open) {
+    const es = encSim({ game, state: cloneState(state), log: on.log });
+    on.take();
+    fillStep(es, s.key, s.optional);
+    const events = on.take().filter((t) => t.by !== null && (t.by.src === "step" || t.by.src === "optional") && t.by.step === s.key);
+    // The case over in the middle of it: what was still to come of it matters to nobody.
+    if (es.enc.outcome !== null) continue;
+    checked++;
+    const say = (what: string, shown: unknown, did: unknown) => {
+      if (JSON.stringify(shown) !== JSON.stringify(did)) bad.push(`${s.name} says it gives ${JSON.stringify(s.parts)}: ${what} ${JSON.stringify(shown)}, came to ${JSON.stringify(did)}`);
+    };
+    const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
+    const of = <K extends PartView["part"]>(part: K) => s.parts.filter((p): p is Extract<PartView, { part: K }> => p.part === part);
+    // Whoever of them lies beaten goes for good with the rest, and is no figure on the board.
+    const board = new Set(v.enemies.map((e) => e.uid));
+    say("flees", sum(of("flees").map((p) => p.count)), events.filter((t) => t.e.e === "defeated" && t.e.how === "fled" && board.has(t.e.enemy)).length);
+    const comes = [...of("arrives"), ...of("call")].flatMap((p) => p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)));
+    say("arrivals", comes.sort(), events.flatMap((t) => (t.e.e === "arrived" && (t.op?.op === "summon" || t.op?.op === "call") ? [t.e.def as string] : [])).sort());
+    const heal = events.reduce((n, t) => n + (t.e.e === "hp" && t.e.unit.unit === "player" && t.e.delta > 0 ? t.e.delta : 0), 0);
+    // It stops at your full health.
+    if (es.run.hp < es.run.maxHp) say("heals", sum(of("heal").map((p) => p.amount)), heal);
+    say("damage", sum(of("hit").map((p) => p.hits * p.perHit)), sum(events.flatMap((t) => (t.e.e === "hit" && t.e.target.unit === "player" ? [t.e.amount] : []))));
+    say("Block", sum(of("block").map((p) => p.amount)), sum(events.flatMap((t) => (t.e.e === "block" && t.e.delta > 0 && t.e.from === undefined ? [t.e.delta] : []))));
+    say("flags", of("flag").map((p) => p.flag as string).filter((f) => !state.run.flags.includes(f as never)).sort(), events.flatMap((t) => (t.e.e === "flag" ? [t.e.flag as string] : [])).sort());
+    for (const p of of("status")) {
+      const got = events.filter((t) => t.e.e === "status" && t.e.status === p.status && (p.on === "you" ? t.e.unit.unit === "player" : t.e.unit.unit === "enemy")).map((t) => (t.e.e === "status" ? t.e.delta : 0));
+      if (got.some((n) => n !== p.stacks)) say(`${p.status} on ${p.on}`, p.stacks, got);
+    }
+    const gold = of("reward").flatMap((p) => (p.grant.grant === "gold" ? [p.grant.amount] : []));
+    if (gold.length > 0) say("gold", sum(gold), sum(events.flatMap((t) => (t.e.e === "gold" ? [t.e.delta] : []))));
+  }
+  return { checked, bad };
+}
+
+// ---------------------------------------------------------------------------
+// 5. What a scry leaves
+
+/** Any answer to the scry that waits, not only those the menu lists: the window is what was left in it, front first, the rest is thrown away, and the next draw takes them in that order. */
+export function checkScry({ game }: Instrumented, state: GameState, r: Rand): { checked: boolean; bad: string[] } {
+  const v = screen(game, state);
+  // Where the draw pile lies face up its top card shows whatever you did.
+  if (v.pending?.choice !== "scryPlace" || game.content.cases[v.case.id]?.faceUp !== undefined) return { checked: false, bad: [] };
+  const left = [...v.pending.window, ...v.pending.revealed].map((c) => c.uid);
+  const window: CardUid[] = [];
+  while (left.length > 0) {
+    const [card] = left.splice(r.below(left.length), 1);
+    if (r.chance(0.7)) window.push(card!);
+  }
+  const bad: string[] = [];
+  const res = step(game, state, { t: "scryPlace", window });
+  if (!res.ok) return { checked: true, bad: [`the answer ${window.join(",")} is refused`] };
+  // Whatever the scry was part of may go on to draw or look again, or shuffle: the cards then come off the front in that order.
+  const events = flat(res.events);
+  const drawn = events.flatMap((e) => (e.e === "cardMoved" && e.from === "window" && e.to === "hand" ? [e.card] : []));
+  const after = observe(game, res.state).screen;
+  if (after.view !== "encounter" || events.some((e) => e.e === "shuffled" || (e.e === "cardMoved" && e.from === "window" && e.to !== "hand" && e.to !== "discard"))) return { checked: false, bad };
+  const now = after.window.map((c) => c.uid);
+  const more = events.flatMap((e) => (e.e === "cardMoved" && e.from === "unseen" && e.to === "window" ? [e.card] : []));
+  const want = [...window.slice(drawn.length), ...more];
+  if (JSON.stringify(drawn.slice(0, window.length)) !== JSON.stringify(window.slice(0, drawn.length))) bad.push(`left ${window.join(",")} on the pile, and drew ${drawn.join(",")}`);
+  if (JSON.stringify(now) !== JSON.stringify(want)) bad.push(`left ${window.join(",")} on the pile, drew ${drawn.length}, and it shows ${now.join(",")}`);
+  return { checked: true, bad };
+}
+
+/** What a state can be asked: its cards' numbers, the enemy turn with nothing spent, ends of turn with something spent, what its steps say they do as they fill, what a scry leaves. */
+export const KINDS = ["plays", "turns", "ends", "fills", "scries"] as const;
+export type Kind = (typeof KINDS)[number];
+
+/** Every fault of the kind in this state, and how many promises were held to what came. */
+export function ask(what: Kind, on: Instrumented, state: GameState, r: Rand): { readonly checked: number; readonly bad: readonly string[] } {
+  const v = observe(on.game, state);
+  if (v.screen.view !== "encounter") return { checked: 0, bad: [] };
+  const one = (res: { checked: boolean; bad: string[] }) => ({ checked: res.checked ? 1 : 0, bad: res.bad });
+  switch (what) {
+    case "plays": {
+      const { hand, case: at } = v.screen;
+      const bad: string[] = [];
+      let checked = 0;
+      for (const l of v.legal) {
+        const card = l.action.t === "play" ? hand.find((h) => l.action.t === "play" && h.uid === l.action.card) : undefined;
+        // A favor is thrown from the rack beside the hand.
+        if (card === undefined) continue;
+        bad.push(...promisesOf(on.game, card).unread.map((u) => `unread: ${u}`));
+        bad.push(...checkPlay(on, v, card, l, state, r).filter((b) => FIGHT_TAKES[at.id as string]?.test(b) !== true));
+        checked++;
+      }
+      return { checked, bad };
+    }
+    case "turns":
+      return one(checkEnemyTurn(on, state));
+    case "ends": {
+      const ends = v.legal.filter((l) => l.action.t === "endTurn");
+      const all = Array.from({ length: Math.min(3, ends.length) }, () => one(checkEnd(on, state, ends[r.below(ends.length)]!)));
+      return { checked: all.reduce((n, x) => n + x.checked, 0), bad: all.flatMap((x) => x.bad) };
+    }
+    case "fills":
+      return checkFills(on, state);
+    case "scries":
+      return one(checkScry(on, state, r));
+  }
+}

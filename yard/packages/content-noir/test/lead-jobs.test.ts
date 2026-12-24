@@ -286,7 +286,7 @@ describe("the man more a kind of lead brings stands in the place's own order", (
     expect(him.traits?.map((t) => t.id)).toContain("steps_off");
     const far = (x: GameState): number | undefined => see(x).enemies.find((e) => e.uid === him.uid)?.traits?.find((t) => t.id === "steps_off")?.n;
     const seer = enc(s).piles.hand[0]!.uid as number;
-    const ready = edit(s, (c) => { c.run.deck[seer as never] = { ...c.run.deck[seer as never]!, card: "peephole" as never, upgraded: false }; });
+    const ready = edit(s, (c) => { c.run.deck[seer as never] = { ...c.run.deck[seer as never]!, card: "peephole" as never }; });
     const scried = scryKeepAll(noir, play(noir, ready, seer));
     expect([far(s)! - far(end(noir, s, []))!, far(s)! - far(end(noir, scried, []))!]).toEqual([1, 0]);
   });
