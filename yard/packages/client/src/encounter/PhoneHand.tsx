@@ -71,7 +71,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       })}
       {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
       <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
-      <Reach m={m} from={source} to={would} rectOf={(_, i) => m.layout.handCards[i]} side={24} hangs={0.7} />
+      <Reach m={m} from={source} to={would} rectOf={(_, i) => m.layout.handCards[i]} side={24} hangs={0.18} />
       {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
   );
@@ -137,7 +137,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       data-select={uid}
       data-staged="false"
       data-selected={selected ? "true" : undefined}
-      data-asked={props.asked}
+      data-asked={dragging ? undefined : props.asked}
       data-pulls={props.pulls ? (dragging || selected ? "now" : "true") : undefined}
       data-playable={playable ? "true" : "false"}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}

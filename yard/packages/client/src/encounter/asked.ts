@@ -2,9 +2,9 @@
 // once (The Old One-Two), or symbols that come off it (The Murder Weapon). And, before a card is let go, which cards beside
 // it it would ask for, read from the play itself as the engine has it.
 
-import type { ChosenCard, EncounterView, Tears } from "@yard/core";
-import { eventsOf } from "../shared/preview/preview.ts";
+import type { ChosenCard, EncounterView, StepKey, Tears } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
+import { stepsOf } from "./beats.ts";
 import type { EncounterModel } from "./model.ts";
 
 const pendingOf = (enc: EncounterView) => (enc.pending === null || enc.pending.choice === "scryPlace" ? null : enc.pending);
@@ -33,9 +33,5 @@ export function reachedBy(session: Session | null, m: EncounterModel, uid: numbe
   return new Set(after === null || after.view !== "encounter" ? [] : (pendingOf(after)?.cards ?? NO_CARDS).map((c) => c.card as number));
 }
 
-/** What the blow does to him with what is in the fist now, before his Block. */
-export function blowNow(session: Session | null, target: number): number {
-  let n = 0;
-  for (const { e } of eventsOf(session?.previewPlay("doneChoosing")?.events ?? [])) if (e.e === "hit" && e.attack && e.target.unit === "enemy" && e.target.uid === target) n += e.amount;
-  return n;
-}
+/** The step of that key, the optional one too. */
+export const stepAt = (enc: EncounterView, key: StepKey) => [...stepsOf(enc.beats), ...(enc.optional === null ? [] : [enc.optional])].find((x) => x.key === key);

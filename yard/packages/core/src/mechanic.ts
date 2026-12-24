@@ -857,6 +857,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly words: (ev: string) => HandChoiceWords;
     readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
     readonly pickStep?: (es: EncSim, s: S, ev: string) => StepKey | null;
+    /** What the card is worth with none of them, then what each one taken so far has added, for the page to say. */
+    readonly sum?: (es: EncSim, s: S, ev: string) => readonly number[];
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -2301,6 +2303,12 @@ export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
 export function mechStepPick(es: EncSim, by: ModuleWord): StepKey | null {
   const { m, choice } = handChoiceOf(es.game, by.id);
   return choice.pickStep === undefined ? null : ask(es, m, "handChoice", choice.pickStep, by.ev);
+}
+
+/** What the card that asks is worth with no symbol, then what each one taken has added; empty where its module says nothing of it. */
+export function mechStepSum(es: EncSim, by: ModuleWord): readonly number[] {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return choice.sum === undefined ? [] : ask(es, m, "handChoice", choice.sum, by.ev);
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

@@ -166,7 +166,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       data-up={props.up ? "true" : undefined}
       // Where it stands once it is up, for what is said beside it: on its way there it is somewhere else (TipLayer.tsx).
       data-stands={props.up ? [big.x, big.y, big.w, big.h].map((v) => Math.round(v * 10) / 10).join(" ") : undefined}
-      data-asked={props.asked}
+      data-asked={dragging ? undefined : props.asked}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg`, "--grew": r.w / laid, "--slid": `${r.w / 2 - middle}px` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(aside === 0 ? {} : { transform: `translateX(${aside}px)` }), ...(comes === undefined ? {} : { scale: comes }) })}

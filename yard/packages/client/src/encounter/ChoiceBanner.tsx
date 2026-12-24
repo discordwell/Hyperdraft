@@ -12,19 +12,15 @@
 // fist: each symbol taken flies into it off its step, HIT is lit from the start, and the blow stands over his head as it
 // grows (`OverHim`).
 
-import type { StepKey } from "@yard/core";
+import type { Tears } from "@yard/core";
 import { useId, useLayoutEffect, useRef } from "react";
-import { useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
-import type { SymbolName } from "../shared/theme/symbols.ts";
-import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "../run/parts.tsx";
-import { blowNow, tearsOf } from "./asked.ts";
-import { stepsOf } from "./beats.ts";
+import { stepAt, tearsOf } from "./asked.ts";
 import { domLocate } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { atFoot } from "./place.ts";
@@ -73,7 +69,7 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
       className="paper"
       style={atFoot(box, layout.backdrop.h, { width: "max-content", maxWidth: w, left: Math.round(centre), transform: "translateX(-50%)", minHeight: MIN_H, zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "2px 10px", textAlign: "center", boxSizing: "border-box" })}
     >
-      {tears !== null ? <InFist m={props.m} held={tears.held.flatMap((x) => Array.from({ length: x.n }, (_, i) => ({ step: x.step, i })))} /> : <Fact sym={p.cards !== undefined ? "spend" : p.choice === "topdeck" ? "deck" : "exhaust"} n={p.cards !== undefined ? null : p.remaining} size={30} data={{ "choice-title": "true" }} tip={words} />}
+      {tears !== null ? <InFist m={props.m} tears={tears} /> : <Fact sym={p.cards !== undefined ? "spend" : p.choice === "topdeck" ? "deck" : "exhaust"} n={p.cards !== undefined ? null : p.remaining} size={30} data={{ "choice-title": "true" }} tip={words} />}
       {done !== null && (
         // A tap's height on a phone (DESIGN 1.1 sizes; verify r1: 36), inside the banner's 56.
         <ActionButton actionKey={done} moveOn="choice-done" suggested={tears !== null} style={{ minHeight: press, height: press, padding: "0 16px", flex: "none" }}>
@@ -84,24 +80,25 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
   );
 }
 
-/** The fist, and in it each symbol taken off the case for the blow. */
-function InFist(props: { readonly m: EncounterModel; readonly held: readonly { readonly step: StepKey; readonly i: number }[] }) {
+/** The blow as it stands, seen as a sum: what the fist does alone, and what each symbol taken off the case adds, as the disc it was on its step. */
+function InFist(props: { readonly m: EncounterModel; readonly tears: Tears }) {
+  const { m, tears } = props;
   const tip = useTip(TEAR_OFF);
-  const steps = [...stepsOf(props.m.enc.beats), ...(props.m.enc.optional === null ? [] : [props.m.enc.optional])];
+  const [alone, ...adds] = tears.sum;
+  const held = tears.held.flatMap((x) => Array.from({ length: x.n }, (_, i) => ({ step: x.step, i })));
   return (
-    <span {...tip} data-choice-title="true" data-in-fist={props.held.length} role="img" aria-label={`${props.held.length} taken off the case. ${TEAR_OFF.line}`} style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: 4 }}>
+    <span {...tip} data-choice-title="true" data-in-fist={held.length} className="enc-in-fist" role="img" aria-label={`${[alone, ...adds].join(" plus ")}. ${TEAR_OFF.line}`}>
       <Sym name="fist" size={34} />
-      {props.held.map(({ step, i }) => {
-        const at = steps.find((x) => x.key === step);
-        const accepts = at?.goals.flatMap((g) => (g.goal === "symbols" ? g.accepts : [])) ?? [];
-        return <Torn key={`${step}:${i}`} ring={`[data-step-key="${step}"] [data-ring-index="${at?.placed ?? 0}"]`} name={accepts.length === 1 ? CARD_SYMBOL[accepts[0]!] : "wild"} />;
-      })}
+      <span className="display">{alone}</span>
+      {held.map(({ step, i }, k) => (
+        <Torn key={`${step}:${i}`} ring={`[data-step-key="${step}"] [data-ring-index="${stepAt(m.enc, step)?.placed ?? 0}"]`} adds={adds[k] ?? 0} />
+      ))}
     </span>
   );
 }
 
 /** One of them, off its ring on the step (`ring`, a selector) and into the fist. */
-function Torn(props: { readonly ring: string; readonly name: SymbolName }) {
+function Torn(props: { readonly ring: string; readonly adds: number }) {
   const el = useRef<HTMLSpanElement>(null);
   const id = useId();
   useLayoutEffect(() => {
@@ -109,19 +106,19 @@ function Torn(props: { readonly ring: string; readonly name: SymbolName }) {
     if (to !== null) slideIn(el.current, domLocate(props.ring), to);
   }, []);
   return (
-    <span ref={el} data-torn={id} className="enc-torn">
-      <Sym name={props.name} size={24} />
+    <span ref={el} data-torn={id} className="enc-torn display">
+      +{props.adds}
     </span>
   );
 }
 
-/** Over the head of the man the case is being torn up for: what the blow does to him as it stands, bigger the harder it is. */
+/** By the head of the man the case is being torn up for, on the side the blow comes from and under what he shows: what it does to him as it stands, bigger the harder it is. */
 export function OverHim(props: { readonly m: EncounterModel }) {
   const { m } = props;
-  const store = useStore();
-  const target = tearsOf(m)?.target ?? null;
+  const tears = tearsOf(m);
+  const target = tears?.target ?? null;
   const i = target === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === target);
-  const n = i < 0 ? 0 : blowNow(store.currentSession(), target!);
+  const n = i < 0 ? 0 : tears!.sum.reduce((a, b) => a + b, 0);
   const was = useRef(n);
   const more = was.current > 0 && n > was.current ? n - was.current : 0;
   useLayoutEffect(() => {
@@ -130,9 +127,9 @@ export function OverHim(props: { readonly m: EncounterModel }) {
   const feet = m.layout.enemyFeet[i];
   if (feet === undefined || n === 0) return null;
   const size = Math.min(1.9, 1 + n / 60) * (m.layout.phone === true ? 34 : 58 * m.layout.u);
-  const head = feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH);
+  const tall = m.layout.enemyDrawn[i] ?? m.layout.figureH;
   return (
-    <span data-over-him={n} aria-label={`The blow does ${n}.`} role="img" className="display enc-over-him" style={{ left: feet.x, top: head, fontSize: size }}>
+    <span data-over-him={n} aria-label={`The blow does ${n}.`} role="img" className="display enc-over-him" style={{ left: feet.x - tall * 0.3, top: feet.y - tall * 0.88, fontSize: size }}>
       <span key={n} className="enc-over-him-n">{n}</span>
       {more > 0 && <span key={`+${n}`} className="enc-over-him-more" aria-hidden="true">+{more}</span>}
     </span>

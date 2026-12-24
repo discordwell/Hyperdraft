@@ -48,6 +48,13 @@ function blowWith(es: EncSim, more: number): { readonly does: number; readonly t
   return { does: hitOn(es, { unit: "player" }, { unit: "enemy", uid: him.uid }, amount, frame.ctx.source), takes: him.hp + him.block };
 }
 
+/** What the blow does to him alone, then what each symbol in the fist has added. */
+export function blowSum(es: EncSim): readonly number[] {
+  const n = Object.values(es.enc.turnState.torn ?? {}).reduce((a, b) => a + b, 0);
+  const does = Array.from({ length: n + 1 }, (_, k) => blowWith(es, k - n)?.does ?? 0);
+  return does.map((d, k) => (k === 0 ? d : d - does[k - 1]!));
+}
+
 /** The test players' answer to TEAR: as few as put him down, or none, off the step with the fewest on it first. */
 export function pickToTear(es: EncSim): StepKey | null {
   const choice = es.enc.pending?.choice;

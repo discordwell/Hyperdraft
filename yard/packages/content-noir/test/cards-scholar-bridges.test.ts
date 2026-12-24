@@ -532,9 +532,11 @@ describe("bridges, the doubled pool", () => {
       expect(hits(done(asked).events)).toEqual([8]);
       const two = tear(tear(asked, "left"), "right");
       expect([placed(two), observe(G, two).legal.map((l) => l.key), hits(done(two).events), placed(done(two).state)]).toEqual([[1, 0], ["chooseStep:left", "doneChoosing"], [28], [1, 0]]);
-      // The last there is throws the blow by itself, and the next one starts from nothing.
+      // With the last there is in the fist it still waits for his word, and the next one starts from nothing.
       const all = tear(two, "left");
-      expect([hp(all, 2), enc(all).pending, enc(all).turnState.torn]).toEqual([200 - 38, null, undefined]);
+      expect(observe(G, all).legal.map((l) => l.key)).toEqual(["doneChoosing"]);
+      const thrown = done(all).state;
+      expect([hp(thrown, 2), enc(thrown).pending, enc(thrown).turnState.torn]).toEqual([200 - 38, null, undefined]);
     });
 
     it("asks nothing with nothing on the open steps, or where it will miss", () => {

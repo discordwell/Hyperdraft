@@ -7,7 +7,7 @@ import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@
 import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
 import { endTurnSpend, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
-import { TEAR, pickToTear, tearOff } from "./tear.ts";
+import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
@@ -269,6 +269,7 @@ export const caseModule: Mechanic = {
     words: (ev) => (ev === TEAR ? { pick: "take", done: "take no more" } : { pick: "spend", done: "spend no more" }),
     pick: (es) => pickToSpend(es),
     pickStep: (es) => pickToTear(es),
+    sum: (es) => blowSum(es),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {

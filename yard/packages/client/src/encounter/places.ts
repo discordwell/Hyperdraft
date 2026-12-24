@@ -7,7 +7,7 @@
 // positions".
 
 import { useSyncExternalStore } from "react";
-import type { CardUid, EndTurnPlan, EnemyUid, SentTo, StepKey } from "@yard/core";
+import type { CardUid, EncounterView, EndTurnPlan, EnemyUid, Observation, SentTo, StepKey } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Store } from "../shared/app/store.ts";
 import type { Session } from "../shared/session/session.ts";
@@ -172,7 +172,23 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
   if (key === undefined) return spent(rest);
   const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
-  return { ...rest, plan: after === "over" ? null : after, over: after === "over" };
+  return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };
+}
+
+/** What a card put on the case at once does to the steps, said as what the end of the turn puts there is: in their boxes, beforehand. */
+function landsNow(m: EncounterModel, then: Observation | null, plan: EndTurnPlan): EndTurnPlan {
+  if (then?.screen.view !== "encounter") return plan;
+  const all = (e: EncounterView): readonly { readonly key: StepKey; readonly placed: number; readonly filled: boolean; readonly optional: boolean }[] => [...stepsOf(e.beats).map((x) => ({ ...x, optional: false })), ...(e.optional === null ? [] : [{ ...e.optional, optional: true }])];
+  const was = all(m.enc);
+  const steps = [...plan.landing.steps];
+  const filled = [...plan.landing.filled];
+  for (const x of all(then.screen)) {
+    const before = was.find((b) => b.key === x.key);
+    if (before === undefined || x.placed <= before.placed) continue;
+    if (!steps.some((l) => l.step === x.key)) steps.push({ step: x.key, optional: x.optional, adds: x.placed - before.placed, after: x.placed });
+    if (x.filled && !before.filled) filled.push({ step: x.key, optional: x.optional });
+  }
+  return { ...plan, landing: { ...plan.landing, steps, filled } };
 }
 
 /** Whether it is aimed at somebody when it is played: beside his box the same card is a blow. */

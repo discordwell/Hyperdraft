@@ -88,7 +88,7 @@ export function chooseCard(es: EncSim, uid: CardUid, on?: StepKey): void {
   resume(es);
 }
 
-/** Takes one symbol off a step, by the module whose word asked. The choice ends with the last there is to take. */
+/** Takes one symbol off a step, by the module whose word asked. With the last there is to take it still waits for `doneChoosing`: he sees what it comes to before it is thrown. */
 export function chooseStep(es: EncSim, step: StepKey): void {
   const enc = es.enc;
   const pending = enc.pending;
@@ -98,7 +98,6 @@ export function chooseStep(es: EncSim, step: StepKey): void {
   const steps = [...choice.steps!];
   steps.splice(steps.indexOf(step), 1);
   enc.pending = { choice: { ...choice, steps, remaining: steps.length }, stack: pending.stack };
-  if (steps.length === 0) resume(es);
 }
 
 /** V13: "up to N": Exhaust no more. */

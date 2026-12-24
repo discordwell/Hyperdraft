@@ -197,11 +197,8 @@ button.enc-block { --tick: 1.05; }
 .enc-hand-card[data-asked] { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); translate: 0 -14px; }
 .enc-phone-tab[data-asked] { outline-offset: 0; border-radius: 6px; translate: 0 -5px; }
 .enc-reach { background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
-/* Symbols come off this step, one a press: they stand out of it, each ready to be pulled. */
-.enc-tile[data-tears] { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--aim-ring), 0 0 0 6.5px var(--ink); z-index: 1; }
-.enc-tile[data-tears] [data-pip="on"] { animation: enc-loose calc(420ms * var(--pace)) ease-in-out infinite alternate; }
-@keyframes enc-loose { from { transform: rotate(-9deg) scale(1.12); } to { transform: rotate(9deg) scale(1.3); } }
-.enc-torn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--aim-ring); color: var(--aim-halo); --cut: var(--aim-ring); box-shadow: 0 0 0 2px var(--ink); }
+.enc-in-fist { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; font-size: 26px; line-height: 1; }
+.enc-torn { display: inline-grid; place-items: center; min-width: 38px; height: 38px; box-sizing: border-box; border-radius: 19px; font-size: 19px; line-height: 1; background: var(--pip-on); color: var(--pip-ring); border: 3px solid var(--pip-ring); }
 .enc-over-him { position: absolute; z-index: var(--z-inspect); transform: translate(-50%, -50%); pointer-events: none; line-height: 1; color: var(--paper); -webkit-text-stroke: 0.13em var(--ink); paint-order: stroke fill; }
 .enc-over-him-n { display: inline-block; animation: enc-blow-grows calc(180ms * var(--pace)) cubic-bezier(0.2, 1.6, 0.4, 1); }
 .enc-over-him-more { position: absolute; left: 100%; top: 0; font-size: 0.5em; color: var(--spot); animation: enc-blow-more calc(700ms * var(--pace)) ease-out forwards; }
@@ -253,6 +250,10 @@ button.enc-block { --tick: 1.05; }
 /* A step that takes the card he has in hand: the spend's yellow round it, dashed as an empty slot is; twice round where the
    card would fill it or close the case; whole while the card lies there. */
 .enc-tile[data-lit="true"], .enc-optional[data-lit="true"] { outline: 3px dashed var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--spot), 0 0 0 6.5px var(--ink); z-index: 1; }
+/* Symbols come off this step, one a press: they stand out of it, each ready to be pulled. */
+.enc-tile[data-tears] { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 6px var(--spot), 0 0 0 8px var(--ink); z-index: 1; }
+.enc-tile[data-tears] [data-pip="on"] { animation: enc-loose calc(420ms * var(--pace)) ease-in-out infinite alternate; }
+@keyframes enc-loose { from { transform: rotate(-9deg) scale(1.12); } to { transform: rotate(9deg) scale(1.3); } }
 .enc-tile[data-strong="true"], .enc-optional[data-strong="true"] { box-shadow: 0 0 0 5px var(--spot), 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
 .enc-tile[data-hot="true"] { translate: 0 -4px; }
 .enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { outline: none; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }

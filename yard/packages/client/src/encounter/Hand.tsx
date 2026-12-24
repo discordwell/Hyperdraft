@@ -78,14 +78,13 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
  * of cuffs, with the sign of a spend on it, there while he holds it.
  */
 export function Reach(props: { readonly m: EncounterModel; readonly from: number | null; readonly to: ReadonlySet<number>; readonly rectOf: (uid: CardUid, i: number) => Rect | undefined; readonly side?: number; readonly hangs?: number }) {
-  const { m, from, to, rectOf, side = LINK * 1.3, hangs = HANGS } = props;
+  const { m, from, to, rectOf, side = LINK * 1.3, hangs = 0.36 } = props;
   const at0 = m.hand.findIndex((h) => h.uid === from);
-  const a = at0 === -1 ? undefined : rectOf(m.hand[at0]!.uid, at0);
-  if (a === undefined) return null;
+  if (at0 === -1) return null;
   return m.hand.map((h, i) => {
     const b = to.has(h.uid) ? rectOf(h.uid, i) : undefined;
     if (b === undefined) return null;
-    const x = i > at0 ? (a.x + a.w + b.x) / 2 : (b.x + b.w + a.x) / 2;
+    const x = i > at0 ? b.x : b.x + b.w;
     return (
       <span key={h.uid} data-reach={h.uid} className="enc-cuff-link enc-reach" aria-hidden="true" style={at({ x: 0, y: 0, w: side, h: side }, { zIndex: "var(--z-inspect)", transform: `translate(${x - side / 2}px, ${b.y + b.h * hangs - side / 2}px)` })}>
         <Sym name="spend" size={side * 0.68} />

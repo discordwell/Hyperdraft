@@ -39,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceSteps, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -1750,8 +1750,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 /** A card the open choice may take, where it may not take them all, and the steps it can be put on by hand. */
 export type ChosenCard = { readonly card: CardUid; readonly on: readonly StepKey[] };
 
-/** Symbols coming off the case for a card being played: how many each step can still give, how many each has given, and whom it is for. */
-export type Tears = { readonly from: readonly TornStep[]; readonly held: readonly TornStep[]; readonly target: EnemyUid | null };
+/** Symbols coming off the case for a card being played: how many each step can still give, how many each has given, whom it is for, and what it comes to: what the card does alone, then what each symbol adds. */
+export type Tears = { readonly from: readonly TornStep[]; readonly held: readonly TornStep[]; readonly target: EnemyUid | null; readonly sum: readonly number[] };
 export type TornStep = { readonly step: StepKey; readonly n: number };
 
 /** A module's choice of cards from the hand, or of symbols off the case: its word, how the module says it, and what it may take. */
@@ -1766,6 +1766,7 @@ function ownChoice(es: EncSim, pending: Pending, choice: Exclude<Choice, { reado
             from: choosableSteps(es.enc).map((step) => ({ step, n: choice.steps!.filter((k) => k === step).length })),
             held: Object.entries(es.enc.turnState.torn ?? {}).map(([step, n]) => ({ step: step as StepKey, n })),
             target: pending.stack.at(-1)?.ctx.target ?? null,
+            sum: mechStepSum(es, choice.by),
           },
         }
       : choice.cards === undefined
