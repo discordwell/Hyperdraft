@@ -9,8 +9,8 @@ export interface Ray {
 }
 
 /** All of them as one path on the page. `holds`: the floor there, seen from the water, can break. */
-export function cracks(court: Court, { x: cx, z: cz }: { x: number; z: number }, rays: readonly Ray[], holds: (z: number) => boolean): string {
-  let n = 7;
+export function cracks(court: Court, { x: cx, z: cz }: { x: number; z: number }, rays: readonly Ray[], holds: (z: number) => boolean, seed = 7): string {
+  let n = seed;
   const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647, out: string[] = [];
   const walk = (x: number, z: number, a: number, wide: number, left: number) => {
     const line: Point[] = [[x, z]], all = left;

@@ -86,7 +86,7 @@ if (only !== 'leaders') for (const [which, fine] of Object.entries(LAND)) for (c
   }, [png, wide, quality]);
   keep(`land${which === 'desk' ? '' : `-${which}`}-${hour}`, await taken(w * fine, 0.35));
   if (which === 'desk' && hour === 'day') keep('../land', await taken(1575, 0.62));
-  if (hour === 'day') keep(`land-far${which === 'desk' ? '' : `-${which}`}`, await taken({ desk: 105, wide: 150, phone: 64 }[which], 0.4), join(scene, '..')); // about 1 kB, it goes into the code
+  if (hour === 'day') keep(`land-far${which === 'desk' ? '' : `-${which}`}`, await taken({ desk: 105, wide: 110, phone: 64 }[which], 0.4), join(scene, '..')); // about 1 kB, it goes into the code
   await tab.close();
 }
 if (only !== 'land') {

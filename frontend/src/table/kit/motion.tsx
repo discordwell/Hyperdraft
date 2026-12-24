@@ -81,6 +81,12 @@ export function awayBy(el: HTMLElement, x: number, y: number, grown: number): { 
 }
 
 const HAND = /(^|\.)hand(\.|$)/i;
+/** The deck out of which cards come into that hand. */
+export function deckOf(play: Pick<Play, 'el'>, hand: string | null | undefined): DOMRect | undefined {
+  if (!hand || !/hand/i.test(hand)) return undefined;
+  const side = hand.split('.')[0];
+  return (play.el(`zone:${side}.library`) ?? play.el(`zone:${side}.deck`))?.getBoundingClientRect();
+}
 const APART_MS = 85; // cards drawn together come one after another
 const TOUCHES_MS = 50; // so long into its sound (`dealt`) a card touches the table
 const GOES_MS = 340; // from where a card was read to what it is for
@@ -237,7 +243,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         return el && to?.width ? [{ id, el, to }] : [];
       });
       delete table?.dataset.deals;
-      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, this.deck('you.hand'), leavesDeck(i, cards.length), true));
+      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true));
       this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length));
     });
   }
@@ -305,7 +311,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       if (shown && up?.id === id) taken = true;
       if (dealt && !shown) {
-        this.comesToHand(id, el, to, this.deck(fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand, stood.get(`open:${id}`)?.rect);
+        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand, stood.get(`open:${id}`)?.rect);
         nth++;
         continue;
       }
@@ -495,12 +501,6 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   }
 
   /** Where a card that is new in a hand was drawn from. */
-  private deck(zone: string | null | undefined): DOMRect | undefined {
-    if (!zone || !/hand/i.test(zone)) return undefined;
-    const side = zone.split('.')[0];
-    return (this.props.play.el(`zone:${side}.library`) ?? this.props.play.el(`zone:${side}.deck`))?.getBoundingClientRect();
-  }
-
   /** The blow of a beat or a step, if it is one the frame strikes. `gone`: what died in it, and is struck and strikes where it lies. */
   private lunge(blow: Beat | Step, before: Board | null, gone?: Map<string, HTMLElement>) {
     const { play, board } = this.props, by = blow.source, at = blow.targets?.[0];

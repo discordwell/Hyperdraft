@@ -191,10 +191,10 @@ def test_who_did_most_of_the_damage_is_told_with_how_much(s, breaks):
         C.settle(s)
     C.hurt(s, 1, 9, "Loop Engine", engine.id)  # there were 2 left
     C.settle(s)
-    assert C.did_most(s) == ("Subroutine Core", core.id, 38) and s.dealt[1, "Loop Engine", engine.id] == 2
+    assert C.did_most(s) == ("Subroutine Core", core.id, 38, 1) and s.dealt[1, "Loop Engine", engine.id] == 2
     board = GAME.board(ClankersGame(s), "p1")
     shown = board["did_most"]["shown"]
-    assert board["did_most"] == {"name": "Subroutine Core", "shown": shown, "amount": 38}
+    assert board["did_most"] == {"name": "Subroutine Core", "of": 1, "shown": shown, "amount": 38}
     assert (shown == core.id) is not breaks and board["cards"][shown]["name"] == "Subroutine Core" and board["cards"][shown]["parts"] == []
 
 
@@ -202,11 +202,21 @@ def test_what_a_part_did_stands_on_its_robot_and_what_the_ai_did_is_its_own(s):
     host = stand(s, 1, "Bastion Frame", "Riot Mortar")
     C.hurt(s, 0, 30, "Riot Mortar"), C.hurt(s, 0, 10, "Bastion Frame", host.id)
     C.settle(s)
-    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Riot Mortar", "shown": host.id, "amount": 30}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Riot Mortar", "of": 1, "shown": host.id, "amount": 30}
     s.dealt = {(0, "BULWARK-9", ""): 40}
-    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "BULWARK-9", "shown": "core_p2", "amount": 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "BULWARK-9", "of": 1, "shown": "core_p2", "amount": 40}
     s.dealt = {(0, "overtime", ""): 40}
-    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Overtime", "shown": None, "amount": 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Overtime", "of": 1, "shown": None, "amount": 40}
+
+
+def test_robots_of_one_name_count_together_on_the_last_page(s):
+    """Three Tinkerlings did 21 of 40 and one Quickforge Drudge 11: the page named the Drudge (a critic, 2026-12-24)."""
+    crowd, drudge = [stand(s, 0, "Tinkerling") for _ in range(3)], stand(s, 0, "Quickforge Drudge")
+    for r, n in zip(crowd, (6, 8, 7)):
+        C.hurt(s, 1, n, "Tinkerling", r.id)
+    C.hurt(s, 1, 8, "Swarm Surge"), C.hurt(s, 1, 20, "Quickforge Drudge", drudge.id)
+    C.settle(s)
+    assert GAME.board(ClankersGame(s), "p1")["did_most"] == {"name": "Tinkerling", "of": 3, "shown": crowd[1].id, "amount": 21}
 
 
 def test_a_drone_is_built_alone_climbs_on_and_is_a_part_again_when_it_breaks(s):
@@ -470,6 +480,33 @@ def test_a_part_in_the_yard_says_what_it_costs_on_each_robot_and_a_card_played_w
                 assert Clankers().board(game, d.seat)["cards"][a.source]["paid"] == paid
                 seen += 1
     assert seen
+
+
+def test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now():
+    """Three parts in the yard said 1 each beside a Salvager-7, and cost nothing (a critic, 2026-12-24). Every card, in the hand
+    and in the yard, against each way to pay for it."""
+    met, below = set(), 0
+    for seed in range(24):
+        rng = random.Random(seed)
+        s = begun(seed, *rng.sample(list(C.decks()), 2))
+        for i in (0, 1):
+            stand(s, i, rng.choice(("Salvager-7", "Ironclad Foreman", "Vault Chassis", "Tinkerling")))
+        while s.phase != "over" and s.turn < 16:
+            if s.phase == "main" and not s.asks:
+                me, paid = s.active, {}
+                for m in C.moves(s):
+                    if m[0] in ("build", "weld", "run", "set up", "yard"):
+                        t = C.clone(s)
+                        C.do(t, m)
+                        assert t.paid and t.paid[0] == m[1]
+                        paid.setdefault(m[1], []).append(t.paid[1])
+                told = Clankers().board(ClankersGame(s), C.SEATS[me])
+                for x, all_paid in paid.items():
+                    assert told["cards"][x]["cost"] == min(all_paid), (seed, s.turn, told["cards"][x])
+                    met.add((told["cards"][x]["name"], x in told["yard"]))
+                    below += x in told["yard"] and min(all_paid) < C.YARD_PRICE
+            C.do(s, rng.choice(C.moves(s)))
+    assert len(met) > 100 and below
 
 
 def test_what_can_be_let_go_on_the_floor_asks_nothing_more():

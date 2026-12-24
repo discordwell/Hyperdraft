@@ -178,20 +178,23 @@ MANUAL = (
         "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
         "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
         "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
-        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block.",
+        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. Where a robot they build may attack at once, a question mark stands there.",
         "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
         "[hours {N3}] Turns until overtime.",
-        "A dark plate says what a part or a chassis does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
+        "A dark plate says what a part, a chassis or a program does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
+        "A small disc at its corner says when: [at part] when a part is welded on, [at off] when one comes off, [at program] when a program is run, [at attacks] when its robot attacks, "
+        "[at hit] when it trades hits, [at shop] when it gets through to the workshop, [at breaks] when a robot breaks, [at builds] when you build a robot, [at others] if you have another robot, "
+        "[at heap] if parts lie in the yard, [at start] as your turn begins, [at end] as it ends, [at {N3}] and only for so much compute. With no disc it holds at any time.",
         "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
         "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
         "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
         "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
-        "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] whoever knocks this off is hit for so much. [stops] What is left of a hit goes no further, "
+        "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] a robot is hit for so much. [stops] What is left of a hit goes no further, [stops {N5}] or no more than so much gets through, "
         "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
-        "Parts: [cuts] the outermost one of the other robot comes off, [sheds] one of its own does, [takes] what it knocks off is yours, [returns] what comes off it goes back to your hand, "
+        "Parts: [cuts] the outermost one of the other robot comes off, [sheds] so does its own, [takes] what it knocks off is yours, [returns] something goes back to the hand, "
         "[moves] they go to another robot, [heap {N0}] from the yard they cost nothing. [mount +{N2}] So many more mounts, [mount {N0}] or it takes none.",
-        "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] more compute next turn, [price -{N2}] something costs less, "
-        "[price +{N1}] or more, [card] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
+        "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] you get so much more compute, [price -{N2}] something costs less, "
+        "[price +{N1}] or more, [card {N1}] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
     ), (
         ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign.",
          "the sign of my chassis is gone", "sign on the robot disappeared", "robot had a sign in my hand and now not"),

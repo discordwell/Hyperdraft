@@ -6,8 +6,9 @@ as well as the other side can; then, for the best few ends of the turn, the othe
 few of those are played on, for some turns of both sides, in many deals (``carry_on``), the worse half dropping out
 each round. What a position is worth is learned (``judge.py``).
 
-Two things are looked for by themselves, since the beam may not reach them (``win.py``): a win this turn that nothing can stop,
-before anything else; and at the end whether the best line leaves the other side such a win in what is in sight.
+Three things are looked for by themselves, since the beam may not reach them (``win.py``): a win this turn that nothing can stop,
+before anything else; at the end whether the best line leaves the other side such a win in what is in sight; and, before a shot is
+answered, whether the rest of that turn is one.
 """
 from __future__ import annotations
 
@@ -15,13 +16,14 @@ import random
 from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.depths.judge import JUDGE, chance
-from src.ai.depths.win import END, Win, different, doomed, is_now, may_be, place, shapes_of
+from src.ai.depths.win import BLANK, END, Win, different, doomed, is_now, may_be, place, shapes_of
 from src.engine.depths_core import Boat, Card, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 LONGEST = 14  # moves of a turn that begins as it comes
+DEALS = 24  # in which the answers to a shot are looked into for a win that the shooter then has this turn
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
@@ -38,6 +40,7 @@ class Effort(NamedTuple):
     rolls: int = 0  # turns looked at beside those of the beam, which begin with a few shots as they come
     wins: int = 0   # positions looked into for a win this turn that nothing can stop, before all else
     sight: int = 0  # the same to see whether a line leaves the other side such a win next turn
+    finish: int = 0  # the same to see whether an answer to a shot leaves the shooter such a win in the rest of its turn
     bared: float = 0.0  # what a line must be good for that brings the Flagship up into sight for next to nothing: in chance to win, and four
                         # times that in the logarithm of its odds
 
@@ -257,6 +260,39 @@ class Thinker:
             alive, out = alive[:half], alive[half:] + out
         return [found[i] for i in alive + out]
 
+    def _outlived(self, sea: Sea, listed: list[Move], late: Callable[[], bool]) -> list[Move]:
+        """Those of the answers to the shot under way that its Flagship outlives best: after how many of the same deals is the rest of this
+        very turn a sure win for the shooter? To play on does not show it: the quick player fires as it comes, and a person counts what is
+        left of the Flagship. On 2026-12-24 Hard let a 4 and a 1 through at 8 hull, with two boats beside it that could have taken them."""
+        lost, whole, over = [0] * len(listed), 0, [False]
+
+        def out() -> bool:  # asked only while a win is looked for: a Flagship that is out of reach costs next to nothing
+            over[0] = over[0] or late()
+            return over[0]
+
+        while whole < DEALS:
+            world = self.world(sea)
+            fell = [self._lost(world, move, out) for move in listed]
+            if over[0]:  # the answers looked into last would seem the safer ones
+                break
+            whole, lost = whole + 1, [k + int(gone) for k, gone in zip(lost, fell)]
+            behind = [k - min(lost) for k in lost]
+            clear = max(lost) == 0 or max(behind) >= DEALS // 6 and not any([1 < k < DEALS // 6 for k in behind])
+            if whole >= DEALS // 3 and clear:
+                break
+        return [move for move, k in zip(listed, lost) if k <= min(lost) + whole // 16]
+
+    def _lost(self, sea: Sea, answer: Move, late: Callable[[], bool]) -> bool:
+        after = sea.copy()
+        do(after, answer)
+        if after.winner is not None:
+            return after.winner != self.seat
+        if after.shot is not None:  # it looked, and may guard now
+            return all([self._lost(after, move, late) for move in moves(after)])
+        theirs = after.sides[after.active]
+        theirs.library = [Held(held.id, BLANK) for held in theirs.library]
+        return Win(after, True).found(after, self.effort.finish, late)
+
     def _played_on(self, sea: Sea) -> float:
         """What the position is worth after the other side's shots back. Lost is lost, but the better position before them is
         still the better one: they may not see it."""
@@ -340,12 +376,18 @@ class Thinker:
             line.append(move)
         return line, at
 
-    def answer(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> Move:
-        return self.answers(sea, late)[0]
+    def answer(self, sea: Sea, late: Callable[[], bool] = lambda: False, last: Optional[Callable[[], bool]] = None) -> Move:
+        return self.answers(sea, late, last)[0]
 
-    def answers(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> list[Move]:
-        """Guard, look or let it through, best first by how the rest of the enemy's shots then go."""
+    def answers(self, sea: Sea, late: Callable[[], bool] = lambda: False, last: Optional[Callable[[], bool]] = None) -> list[Move]:
+        """Guard, look or let it through, best first by how the rest of the enemy's shots then go. Whether its Flagship outlives them it
+        looks until ``last``."""
         listed = moves(sea)
+        if self.effort.finish and len(listed) > 1:
+            sea = sea.copy()
+            for boat in sea.of(self.seat):  # until its own turn it is all one when a boat came, and whether it has moved
+                boat.fresh = boat.moved = False
+            listed = self._outlived(sea, different(sea, listed), last or late)
         if len(listed) == 1:
             return listed
         totals = [0.0] * len(listed)

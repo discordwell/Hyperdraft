@@ -8,6 +8,7 @@ import { pic } from '../../kit/face';
 import floor from './court.webp';
 import DOOR from './door.json';
 import { COMES, lightOf } from './element';
+import { HEWN } from './Relief';
 import { paintWall, type Wall } from './wall';
 
 type Five = [name: string, art: number, attribute?: string][];
@@ -122,8 +123,9 @@ function Fan({ at }: { at: HTMLElement }) {
 }
 
 /** The court at noon, and the wall over it. Whoever stands on it steps forward when a match is asked for. */
-export function Mural({ you, going }: { you: string; foe: string; going?: boolean }) {
+export function Mural({ you, foe, going }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null), [page, setPage] = useState<HTMLElement | null>(null);
   useEffect(() => setPage(own.current?.closest<HTMLElement>('.t-table') ?? null), []);
+  useEffect(() => { for (const deck of [you, foe]) if (HEWN[deck]) new Image().src = HEWN[deck]; }, [you, foe]); // they are in the floor of the match that is asked for next
   return <span className="yg-door" ref={own} data-going={going || undefined}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} />{page && <Fan at={page} />}</span>;
 }
