@@ -27,9 +27,8 @@ from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
-_KEYWORDS = P._KEYWORDS + ("prowess", "menace", "cant_block", "cant_be_blocked", "cant_attack")
-# What the page and the log call the last of them (the page draws signs for these words).
-SAID = {"cant_be_blocked": "can't be blocked", "cant_block": "can't block", "cant_attack": "can't attack"}
+# The engine's words for what a creature is, each with what the page and the log call it (the page draws signs for these).
+SAID = {k: k.replace("_", " ") for k in (*P._KEYWORDS, "prowess")} | {"cant_be_blocked": "can't be blocked", "cant_block": "can't block"}
 _COMBAT = ("attackers", "blockers", "damage", "end_combat")
 _KIND = {StackItemType.SPELL: "spell", StackItemType.ACTIVATED_ABILITY: "ability", StackItemType.TRIGGERED_ABILITY: "trigger"}
 
@@ -179,14 +178,14 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
-            keywords=[SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
+            keywords=[said for k, said in SAID.items() if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
             level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
-        out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["keywords"] = [said for k, said in SAID.items() if has_ability(obj, k, state)]
         out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 

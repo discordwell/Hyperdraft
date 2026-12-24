@@ -2,7 +2,7 @@
  *  one below it in theirs; a press puts it up or takes it down. */
 import type { Move, Who } from '../../types';
 import { MoveButton, usePlay } from '../../kit';
-import type { MagicBoard } from '../../magic';
+import { MOON, type MagicBoard } from '../../magic';
 
 interface Bead {
   step: string;
@@ -22,7 +22,7 @@ const BEADS: readonly Bead[] = [
   { step: 'blockers', name: 'Blocks', sign: '' },
   { step: 'damage', with: 'end_combat', name: 'Damage', sign: '' },
   { step: 'main2', large: true, name: 'Second main phase', sign: 'M4 3h7v3l-1.8.600v10.8l1.8.600v3H4v-3l1.8-.600V6.6L4 6ZM13 3h7v3l-1.8.600v10.8l1.8.600v3h-7v-3l1.8-.600V6.6L13 6Z' },
-  { step: 'end', with: 'cleanup', large: true, name: 'End of turn', sign: 'M15.5 2A10.5 10.5 0 1 0 22 14.5 8.5 8.5 0 0 1 15.5 2Z' },
+  { step: 'end', with: 'cleanup', large: true, name: 'End of turn', sign: MOON },
 ];
 
 export function Cord() {

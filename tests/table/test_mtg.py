@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -14,9 +15,11 @@ from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from tests.client import client_source
 from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
@@ -487,6 +490,17 @@ def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_com
     assert match.board()["you"]["speed"] == 2
     do(match, "Artist's Talent: {2}{R}: Level 2")
     assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
+
+
+def test_every_word_of_a_creature_has_its_sign():
+    """Burnout Bashtronaut at full speed struck twice, and no sign said so: the board called it "double_strike"."""
+    match = table({"board": ["Burnout Bashtronaut"]}, {})
+    match.game.state.players[match.game.state.active_player].speed = 4
+    bashtronaut, = (c for c in match.board()["cards"].values() if c["name"] == "Burnout Bashtronaut")
+    assert {"double strike", "menace"} <= set(bashtronaut["keywords"])
+    signs = set(re.findall(r"""^  (?:'([^']+)'|"([^"]+)"|(\w+)): 'M""", client_source("magic/signs.tsx"), re.M))
+    drawn = {word for found in signs for word in found if word}
+    assert set(SAID.values()) - drawn == {"flash", "hexproof"}, "flash is of no use on the table, and no card of the decks gives hexproof"
 
 
 def test_a_copy_of_a_card_has_the_cards_picture():
