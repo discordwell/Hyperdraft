@@ -227,6 +227,8 @@ export type Rule =
   | "broken"
   /** Foes' hits give her 1 Might for every n Shell they break. */
   | "breaks"
+  /** She can moult again in the same turn, for the energy of any moult and n health. */
+  | "again"
   /** She can moult as often as she likes: each past the turn's own costs her n health. */
   | "often"
   /** A moult grows her n more limbs, for the rest of the fight. */

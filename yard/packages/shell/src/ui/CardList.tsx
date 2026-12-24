@@ -7,9 +7,11 @@ import type { CSSProperties, KeyboardEvent as KeyPress, MouseEvent, ReactNode } 
 import { useContext, useEffect, useRef, useState } from "react";
 import { StoreContext } from "../app/context.tsx";
 import type { Size } from "../game.ts";
+import { ATTR } from "../page.ts";
 import { wiki } from "../wiki/store.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { rightClickPutsBack } from "./Tip.tsx";
+import { swallowAgain } from "./click.ts";
 import { ARROWS, placeThatWay } from "./hand/plays.ts";
 
 /** A game's sizes for its lists, in design px. */
@@ -110,8 +112,10 @@ export function usePutBack(up: boolean, back: () => void): void {
 
 /**
  * For things whose press can't be taken back, an option a game switches on (2026-12-23; a player at a shop: "one press buys at once. I
- * thought I was only looking"): the first press takes one up, and it stands as it does pointed at once the pointer has gone,
- * what it costs or does a button; a press on that, or a second one on the thing, does it. A press on another takes that one
+ * thought I was only looking"): a press takes one up, and it stands as it does pointed at once the pointer has gone, what it
+ * costs or does a button of its own (Button.tsx `pays`), and that one alone does it. As asked, 2026-12-24: "A press on the
+ * goods never does, not the first, not the second: a second press on the same thing puts it back or does nothing": a second
+ * one puts it back, and the second of two quick ones does nothing. A press on another takes that one
  * up; one anywhere else, Escape and the other button put it back, but for what only opens something to look at (RunBar.tsx
  * `OPENS_ONLY`) and what is pressed in that (`useCovered`). A step of the game (`now`, its newest observation) lets go of it.
  */
@@ -122,7 +126,7 @@ export function useTaken(now: unknown): Taken {
   usePutBack(up !== null, () => setTook(null));
   useEffect(() => {
     if (up === null) return;
-    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-tip-through]`) == null && !covered() && setTook(null));
+    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-opens-over]`) == null && !covered() && setTook(null));
     window.addEventListener("click", off, { capture: true });
     return () => window.removeEventListener("click", off, { capture: true });
   }, [up]);
@@ -132,11 +136,13 @@ export function useTaken(now: unknown): Taken {
       [TAKES_UP]: key,
       ...(up === key ? { [TAKEN_UP]: "" } : {}),
       onClickCapture: (e) => {
-        // What a thing opened over the page is no press on the thing.
-        if (up === key || !e.currentTarget.contains(e.target as Node)) return;
+        // What a thing opened over the page is no press on the thing, and the button that pays may stand on it.
+        if (!e.currentTarget.contains(e.target as Node) || (e.target as Element).closest(`[${ATTR.pays}]`) !== null) return;
         e.preventDefault();
         e.stopPropagation();
-        setTook({ key, on: now });
+        // The button may come to stand under the pointer, and the second of two quick presses is none of it.
+        if (up !== key && e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+        if (up !== key || !(e.detail > 1)) setTook(up === key ? null : { key, on: now });
       },
     }),
   };

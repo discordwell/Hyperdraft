@@ -565,7 +565,7 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     for (const t of parts.things) {
       const w = offerWords(t.what, heal);
       const b = new RegExp(`<button[^>]*data-control="choose-${t.what}"[^>]*>`).exec(markup)?.[0] ?? "";
-      expect(b, t.what).toContain(`data-action-key="${t.k}"`);
+      expect(b, t.what).toContain(`${t.what === "rest" ? "data-goods" : "data-action-key"}="${t.k}"`);
       expect(html2text(/data-tip="([^"]*)"/.exec(b)?.[1] ?? ""), t.what).toBe(w.tip.title);
     }
     expect(markup).toMatch(new RegExp(`\\+<span data-value-of="rest-heal">${heal}<`));
@@ -747,10 +747,10 @@ describe("the storeroom and the machine", () => {
   it("stands every tray, every card on Ruth's page and the bunk in what a first press takes up (the shell's `useTaken`)", () => {
     for (const [page, acts] of [["fence", ["buyCard", "buyRelic"]], ["study", ["upgrade"]], ["choice", ["offDuty"]]] as const) {
       const markup = renderPage(PAGES.get(page)!), keys = obsOf(PAGES.get(page)!).legal.filter((l) => (acts as readonly string[]).includes(l.action.t) && !(l.action.t === "offDuty" && l.action.what !== "rest")).map((l) => l.key as string);
-      const drawn = keys.filter((k) => markup.includes(`data-action-key="${k}"`));
+      const drawn = keys.filter((k) => markup.includes(`data-goods="${k}"`));
       expect(drawn.length, page).toBeGreaterThan(0);
       // No other control stands between the place and the button in it.
-      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-action-key="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
+      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-goods="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
       expect(markup, `${page}: nothing is taken up as it opens`).not.toContain("data-taken-up");
     }
   });
@@ -1030,7 +1030,7 @@ describe("the pages between fights", () => {
         }
       expect(told).toBeGreaterThan(5);
       expect(markup).not.toMatch(/data-tip="Buy /);
-      if (gold > 0) expect(markup).toMatch(/aria-label="Buy [^"]* for \d+/);
+      if (gold > 0) expect(markup).toMatch(/aria-label="[^"]*, for \d+/);
     }
     expect(wordsExplained("Give every loose thing 2 Chills. Loud 1.")).toMatch(/^Chills: .+\nLoud: .+$/);
     expect(wordsExplained("Put up 6 bars. Quiet."), "with none but the first fight's words, those").toMatch(/^Bars: .+\nQuiet: .+$/);
@@ -1115,7 +1115,7 @@ describe("the pages between fights", () => {
     for (const [i, t] of trays.entries()) {
       const at = drawn[i]!;
       expect(t.k, trayName(t)).not.toBeNull();
-      expect(at.match(/data-action-key="buy[^"]*"/g), trayName(t)).toEqual([`data-action-key="${t.k as string}"`]);
+      expect(at.match(/data-(?:action-key|goods)="buy[^"]*"/g), trayName(t)).toEqual([`data-goods="${t.k as string}"`]);
       expect([...at.matchAll(/data-tag=""/g)].length, trayName(t)).toBe(1);
       expect(at, trayName(t)).toContain(`<span>${t.price}</span>`);
       for (const x of t.things) expect(at, thingName(x)).toContain(x.on === "card" ? `data-card="${html(faceOf(x.card, x.uid, o).title)}` : `data-trophy-of="${x.relic}"`);

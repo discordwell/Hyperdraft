@@ -187,8 +187,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
-    expect(count(reading, 'data-action-key="upgrade:')).toBe(count(free, 'data-action-key="upgrade:'));
-    expect(count(reading, 'data-action-key="upgrade:')).toBeGreaterThan(0);
+    expect(count(reading, 'data-goods="upgrade:')).toBe(count(free, 'data-goods="upgrade:'));
+    expect(count(reading, 'data-goods="upgrade:')).toBeGreaterThan(0);
     // His reading is no control.
     expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
   });

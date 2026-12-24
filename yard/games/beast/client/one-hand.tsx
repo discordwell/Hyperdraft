@@ -19,6 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
 import { SPARE, widthOf } from "./letters.ts";
+import { onFootRail } from "./pay.tsx";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
@@ -189,8 +190,8 @@ function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, null), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
+    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 0 : 3, padding: phone ? "0 2px 1px" : "3px 6px", ...inkOf(now) }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 14 : 30} /></span>
       <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
         {r.push !== undefined && <><Glyph name="push" size={phone ? 9 : 16} /><span style={{ fontSize: phone ? 10 : 17 }}>{r.push}</span></>}
         {Array.from({ length: r.heads ?? 0 }, (_, i) => <Head key={i} h={phone ? 7 : 12} />)}
@@ -199,16 +200,17 @@ function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"
   );
 }
 
-/** The open cage's tag in a room that asks how many, or how much push, in the place a fight's tag hangs (pay.tsx `CagePay`). */
-export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect }) {
+/** The open cage's tag in a room that asks how many, or how much push, where a fight's slips hang (pay.tsx `onFootRail`). */
+export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect; readonly plate: Rect }) {
   const phone = useForm() === "phone";
   const rungs = props.room.rungs.filter((r) => r.on === undefined);
   if (rungs.length === 0) return null;
-  const { rect: r } = props;
+  const { at, line } = onFootRail(props.rect, props.plate, props.rect.w, phone);
   return (
-    <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...SLIP, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "4px 3px 2px" : "6px 6px 4px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
-      <Strip small={phone} />
-      {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
+    <div style={at}>
+      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...line, ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
+        {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
+      </div>
     </div>
   );
 }

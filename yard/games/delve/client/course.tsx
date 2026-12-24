@@ -5,11 +5,12 @@
 // the forecast of the row as laid: the tier it fires at, and how many times. Work stands at the course's far end.
 // Words at rest are none: numbers and glyphs, their sentences in tooltips (L74).
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { cardLabel, starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, Drawn, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -19,8 +20,10 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
+import type { Taken } from "./carried.ts";
+import { byMouse } from "./carried.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
-import { drags } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -609,11 +612,12 @@ function growsBy(o: DelveObs, mark: FireMark): Grows {
 }
 
 /**
- * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
- * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
+ * A laid card's tooltip: its words, and what a press does: it takes it back, or, with a `mouse`, takes it along (carried.ts).
+ * Laid on the face at a tier too soft for its seam, it says it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
  */
-export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone = false): TipWords {
-  if (said === null) return { title: "A laid card", line: "Press it to take it back." };
+export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone = false, mouse = false): TipWords {
+  const back = mouse ? "Click it to move it, or to take it back to your hand." : "Press it to take it back to your hand.";
+  if (said === null) return { title: "A laid card", line: back };
   const soft = faceSoft(o, uid);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
@@ -626,7 +630,7 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone
   // A lifted card whose numbers do not all rise says so: its number on the row stands where it was (walls-marks.test.tsx).
   const grows = fires !== undefined && o.turn?.lifts.some((x) => x.to === uid) === true ? growsBy(o, fires) : "all";
   const stays = grows === "all" ? "" : ` ${GROWS[grows]}`;
-  return { title: said.title, line: `${said.line}${stays}${dug}${again}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
+  return { title: said.title, line: `${said.line}${stays}${dug}${again}${hits}${unpaid}${wallHits(o, uid)} ${back}` };
 }
 
 /**
@@ -718,7 +722,7 @@ const HANDLED: Readonly<Record<"held" | "away" | "still", CSSProperties>> = {
  * A card laid on its blocks: one press lifts it back to the hand. It keeps the picture it had there. Regression (a fresh
  * player, 2026-12-22): a card laid swapped its picture for a sign, and looked like another card.
  */
-function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in the Work being replayed. */ readonly goes: CSSProperties | null; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; /** On a phone, how far over it its press reaches: over its chips, which take none. */ readonly reach: number; /** How far up it stands (lifts.tsx `RAISED`). */ readonly up: number; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in the Work being replayed. */ readonly goes: CSSProperties | null; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; /** On a phone, how far over it its press reaches: over its chips, which take none. */ readonly reach: number; /** How far up it stands (lifts.tsx `RAISED`). */ readonly up: number; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined; readonly onTake: ((by: Taken) => boolean) | undefined }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
@@ -726,7 +730,8 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const cell = cellAt(props.l.course, laid.at, width ?? 1), whole = { ...cell, y: cell.y - props.up }, r = lyingAt(o, laid.uid, whole);
   // Under its words, what the foes will do to it and to its blocks; on a phone the list of the blocks it covers too
   // (Course `coveredListed`).
-  const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null, isPhone(props.l)), props.listed));
+  const mouse = useInputKind() === "mouse";
+  const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null, isPhone(props.l), mouse && !isPhone(props.l)), props.listed));
   if (faced === null || c === undefined) return null;
   // A press lifts it back; a drag takes it along the course (the owner, 2026-12-22: "drag a laid card"). It takes
   // either as soon as it lies there (`data-at-once`): he has just put it there himself. Regression (2026-12-24): for half a
@@ -739,7 +744,14 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const stopped = stoppedOn(o, laid.uid);
   if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r);
+  // The mouse's own click takes it along (carried.ts); a finger's tap and a key's press lift it back to the hand.
+  const onClick = (e: MouseEvent<HTMLElement>): void => {
+    if (!byMouse(e) || props.onTake?.({ at: e, card: designRect(e.currentTarget.firstElementChild) }) !== true) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
   return (
+    <span data-laid={laid.uid} style={{ display: "contents" }} onClickCapture={onClick}>
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} attrs={{ "data-at-once": "" }} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
       <Lying face={faced.face} stopped={stopped} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
@@ -748,6 +760,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
         </Peekable>
       </Lying>
     </ActionButton>
+    </span>
   );
 }
 
@@ -1228,7 +1241,7 @@ function RowDust({ l }: { readonly l: FightLayout }) {
 }
 
 /** What a hand is given of the course: how a laid card is picked up, and what the pointer stands over with a card picked. */
-export type Hands = { readonly onDown: ((uid: number, at: number) => (e: PointerEvent<HTMLElement>) => void) | undefined; readonly over: Over };
+export type Hands = { readonly onDown: ((uid: number, at: number) => (e: PointerEvent<HTMLElement>) => void) | undefined; /** A click of the mouse on a card laid from block `at`: whether it goes with the mouse now (carried.ts). */ readonly onTake: (uid: number, at: number, by: Taken) => boolean; readonly over: Over };
 
 /**
  * `m` is the page as it is shown: while a card is held over a place, the row and its forecast as if it were laid there
@@ -1490,7 +1503,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         <BuiltNow key={`built-${x.uid}`} laid={x} done={done} o={o} l={l} pl={course.place} />
       ))}
       {cards.map(({ laid: x, handled }) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap) ?? (handled === "held" && [...stirs].some((at) => x.at <= at && at < x.at + widthOf(x.uid)) ? STIRS : null)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} reach={held === null ? l.course.marks : 0} up={lifting.to.has(x.uid) ? RAISED[phone ? "phone" : "desk"] : 0} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
+        <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap) ?? (handled === "held" && [...stirs].some((at) => x.at <= at && at < x.at + widthOf(x.uid)) ? STIRS : null)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} reach={held === null ? l.course.marks : 0} up={lifting.to.has(x.uid) ? RAISED[phone ? "phone" : "desk"] : 0} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} onTake={fired === 0 ? (by) => props.hands.onTake(x.uid, x.at, by) : undefined} />
       ))}
       {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
