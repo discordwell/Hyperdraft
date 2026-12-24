@@ -631,6 +631,7 @@ export const FALL_EV = {
   lamps: "lamps", // each cloud she inked has lit a lamp of the hunter's; n: how many burn for its next turn
   cannibal: "cannibal", // the hunter eats one of its own that sank, and strikes once more each turn: about.who and `was` in own: which; about.foe: the hunter; n: how many it has eaten
   fattens: "fattens", // it has slept through a round, and has more health; n: how much
+  hushes: "hushes", // a card of hers has hushed the hunter, and its own rule does not count; n: the last turn it does not count in
   curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
   jets: "jets", // it has lost all it loses in a turn, and jets off: nothing finds it until her next turn; n: that much
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on

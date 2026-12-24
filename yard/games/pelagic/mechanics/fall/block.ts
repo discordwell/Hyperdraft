@@ -119,7 +119,7 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
  * biggest whatever says that nothing blocks that one.
  */
 export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number; readonly clear?: boolean } = {}): readonly KinBlock[] {
-  const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
+  const kin = kinBySize(es, s).filter((e) => canBlock(s, e) && ownHoldsOut(es, s, e) !== null);
   if (kin.length === 0) return [];
   const count = o.together ?? strikers.length;
   const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f), times: o.times ?? strikesOf(es, s, f) }));
@@ -128,7 +128,7 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
   const clear = strike.filter((x) => o.clear === true || isClear(es, s, x.f, count));
   const open = strike.filter((x) => !clear.includes(x));
   const pairs: Pair[] = [];
-  const held = kin.filter((k) => ownHoldsOut(es, s, k));
+  const held = kin.filter((k) => ownHoldsOut(es, s, k) === true);
   for (const k of kin) {
     if (held.includes(k)) {
       const x = strike.find((y) => pairs.every((p) => p.x !== y));

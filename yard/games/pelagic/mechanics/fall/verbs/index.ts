@@ -17,7 +17,7 @@ import { foeGrows } from "../foes.ts";
 import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
-import { floorNow } from "../own.ts";
+import { floorNow, hushes } from "../own.ts";
 import { castTrick } from "../play.ts";
 import { DID, LAST, SANK, countTurn } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
@@ -641,6 +641,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     c.s.lays += whole(n);
     given(c, "lays", whole(n));
   }),
+  /** The hunter's own rule does not count for `n` rounds, this one first. */
+  hush: v("n", 1, (c, n) => hushes(c.es, c.s, whole(n), c.cause)),
   /** Her sources and her stones give nothing in one turn more, from her next on. */
   dry: v("", 0, (c) => {
     c.s.flags[DRY] = (c.s.flags[DRY] ?? 0) + 1;
