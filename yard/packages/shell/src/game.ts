@@ -1186,6 +1186,11 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /**
+   * How high its drawings stand, in its own height, for one whose pictures show more than itself: somebody who stands on
+   * it, whom a stage of the game's own (`Theatre`) puts there. Absent: they are as high as it is.
+   */
+  readonly drawn?: number;
   /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
   readonly lies?: Lies;
   /**

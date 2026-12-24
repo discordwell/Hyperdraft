@@ -461,6 +461,8 @@ export type Rig = {
   rides: FigureId | null;
   /** Each pose drawn off the ground, its height above the feet as a share of the idle height (StageFigure.lifts). */
   lifts: Readonly<Record<string, number>>;
+  /** How high its drawings are, in its height (StageFigure.drawn). */
+  drawn: number;
   /** +1 faces right, -1 faces left: the way toward the other side. */
   side: 1 | -1;
   /** How it breathes, winds up, reaches and takes a blow. */
@@ -715,6 +717,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     bright: 1,
     rides: null,
     lifts: {},
+    drawn: 1,
     side,
     weight: "medium",
     seed: idleSeed(who, 0, "medium"),
@@ -1076,6 +1079,7 @@ export class Director {
     r.shows = f.shows ?? null;
     r.overThem = f.over === true;
     r.lifts = f.lifts ?? {};
+    r.drawn = f.drawn ?? 1;
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
     r.weight = f.weight;

@@ -46,6 +46,9 @@ for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','
 for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','critic','seer']) {
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
+// Those who lie on the page after their fight as they fell, each in a window of his own.
+const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon': 'pay_wagon' };
+for (const [id, key] of Object.entries(FELLED)) { const { width, height } = portraitWindow(key, ['defeat'], id); add(id, 'figure', width, height); }
 // The undercity's.
 for (const id of BELOW_IDS) portraits(id, ['idle','attack','hit']);
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.
@@ -112,6 +115,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
   else if (id === 'thing.brothers') brothers(s);
+  else if (id in FELLED) portrait(s, FELLED[id]!, 'defeat', id);
   else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);
