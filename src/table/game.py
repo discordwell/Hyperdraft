@@ -189,6 +189,10 @@ class TableGame:
         """What ``seat`` can work out about what it cannot see, in words. None: the odds of ``unseen`` are told."""
         return None
 
+    def buried(self, game: Any) -> Sequence[str]:
+        """The ids of cards on no board that a move may still name: one taken from a deck by itself, before anybody looked into it."""
+        return ()
+
     def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
         """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
         them are in hand. From a deal of what is hidden, which holds the same cards as the true one, sorted so that

@@ -203,8 +203,8 @@
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
 .t-play[data-watching] .dp-hand { transform: translateY(64px); }
 .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(108px); } /* it is not needed now, and the water below is */
-.dp-hand { transition: transform .25s .3s; } /* it goes at once and comes back a little later: not between letting go and the shot, nor from one Drone to the next */
-:is(.t-play[data-watching], .dp[data-held=boat], .dp[data-shot]) .dp-hand { transition-delay: 0s; }
+.dp > .dp-hand { transition: transform .25s .45s, opacity .5s; } /* it goes at once and comes back a little later: not between letting go and the shot, nor from one Drone to the next */
+:is(.t-play[data-watching] .dp, .dp[data-held=boat], .dp[data-shot], .dp[data-lost]) > .dp-hand { transition-delay: 0s; }
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
 .dp-face .t-painting { position: absolute; inset: 0; border-radius: 1px; filter: brightness(1.55) contrast(.94); }

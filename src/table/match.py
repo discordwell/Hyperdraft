@@ -486,7 +486,7 @@ class Match:
         sees: in some games a card's id says which card it is."""
         hidden = {move.source, *move.targets} - {None, *board["cards"]}
         if hidden and who != seat:
-            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"]}
+            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"], *self.rules.buried(before)}
             hidden -= set(self.rules.board(before, who)["cards"])
         else:
             hidden = set()

@@ -22,8 +22,8 @@ WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 LONGEST = 14  # moves of a turn that begins as it comes
-BARED = 0.32  # what a line must be good for that brings the Flagship up into sight, or into sight once it has moved
-SHOWN = 0.08  # the same once the line is played on, in chance to win
+BARED = 0.16  # what a line must be good for that brings the Flagship up into sight, or into sight once it has moved
+SHOWN = 0.04  # the same once the line is played on, in chance to win
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
