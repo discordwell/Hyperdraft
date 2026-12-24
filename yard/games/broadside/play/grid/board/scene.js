@@ -293,9 +293,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const onto = (a, l) => { const end = l.cells.at(-1); if (!end) return null; const [x, z] = flat(end), q = a.does.filter((d) => d.t === 'hit').map((d) => on.get(d.to)).find((q) => q?.boat && Math.max(Math.abs(q.at0.x - x), Math.abs(q.at0.z - z)) < S * (q.square > S ? 0.8 : 0.3)); return q ? [q.at0.x, q.at0.z] : null }
   /** What a side does to the ice: each of her sides that fires is one row. A gun or two are nothing to it. */
   /** A great ship breaks up, and its wreck stays where it lay (../her/wreck.js). It is part of the turn that did it; whoever cut that turn short sees it when it is asked for afterwards. done: it lies there already. (The lead, 2026-12-23.) */
-  async function dies(id, done = false) {
+  async function dies(id, done = false, half = false) {
     const p = on.get(id); if (!p || !ship.has(p.kind) || p.wreck) return; p.wreck = true; cut(p); if (done) return void pose(p, { sunk: true })
-    jolt(0.6); hurt.take(p, ship.dies(p), { n: 4 }); await wait(ship.dying(p))
+    jolt(0.6); hurt.take(p, ship.dies(p, half), { n: 4 }); await wait(ship.dying(p))
   }
   /** a great ship goes: whoever is held would go with it, and pulls (../pieces/claw.js) */
   const goes1 = (a) => ['move', 'turn'].includes(a.do) && ship.has(on.get(a.id)?.kind)
@@ -397,7 +397,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(B.open ? 0.35 : 0.5) }
       else if (a.do === 'held') await wait(0.25)
       else if (a.do === 'new') { if (a.bay >= 0) ship.leaves(on.get(a.of), a.bay, a.piece.kind); const q = put(a.piece), h = rest(a.piece); if (q.boat) boats.counts(q, a.piece); const [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); const ahead = a.bay === 'bow', of = (ahead || a.bay >= 0) && on.get(a.of), side = of && ship.has(of.kind) ? (ahead ? ship.fires(of) : ship.mouth(of, [cx, cz], a.bay, 0)) : null; go(q, 'launch', { from: side ?? [cx, cz], to: [h.x, h.z], ...(side && { out: (ahead ? 0 : a.bay > 2 ? 1 : -1) * Math.PI / 2 - of.rotation.y }) }); await wait(list[i + 1]?.do === 'new' ? 0.12 : q.claw ? 0.75 : 0.4) }
-      else if (a.do === 'dies' && big) { await dies(a.id); if (!live()) return; say('gone', { t: 'gone', id: a.id, why: 'destroyed' }); if (!a.then && !a.half) return; drop(p); on.delete(a.id); const q = on.get(a.then); if (q) { on.delete(a.then); on.set(a.id, q) } } // half of him went, and nothing of it stays in the way
+      else if (a.do === 'dies' && big) { await dies(a.id, false, !!(a.then || a.half)); if (!live()) return; say('gone', { t: 'gone', id: a.id, why: 'destroyed' }); if (!a.then && !a.half) return; drop(p); on.delete(a.id); const q = on.get(a.then); if (q) { on.delete(a.then); on.set(a.id, q) } } // half of him went, and nothing of it stays in the way
       else if (a.do === 'parts' && p) { const { great } = a.piece, { x, z, turn } = p.at0; on.delete(a.id); const q = put({ id: a.id, great, half: 'front', hull: 1 }), r = put(a.piece); pose(q, { x, z, turn, hurt: 0 }); pose(r, rest(a.piece)); r.whole = a.piece.hullMax; ship.parts(p, q, r); drop(p); jolt(1); hurt.take(q, { x: -60, z: 0, y: 20, breaks: { x: [-60], at: [0] } }, { n: 9 }); await wait(1.3) }
       else if (a.do === 'gone' && p) { const f = p.at0.turn; go(p, 'move', { to: [p.at0.x + Math.cos(f) * S, p.at0.z + Math.sin(f) * S] }); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(B.open ? 0.03 : 0.18) }
