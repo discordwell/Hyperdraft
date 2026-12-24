@@ -170,6 +170,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     const watch = foeIdTwo("watch");
     let felled = 0;
     for (let t = 1; t <= 6; t++) {
+      // On Hard what he strikes off his number goes past her walls (2026-12-24): she is whole again each turn, and outlives the six.
+      s.run.hp = s.run.maxHp = 900;
       s = cloneState(work(s, ""));
       const enc = fightOf(s);
       felled += enc.enemies.filter((e) => e.enemy === watch).length;
