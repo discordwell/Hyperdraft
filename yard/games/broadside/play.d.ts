@@ -160,6 +160,15 @@ declare module "*/run/table.mjs" {
 declare module "*/board/acts.js" {
   export function acts(events: readonly object[], before: readonly object[]): object[];
 }
+/** The one table of the signs, and the places of a card with theirs. */
+declare module "*/board/icons.js" {
+  export const ICONS: Readonly<Record<string, { readonly name: string; readonly says: string }>>;
+  /** The drawing of a sign as html, or nothing. */
+  export function drawn(id: string): string;
+}
+declare module "*/board/foot.js" {
+  export const LIES: Readonly<Record<string, readonly [name: string, says: (n: string) => string]>>;
+}
 declare module "*/board/future.js" {
   export function bodies(view: object): object[];
 }
