@@ -33,11 +33,14 @@ const THINS = 1.5;
 const WIDEST = 2.4;
 
 type Told = { readonly fur?: { readonly long?: number } };
-/** The longest fur a file says there is on it, in its own lengths; 0 for none. */
+/** How long a strand is whose number in the file is the highest there can be (fur-roots.ts), in the file's lengths; 0 for a file without fur. */
 export const longOf = (figure: Pick<Figure, "scene">): number => {
   const told = figure.scene.userData as { readonly figure?: Told; readonly kit?: Told };
   return (told.figure ?? told.kit)?.fur?.long ?? 0;
 };
+
+/** Tufts a body's maker has modelled for a page that draws no strands are a mesh of their own in its file, by this name: under strands they would be lumps. */
+const TUFTS = "tufts";
 
 /** What was worked out for a shape, for every copy of him: his cards' pictures stand him up some hundred times. */
 const pelts = new WeakMap<THREE.BufferGeometry, Pelt | null>(), grown = new WeakMap<Pelt, Map<number, THREE.InstancedBufferGeometry>>();
@@ -65,7 +68,7 @@ const AT_A_TIME = 5;
 const turn = (): Promise<void> => new Promise((then) => setTimeout(then, 0));
 /** Works out where his fur stands, as his file comes: a fifth of a second of work, in pieces between which the page goes on. Not done ahead, it is done as he is first stood up. */
 export async function comb(figure: Pick<Figure, "scene">, still = false): Promise<void> {
-  for (const mesh of meshesOf(figure.scene)) {
+  for (const mesh of meshesOf(figure.scene).filter((m) => m.name !== TUFTS)) {
     const pelt = peltFor(mesh.geometry, longOf(figure)), many = still ? finest() : beginsWith();
     if (pelt === null || many === 0 || known(pelt).has(many)) continue;
     const all = growing(pelt, many, STRAND.tuft);
@@ -81,9 +84,9 @@ export async function comb(figure: Pick<Figure, "scene">, still = false): Promis
 
 /** Has fur grow on `model`, which is a copy of `figure` (the shell's figure/copy.ts). `still`: he is drawn once and stands still, and has the finest. */
 export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, still = false): Fur | null {
-  const long = longOf(figure), coats = meshesOf(model).flatMap((mesh) => {
-    const pelt = mesh instanceof THREE.SkinnedMesh ? peltFor(mesh.geometry, long) : null;
-    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, still)];
+  const long = longOf(figure), all = meshesOf(model), tufts = all.filter((mesh) => mesh.name === TUFTS), coats = all.flatMap((mesh) => {
+    const pelt = mesh instanceof THREE.SkinnedMesh && mesh.name !== TUFTS ? peltFor(mesh.geometry, long) : null;
+    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, long, still, tufts)];
   });
   if (coats.length === 0) return null;
   return {
@@ -95,7 +98,7 @@ export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, sti
 
 type Coat = Pick<Fur, "goesTo" | "blown"> & { readonly mesh: THREE.Mesh };
 const lengths = new THREE.Vector3(), size = new THREE.Vector2();
-function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, still: boolean): Coat {
+function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[]): Coat {
   const most = still ? finest() : beginsWith(), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
   if (skeleton.boneTexture === null) skeleton.computeBoneTexture();
   const { map = null, emissiveMap = null, emissive = null, emissiveIntensity = 1 } = own as Partial<THREE.MeshStandardMaterial>;
@@ -106,11 +109,12 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, still: boolean): Coat {
   const shape = join(strandsFor(pelt, most)), mesh = new THREE.Mesh(shape, furMaterial(uniforms));
   let clock = 0, many: number = still ? most : manyNow(), from = many, since: number | null = null, to = many;
   mesh.name = "fur";
-  mesh.visible = to > 0;
+  const stands = (is: boolean): void => { mesh.visible = is; for (const t of tufts) t.visible = !is; };
+  stands(to > 0);
   uniforms.grown.value = to > 0 ? 1 : 0;
   mesh.frustumCulled = false;
   mesh.raycast = () => {};
-  sinks(skin, uniforms.grown, pelt.long);
+  sinks(skin, uniforms.grown, long);
   // On his hips: a stage that asks how low he lies hears of a place inside him.
   (skeleton.bones.find((bone) => bone.name === "body") ?? skin).add(mesh);
 
@@ -122,7 +126,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, still: boolean): Coat {
     const w = clock === 0 ? 1 : Math.min(1, Math.max(0, (clock - since) / THINS)), k = THREE.MathUtils.smoothstep(w, 0, 1);
     many = Math.round(THREE.MathUtils.lerp(from, to, k));
     uniforms.grown.value = to === 0 ? 1 - k : 1;
-    if (w === 1) { since = null; mesh.visible = to > 0; }
+    if (w === 1) { since = null; stands(to > 0); }
   }
   mesh.onBeforeRender = (renderer, _scene, camera) => {
     if (!still) sawHim();
@@ -151,7 +155,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, still: boolean): Coat {
   };
 }
 /** `STRAND.wide` is right for so many of them. */
-const STANDARD = 60_000;
+const STANDARD = 80_000;
 
 /** Pulls his skin in where fur stands on it, and has it as dark as fur is at its roots; `much`: how much of it, 0 to 1. */
 function sinks(skin: THREE.SkinnedMesh, much: THREE.IUniform<number>, long: number): void {

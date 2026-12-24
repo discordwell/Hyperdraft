@@ -2,8 +2,8 @@
 // numbers; fur.ts draws them.
 //
 // The file says two things of each of its points, as the attribute `_FUR` (the workshop's kit/fur.py writes it): which way
-// a strand goes there from its root to its tip, and how long it is, as the root of its share of the longest (`fur.long` in
-// what the file says of itself, in the file's own lengths).
+// a strand goes there from its root to its tip, and how long it is, as the root of its share of `fur.long` (in what the
+// file says of itself, in the file's own lengths).
 
 import type * as THREE from "three";
 
@@ -18,6 +18,7 @@ export type Pelt = {
   readonly uv: Float32Array;
   readonly bones: Uint8Array;
   readonly weights: Float32Array;
+  /** The longest of it. */
   readonly long: number;
 };
 
@@ -53,7 +54,7 @@ export function peltOf(shape: THREE.BufferGeometry, long: number, facings: Float
     }
   }
   if (from.length === 0) return null;
-  const n = from.length, pelt = { index: Uint32Array.from(index), root: new Float32Array(n * 3), facing: new Float32Array(n * 3), way: new Float32Array(n * 3), much: new Float32Array(n), uv: new Float32Array(n * 2), bones: new Uint8Array(n * 4), weights: new Float32Array(n * 4), long };
+  const n = from.length, pelt = { index: Uint32Array.from(index), root: new Float32Array(n * 3), facing: new Float32Array(n * 3), way: new Float32Array(n * 3), much: new Float32Array(n), uv: new Float32Array(n * 2), bones: new Uint8Array(n * 4), weights: new Float32Array(n * 4) };
   from.forEach((k, i) => {
     pelt.root.set([P.getX(k), P.getY(k), P.getZ(k)], i * 3);
     const faces = facings.subarray(k * 3, k * 3 + 3), way = [fur.getX(k), fur.getY(k), fur.getZ(k)] as const, l = Math.hypot(...way);
@@ -63,7 +64,7 @@ export function peltOf(shape: THREE.BufferGeometry, long: number, facings: Float
     pelt.uv.set([U.getX(k), U.getY(k)], i * 2);
     for (let c = 0; c < 4; c++) { pelt.bones[i * 4 + c] = I.getComponent(k, c); pelt.weights[i * 4 + c] = W.getComponent(k, c); }
   });
-  return pelt;
+  return { ...pelt, long: pelt.much.reduce((most, much) => Math.max(most, much), 0) };
 }
 
 /** Numbers that look like chance and are the same on every page, so that no two pictures of him differ. */

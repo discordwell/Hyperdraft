@@ -2,7 +2,7 @@
 // ever goes down, is settled within the first seconds he is seen, and holds from then on for as long as the page is open.
 
 /** So many strands, from all of them to none, where his skin's own painted fur stands alone. */
-export const STEPS = [60_000, 24_000, 9_000, 0] as const;
+export const STEPS = [80_000, 30_000, 10_000, 0] as const;
 
 /** A page is slow where the middle one of so many of its frames took longer than that, ms, so many times over. */
 const FRAMES = 30, SLOW = 21, TIMES = 2;
