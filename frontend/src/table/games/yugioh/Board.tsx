@@ -60,7 +60,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Sky />
       <Fight />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}
-      <Chain />
+      <Chain turned={turned} />
       <Guessed />
       {asked ? <Question answers={answers} /> : (
         <>

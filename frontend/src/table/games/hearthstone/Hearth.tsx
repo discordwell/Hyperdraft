@@ -20,7 +20,7 @@ export const maybe = (side: Side, id: string): string => ['It may be:', ...side.
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board, table: { coming } } = usePlay<Hearthstone>();
+  const { zone, card: find, preview, board, table: { coming, over } } = usePlay<Hearthstone>();
   const k = useScale(), doing = useContext(Now), born = doing?.born, now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
@@ -52,7 +52,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
-            {card && down.has(s.id) && <span className="hs-grille" />}
+            {card && down.has(s.id) && <span className="hs-grille" data-off={over ? '' : undefined} />}
             {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
             {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}
