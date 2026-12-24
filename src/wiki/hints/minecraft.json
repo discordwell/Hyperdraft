@@ -176,6 +176,25 @@
     "bed or player first",
     "what do i attack first"
    ]
+  },
+  {
+   "ask": "Iron Sword now, or wait for the Diamond Sword?",
+   "answer": "The [Iron Sword], if you mean to strike in the next turns: alone you need four turns in the cave for two diamonds. If you hold a diamond already, keep the iron for your mobs and wait, because the new sword takes the place of the old one.",
+   "also": [
+    "make iron sword or wait for the diamond one",
+    "iron or diamond sword",
+    "should i skip the iron sword",
+    "iron sword first and diamond later"
+   ]
+  },
+  {
+   "ask": "Which of two mobs should I play first?",
+   "answer": "In the first turns a worker, because it mines for you every turn from then on. Later the one that costs what you have now, so that nothing lies unused.",
+   "also": [
+    "<folk|monster> or <folk|monster> first",
+    "which mob first",
+    "which one do i play first"
+   ]
   }
  ]
 }

@@ -230,6 +230,14 @@ describe('what happened inside a move', () => {
     expect(told(4)).toEqual([['blow', 'fox', null], ['burst', null, null], ['capital', null, false], ['blow', 'foe', false], ['grow', null, null]]);
     expect(told(0)).toEqual([['blow', 'fox', null], ['burst', null, null], ['capital', null, false], ['blow', 'foe', true]]);
   });
+  // A thumb faded over him like a puff of blue smoke, and that he had no Credit any more was said by nothing (a critic, 2026-12-24).
+  it('a Downgrade is seen to break off his places for Debt, and is heard once', () => {
+    const rated = (credit: number) => ({ ...before, cards: { ...before.cards, fox: { ...before.cards.fox, credit }, down: { name: 'Downgrade', kind: 'order', draw: 'downgrade' } } }) as unknown as FinanceBoard;
+    const told = (credit: number, left: number) => played({ n: 1, by: 'you', kind: 'play', source: 'down', undoes: null, beats: [{ what: 'play', id: 'down', seat: 'you', aims: ['fox'] }, { what: 'grow', id: 'fox', attack: -3, health: 0 }], board: rated(left) } as unknown as Step<FinanceBoard>, rated(credit), beat);
+    expect(told(4, 0).map(({ beat: b }) => [b.kind, b.cuts])).toEqual([['throw', undefined], ['grow', ['fox']]]);
+    expect(told(4, 4).map(({ beat: b }) => b.cuts)).toEqual([undefined, undefined]); // who is only weaker keeps them
+    expect(sound.hears!({ is: 'beat', step: { by: 'you', kind: 'play' }, beat: told(4, 0)[1].beat, before, after: before, usual: [] } as never)).toBeNull();
+  });
   it('does not call a Trader dead that was merged into another', () => {
     const [joins, grows] = shown('you', { what: 'leave', id: 'calf', to: 'discard', debt: 0, into: 'stag' }, { what: 'grow', id: 'stag', attack: 1, health: 3 });
     expect(joins.beat.kind).toBe('join');

@@ -69,6 +69,7 @@ export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block, car
   if (still() || !into || !foot) return;
   const much = rank(card);
   erupts(card.attribute, foot, much);
+  if (card.attribute === 'FIRE') block.querySelector('.yg-shade')?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], 1050); // fire has light of its own
   if (card.attribute === 'WATER') dust(foot, 0.5); // the frost is to be seen
   else {
     dust(foot, 1.5);

@@ -60,9 +60,6 @@ def test_several_that_are_chosen_first_are_what_the_rules_then_take():
                 C.make(after, ("pick", c))
                 if "harm" in lay and i < lay["many"] - 1:
                     assert after.asked.stop == f"Strike for {lay['harm'][i + 1]}" and after.left(front) == g.left(g.seats[beside].active)
-                if not lay["final"]:
-                    assert not after.shown >> me & 1 or g.shown >> me & 1
-                    assert C.mover(after) == me
             if n < lay["many"]:
                 assert ("stop",) in C.moves(after)
             seen[source] = seen.get(source, 0) + 1
@@ -82,7 +79,7 @@ def test_hail_blade_tells_what_each_number_of_energy_does():
     C.make(g, ("attack", "0"))
     front, back = g.seats[0].mons()
     assert GAME.board(g, SEATS[0])["ask"]["lay"] == {
-        "many": 3, "least": 0, "got": 0, "final": True, "harm": [0, 60, 120, 180],
+        "many": 3, "least": 0, "got": 0, "harm": [0, 60, 120, 180],
         "of": {front.energy[0]: front.energy[:2], back.energy[0]: back.energy}}
 
 
@@ -95,3 +92,17 @@ def test_super_cold_says_which_card_of_the_hand_it_attaches():
     g.seats[0].attached = True
     C.make(g, ("ability", bax, g.seats[0].active.id))
     assert g.seats[0].active.energy == [water]
+
+
+def test_every_hand_without_a_basic_is_shown_before_a_hand_is_dealt():
+    """Hand, deal, hand, deal lay on each other as a match began (critic-13b, 2026-12-24)."""
+    shown = 0
+    for seed in range(60):
+        cards, piles = dealt_cards(("Chien-Pao", "Festival"), seed)
+        g = C.new_game(cards, piles, seed)
+        C.make(g, ("pick", "first"))
+        kinds = [b["do"] for b in g.beats]
+        dealt = kinds.index("draw")
+        assert kinds[0] == "first" and "mulligan" not in kinds[dealt:]
+        shown += dealt > 2
+    assert shown

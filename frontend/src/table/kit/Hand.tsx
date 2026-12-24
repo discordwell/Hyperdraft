@@ -43,6 +43,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const n = cards.length;
   const spread = n > 1 ? Math.min(fan, n * 3.2) : 0;
   const lean = size.card * 1.4 * Math.sin((spread / 2) * (Math.PI / 180)); // how far the outer cards lean out of their own width
+  // So much of a card is free beside the next one: a game that has numbers there lays them by it (`--step`).
   const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean) / (n - 1)) : 0;
   const reach = Math.max(0, (size.width - size.card * 1.5) / 2); // a raised card is larger: the outermost still comes up whole
   const side = Math.max(0, (size.width - size.card) / 2);
@@ -53,7 +54,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const way = read < 0 || step === 0 && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, step });
   const { Face } = play.game;
   return (
-    <div ref={ref} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
+    <div ref={ref} className={`t-hand ${className}`} style={{ '--step': `${Math.max(0, step)}px` } as CSSProperties} data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
         const off = i - (n - 1) / 2;

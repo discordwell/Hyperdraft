@@ -60,10 +60,11 @@ function whysOf(asks: Asked, moves: readonly Move[], board: Board): Why[] {
 /** What the table can say to them at this moment, on the page of whoever sits at it. */
 export function whyNot(game: GameModule, { yours, over, lookingBack, moves }: Pick<Table, 'yours' | 'over' | 'lookingBack' | 'moves'>, board: Board): Why[] {
   if (lookingBack) return [];
-  const both = (says: string): Why[] => [{ asks: 'cannot', card: null, says }, { asks: 'pay', card: null, says }];
-  if (over) return both('The match is over.');
-  if (!yours) return turnOf(board, game) === 'foe' ? both('It is their turn.') : [];
+  const every = (asks: Asked[], says: string): Why[] => asks.map((a) => ({ asks: a, card: null, says })), theirs = turnOf(board, game) === 'foe', THEIRS = 'It is their turn.';
+  if (over) return every(['cannot', 'pay'], 'The match is over.');
+  if (!yours) return theirs ? every(['cannot', 'pay'], THEIRS) : [];
   const held = new Set(listAt(board, 'you.hand')), inHand = (m: Move) => m.source !== null && held.has(m.source);
   const strikes = moves.filter((m) => !inHand(m) && (game.strikes?.(m, board) ?? STRIKES.test(m.kind)));
-  return [...whysOf('cannot', strikes, board), ...whysOf('pay', moves.filter((m) => inHand(m) && PLAYS.test(m.kind)), board)];
+  // Asked in their turn who blocks or who answers, one still attacks with nothing.
+  return [...(theirs && !strikes.some(can) ? every(['cannot'], THEIRS) : whysOf('cannot', strikes, board)), ...whysOf('pay', moves.filter((m) => inHand(m) && PLAYS.test(m.kind)), board)];
 }

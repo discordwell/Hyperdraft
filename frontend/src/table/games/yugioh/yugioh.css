@@ -245,7 +245,7 @@
 .yg-loss { position: absolute; left: 50%; transform-origin: 0 50%; top: 86%; z-index: 7; padding: .16em .3em .06em; background: var(--yg-red); color: #fff3df; font: 400 calc(62 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .12em 0 #741020, 0 .3em .4em rgb(20 20 50 / .4); transform: translateX(-50%); white-space: nowrap; animation: yg-in .16s; }
 .yg-life[data-side=foe] .yg-loss { left: calc(100% + 6 * var(--s)); top: 16%; transform: none; }
 .yg-life[data-side=you] .yg-loss { left: 0; top: 97%; transform: none; }
-.yg-life[data-side=you]:has(.yg-loss) { z-index: 7; } /* over the stone that stands before it, and its shadow */
+.yg-life:has(.yg-loss) { z-index: 7; } /* over the stones that stand before it and beside it, and their shadows */
 .yg-life[data-side=you] .yg-more { left: calc(100% - 14 * var(--s)); top: 99%; bottom: auto; } /* beside what this blow takes */
 .yg-loss[data-good] { background: #1c7a5e; box-shadow: 0 .12em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .4); }
 .yg-loss[data-open] { background: var(--yg-chip); color: var(--yg-red); box-shadow: inset 0 0 0 .07em var(--yg-red), 0 .3em .4em rgb(20 20 50 / .4); }
@@ -546,7 +546,7 @@
 .t-table:has(.yg-door) .t-seat-words strong { font: 400 clamp(27px, 3.5vw, 48px)/.98 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-door-v { font: 400 40px/1 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
-.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } }
+.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } } @media (max-width: 380px) { .t-table:has(.yg-door) .t-start { min-width: 0; padding-inline: 14px; font-size: 26px; } }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 @media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
@@ -744,6 +744,7 @@
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }
 .yg-door-floor { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
 .yg-mural { position: absolute; right: 0; top: 0; width: min(68%, 116vh); height: 100%; }
+@media (prefers-reduced-motion: no-preference) { .yg-mural { transform-origin: 50% 20%; transition: transform .35s; } .yg-door[data-going] .yg-mural { transform: scale(1.07); transition: transform 1.4s cubic-bezier(.1, .7, .3, 1); } }
 .yg-mural[data-plain] { object-fit: cover; object-position: 50% 10%; mask: linear-gradient(90deg, transparent 4%, #000 34%); }
 .yg-fan { position: fixed; z-index: 20; pointer-events: none; animation: yg-in .1s; }
 .yg-fan .yg-deck-stone { position: absolute; left: calc(var(--w) * -.5); top: calc(var(--w) * -.64); width: var(--w); height: calc(var(--w) * 1.28); box-shadow: 0 calc(var(--w) * .05) 0 var(--front), 0 calc(var(--w) * .1) calc(var(--w) * .12) rgb(14 14 40 / .5); transform: translate(calc(var(--i) * var(--w) * .8), calc(var(--far) * var(--far) * var(--w) * .055)) rotate(calc(var(--i) * 6deg)); animation: yg-fans .34s calc(var(--far) * 38ms) backwards cubic-bezier(.2, .8, .3, 1.08); }
@@ -752,19 +753,36 @@
 @keyframes yg-set { from { transform: translateY(-12%) scale(1.14); } 62% { transform: none; } 80% { transform: translateY(1.5%) scale(1.02, .98); } }
 /* The wall has the right of a wide window to itself, and stands behind the head of the page on a phone. */
 @media (min-width: 1100px) {
-  .t-table:has(.yg-door) .t-door { --face: 96px; grid-template: auto auto auto 1fr / minmax(0, 620px) minmax(0, 1fr); gap: 16px 0; max-width: none; }
+  .t-table:has(.yg-door) .t-door { --face: 88px; grid-template: auto auto auto 1fr / minmax(0, 620px) minmax(0, 1fr); gap: 16px 0; max-width: none; }
   .t-table:has(.yg-door) .t-door > * { grid-column: 1; }
   .t-table:has(.yg-door) .t-door > .t-door-foot { grid-column: 1 / -1; align-self: end; }
   .t-table:has(.yg-door) .t-door-head { grid-template-columns: minmax(0, 1fr); }
-  .t-table:has(.yg-door) .t-door-head > .t-door-record { grid-area: auto; justify-items: start; margin-top: 10px; }
-  .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .t-table:has(.yg-door) .t-seat { gap: 12px; }
+  .t-table:has(.yg-door) .t-door-head > .t-door-record { grid-area: auto; position: absolute; top: 22px; left: 48px; width: 620px; height: 40px; justify-items: end; align-content: center; gap: 4px; font-size: 16px; text-shadow: 0 1px 3px rgb(10 12 40 / .7); pointer-events: none; } /* beside the way out: a line of its own pushed the buttons off a page of 934 px from the second match on */
+  .t-table:has(.yg-door) .t-door-record .t-record > :first-child { display: none; } .t-table:has(.yg-door) .t-door-record > * > * { pointer-events: auto; }
+  .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .t-table:has(.yg-door) .t-seat { gap: 12px; padding: 14px 18px 18px; background: rgb(24 28 56 / .8); box-shadow: 0 8px 0 #22357f, 0 18px 24px rgb(14 14 40 / .4); } /* two slabs of the court, yours and theirs */
+  .t-table:has(.yg-door) .t-seat:last-child { box-shadow: 0 8px 0 #7d3540, 0 18px 24px rgb(14 14 40 / .4); }
+  .t-table:has(.yg-door) .t-seat-words p { max-width: none; }
   .t-table:has(.yg-door) .t-seat-decks { grid-template-columns: repeat(5, 1fr); }
   .t-table:has(.yg-door) :is(.t-door-v, .t-seat:first-child .t-seat-face) { display: none; } /* yours is the one on the wall */
 }
-@media (max-width: 1099px) { .yg-mural { opacity: .5; } }
+@media (min-width: 1100px) and (min-height: 881px) and (max-height: 980px) { .t-table:has(.yg-door) .t-door { row-gap: 10px; padding-bottom: 20px; } .t-table:has(.yg-door) .t-seat { padding-block: 10px 12px; } .t-table:has(.yg-door) .t-door-seats { gap: 20px; } } /* with two lines to both decks the buttons are still whole */
+@media (min-width: 1100px) and (max-height: 880px) { /* a low window: both slabs are in sight over the buttons */
+  .t-table:has(.yg-door) .t-door { --face: 64px; row-gap: 10px; }
+  .t-table:has(.yg-door) .t-door-head h1 { font-size: 76px; }
+  .t-table:has(.yg-door) .t-door-seats { gap: 20px; }
+  .t-table:has(.yg-door) .t-seat { gap: 9px; padding-block: 10px 12px; }
+  .t-table:has(.yg-door) .t-seat-deck { aspect-ratio: auto; height: clamp(52px, 112px - (880px - 100dvh) * .4, 112px); }
+}
+@media (max-width: 1099px) { .yg-mural { opacity: .5; } .yg-door::after { content: ''; position: absolute; inset: 0; background: rgb(28 33 64 / .45); } }
 @media (max-width: 700px) {
   .yg-mural { left: 0; width: 100%; height: min(112vw, 56dvh); opacity: 1; }
+  .yg-door::after { background: linear-gradient(rgb(28 33 64 / 0) 90px, rgb(28 33 64 / .7) 250px, rgb(28 33 64 / .7) 380px, rgb(28 33 64 / .45)); } /* what is written there is read */
+  .t-table:has(.yg-door) .t-door-head { margin-top: clamp(0px, 100dvh - 760px, 150px); } /* the head of whoever stands there is free, where there is room for it */
+  .t-table:has(.yg-door) .t-door-nav { justify-content: space-between; } /* and between the two */
+  .t-table:has(.yg-door) .t-seat:first-child .t-seat-face { display: none; }
+  .t-table:has(.yg-door) .t-seat:first-child .t-seat-words p { max-width: none; }
+  .t-table:has(.yg-door) .t-door :is(.t-door-nav > a:not(.t-button), .t-door-head p, .t-seat-words) { color: #f7f1e3; text-shadow: 0 1px 2px rgb(20 24 50 / .8), 0 0 8px rgb(20 24 50 / .7); }
 }
 .yg-deck-stone { position: relative; display: block; width: 100%; height: 100%; background: #f3ecdf; --front: #d6cbb8; --cut: rgb(28 33 64 / .3); }
 .yg-deck-stone .yg-paint { margin: 0; inset: 4%; }

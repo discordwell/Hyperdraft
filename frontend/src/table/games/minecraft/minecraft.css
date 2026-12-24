@@ -446,7 +446,7 @@
 .t-seat-face .mc-deck .mc-picture:last-child { transform-origin: 50% 97%; animation: mc-breathes 6.8s ease-in-out infinite; }
 .t-seat:nth-of-type(n + 2) .t-seat-face .mc-deck .mc-picture:last-child { animation-delay: -4.3s; }
 @keyframes mc-breathes { 0%, 100% { transform: none; } 14% { transform: scale(1, 1.016); } 28% { transform: rotate(-1.1deg); } 44% { transform: rotate(-1.1deg) scale(1, 1.016); } 58% { transform: none; } 70% { transform: scale(1, 1.016); } 80% { transform: rotate(.8deg); } 92% { transform: rotate(.8deg) scale(1, 1.012); } }
-@media (prefers-reduced-motion: reduce) { .mc-door .mc-cloud { animation-play-state: paused; } .t-seat-face .mc-deck .mc-picture:last-child { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mc-door .mc-cloud { animation: none !important; transform: translateX(var(--at)); } .t-seat-face .mc-deck .mc-picture:last-child { animation: none !important; } }
 .mc-deck { container-type: size; position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#58b3d2, #a6dcd6 62%, #72a54f 62%, #4c8a58); }
 .mc-deck .mc-picture { width: 84%; height: auto; }
 .mc-deck .mc-company { display: none; }

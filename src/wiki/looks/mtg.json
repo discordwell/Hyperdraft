@@ -62,6 +62,14 @@
   "{staff}": ["Opens the steps of a turn, where you say when the match stops for you.", "the black flag", "the button with a flag"]
  },
  "called": {
+  "d:mono-red-netdeck": ["the red deck", "the burn deck"],
+  "d:golgari-midrange-netdeck": ["the black green deck"],
+  "d:simic-ouroboroid-netdeck": ["the green blue deck"],
+  "d:sc32-2026-02-03-1st-mono-green-landfall-netdeck": ["the green deck", "the land deck"],
+  "d:sc32-2026-02-03-4th-izzet-lessons-netdeck": ["the blue red deck"],
+  "d:sc64-2026-02-02-7th-ub-netdeck": ["the blue black deck"],
+  "d:azorius-simulacrum-netdeck": ["the white blue deck", "the counterspell deck"],
+  "d:jeskai-control-netdeck": ["the white blue red deck"],
   "t:tap": ["tapped", "what does tapped mean", "my card lies on its side", "why is my card turned sideways", "untap"],
   "t:graveyard": ["the pile of dead cards", "the discard pile"]
  },

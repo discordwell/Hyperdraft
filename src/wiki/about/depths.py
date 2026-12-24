@@ -42,13 +42,14 @@ def sinks(name: str) -> list[str]:
 
 def _beat(name: str) -> Row:
     card, by = CARDS[name], sinks(name)
-    says = [f"It has a hull of {card.hull}. " + (f"One shot of {listed(by, 'or')} sinks it from the same depth." if by else "No boat sinks it with one shot of its own, but damage stays on it, so fire with two or finish it next turn.")]
+    says = [f"It has a hull of {card.hull}. " + (f"One shot of {listed(by, 'or')} sinks it from the same depth." if by else "At the power printed on it no boat sinks it with one shot, only a [Phantom] that has stayed dark and grown for some turns. But damage stays on it, so fire with two or finish it next turn.")]
     says.append("It cannot leave the Surface, so it can hardly hide." if card.top == card.floor else f"It can go down to {C.DEPTH_NAMES[card.floor]}, so find it first.")
     if "aircraft" in card.keys:
         says.append("It never fires back.")
     elif card.power:
-        back = "harder the deeper it lies" if "pressure" in card.keys else f"with {card.power}"
-        says.append(f"If it is loaded, it fires back {back}. Once it has fired in its own turn, it cannot.")
+        back = "harder the deeper it lies" if "pressure" in card.keys else f"with {card.power + C.RAID} at the Surface and {card.power} below it" if "raider" in card.keys else f"with {card.power}"
+        far = "from any depth" if "homing" in card.keys else "1 less for each depth between you"
+        says.append(f"If it is loaded, it fires back {back}, {far}. Once it has fired in its own turn, it cannot.")
     return (name, f"How do I sink {name}?", " ".join(says), f"how do i beat {name}", f"what sinks {name}", f"how do i get rid of {name}", f"how do i destroy {name}", f"how do i kill {name}")
 
 
@@ -164,6 +165,8 @@ def about() -> list[Row]:
          "drone swarm only gave me 2", "why cant i play drone swarm", "drone swarm with fleet carrier"),
         ("Drone Swarm", "Drone Swarm now, or save for Hunter-Killer?", "Drone Swarm if you see a boat worth three shots now, because Drones fire at once. Hunter-Killer comes later but goes on working: 2 damage for each boat you find from then on.",
          "drone swarm or save for hunter killer", "what should i buy with 3 torpedoes", "save up for the bigger boat"),
+        ("Fleet Admiral", "Fleet Admiral or Hunter-Killer first?", "Hunter-Killer in the first three rounds: as long as the light only reaches the Surface, the Admiral adds nothing. Later the Admiral, if you have Drones there.",
+         "fleet admiral first", "hunter-killer or fleet admiral", "when should i launch fleet admiral", "is fleet admiral good at the start"),
         ("Fleet Admiral", "How strong do my Drones get with Fleet Admiral?", "They have 1 more power for each depth the light has sunk: 5 power once it reaches Crush. Two Fleet Admirals add up, and Fleet Carrier adds 1 more. Recon Drones count as Drones, Patrol Bomber does not.",
          "fleet admiral and dawn sortie", "do two fleet admirals stack", "fleet admiral recon drone", "fleet carrier and fleet admiral"),
         ("Flagship Aurora", "When does Flagship Aurora give a Torpedo?", "Each time a Drone of yours is lost: shot down, or sunk by Ditching Run. Recon Drones count too, other aircraft do not.",

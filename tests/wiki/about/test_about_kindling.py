@@ -797,6 +797,29 @@ def test_homesick():
     assert being(st, "x1").form.size == 2 and left(st, "x1") == 1 and len(being(st, "x1").lights) == 3
 
 
+@plays("kindling", "Why does Swoop not add its 2 damage?")
+def test_swoop_adds_only_in_the_turn_it_comes_forward():
+    def force(st: C.State) -> int:
+        front = st.sides[0].front
+        return C.force(st, 0, front, front.form.attacks[0])
+
+    st = scene("sip", "doorstone", bench=["sip"])
+    plain = force(st)
+    feed(ghost(st, 1, "downy", "g"), "downy", "x0")
+    assert being(st, "x0").gifts == ("swoop",) and force(st) == plain, "it stood there already"
+    step(st, "y00")
+    turns(st, 2)
+    step(st, "x0")
+    assert force(st) == plain + 2
+    turns(st, 2)
+    assert force(st) == plain
+    st = scene("sip", "furnace", bench=["sip"], foe_lights=["ember"] * 4)
+    being(st, "y00").gifts = ("swoop",)
+    turns(st)
+    settle(strike(st))
+    assert st.active == 0 and st.sides[0].front.id == "y00" and force(st) == plain, "it came forward in their turn"
+
+
 # ------------------------------------------------------------------------------------------------ the places
 
 @plays("kindling", "Does the Floating Workshop help them too?", "Who gets a light from the Stairway Tree?", "Why can’t my small creature attack any more?", "Whom does the Sunrise Fort make stronger?")

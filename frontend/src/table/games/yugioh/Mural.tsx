@@ -121,9 +121,9 @@ function Fan({ at }: { at: HTMLElement }) {
     </div>, at);
 }
 
-/** The court at noon, and the wall over it. */
-export function Mural({ you }: { you: string; foe: string }) {
+/** The court at noon, and the wall over it. Whoever stands on it steps forward when a match is asked for. */
+export function Mural({ you, going }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null), [page, setPage] = useState<HTMLElement | null>(null);
   useEffect(() => setPage(own.current?.closest<HTMLElement>('.t-table') ?? null), []);
-  return <span className="yg-door" ref={own}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} />{page && <Fan at={page} />}</span>;
+  return <span className="yg-door" ref={own} data-going={going || undefined}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} />{page && <Fan at={page} />}</span>;
 }

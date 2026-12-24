@@ -45,6 +45,7 @@ export function Morning({ you, foe }: { you: string; foe: string }) {
         paintCloud(cloud, wide, seed, SKY.morning, px);
         const across = cloud.width * px, starts = w * x + across;
         Object.assign(cloud.style, { top: `${Math.round((h * y) / px) * px}px`, width: `${across}px`, height: `${cloud.height * px}px`, animationDuration: `${s}s`, animationDelay: `${((-starts / (w + across)) * s).toFixed(2)}s` } satisfies CSSProperties);
+        cloud.style.setProperty('--at', `${Math.round(w * x)}px`); // where it stands if nothing may move
       });
     };
     paint();

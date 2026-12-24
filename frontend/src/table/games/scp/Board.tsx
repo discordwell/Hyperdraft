@@ -1,3 +1,4 @@
+import { useCovered } from '../../../turning';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
@@ -9,12 +10,14 @@ import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
+import { openFore } from './fore';
 import type { Glow } from './glow';
 import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { site, unit, type Site } from './plan';
 import { Peek } from './Peek';
+import { Rests, Wakes } from './Rests';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
@@ -185,6 +188,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
+  const covered = useCovered();
+  useEffect(() => { // the page has turned behind it
+    if (!covered) openFore();
+  }, [covered, table.page?.id]);
   const settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);
   useHired(own, board, table);
@@ -208,8 +215,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} told={told} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
           <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
+          <Rests s={s} />
           <Near s={s} onFlame={onFlame} away={inside} over={won !== null} />
           <Sends s={s} flight={flight} />
+          <Wakes s={s} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
           {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} shown={placesOf(board).map(({ card }, p) => !guards && (p ? card !== null && known(board.cards[card]) : board.foe.hand.length > 0))} />}
