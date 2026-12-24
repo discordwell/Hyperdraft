@@ -611,7 +611,7 @@ export function Water(props: Props) {
       {/* Every creature's numbers; and of a hunter that is several bodies, its own. */}
       {b.hunter?.body != null && b.hunter.body.plate.toughness > 0 && !fallen(b) && (
         <Pinned name={`plate:${b.hunter.fig}`} at={pin(`plate:${b.hunter.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={`${b.hunter.fig}-own`} p={b.hunter.body.plate} then={b.hunter.body.then} hers={false} size={size} doomed={b.hunter.dies || b.hunter.body.then?.toughness === 0} fields={{ power: "own-power", toughness: "own-health" }} />
+          <Plate fig={`${b.hunter.fig}-own`} p={b.hunter.body.plate} then={b.hunter.body.then} hers={false} size={size} doomed={b.hunter.dies || b.hunter.body.then?.toughness === 0} fields={{ power: VALUE.ownPower, toughness: VALUE.ownHealth }} />
         </Pinned>
       )}
       {b.kin.map((x) => (

@@ -27,7 +27,7 @@ import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
-import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
 import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, signsAt } from "../board/ink/painter.ts";
@@ -151,6 +151,8 @@ describe("a fish let go", () => {
           ...[...scene.lanes.values()].filter((l) => !l.way.lane.hidden && l.way.lane.comes).map((l): readonly [OrderChoice, Pt] => [{ kind: "g", guards: l.way.lane.ref }, guardSpot(l.way, 0, 1, u)]),
         ];
         for (const [order, p] of places) {
+          // Where two strikes cross in the very place, one that is on the other holds it.
+          if (order.kind === "g" && [...scene.lanes.values()].some((l) => l.way.lane.ref !== order.guards && sameOrder(f.order, { kind: "g", guards: l.way.lane.ref }) && nearWay(l.way.way, p) <= 6)) continue;
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
