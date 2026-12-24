@@ -9,7 +9,7 @@ import { fetchPainted, pane } from '../painted.ts';
 import { DECK, type SpotSet } from '../spot.ts';
 
 /** Its size in px; where her wheels are on the beam, further along it where the gate has to be nearer to her, and where the torch's flame is, from its top left corner; and how much of its width the stage shows, whatever the stage's shape. */
-const SQUARE = { url: Object.values(import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/bg.square.webp', { query: '?url', import: 'default', eager: true }))[0]!, wide: 1536, high: 1024, wheels: [300, 673], along: [440, 686], flame: [962, 296], shown: 1480 } as const;
+const SQUARE = { url: Object.values(import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/bg.square.webp', { query: '?url', import: 'default', eager: true }))[0]!, wide: 1536, high: 1024, wheels: [300, 673], along: [490, 691], flame: [962, 296], shown: 1480 } as const;
 /** From where to where the pane goes in shares of the stage, across and down: the picture travels on to the right as a fight ends (table.tsx `TRAVELS`), and there the painting is turned over at its edge. */
 const PANE = { left: -.1, right: 1.35, over: .06 } as const;
 /** How far behind her feet it hangs, in the deck's units. */

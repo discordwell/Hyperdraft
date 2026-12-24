@@ -26,7 +26,7 @@ const DYE = { stone: 0x6d675f, pale: 0x857c6f, dark: 0x4d4843, core: 0x191716, m
 
 /** One way he sits: his hips, how far he is bent to the front, over to his left and round, his head, his two fists, the left one on the page first, and how the hammer in each lies: 0 upright, and over to the left. */
 type Stand = { readonly hips: Pt; readonly bow: number; readonly lean: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly shafts: readonly [number, number] };
-const WAITS: Stand = { hips: [0, 63, 0], bow: .2, lean: 0, turn: -.16, head: .1, fists: [[-HEAD.x*TALL+6, 94, 36], [HEAD.x*TALL-6, 94, 36]], shafts: [.1, -.1] };
+const WAITS: Stand = { hips: [0, 63, 0], bow: .2, lean: 0, turn: -.16, head: .1, fists: [[-85, 94, 36], [85, 94, 36]], shafts: [.1, -.1] };
 /** With one of them drawn back over him, and as it comes down before him: the left one, and the right one, which has to come all the way across. */
 const DRAWN: readonly [Stand, Stand] = [
   { hips: [6, 67, 0], bow: -.06, lean: -.12, turn: .1, head: -.02, fists: [[-66, 128, 22], [82, 88, 30]], shafts: [-.62, -.2] },
@@ -126,8 +126,8 @@ export function giantRig(key: string) {
   });
   const legs = both.map(() => {
     const thigh = group(base), shin = group(base), foot = group(base);
-    course(thigh, r, -6, 16, 34, 36, 2); course(thigh, r, 11, 16, 32, 34, 2);
-    course(shin, r, -6, 15, 30, 32, 2); course(shin, r, 10, 13, 32, 33, 2);
+    course(thigh, r, -6, 17, 34, 36, 2); course(thigh, r, 12, 17, 32, 34, 2);
+    course(shin, r, -6, 15, 31, 33, 2); course(shin, r, 10, 13, 30, 32, 2); course(shin, r, 24, 13, 33, 34, 2);
     box(foot, DYE.stone, 0, 0, 7, 38, 15, 46, 3); box(foot, DYE.pale, 0, -5.6, 8, 41, 5, 49, 1.6);
     for (const x of [-12, 0, 12]) box(foot, DYE.dark, x, .6, 28, 10.6, 11, 9, 2);
     return { thigh, shin, foot };
