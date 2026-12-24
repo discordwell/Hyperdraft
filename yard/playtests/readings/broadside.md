@@ -1,4 +1,4 @@
-# PONDEROUS: b5687220c (live since 14:09), read by 14:20 UTC on 24 December 2026
+# PONDEROUS: b5687220c (live since 14:09), read by 14:17 UTC on 24 December 2026
 
 - **A strong human should win about half the runs on Hard.** Our strongest test player won 22 of 40. On this morning's rules it won 16 of the same 40.
 - **Jettison makes most of that difference.** With Jettison left out of the offers the same forty starts give 17 wins. Of the twenty runs that ended with it in the deck, sixteen were won; the same twenty starts give nine without it.
