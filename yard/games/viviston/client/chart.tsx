@@ -279,7 +279,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const marks = (s: SeenStop): readonly [w: number, h: number] => markOf(s.kind, s.been ? 0 : drawnOf(s).length, false), off = (s: SeenStop, side: number): number => marks(s)[side === 0 ? 1 : 0] * 0.61 + 6, toOff = (side: number): number => {
     const face = to === null || goal === null ? undefined : faces.get(to.id), beside = to === null ? 0 : off(to, side);
     // Over a face that stands over the stop, and not on it.
-    return side !== 0 || face === undefined || goal === null || face.y > goal.y ? beside : Math.max(beside, goal.y - face.y + faceWide(false) / 2 + 8);
+    return side !== 0 || face === undefined || goal === null || face.y > goal.y ? beside : Math.max(beside, goal.y - face.y + faceWide(false) / 2 + 12);
   };
   const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
   // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, over her or over the city, if it can be. The last ship has its name on the chart and is only told the days (asked for so, 2026-12-24).
