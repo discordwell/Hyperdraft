@@ -108,7 +108,7 @@ function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly 
             <Art artKey={ART.relic(r.relic)} w={pic} h={pic} fit="contain" />
           </span>
         </span>
-        <span className="col" data-told="" style={{ width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "17px 20px 25px" : wide ? "18px 30px 31px" : "17px 24px 29px" }}>
+        <span className="col" data-told="" style={{ width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "17px 20px 25px" : wide ? "18px 30px 31px" : "17px 24px 29px", paddingTop: `calc(${phone || !wide ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 25 : wide ? 31 : 29}px + 24px * var(--text-more, 0))` }}>
           <Shell w={w} h={phone ? 108 : 118} seed={r.relic} />
           <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.2 }}>
             {r.name}
