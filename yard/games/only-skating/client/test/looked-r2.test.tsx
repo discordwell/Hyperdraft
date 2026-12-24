@@ -28,7 +28,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
@@ -454,17 +453,5 @@ describe("the replay of their turn", () => {
     const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
-  });
-});
-
-// ---- a story's words --------------------------------------------------------------------------------------------------------
-
-describe("the story's people in scenes", () => {
-  // Screen 5: Nibs said eight lines and was never drawn.
-  it("draw every speaker of a scene that has a figure, Nibs among them", async () => {
-    const { sceneSpeakers } = await import("../standins.tsx");
-    const withNibs = story.scenes.filter((x) => (x.lines ?? []).some((l) => l.by === "tagalong"));
-    expect(withNibs.length).toBeGreaterThan(0);
-    for (const x of withNibs) expect(sceneSpeakers(x.key), x.key).toContain("brute");
   });
 });

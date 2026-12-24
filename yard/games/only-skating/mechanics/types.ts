@@ -338,9 +338,9 @@ export type SpotTrickView = {
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
  * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers; a trick
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
- * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix.
+ * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
-export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed";
+export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
 /** One of them with its number as it is written, and the kind of trick it is about. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind };
 /**
@@ -553,7 +553,7 @@ export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; rea
 export type Remembered = { readonly best: number; readonly longest?: number };
 /** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
-/** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home before the act's boss, each a plate off it. `unseen`: nobody can say it was her. */
+/** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home, each so much off the act's boss. `unseen`: nobody can say it was her. */
 export type ActMark = "tip" | "licence" | "home" | "unseen";
 /** The tricks of a run by kind, the most of them in one turn, and the fights after Act 1 that were won on their first turn. */
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
@@ -572,7 +572,7 @@ export type Notches = Readonly<Record<string, number>>;
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
-  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark" | "thing";
+  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "place" | "sand" | "mark" | "thing";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   /** `n` is what each of them takes, however large the landing was (a pot's heat). */

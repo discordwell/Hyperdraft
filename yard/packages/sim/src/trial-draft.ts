@@ -25,7 +25,7 @@ export function foesAhead(game: Game, run: RunState): Foe[] {
   const rules = mapRulesOf(game);
   const closed = new Set(rules === null ? run.closed : []);
   const at = game.content.acts.findIndex((a) => a.act === run.act);
-  return game.content.acts.slice(Math.max(0, at)).flatMap(({ act, boss }) => {
+  return game.content.acts.slice(Math.max(0, at)).flatMap(({ act }) => {
     const of = (tier: "normal" | "elite"): CaseId[] => {
       if (rules === null) return Object.values(game.content.cases).filter((c) => c.act === act && c.tier === tier && !c.street && !closed.has(c.id)).map((c) => c.id);
       const pools = kindPools(game, act, rules);
@@ -34,7 +34,7 @@ export function foesAhead(game: Game, run: RunState): Foe[] {
     return [
       ...of("normal").map((c) => ({ case: c, act, tier: "normal" as const })),
       ...of("elite").map((c) => ({ case: c, act, tier: "elite" as const })),
-      { case: act === run.act ? bossCase(game, run) : boss.fallback, act, tier: "boss" as const },
+      { case: bossCase(game, { ...run, act }), act, tier: "boss" as const },
     ];
   });
 }

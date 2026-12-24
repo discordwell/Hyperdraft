@@ -604,6 +604,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
   if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
   if (m.owes !== undefined) lines.push(...m.owes.map((x) => `  ${x}`));
+  if (m.bosses !== undefined) lines.push(`  Last fights to come: ${m.bosses.map((b) => `act ${b.act}, ${b.name}`).join("; ")}.`);
   return lines;
 }
 

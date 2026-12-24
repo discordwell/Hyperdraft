@@ -20,6 +20,7 @@ import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { Chance } from "./chance.ts";
 import { chanceOf } from "./chance.ts";
+import { DOORS } from "./doors.ts";
 import type { Shape } from "./shape.tsx";
 import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
@@ -50,6 +51,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: DOORS,
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {
     const { before, log } = runBegins(game, runOf(setup, profile));

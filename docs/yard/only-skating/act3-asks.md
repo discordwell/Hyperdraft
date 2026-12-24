@@ -10,7 +10,8 @@ Then each idea was laid over the rules in a throwaway script and played by hand 
 turn better is under "Tried and not kept". A small count came after that, for the price alone.
 
 Numbers are for Hard, Regular's in brackets. Regular's follow what these rooms had there, about two thirds of
-Hard's, and nobody has played or counted them.
+Hard's, and nobody has counted them: a middling
+deck's first turns in the Ditch and in Private View asked the same there as on Hard.
 
 | Room | From now on | Asks | Its sign |
 |---|---|---|---|

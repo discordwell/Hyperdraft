@@ -380,6 +380,8 @@ export type MapFacts = {
    * road as one no route takes. Absent: none.
    */
   readonly shut?: readonly MapShut[];
+  /** Who waits at the end of the acts to come that the game tells ahead, nearest first (core `MapView.bosses`). */
+  readonly bosses?: readonly { readonly act: number; readonly case: string; readonly name: string }[];
 };
 
 /** A road of the map closed (`MapFacts.shut`): its stops, the word drawn across it ("BUST"), and what it means. */
@@ -405,6 +407,8 @@ export type MapStopFacts = {
   readonly been?: "taken" | "passed";
   /** What is behind it, by name, where the game names it. */
   readonly name?: string;
+  /** The case of the act's last fight, where the game tells who waits there (core `MapStopView.case`): one name may stand for two fights. */
+  readonly case?: string;
   /** What it holds and pays, in the game's words: its tooltip says it with its kind. */
   readonly says?: string;
   /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */

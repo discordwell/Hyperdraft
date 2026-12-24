@@ -1,8 +1,8 @@
 /// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
 // The bodies that come out of files (skin/figures/<body>.glb; bodies.ts says who stands in which), each fetched ahead of
 // the first fight that needs it (sets-ahead.ts) and kept once it is here. What reads such a file is a part of the script
-// of its own, fetched with the first of them. A fight stands its foes in the bodies that were here as it began, to its end:
-// one that comes later waits for the next, and its foe stands as he is drawn in code.
+// of its own, fetched with the first of them. Whoever's body is not here stands as he is drawn in code until it is, and
+// then, once he is at rest, in it (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
@@ -70,24 +70,39 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
+/** Since when a body's file has been asked for that is not here, each by its body, as `performance.now` has it. */
+const asked = new Map<BodyId, number>();
+/** How long the oldest of them has been on the line, ms; 0 while none is. */
+export const onTheLine = (): number => (asked.size === 0 ? 0 : performance.now()-Math.min(...asked.values()));
+
 /** Fetches a body's file and what reads it. */
 export async function fetchBody(id: BodyId): Promise<void> {
   if (here.has(id)) return;
   const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
   const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  here.set(id, { figure: await kit.readFigure(url), kit });
+  asked.set(id, performance.now());
+  try {
+    here.set(id, { figure: await kit.readFigure(url, () => asked.delete(id)), kit });
+  } finally {
+    asked.delete(id);
+  }
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
   const row = whoseBody(key), filed = row === null ? undefined : all.get(row.body);
   return row === null || filed === undefined ? null : standing(row.body, filed)(row, key, drawn);
 };
-/** The bodies that are here now, as a way to stand somebody in his: null for one who has none, or whose is not here. */
-export function bodiesHere(): (key: string, drawn: () => Cast) => Cast | null {
-  const now = new Map(here);
-  standsIn(now.keys());
-  return standsAmong(now);
+const embodies = standsAmong(here);
+/** Stands somebody in his body: null for one who has none, or whose is not here. */
+export function bodied(key: string, drawn: () => Cast): Cast | null {
+  standsIn(here.keys());
+  return embodies(key, drawn);
 }
+/** Whether whoever `key` is has a body, and it is here. */
+export const hasBody = (key: string): boolean => {
+  const row = whoseBody(key);
+  return row !== null && here.has(row.body);
+};
 
 /** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
 export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));

@@ -145,18 +145,14 @@ function planks(p:T.Object3D,x:number,y:number,z:number,w:number) {
   weather(g,2,-32);
 }
 
-export function dinner(s:Stage) {
+export function crater(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   load(p,-.94,1.53,-3.4,1.82);
-  cauldron(p,-2.49,.038,-2.04,.87);
-  const cook=player(s,'cook',-3.65,.068,-1.9,.655,'idle',.08,true);
-  joint(cook,'weapon').rotation.z=.93;
-  ledge(p,-3.12,.037,-2.25,2.92,.39);
   // An open hand held up, well off hers.
-  const n=nibs(s,1.95,-2.28,.09,3.98), his=limbs(n);
-  his.turn('chest',.08,0,.07);
-  his.turn('crown',.06,.16,.06);
+  const n=nibs(s,1.95,-2.28,.09,3.98), arms=limbs(n);
+  arms.turn('chest',.08,0,.07);
+  arms.turn('crown',.06,.16,.06);
   reach(n,-1,[-37,46,24],[-46,66,40]);
   sandbags(p,2.37,-1.45,.95,8,7);
   stand(s,'hero',-1.61,-1.27,1.9,1.68,'idle',.1);
@@ -201,19 +197,21 @@ export function bunker(s:Stage) {
   poolOfLight(p,P.bone,.3,-1.08,-1.1,5.6,.7,.5);
 }
 
-export function fire(s:Stage) {
+export function fire(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   wall(p,-1.84,.65,-3.73,6.16,5.1);
   sandbags(p,-.9,-1.49,-2.46,17,4);
   poolOfLight(p,P.fill,-1.71,.77,-3.35,5.73,4.79,.43);
   poolOfLight(p,P.wick,-1.74,-.04,-3.28,4.35,3.94,.28);
-  const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
-  const blade=joint(cook,'weapon');
-  blade.position.set(-48,45,24);
-  blade.rotation.z=.19;
-  reach(cook,-1,[-44,57,4],[-48,45,27]);
-  poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+  if(his) {
+    const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
+    const blade=joint(cook,'weapon');
+    blade.position.set(-48,45,24);
+    blade.rotation.z=.19;
+    reach(cook,-1,[-44,57,4],[-48,45,27]);
+    poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+  }
   const v=stand(s,'velvet',-.52,-1.29,1.04,2.32,'idle',.17);
   hover(v,-1.29,.042);
   reach(v,1,[26,57,7],[49,63,17]);
@@ -334,13 +332,13 @@ export function road(s:Stage) {
   poolOfLight(p,P.flare,.17,.32,-1.63,3.96,2.64,.31);
 }
 
-export function journey(s:Stage) {
+export function journey(s:Stage,his=true) {
   highway(s);
   const p=s.actors;
   dome(p,-.27,.06,-6.34,6.16);
   load(p,-1.36,1.27,-4.05,.88,false);
   load(p,.29,.76,-3.43,1.04);
-  for(let j=0;j<4;j++) player(s,j===3?'cook':'brute',3.06+j*.42,.5+j*.035,-2.8,.432,'march',2.72,false,j);
+  for(let j=0;j<4;j++) player(s,his&&j===3?'cook':'brute',3.06+j*.42,.5+j*.035,-2.8,.432,'march',2.72,false,j);
   ledge(p,2.99,.56,-3.04,3.12,.61).rotation.z=.067;
   stand(s,'wheels',-2.36,-1.28,.36,1.72);
   stand(s,'hero',-.78,-1.36,1.22,1.46,'idle',.16);

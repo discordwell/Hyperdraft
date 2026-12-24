@@ -123,6 +123,8 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
+  readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
@@ -254,8 +256,13 @@ const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt
 /** What stands on a Privateer while she has a licence of theirs. */
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
 
-/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
-export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "plate" : "plates"} off`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
+/** What each man she sent home (Pressed Men) takes off whoever waits at the act's gate, as that fight opens. */
+const AT_THE_GATE = { hard: 50, regular: 80 } as const;
+export const gateOf = (hard: boolean): number => (hard ? AT_THE_GATE.hard : AT_THE_GATE.regular);
+/** On him, while she sees the fight for the first time. */
+export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_home", name: `\u2212${men * gateOf(hard)}`, says: `${men === 1 ? "The man you sent home" : `The ${numberWord(men)} men you sent home`} got to him first.`, n: men * gateOf(hard) });
+/** Whoever a room is known by: the one with the most health. */
+export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.hp > most.hp ? e : most), null)?.uid ?? null;
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {

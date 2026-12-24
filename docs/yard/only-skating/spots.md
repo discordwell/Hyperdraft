@@ -186,10 +186,11 @@ is nothing to read but the cards.
 - **On the stage:** she rides the granite edge of a tram stop. Named first: the press gang's tram, bars on its windows
   and hands out between them. When the Sergeant is down its `doors` open, and the men walk off whistling, and so does
   everybody inside.
-- **The rule:** all fight. When he falls, whatever felled him, every Trooper still up leaves, and the fight is over. For each who leaves, the next Trooper the Pay Wagon calls takes his pay and goes home too: 18 of the
-  Wagon's health spent for nobody.
+- **The rule:** all fight. When he falls, whatever felled him, every Trooper still up leaves, and the fight is over. Each who leaves
+  has been at whoever waits at the act's gate before she gets there, and takes 50 health off him (80 on Regular): the plate he
+  would have pulled off the Pay Wagon and the blow that comes with it, and as much off anybody else who stands there.
 - **Why:** they were pressed. Nobody has paid them, and he is the one who dragged them here.
-- **Pays:** the men she didn't have to fell, and up to two fewer at the act's boss.
+- **Pays:** the men she didn't have to fell, and up to 100 off the act's boss as his fight opens.
 - **There:** a Trooper (18), the Sergeant (39), a Trooper (18), so what runs on from the Sergeant takes a man with it.
   He was to start with 12 Block; the fight is a turn shorter without and costs the same, so he hasn't it.
 - **The turn:** *a spin deck* has 21 with 10 Block: a Trooper down now, or the Sergeant half way. *A grind deck* has 32,
@@ -1207,7 +1208,7 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 **Forks on the map** then read like this:
 - *The Bell Tower or Wanted:* three landings for a tip and a bell on somebody each time, or a fight without your best
   kind.
-- *The Holy Stair or Pressed Men:* a second card for one small landing, or two men fewer at the Pay Wagon for one exact
+- *The Holy Stair or Pressed Men:* a second card for one small landing, or 100 off whoever waits at the gate for one exact
   one.
 - *The Crater or The Larder:* a part, if this deck can stand two rides; or coin for a turn of
   one kind.

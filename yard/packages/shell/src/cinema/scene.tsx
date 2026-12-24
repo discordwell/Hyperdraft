@@ -4,7 +4,7 @@ import { useDesignBox } from "../app/box.ts";
 import { lived } from "../app/held.ts";
 import type { Rect, StageScene, Swing } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act, Gait, Knock, Told } from "../stage/director.ts";
+import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
@@ -42,6 +42,8 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
+  /** Whether better than this stands here for its key by now (a file that was on its way): it is built anew then, once it stands at rest, in its place. Asked at every picture of it at rest. */
+  stale?(): boolean;
   /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
   readonly footing?:Footing;
   /**
@@ -64,8 +66,10 @@ export interface Cast {
   lens?(held:number): void;
   /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
   readonly gait?:Gait;
-  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`), and `by`, how; with neither, what the time of its way is reckoned by. Absent: reckoned from its height. */
-  reach?(using:string|null, by?:Swing|null):number;
+  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`), and `by`, how; with neither, what the time of its way is reckoned by. `to`: how the one it strikes stands, for one that brings its blow up to that. Absent: reckoned from its height. */
+  reach?(using:string|null, by?:Swing|null, to?:Aimed|null):number;
+  /** Where what it strikes with ends now, written to `at` in the world, from when that is on its way to when it is home; null in no blow, and in one that ends nowhere. The light of its blow stands there. Absent: it stands on the middle of whom it struck. */
+  tip?(at:THREE.Vector3):THREE.Vector3|null;
   /** It strikes with its own body: the shell leaves out its lean, its hop and its squash in a blow, and tells it all of that (`Told.swing`). */
   readonly strikes?:true;
   /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
@@ -258,6 +262,9 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   };
 }
 
+/** What a blow has to end within to have landed on a figure, in its own heights: so far beside its middle, and so high over its feet. */
+const ON_IT = { across: .75, low: .15, high: .9 } as const;
+
 /** How long a figure takes to turn to the lens, and back, in ms (2026-12-23, as asked: "within 150 ms"). */
 const TO_THE_LENS = 130;
 
@@ -347,6 +354,18 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  const spot = new THREE.Vector3();
+  /** Moves the light of the blow on it, as `animate` left that on its middle, to a point of the world. */
+  function lightAt(at: THREE.Vector3|null) {
+    sparks.position.set(0,0,0);
+    if (at === null) return;
+    group.updateMatrixWorld(true);
+    spot.copy(at);
+    group.worldToLocal(spot);
+    sparks.position.set(spot.x-flash.position.x,spot.y-flash.position.y,0);
+    for (const light of [flash,arc]) light.position.set(spot.x,spot.y,light.position.z);
+  }
+  const stale = (): boolean => model.stale?.() ?? false;
   // On a stage with one lamp a figure stands on the shadows of its own feet.
   shade.visible = !keyed;
   const sees = (at:Sight): void => model.sees?.(at);
@@ -357,7 +376,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -487,11 +506,11 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
-  /** The figure standing as `id`, built where there is none of that `key` yet. */
-  function figureOf(id:string, key:string) {
+  /** The figure standing as `id`, built where there is none of that `key` yet, or, of one that `rests`, a better one by now. */
+  function figureOf(id:string, key:string, rests=false) {
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure === undefined || figure.key !== key) {
+    if (figure === undefined || figure.key !== key || (rests && figure.stale())) {
       if (figure) release(figure.group);
       figure = actor(key,style,keyed !== undefined);
       for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
@@ -502,7 +521,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
-    const had = cast.get(id), figure = figureOf(id,key);
+    const rests = act === null && attack === 0 && hit === 0 && guard === 0 && away === 0 && alpha === 1 && !(told && (told.struck || told.walked || told.steps || told.swing || told.shoots || told.felled));
+    const had = cast.get(id), figure = figureOf(id,key,rests);
     if (figure !== had && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
@@ -543,7 +563,23 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   /** How the figure standing as `id` goes, where it has legs of its own, else null. It is built for the asking: one who comes in is asked before he is drawn. */
   const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
-  const reach = (id:string, key:string, using:string|null, by:Swing|null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using,by) ?? null;
+  const reach = (id:string, key:string, using:string|null, by:Swing|null, to:Aimed|null = null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using,by,to) ?? null;
+  /**
+   * Where the blow of the figure standing as `by` ends now on the one standing as `id`, in the world: never under its
+   * feet nor over its head. Null where it does not say, and where what it did reached that one from afar.
+   */
+  function metAt(by:string, id:string):THREE.Vector3|null {
+    const end = cast.get(by)?.tip?.(new THREE.Vector3()) ?? null, struck = cast.get(id);
+    if (end === null || !struck) return null;
+    const {low,high} = struck.body, tall = high-low, [across,up] = struck.stands;
+    struck.group.updateMatrixWorld(true);
+    struck.group.worldToLocal(end);
+    if (Math.abs(end.x-across) > ON_IT.across*tall) return null;
+    end.y = THREE.MathUtils.clamp(end.y,up+low+ON_IT.low*tall,up+low+ON_IT.high*tall);
+    return struck.group.localToWorld(end);
+  }
+  /** Has the light of the blow on the figure standing as `id` stand at a point of the world, or on its middle. */
+  const lightAt = (id:string, at:THREE.Vector3|null) => cast.get(id)?.lightAt(at);
   /** Whether the figure standing as `id` strikes with its own body. */
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
   /** Whether it answers a blow with its own body. */
@@ -642,7 +678,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

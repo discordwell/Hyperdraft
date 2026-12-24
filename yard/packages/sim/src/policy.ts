@@ -214,6 +214,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return (rates.reach[c.turn] ?? 0) / Math.max(1, rates.turns);
     case "flag":
     case "piece":
+    case "boss":
       return 0.5;
     case "statusesOnEnemies":
       return 0.4 ** c.statuses.length;

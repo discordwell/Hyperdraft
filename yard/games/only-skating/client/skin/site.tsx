@@ -7,7 +7,7 @@
 // gone on with, a slow line), the page before stays until it is (`fightNeeds`), and a set that will not come leaves the
 // fight in its act's own place.
 
-import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later, useLater } from "../../../../packages/shell/src/app/later.ts";
 import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
@@ -74,8 +74,20 @@ export const comesFirst = (part: Later<unknown>): void => void (first = part);
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
-/** How much longer than for its place a fight waits for the bodies in it, ms. */
-const BODIES_MS = 4000;
+/**
+ * How much longer than for its place a fight waits for the bodies in it, ms: while those are read that are here, which takes a
+ * phone a second or two. One whose file comes over the line and not out of what the browser has kept, which `LINE_MS` tells
+ * apart, is not waited for: whose it is stands as he is drawn in code.
+ */
+const BODIES_MS = 4000, LINE_MS = 600, LOOK_MS = 100;
+async function longEnough(): Promise<void> {
+  const until = performance.now() + BODIES_MS;
+  // Seen twice: a page that stood still for a while has a file here that it has not been told of.
+  for (let seen = 0; seen < 2 && performance.now() < until; ) {
+    await new Promise((r) => setTimeout(r, LOOK_MS));
+    seen = CITY.now().it!.onTheLine() > LINE_MS ? seen + 1 : 0;
+  }
+}
 const PLACES = new Map<string, Later<unknown>>();
 /**
  * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of
@@ -90,7 +102,7 @@ function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown>
     // One after another, hers first: side by side on a slow line, none would be here before the last is.
     const bodies = wantBodies(all);
     if (set !== null && !(await set.want())) throw new Error("its set did not come");
-    await Promise.race([bodies, new Promise((r) => setTimeout(r, BODIES_MS))]);
+    await Promise.race([bodies, longEnough()]);
     return true;
   }, []);
   PLACES.set(under, place);
@@ -146,31 +158,15 @@ const NEVER: Later<City> = { now: () => COMING, want: () => Promise.resolve(fals
 const Here = laterTheatre(STAGE, (m) => m.Theatre);
 const Coming = laterTheatre(NEVER, (m) => m.Theatre);
 
-/**
- * Which of these bodies the stage was built with. While the introduction lies over the fight nobody has seen it, and on a slow line
- * the story takes as long as a body does: whoever's comes meanwhile, the stage is built anew with him in it.
- */
-function useBuiltWith(ids: readonly BodyId[], covered: boolean): string {
-  const all = ids.join(" "), kept = useRef("");
-  const tells = useCallback((t: () => void) => {
-    const off = (all.split(" ") as BodyId[]).map((id) => bodyOf(id).subscribe(t));
-    return () => off.forEach((stop) => stop());
-  }, [all]);
-  const here = useSyncExternalStore(tells, () => (all.split(" ") as BodyId[]).filter((id) => bodyOf(id).now().it !== null).join(" "));
-  if (covered) kept.current = here;
-  return kept.current;
-}
-
 function Standing(props: StageProps) {
   const { backdrop, figures } = props.scene, began = useRef<{ readonly at: string; readonly place: Later<unknown> | null } | null>(null);
-  // What is waited for is settled as a fight begins: whoever comes in later stands as he can, and nobody goes while he comes.
+  // What is waited for is settled as a fight begins: whoever comes in later stands as he can until his body is here, and nobody goes while he comes.
   if (began.current?.at !== backdrop) began.current = { at: backdrop, place: placeOf(ownSet(spotOfPlate(backdrop)), bodiesOf(figures.map((f) => f.art))) };
   const { place } = began.current;
   useLater(place ?? NEVER);
-  const built = useBuiltWith(bodiesOf(["player", ...figures.map((f) => f.art)]), props.under === true);
   // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).
   useLayoutEffect(() => standIn(place), [place]);
-  return place === null || settled(place) ? <Here key={built} {...props} /> : <Coming {...props} />;
+  return place === null || settled(place) ? <Here {...props} /> : <Coming {...props} />;
 }
 
 export const Theatre = Object.assign(Standing, { part: STAGE });

@@ -6,6 +6,7 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { STICKERS } from "./stickers.ts";
+import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -134,10 +135,10 @@ const leaves = `
  */
 const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
 /**
- * A foe's part of the stone (kerb-fight.tsx `StonePlate`). On a desk his number stands under his middle with his bar under
- * it, his Block's shield before it and his marks after it: those take from the room on their side, so the number moves only
- * where they need more. On a phone the bar is beside the number and his marks are over the iron; where his Block has no room
- * of its own there, its shield stands before the bar.
+ * A foe's part of the stone (kerb-fight.tsx `StonePlate`). His number and his bar beside it stand on one foot. On a desk what
+ * is stuck to him stands over the bar and his Block's shield over its left end: neither takes from it (the owner's sheet,
+ * 2026-12-24). On a phone his marks are over the iron, and where his Block has no room of its own its shield stands before
+ * the bar.
  */
 const FOES = '.plate[data-plate-owner="enemy"]';
 const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`;
@@ -152,10 +153,14 @@ ${RUN} > [data-deal] { order: 4; }
 ${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }
 ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
-${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
-[data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
-[data-region="tail"][data-small] > button { padding: 0 16px 7px 22px; font-size: 24px; }
-[data-form="phone"] [data-region="tail"][data-small] > button { padding: 0 12px 5px 18px; font-size: 18px; }
+${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 22px 12px 38px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
+[data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 27px; }
+/* What takes a thing has its price on it too, and is the wider for it: the word stands clear of the bolts. */
+[data-form="desk"] [data-region="closer"] ${ON} { padding-left: 50px; }
+/* The question is a line of ink on the rules' paper, in the page's own letters. */
+[data-wiki-ask] [data-wiki-question] { font: inherit; font-size: 18px !important; border: none; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+[data-form="phone"] [data-wiki-ask] [data-wiki-question] { font-size: 16px !important; }
+[data-wiki-question]::placeholder { color: inherit; opacity: 0.6; }
 /* What she can't take yet lies over the page's own way on all the same: the board whole, its word dim. */
 [data-region="closer"] ${ON}:disabled { opacity: 1; color: color-mix(in srgb, var(--game-bone) 42%, transparent); }
 [data-region="closer"] [data-control="${WAY_BACK}"] { ${BARE}; font-size: ${gothic(34)}; }
@@ -169,14 +174,18 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 /* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
 [data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
 [data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
-/* A stroke of the brush on the stone, dark where it has run out. */
-[data-region="fight"] .plate [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: var(--game-night) !important; clip-path: polygon(0 14%, 1.5% 0, 60% 6%, 98% 0, 100% 24%, 99.2% 86%, 97% 100%, 40% 93%, 1% 100%, 0.4% 72%); }
-${FOE} { display: grid !important; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 3px 5px !important; align-items: center; }
+/* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
+[data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
+[data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
+/* Red paint on the stone, worn (the owner's sheet, 2026-12-24: these reds), in a trough that is dark where it has run out. */
+[data-region="fight"] ${FOES} [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: #0a0d13 !important; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(150,178,210,.28); }
+[data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
+${FOE} { display: grid !important; grid-template-columns: auto var(--foe-wide); gap: 0 var(--foe-gap) !important; justify-content: center; align-content: end; align-items: end; height: var(--foe-feet); }
 ${FOE} > :first-child { display: contents !important; }
-${FOE} > :first-child > [data-hp] { grid-area: 1 / 2; }
-${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 1; justify-self: end; margin-block: -20px !important; }
-${FOE} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; margin-block: -20px; flex-wrap: nowrap !important; }
-${FOE} [data-hp-bar] { grid-area: 2 / 1 / 3 / 4; justify-self: center; width: min(100%, 160px); }
+${FOE} > :first-child > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
+${FOE} [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; }
+${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
+${FOE} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }
 ${TIGHT} { gap: 0 3px !important; }
 ${TIGHT} > [data-hp] { order: -1; width: 100%; }
 ${TIGHT} > [data-hp-bar] { min-width: 0 !important; }

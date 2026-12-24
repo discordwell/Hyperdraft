@@ -134,7 +134,7 @@ function sumWords(l: Landing): string {
       after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
     } else {
       close();
-      if (i.what === "board") sum = Math.floor(sum + 1e-9);
+      if (i.what === "board" || i.what === "place") sum = Math.floor(sum + 1e-9);
       sum = times ? sum * i.n : sum + i.n;
       after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
     }

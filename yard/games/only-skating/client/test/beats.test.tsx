@@ -29,6 +29,7 @@ import { BODIES, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
+import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { lineChips } from "../fight.tsx";
@@ -277,6 +278,22 @@ describe("a landing", () => {
     const goes = only(land.laid.filter((c) => beatsOf([c], "defeat").some((b) => b.by?.pose === LEAVES)), "Bailiffs walking off");
     const next = land.laid.find((c) => c.at >= goes.at && c.beats.some((b) => b.beat === "attack"))!;
     expect(next.at).toBeLessThan(goes.at + PAID.ms / 2);
+  });
+
+  // Regression (2026-12-24, a stranger who owed two debts): the next Bailiff came in 0.8 s after the gods' line began and
+  // his own words took its place as its last letter was sprayed, so nothing seen said that one of the two was paid.
+  it("of one debt of two keeps the next Bailiff and his words back until the gods' line has been read, at every level", () => {
+    for (const level of ["light", "off"] as const) {
+      const two = fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED, debt: (r) => owing(r, [blessingOfGod("spin"), blessingOfGod("flip")]) });
+      const s = edit(game, spins(two, 4, level), (es) => {
+        for (const e of es.enc.enemies) e.hp = 90;
+      });
+      const { laid } = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`, level);
+      const paid = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go"), next = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.bailiff)), "Bailiffs come in");
+      expect(next.at - paid.at, level).toBeGreaterThanOrEqual(LET_OFF_MS);
+      const goes = laid.find((c) => beatsOf([c], "defeat").some((b) => b.how === "flee"))!;
+      expect(goes.at - paid.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
+    }
   });
 
   it("that ends the fight on the feat itself keeps the page until the gods' line is read", () => {

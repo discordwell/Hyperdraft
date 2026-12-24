@@ -22,7 +22,7 @@ import { edit, fightOf, inHand, play } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { bossName, stopWords } from "../grid.tsx";
+import { stopWords } from "../grid.tsx";
 import client from "../index.tsx";
 import { LINE_LOOK, afterLine, rideLines, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
@@ -241,9 +241,8 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 
   it("names who the boss is on its stop", () => {
-    expect(bossName(1)).toBe("The Pay Wagon");
-    const boss = { id: "boss", kind: LAST_STOP, row: 9, col: 0, says: "95 to 105 coin, a part and a card" } as never;
-    expect(stopWords(boss, "Boss", 1).line).toContain("The Pay Wagon");
+    const boss = { id: "boss", kind: LAST_STOP, row: 9, col: 0, name: "The Pay Wagon", case: "a1_boss", says: "95 to 105 coin, a part and a card" } as never;
+    expect(stopWords(boss, "Boss").title).toBe("The Pay Wagon");
   });
 
   it("draws an uncommon card's rarity in an ink that is not the hover's", () => {
