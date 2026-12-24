@@ -99,8 +99,8 @@ export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number,
 /** What these pages ask stands at the upper left, always, where a signal has its title, in these very words (asked for so, 2026-12-23). `line`: all in one line over the words, where a phone has no room beside them. */
 export const Asking = ({ title, under, line = false }: { readonly title: string; readonly under?: ReactNode; readonly line?: boolean }) => <header className="lk-asking" {...(line ? { 'data-line': '' } : {})}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
 export const ASKS = {
-  grow: { title: 'A new hand.', under: 'Take one.' }, take: { title: 'Take one.' }, further: 'One hand grows stronger.', home: 'One of our parts goes home.',
-  room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'We hold more than she has cubicles for.' : `No cubicle is free for ${name}.`, under: 'Cut one of these loose.' }),
+  grow: { title: 'A new part.', under: 'Take one.' }, take: { title: 'Take one.' }, further: 'Make a part better.', home: 'You leave one part here.',
+  room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'You hold more than you have cubicles for.' : `No cubicle is free for ${name}.`, under: 'Cut one of these loose.' }),
 } as const;
 /** How high that line is on a phone. */
 export const LINE = 15;

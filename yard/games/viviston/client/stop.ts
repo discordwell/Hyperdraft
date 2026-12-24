@@ -3,6 +3,7 @@
 import { KINDS } from "../content/foes.ts";
 import { fullHull } from "../fight/types.ts";
 import type { SeenStop } from "../rules/observe.ts";
+import { ROPES } from "./fight/chains.ts";
 import { BERTH, BERTH_LINE, STOPS } from "./words.ts";
 
 /** What a stop is called. */
@@ -11,10 +12,10 @@ export const stopName = (kind: SeenStop["kind"], act: number): string => (atBert
 /** What one gets or risks there. */
 export const stopLine = (kind: SeenStop["kind"], act: number): string => (atBerth(kind, act) ? BERTH_LINE : STOPS[kind].line);
 
-/** Who stands there, each kind once and how many of it. */
+/** The ships that stand there, each kind once and how many of it. What one of them is made fast to her by is no ship. */
 export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; readonly n: number }[] {
   const all = new Map<string, number>();
-  for (const f of foes) all.set(f.id, (all.get(f.id) ?? 0) + 1);
+  for (const f of foes) if (ROPES[f.id] === undefined) all.set(f.id, (all.get(f.id) ?? 0) + 1);
   return [...all].map(([id, n]) => ({ id, n }));
 }
 

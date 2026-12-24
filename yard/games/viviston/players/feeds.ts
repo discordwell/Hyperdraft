@@ -28,4 +28,10 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   politeCough: ["oneWithButtons", "goodSilver", "halfABridge", "pinkie"],
   sorryGun: ["greatArm", "ticklishBit", "goodRiddance", "everybodyPull"],
   whip: ["ticklishBit", "itchyPalm", "milkTeeth", "nip"],
+  // Thrown.
+  bigLoudOne: ["sling", "churchOrgan", "tantrum", "paperweight"],
+  frontDoor: ["readingLamp", "dogLead", "heaveHo", "dinnerGong"],
+  longNose: ["greenThumb", "fatLip", "bagOfBolts", "heaveHo"],
+  paperweight: ["sling", "bigLoudOne", "longNose", "heaveHo"],
+  thickSkin: ["readingLamp", "sling", "longNose", "fatLip"],
 };
