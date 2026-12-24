@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
 import { isTurning, stands } from '../turning';
+import { WithWiki } from '../wiki/here';
 import { enter, leave, listen } from './audio';
 import { letters } from './dress';
 import { groundHere, keepGround } from './ground';
@@ -48,7 +49,7 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
     enter(game.id, { page });
     return () => leave(game.id);
   }, [game.id, page]);
-  return <Whole><div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}<Cover /></div></Whole>;
+  return <Whole><WithWiki game={game} page={page}>{children}<Cover /></WithWiki></Whole>;
 }
 
 /** A page that nobody turned to (its address was opened) comes out of its own ground when it stands whole. It never takes a press. */

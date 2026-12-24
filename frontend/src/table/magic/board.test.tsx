@@ -6,7 +6,7 @@ import MatchPage from '../Match';
 import { introSeen, markIntro } from '../memory';
 import type { Move, Page } from '../types';
 import { looseOf } from './loose';
-import type { Card, Item, MagicBoard, Side } from './index';
+import type { Card, Item, Lane, MagicBoard, Side } from './index';
 
 const side = (id: string, more: Partial<Side> = {}): Side => ({
   id, life: 20, hand: [], hand_size: 0, library: 30, top: [], creatures: [], lands: [], others: [], graveyard: [], exile: [], mana: { total: 0 }, land_drop: false, ...more,
@@ -73,6 +73,21 @@ describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => 
     fireEvent.keyDown(held, { key: 'Enter' });
     const ghost = () => document.querySelector(game === 'mtg' ? '.ty-plate[data-of=fright][data-ghost] .ty-pt' : '.mx-unit[data-thing=fright][data-ghost] .mx-pt')?.textContent;
     await waitFor(() => expect(ghost()).toBe('3/3'), { timeout: 8000 });
+  });
+});
+
+// The critic, 2026-12-24: Jadelight Ranger explores, so what it will be hangs on two hidden cards. Held over the table it emptied the whole page.
+describe.each(['draft', 'mtg'])('%s, a creature whose strength a hidden card decides, held over the table', (game) => {
+  it('stands there with a question mark for each number, and the page stays', async () => {
+    const ranger = card('Jadelight Ranger', { power: 2, toughness: 1, base: [2, 1] }), cards = { ...board().cards, ranger }, unsure = { unsure: true };
+    ahead = board({ stack: [], you: side('p1', { creatures: ['seer', 'ranger'] }), cards: { ...cards, ranger: { ...ranger, power: unsure, toughness: unsure, counters: { '+1/+1': unsure }, keywords: unsure } } } as unknown as Partial<MagicBoard>);
+    await sit(game, board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['ranger'], hand_size: 1 }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Jadelight Ranger', kind: 'cast', source: 'ranger' }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=ranger]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    const numbers = (id: string) => document.querySelector(game === 'mtg' ? `.ty-plate[data-of=${id}] .ty-pt` : `.mx-unit[data-thing=${id}] .mx-pt`)?.textContent;
+    await waitFor(() => expect(numbers('ranger')).toBe('?/?'), { timeout: 8000 });
+    expect(numbers('seer')).toMatch(/^\d+\/\d+$/);
   });
 });
 
@@ -304,6 +319,53 @@ describe('the draft', () => {
     expect(screen.getByLabelText('1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'No more' })).toBeInTheDocument();
     await waitFor(() => expect([...seer().querySelectorAll('.t-then')].map((e) => e.textContent)).toEqual(['2', '2']));
+  });
+
+  // The critic, 24 December 2026: "28, then 29" for the 1 their Soul Warden gives, and not a word of the ninja's blow; and in the fight he wore the snail.
+  // The critic, 2026-12-24: over whom Control Magic would take stood the arrow of one that goes back to the hand.
+  it('who changes sides has an arrow to the side where it will stand, and not the one back to the hand', async () => {
+    const takes = card('Control Magic', { types: ['Enchantment'], line: 'Enchantment — Aura', power: undefined, toughness: undefined, base: undefined }), cards = { ...board().cards, takes };
+    const you = side('p1', { hand: ['takes'], hand_size: 1 });
+    ahead = board({ stack: [], you: { ...you, hand: [], hand_size: 0, creatures: ['seer'], others: ['takes'] }, foe: side('p2'), cards: { ...cards, takes: { ...takes, on: 'seer' } } });
+    await sit('draft', board({ stack: [], active: 'you', you, foe: side('p2', { creatures: ['seer'] }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Control Magic', kind: 'cast', source: 'takes', targets: ['seer'] }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=takes]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    await waitFor(() => expect(document.querySelector('[data-thing=seer][data-can]')).not.toBeNull());
+    document.querySelector<HTMLElement>('[data-thing=seer]')!.focus();
+    await waitFor(() => expect(document.querySelector('[data-thing=seer]:not([data-ghost]) .mx-crosses')?.getAttribute('data-to')).toBe('you'), { timeout: 8000 });
+  });
+
+  it('a ninja looked at in a fight shows the end of that fight with him in it: his number, and the life that is left', async () => {
+    const lane = (attacker: string, through: number) => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through });
+    const fights = (l: Lane, foe: number) => ({ by: 'you' as const, stage: 'blocked' as const, lanes: [l], result: { you: 20, foe, dies: [] }, could: [] });
+    const cards = { ...board().cards, ninja: card('Ninja of the Deep Hours', { power: 2, toughness: 2, sick: true, tapped: true }) };
+    const laid = board({ active: 'you', step: 'blockers', stack: [], you: side('p1', { creatures: ['seer'], hand: ['ninja'], hand_size: 1 }), foe: side('p2', { life: 28 }), cards, combat: fights(lane('seer', 1), 27) });
+    ahead = { ...laid, you: side('p1', { creatures: ['ninja'], hand: ['seer'], hand_size: 1 }), foe: side('p2', { life: 29 }), combat: fights(lane('ninja', 2), 27) };
+    await sit('draft', laid, [PASS]);
+    const button = document.querySelector('.t-end')!;
+    fireEvent.pointerMove(button, { pointerType: 'mouse', clientX: 40, clientY: 40 });
+    await waitFor(() => expect(document.querySelector('.mx-lane .mx-through b')).toHaveTextContent('2'));
+    expect(document.querySelector('.mx-instead [data-thing=ninja]')).not.toBeNull();
+    expect(document.querySelector('.mx-instead .mx-snail')).toBeNull();
+    const life = document.querySelector('.mx-player[data-who=foe] .mx-life')!;
+    expect(life.querySelector('em')).toHaveTextContent('27');
+    expect(life.querySelector('.t-then')).toBeNull();
+  });
+
+  // The critic, 24 December 2026: six times "Draw a card? Yes, No" in a box, six times Yes, and Undo stood where the big button had been.
+  it('what is only given stands on the big button, with a small "No"; what has to be paid for is asked in words', async () => {
+    const answers = (yes: string): Move[] => [{ ...PASS, id: '["pick",true]', kind: 'choose', label: `Ninja of the Deep Hours: ${yes}` }, { ...PASS, id: '["pick",false]', kind: 'choose', label: "Ninja of the Deep Hours: don't" }];
+    const asks = (prompt: string) => board({ active: 'you', stack: [], ask: { kind: 'choice', prompt, source: 'seer', options: [], picked: [], least: 1, most: 1 } });
+    await sit('draft', asks('Draw a card?'), answers('draw a card'));
+    expect(document.querySelector('.t-end')).toHaveTextContent('Draw');
+    expect(document.querySelector('.t-end')?.getAttribute('data-say')).toBe('Ninja of the Deep Hours: draw a card.');
+    expect(screen.getByRole('button', { name: 'No' })).toHaveClass('mx-small');
+    expect(document.querySelector('.mx-asked')).toBeNull();
+    cleanup();
+    await sit('draft', asks('Pay 3?'), answers('pay 3'));
+    expect(document.querySelector('.mx-asked')).toHaveTextContent('Pay 3?');
+    expect(document.querySelector('.t-end')).toBeNull();
   });
 
   // The critic, 24 December 2026: "One target only. I clicked it, thought it done and drew my attacker: nothing moved", and "a click on a creature after Crew asks for the creature again".

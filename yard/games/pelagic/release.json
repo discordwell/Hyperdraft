@@ -1,14 +1,14 @@
 {
- "commit": "0c883264466b0d3370fc847938fae600183c2b77",
+ "commit": "c67b297962ae74059836a60bf2cca5661f3ad469",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T07:31:05Z",
+ "moved": "2026-12-24T08:13:33Z",
  "news": {
-  "said": "Lost? Ask the game why",
-  "at": "2026-12-24T07:31:05Z"
+  "said": "The start says how far undo goes",
+  "at": "2026-12-24T08:13:33Z"
  }
 }

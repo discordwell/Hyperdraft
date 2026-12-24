@@ -26,6 +26,28 @@
 .fi-dusk { position: absolute; inset: 30% 0 0; pointer-events: none; background: linear-gradient(to top, rgb(22 14 60 / .62), rgb(22 14 60 / .3) 50%, transparent); opacity: 0; transition: opacity .5s; }
 .fi-dusk-ledge { z-index: 17; inset: auto 0 0; height: var(--ledge); background: rgb(14 8 44 / .38); }
 .fi-dusk[data-on] { opacity: 1; }
+/* The last blow (2026-12-24): from its wind-up on the street comes nearer to the banner it goes for, which alone hangs in the light. As it lands a flash goes over all of
+   it and the weather turns at once; a breath long not even the rain falls (`BREATH` in blow.ts); and as the banner comes off its pole the street goes back. Where nothing
+   moves, and where the match was given up, only the light answers. Who is out keeps the night. */
+.fi-eye { position: absolute; inset: 0; z-index: 43; pointer-events: none; transition: background-color .3s; }
+.fi[data-out=lost] .fi-eye { background-color: rgb(10 10 46 / .36); }
+.fi[data-out] .fi-street { transition-delay: .25s; } .fi[data-out] .fi-street[data-on] { transition: opacity .25s; }
+.fi[data-out] .fi-street[data-on] ~ .fi-crowd { transition-delay: .25s; animation-delay: 0s, .25s; }
+@media (prefers-reduced-motion: no-preference) {
+  .fi { --eye: calc(100% - 95 * var(--u)) calc(92 * var(--u)); --nearer: 1.16; transform-origin: 100% 0; transition: scale .8s cubic-bezier(.45, 0, .25, 1); }
+  .fi[data-loses=you] { --eye: calc(109 * var(--u)) calc(310 * var(--u)); transform-origin: 0 34%; }
+  .fi[data-phone] { --eye: calc(100% - 28 * var(--u)) calc(44 * var(--u)); --nearer: 1.22; }
+  .fi[data-phone][data-loses=you] { --eye: calc(30 * var(--u)) calc(44% + 44 * var(--u)); transform-origin: 0 52%; }
+  .fi[data-ends] { scale: var(--nearer); transition: scale .4s cubic-bezier(.4, 0, .3, 1); }
+  .fi-eye::before, .fi-eye::after { content: ''; position: absolute; inset: 0; opacity: 0; }
+  .fi-eye::before { background: radial-gradient(circle at var(--eye), transparent calc(110 * var(--u)), rgb(12 8 42 / .4) calc(300 * var(--u)), rgb(12 8 42 / .7) calc(760 * var(--u))); transition: opacity .6s; }
+  .fi[data-ends] .fi-eye::before { opacity: 1; animation: fi-there .4s; }
+  .fi-eye::after { background: radial-gradient(circle at var(--eye), #fffbe6, rgb(255 232 160 / .8) 26%, rgb(255 214 120 / .4)); }
+  .fi[data-out=lost] .fi-eye::after { background: radial-gradient(circle at var(--eye), #f2f4ff, rgb(170 190 255 / .6) 26%, rgb(90 110 220 / .3)); }
+  .fi[data-ends][data-out] .fi-eye::after { animation: fi-flashes .36s ease-out; }
+  .fi[data-ends][data-out] :is(.fi-body, .fi-rain, .fi-paper) { animation-play-state: paused; }
+}
+@keyframes fi-flashes { from { opacity: 1; } }
 :is(.fi-bits, .fi-coins) { position: absolute; inset: 0; pointer-events: none; }
 .fi-bits { z-index: 45; } .fi-coins { z-index: 34; }
 .fi-bit { position: absolute; left: 0; top: 0; margin: calc(-10 * var(--u)) 0 0 calc(-10 * var(--u)); }
@@ -391,9 +413,8 @@ button.fi-pin { cursor: pointer; }
 .fi-owing .fi-credit { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); }
 
 /* ---- the wiki: a balloon is shown whole, against its sky */
-[data-game=finance] .wiki-art { object-fit: contain; object-position: 50%; }
-[data-game=finance] :is(.wiki-card-art, .wiki-deck-art) { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
-[data-game=finance] .wiki-deck-art { border-radius: 10px; }
+[data-game=finance] .gw-art img { object-fit: contain; object-position: 50%; }
+[data-game=finance] .gw-art { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
 
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; translate: 0 -54%; } }

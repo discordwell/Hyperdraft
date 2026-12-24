@@ -260,6 +260,34 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
 
 
+def _sent(match) -> list[str]:
+    board = match.board()
+    return sorted(board["cards"][lane["attacker"]]["name"] for lane in (board["combat"] or {"lanes": []})["lanes"])
+
+
+def test_who_can_no_longer_attack_is_no_longer_sent():
+    """A creature sent and then killed by one's own Shock stood in the attack: the button still said Attack, and pressing it
+    gave the turn's fight away for nothing (tutorial-mtg, 2026-12-24)."""
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock", "Llanowar Elves"]}, {})
+    without = {a.kind for a in match.legal()}
+    do(match, "Attack them with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on your Hired Claw")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
+    do(match, "Tap Llanowar Elves")
+    assert _sent(match) == [] and {a.kind for a in match.legal()} <= without
+    assert not any(a.kind in ("attack", "home") for a in match.legal())
+
+
+def test_nobody_is_sent_at_a_planeswalker_that_is_gone():
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock"]},
+                  {"board": [("Ral, Crackling Wit", {"counters": {"loyalty": 2}})]})
+    do(match, "Attack their Ral, Crackling Wit with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on their Ral")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
+
+
 def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
     """The dead attacker stood in its lane and could still be blocked, and a blocker placed before it stayed there (2026-12-22)."""
     match = _attacked_with_an_answer_in_hand()
