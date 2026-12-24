@@ -21,20 +21,20 @@ const OFF = { down: 420, up: -200 } as const;
 
 /** One of them in the last picture: the feet, in px of the page, and the height. */
 type Stood = { readonly feet: Point; readonly height: number };
-/** The last picture of a run lost: her place, and whoever struck her where he stands now, or nobody. */
-export type LastPicture = { readonly her: Stood; readonly him: (Stood & { readonly who: FigureId }) | null };
+/** The last picture of a run lost: she where the blow threw her, `thrown` of her heights from where she stood, and whoever struck her where he stands now, or nobody. */
+export type LastPicture = { readonly her: Stood & { readonly thrown: number }; readonly him: (Stood & { readonly who: FigureId }) | null };
 /** An oval of light: its middle and how far it reaches. */
 type Pool = { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
 
 /** It gets dark over this long from when she lies, ms at Normal, to so much of black. */
-const DARKENS = { ms: 300, to: 0.9 } as const;
-/** The light on each: its middle from the feet, how far it reaches, in the heights of whoever it is on, and how much wider it is as it begins to close in. She lies on her back behind where she stood, thrown there. */
-const LIGHT = { her: { x: -0.7, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.5, rx: 0.62, ry: 0.72 }, from: 2.4 } as const;
+export const DARKENS = { ms: 300, to: 0.9 } as const;
+/** The light on each: its middle from the feet, how far it reaches, in the heights of whoever it is on, and how much wider it is as it begins to close in. She lies on her back behind her feet. */
+const LIGHT = { her: { x: -0.55, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.5, rx: 0.62, ry: 0.72 }, from: 2.4 } as const;
 /** A light is whole so far out, a share of its reach, and gone at so much more than all of it. */
 const EDGE = { whole: 0.7, gone: 1.35 } as const;
 
 /** Where the light lies `ms` after she came to lie there, and how dark it is outside it: null while it is light everywhere. */
-export function lightOf(p: LastPicture, ms: number): { readonly dark: number; readonly pools: readonly Pool[] } | null {
+export function lightOf(p: { readonly her: Stood; readonly him: Stood | null }, ms: number): { readonly dark: number; readonly pools: readonly Pool[] } | null {
   if (ms <= 0) return null;
   const k = 1 - (1 - clamp01(ms / DARKENS.ms)) ** 2, wide = LIGHT.from + (1 - LIGHT.from) * k;
   const on = ({ feet, height }: Stood, l: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }): Pool => ({ x: feet.x + l.x * height, y: feet.y + l.y * height, rx: l.rx * height * wide, ry: l.ry * height * wide });
@@ -50,41 +50,45 @@ export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number):
   }, light.dark);
 }
 
-/** Both as the stage has them now: he stands off his place by `strays`, and the picture has gone as far as `gone` says. */
-export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, gone: Travelled | null): LastPicture {
+/** Both as the stage has them now: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
+export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null): LastPicture {
   const drawn = (f: Stood, off = 0): Stood => (gone === null ? { feet: { x: f.feet.x + off, y: f.feet.y }, height: f.height } : { feet: { x: gone.from.x + (f.feet.x + off - gone.from.x - gone.x) * gone.nearer, y: gone.from.y + (f.feet.y - gone.from.y) * gone.nearer }, height: f.height * gone.nearer });
   const him = l.foes.find((f) => FIG.foe(f.uid) === by);
-  return { her: drawn(l.hero), him: him === undefined ? null : { who: FIG.foe(him.uid), ...drawn(him, strays) } };
+  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), ...drawn(him, strays) } };
 }
 
 /** The last picture there was, for the page that comes of it (`leftStanding`). */
 let left: LastPicture | null = null;
-/** How the two of them stood on the last frame of the fight that lost the run, in px of its page, so that the page after it can go on from there: null where nothing moved, or no fight was seen to end. */
+/** How the two of them stood on the last frame of the fight that lost the run, in px of its page, so that the page after it can go on from there, and stands so until the next fight: null where nothing moved, or no fight was seen to end. */
 export const leftStanding = (): LastPicture | null => left;
 
 /** The dark is painted this many times smaller than the page: it has no edge anywhere. */
 const COARSE = 6;
+/** Paints the dark round a light on a canvas; `x` and `y`: where its corner is in px of the page. */
+export function paintDark(el: HTMLCanvasElement | null, light: ReturnType<typeof lightOf>, x = 0, y = 0): void {
+  const pen = el?.getContext("2d");
+  if (el == null || pen == null || light === null) return;
+  const w = Math.max(1, Math.ceil(el.clientWidth / COARSE)), h = Math.max(1, Math.ceil(el.clientHeight / COARSE));
+  if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
+  const dark = pen.createImageData(w, h);
+  for (let down = 0, i = 0; down < h; down++) for (let across = 0; across < w; across++, i += 4) {
+    dark.data[i] = 4;
+    dark.data[i + 1] = 5;
+    dark.data[i + 2] = 12;
+    dark.data[i + 3] = Math.round(255 * darkAt(light, x + (across + 0.5) * COARSE, y + (down + 0.5) * COARSE));
+  }
+  pen.putImageData(dark, 0, 0);
+}
 
 function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" }>; readonly layout: FightLayout }) {
   const { ends, layout } = props, store = useStore(), canvas = useRef<HTMLCanvasElement>(null);
   // Once the replay is over it is as dark as it gets, until the page has turned.
   const t = useSince(ends) ?? Number.POSITIVE_INFINITY;
-  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.travelled?.() ?? null);
+  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.drawnAt?.(FIG.hero)?.thrown ?? 0, store.stageApi?.travelled?.() ?? null);
   const light = lightOf(picture, t - ends.lies);
   useLayoutEffect(() => {
     left = picture;
-    const el = canvas.current, pen = el?.getContext("2d");
-    if (el == null || pen == null || light === null) return;
-    const w = Math.max(1, Math.ceil(el.clientWidth / COARSE)), h = Math.max(1, Math.ceil(el.clientHeight / COARSE));
-    if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
-    const dark = pen.createImageData(w, h);
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-      dark.data[i] = 4;
-      dark.data[i + 1] = 5;
-      dark.data[i + 2] = 12;
-      dark.data[i + 3] = Math.round(255 * darkAt(light, (x + 0.5) * COARSE, (y + 0.5) * COARSE));
-    }
-    pen.putImageData(dark, 0, 0);
+    paintDark(canvas.current, light);
   });
   return <canvas ref={canvas} data-region="last-light" data-dark={light === null ? 0 : light.dark.toFixed(2)} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", visibility: light === null ? "hidden" : undefined }} />;
 }

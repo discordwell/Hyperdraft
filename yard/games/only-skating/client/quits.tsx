@@ -179,7 +179,7 @@ export function QuitsHead(props: { readonly relic: string; readonly tall: number
   if (q === null) return null;
   const phone = props.phone === true;
   return (
-    <div data-region="quits" className={phone ? "row" : "col"} style={{ alignItems: "center", gap: phone ? 12 : 10, flexShrink: 0 }}>
+    <div data-region="quits" className="col" style={{ alignItems: "center", gap: phone ? 4 : 10, flexShrink: 0 }}>
       <QuitterFigure relic={props.relic} tall={props.tall} />
       <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)" }}>{q.who} quits</h2>
     </div>

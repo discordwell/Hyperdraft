@@ -9,6 +9,7 @@ import { INK } from '../pieces/palette.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
 import { voice } from './voice.js'
 import { BAYS, HERS, MOUTH } from './line.js'
+import { tears as opened } from './seam.js'
 import { fresh, openFrom, placed, put as wounds, torn } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
@@ -315,7 +316,7 @@ function live(p, dt) {
   rolled(p, dt); snaps(p); p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  if (p.holes.length || p.uni.uScars.value.x < 0) fresh(p.uni, p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), p.at0.turn); plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  if (p.holes.length || p.open || p.uni.uScars.value.x < 0) fresh(p.uni, [...p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), ...opened(p, clock)], p.at0.turn); plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
 /** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
 const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)

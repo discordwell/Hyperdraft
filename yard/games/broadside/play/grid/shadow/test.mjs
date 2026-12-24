@@ -180,6 +180,23 @@ test('in a fight without a captain Jettison adds up to the size of a small foe',
   assert.deepEqual(thrown(end).map((e) => e.took), [2, 4, 6].filter((n) => n < size + 2)); assert.ok(end.events.some((e) => e.t === 'gone' && e.id === `f${f.id}` && e.why === 'destroyed'))
 })
 
+/** A turn in which so many hits come out of her stern (two a card), after the cards that are named: what lies there is put back behind her first. */
+const hits = (s, n, q, at, ...first) => { const [x, y] = cell(s, ...at); Object.assign(q(s), { x, y }, q(s).kind ? { face: s.face, held: 9 } : { still: 9, helm: null, hand: [], deck: [], pile: [] }); s.rubble = []; s.hand = holds(...first, 'jettison', ...Array(n / 2).fill('gun')); return rules.step(press(s, ...first.map((_, i) => `card:1.${i}:me`), ...(n ? [`card:1.${first.length}:off2`] : [])), 'end').state }
+test('No Time to Weld: a small foe that was hit goes on from there in the next turn, and with the + for as long as it is hit', () => {
+  const small = (...turns) => turns.reduce((s, [n, ...first]) => (s.over ? s : hits(s, n, (q) => q.foes[0], [-5, 0], ...first)), still()), open = (s) => rules.see(s).foes[0].open // a Gunship, that breaks at five
+  assert.equal(open(small([4, 'seam'])), 1); assert.equal(small([4, 'seam'], [2]).over, 'won'); assert.equal(small([4], [4]).over, null, 'without it all of it is whole again')
+  assert.equal(open(small([4, 'seam'], [0])), null, 'a turn without a hit'); assert.equal(small([4, 'seam'], [0], [2]).over, null); assert.equal(small([2, 'seam'], [2], [2]).over, null, 'one turn more, and no other'); assert.equal(small([2, 'seam2'], [2], [2]).over, 'won')
+  const s = still(); s.hand = holds('seam', 'seam'); assert.equal(rules.refuses(press(s, 'card:1.0:me'), '1.1')[0].why, 'What you hit stays open already')
+})
+test('No Time to Weld: his armor that was used up is used up in the next turn as well, his bow loses its plate in both, and what shutters stop uses up nothing', () => {
+  const him = (q) => q.him, start = (turn = 0) => { const s = alone(); s.him.face = (s.face + turn) % 4; return s }, bow = [-9, 0], side = [-6, 0], of = (s, at) => rules.see(s).him.armor[at]
+  const a = hits(start(1), 2, him, side, 'seam'), at = Object.keys(rules.see(a).him.open)[0]; assert.deepEqual([rules.see(a).him.open, of(a, at).armor], [{ [at]: 0 }, 0]); assert.equal(hits(structuredClone(a), 2, him, side).him.lights, a.him.lights - 2); assert.equal(of(hits(structuredClone(a), 0, him, side), at).armor, 2)
+  const b = hits(start(), 2, him, bow, 'seam'); assert.deepEqual([of(b, 'bow').plates, of(b, 'bow').armor], [3, 2], 'two of four were used up, and one of them is gone for good'); const c = hits(structuredClone(b), 4, him, bow); assert.equal(c.him.lights, b.him.lights - 2); assert.equal(of(c, 'bow').plates, 2)
+  const f = structuredClone(b); f.him.lights = 1; f.torps = []; const [x, y] = cell(f, -6, 0); Object.assign(f.him, { x, y, face: f.face }); assert.deepEqual([Object.keys(rules.see(f).him.open), rules.see(f).him.stays], [['bow'], {}], 'nothing is said of a turn that does not come')
+  const d = start(1); d.him.seal = 1; assert.equal(of(hits(d, 2, him, side, 'seam'), at).armor, 2)
+  const e = alone(); e.him.seam = 1; e.took = { port: 2 }; e.waits = 0; assert.deepEqual(rules.see(rules.step(e, 'end').state).me.open, { port: 0 }, 'he can lay it too')
+})
+
 test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }

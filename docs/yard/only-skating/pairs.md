@@ -24,7 +24,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | | Said before | Says now | did something in | worth |
 |---|---|---|---|---|
 | **Swellbow** | When you wipe out, gain 20 Block. | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | 9%, now 94% | 3.2, now 5.2 |
-| **The Provost's Whistle** | When a line rides on a second time, make every foe lose its turn. | When a line rides on a second time, every foe loses its turn. (Blown on a fight's first ride too until 12:05 on 23 December: two rides running cost her nothing then, on 18 boards of 20.) | 13%, now 76% | 2.4, now 16.1 |
+| **The Provost's Whistle** | When a line rides on a second time, make every foe lose its turn. | When a line rides on a second time, every foe loses its turn, and nobody closes in. (Blown on a fight's first ride too until 12:05 on 23 December: two rides running cost her nothing then, on 18 boards of 20.) | 13%, now 76% | 2.4, now 16.1 |
 | **Afterglow** | Each flip saves 1 more symbol. After a ride, 1 more energy. | Ride: each flip keeps 1 more symbol. 1 more energy on turn 1 and after riding. | 25%, now 75% | 2.4, now 7.5 |
 | **Bald Grip Tape** | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 2 cards. | Draw 2 cards for every Grip you spend. Every ride spends one, hurt or not, or 3 health in its place. | 31%, now 31% | 2.4, now 2.2 |
 | **Loophole** | They start closing in 2 turns late. | They start closing in 2 turns late. Bailiffs start hitting a turn late. | 31%, now 34% | 0.5, now 0.8 |

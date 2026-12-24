@@ -312,6 +312,13 @@ export const PROOFS: Proofs = {
       const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
     },
   },
+  "seam-one-turn-off": {
+    says: "no", shows: "No Time to Weld+ and a torpedo at his side, then a turn with another one, and a turn without",
+    run() {
+      const s = duel([0, -7, 0]), at = "port", strikes = (q: State): State => { const r = copy(q); torpedo(r, r.him, [0, -4, 1], { mine: true, n: RULES.armor.port, runs: 3 }); return r; }, stands = (q: State) => rules.see(q).him.armor[at].armor;
+      s.hand = [{ uid: "w", id: "seam2" }] as State["hand"]; const open = turn(strikes(press(s, "his:")), "card:w:me"); expect(stands(open)).toBe(0); const again = turn(strikes(open)); expect(stands(again)).toBe(0); expect(stands(turn(again))).toBe(RULES.armor.port); expect(stands(turn(open))).toBe(RULES.armor.port);
+    },
+  },
   "his-escorts": {
     says: "no", shows: "The Carrier as he begins, with one hull left and a torpedo behind him",
     run() {

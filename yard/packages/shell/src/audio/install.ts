@@ -4,7 +4,7 @@
 
 import { pageKindOf } from "../app/App.tsx";
 import type { Snapshot, Store } from "../app/store.ts";
-import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
+import type { GameShape, ModelOf, PageKind, ShellState, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
 import { bedsFetched, bedsSoon, bedsWanted, farWanted, heardAs, placeOf, soundsOf, triedBy } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
@@ -38,8 +38,11 @@ export const pageShown: Shown = (fn) => {
 /** Calls `fn` with each touch of the player's hand on the page (touch.ts). */
 export type Touches = (fn: (what: Touch, on: Touched) => void, store: Pick<Store<GameShape>, "getSnapshot">) => void;
 
+/** Whether a replay plays on the page: none does under a drawer, where it waits. */
+const playing = (s: Pick<ShellState, "busy" | "drawer">): boolean => s.busy && s.drawer === null;
+
 /** The window's page. */
-export const pageTouched: Touches = (fn, store) => void watchTouch(document, drags, () => store.getSnapshot().shell.busy, () => store.getSnapshot().shell.revision, fn);
+export const pageTouched: Touches = (fn, store) => void watchTouch(document, drags, () => playing(store.getSnapshot().shell), () => store.getSnapshot().shell.revision, fn);
 
 /** A far sound whose time came while something else was heard is asked for again after so long, in ms. */
 const QUIET = 1000;
