@@ -58,7 +58,7 @@ import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { MapOver, mapRoom } from "../map-over.tsx";
-import { underCorner } from "../margins.ts";
+import { cornerSizes, underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";
 import { Wall } from "../wall.tsx";
@@ -233,7 +233,9 @@ function columnRoom(props: Props): { readonly w: number; readonly h: number } {
  * that shows who stands in it (grid.tsx `ON_PHONE`); else the least at which each has, first as tall as that asks, then as
  * wide, in a box that scrolls: the smaller the page, the more of the ways on are seen together. An act's page needs about
  * 290 px of height, and a phone's room over the kerb is 230 to 360. (Played by thumb at 844 by 390, 2026-12-24: the top row was cut there and the
- * undercity lay under the edge, on a page that was 80 px too tall.)
+ * undercity lay under the edge, on a page that was 80 px too tall.) It lies on its side wherever there is room for that, beside
+ * the gods' offer as without it: one knows it so. Regression (played by thumb, 2026-12-24): beside an offer it stood upright, cut
+ * above and below, and one had to look for the place one was at.
  */
 export function zineSize(map: MapFacts, room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   const w0 = Math.round(room.w);
@@ -242,8 +244,10 @@ export function zineSize(map: MapFacts, room: { readonly w: number; readonly h: 
     const g = zineGeometry(map, w, h, game, true);
     return g.stop >= ON_PHONE.least && g.press >= PHONE.tap;
   };
-  for (let h = h0; h <= Math.max(h0, ZINE_MOST.h); h += 8) if (ok(w0, h)) return { w: w0, h };
-  for (let w = w0 + 40; w <= Math.max(w0, ZINE_MOST.w); w += 40) for (let h = h0; h <= Math.max(h0, ZINE_MOST.h); h += 20) if (ok(w, h)) return { w, h };
+  /** As high as it may be drawn at `w` and still lie on its side. */
+  const most = (w: number): number => Math.max(h0, Math.min(ZINE_MOST.h, h0 > w0 ? ZINE_MOST.h : w));
+  for (let h = h0; h <= most(w0); h += 8) if (ok(w0, h)) return { w: w0, h };
+  for (let w = w0 + 40; w <= Math.max(w0, ZINE_MOST.w); w += 40) for (let h = h0; h <= most(w); h += 20) if (ok(w, h)) return { w, h };
   return { w: Math.max(w0, ZINE_MOST.w), h: Math.max(h0, ZINE_MOST.h) };
 }
 /** The most the act's page is drawn at on a phone, in its box that scrolls. */
@@ -477,17 +481,18 @@ function PhoneReward(props: Props) {
   const won = m.won != null, n = choice?.choice === "card" ? choice.options.length : 0;
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const notes = noted === 0 ? 0 : 28 + PHONE.gap, least = (n > 0 ? WALLED.least + LIFTED : WALLED.parts) + PHONE.gap, clear = r.w - 2 * (tailW(props.box) - PHONE.edge);
-  // The coin stands beside her board where there is room, else in a row over what is offered.
+  // The coin stands beside her board where there is room. Else it is said with who is down on the wall beside the page's signs,
+  // where nothing is offered: all of that is then in sight at once. Regression (played by thumb at 844 by 390, 2026-12-24): in
+  // a row over it, it pushed a boss's three parts and three cards out under the page's foot.
   const beside = won && m.beaten == null && m.place == null && r.w - boardIn(clear, r.h - notes - least) >= 2 * WALLED.beside && boardIn(clear, r.h - notes - least) > 0;
-  const top = (won && !beside ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + notes;
-  const board = boardIn(clear, r.h - top - least), high = r.h - top - (n > 0 ? LIFTED : 0) - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
-  // With no room for her board the cards hang down to the kerb, so they end before the tail.
-  const low = n > 0 && board === 0, room = low ? r.w + PHONE.edge - tailW(props.box) : r.w;
+  const board = boardIn(clear, r.h - notes - least), high = r.h - notes - (n > 0 ? LIFTED : 0) - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
+  // With no room for her board what is offered hangs down to the kerb, so it ends before the tail.
+  const low = board === 0, room = low ? r.w + PHONE.edge - tailW(props.box) : r.w;
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((room - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((room - n * size.w) / Math.max(1, n - 1)));
   const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
   // All that hang there end before the tail. One alone has a broader slip, whose words take fewer lines.
-  const k = unitOf(props.box), slip = relics.length === 1 ? ALONE : BOLTED.phone.slip, partW = Math.min((slip + PHONE.gap) * k, clear / Math.max(1, relics.length));
+  const k = unitOf(props.box), slip = relics.length === 1 ? ALONE : BOLTED.phone.slip, partW = Math.min((slip + PHONE.gap) * k, (low ? room : clear) / Math.max(1, relics.length));
   const all = choice?.choice === "card" && choice.all === true;
   const ways = <TakeIt raised={raised} all={all}><Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} /></TakeIt>;
   const laid = choice?.choice === "card" ? (choice.options.find((f) => raised.up !== null && take(f.card) === raised.up) ?? null) : null;
@@ -499,8 +504,7 @@ function PhoneReward(props: Props) {
       </>
     );
   return (
-    <Page {...props} region="reward" {...(low ? { clear: true as const } : {})} way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />}>
-      {!beside && coin}
+    <Page {...props} region="reward" {...(low ? { clear: true as const } : {})} way={ways} behind={<><Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />{coin && !beside && <div style={{ position: "absolute", left: PHONE.edge, top: 0, width: cornerSizes(props.box.size.w, true).x - PHONE.edge, height: topOf(props), display: "flex", alignItems: "center", justifyContent: "center" }}>{coin}</div>}</>}>
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} raised={raised} all={all} take={choice.own === true ? "You keep one. The others go." : all ? "All of them go into your deck." : "One of them goes into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {relics.length > 0 && (

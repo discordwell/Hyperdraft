@@ -277,8 +277,9 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
 /**
  * A phone's page is short, and the act is on it whole where its stops can be `least` across: there the rings stand nearer
  * each other and one open now has no room more, for what is pressed is the room round a ring (`press`), not the ring.
+ * Beside the gods' offer the act has six tenths of the page, and is whole there too.
  */
-export const ON_PHONE = { least: 32, gap: 4, name: 20 } as const;
+export const ON_PHONE = { least: 26, gap: 4, name: 20 } as const;
 
 /**
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
