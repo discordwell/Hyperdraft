@@ -146,6 +146,8 @@ export type WikiOwn = {
    * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
    */
   readonly foe?: (enemyId: string) => OwnFoe | null;
+  /** Cards that nothing gives any more and only a saved run still holds: no page has them (its entries leave them out by `without`). */
+  readonly gone?: readonly string[];
   /**
    * A foe's health where the game's own module sets it and its definition does not have it: in one fight, or on its own
    * page where `caseId` is null. Absent or null: the kit's, from the definition. Regression (2026-12-23, Only Skating): the
