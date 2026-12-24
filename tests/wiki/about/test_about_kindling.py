@@ -7,6 +7,7 @@ from played import plays, unplayed
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.wiki import about
+from src.wiki.about import kindling
 from src.wiki.about.kindling import _small_ones
 from tests.table.test_kindling import moves, scene
 
@@ -100,6 +101,52 @@ def settle(st: C.State) -> C.State:
 
 SMALL = [c for c in KIN if c.size == 1 and c.id in BOOK.grows]
 LARGE = [c for c in KIN if c.size > 1]
+
+
+# ------------------------------------------------------------------------------------------------ what brings each one down
+
+def needed(who: str, form: str) -> int:
+    """So many attacks of this one bring that one down; 0 if they do nothing to it."""
+    st, n = scene(who, form, lights=["moon"] * 4), 0
+    their = st.sides[1].front
+    each = C.force(st, 0, st.sides[0].front, st.sides[0].front.form.attacks[0])
+    while each > 0 and C.left(st, their) > 0:
+        their.hurt, n = their.hurt + each, n + 1
+    return n
+
+
+@plays("kindling", *(f"How do I beat {c.name}?" for c in kindling.beaten()))
+def test_so_many_attacks_bring_it_down():
+    said = {a.card: a.answer for a in about.read("kindling") if a.ask.startswith("How do I beat ")}
+    assert hits("flitter") == 2 and hits("coinfang") == 4
+    for c in kindling.beaten():
+        small, large = (needed(who, c.id) for who in ("flitter", "coinfang"))
+        assert f"{kindling._WORDS[large].capitalize()} attack" in said[c.name], c.name
+        assert not small or c.size > 1 or f"{kindling._WORDS[small]} for 2" in said[c.name], c.name
+        assert " for 2" not in said[c.name] or small, c.name
+        st = scene("coinfang", c.id, foe_bench=["quillkit"], lights=["moon"] * 4)
+        lit = st.sides[1].candles
+        st.sides[1].front.hurt = c.health - 1
+        settle(strike(st))
+        gone = lit - st.sides[1].candles
+        assert (f"{c.name} falls, {kindling._WORDS[gone]} do" in said[c.name]) == (c.size > 1), c.name
+        assert (st.sides[0].front.hurt > 0) == ("Whoever attacks it takes" in said[c.name] or c.id == "cackle"), c.name
+        st = scene("coinfang", c.id, hand=["firecracker"])
+        assert play(st, "firecracker", st.sides[1].front.id).sides[1].front.hurt == 2, c.name
+
+
+def test_a_full_bench_takes_no_creature_and_what_makes_an_attack_do_more():
+    for n in (3, 4):
+        st = scene("sip", "sip", bench=["twiglet"] * n, hand=["sizzle"])
+        assert bool([m for m in moves(st, "lay") if m.source == id_of(st, "sizzle")]) == (n < 4)
+        assert [m for m in moves(st, "feed") if m.source == id_of(st, "sizzle")]
+    plain = hits("cackle")
+    st = scene("cackle", "doorstone", hand=["temper"])
+    play(st, "temper")
+    assert C.force(st, 0, st.sides[0].front, st.sides[0].front.form.attacks[0]) == plain + 3
+    assert hits("cackle", bench=["ringmistress"]) == plain + 2 and hits("coinfang", bench=["ringmistress"]) == hits("coinfang")
+    st = feed(ghost(scene("cackle", "doorstone"), 0, "skyfork", "g"), "skyfork", "x0")
+    assert C.force(st, 0, st.sides[0].front, st.sides[0].front.form.attacks[0]) == plain + 1, "the haunt Claw"
 
 
 # ------------------------------------------------------------------------------------------------ what becomes what

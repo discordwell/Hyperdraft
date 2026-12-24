@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
 from src.table.game import Setup
-from src.table.match import PASSING, Match, Stale, Standing, Step, lies, mark
+from src.table.match import PASSING, Match, Stale, Standing, Step, mark
 
 log = logging.getLogger(__name__)
 
@@ -202,7 +202,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     if "steps" not in record:  # it holds no position
         # Regression (2026-12-24, 11:21): the site ran the rules as plain Python where it had run them compiled, its disk was short of
         # room, and every match of seven games was refused. What was written before that day has no "lies", and is believed.
-        if match is None or (match.ended is not None) != record["over"] or record.get("lies", lies(match.now)) != lies(match.now):
+        if match is None or (match.ended is not None) != record["over"] or "lies" in record and record["lies"] not in match.lies():
             raise Stale(str(why))
         match.replayed_unseen()
         log.info("match %s (%s) was played again from its moves: %s", match_id, setup.game, why)

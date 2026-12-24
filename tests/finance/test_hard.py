@@ -1,4 +1,4 @@
-"""Two turns out of Hard's own matches of 2026-12-22: a win that lay on the table, and a blow in plain sight it left itself open to."""
+"""Turns out of Hard's own matches: wins that lay on the table, blows in plain sight it left itself open to, Debt it carried round in a circle."""
 from __future__ import annotations
 
 import random
@@ -6,13 +6,14 @@ from dataclasses import replace
 
 import pytest
 
-from src.ai.finance import win
+from src.ai.finance import search, win
+from src.ai.finance.judge import JUDGE
 from src.ai.finance.mind import LEVELS, Mind
 from src.ai.finance.search import answer_block
 from src.cards.finance.floor import deck
 from src.engine import finance_core as C
 
-from .table import at, table
+from .table import at, do, table
 
 HARD = replace(LEVELS["hard"], tries=16)
 
@@ -77,6 +78,47 @@ def test_hard_with_no_time_plays_its_turn_to_the_end(seed, mine, theirs):
         assert C.apply(f, move) is None
         made += 1
     assert made > 2
+
+
+def test_hard_does_not_carry_a_debt_round_in_a_circle():
+    """A critic's match (2026-12-24): on a busy machine it repaid 2 on one Lone Wolf, played Fox, borrowed 1 on him again and
+    repaid 1 on his twin, twice. Then the 2 lay on the other of two equal Wolves."""
+    f = table([("Hummingbird", 3), ("Lone Wolf", 2), ("Lone Wolf", 2), "Hare", "Hare"], ["Day Trader", "Landlord"], ["Ticker", "Bluff", "Fox"], 4,
+              capital=(33, 19), tape=[1, 3, 1, 2],
+              library=["Stock Split", "Short Sale", "Umbrella", "Cheetah", "Hot Tip", "After Hours", "Overdraft", "Hummingbird", "Grasshopper", "Pump and Dump", "Ticker", "Fox"],
+              their_library=["Golden Goose", "Cash Cow", "Forced Sale", "Fat Cat", "Dividend", "Monopoly", "Trust Fund", "Elephant", "Squirrel", "Hawk", "Crash", "Hot Tip"])
+    f.fought = at(f, "Hummingbird").spent = at(f, "Lone Wolf").spent = at(f, "Lone Wolf", nth=1).spent = True
+    f.seats[0].cash_most, them = 3, f.seats[1]
+    them.hand = [them.library.pop() for _ in range(5)]
+    for seed in range(12):
+        g, mind, stood, repaid = f.copy(), Mind(0, HARD, random.Random(seed)), [], set()
+        while (move := mind.move(g, lambda: True)) != ("end",):
+            stood.append(win.look(g, 0))
+            repaid |= {move[1]} if move[0] == "repay" else set()
+            assert not (move[0] == "borrow" and move[1] in repaid)
+            assert C.apply(g, move) is None
+            assert win.look(g, 0) not in stood
+
+
+def test_a_line_leaves_out_the_debt_that_is_only_carried_from_one_trader_to_another():
+    f = table([("Fat Cat", 1), "Day Trader", ("Fox", 2)], ["Landlord"], ["Hare"], 1, tape=[1, 1, 1, 1])
+    cat, trader, fox = [at(f, name).id for name in ("Fat Cat", "Day Trader", "Fox")]
+    hare = f.seats[0].hand[0][0]
+    line = search.made(f, ((("play", hare, ()),), (("borrow", trader, 1),), (("repay", fox, 1),)), 0, JUDGE)
+    assert search.plain(f, line, 0, JUDGE).moves == ((("play", hare, ()),),)
+    line = search.made(f, ((("repay", cat, 1),), (("borrow", trader, 1),), (("play", hare, ()),)), 0, JUDGE)
+    assert search.plain(f, line, 0, JUDGE).moves == ((("play", hare, ()),),)
+
+
+def test_hard_sees_the_win_that_comes_with_the_bell():
+    """The same evening: Zombie Company is back for one day with 9 Debt, which they pay when it dies as the turn ends, and Default
+    on Night Owl takes the 7 before it. Once the attack was over, nothing that falls by itself was counted any more."""
+    f = table([("Night Owl", 5)], ["Whale"], ["Default", "Lemmings"], 8, capital=(20, 14), discard=["Zombie Company"])
+    f.seats[0].hand.append(("s9c98", C.CARDS["Dead Cat Bounce"]))
+    do(f, "play", "Dead Cat Bounce", "Zombie Company")
+    f.indebt(at(f, "Zombie Company"), 9)
+    f.fought = at(f, "Zombie Company").spent = True
+    assert win.winning(f, 0, 8000) is not None
 
 
 def test_hard_remembers_what_a_face_down_order_did_not_wake_to():

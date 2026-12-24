@@ -1,6 +1,7 @@
 """What `src/wiki/about/cats.py` says of the cats and the heads, played in the house."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from test_cat_house import PLACE, Table, fight  # noqa: E402
 
 from src.cards.cats.house import CATS, DECKS, HEADS  # noqa: E402
 from src.engine import cat_house as E  # noqa: E402
+from src.wiki import about  # noqa: E402
+from src.wiki.about import cats  # noqa: E402
 
 CALM = "sneaky:0"  # a second cat in each hand, so that the round is no last one
 
@@ -24,6 +27,32 @@ def won(lead: str, answer: str, place: str = "sunbeam", **more) -> Table:
 
 def number(t: Table, key: str, side: int, place: str = "sunbeam", leads: bool = True) -> int:
     return E.number(t.h, t.cat(key, side), side, PLACE[place], leads)
+
+
+def least(wins) -> int:
+    """The smallest number that wins, where every larger one wins too."""
+    said = [wins(n) for n in range(15)]
+    assert said == sorted(said)
+    return said.index(True)
+
+
+@plays("cats", *(f"How do I beat {name}?" for name in cats.beaten()))
+def test_what_beats_each_cat():
+    said = {a.card: a.answer for a in about.read("cats") if a.ask.startswith("How do I beat ")}
+    for key, c in CATS.items():
+        if c.name not in cats.beaten():
+            continue
+        leading = least(lambda n: fight(f"sneaky:{n}", key) == 0)
+        assert re.search(rf"an? {leading}\b", said[c.name]), c.name
+        assert [n for n in range(15) if fight(f"scrappy:{n}", key) == 0] == list(range(c.number + 1)) and re.search(rf"Scrappy cat with an? {c.number} or less", said[c.name]), c.name
+        if c.breed == "scrappy":
+            smaller = [n for n in range(15) if fight(key, f"sneaky:{n}") == 1]
+            assert smaller == list(range(c.number)) and re.search(rf"\ban? {c.number - 1} or less", said[c.name]), c.name
+        else:
+            answering = least(lambda n: fight(key, f"sneaky:{n}") == 1)
+            assert re.search(rf"an? {answering} or more", said[c.name]) and ("worst one" in said[c.name]) == (answering > max(x.number for x in CATS.values())), c.name
+            assert (key in won(key, "sneaky:12").at(0, "sunbeam")) == (c.breed == "fluffy"), c.name
+    assert fight("sneaky:3", "sneaky:4", lies="sneaky:0@couch") == 0
 
 
 def bowl(n: int, at: str = "bowl") -> str:
@@ -380,7 +409,5 @@ def test_a_sunbeam_worth_nothing():
 
 
 def test_every_cat_and_every_head_has_its_question_and_all_are_played():
-    from src.wiki import about
-
     assert unplayed("cats") == ([], [])
     assert {a.card for a in about.read("cats")} >= {c.name for c in (*CATS.values(), *HEADS.values())}

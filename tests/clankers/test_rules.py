@@ -570,6 +570,25 @@ def test_programs_cost_one_more_across_from_a_vault_chassis_that_is_ready(s):
     assert C.price(s, 0, salvo) == salvo.cost
 
 
+def test_a_card_tells_what_changes_its_price_and_in_their_turn_what_it_costs_in_yours():
+    """After three programs a Heuristic Loop read 1 all through their turn and 2 as yours began, and nothing said why (2026-12-24)."""
+    s = begun(2, "ethos", "bulwark")
+    s.seats[0].hand.clear()
+    s.seats[0].compute = 9
+    vault = stand(s, 1, "Vault Chassis")
+    first, second = give(s, 0, "Scrap Salvo"), give(s, 0, "Scrap Salvo")
+
+    def told() -> tuple:
+        card = Clankers().board(ClankersGame(s), "p1")["cards"][second]
+        return card["cost"] - card["printed_cost"], card.get("cost_by")
+
+    assert told() == (1, [["Vault Chassis", "foe", 1]])
+    C.do(s, ("run", first, vault.id))
+    assert told() == (0, [["ETHOS-7", "you", -1], ["Vault Chassis", "foe", 1]])
+    C.do(s, ("end",))
+    assert told() == (1, [["Vault Chassis", "foe", 1]])
+
+
 def test_a_part_held_over_a_robot_it_cannot_go_on_is_told_why(s):
     """A gun that takes two mounts fell back from a full robot without a word (a critic, 2026-12-24)."""
     full, nearly, empty = stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer", "Joybuzzer"), stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer"), stand(s, 0, "Heavy Assembly")
