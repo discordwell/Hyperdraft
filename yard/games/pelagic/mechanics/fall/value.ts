@@ -132,6 +132,8 @@ type Ahead = {
   /** Places on her floor in every other hunt, and how many kin stand at most. */
   readonly floor: number;
   readonly draws: number;
+  /** The cards of her draw pile. */
+  readonly pile: number;
   /** What a keepsake adds to her first striker in each of the turns to come, which nothing then blocks. */
   readonly leads: readonly number[];
   /** Whether the first of hers to sink in a round is cast again for nothing in the next, and the one that waits for that now. */
@@ -274,7 +276,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
-    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
+    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn, pile: es.enc.piles.window.length + es.enc.piles.unseen.length,
     leads: leadsOf(es, s),
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
@@ -348,6 +350,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const smells = own?.word === "smells";
   /** The most he eats of the whale in a turn. */
   const share = own?.word === "whale" ? own.each : 0;
+  /** How much of it makes each strike of his 1 stronger. */
+  const per = own?.word === "whale" ? own.per : 1;
+  /** Of one that covers her draw pile: how many cards lie in it. */
+  let pile = a.pile;
   let eaten = a.hunter.eaten;
   let { woke, held, turned, pack, loose, bare, shut, clasped, lamps, dead } = a.hunter;
   /** Of one whose arms come down one a turn, how many are down; of one that holds its breath, how much it has left. */
@@ -651,7 +657,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
     // What he eats of the whale is in every strike from this turn on; what hers eat before him comes off it.
     let his = Math.min(share, Math.max(0, Math.floor(food)));
-    const strikes: Came[] = made.map((x, i) => ({ first: i === 0, n: x.n + growth + meal + his + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null, answers: false }));
+    const strikes: Came[] = made.map((x, i) => ({ first: i === 0, n: x.n + growth + meal + his / per + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null, answers: false }));
     // Where all of hers can put its light out in this turn, what it does in the dark is reckoned with: they that go are not there to guard.
     if (own?.word === "mouth" && turned === null) {
       let all = hits + Math.max(0, sting);
@@ -709,7 +715,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const spares = (n: number): void => {
       const less = Math.min(his, n);
       his -= less;
-      for (const x of strikes) if (x.from === null) x.n = Math.max(0, x.n - less);
+      for (const x of strikes) if (x.from === null) x.n = Math.max(0, x.n - less / per);
     };
     // The young eat, and so does one for whom growing pays better than its strike.
     for (const b of mine) {
@@ -721,7 +727,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         b.young -= took;
         b.busy = true;
         if (b.young <= 0 && b.whole !== null) [b.power, b.toughness] = [b.whole.power, b.whole.toughness];
-      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (b.slime ?? 0) >= 2 || (smells && strikeOf(b) * price < 2 * strikes.length * dear) || (his > 0 && strikeOf(b) * price < Math.min(2, his) * made.length * Math.max(1, rounds - 1) * dear * DENIED))) {
+      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (b.slime ?? 0) >= 2 || (smells && strikeOf(b) * price < 2 * strikes.length * dear) || (his > 0 && strikeOf(b) * price < (Math.min(2, his) / per) * made.length * Math.max(1, rounds - 1) * dear * DENIED))) {
         spares(2);
         // What is eaten is not smelt.
         if (smells) for (const x of strikes) x.n = Math.max(0, x.n - 2);
@@ -936,9 +942,14 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
     if (h.rakes > 0) for (const b of [...mine]) if (b.toughness <= h.rakes) sinks(b);
-    growth += h.grows + his;
+    growth += h.grows + his / per;
     food = Math.max(0, food - his);
     if (share > 0 && turned === null && food < 1) turned = turn + 1;
+    if (own?.word === "inks" && turned === null) {
+      pile -= Math.max(0, own.cards - Math.floor(Math.max(0, hits) / own.each));
+      if (pile < 1) turned = turn + 1;
+      pile -= a.draws;
+    }
     food += h.stirs;
     const ate = Math.min(h.eats, food);
     food -= ate;

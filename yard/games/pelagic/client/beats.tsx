@@ -14,7 +14,7 @@ import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
-import { FIG, ZONE, keptZone } from "./shape.tsx";
+import { FIG, ZONE, keptZone, mechOf as fallIn } from "./shape.tsx";
 import { endMs, goesOf, heardAs, heardOfHers, lesson, toldOf } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
@@ -151,6 +151,8 @@ const MS = {
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },
   bare: { on: 1100, off: 300 },
+  covers: { on: 420, off: 160 },
+  clears: { on: 300, off: 120 },
 } as const;
 type Move = keyof typeof MS;
 /** How long the cards of a look nobody is asked about are there, coming in it, and how far they are on their way before anything else. */
@@ -442,6 +444,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const m = mechOf(x);
     return m === null ? [] : (blowOf({ ev: m.ev, n: m.n, ...ownOf(m) }, i) ?? []);
   }));
+  /** Whether some of her draw pile lies in his ink. */
+  const inks = fallIn(at.before ?? at.obs)?.fall.hunter?.own?.word === "inks";
   /** Where a blow told at `i` lands: on the core's hit before it, or on itself where that is all there is of it. */
   const lands = (i: number, foe: number): number => {
     let first = i;
@@ -798,8 +802,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // waiting there on a choice its join asks (Whisk's look) settles a step later, on Maren's side: it flies there now.
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
         const by = drawnBy.get(i);
-        const a = to === null ? null : by !== undefined ? keptZone(by) : zoneOf(e.from, e.card, at);
-        const z = to === null ? null : zoneOf(to, e.card, at);
+        // Of her draw pile the next lie in Carmine's ink, where he has one, and go from there. One he takes is seen to sink in it (inked.tsx).
+        if (inks && e.from === "window" && to === "exhausted") return [];
+        const passes = kids.some((x, j) => j !== i && !isBlock(x) && x.e === "cardMoved" && x.card === e.card);
+        const [out, into] = inks && !passes ? [e.from === "window" ? ZONE.inked : null, to === "window" ? ZONE.inked : null] : [null, null];
+        const a = to === null ? null : by !== undefined ? keptZone(by) : (out ?? zoneOf(e.from, e.card, at));
+        const z = to === null ? null : (into ?? zoneOf(to, e.card, at));
         // A source goes to its place as the token it will be (pool.tsx), and is laid as it is there: a card would lie over the cup it fills.
         if (a !== null && z === ZONE.sources) return lv === "off" ? [stays(e.card as number)] : [stays(e.card as number), own(lv, "lays", FIG.hero, { to: `${e.card as number}|${a}|${cardOf(game, cardIdOf(e.card, at) as never)!.colours.join()}` })];
         // A follower stands in the water from where its card was let go (hand.tsx `useEnterFrom`): no card goes there beside it.
@@ -975,6 +983,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined || biter === undefined || !("e" in biter) ? [] : [own(lv, "bite", FIG.foe(biter.e), { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.circles:
         return foe === undefined ? [] : [own(lv, "circles", FIG.foe(foe))];
+      case FALL_EV.covers:
+      case FALL_EV.clears:
+        // `n`: which of the two it is.
+        return [own(lv, e.ev === FALL_EV.covers ? "covers" : "clears", FIG.foe(hunterOf(at) ?? 0), { n: kids.slice(0, i).filter((x) => isEv(x, FALL_EV.covers) || isEv(x, FALL_EV.clears)).length })];
+      case FALL_EV.dry:
       case FALL_EV.bare:
         return foe === undefined ? [] : [own(lv, "bare", FIG.foe(foe))];
       case FALL_EV.mad:

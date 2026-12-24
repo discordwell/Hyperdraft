@@ -490,6 +490,12 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     }
     case FALL_EV.bare:
       return "nothing is left of the whale, and he frenzies from the next turn";
+    case FALL_EV.covers:
+      return `${who} is gone under his ink, for this fight`;
+    case FALL_EV.clears:
+      return `his ink comes off ${who}, which stays on your draw pile`;
+    case FALL_EV.dry:
+      return "your draw pile has run out, and he frenzies from the next turn";
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:

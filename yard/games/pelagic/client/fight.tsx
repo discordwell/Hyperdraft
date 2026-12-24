@@ -55,6 +55,7 @@ import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
+import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
 import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
@@ -458,7 +459,7 @@ function Hunt(props: Props) {
     const h = cardOfHand(uid);
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
   };
-  const exhausted = enc.exhausted.length;
+  const exhausted = enc.exhausted.length - fall.inked.length;
   // The kit's pieces that wait for a place: under MATH.
   const corner: CSSProperties = { position: "absolute", left: l.math.x, top: l.math.y + l.math.h + (phone ? -8 : 6), zIndex: 4, ...(phone ? OUTLINED : { ...CHIP, padding: "3px 7px" }) };
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
@@ -495,6 +496,7 @@ function Hunt(props: Props) {
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
+      <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />

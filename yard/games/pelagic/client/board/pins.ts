@@ -97,7 +97,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
     }
     // On the way his arms take up from the whale: what the pieces in them put on his strikes for good.
-    if (c !== null && b.hunter.fate?.word === "whale" && b.hunter.ate > 0) {
+    if (c !== null && b.hunter.fate?.word === "whale" && (b.hunter.eats?.gives ?? 0) > 0) {
       const to = jawsOf({ ...c, f: -1 });
       out.set("whale", { x: lerp(m.food.x, to.x, 0.42), y: lerp(m.food.y - 46, to.y, 0.42), fade: c.fade });
     }

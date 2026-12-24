@@ -359,10 +359,10 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("what Carmine is shown to take of the whale is gone the turn after and in his strikes for good; what hers eat first he has not", () => {
-    for (const [floor, his] of [[["grouper^9"], 1], [["grouper^9", "rockfish^9"], 0]] as const)
-      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 20, health: 200 }, 3, all, { kind: "e" }, 400)) {
-        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 3 }, his, was.food.after]);
-        expect(now!.hunter!.grown.now - was.hunter!.grown.now).toBe(his);
+    for (const [floor, his] of [[["grouper^9"], 4], [["grouper^9", "rockfish^9", "goatfish^9"], 0]] as const)
+      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 24, health: 200 }, 3, all, { kind: "e" }, 400)) {
+        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 6 }, his, was.food.after]);
+        expect([was.hunter!.eats!.gives, now!.hunter!.grown.now - was.hunter!.grown.now]).toEqual([his / 2, his / 2]);
       }
   });
 

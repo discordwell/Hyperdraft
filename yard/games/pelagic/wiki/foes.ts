@@ -75,6 +75,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a3-phantom": "A dark red bell as wide as a room, and under it four arms like ribbons, each as long as a bus.",
   "boss-3": "Maren's cousin, who leads the pack. He wants the whole whale for it, and his pack eats its own slow ones.",
   "boss-3b": "Maren's cousin, who leads the pack. He wants the whole whale for it, and today he has begun on it without them.",
+  "boss-3c": "Maren's cousin, who leads the pack. He wants the whole whale for it, and nobody is to see it through his ink.",
 };
 const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-squid": "One of Carmine's pack.",
@@ -225,6 +226,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is. From then on he has bled in every turn, so his pack bites him in each",
   clasp: "From the turn after her fifth arm takes hold she lets go of Whisk, frenzies and squeezes, whatever turn it is. No guard stops a squeeze, and it is one arm more",
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
+  inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -322,7 +324,8 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
   if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, whatever becomes of the shark. One with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return [jetMore("it")];
-  if (own.word === "whale") return ["He comes after your animals have eaten and your Vents have burned. What they took this turn comes off his part, so two that eat leave him nothing.", "What sinks falls on the heap and is more for him, and he goes on eating it when the whale is gone."];
+  if (own.word === "inks") return [`The two lie open all through your turn. The first ${own.each} damage he takes in it clears the one you would draw first, and the next ${own.each} the other.`, "One you draw in your turn is safe, and so are both when you look at the top of your draw pile. A card that comes clear is the next you draw.", "A card he has taken lies in no pile, and it is in your deck again after the fight."];
+  if (own.word === "whale") return ["He comes after your animals have eaten and your Vents have burned. What they took this turn comes off his part, so three that eat leave him nothing.", "What sinks falls on the heap and is more for him, and he goes on eating it when the whale is gone."];
   if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
   if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is ${light(own.each)} in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
   if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is ${light(own.each)} every turn from then on.`];

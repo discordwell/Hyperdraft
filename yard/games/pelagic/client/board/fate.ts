@@ -3,7 +3,7 @@
 // looks like is skin-boss.ts's, and how it moves boss.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { FallView, PackView } from "../../mechanics/fall/observe.ts";
+import type { CoveredView, FallView, PackView } from "../../mechanics/fall/observe.ts";
 import type { OwnRule } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
@@ -14,11 +14,14 @@ import { FIG } from "../shape.tsx";
 export type Inside = { readonly id: number; readonly art: string; readonly name: string; readonly body: Body; readonly stays: boolean };
 /** Whom he eats, whether it is hers, and what it puts on each of his strikes this turn. */
 export type Meal = { readonly who: FigureId; readonly hers: boolean; readonly n: number };
+/** A card of her draw pile under his ink. `lacks`: how much more damage to him clears it by the plan, 0 where it does; `under`: how much of it is covered then, 0 to 1. */
+export type Covered = CoveredView & { readonly lacks: number; readonly under: number };
 export type Fate =
   | { readonly word: "sword"; /** Who has it. */ readonly holder: FigureId | null; /** Which guard keeps it by the plan, and the power it gets. */ readonly gives: { readonly who: FigureId; readonly n: number } | null }
   | { readonly word: "mouth"; readonly inside: readonly Inside[]; /** Whom the plan adds, and whether it has them all out again. */ readonly enters: readonly number[]; readonly opens: boolean }
   | { readonly word: "smallest"; readonly meals: readonly Meal[] }
   | { readonly word: "whale"; /** How much of it he reaches for, each turn. */ readonly wants: number }
+  | { readonly word: "inks"; /** The next to be drawn first. */ readonly lie: readonly Covered[] }
   | {
       readonly word: "clasp";
       /** How many of her arms are round Maren, and how many will be by the plan. */
@@ -73,6 +76,11 @@ export function fateOf(fall: FallView, out: Outcome | null, rule: OwnRule | null
     }
     case "whale":
       return rule?.word === "whale" ? { word: "whale", wants: rule.each } : null;
+    case "inks": {
+      if (rule?.word !== "inks") return null;
+      const lacks = new Map(out === null ? fall.covers.map((c) => [c.card, c.lacks] as const) : told.flatMap((t) => (t.ev === FALL_EV.covers && t.who !== undefined && "c" in t.who ? [[t.who.c, t.n ?? 0] as const] : [])));
+      return { word: "inks", lie: fall.covered.map((c) => ((n) => ({ ...c, lacks: n, under: Math.min(1, n / rule.each) }))(lacks.get(c.card) ?? 0)) };
+    }
     default:
       return null;
   }

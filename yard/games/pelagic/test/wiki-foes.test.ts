@@ -39,6 +39,9 @@ function told(fight: string, turn: number): number {
   return sum(fight, each[step]!) + (turn - from - step) * grows * strikes * times(fight, each[step]!);
 }
 
+/** What Carmine's fight turns by is there for long, the whale or her draw pile: until then his turns are those written, and his pack comes. */
+const lasting = (key: keyof typeof HUNTER_SPECS): Partial<Given> => ((word) => (word === "whale" ? { food: 40 } : word === "inks" ? { deck: Array<string>(70).fill("krill") } : {}))(HUNTER_SPECS[key]!.own?.word);
+
 /** The hunt with its hunter alone, on a turn of hers. */
 class Alone extends Water {
   constructor(given: Given) {
@@ -70,7 +73,7 @@ class Alone extends Water {
 describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
-      const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
+      const w = new Alone({ hunt: key, ...lasting(key), health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
       const { own } = HUNTER_SPECS[key]!;
       // What it stirs up is counted by its rule and not by its turns; and so is Carmine's meal, which hers have had here.
       const bare = (): void => {
@@ -207,8 +210,7 @@ describe("a hunter's page", () => {
 
   it("gives who comes, and on which turns", () => {
     for (const { key } of FIGHTS) {
-      // The whale lasts: with nothing left of it no more of his pack come to him.
-      const w = new Water({ hunt: key, first: "set", ...(HUNTER_SPECS[key]!.own?.word === "whale" ? { food: 40 } : {}) });
+      const w = new Water({ hunt: key, first: "set", ...lasting(key) });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
       for (let turn = 2; turn <= 9; turn++) {
         w.state.run.hp = w.state.run.maxHp;

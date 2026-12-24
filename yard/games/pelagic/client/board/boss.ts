@@ -11,7 +11,7 @@ import type { HoldNow } from "./holdfast.ts";
 import { keepHold, newHold, stepHold } from "./holdfast.ts";
 import type { PackNow } from "./gloves.ts";
 import { keepPack, newPack, stepPack } from "./gloves.ts";
-import type { Pt } from "./measure.ts";
+import type { Measure, Pt } from "./measure.ts";
 import { clamp, lerp } from "./measure.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
@@ -86,7 +86,8 @@ export function stepBoss(s: Scene, dt: number): void {
   // Each arm after its own, whichever side that is on: it swings over as soon as the orders make another the smallest.
   const meals = fate?.word === "smallest" && H !== undefined && !gone ? fate.meals.filter((x) => s.actor(x.who)?.gone === false && (!past.dead.has(x.who) || now.arms.some((q) => q.grabs && q.who === x.who))) : [];
   stepHold(s, dt);
-  if (H === undefined || fate?.word === "whale") return;
+  if (fate?.word === "inks" && H !== undefined) holdsUnder(s, H, gone ? 0 : fate.lie.length, dt);
+  if (H === undefined || fate?.word === "whale" || fate?.word === "inks") return;
   const jaws = jawsOf(H);
   now.arms = now.arms.filter((q, i) => i < meals.length || q.way > 0.08);
   meals.forEach((x, i) => {
@@ -129,6 +130,28 @@ const HOLDS = 0.86;
 /** Where the end of his `i`th arm is, which has a piece of the whale; null for an arm with none, and for any other hunter. */
 export function holdsPiece(s: Pick<Scene, "boss" | "board" | "marks">, i: number): Pt | null {
   return s.board.hunter?.fate?.word === "whale" && s.boss.arms[i]?.grabs === true ? (s.marks.get(`arm${i}`) ?? null) : null;
+}
+
+/** How far apart the two under his ink stand, from middle to middle, in px. */
+const BESIDE = { desk: 108, phone: 58 } as const;
+/** Where the `i`th card under his ink has its middle: out before him over the whale's side of the water, the next to be drawn nearest to her. */
+export function inkedAt(b: Pick<Board, "hunter">, m: Pick<Measure, "hunter" | "k" | "phone">, i: number): Pt {
+  const his = hunterSize(b);
+  const step = (m.phone ? BESIDE.phone : BESIDE.desk) / m.k;
+  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y + his.h * 0.42 + 10 * i };
+}
+/** His two long arms go out to the cards under his ink, one to the top of each, and hold it there. */
+function holdsUnder(s: Scene, H: Actor, n: number, dt: number): void {
+  const { boss: now, board: b, m } = s;
+  for (let i = 0; i < Math.max(n, now.arms.length); i++) {
+    const at = inkedAt(b, m, i);
+    const to = { x: at.x + 10, y: at.y - (m.phone ? 30 : 58) / m.k };
+    const q = (now.arms[i] ??= { v: {}, who: H.id, x: to.x, y: to.y, way: 0.1, grabs: false });
+    follow(q, "x", to.x, 11, dt);
+    follow(q, "y", to.y, 11, dt);
+    follow(q, "way", (i < n ? HOLDS : 0) * (s.calm ? 1 : 1 + 0.03 * Math.sin(s.clock * 2.2 + i * 1.9)), 8, dt);
+  }
+  now.arms = now.arms.filter((q, i) => i < n || q.way > 0.08);
 }
 
 // ---- Broadbill's sword ----------------------------------------------------------------------------------------------------

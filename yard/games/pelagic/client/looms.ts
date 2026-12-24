@@ -17,6 +17,7 @@ const COMINGS: Readonly<Record<string, Coming>> = {
   hunter_boss_2b: { way: "unfolds", comes: 1.3, secs: 1, named: 0.62, light: "right" },
   hunter_boss_3: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
   hunter_boss_3b: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
+  hunter_boss_3c: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
 };
 /** How the boss with this key of the engine's comes in. */
 export const comingOf = (foe: string): Coming => COMINGS[foe] ?? COMINGS["hunter_boss_1"]!;

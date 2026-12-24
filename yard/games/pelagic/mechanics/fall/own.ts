@@ -6,7 +6,7 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf, turnUp } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
@@ -15,6 +15,7 @@ import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, the
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
+import { moveCard } from "./verbs/card.ts";
 import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
@@ -32,6 +33,8 @@ type Moments = {
   readonly opens: readonly [];
   /** Her turn starts: the new kin have come, and nothing is shown yet. */
   readonly starts: readonly [];
+  /** She has drawn for the turn. */
+  readonly drawn: readonly [];
   /** The hunter lost `lost` health of one hit, and stands. */
   readonly hurt: readonly [lost: number];
   /** The hunt's turn begins: the Sting is taken, and nothing has struck. */
@@ -655,7 +658,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (n > 0 && blotted(es, s)) return goesWithout(es, s, e);
       if (n > 0) {
         s.fall -= n;
-        foeGrows(es, s, e.uid, n);
+        foeGrows(es, s, e.uid, Math.floor(n / at.own.per));
         tell(es, s, FALL_EV.huntEats, n, { who: { e: e.uid }, cause: ruleCause("own") });
       }
       if (s.fall > 0 || s.flags[TURNED] !== undefined) return;
@@ -663,7 +666,40 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       tell(es, s, FALL_EV.bare, 0, { who: { e: e.uid }, cause: ruleCause("own") });
     },
   },
+  // Two of her cards a turn would be a clock and no more: they lie open all through her turn, and what she does in it has
+  // them back, whatever she would do else. One she draws or looks at is out of his ink by itself.
+  inks: {
+    later: () => "When your draw pile runs out he frenzies.",
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Your draw pile has run out."),
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    drawn: ({ es, s, own }) => {
+      turnUp(es, own.cards);
+      for (const [i, uid] of es.enc.piles.window.slice(0, own.cards).entries()) s.flags[`${UNDER}${i}`] = uid;
+    },
+    begins: ({ es, s, e, own }) => {
+      const lie = underInk(es, s);
+      if (lie.length > 0 && blotted(es, s)) goesWithout(es, s, e);
+      else
+        for (const [i, uid] of lie.entries()) {
+          const lacks = Math.max(0, (i + 1) * own.each - s.ledger.turn.hunterbled);
+          if (lacks > 0) {
+            moveCard(es, s, uid, "floor");
+            (s.inked ??= []).push(uid);
+          }
+          tell(es, s, lacks > 0 ? FALL_EV.covers : FALL_EV.clears, lacks, { who: { c: uid }, foe: { e: e.uid }, cause: ruleCause("own") });
+        }
+      const { piles } = es.enc;
+      // Shuffled once more than as the fight opened, it had run out by then.
+      if (s.flags[TURNED] !== undefined || (piles.window.length + piles.unseen.length > 0 && es.enc.shuffles <= 1)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.dry, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
 };
+/** The flags that keep which cards of her draw pile lie under his ink this turn, by their place in it. */
+const UNDER = "turn.under";
+/** The cards of her draw pile under his ink, the next to be drawn first: those she has drawn or looked at since are out of it. */
+export const underInk = (es: EncSim, s: FallState): readonly number[] => es.enc.piles.window.filter((uid) => Object.entries(s.flags).some(([k, n]) => k.startsWith(UNDER) && n === (uid as number)));
 /** How much of the whale he eats as the hunt's turn begins, as things stand. */
 const shareOf = ({ s, own }: At<Extract<OwnRule, { readonly word: "whale" }>>): number => Math.min(s.fall, Math.max(0, own.each - s.ledger.turn.eaten - s.ledger.turn.burned));
 /** Whether he eats of the whale this turn: his meal is told ahead as any hunter's is. */

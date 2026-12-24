@@ -31,7 +31,7 @@ import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
-import { INSIDE, holdsPiece, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
+import { INSIDE, holdsPiece, inkedAt, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
 import { bedded, darkOf, laidAt, lampOf } from "./end.ts";
@@ -1362,8 +1362,21 @@ export class Scene {
         this.after(secs, () => this.past.struck.add(uid));
         return;
       }
+      case "covers": {
+        // His ink shuts over it: black where the card was, and he has his arm back.
+        const at = inkedAt(this.board, this.m, n);
+        a.play = { coil: 0.5, strike: 0, tense: 0 };
+        this.burst(at.x, at.y, WATER.murk, 16, 190);
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "clears": {
+        const at = inkedAt(this.board, this.m, n);
+        this.fizz(at.x, at.y, 8);
+        return;
+      }
       case "bare": {
-        // The last of the whale is in him: he goes red all over, and the water shakes with it.
+        // The last of the whale is in him, or of her draw pile: he goes red all over, and the water shakes with it.
         this.counted = 1;
         a.tween = null;
         a.play = { coil: 1, strike: 0, tense: 0 };

@@ -382,13 +382,20 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(4)], [light(12), light(10), light(5)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
     frenzy: [[light(13), heavy(15), light(9)]], second: { health: 115, each: 10 },
     turned: { turns: [[light(12), light(11), light(10)], [heavy(15), heavy(14), heavy(13)]], frenzy: false } },
-  // Two of hers that eat take his whole meal from him, and each turn she lets him have it is in every strike to come. So
-  // his turns are written low: what they come to is hers to say. The whale is his clock as well, seven meals of three.
-  "boss-3b": { name: "Carmine", health: 200, how: "reach",
-    own: { word: "whale", each: 3, says: "Each turn he eats 3 of the whale, and for each of them every strike of his is 1 stronger for the rest of the fight. What your animals eat this turn comes off his 3." },
-    turns: [[rest("Feed")], [light(6), light(5)], [heavy(10), light(5), light(4)], [light(7), light(6), light(4)], [heavy(12), light(6), light(5)], [light(8), light(7), light(5)], [heavy(13), light(7), light(6)]],
-    frenzy: [[light(9), light(8), light(6)], [heavy(14), light(8), light(7)]],
-    turned: { turns: [[light(9), light(8), light(6)], [heavy(14), light(8), light(7)]], frenzy: true } },
+  // Six arms at the whale, and one of hers that eats empties two of them. A share of three was gone each turn before he came
+  // to it: a deck that wins a run has two that eat to spare on any turn, and he never was a bit stronger.
+  "boss-3b": { name: "Carmine", health: 320, how: "reach",
+    own: { word: "whale", each: 6, per: 2, says: "Each turn he eats 6 of the whale, and every 2 make each strike of his 1 stronger for the rest of the fight. What your animals eat this turn comes off his 6." },
+    turns: [[rest("Feed")], [light(11), light(9)], [heavy(18), light(11), light(8)], [light(14), light(12), light(9)], [heavy(20), light(13), light(10)], [light(15), light(14), light(11)], [heavy(22), light(14), light(12)]],
+    frenzy: [[light(17), light(15), light(12)], [heavy(24), light(15), light(13)]],
+    turned: { turns: [[light(17), light(15), light(12)], [heavy(24), light(15), light(13)]], frenzy: true } },
+  // A thin deck comes to the end of its draw pile two turns sooner than a thick one, and misses each card of it more. Who
+  // hits him hard loses none: so every turn she weighs the two cards that lie open against a guard more.
+  "boss-3c": { name: "Carmine", health: 300, how: "reach",
+    own: { word: "inks", cards: 2, each: 25, says: "Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 25 damage he takes that turn clears one." },
+    turns: [[rest("Darken")], [light(9), light(7)], [heavy(16), light(10), light(5)], [light(12), light(10), light(6)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
+    frenzy: [[light(13), light(12), light(9)], [heavy(18), light(12), light(10)]],
+    turned: { turns: [[light(13), light(12), light(9)], [heavy(18), light(12), light(10)]], frenzy: true } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------

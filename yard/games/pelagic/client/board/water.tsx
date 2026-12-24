@@ -580,8 +580,8 @@ export function Water(props: Props) {
         </Pinned>
       ))}
 
-      {!b.playing && b.hunter?.fate?.word === "whale" && b.hunter.ate > 0 && (
-        <Pinned name="whale" at={pin("whale")} k={k} style={{ zIndex: 4 }}><Tag size={small} tone="strike" attrs={{ "data-whale-gives": String(b.hunter.ate) }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{b.hunter.ate}</Tag></Pinned>
+      {!b.playing && b.hunter?.fate?.word === "whale" && b.hunter.eats !== null && b.hunter.eats.gives > 0 && (
+        <Pinned name="whale" at={pin("whale")} k={k} style={{ zIndex: 4 }}><Tag size={small} tone="strike" attrs={{ "data-whale-gives": String(b.hunter.eats.gives) }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{b.hunter.eats.gives}</Tag></Pinned>
       )}
 
       {/* What the arms round Maren put on each strike, by the sleeve of hers that strikes; and the squeeze, on the ring it is made with: it comes down no lane. */}
