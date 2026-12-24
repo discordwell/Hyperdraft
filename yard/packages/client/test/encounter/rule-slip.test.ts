@@ -216,6 +216,8 @@ it.each(["normal", "largest"] as const)("on a phone his health keeps its place f
     for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
       const at = slipAt(first, [], letters, sizesDown(SLIP.phone, textPx(SLIP.phone, text)), { w, h }, top);
       if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+      // Larger words never bring its foot down on the bar of his health.
+      if (at.size > SLIP.phone && band.y + at.y + slipTall(letters, at.w, at.size, at.top) > first.layout.playerPlate.y) bad.push(`${id}: on his health's bar from a file ${w} wide`);
     }
   }
   expect(bad).toEqual([]);

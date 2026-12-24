@@ -41,13 +41,13 @@ const UNDER_SIGN = 0.3;
 /** How much of a phone's slip hangs from the file at the least: the file may be short there, and it comes out right of his health. */
 const PHONE_HANGS = 24;
 
-/** The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs; at the last where there is none. */
+/** The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs and ends over his health; at the last where there is none. */
 export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, sizes: readonly number[], file: { readonly w: number; readonly h: number }, top: number): Slip {
   let at: Slip | null = null;
   for (const size of sizes) {
     const { clear, ...lies } = liesAt(m, ways, letters, size, file, top);
     at = { ...lies, size };
-    if (clear) break;
+    if (clear && m.layout.band.y + lies.y + slipTall(letters, lies.w, size, lies.top) <= m.layout.playerPlate.y) break;
   }
   if (at === null) throw new Error("a slip has no size to be set at");
   return at;
