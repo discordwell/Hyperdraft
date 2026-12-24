@@ -58,7 +58,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     front: () => !/^(open|lay|step|promote)$/.test(move) && `${it} comes to the front`,
     light: () => `${it} gains ${lit(b.lights ?? [])}`,
     unlight: () => `${it} loses ${lit(b.lights ?? [])}`,
-    dye: () => !!b.light && `The newest light of ${it} becomes ${lit([b.light])}`,
+    dye: () => move !== 'play' && !!b.light && `The newest light of ${it} becomes ${lit([b.light])}`,
     feed: () => move !== 'feed' && `${name(b.to)} is fed ${it}`,
     eat: () => [!/^(feed|power)$/.test(move) && `eats the ${it.replace(/^G/, 'g')}`, haunt && `has ${haunt} now`].filter(Boolean).join(' and ').replace(/^(?=.)/, `${name(b.to)} `),
     gone: () => `The ${it.replace(/^G/, 'g')} goes out for good`,
@@ -80,9 +80,9 @@ export const formOf = (move: Move): string | undefined => (move.kind === 'play' 
 const VERBS: Record<string, string> = { Lay: 'lays', Feed: 'feeds', Play: 'plays', Take: 'takes', Begin: 'begins', End: 'ends' };
 export function tell(step: Step<KinBoard>, before: KinBoard): string {
   const name = (id: string | null) => (id ? before.cards[id]?.name ?? step.board.cards[id]?.name ?? 'a card' : 'a card');
-  // A move is worded for the side that makes it: "their" is whoever it plays against.
+  // A move is worded for the side that makes it: "their" is whoever it plays against, and in a move of the foe's that is the reader.
   const said = step.label.replace(/ \(copy \d+\)/g, '');
-  const label = step.by === 'foe' ? said.replace(/\btheir (ghost of )?/g, (_, ghost) => (ghost ? 'an enemy ghost of ' : 'the enemy ')) : said;
+  const label = step.by === 'foe' ? said.replace(/\btheir\b/g, 'your') : said;
   if (step.kind === 'end_turn') return 'ends the turn';
   if (step.kind === 'grow') {
     const form = step.placement?.replace(/^form_/, '') ?? '';

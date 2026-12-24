@@ -33,8 +33,8 @@ export default defineGame<KinBoard>({
   Picture: DoorPicture,
   DeckFace,
   intro: [
-    { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
-    { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. An attack on an empty front puts out one. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
+    { title: 'Feed a creature each turn', text: 'Once a turn you burn a card from your hand at a creature, and its light stays there. When all the cups in a shadow are full, the creature can grow into it.', picture: <Shadows /> },
+    { title: 'Put out their six candles', text: 'Your creature in front attacks theirs. When a creature falls, its side loses one, two or three candles: the larger it was, the more. It leaves a ghost, which either side can feed to a creature. Whoever has no candle left loses.', picture: <Lights /> },
   ],
   lesson,
   terms: TERMS,

@@ -23,9 +23,10 @@ def test_a_lesson_can_be_followed_to_its_end(game, level):
 
 @pytest.mark.parametrize("game", lesson_play.taught())
 def test_a_lesson_is_four_to_six_short_sentences(game):
-    """The owner's measure, 2026-12-23: "six small steps on the real board: one thing to do, one sentence"."""
+    """The owner's measure, 2026-12-23: "six small steps on the real board: one thing to do, one sentence". Twelve words were our own
+    measure, and what was squeezed into them had to be read twice (the owner, 2026-12-23: "trying too hard to compress too much")."""
     lesson = lesson_play.lesson_of(game)
     assert 4 <= len(lesson["steps"]) <= 6
     told = [t for step in lesson["steps"] for t in (step, *step.get("else", []))] + lesson.get("else", [])
     said = [lesson["later"], *(t["say"] for t in told)]
-    assert [s for s in said if len(s.split()) > 12 or len(re.findall(r"[.!?:;]", s)) != 1] == []
+    assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", s)) != 1] == []

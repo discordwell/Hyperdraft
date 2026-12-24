@@ -320,8 +320,8 @@ export default defineGame<PokemonBoard>({
   greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
-      title: 'Energy stays, and one more comes each turn',
-      text: 'Drag Energy onto a Pokémon. When an attack has all of its beads, pull it at theirs. That ends your turn.',
+      title: 'Give your Pokémon Energy',
+      text: 'Once a turn, drag an Energy card onto one of your Pokémon. It stays there. When an attack has all the Energy it needs, drag it onto their Pokémon. That ends your turn.',
       picture: (
         <Show cards={[['pokemon/sv1-244', 'left'], ['pokemon/sv8pt5-165', 'right']]}>
           <span className="pk-intro-beads"><Bead type="Lightning" /><Bead type="Lightning" /><Bead type="Colorless" /></span>
@@ -330,7 +330,7 @@ export default defineGame<PokemonBoard>({
     },
     {
       title: 'Take your six Prize cards',
-      text: 'Knock Out a Pokémon and take a Prize card; an ex gives two. Take your sixth and you win.',
+      text: 'For each of their Pokémon that you Knock Out you take a Prize card. A Pokémon ex gives you two. Take your sixth and you win.',
       picture: <Show place="Beach Court" cards={[['', 'p1'], ['', 'p2'], ['', 'p3'], ['', 'p4'], ['', 'p5'], ['', 'p6']]} />,
     },
   ],
