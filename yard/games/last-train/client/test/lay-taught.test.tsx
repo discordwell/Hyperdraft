@@ -149,7 +149,7 @@ describe("a highball played from the hand", () => {
 describe("the sight's line", () => {
   it("gives way while a foe's own tooltip is open, and to no other", () => {
     const within = (part: string) => ({ closest: (at: string) => (at === part ? {} : null) }) as unknown as HTMLElement;
-    const stands = () => renderToStaticMarkup(createElement(Ticket, { line: "Press a foe", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 } })) !== "";
+    const stands = () => renderToStaticMarkup(createElement(Ticket, { line: "Press a foe", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 }, px: 15 })) !== "";
     const read = (el: HTMLElement) => tips.hold({ id: 1, words: { title: "", line: "" }, el, from: el, page: null }, "mouse");
     expect(stands()).toBe(true);
     read(within("[data-control=aim-sight]"));

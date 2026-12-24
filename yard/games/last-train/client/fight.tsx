@@ -63,7 +63,7 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, StaysMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, hitU, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, StaysMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, hitU, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, chipsBy, grownChips, widerBy, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -96,7 +96,7 @@ import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
 import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
+import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_GAP, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { NameBoard } from "./board.tsx";
@@ -1030,19 +1030,25 @@ export function Fight(props: Props) {
     if (p.intent === null || p.intent.unread) return p;
     return { ...p, intent: { ...p.intent, chips: strikesFirst(movedOff(p.intent.chips, turn, uid, aboard), turn, uid) } };
   };
+  /** How much larger that is drawn for the player's words; one joined plate has the room of its own size alone. */
+  const byOf = (f: FoeSpot): number => {
+    const e = foes.get(f.uid);
+    return e === undefined || f.intent.w !== undefined ? 1 : chipsBy(plateOf(e, f.place).intent?.chips ?? [], phone === null ? INTENT.w : PHONE_INTENT.w + PLATE_GAP, phone !== null, tx);
+  };
   /** Where what a foe means to do stands: over its point, whole inside the window, and clear of every other plate. */
   const pointOf = (f: FoeSpot): FoeSpot["intent"] => {
     const e = foes.get(f.uid);
     if (e === undefined || f.intent.w !== undefined) return f.intent;
     const chips = plateOf(e, f.place).intent?.chips ?? [], plates = [l.hero.plate, ...l.foes.flatMap((x) => (x.uid === f.uid ? [] : [x.plate]))];
-    return phone === null ? meantAt(f.intent, chips, plates, l.stage.w) : meantOnPhone(f.intent, Math.max(1, chips.length), plates, l.stage.w);
+    return phone === null ? meantAt(f.intent, chips, plates, l.stage.w, byOf(f)) : meantOnPhone(f.intent, Math.max(1, chips.length), plates, l.stage.w, chips.length === 0 ? 0 : widerBy(chips, byOf(f), true));
   };
   /** Where that is drawn, by foe. */
   const meant = new Map(
     l.foes.flatMap((f) => {
       const e = foes.get(f.uid);
       if (e === undefined) return [];
-      return [[f.uid, f.intent.w === undefined ? chipsAt(pointOf(f), plateOf(e, f.place).intent?.chips.length ?? 1, phone === null ? CHIP_W : PHONE.tap) : chipsAt(f.intent, 1, f.intent.w)] as const];
+      const chips = plateOf(e, f.place).intent?.chips;
+      return [[f.uid, f.intent.w === undefined ? grownChips(chipsAt(pointOf(f), chips?.length ?? 1, phone === null ? CHIP_W : PHONE.tap), chips ?? [], byOf(f), phone !== null) : chipsAt(f.intent, 1, f.intent.w)] as const];
     }),
   );
   /** Why the card held would do nothing played now; null where it does something, or can't be played. */
@@ -1281,9 +1287,9 @@ export function Fight(props: Props) {
             {never && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} works={turn?.worksBoarded === true} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? [], tx) : null} />}
             {hired !== undefined && !m.shell.busy && stands(f.uid) && <HiredMark hired={hired} name={e.name} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? [], tx) : null} />}
-            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn)} />}
+            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} by={byOf(f)} then={then} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn, PHONE_INTENT.h * byOf(f))} />}
             {!beaten && (eyed || sighted === f.uid) && several && stands(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightX(plateAt, [...meant.values(), ...l.foes.flatMap((x) => (x.uid === f.uid || !stands(x.uid) || !onPlate(x) ? [] : (badgeRect(x.plate, badgeOf(fight?.foes[String(foes.get(x.uid)?.enemy)])?.signs ?? [], tx) ?? [])))], onPlate(f) ? badgeWide(badge?.signs ?? [], tx) : 0)} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
-            {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then.length > 0 })} />}
+            {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: { x: f.intent.x, y: f.intent.y - PHONE_INTENT.h * (byOf(f) - 1) }, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then.length > 0 })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={fells(turn, f.uid)} over={f.box} mark={markOf(l, { name: DROP.foe(f.uid) })!} aimed={over === f.uid} wide={l.stage.w} u={hitOf} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
@@ -1350,7 +1356,7 @@ export function Fight(props: Props) {
             {changesWith?.coupled != null && laidHeld?.card === f.coupled?.uid && <span data-changes={changesWith.flatcar} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none", zIndex: "var(--z-live)" }}><ChipFace card={changesWith.coupled} flatcar={f.flatcar} zone={null} rect={spot.chip} marked={false} /></span>}
             {laidHeld !== null && takesHeld(f) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar, laidHeld.to.to !== "back")}</span>}
             {alight && <PlainFire car={spot.box} />}
-            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} u={phone === null ? 1 : PHONE.u} />
+            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} phone={phone !== null} tx={tx} />
             {turn !== null && top !== null && laidHeld?.card !== top.uid && (details || better || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={workGap} under={phone !== null} held={heldAt === f.flatcar} />}
             {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={workGap} under={phone !== null} held />}
             {turn !== null && laidHeld?.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar && <CarriageWork chips={workOf(turn.cars, laidHeld.card)} over={raised} gap={workGap} under={phone !== null} held />}
@@ -1393,7 +1399,7 @@ export function Fight(props: Props) {
               2026-12-24): beside it, it pushed the discard pile's number under a hand of six. */}
           <span className="row" style={{ position: "relative", gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
             <DrawPile n={held.draw} />
-            {next !== null && <span style={{ position: "absolute", left: 0, top: "100%", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} drawn={next.drawn} /></span>}
+            {next !== null && <span style={{ position: "absolute", left: 0, top: "calc(100% - 8px * var(--text-more, 0))", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} drawn={next.drawn} /></span>}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>
@@ -1592,11 +1598,11 @@ const WORDS_H = 20;
  * came back showing a hit that never came that turn. `then`: the moves after it, small over it. On a phone those words stand
  * where it is clear (`words`: the place of theirs `w` by `h` px).
  */
-function Meant(props: { readonly then: readonly NextMove[]; readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number; readonly words: ((w: number, h: number) => Point) | null }) {
+function Meant(props: { readonly then: readonly NextMove[]; readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number; /** How much larger its chips are drawn. */ readonly by: number; readonly words: ((w: number, h: number) => Point) | null }) {
   const { intent, at: point, then } = props;
   const tx = useTextPx();
   const drawnPx = THEN_PX[props.u === 1 ? "desk" : "phone"];
-  const [by, more] = [tx(drawnPx) / drawnPx, tx(drawnPx) - drawnPx];
+  const [wide, more] = [tx(drawnPx) / drawnPx, tx(drawnPx) - drawnPx];
   const tip = useTip({ title: props.name, line: (intent?.chips ?? []).map((c) => c.tip).join("\n") }, { focusable: false });
   const column: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 };
   const worded = props.later || then.length > 0;
@@ -1608,17 +1614,17 @@ function Meant(props: { readonly then: readonly NextMove[]; readonly later: bool
   );
   // Over the lit places too: a tall foe's next moves stand at the height of the carriages, and a place's frame ran through the numbers.
   const layer = then.length > 0 ? "calc(var(--z-flight) + 1)" : null;
-  const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then.length === 0 ? 0 : thenWide(then, by)), h: (props.later ? WORDS_H : 0) + (then.length === 0 ? 0 : WORDS_H + more) } : null;
+  const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then.length === 0 ? 0 : thenWide(then, wide)), h: (props.later ? WORDS_H : 0) + (then.length === 0 ? 0 : WORDS_H + more) } : null;
   const place = own === null ? null : props.words!(own.w, own.h);
   // What stands over its chips stays under the bar. Regression (played, 2026-12-24): over one high up on a tall carriage the hourglass was cut by it.
-  const foot = own !== null || !worded ? point.y : Math.max(point.y, BAR_H + 4 + INTENT.h + (WORDS_H + 2) * (Number(props.later) + Number(then.length > 0)) + (then.length > 0 ? more : 0));
+  const foot = own !== null || !worded ? point.y : Math.max(point.y, BAR_H + 4 + INTENT.h * props.by + (WORDS_H + 2) * (Number(props.later) + Number(then.length > 0)) + (then.length > 0 ? more : 0));
   return (
     <>
       {/* Over a sign's press, which on a phone reaches past the sign itself and onto these. */}
       {own !== null && <div style={{ position: "absolute", left: place!.x, top: place!.y, width: own.w, zIndex: layer ?? "calc(var(--z-live) + 1)", ...column }}>{words}</div>}
       <div style={{ position: "absolute", left: point.x, top: foot, transform: "translate(-50%, -100%)", zIndex: layer ?? "var(--z-live)", ...(worded ? column : {}) }}>
         {own === null && words}
-        <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
+        <IntentRow figure={props.figure} intent={intent} u={props.u * props.by} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
       </div>
     </>
   );

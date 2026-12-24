@@ -9,9 +9,12 @@
 import type { CSSProperties } from "react";
 import type { IntentView } from "../../../packages/core/src/index.ts";
 import type { IntentChip, Rect } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { IntentChipView } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import type { FoeHit, TurnAhead } from "../mechanics/train/forecast.ts";
+import { chipsBy } from "./ahead.tsx";
 import { isTakes } from "./shape.tsx";
+import type { TextPx } from "./text.ts";
 
 /** One thing one foe does to one carriage this turn, as its sign: a blow with its number, a boarding or a taking with none. */
 export type Struck = { readonly foe: number; readonly flatcar: number; readonly chip: IntentChip };
@@ -86,11 +89,13 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
  * A carriage's signs at its foot, side by side where several foes go for it. `card`: on a phone, the small card of a
  * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other; a press on
  * one is its own, and beside it the card's, whose carriage takes a press for it too. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
- * means to do, where the sky over him is too low for it, and the blow's sign lay over it.
+ * means to do, where the sky over him is too low for it, and the blow's sign lay over it. They are as large as the player
+ * has the words, as far as the carriage is long; on that small card, as they are drawn.
  */
-export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number }) {
-  const { signs, car, card, u } = props;
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly phone: boolean; readonly tx: TextPx }) {
+  const { signs, car, card, phone } = props;
   if (signs.length === 0) return null;
+  const u = (phone ? PHONE.u : 1) * (card === null ? chipsBy(signs.map((s) => s.chip), car.w, phone, props.tx) : 1);
   const stands: CSSProperties =
     card === null
       ? { left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", gap: 4 * u }

@@ -15,16 +15,18 @@ import { clamp, way } from "./layout.ts";
  */
 export function plateOf(laid: Laid, name: string, tx: TextPx = DRAWN_PX): { readonly px: number; readonly y: number; readonly h: number; readonly lines: readonly string[] } {
   const room = laid.rows.at(-2)! - 14 * laid.u - laid.rim;
-  const holds = (lines: readonly string[], px: number): boolean => Math.max(...lines.map((l) => l.length)) * px * LETTER + px * 1.2 <= room;
+  const holds = (lines: readonly string[], px: number, letter: number): boolean => Math.max(...lines.map((l) => l.length)) * px * letter + px * 1.2 <= room;
   const tries = triedFrom([platePx(laid)], tx);
-  const px = tries.find((px) => holds(inTwo(name), px)) ?? tries.at(-1)!;
-  const lines = holds([name], px) ? [name] : inTwo(name);
+  const px = tries.find((px) => holds(inTwo(name), px, OWN_LETTER)) ?? tries.at(-1)!;
+  const lines = holds([name], px, LETTER) ? [name] : inTwo(name);
   return { px, y: laid.at[laid.end]!.y + 14 * laid.u, h: px * (0.4 + 1.1 * lines.length), lines };
 }
 /** How large that name is drawn. */
 const platePx = (laid: Laid): number => (laid.phone ? 14 : Math.max(18, 27 * (laid.w / 1696)));
 /** A capital's width in the bold display face with its tracking, for its size: a wide one, of a machine without the face. */
 const LETTER = 0.74;
+/** The same in the face itself. */
+const OWN_LETTER = 0.62;
 
 /** A name's words in one line, or in two as near one length as they go. */
 function inTwo(name: string): readonly string[] {

@@ -512,12 +512,16 @@ const WayWords = (props: { readonly words: readonly string[] }) =>
 
 /** How much larger a notch's name and its price may be drawn, as the player has the words: its face has the room for no more. */
 const NOTCH_MOST = 1.13;
+/** The same for WIDE OPEN, whose face is the narrowest at its name. */
+const WIDE_MOST = 1.06;
+/** Cinders past this many lie up to the price as it is drawn, and it grows no more. */
+const HEAP_LOW = 3;
 /** What is written on a notch, in units, its name and its price `by` as large as drawn. The strap of the first that can't be paid lies over the foot of its left side, so nothing stands there. */
 function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean; readonly by: number }) {
   const { face: f, phone, by } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
   const { energy, cinders } = f;
-  const price = (phone ? 17 : 16) * by;
+  const price = (phone ? 17 : 16) * (cinders > HEAP_LOW ? 1 : by);
   // The larger they are the lower the name and the numbers under it: the face narrows over the one, and has room over the price.
   const down = (by - 1) / (NOTCH_MOST - 1);
   switch (props.notch) {
@@ -540,7 +544,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
     case "wide":
       return (
         <>
-          <Name x={-43 - down} y={-169 + 2 * down} size={(phone ? 16 : 15) * by} w={62 * by}>WIDE OPEN</Name>
+          <Name x={-43 - down} y={-169 + 2 * down} size={(phone ? 16 : 15) * Math.min(by, WIDE_MOST)} w={62 * Math.min(by, WIDE_MOST)}>WIDE OPEN</Name>
           <Gives gives={f.gives} x={-42.5} y={-148 + 2.5 * down} room={63} />
           <Price x={-63.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
         </>

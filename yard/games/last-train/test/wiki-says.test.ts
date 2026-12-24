@@ -20,6 +20,21 @@ beforeAll(async () => {
   e = buildEntries(from);
 }, 120_000);
 
+// The owner's list of the wiki's gaps, 2026-12-24: 22 signs and 44 words with a sign on them were found by their name alone.
+describe("what the signs look like", () => {
+  it("says it of every sign and of every word with one, in two to five words and none of its name's", () => {
+    const words = (s: string): string[] => s.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
+    const drawn = [...e.signs.map((s) => ({ id: s.sign, name: s.name, looks: s.looks })), ...e.words.filter((w) => w.sign !== undefined).map((w) => ({ id: w.id, name: w.name, looks: from.own?.signLooks?.[w.sign!] }))];
+    expect(drawn.length).toBeGreaterThan(60);
+    expect(drawn.filter((s) => s.looks === undefined).map((s) => s.id)).toEqual([]);
+    for (const s of drawn) {
+      const n = s.looks!.split(" ").length;
+      expect(n >= 2 && n <= 5, `${s.id}: ${s.looks}`).toBe(true);
+    }
+    for (const s of e.signs) expect(words(s.looks!).filter((w) => words(s.name).includes(w)), `${s.sign}: ${s.looks}`).toEqual([]);
+  });
+});
+
 const foe = (id: string): FoeEntry => e.foes.find((f) => f.id === id)!;
 const rowsIn = (id: string): readonly Pick<FightRow, "regular" | "from">[] => {
   const f = foe(id);

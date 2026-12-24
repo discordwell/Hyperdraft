@@ -153,9 +153,11 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
   // The name grows with the words under it.
   const nameAt = (px: number): number => f.name * (phone ? Math.max(0.9, s) : s) + Math.max(0, px - drawnPx[0]!);
   const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, nameAt(px), inner, "caps").lines * nameAt(px) * 1.05 + 3 + linesOf(v.text, px, inner) * px * PLATE_LINE;
+  // Where the player has the words larger the pictures lend them up to a quarter of their own height.
+  const lent = 0.25 * f.tall * s * Math.min(1, (tx(10) - 10) / 3);
   // One size for all of them: the largest at which each stands whole.
-  const words = sizes.find((px) => lies.fittings.every((v) => tallAt(v, px) <= room)) ?? sizes.at(-1)!;
-  // On a page too low for the longest at the smallest size, the car stands higher and its pictures smaller.
+  const words = sizes.find((px) => lies.fittings.every((v) => tallAt(v, px) <= room + lent)) ?? sizes.at(-1)!;
+  // On a page too low for the longest at the smallest size, and for what is lent, the car stands higher and its pictures smaller.
   const up = Math.max(0, ...lies.fittings.map((v) => tallAt(v, words) - room));
   const deck = drawn - up;
   const size = Math.min(f.tall * s - up, r.wide - 12 * s);

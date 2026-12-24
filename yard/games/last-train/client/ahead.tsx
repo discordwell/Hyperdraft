@@ -43,7 +43,7 @@ import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
 import { cardSides } from "./sides.ts";
 import type { TextPx } from "./text.ts";
-import { DRAWN_PX } from "./text.ts";
+import { DRAWN_PX, asTextTo } from "./text.ts";
 import { often } from "./words.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
@@ -783,7 +783,8 @@ const HOT = {
  * `back`: the cards that come back to the hand by then, burned carriages' above all, by a hand of their own beside the
  * draw's. `drawn`: where she keeps her hand (against the Devil in the moon, or by the Baggage Car), all the cards she will
  * draw, for a hand is full at some number and the draw ends there; hot once it does. Regression (a player's look,
- * 2026-12-24): she kept nine cards, drew one, and nothing had said so before. `corner`: over the corner of its plate, on a phone.
+ * 2026-12-24): she kept nine cards, drew one, and nothing had said so before. `corner`: over the corner of its plate, on a
+ * phone, its foot clear of the count however large the words are. On a desk DETAILS stands close under the draw's.
  */
 export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly drawn?: TurnAhead["next"]["drawn"]; readonly corner?: boolean }) {
   const { n, back = 0, drawn = null } = props;
@@ -795,7 +796,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
   if (n === 0 && back === 0 && drawn === null) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} {...(all === null ? {} : { "data-drawn": all })} {...(hot ? { "data-full": "" } : {})} role="img" aria-label={drawn === null ? `${what} next turn` : what} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: asText(15.5), lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: asText(12), opacity: 1 } : {}), ...(hot ? HOT[props.corner === true ? "corner" : "row"] : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} {...(all === null ? {} : { "data-drawn": all })} {...(hot ? { "data-full": "" } : {})} role="img" aria-label={drawn === null ? `${what} next turn` : what} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.of === "draw" ? asTextTo(15.5, 17) : asText(15.5), lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, bottom: "calc(100% - 10px)", padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: asText(12), opacity: 1 } : {}), ...(hot ? HOT[props.corner === true ? "corner" : "row"] : {}) }}>
       <Glyph name="later" size={props.corner === true ? 10 : 13} />
       {all !== null ? all : n > 0 && `+${n}`}
       {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
@@ -844,7 +845,7 @@ function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; read
 /** The energy a card held over a place would leave, beside the gauge for as long as it is held there. `corner`: over the corner of the gauge's plate, on a phone. */
 export function EnergyLeft(props: { readonly n: number; readonly corner?: boolean }) {
   return (
-    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: 2, top: -14, gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: asText(16) } : {}) }}>
+    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: 2, bottom: "calc(100% - 8px)", gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: asText(16) } : {}) }}>
       <svg width={props.corner === true ? 6 : 10} height={props.corner === true ? 9 : 15} viewBox="0 0 9 13">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
@@ -967,18 +968,41 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 /** How wide a foe's chips are drawn on a desk: a glyph each, and its number. */
 const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * chipNumber(c).length), (chips.length - 1) * 5);
 
+/** What a chip shows after its number is about as wide as a sign. */
+const signWide = (c: IntentChip): number => 22 * (Number(c.per !== undefined) + Number(c.ends !== undefined));
+/** How wide `chips` are drawn in a row at `by` as large: on a phone each is a finger wide at least. */
+const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
+  phone ? chips.reduce((w, c) => w + Math.max(PHONE.tap, (chipsWide([c]) + signWide(c)) * PHONE.u * by), (chips.length - 1) * 6 * PHONE.u * by) : (chipsWide(chips) + chips.reduce((w, c) => w + signWide(c), 0)) * by;
+/** How much larger the chips over a foe are drawn at most: the layout keeps that much clear over them. */
+const CHIPS_MOST = 1.2;
+/** How much larger a row of a foe's chips is drawn, as the player has the words: as far as `room` px hold it, and never less than drawn. */
+export function chipsBy(chips: readonly IntentChip[], room: number, phone: boolean, tx: TextPx): number {
+  if (chips.length === 0) return 1;
+  const px = 18 * (phone ? PHONE.u : 1);
+  for (let by = Math.min(CHIPS_MOST, tx(px) / px); by > 1; by -= 0.05) if (rowWide(chips, by, phone) <= room) return by;
+  return 1;
+}
+/** How much wider a row is for that. */
+export const widerBy = (chips: readonly IntentChip[], by: number, phone: boolean): number => rowWide(chips, by, phone) - rowWide(chips, 1, phone);
+/** The room of a foe's chips, `drawn` as they were drawn, `by` as large. */
+export const grownChips = (drawn: Rect, chips: readonly IntentChip[], by: number, phone: boolean): Rect => {
+  if (by === 1) return drawn;
+  const w = drawn.w + widerBy(chips, by, phone), h = drawn.h * by;
+  return { x: drawn.x + (drawn.w - w) / 2, y: drawn.y + drawn.h - h, w, h };
+};
+
 /**
  * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
  * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
  */
-export const meantAt = (at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point => asideOf(at, chipsWide(chips), plates, W);
+export const meantAt = (at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number, by = 1): Point => asideOf(at, chipsWide(chips) + widerBy(chips, by, false), plates, W);
 
 /**
  * The same on a phone, whose layout keeps room for three too, each of the `n` a tap wide. Regressions: the first of the
  * Tie Burner's four was half out of the page (2026-12-23), and the first of the Copy Works' four lay on the health Daisy
  * would have left (a stranger's look, 2026-12-24).
  */
-export const meantOnPhone = (at: Point, n: number, plates: readonly Rect[], W: number): Point => asideOf(at, chipsAt(at, n, PHONE.tap).w, plates, W);
+export const meantOnPhone = (at: Point, n: number, plates: readonly Rect[], W: number, wider = 0): Point => asideOf(at, chipsAt(at, n, PHONE.tap).w + wider, plates, W);
 
 /** The point nearest `at` where a row `w` wide stands beside every plate, whole inside a page `W` wide. */
 function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Point {
