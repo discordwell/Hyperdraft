@@ -173,7 +173,7 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
   const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
   if (e.ev === LINE_EV.spotDone) {
     const own = e.about?.own as unknown as SpotDone | undefined;
-    return { pays: own?.pays ?? [], n: e.n, thing: own?.thing ?? null, rests: own?.rests ?? 1, to: null, ...(endingIn(d.beats)?.how === "won" ? { over: true as const } : {}), ...when };
+    return { pays: own?.pays ?? [], n: e.n, thing: own?.thing ?? null, rests: own?.rests ?? 1, to: null, ...(endingIn(d)?.how === "won" ? { over: true as const } : {}), ...when };
   }
   if (e.ev === LINE_EV.spotMoved) {
     const own = e.about?.own as unknown as SpotMoved | undefined;
@@ -383,8 +383,8 @@ const paidNow = (i: { readonly obs: unknown; readonly shown: unknown; readonly l
   return { won: of?.won ?? null, beaten: of?.beaten ?? null, place: of?.place ?? null };
 };
 
-/** The scene of a map last gone on from, and how far. */
-let told: { readonly of: string | null; readonly scene: number } = { of: null, scene: 0 };
+/** The scene of a map last gone on from, and how far; kept with the run (`saved`: read from its save), so that an undo after a reload plays none of it again. */
+let told: { readonly of: string | null; readonly scene: number; readonly saved?: true } = { of: null, scene: 0 };
 /** A scene by the run's map and where on it she stands; null for a page that plays none. */
 const sceneOf = (o: SkateObs | null): string | null => (o?.run.map?.scenes === undefined ? null : JSON.stringify([o.run.act, o.run.map.at, o.run.map.stops.map((s) => [s.id, s.kind]), o.run.map.scenes.map((x) => x.id)]));
 const toldOf = (o: SkateObs): number => (told.of !== null && told.of === sceneOf(o) ? told.scene : 0);
@@ -443,21 +443,24 @@ export const slice: Slice<Shape> = {
     const flung = flungAt(d, local.flung ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
-    const ends = endingIn(d.beats) ?? local.ends ?? null;
+    const ends = endingIn(d) ?? local.ends ?? null;
     const comes = bossIn(d.beats) ? { replay: d.replay, at: d.at } : (local.comes ?? null);
     return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && lifted === (local.lifted ?? null) && wiped === (local.wiped ?? NONE_WIPED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, lifted, wiped, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
-  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, wiped: NONE_WIPED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  // A page an undo brings back after a reload has no memory of its own from before the choice: its scene is as far as it was told.
+  onSettle: (obs, local) => ({ ...local, ...(told.saved === true && local.scene === 0 && local.seam == null ? { scene: toldOf(obs) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, wiped: NONE_WIPED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. How many of a
   // scene's pictures were gone on from, so that none is shown again; and what a fight paid, which its pages say.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }), ...(local.won == null ? {} : { won: local.won }), ...(local.beaten == null ? {} : { beaten: local.beaten }), ...(local.scene === 0 ? {} : { scene: local.scene }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }), ...(local.won == null ? {} : { won: local.won }), ...(local.beaten == null ? {} : { beaten: local.beaten }), ...(local.scene === 0 ? {} : { scene: local.scene }), ...(told.of === null ? {} : { told: { of: told.of, scene: told.scene } }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
+      const of = kept(kept(raw, "told"), "of");
+      told = { of: typeof of === "string" ? of : null, scene: numberRead(kept(raw, "told"), "scene") ?? 0, saved: true };
       return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")), won: numberRead(raw, "won"), beaten: beatenRead(kept(raw, "beaten")), scene: numberRead(raw, "scene") ?? 0 };
     },
   },

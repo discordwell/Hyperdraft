@@ -104,7 +104,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
     if (by === null) return b;
-    const on = b.by === null ? { ...b, by: by.weight } : b;
+    const on = b.by === null || b.ends === true ? { ...b, by: b.by ?? by.weight, ...(b.ends === true ? { striker: by.who } : {}) } : b;
     struck.push({ who: by.who, stays: by.stays, overlaps: by.overlaps, home: by.home, last: by.last, on });
     return on;
   });

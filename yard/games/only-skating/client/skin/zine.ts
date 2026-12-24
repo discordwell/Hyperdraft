@@ -1,9 +1,7 @@
 import * as T from 'three';
 import { canvas, group, mesh, rgb, soot } from './materials.ts';
 import { random } from './palette.ts';
-import { symbols } from './flat.ts';
 import { HAND } from './hand.ts';
-import { gods } from '../../bible/story.ts';
 
 // Both opens use a 1500 by 850 spread. The spine is at 750 and the
 // facing sheets are sewn together. All marks bend with the paper.
@@ -158,7 +156,7 @@ function poolDrawing(c:Paper) {
 }
 
 // Rapid nib lettering. Capitals for the warning, joined lower case for
-// the names. Each stroke uses the same slanted hand with a fresh baseline.
+// her own name. Each stroke uses the same slanted hand with a fresh baseline.
 function scrawl(c:Paper,word:string,x:number,y:number,h:number,a:number) {
   const r=random(x), cap=word==="DON'T", w=cap?5.3:3.65;
   c.save(); c.translate(x,y); c.rotate(a); c.scale(h/45,h/45);
@@ -177,35 +175,47 @@ function scrawl(c:Paper,word:string,x:number,y:number,h:number,a:number) {
   c.restore();
 }
 
-function warning(c:Paper,kind:keyof typeof symbols,x:number,y:number,a:number) {
-  const r=random(x);
-  c.save(); c.translate(x,y); c.rotate(a);
-  const path=new Path2D(symbols[kind]);
-  for(let j=0;j<5;j++){
-    const u=r()*133-66;
-    stroke(c,'M'+u+' 31l'+(a*148)+' '+(58*r()+39),'#0d0b167a',r()*4);
+/** A finger, or an arm: a line of joints, each as thick as it says, filled in one ink and `more` thicker all round. */
+function limb(c:Paper,joints:readonly (readonly [number,number,number])[],ink:string,more:number) {
+  c.fillStyle=ink;
+  joints.forEach(([x,y,w],i)=>{
+    c.beginPath(); c.arc(x,y,w+more,0,Math.PI*2); c.fill();
+    if(!i) return;
+    const [u,v,k]=joints[i-1]!, a=Math.atan2(y-v,x-u), dx=-Math.sin(a), dy=Math.cos(a);
+    c.beginPath();
+    c.moveTo(u+dx*(k+more),v+dy*(k+more)); c.lineTo(x+dx*(w+more),y+dy*(w+more));
+    c.lineTo(x-dx*(w+more),y-dy*(w+more)); c.lineTo(u-dx*(k+more),v-dy*(k+more));
+    c.fill();
+  });
+}
+
+/**
+ * Wheels's warning, in her hand: a long hand held out of the dark under the road, as the gods hold out theirs, and DON'T
+ * over it. It is one hand and no sign of a trick: the signs a card wears for its kind mean the trick, and nothing else.
+ */
+function warning(c:Paper) {
+  const r=random(1108);
+  const arm=[[1420,900,92],[1322,812,64],[1236,738,43],[1160,686,60],[1090,662,64]] as const;
+  const fingers=[
+    [[1096,630,27],[1000,584,18],[1004,584,21],[916,560,14],[919,560,17],[866,520,10],[861,476,2]],
+    [[1080,650,28],[966,622,19],[970,622,22],[870,611,15],[873,611,18],[812,574,10],[803,527,2]],
+    [[1082,684,28],[968,680,19],[972,680,22],[872,686,15],[875,686,18],[808,655,10],[795,609,2]],
+    [[1102,712,25],[1000,732,17],[1004,732,20],[914,752,13],[917,752,16],[858,730,9],[842,691,2]],
+    [[1168,652,34],[1134,590,24],[1136,594,27],[1090,548,17],[1093,551,19],[1048,533,10],[1012,546,2]],
+  ] as const;
+  // The dark it comes out of.
+  for(let j=0;j<1500;j++){
+    const k=r(), x=1450-k*640+(r()-.5)*210, y=905-k*250+(r()-.5)*230;
+    const size=.5+r()**5*(17-10*k);
+    spot(c,x,y,size,size*(.6+r()*.7),'#080617a8');
   }
-  for(let j=0;j<470;j++){
-    const t=r()*6.28,d=71+(r()-.35)*131;
-    const size=.34+r()**6*6;
-    spot(c,d*Math.sin(t),d*Math.cos(t),size,size*(.75+r()),'#090618b9');
+  for(const [ink,more,blur] of [['#af76ff',9,34],['#dab5ff',4.5,0],['#06040d',0,0]] as const) {
+    c.save(); c.shadowColor='#9355e7'; c.shadowBlur=blur;
+    for(const part of [arm,...fingers]) limb(c,part,ink,more);
+    c.restore();
   }
-  c.save(); c.scale(7.4,7.4);
-  c.strokeStyle='#af76ff';
-  c.shadowColor='#9355e7';c.shadowBlur=26;
-  c.lineWidth=1.51;
-  c.stroke(path);
-  c.shadowBlur=0;
-  c.strokeStyle='#dab5ff';
-  c.lineWidth=.61;
-  c.stroke(path);
-  c.fillStyle='#06040d';
-  c.fill(path,'evenodd');
-  c.restore();
-  scrawl(c,"DON'T",-87,-14,52,-.17);
-  stroke(c,'M-103 47L95 9L-34 44','#eee1bfba',2.8);
-  c.restore();
-  scrawl(c,gods[kind].name,x+116,y+15,43,a-.04);
+  scrawl(c,"DON'T",868,690,122,-.13);
+  stroke(c,'M852 738L1240 668L966 732','#eee1bfba',5);
 }
 
 function spires(c:Paper) {
@@ -280,10 +290,7 @@ function roadDrawing(c:Paper) {
     stroke(c,'M-19 -19L6 0L-19 20',x<500?pen:chalk,4);
     c.restore();
   }
-  warning(c,'spin',191,167,-.076);
-  warning(c,'grind',897,137,.023);
-  warning(c,'flip',435,592,-.109);
-  warning(c,'hands',1108,565,.019);
+  warning(c);
 }
 
 /**

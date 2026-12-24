@@ -184,6 +184,8 @@ function LostPage(props: LostProps) {
  * and the board just won on has its paint scraped off where it hangs. Nothing that is pressed moves: only what is drawn on it.
  */
 const WHEELS_IN = 620;
+/** How long she is glad of the run, ms: on the owner's line her picture for it comes a second after the page. */
+const GLAD = 3500;
 const COMES = (won: string | null): string => `
 @keyframes wheels-in { from { transform: translateX(-110%); } }
 @keyframes board-off { from { transform: translate(-60%, -150%) rotate(-64deg) scale(.3); opacity: 0; } 30% { opacity: 1; } }
@@ -210,7 +212,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   // She is glad of it once she has rolled in.
   const [mood, glad] = useWheelsMood();
   useEffect(() => {
-    const t = setTimeout(() => glad("glad"), WHEELS_IN);
+    const t = setTimeout(() => glad("glad", GLAD), WHEELS_IN);
     return () => clearTimeout(t);
   }, [glad]);
   const title = (

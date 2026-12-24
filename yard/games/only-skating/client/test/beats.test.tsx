@@ -36,7 +36,8 @@ import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { fightIn, position } from "../lesson.ts";
 import { fallenAt, slice } from "../slice.tsx";
-import { sceneOf } from "../table.tsx";
+import { darkAt, lastPicture, lightOf } from "../last.tsx";
+import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
@@ -225,7 +226,7 @@ describe("a landing", () => {
     expect(cut.at).toBe(quiet.at + 300);
     expect(only(beatsOf(laid, "attack"), "attacks").past).toBe(true);
     // Regression (2026-12-23): her hand and the line went off on the blow's own frame, while the eye was on the blow. They stay as long as it is held.
-    const ends = endingIn(hit.beats)!, held = blowPause(only(beatsOf([hit], "hit"), "blows"));
+    const ends = endingIn({ ...hit, replay: 1 })!, held = blowPause(only(beatsOf([hit], "hit"), "blows"));
     expect(ends.how).toBe("won");
     expect(ends.after).toBeGreaterThanOrEqual(held / only(beatsOf([hit], "pace"), "paces").rate);
     expect(ends.after).toBeLessThan((cut.at - hit.at) / 2);
@@ -643,6 +644,40 @@ describe("a ride and their turn", () => {
     expect(beatsOf(laid, "cut")).toHaveLength(1);
   });
 
+  // Regression (the owner's watcher's film, 2026-12-24): all went dark round her on the frame the last blow landed, so
+  // neither it nor whoever struck it was seen, and he stood in the dark while she lay there.
+  it("shows the blow that ends her, and who struck it: the light is on all of it, and once she lies there on the two of them", () => {
+    const { laid } = take(edit(game, boots(), (es) => {
+      es.run.hp = 3;
+    }), "endTurn:ride");
+    const cue = laid.find((c) => endingIn({ ...c, replay: 1 }) !== null)!, ends = endingIn({ ...cue, replay: 1 })!;
+    if (ends.how !== "lost") throw new Error("she stands");
+    const blow = only(beatsOf([cue], "hit"), "blows"), falls = only(posesOf(cue), "poses");
+    expect(ends.by).toBe(FIG.foe(1));
+    // As hard as the hardest however little it takes, and she is over what struck her for its whole stop before she goes.
+    expect(blow.ends).toBe(true);
+    expect(blow.force!).toBeGreaterThan(0.7);
+    expect(falls.after).toBe(blow.pause);
+    expect(ends.after).toBe(blow.pause);
+    const enc = encounterOf(skate(observe(game, boots())))!;
+    for (const [form, w, h] of [["desk", 1728, 934], ["phone", 844, 390]] as const) {
+      const l = layoutFor({ size: { w, h }, form } as Parameters<typeof layoutFor>[0], enc), him = l.foes.find((f) => FIG.foe(f.uid) === ends.by)!;
+      const lost = (ms: number, strays: number) => {
+        const light = lightOf(lastPicture(l, ends.by, strays, null), ms - ends.lies);
+        const face = darkAt(light, him.feet.x + strays, him.feet.y - 0.85 * him.height), feet = darkAt(light, him.feet.x + strays, him.feet.y);
+        return { her: darkAt(light, l.hero.feet.x - 0.6 * l.hero.height, l.hero.feet.y - 0.15 * l.hero.height), him: Math.max(face, feet), rest: darkAt(light, w - 8, 8) };
+      };
+      for (let ms = 0; ms <= ends.lies; ms += 10) expect(lost(ms, 0), `${form} at ${ms}`).toEqual({ her: 0, him: 0, rest: 0 });
+      // Over her, and one that is still on his way.
+      for (const strays of [l.hero.feet.x + 0.3 * him.height - him.feet.x, 0]) {
+        const last = lost(cue.dur - 1, strays);
+        expect(last.her, form).toBeLessThan(0.1);
+        expect(last.him, form).toBeLessThan(0.25);
+        expect(last.rest, form).toBeGreaterThan(0.85);
+      }
+    }
+  });
+
   // Regression (seen on film, 2026-12-23): she did what the place asks and died of the ride it asks for: the page took the
   // trick for the fight's end, and hand, iron and signs were gone two seconds before anybody hit her.
   it("ends on the blow that ends her, not on the place's trick she did on the same ride", () => {
@@ -651,8 +686,8 @@ describe("a ride and their turn", () => {
     });
     const { laid } = take(s, "endTurn:ride");
     expect(laid.some((c) => isMech(c, LINE, LINE_EV.spotDone))).toBe(true);
-    const ends = laid.filter((c) => endingIn(c.beats) !== null);
-    expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+    const ends = laid.filter((c) => endingIn({ ...c, replay: 1 }) !== null);
+    expect(ends.map((c) => endingIn({ ...c, replay: 1 })!.how)).toEqual(["lost"]);
     expect(beatsOf(ends, "hit").map((b) => b.who)).toEqual([FIG.hero]);
   });
 
@@ -681,8 +716,8 @@ describe("a ride and their turn", () => {
     it("knocks her down for good where it takes her last health, and no blow her Block stopped before it does", () => {
       const { laid, state } = take(clock(1, 50), "endTurn:ride");
       expect(state.run.hp).toBe(0);
-      const ends = laid.filter((c) => endingIn(c.beats) !== null);
-      expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+      const ends = laid.filter((c) => endingIn({ ...c, replay: 1 }) !== null);
+      expect(ends.map((c) => endingIn({ ...c, replay: 1 })!.how)).toEqual(["lost"]);
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
       expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
     });

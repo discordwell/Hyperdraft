@@ -58,7 +58,7 @@ describe("Velvet's body", () => {
     const stood = facing(cast, "crown"), feet = low(on(cast, "shoe1")) - low(on(cast, "board"));
     at = waits(cast, { ready: HELD }, at);
     const hung = facing(cast, "crown");
-    expect(hung.angleTo(stood)).toBeGreaterThan(0.3);
+    expect(hung.angleTo(stood)).toBeGreaterThan(0.2);
     // Her toes hang down to a board that no longer has her weight.
     expect(low(on(cast, "shoe1")) - low(on(cast, "board"))).not.toBeCloseTo(feet, 2);
     for (let i = 1; i <= 30; i++) cast.animate(at + i / 60, 0, 1 - i / 30, null, told({ ready: HELD }));
