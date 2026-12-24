@@ -17,8 +17,8 @@ const TRIES = {
   // Three horns to strike through, and three things to hear them all at once.
   hold_it_in: { room: fightId("moths"), beside: ["encore", "hype_man", "found_you", "put_up_bars"], deck: ["air_horn", "lights_out"], gold: 20 },
   just_a_rehearsal: { room: pieceCaseId({ key: "gym" }), beside: ["surprise", "hello", "found_you", "put_up_bars"], deck: ["encore", "domino"], gold: 20 },
-  // The Thing in the Wall asks 12, and after one Surprise! it asks 10.
-  pay_you_to_get_in: { room: pieceCaseId({ key: "lost" }), beside: ["surprise", "put_up_bars", "put_up_bars", "duck"], deck: ["found_you", "give_away"], gold: 10 },
+  // The large one asks 10, and after one Surprise! it asks 8.
+  pay_you_to_get_in: { room: fightId("eyes"), beside: ["surprise", "put_up_bars", "put_up_bars", "duck"], deck: ["found_you", "give_away"], gold: 8 },
 } as const satisfies Partial<Record<KindKey, Try>>;
 const KEYS = Object.keys(TRIES) as readonly (keyof typeof TRIES)[];
 
