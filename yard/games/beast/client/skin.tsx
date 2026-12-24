@@ -64,7 +64,7 @@ export const gloss: Skin = {
     // What lies round his pictures and under his lists is his camera's dark too.
     ground: PALETTE.glass,
     line: PALETTE.steel,
-    shadow: PALETTE.ink,
+    shadow: PALETTE.glass,
     // His chalk is where he is and what he has picked (the here ring, a lifted card, a hovered control).
     focus: PALETTE.chalkBright,
     // The Site's highlighter: the rooms he can enter next on the plan ("Open now").

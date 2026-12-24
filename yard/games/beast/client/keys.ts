@@ -27,6 +27,7 @@ const DRAWER = ':is(.ink[data-region^="drawer-"], [data-region="wiki"] > .ink)';
 export const DRAWER_CSS = `
 ${DRAWER} { background: color-mix(in srgb, var(--btn) 90%, transparent); border-radius: 0; }
 ${DRAWER} h2 { font-weight: 700; }
+[data-scroll-more] { background: none !important; }
 .ink[data-region="drawer-videos"] button[data-video]:is(:hover, :focus-visible) { background: var(--paper); color: var(--on-paper); }
 `;
 
