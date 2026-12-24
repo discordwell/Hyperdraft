@@ -65,6 +65,7 @@ export function makeStage(style:Cinema) {
       plays:(who,name)=>scene.plays(who,name),
       gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
       falls:(who,back)=>scene.falls(who,back),
+      stays:who=>scene.stays(who),
       lain:who=>{ const rig = director.rigs.get(who), lain = rig === undefined ? null : scene.lain(who); return lain === null ? null : [lain[0]*UNIT*rig!.height,lain[1]*UNIT*rig!.height]; },
       rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),

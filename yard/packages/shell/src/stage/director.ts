@@ -674,6 +674,8 @@ export type DirectorEnv = {
   lain?(who: FigureId): readonly [left: number, right: number] | null;
   /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple; `back`: where it will be up again from it (`Told.felled`). Absent: null. */
   falls?(who: FigureId, back?: boolean): readonly Knock[] | null;
+  /** Whether it goes down from where its feet are: the blow that fells it throws it neither up nor back. Absent: it is thrown. */
+  stays?(who: FigureId): boolean;
   /** How long it takes to get up again from there by itself, ms, or null for as long as any other. */
   rises?(who: FigureId): number | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
@@ -2645,7 +2647,7 @@ export class Director {
     if (this.travels == null || a.side !== 1) return this.room(a, v, least, least + over, Number.POSITIVE_INFINITY);
     const wide = this.width / this.near(from), inside = TRAVELS.inside * this.width;
     const home = a.slot.final() + a.height * TRAVELS.half;
-    const lies = v === undefined ? 0 : v.slot.final() + v.height * (Math.sin(LIES.turn) + THROWN.far * (v.took?.force ?? 0));
+    const lies = v === undefined ? 0 : v.slot.final() + v.height * Math.sin(LIES.turn) + this.flung(v, v.took?.force ?? 0);
     const most = (1 + TRAVELS.beyond) * this.width - inside, reach = this.room(a, v, least, least + over, most - home);
     this.within = Math.min(most, Math.max(home + reach, lies));
     this.gone.x.to(from, PAST.ms, Math.max(0, this.within + inside - wide), ease.out);
@@ -2669,9 +2671,14 @@ export class Director {
     return { down, y: on + r.dy.at(t), raised: on < this.ground.floor };
   }
 
+  /** How far back a blow of this force throws `r` as it fells it. */
+  private flung(r: Rig, force: number): number {
+    return this.env.stays?.(r.who) === true ? 0 : THROWN.far * force * r.height;
+  }
+
   /** From where to where on the stage `r` lies once it is down, thrown as far as the blow that fells it throws it. */
   private lyingAt(r: Rig): readonly [from: number, to: number] {
-    const own = this.env.lain?.(r.who) ?? null, x = r.slot.final() - r.side * (r.down.final() > 0 ? r.knock.final() : THROWN.far * (r.took?.force ?? 0) * r.height);
+    const own = this.env.lain?.(r.who) ?? null, x = r.slot.final() - r.side * (r.down.final() > 0 ? r.knock.final() : this.flung(r, r.took?.force ?? 0));
     return own === null ? [x - STOPS.lies * r.height, x + STOPS.lies * r.height] : [x + own[0], x + own[1]];
   }
 
@@ -3564,14 +3571,15 @@ export class Director {
       return;
     }
     const falls = this.fallsIn(r), down = t0 + falls;
-    r.down.to(t0, falls, 1, ease.inOut);
+    const force = struck ? (k.force ?? 0) : 0, stays = this.env.stays?.(r.who) === true;
+    // Further up the ground as it goes over, and not while it still stands there.
+    r.down.to(t0, falls, 1, stays ? ease.in : ease.inOut);
     r.pool.to(t0, beat.lightOff, 0, ease.in);
     r.value.to(t0, falls, r.bright * LIES.light, ease.in);
     r.lunge.set(t0, r.lunge.at(t0));
     r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
-    const force = struck ? (k.force ?? 0) : 0;
-    const up = THROWN.up * force * r.height;
+    const up = stays ? 0 : THROWN.up * force * r.height;
     for (const c of [r.tilt, r.squash]) c.to(t0, 90, 0, ease.out);
     if (up > 0) r.lift.to(t0, falls * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + falls * 0.4, falls * 0.6, 0, ease.in);
     else r.lift.to(t0, 90, 0, ease.out);
@@ -3581,7 +3589,7 @@ export class Director {
     // Its length on the floor stays on the stage.
     const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
     const back = r.knock.at(t0);
-    r.knock.to(t0, falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
+    r.knock.to(t0, falls, this.upon(r, Math.min(back + this.flung(r, force), behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
     const px = CLASS[r.weight].punch;
     for (const { at, hard } of knocks ?? [{ at: falls, hard: 1 }]) {
       this.dust(r, t0 + at, 1.4 * Math.min(1.5, hard));
