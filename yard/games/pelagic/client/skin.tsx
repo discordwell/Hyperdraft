@@ -139,22 +139,18 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
  * On a desk's card large enough to be read the name stands beside the price where both have room, else on a row of its own under
  * it, and the picture has all that the words leave (ui/card/Card.tsx `fitText`). Regression (2026-12-24): so that the dearest cards
  * would not have a slit for a picture, every card had two rows and a picture of 56 px, less than half of what it had been.
- * The shell tries a name at steps it numbers, of which only the largest two were for a card's whole width: these are drawn in
- * their places, on one line down to 14 px, then on two.
+ * The shell tries a name at steps it numbers (its ui/card/name.ts `phoneNameSteps`): 0 to 2 beside the price, 3 to 8 under it.
+ * It has none of 16 px on two lines, and none of 16 beside the price: these are drawn so, the last at 14 for one long word.
  */
 const HEAD = `
 [data-form="desk"] [data-card]:has(> div > .card-bar) { container: pg-card / size; }
 @container pg-card (min-width: ${ROW.from}px) and (min-height: 200px) {
   div:has(> .card-bar) { gap: 1px !important; }
-  .card-bar { flex-wrap: wrap; align-content: center; gap: 0 5px !important; min-height: 25px !important; }
-  .card-bar > .display:last-child { flex: 0 1 auto !important; }
-  [data-fit-name='1'] { font-size: 16px; }
-  :is([data-fit-name='2'], [data-fit-name='3'], [data-fit-name='4']) { font-size: 16px; letter-spacing: 0 !important; white-space: nowrap !important; }
-  [data-fit-name='3'] { font-size: 15px; }
-  [data-fit-name='4'] { font-size: 14px; }
-  [data-fit-name='5'] { font-size: 14px; letter-spacing: -0.05em !important; white-space: nowrap !important; }
-  :is([data-fit-name='6'], [data-fit-name='7']) { font-size: 16px; letter-spacing: 0 !important; white-space: normal !important; }
-  [data-fit-name='8'] { font-size: 14px; letter-spacing: -0.08em !important; white-space: normal !important; }
+  :is([data-fit-name='1'], [data-fit-name='2']) { font-size: 16px; }
+  [data-fit-name='1'] { letter-spacing: inherit !important; }
+  :is([data-fit-name='2'], [data-fit-name='7']) { letter-spacing: 0 !important; }
+  :is([data-fit-name='7'], [data-fit-name='8']) { white-space: normal !important; }
+  [data-fit-name='8'] { font-size: 14px; letter-spacing: -0.08em !important; }
 }
 `;
 
