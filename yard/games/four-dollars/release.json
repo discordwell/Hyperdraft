@@ -1,14 +1,14 @@
 {
- "commit": "9178095831a61abe9a2437045e07940116e7d6df",
+ "commit": "3139cc94bba33b82340efeb104d0bad9716bdfb6",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T08:33:10Z",
+ "moved": "2026-12-24T08:42:29Z",
  "news": {
-  "said": "The stair up to the El",
-  "at": "2026-12-24T08:33:10Z"
+  "said": "A second click does no harm",
+  "at": "2026-12-24T08:42:29Z"
  }
 }
