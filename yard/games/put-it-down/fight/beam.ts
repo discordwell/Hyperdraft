@@ -13,12 +13,10 @@ export const PLACES = 9;
 export const MID = 4;
 /** As high as an end is ever held. */
 export const TOP = 8;
-/** Where both ends hang when a fight begins, if they still can. */
-export const START = 5;
-/** How far a hand lets an end down in a tip. The other comes up by the strength that is not needed to carry what stands there. */
-export const DOWN = 1;
+/** Where both ends hang when a turn begins. */
+export const START = 7;
 /** What a crate takes off whoever it hits, besides the way it came. */
-export const BOX = 10;
+export const BOX = 20;
 /** What the piano weighs on each end, and after how many turns it weighs one more. */
 export const OWN = 2;
 export const TIRE = 4;
@@ -62,7 +60,8 @@ export type Lift = { gone: number; here: boolean; since: number };
 export type Stay = "far" | "rock" | "straps" | "round" | "tune" | "tuneUp" | "hit" | "high" | "near" | "worn" | "wornHold";
 /**
  * What holds for this turn alone. `soft`: a weight nobody holds breaks no rung. `quiet`: if it ends level, nobody on it does anything (2: nor
- * anybody on the floor). `one`: what holds his end holds hers too. `again`: how much more each further slide of the same one counts.
+ * anybody on the floor). `one`: what holds his end holds hers too. `again`: how much more each further slide of the same one counts. `down`: so
+ * many rungs an end is taken up again for nothing.
  */
 export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash";
 export type Fight = {
@@ -113,7 +112,7 @@ export type Ev =
   | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true }
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
-  | { readonly t: "weigh"; readonly heavy: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
+  | { readonly t: "weigh"; readonly heavy: readonly [number, number]; /** How much of it is the way an end has to be taken up again. */ readonly up: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
   /** The lift: it goes down with them, it comes back with others, its floor comes up, or one gets out in place of one who went home. `last`: it stays down, and the floor is won. */
   | { readonly t: "lift"; readonly does: "goes" | "comes" | "rises" | "opens"; readonly uids: readonly string[]; readonly last?: true }
   /** Something on the lid does what it does. */
@@ -490,29 +489,34 @@ const heldAt = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.stra
 /** What there is to hold an end. */
 export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f.just.one > 0 ? heldAt(f, 0) : 0);
 
-/** They take it up level again, as high as both still can. */
+/** How many rungs an end has to be taken up again when the turn ends: each asks as much of whoever holds it as a weight does. */
+export const lowBy = (f: Fight, e: End): number => Math.max(0, START - f.h[e] - f.just.down);
+/** They take it up level again. */
 export function levels(f: Fight, log: Log): void {
-  const to = START, from: [number, number] = [...f.h];
-  if (from[0] === to && from[1] === to) return;
-  f.h = [to, to];
+  const from: [number, number] = [...f.h];
+  if (from[0] === START && from[1] === START) return;
+  f.h = [START, START];
   say(f, log, { t: "tip", from, to: [...f.h] });
 }
-/** How many rungs an end comes up in a tip: by the strength that is not needed to carry what stands there. */
-export const spare = (f: Fight, e: End): number => Math.max(0, Math.min(TOP - f.h[e], heldBy(f, e) - loadOf(f)[e] + onIt(f).filter((w) => isThing(w) && halfOf(w.place) === e).length));
-/** How far an end goes down in a tip. */
-export const downBy = (f: Fight): number => DOWN + f.just.down;
-/** The one thing that throws people: that end down, the other up, and all that comes of it. Whoever hangs from the end that comes up is pulled on. */
-export function tips(f: Fight, low: End, down: number, byUp: number, log: Log): void {
-  const from: [number, number] = [...f.h], up = other(low);
-  f.h[up] += byUp;
-  f.h[low] -= down;
+/** How low a hand can pull an end: to its last rung, or not at all where it is tied. */
+export const lowest = (f: Fight, e: End): number => (f.tied === e ? f.h[e] : Math.min(f.h[e], f.floor[e] + 1));
+const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.uid, w.place, w.side, w.want])]);
+/**
+ * The one thing that throws people: a hand pulls that end down as far as it likes, the other hangs where a turn begins, and all that comes of it. Whoever hangs
+ * from the other is pulled on. Whether anybody moved: a pull that moves nobody is none, and the end hangs there until one pulls on (the owner's agent, 12-24:
+ * the most natural first move of the game did nothing, and cost the turn).
+ */
+export function pull(f: Fight, low: End, to: number, log: Log): boolean {
+  const from: [number, number] = [...f.h], up = other(low), was = lies(f);
+  f.h = low === 0 ? [to, START] : [START, to];
   say(f, log, { t: "tip", from, to: [...f.h] });
-  if (byUp > 0) for (const w of f.who) if (w.hung && w.side === up) {
+  if (to < START) for (const w of f.who) if (w.hung && w.side === up) {
     const p = free(f, up);
     if (p >= 0) getsOn(w, p);
   }
   slide(f, log);
   leave(f, log);
+  return lies(f) !== was;
 }
 /** The end of a turn: all that comes of it (`ending`), and then the sailor's old knot is off and his new one on, so that an end hangs for the whole of the next turn as it hangs now. */
 export function turnOver(f: Fight, log: Log): void {
@@ -528,7 +532,7 @@ export function turnOver(f: Fight, log: Log): void {
 }
 /** They do what they showed; whatever nobody holds sinks its end, and that far it is not lifted again; then what cannot hold on slides. */
 function ending(f: Fight, log: Log): void {
-  const was = slope(f) === 0;
+  const was = slope(f) === 0, up: [number, number] = [lowBy(f, 0), lowBy(f, 1)];
   levels(f, log);
   const load: [number, number] = [0, 0];
   if (f.just.quiet > 0 && was) for (const w of people(f)) if (w.place >= 0 || f.just.quiet > 1) w.plan = null;
@@ -539,7 +543,7 @@ function ending(f: Fight, log: Log): void {
   liftActs(f, log);
   if (over(f) !== null) return;
   const stands = loadOf(f);
-  const heavy: [number, number] = [stands[0] + load[0], stands[1] + load[1]];
+  const heavy: [number, number] = [stands[0] + load[0] + up[0], stands[1] + load[1] + up[1]];
   const held: [number, number] = [heldBy(f, 0), heldBy(f, 1)];
   const short: [number, number] = [0, 0];
   const from: [number, number] = [...f.h];
@@ -548,7 +552,7 @@ function ending(f: Fight, log: Log): void {
     // One health: what one of them has no rung left for, the other pays.
     if (f.just.soft === 0) for (let i = 0; i < short[e]; i++) f.reach[f.reach[e] > 0 ? e : other(e)] = Math.max(0, f.reach[f.reach[e] > 0 ? e : other(e)] - 1);
   }
-  say(f, log, { t: "weigh", heavy, held, short });
+  say(f, log, { t: "weigh", heavy, up, held, short });
   const down = f.reach[0] + f.reach[1] > 0 ? undefined : (ENDS.find((e) => short[e] > 0) ?? 0);
   if (down !== undefined) {
     f.down = down;

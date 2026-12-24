@@ -19,7 +19,7 @@ import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, hasten, hold
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
-import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TIRE, TOP, heldBy, inLift, isLevel, isThing, kindOf, over as overOf, slope, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Ev, type Fight, type Shown, START, TIRE, TOP, heldBy, inLift, isLevel, isThing, kindOf, over as overOf, slope, turnOver } from "./beam.ts";
 import { type Opens, door, inHand, readKey } from "./door.ts";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, meansOf, slidesAt, willOf } from "./means.ts";
@@ -45,7 +45,9 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
  * nobody by itself, so that what it does is seen at the turn's end. `left`: what each will want after the turn's end, whatever is held: what a
  * hand tries said only what the act itself does, and a man stood there with 43 who had 43 -> 37 before and after it (a stranger and a marker, 12-23).
  */
-export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. Where something else takes a part of it, or he slides twice, nothing: a row of sums said nothing to anybody. */ readonly how: Readonly<Record<string, string>> };
+export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each. */ readonly how: Readonly<Record<string, How>> };
+/** `way`: so many places, times what one takes at that slope, for each time he slides. `hit`: what he loses besides, by whoever runs into him or falls on him, by a crate or a key. */
+export type How = { readonly way: string; readonly hit: number };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -57,10 +59,12 @@ export function tried(f: Fight, key: string | null): Then {
   const left: Record<string, number> = {};
   const lies = (g: Fight): string => JSON.stringify([g.h, g.who.map((w) => [w.uid, w.place, w.side, w.want])]);
   const still = fight === f || lies(fight) === lies(f);
-  const how: Record<string, string> = {};
+  const how: Record<string, How> = {};
   for (const { ev } of [...((done?.events ?? []) as readonly Shown[]), ...log]) if (ev !== null && "lost" in ev)
-    for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
-  for (const [uid, sum] of Object.entries(how)) if (sum.includes("?") || sum.includes("+")) delete how[uid];
+    for (const [uid, n] of Object.entries(ev.lost)) {
+      const { way, hit } = how[uid] ?? { way: "", hit: 0 }, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each : 0;
+      how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}`, hit: hit + n - his };
+    }
   for (const w of f.who) if (!isThing(w)) left[w.uid] = end.who.find((x) => x.uid === w.uid)?.want ?? 0;
   return { fight, end, still, weigh, left, how };
 }
@@ -118,7 +122,7 @@ function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; re
   );
 }
 
-/** A ladder of heights: the rungs it can go to now, those it can't pay for, and those that are lost for good. `counts`: a key counts this rung. */
+/** A ladder of heights an end can be pulled down to. Its rungs are health too: those that are lost for good are dashed, from the top. `counts`: a key counts this rung. */
 function Ladder(props: { readonly counts: (h: number, gone: boolean) => boolean; readonly l: Lay; readonly e: End; readonly f: Fight; readonly end: Fight; readonly prefix: string; readonly look: (key: string | null) => void; readonly fit: Fit; /** On a phone the ladder is pressed as a whole, and its rungs are laid out for a thumb (../client/rungs.tsx). */ readonly opens?: ((e: End) => void) | undefined; readonly waits: boolean }) {
   const { l, e, f, end, fit, opens } = props;
   const wide = opens === undefined ? 44 : 66, x = e === 0 ? l.x[0] - 78 - wide : l.x[1] + 78;
@@ -126,17 +130,16 @@ function Ladder(props: { readonly counts: (h: number, gone: boolean) => boolean;
     <>
       {Array.from({ length: TOP }, (_, i) => i + 1).map((h) => {
         const key = `${props.prefix}lift:${e}=${h}`;
-        const gone = h > f.reach[e] && h > f.h[e];
+        const gone = h > f.reach[e];
         const goes = !gone && h > end.reach[e];
         const under = h <= f.floor[e];
         const here = h === f.h[e];
-        const up = h - f.h[e];
         const counts = props.counts(h, gone);
-        const bar = <span data-counts={counts ? "" : undefined} style={{ display: "block", height: here ? 12 : 8, borderRadius: 4, margin: "0 2px", outline: counts ? `3px solid ${INK.ochre}` : undefined, background: gone ? "transparent" : goes ? "repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px)" : here ? HUE[e] : INK.linen, border: gone ? `2px dashed ${INK.stone}` : `1px solid ${INK.lacquer}`, opacity: counts ? 1 : gone ? 0.35 : up > f.arms[e] || (f.tied === e && !here) ? 0.45 : 1 }} />;
+        const bar = <span data-counts={counts ? "" : undefined} style={{ display: "block", height: here ? 12 : 8, borderRadius: 4, margin: "0 2px", outline: counts ? `3px solid ${INK.ochre}` : undefined, background: gone ? "transparent" : goes ? "repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px)" : here ? HUE[e] : INK.linen, border: gone ? `2px dashed ${INK.stone}` : `1px solid ${INK.lacquer}`, opacity: counts ? 1 : gone ? 0.35 : f.tied === e && !here ? 0.45 : 1 }} />;
         if (opens !== undefined) return <span key={h} aria-hidden="true" data-rung={`${e}-${h}`} style={at({ x, y: yOf(l, h) - (here ? 6 : 4), w: wide, h: 12 }, { zIndex: 3, pointerEvents: "none" })}>{bar}</span>;
         return (
           <span key={h} data-rung={`${e}-${h}`} onPointerEnter={() => props.look(key)} onPointerLeave={() => props.look(null)} style={at({ x, y: yOf(l, h) - l.u / 2, w: 44, h: l.u }, { zIndex: 3, pointerEvents: "auto" })}>
-            <ActionButton actionKey={gone || under ? null : key} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}${up > 0 ? `, costs ${up} strength` : ""}`} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
+            <ActionButton actionKey={under ? null : key} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}`} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none", opacity: 1 }}>
               {bar}
             </ActionButton>
           </span>
@@ -159,28 +162,14 @@ const larger = (fit: Fit, origin: string): { readonly transform?: string; readon
 /** What the landing says: a sign and its number, on a small plate. What it means is said where one points at it. */
 const Plate = (props: { readonly hot?: boolean; /** It is the next turn's: dashed, as the piano that will be. */ readonly ahead?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : props.ahead === true ? "var(--hot)" : INK.lacquer, ...(props.ahead === true ? { border: "3px dashed var(--hot)", padding: "0 8px" } : {}), fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
 
-/** An end goes no higher though the hand does: so much strength is missing, or none, and its next rung is broken. */
-type Stuck = { readonly e: End; readonly lacks: number };
-const stuckAt = (f: Fight, e: End, want: number, got: number): Stuck | null => {
-  return want <= got || got >= TOP ? null : { e, lacks: Math.max(0, Math.min(want, f.reach[e]) - got) };
-};
-/** Over the hand that pulls at it: the dots that are missing, or the rung that is broken. */
-const Stops = ({ l, h, stuck, fit }: { readonly l: Lay; readonly h: number; readonly stuck: Stuck; readonly fit: Fit }) => (
-  <div data-stuck={stuck.lacks} role="img" aria-label={stuck.lacks === 0 ? "its next rung is broken" : `${stuck.lacks} strength is missing`} style={{ position: "absolute", left: l.x[stuck.e] + (stuck.e === 0 ? 44 : -44), top: yOf(l, h) - THICK - 26, transform: `translate(-50%, -100%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", zIndex: 9, pointerEvents: "none" }}>
-    <span className={IDLE.stuck} style={{ display: "flex", alignItems: "center", gap: 5, minHeight: 34, padding: "2px 11px", boxSizing: "border-box", borderRadius: 9, background: INK.ivory, color: "var(--hot)", border: "3px solid var(--hot)" }}>
-      {stuck.lacks > 0 ? Array.from({ length: stuck.lacks }, (_, i) => <span key={i} style={{ width: 18, height: 18, boxSizing: "border-box", borderRadius: "50%", border: `3px dashed ${HUE[stuck.e]}` }} />) : <Glyph name="crack" size={26} />}
-    </span>
-  </div>
-);
-
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
 function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** It would touch the floor. */ readonly down: boolean; /** The sailor ties it when the turn is over. */ readonly ties: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; /** What the next turn opens with; null where nobody asks. */ readonly next: Opens | null; readonly fit: Fit }) {
   const { l, e, weigh, f, down, ties, owes, next, fit } = props;
   const short = next === null || down ? 0 : next.short[e];
-  const heavy = weigh?.heavy[e] ?? 0, tied = f.tied === e;
+  const heavy = weigh?.heavy[e] ?? 0, up = weigh?.up[e] ?? 0, tied = f.tied === e;
   const held = weigh?.held[e] ?? f.arms[e];
   const full = f.rules[e === 0 ? "his" : "hers"]!;
-  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? `It is tied. It moves neither up nor down until the turn is over, whatever weighs on it, and nobody has to hold it.` : `${f.laid[e] ? "It lies on the floor for this turn: lift it before you end the turn, or the run is lost. " : ""}${heavy} will weigh on it and ${held} strength is there to hold it.${heavy > held ? (down ? ` That is ${heavy - held} too much, and no rung is left: it is put down, and the run is lost.` : f.just.soft > 0 ? " No rung breaks this turn." : ` That is ${heavy - held} too much, and ${heavy - held === 1 ? "a rung breaks" : `${heavy - held} rungs break`}: that is health.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${e === 0 ? "he" : "she"} has ${Math.max(0, full - owes)} strength.`}${short === 0 ? "" : ` The next turn opens with ${short} more weight here than ${e === 0 ? "he" : "she"} can hold with all the strength there is${next!.down[e] ? ", and that puts it down" : ""}. Throw somebody off, or raise this end first.`}` });
+  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? `It is tied. It moves neither up nor down until the turn is over, whatever weighs on it, and nobody has to hold it.` : `${f.laid[e] ? "It lies on the floor for this turn: lift it before you end the turn, or the run is lost. " : ""}${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${held} strength is there to hold it.${heavy > held ? (down ? ` That is ${heavy - held} too much, and no rung is left: it is put down, and the run is lost.` : f.just.soft > 0 ? " No rung breaks this turn." : ` That is ${heavy - held} too much, and ${heavy - held === 1 ? "a rung breaks" : `${heavy - held} rungs break`}: that is health.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${e === 0 ? "he" : "she"} has ${Math.max(0, full - owes)} strength.`}${short === 0 ? "" : ` The next turn opens with ${short} more weight here than ${e === 0 ? "he" : "she"} can hold with all the strength there is${next!.down[e] ? ", and that puts it down" : ""}. Throw somebody off, or raise this end first.`}` });
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: 20, height: 20, boxSizing: "border-box", ...style }} />;
   const w = 26 * Math.max(heavy, held, full) + 8;
   // What of hers is his: he holds her end too.
@@ -197,7 +186,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
       {short > 0 && <Plate ahead mark={{ "data-opens": e }}><Glyph name="next" size={22} />{next!.down[e] ? <Glyph name="putdown" size={30} /> : <><Glyph name="health" size={20} />{`\u2212${short}`}</>}</Plate>}
       {ties && <Plate mark={{ "data-ties": e }}><Glyph name="next" size={22} /><Glyph name="ties" size={24} /></Plate>}
       </span>
-      <span data-weights="" style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, i < held || tied ? {} : { "data-red": `${e}-${i - held}` }, { background: i < held || tied ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held || tied ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
+      <span data-weights="" style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, { ...(i < held || tied ? {} : { "data-red": `${e}-${i - held}` }), ...(i < heavy - up ? {} : { "data-up": "" }) }, { ...(i < heavy - up ? {} : { clipPath: "polygon(50% 0, 100% 46%, 74% 46%, 74% 100%, 26% 100%, 26% 46%, 0 46%)" }), background: i < held || tied ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held || tied ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
       <span style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, {}, { borderRadius: d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : HUE[d.of], border: `3px solid ${HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}</span>
     </div>
   );
@@ -243,6 +232,9 @@ const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
 );
 const SHADE = { position: "absolute", left: 0, top: 0, width: BODY, height: 12, borderRadius: "50%", background: INK.lacquer, opacity: 0.22, transformOrigin: "50% 50%" } as const;
 const CHIP = { background: INK.ivory, color: INK.lacquer, borderRadius: 12, padding: "1px 10px", fontSize: 24, lineHeight: 1.15, whiteSpace: "nowrap" } as const;
+const SUM = { display: "inline-flex", alignItems: "center", gap: 5, fontSize: 17, lineHeight: 1, padding: "0 8px 5px", whiteSpace: "nowrap" } as const;
+/** It slopes, and not enough for him: the dots beside the slope over his head say how much more it takes. */
+const holds = (slides: { readonly at: number; readonly now: number } | null): boolean => slides !== null && slides.now > 0 && slides.now < slides.at;
 /** What one says, out of his own mouth: that he wants it put down, and how much. */
 const SAYS = { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", background: INK.ivory, color: INK.lacquer, borderRadius: 14, boxShadow: `0 2px 0 ${INK.shade}` } as const;
 /** From his mouth to what he says: `aside`, how far it was moved to a side; `up`, how far up; beside his head it comes out of its edge. */
@@ -265,7 +257,7 @@ function wears(all: readonly { readonly uid: string; readonly x: number; readonl
 }
 const STILL: Talk = { aside: 0, up: 0, beside: 0, w: 60, h: 30 };
 
-function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: number; readonly will: string; readonly glide: string; /** What he means to do, if anything. */ readonly means: Means | null; /** The slope from which he slides, and whether it is as steep as that. */ readonly slides: { readonly at: number; readonly now: boolean } | null; /** What takes it off him. */ readonly how: string; /** What will be left stands under the number. */ readonly two: boolean; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number; /** Where his words stand. */ readonly talk: Talk; /** He stands in the lift: he wears his number at his feet, so far to a side of them, that it stands beside the others' (`wears`). */ readonly inside: number | null; /** He before this moment. */ readonly old: Body | undefined; readonly fit: Fit; /** How far down the bar comes. */ readonly bar: number }) {
+function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: number; readonly will: string; readonly glide: string; /** What he means to do, if anything. */ readonly means: Means | null; /** The slope from which he slides, and how steep it is now. */ readonly slides: { readonly at: number; readonly now: number } | null; /** What takes it off him. */ readonly how: How | null; /** What will be left stands under the number. */ readonly two: boolean; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number; /** Where his words stand. */ readonly talk: Talk; /** He stands in the lift: he wears his number at his feet, so far to a side of them, that it stands beside the others' (`wears`). */ readonly inside: number | null; /** He before this moment. */ readonly old: Body | undefined; readonly fit: Fit; /** How far down the bar comes. */ readonly bar: number }) {
   const { w, spot, fit, bar } = props, { q } = fit;
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides from a slope of ${k.grip} on` : ""}. ${props.will}` }, { page: `e:${w.id}` });
@@ -288,14 +280,15 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
         )}
         {!isThing(w) && props.inside === null && (
           <span data-tip-clear="" style={{ ...SAYS, position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) + (props.talk.beside === 0 ? props.talk.up - 26 + OVER : -56 - props.talk.h / q / 2 - down), minWidth: 34, transform: `${props.talk.beside === 0 ? `translateX(calc(-50% + ${props.talk.aside}px))` : props.talk.beside > 0 ? "translateX(36px)" : "translateX(calc(-100% - 36px))"}${q === 1 ? "" : ` scale(${q})`}`, transformOrigin: props.talk.beside === 0 ? "50% 100%" : props.talk.beside > 0 ? "0 50%" : "100% 50%" }}>
-            {(props.means !== null || props.slides !== null) && <span data-means={props.means?.glyph} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, height: 24, marginTop: 4, marginBottom: -2, padding: q === 1 ? "0 8px" : "0 6px" }}>{props.means !== null && <Glyph name={props.means.glyph} size={24} style={props.means.back ? { transform: "scaleX(-1)" } : {}} />}{Array.from({ length: props.means?.weight ?? 0 }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 2, background: INK.lacquer }} />)}{props.slides !== null && <span data-slides={props.slides.at} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: props.means === null ? 0 : 5, fontSize: 17, lineHeight: 1, color: props.slides.now ? "var(--hot)" : INK.lacquer }}><Glyph name="slope" size={18} />{props.slides.at}</span>}</span>}
+            {(props.means !== null || props.slides !== null) && <span data-means={props.means?.glyph} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, height: 24, marginTop: 4, marginBottom: -2, padding: q === 1 ? "0 8px" : "0 6px" }}>{props.means !== null && <Glyph name={props.means.glyph} size={24} style={props.means.back ? { transform: "scaleX(-1)" } : {}} />}{Array.from({ length: props.means?.weight ?? 0 }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 2, background: INK.lacquer }} />)}{props.slides !== null && <span data-slides={props.slides.at} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: props.means === null ? 0 : 5, color: props.slides.now >= props.slides.at ? "var(--hot)" : INK.lacquer }}><Glyph name="slope" size={18} />{Array.from({ length: props.slides.at }, (_, i) => <span key={i} style={{ width: 9, height: 9, boxSizing: "border-box", borderRadius: "50%", border: "2px solid currentColor", background: i < props.slides!.now ? "currentColor" : "transparent" }} />)}</span>}</span>}
             <span className="display" data-number={w.uid} style={{ ...CHIP, padding: "1px 7px", position: "relative", ...(props.two ? { padding: "2px 7px 4px", fontSize: 22, lineHeight: 1, textAlign: "center" } : {}) }}>
               {props.two ? <>{w.want}<span style={{ display: "block", marginTop: 2, color: "var(--hot)", fontSize: 20 }}>{"→"} {props.left === 0 ? <Glyph name="home" size={20} style={{ verticalAlign: "-2px" }} /> : props.left}</span></> : props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? <Glyph name="home" size={24} style={{ verticalAlign: "-3px" }} /> : props.left}</span></> : w.want}
               {w.plays > 0 && <span data-plays={w.uid} role="img" aria-label="plays, if the turn ends level" style={{ marginLeft: 6, color: INK.leaf }}><Glyph name="note" size={22} /></span>}
               {props.slid > 0 && <span data-slid={props.slid} role="img" aria-label={`has slid ${props.slid} times this turn`} style={{ position: "absolute", left: 0, right: 0, top: -6, display: "flex", justifyContent: "center", gap: 4 }}>{Array.from({ length: props.slid }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: INK.ochre, border: `1px solid ${INK.lacquer}` }} />)}</span>}
               <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", opacity: 0 }} />
             </span>
-            {props.left < w.want && props.how !== "" && <span data-how="" className="display" style={{ fontSize: 17, lineHeight: 1, padding: "0 8px 5px", whiteSpace: "nowrap", color: "var(--hot)" }}>{props.how}</span>}
+            {props.left < w.want && props.how !== null && <span data-how="" className="display" style={{ ...SUM, color: "var(--hot)" }}>{props.how.way}{props.how.hit > 0 && <><Glyph name="hitBy" size={20} style={{ marginLeft: props.how.way === "" ? 0 : 5 }} />{props.how.hit}</>}</span>}
+            {holds(props.slides) && <span data-holds="" className="display" style={SUM}>HOLDS ON</span>}
             <Tail at={props.talk} q={q} />
           </span>
         )}
@@ -305,7 +298,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
 }
 
 /** The least such a sign takes with its squares. */
-const meansWide = (m: Means | null, slides: boolean): number => (m === null ? 0 : 24 + (m.weight > 0 ? 3 + m.weight * 12 : 0)) + (slides ? 36 : 0);
+const meansWide = (m: Means | null, slides: number | null): number => (m === null ? 0 : 24 + (m.weight > 0 ? 3 + m.weight * 12 : 0)) + (slides === null ? 0 : 23 + 12 * slides);
 
 /** The crate that stands under an end and holds it. `goes`: what is held now would lose it. */
 function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly goes: boolean; readonly glide: string }) {
@@ -390,9 +383,10 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   const leaves = (w: Body): number => then?.left[w.uid] ?? w.want;
   /** What each says, and how much room it takes; `two`: with what will be left under the number, on a phone where others stand close. */
   const saysOf = (w: Body, two = false): Says => {
-    const s = spotOf(l, drawnNow, w), left = leaves(w), sum = left < w.want && fit.k === 1 ? (then?.how[w.uid] ?? "") : "", means = then === null || f.lesson === true ? null : meansOf(now, w.uid), slides = then !== null && slidesAt(w) !== null, sign = means !== null || slides;
+    const s = spotOf(l, drawnNow, w), left = leaves(w), how = left < w.want && fit.k === 1 ? then?.how[w.uid] : undefined, means = then === null || f.lesson === true ? null : meansOf(now, w.uid), slides = then === null ? null : slidesAt(w), sign = means !== null || slides !== null;
+    const stays = fit.k === 1 && slides !== null && holds({ at: slides, now: Math.abs(slope(now)) }), sums = Math.max(how === undefined ? 0 : 16 + wideOf(how.way, 17) + (how.hit > 0 ? 28 + wideOf(String(how.hit), 17) : 0), stays ? 16 + wideOf("HOLDS ON", 17) : 0), rows = (how === undefined ? 0 : 1) + (stays ? 1 : 0);
     const number = left < w.want ? `${w.want} → ${left === 0 ? "00" : left}` : `${w.want}`;
-    return { uid: w.uid, x: s.x, head: s.y - BODY - over(w, ev), ...(phone === undefined || w.place >= 0 ? {} : { away: w.side === 0 ? (-1 as const) : (1 as const) }), ...(two ? { w: q * (14 + Math.max(24, wideOf(`${w.want}`, 22) + (w.plays > 0 ? 28 : 0), left === 0 ? wideOf("→ ", 20) + 22 : wideOf(`→ ${left}`, 20), meansWide(means, slides))), h: q * (sign ? 74 : 50) } : { w: q * Math.max(34, wideOf(number, 24) + (left < w.want ? 20 : 14) + (w.plays > 0 ? 28 : 0), sum === "" ? 0 : wideOf(sum, 17) + 16, sign ? meansWide(means, slides) + 16 : 0), h: q * (30 + (sum === "" ? 0 : 22) + (sign ? 26 : 0)) }), from: w.place >= 0 ? l.x[0] - 74 : w.side === 1 ? l.x[1] + past : l.edge[0] + BODY - 8, to: w.place >= 0 ? l.x[1] + 74 : w.side === 0 ? l.x[0] - past : l.edge[1] - BODY + 8 };
+    return { uid: w.uid, x: s.x, head: s.y - BODY - over(w, ev), ...(phone === undefined || w.place >= 0 ? {} : { away: w.side === 0 ? (-1 as const) : (1 as const) }), ...(two ? { w: q * (14 + Math.max(24, wideOf(`${w.want}`, 22) + (w.plays > 0 ? 28 : 0), left === 0 ? wideOf("→ ", 20) + 22 : wideOf(`→ ${left}`, 20), meansWide(means, slides))), h: q * (sign ? 74 : 50) } : { w: q * Math.max(34, wideOf(number, 24) + (left < w.want ? 20 : 14) + (w.plays > 0 ? 28 : 0), sums, sign ? meansWide(means, slides) + 16 : 0), h: q * (30 + 22 * rows + (sign ? 26 : 0)) }), from: w.place >= 0 ? l.x[0] - 74 : w.side === 1 ? l.x[1] + past : l.edge[0] + BODY - 8, to: w.place >= 0 ? l.x[1] + 74 : w.side === 0 ? l.x[0] - past : l.edge[1] - BODY + 8 };
   };
   const speak = f.who.filter((w) => !isThing(w) && !inLift(f).includes(w)), wide = speak.map((w) => saysOf(w));
   /** On a phone whoever has another beside him says it on two lines, and may say it before the bar where that has nothing in it. */
@@ -406,12 +400,10 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   const grabbed = useRef(0);
   /** The end that was only tapped: its rungs open on the tap's click, or that click would fall on what has just opened. */
   const tapped = useRef<End | null>(null);
-  /** As far as the hand has gone, so far goes the end, and no further than it can. */
-  const [stuck, setStuck] = useState<Stuck | null>(null);
-  /** The rung the hand asks for. */
+  /** The rung the hand asks for: as far as the hand has gone, so far goes the end, and no further than it can. */
   const wantAt = (e: End, y: number): number => {
     const u = Math.max(phone === undefined ? 0 : DRAG_RUNG, (root.current?.getBoundingClientRect().height ?? 1) / (root.current?.offsetHeight || 1) * l.u);
-    return Math.min(TOP, f.h[e] + Math.round((grabbed.current - y) / u));
+    return f.h[e] + Math.round((grabbed.current - y) / u);
   };
   const rungAt = (e: End, y: number): string | null => {
     const want = wantAt(e, y), step = want > f.h[e] ? -1 : 1;
@@ -426,17 +418,13 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     },
     onPointerMove(v: PointerEvent) {
       if (!v.currentTarget.hasPointerCapture(v.pointerId)) return;
-      const key = rungAt(e, v.clientY), next = stuckAt(f, e, wantAt(e, v.clientY), key === null ? f.h[e] : Number(key.slice(key.lastIndexOf("=") + 1)));
-      props.look(key);
-      if (next?.lacks !== stuck?.lacks) setStuck(next);
+      props.look(rungAt(e, v.clientY));
     },
-    onPointerCancel: () => setStuck(null),
     onPointerUp(v: PointerEvent) {
       if (!v.currentTarget.hasPointerCapture(v.pointerId)) return;
       v.currentTarget.releasePointerCapture(v.pointerId);
       const key = rungAt(e, v.clientY);
       props.look(null);
-      setStuck(null);
       if (phone !== undefined && Math.abs(v.clientY - grabbed.current) < 6) return void (tapped.current = e);
       if (key !== null) props.press(key);
     },
@@ -472,17 +460,18 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} ties={then !== null && end.tied === e} owes={(then === null ? f : end).owe[e]} next={ahead} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, spot) => Math.abs(to.x - spot.x) + Math.abs(to.y - spot.y) > BODY / 2 && <Pale key={w.uid} w={x} spot={to} />)(spotOf(l, soon, x), spotOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
+      {/* Whom one of them runs into, or falls on: there where it happens. */}
+      {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s) => <span key={x.uid} data-blow={x.uid} aria-hidden="true" style={{ position: "absolute", left: s.x, top: s.y - 0.7 * BODY, transform: `translate(-50%, -50%) scale(${q})`, width: 40, height: 40, borderRadius: "50%", background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><Glyph name="hitBy" size={26} /></span>)(spotOf(l, soon, x)))}
       {/* In the lift whoever is taller stands behind. */}
-      {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} spot={spotOf(l, drawnNow, w)} left={leaves(w)} means={then === null || f.lesson === true ? null : meansOf(now, w.uid)} slides={((at) => (then === null || at === null ? null : { at, now: Math.abs(slope(now)) >= at }))(slidesAt(w))} two={two.has(w.uid)} how={fit.k === 1 ? (then?.how[w.uid] ?? "") : ""} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
+      {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} spot={spotOf(l, drawnNow, w)} left={leaves(w)} means={then === null || f.lesson === true ? null : meansOf(now, w.uid)} slides={((at) => (then === null || at === null ? null : { at, now: Math.abs(slope(now)) }))(slidesAt(w))} two={two.has(w.uid)} how={fit.k === 1 ? (then?.how[w.uid] ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
       {/* Where its floor will be under her end. */}
       {then !== null && f.lift !== null && end.floor[1] > now.floor[1] && <div data-rises="" aria-hidden="true" style={{ position: "absolute", left: l.x[1] - 60, top: l.floor - end.floor[1] * l.u, width: 200, height: 0, borderTop: `4px dashed ${end.down === 1 ? "var(--hot)" : INK.ivory}`, zIndex: 3, pointerEvents: "none" }}><span className="display" style={{ position: "absolute", left: 66, top: -13, ...larger(fit, "0 50%"), padding: "1px 9px", borderRadius: 7, background: INK.ivory, color: INK.lacquer, fontSize: 16, lineHeight: 1.25, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="up" size={18} />{end.floor[1] - now.floor[1]}</span></div>}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && soon.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, soon, x)} />)}
       {(ev?.t === "go" || ev?.t === "lift") && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: Math.max(bar + 12, l.floor - TOP * l.u - LEG - THICK - 96), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
-      {then !== null && stuck !== null && <Stops l={l} h={now.h[stuck.e]} stuck={stuck} fit={fit} />}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
-      {then !== null && f.tips > 0 && ENDS.filter((e) => f.tied !== e).map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
+      {then !== null && f.tips > 0 && ENDS.filter((e) => f.tied !== e).map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d={now.h[e] < START ? "M13 0l11 13H2ZM13 34l11-13H2Z" : "M13 29l13-16H0Z"} fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
     </div>
     </>
   );

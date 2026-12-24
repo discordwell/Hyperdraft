@@ -6,7 +6,7 @@ import type { Lesson } from "../../../packages/shell/src/lesson/play.ts";
 import type { Step } from "../../../packages/shell/src/lesson/lead.ts";
 import { rulesOf } from "../../../packages/run/src/index.ts";
 import { book, game } from "../content/index.ts";
-import { type End, type Fight, add, people, plan } from "../fight/beam.ts";
+import { type End, type Fight, START, add, health, people, plan } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import type { Shape } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
@@ -14,13 +14,12 @@ import { FIGHT } from "./engine.ts";
 const fresh = () => game.rules.newRun({ seed: 1, difficulty: "regular" });
 
 type One = { readonly id: string; /** 0 beside him to 8 beside her; absent: on the floor. */ readonly place?: number; readonly side?: End; readonly want?: number; readonly weight?: number };
-/** The piano hanging so, with these on it, and these keys in your hand: `c1` is the first of them. */
-function landing(h: readonly [number, number], who: readonly One[], hand: readonly string[] = []): Fight {
+/** The piano with these on it, and these keys in your hand: `c1` is the first of them. */
+function landing(who: readonly One[], hand: readonly string[] = []): Fight {
   const { health, healthMax, difficulty, artifacts } = fresh();
   const deck = hand.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 }));
   const f = door.start({ seed: 1, act: 1, rank: "fight", group: "lunch", foes: [], deck, health, healthMax, artifacts, rules: rulesOf(book, { difficulty, artifacts }) });
   for (const one of who) Object.assign(add(f, one.id, one.side ?? 1, one.want), { place: one.place ?? -1, ...(one.weight === undefined ? {} : { weight: one.weight }) });
-  f.h = [...h];
   plan(f);
   return { ...f, lesson: true };
 }
@@ -33,49 +32,50 @@ type Told = Step<Fight> & { readonly points: string; readonly pull?: "down" | "u
 const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
-    state: landing([5, 5], [{ id: "sitter", place: 5, want: 16 }]),
+    state: landing([{ id: "sitter", place: 5, want: 8 }]),
     points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
-    moves: /^lift:1=4$/,
+    moves: /^lift:1=[1-7]$/,
     given: gone,
-    asks: "He wants the piano put down, and his number says how much. Pull the blue end down, and he slides off.",
+    asks: "He wants the piano put down, and his number says how much. Pull the blue end down until he can't hold on.",
     then: [],
     good: () => true,
-    answer: "4 places at a slope of 4 took 16 off him, and he goes home. When nobody is left, you have won the floor.",
+    answer: "He slid off, and goes home. When nobody is left, you have won the floor.",
   },
   {
     over: "The long way",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: 14 }]),
+    state: landing([{ id: "sitter", place: 2, want: 28 }]),
     points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale]",
-    moves: /^lift:[01]=4$/,
+    moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
-    asks: "Each place he slides takes off as much as the piano slopes. You tip it once a turn, to one side or the other. Which way do you send him?",
+    asks: "Each place he slides takes off as much as the piano slopes. Which way do you send him, and how steep?",
     then: [],
     good: gone,
-    answer: "7 places at a slope of 2 took 14 off him. The other way is steeper, and only 3 places long.",
-    wrong: (now, was) => `3 places at a slope of 3 took only ${less(now, was)} off him. The other way is longer.`,
+    answer: "7 places, and steep enough: he goes home. The other way is only 3 places long.",
+    wrong: (now, was) => (now.who[0]?.side === 0 ? `3 places took only ${less(now, was)} off him, however steep. The other way is longer.` : `7 places are far enough, but that took only ${less(now, was)} off him. Pull it further down.`),
   },
   {
     over: "First a key, then the piano",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: 28 }], ["shove"]),
+    state: landing([{ id: "sitter", place: 3, want: 40 }], ["shove"]),
     points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale]",
-    moves: /^(?:play:c1.*|lift:[01]=4)$/,
+    moves: /^(?:play:c1.*|lift:[01]=[1-7])$/,
     given: (now) => now.tips === 0,
-    asks: "He stands at the red end, so it hardly comes up. SHOVE him along first. Then pull the blue end down.",
+    asks: "From the middle no way is long. SHOVE him along to her end first. Then pull the red end down.",
     then: [],
     good: gone,
-    answer: "The shove took 12 off him. Without him the red end came up 3, and the slide took 16. That is what keys are for: get them where you want them, then tip it.",
-    wrong: (now, was) => `That took ${less(now, was)} off him. SHOVE him first, then pull the blue end down.`,
+    answer: "The shove took 12 off him, and then he came the whole way back. That is what keys are for.",
+    wrong: (now, was) => `That took ${less(now, was)} off him. SHOVE him first, then pull the red end down.`,
   },
   {
     over: "Carrying",
-    state: landing([5, 5], [{ id: "sitter", place: 1, want: 60, weight: 4 }], ["brace"]),
-    points: '[data-scale="0"], [data-card-uid]',
-    moves: /^play:c1/,
-    given: (now) => now.hold[0] > 0,
-    asks: "The squares are weight, the dots are what he can carry. When the turn ends, a square without a dot breaks a rung. Play BRACE.",
-    then: ["Now every square has a dot. Press END TURN."],
-    good: () => true,
-    answer: "Nothing broke. Rungs are your health, and a broken one stays broken on the next floors. Whoever fell off gets on again when a turn ends: throw them until they all go home.",
+    state: landing([{ id: "sitter", place: 7, want: 90 }], ["brace"]),
+    points: '[data-scale="0"], [data-end="0"], [data-card-uid]',
+    moves: /^(?:play:c1|lift:0=[1-7])/,
+    given: (now) => now.hold[0] > 0 && now.tips === 0,
+    asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 5 rungs, then play BRACE.",
+    then: [(now) => (START - now.h[0] > 5 ? "One arrow has no dot: that rung breaks. Press END TURN and see." : "Now all of it has a dot. Press END TURN.")],
+    good: (now, was) => health(now) === health(was),
+    answer: "Nothing broke. Rungs are your health. Whoever fell off gets on again: throw them until they all go home.",
+    wrong: () => "One rung broke: it hung too low for his strength. Pull it down 5 rungs at most.",
   },
 ];
 

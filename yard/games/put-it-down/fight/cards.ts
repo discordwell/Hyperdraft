@@ -112,8 +112,8 @@ export const FIGHT_VERBS = {
   carry: verb<E & N, Piano>({ run: (c, p) => c.hold(p.e, p.n), words: (p) => `${He(p.e)} carries ${p.n} more this turn`, worth: (p) => p.n * 1.6 }),
   soap: verb<N, Piano>({ run: (c, p) => c.just("soap", p.n), words: (p) => `This turn every slide counts ${p.n} places more`, worth: (p) => p.n * 1.6 }),
   door: verb<N, Piano>({ run: (c, p) => c.just("door", p.n), words: (p) => `The next ${p.n === 1 ? "one" : p.n} who falls off this turn gets on again at the other end`, worth: (p) => p.n * 3 }),
-  more: verb<N, Piano>({ run: (c, p) => c.tips(p.n), words: () => "You may tip it once more this turn", worth: () => 8 }),
-  letgo: verb<N, Piano>({ run: (c, p) => c.just("down", p.n), words: (p) => `In a tip this turn the low end goes ${p.n} further down`, worth: (p) => p.n * 3 }),
+  more: verb<N, Piano>({ run: (c, p) => c.tips(p.n), words: () => "You may throw them once more this turn", worth: () => 8 }),
+  letgo: verb<N, Piano>({ run: (c, p) => c.just("down", p.n), words: (p) => `This turn an end can hang ${p.n} rungs low for nothing`, worth: (p) => p.n * 2 }),
   sing: verb<object, Piano>({ run: (c) => c.sing(), words: () => "Everybody on it goes to the middle and sits down there", worth: () => 7 }),
   push: verb<N & { readonly push: number }, Piano>({ aims: "foe", run: (c, p) => c.push(p.n, p.push), words: (p) => `One of them goes ${p.n} places away from the end he is nearer to. Each place takes ${p.push} off him and off whoever he runs into`, worth: (p) => p.n * p.push * 0.4 }),
   smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `This turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8 }),
@@ -145,13 +145,13 @@ export const CARDS: Readonly<Record<string, Key>> = {
   geton: key("starter", "starter", "hers", 2, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 1 }),
 
   again: key("common", "rock", "hers", 1, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 0 }),
-  drop: key("common", "rock", "his", 1, [{ v: "letgo", n: 2 }, { v: "draw", n: 1 }], { cost: 0 }),
+  drop: key("common", "rock", "his", 1, [{ v: "letgo", n: 3 }, { v: "draw", n: 1 }], { does: [{ v: "letgo", n: 5 }, { v: "draw", n: 1 }] }),
   rock: key("uncommon", "rock", "hers", 1, [{ v: "far", n: 3 }], { does: [{ v: "far", n: 4 }] }, once),
   seesaw: key("uncommon", "rock", "his", 1, [{ v: "again", n: 8 }], { does: [{ v: "again", n: 12 }] }),
 
   upstairs: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }, { v: "draw", n: 1 }], { cost: 0 }),
-  through: key("common", "crates", "his", 1, [{ v: "smash", n: 24 }, { v: "draw", n: 1 }], { does: [{ v: "smash", n: 32 }, { v: "draw", n: 1 }] }),
-  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 14 }], { does: [{ v: "hit", n: 20 }] }, once),
+  through: key("common", "crates", "his", 1, [{ v: "smash", n: 30 }, { v: "draw", n: 1 }], { does: [{ v: "smash", n: 40 }, { v: "draw", n: 1 }] }),
+  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 18 }], { does: [{ v: "hit", n: 26 }] }, once),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 1 }] }, once),
 
   three: key("common", "music", "hers", 1, [{ v: "sing" }, { v: "carry", e: 0, n: 1 }, { v: "carry", e: 1, n: 1 }], { does: [{ v: "sing" }, { v: "carry", e: 0, n: 2 }, { v: "carry", e: 1, n: 2 }] }),
