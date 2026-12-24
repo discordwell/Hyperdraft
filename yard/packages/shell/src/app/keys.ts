@@ -95,9 +95,15 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
-  // §6.10: during a replay the player did not start, keys only skip.
-  if (store.interceptsInput()) return false;
   const taken = pageTakenBy(store);
+  // §6.10: during a replay the player did not start, keys only skip: a letter, a number or Enter, whatever it does in the
+  // player's own turn, hurries it as a press does. Regression (2026-12-23): only Space and Escape did.
+  if (store.interceptsInput()) {
+    if (taken !== null || e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
+    store.skip();
+    e.preventDefault();
+    return true;
+  }
   // A drawer's own key opens it and shuts it again; it is no key of the page under it.
   const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
   if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {

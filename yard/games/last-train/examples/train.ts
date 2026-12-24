@@ -99,7 +99,8 @@ function fightOf(room: FightKey, enemies: Readonly<Record<string, number>>, deck
 /** The Drovers (one foe in the smoke; their first move hits Daisy and nothing of the train). */
 const DROVE = { Drovers: 1 };
 /** The Company Town (no carriage touched before its third move). */
-const TOWN = { Town: 1 };
+/** Model One, which hits Daisy and nothing else. */
+const ONE = { One: 1 };
 
 // ---- the steps -----------------------------------------------------------------------------------------------------
 
@@ -289,7 +290,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     id: "couple-twice",
     title: `A second Brace coupled beside the first: the deck of ten draws as nine, then as eight across the reshuffle, and each pass gives ${BRACE_CAR} Block, then ${2 * BRACE_CAR}`,
     teaches: [],
-    setup: fightOf("a2_town", TOWN, [c("Brace1", "brace"), c("Head1", "headbutt"), c("Head2", "headbutt"), c("Brace2", "brace"), c("Head3", "headbutt"), c("Brace3", "brace"), c("Head4", "headbutt"), c("Brace4", "brace"), c("Head5", "headbutt"), c("Brace5", "brace")], {
+    setup: fightOf("a2_model", ONE, [c("Brace1", "brace"), c("Head1", "headbutt"), c("Head2", "headbutt"), c("Brace2", "brace"), c("Head3", "headbutt"), c("Brace3", "brace"), c("Head4", "headbutt"), c("Brace4", "brace"), c("Head5", "headbutt"), c("Brace5", "brace")], {
       shuffles: [
         ["Brace1", "Head1", "Head2", "Brace2", "Head3", "Brace3", "Head4", "Brace4", "Head5", "Brace5"],
         ["Head1", "Head2", "Brace2", "Head3", "Head4", "Brace4", "Head5", "Brace5"],
@@ -328,7 +329,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     id: "run-order",
     title: `Steam Hammer coupled on carriage 3, then Coal Shovel on carriage 1: carriage 1 activates first in each pass, so the Hammer has ${SHOVEL} Heat to spend, for ${HAMMER} damage`,
     teaches: [],
-    setup: fightOf("a2_town", TOWN, [c("Hammer", "steam_hammer"), ...many("Spare", "brace", 4), c("Shovel", "coal_shovel"), ...many("Head", "headbutt", 4), ...many("Back", "brace", 5)]),
+    setup: fightOf("a2_model", ONE, [c("Hammer", "steam_hammer"), ...many("Spare", "brace", 4), c("Shovel", "coal_shovel"), ...many("Head", "headbutt", 4), ...many("Back", "brace", 5)]),
     script: [
       end("{Hammer}@3"),
       end("{Shovel}@1"),
@@ -337,8 +338,6 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
           events(
             couples("Shovel", 1),
             ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]),
-            // The Town builds its second model.
-            "build:2",
             // The pass after turn 3's draw: carriage 1, then carriage 3, though the Hammer was coupled first.
             ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]),
             ...fires("Hammer", 3, [], HAMMER),
@@ -418,7 +417,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     // Four carriages: two Braces coupled on turn 1, two Coupling Rods laid behind them on turn 2. No Rod activates at an
     // end of the train here, so each swaps the carriage ahead of it with the one behind it.
-    setup: fightOf("a2_town", TOWN, [c("BraceA", "brace"), c("BraceB", "brace"), ...many("Head", "headbutt", 3), c("RodA", "coupling_rod"), c("RodB", "coupling_rod"), ...many("Spare", "brace", 3)], { mech: flatcars(4) }),
+    setup: fightOf("a2_model", ONE, [c("BraceA", "brace"), c("BraceB", "brace"), ...many("Head", "headbutt", 3), c("RodA", "coupling_rod"), c("RodB", "coupling_rod"), ...many("Spare", "brace", 3)], { mech: flatcars(4) }),
     script: [
       end("{BraceA}@1,{BraceB}@2"),
       end("{RodA}@3,{RodB}@4"),
@@ -434,8 +433,6 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
             // RodB, on 2, activates as it couples: it swaps RodA and BraceA back and activates both. RodA swaps RodB and
             // BraceB back and activates BraceB, but not RodB, so RodB's own ends on 4. The train stands as it was laid.
             ...fires("RodB", 2, [swaps(1, 3), ...fires("BraceA", 1), ...fires("RodA", 3, [swaps(2, 4), ...fires("BraceB", 2)])], 0, 4),
-            // The Town builds its second model.
-            "build:2",
             // The next pass: each Brace, then RodA, which activates RodB as before; RodB activates BraceA but not RodA.
             ...fires("BraceA", 1),
             ...fires("BraceB", 2),
@@ -615,13 +612,14 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 51",
     teaches: [],
     // content/keys.ts `EXAMPLE`: the Rail Gang, Daisy at 80, four carriages, the starter and the owner's three. The
-    // two shuffles are test/example.test.ts's, so each hand is section 9's.
+    // shuffles are test/example.test.ts's, so each hand is section 9's.
     setup: fightOf("a2_gang", { Gang: 1 }, [...many("Head", "headbutt", 5), ...many("Brace", "brace", 5), c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), c("Crew", "salvage_crew")], {
       hp: EXAMPLE.hp,
       mech: flatcars(EXAMPLE.flatcars),
       shuffles: [
         ["Shovel", "Hammer", "Head1", "Brace1", "Brace2", "Crew", "Head2", "Head3", "Head4", "Brace3", "Head5", "Brace4", "Brace5"],
         ["Head1", "Head2", "Brace1", "Brace2", "Head3", "Head4", "Brace3"],
+        ["#14", "#15", "Head5", "Brace4", "Brace5", "Head1", "Head2", "#16"],
       ],
     }),
     script: [
@@ -635,7 +633,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       play("Head3", "Gang"),
       end("{Crew}@4"),
       { expect: [{ check: "enemyHp", enemy: "Gang", is: 72 }, { check: "hp", is: 62 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
-      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders.
+      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and three Cinders in the ash pan. Turn 4's sixth card shuffles them in.
       play("Head5", "Gang"),
       play("Head1", "Gang"),
       end(":hb"),

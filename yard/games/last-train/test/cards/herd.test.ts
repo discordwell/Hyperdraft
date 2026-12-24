@@ -40,7 +40,7 @@ describe("the Herd's cards", () => {
       plus: "Play: Every carriage with a cow aboard activates twice. Couple: Whenever a carriage repeats, # cows climb aboard it.",
       grows: COWS,
     },
-    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or climbed aboard until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or climbed aboard." },
+    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or boarded until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or boarded." },
     nobody_left_behind: {
       says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
       plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
@@ -53,7 +53,7 @@ describe("the Herd's cards", () => {
       grows: COWS,
     },
     mad_cow: {
-      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard this carriage.",
+      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, this carriage deals # back and gains a cow.",
       grows: [SCALE_COUNTS.cows, SCALE_COUNTS.hurt],
     },
   });
@@ -139,7 +139,7 @@ describe("the Herd, played and coupled", () => {
 
   it("Sacred Cow: a turn none can be boarded or destroyed in; coupled, the one ahead never can", () => {
     bothTiers("sacred_cow", (k, n) => {
-      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook")]])];
+      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook:rear")]])];
       const s = scene({ hand: [k], cars: ["headbutt", "headbutt"], foes }).play(k);
       const next = s.end();
       expect([s.block, next.train]).toEqual([n("played", "block"), ["headbutt", "headbutt"]]);

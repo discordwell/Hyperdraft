@@ -150,6 +150,7 @@ const TITLED: Readonly<Record<string, string>> = {
   "Remove a card": "t:shop",
   "Remove it": "t:shop",
   "Sell a card": "t:shop",
+  Map: "t:map",
   "What you owe": "t:bill-of-sale",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
@@ -158,6 +159,8 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
+  "This turn too": "t:intent",
+  "After that": "t:intent",
   Junk: "t:intent",
   ...signPages(),
 };
@@ -273,7 +276,7 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
 export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   if (playsOf(m.legal, card.uid).length + laysOf(m.legal, card.uid).length > 0) return words;
   const line = refusal(m, card);
-  return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
+  return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${cardLabel(card)}`) } };
 }
 
 const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
@@ -287,7 +290,7 @@ export function why(m: Model): WhyState | null {
   const enc = encounterOf(o);
   const fight = o?.fight ?? null;
   if (enc === null || fight === null) return null;
-  const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? h.name : `${h.name} (not now)`));
+  const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? cardLabel(h) : `${cardLabel(h)} (not now)`));
   const train = flatcarCards(m).map((f) => {
     const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
     const laid = f.marked === null ? null : `${f.marked.name}, laid this turn`;

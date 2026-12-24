@@ -15,8 +15,8 @@ describe("the Dining Car's cards", () => {
   theCards(DINING_CARDS, {
     mail_car: { says: "Play: Draw # cards. Couple: Draw a card.", plus: "Play: Draw # cards. Couple: Draw # cards." },
     salvage_crew: {
-      says: "Play: Draw a card, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
-      plus: "Play: Draw # cards, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
+      says: "Play: Draw a card, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
+      plus: "Play: Draw # cards, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
       grows: [SCALE_COUNTS.hits],
     },
     dining_car: {
@@ -41,13 +41,13 @@ describe("the Dining Car's cards", () => {
     dine_and_dash: { says: "Play: Gain # energy and draw a card. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
     porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw an extra card, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
     greener_grass: {
-      says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw a card.",
-      plus: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw # cards.",
+      says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you have a Cinder, discard it and draw a card.",
+      plus: "Play: Discard your hand. Draw that many cards and # more. Couple: If you have a Cinder, discard it and draw # cards.",
       grows: [SCALE_COUNTS.hand],
     },
     return_ticket: {
-      says: "Play: The next card you play this turn that costs energy comes back to your hand. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
-      plus: "Play: The next card you play this turn that costs energy comes back to your hand and costs # less. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
+      says: "Play: This turn, the next card you play that costs energy comes back to your hand. Couple for #: Each turn, get back the last # cards you played the turn before.",
+      plus: "Play: This turn, the next card you play that costs energy comes back # cheaper to play. Couple for #: Each turn, get back the last # cards you played the turn before.",
     },
     all_aboard: {
       says: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",

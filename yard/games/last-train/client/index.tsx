@@ -15,26 +15,32 @@ import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { art, stage } from "./art.tsx";
+import { RAIL_ROW, TITLE_ENGINE, TITLE_PLACE, art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { stamps } from "./gains.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { Opening } from "./opening.tsx";
 import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
+import { numbers } from "./numbers.tsx";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
+import { Lettered } from "./rows.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
-import { BillOn } from "./stop.tsx";
-import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
+import { BillOn } from "./marks.tsx";
+import { cardSides } from "./sides.ts";
 import { meantBy } from "./table.tsx";
+import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
@@ -45,18 +51,18 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
 
-/** The skin with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
-const worn = { ...nightLine, card: { pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+/** The skin with a card drawn as a ticket, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { sides: cardSides, whole: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
   words: {
-    intro: INTRO,
+    intro: { ...INTRO, draw: (drawn) => createElement(Opening, { ...drawn, screens: INTRO.screens! }) },
     title: env["VITE_YARD_TITLE"] ?? "Last Train",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck" },
+    drawers: { deck: "Deck", map: "Map" },
     // The game's terms mark every rules sentence and open their pages (../wiki/terms.ts), so no keyword is said apart.
     terms,
     keywords: {},
@@ -72,13 +78,15 @@ export const client: GameClient<Shape> = {
   views,
   turn,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
+  numbers,
+  stamps,
   gestures,
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
@@ -95,8 +103,8 @@ export const client: GameClient<Shape> = {
   runSaid,
   goesOn,
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
-  // The title's own poster on a phone held upright: the engine on the line at dusk.
-  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
+  // The page of a phone held upright: the engine on the line at dusk.
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: RAIL_ROW },
 };
 
 export default defineGame<Shape>(client);

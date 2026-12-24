@@ -95,6 +95,9 @@ Their words are in sentence case. Mark each control `data-setting="<row>-<option
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
 the size of the words will, is then on a page of the game's own with nothing written.
 
+The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
+link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
@@ -177,7 +180,23 @@ where the row, the open table and the places stand, and keeps which card is up i
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
-- `heldOver` is how the card in hand is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
+- A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
+  raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
+  played there; let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
+  arrow's point stands 56 px over it (`FINGER_UP`).
+- The arrow looks alike in every game (the owner, 2026-12-24, of a rope with a hook: "the leash look is a bit too annoying"): one
+  slim curve that goes straight up out of the card and then over, out of nothing at the card's end, a little broader toward the
+  tip, with a solid head whose point is where the pointer is, in every frame. It is no thing: it does not swing, stretch, lag or
+  take hold. A game gives its two colours and no more (`arrow={{ ink, on }}`; `on` while it is over a place that takes the card;
+  absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
+  lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
+  is no `data-drag-ghost` then.
+- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide })` (`src/ui/AimLayer.tsx`)
+  keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
+  the arrow points up at them.
+- A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
+  it starts and which places take the card, and draws itself as the pointer moves.
+- `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.

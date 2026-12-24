@@ -141,7 +141,7 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
   it("sits out a Highball as it would the turn's pass, and the Highball's price counts it out", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer", "headbutt", "headbutt"] });
     const next = ends(game, s).state;
-    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(1 energy, 1 Cinder)");
+    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(1 energy, 2 Cinders)");
     const { events } = ends(game, next, ":hb");
     expect(fired(events)).toEqual([2, 3, 1, 2, 3]);
   });
@@ -209,7 +209,7 @@ describe("Copycow played: a copy of your front carriage's card in your hand this
 
   it("puts them in the hand at the tier printed on it, there for the fight alone", () => {
     const { s, hand } = stood(game, { hand: ["coal_shovel"], cars: ["headbutt", "brace"] });
-    expect(words(game, s, hand[0]!)).toContain("Play: Put 2 copies of your front carriage's card in your hand this fight.");
+    expect(words(game, s, hand[0]!)).toContain("Play: Put 2 copies of your front carriage's card in your hand. They last only this fight.");
     const after = playsAsSaid(game, s, `play:${hand[0]!}`);
     const made = handOf(game, after).map((uid) => read(after, game).run.deck[uid as never]!);
     expect(made.map((c) => [c.card, c.tier, c.lifetime])).toEqual([["headbutt", 0, "encounter"], ["headbutt", 0, "encounter"]]);
@@ -345,7 +345,7 @@ describe("the repeats of one carriage", () => {
     expect(now(play(once, hand[2]!, null, game).state)).toBe(8);
   });
 
-  it("Friction: whenever a carriage repeats, 1 Heat for each time that carriage has activated this turn", () => {
+  it("a repeat heard can count the times that carriage has activated this turn, the repeat among them", () => {
     const game = gameWith({ salvage_crew: { coupled: [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 1, per: "itsFires" }] }] }, headbutt: { coupled: [{ do: "activate", who: "front", times: 2 }] } });
     const { s } = stood(game, { hand: [], cars: ["brace", "headbutt", "salvage_crew"] });
     expect(chip(game, s, 3)).toBe("Whenever a carriage repeats, generate 1 Heat for each time it has activated this turn.");
@@ -487,7 +487,7 @@ describe("what a fitting makes of the pass", () => {
     expect([fired(events), said.cars.map((c) => c.deals.map((d) => d.n))]).toEqual([[1, 2], [[2], [4]]]);
   });
 
-  it("a Highball makes one more pass, throws the Cinders of one, and holds Drag off for both", () => {
+  it("a Highball makes one more pass, drops the Cinders of one, and holds Drag off for both", () => {
     const game = gameWith({}, bolts({ do: "while", what: "morePasses", n: 1 }));
     const plain = gameWith({}, bolts());
     const thrown = (g: Game) => {
@@ -589,7 +589,7 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
   });
 
   it("a hook takes one and has no card for it", () => {
-    const game = gameWith({}, bolts(siding), foes(word("hook"), hit(1)));
+    const game = gameWith({}, bolts(siding), foes(word("hook:rear"), hit(1)));
     const { s } = begun(game, ["headbutt"]);
     const { state } = ends(game, s);
     expect([keys(game, state).filter((k) => k === "boxcar").length, view(game, state).hook]).toEqual([1, []]);

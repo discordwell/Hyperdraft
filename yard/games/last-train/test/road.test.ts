@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, starterTier } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, starterTier } from "../../../packages/core/src/index.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import type { EventKey } from "../content/events/index.ts";
 import { OFFER_KEYS } from "../content/events/offers.ts";
@@ -451,7 +451,7 @@ describe("a stop that asks which one", () => {
     expect([changed(at, once), once.run.day]).toEqual([{ most: -5, cards: -1 }, at.run.day + 1]);
   });
 
-  it("the Auction buys any fitting for its full price and any card for half, as many as she likes", () => {
+  it("the Auction buys any fitting for its full price and any card but her first ones for half, as many as she likes", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-auction" }), "sell").state;
     const { relicPrice, cardPrice } = game.content.economy;
     const lamp = (relicPrice as Record<string, number>)[game.content.relics[relicId("cab_lantern")]!.rarity]!;
@@ -461,6 +461,11 @@ describe("a stop that asks which one", () => {
     const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
     expect(changed(one, two)).toEqual({ cards: -1, money: Math.floor(cardPrice.rare / 2) });
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
+    // Regression (2026-12-24): it bought the cards she started with as well, so a deck of 16 left it as one Headbutt and an Ear
+    // Tag, with 424 money for it, one stop before the Devil. Those go by a removal alone, at its price.
+    const kinds = asks(at).ways.filter((w) => w.payload.startsWith("road:it/") && /^\d+$/.test(w.payload.slice("road:it/".length))).map((w) => cardDef(game.content, at.run.deck[Number(w.payload.slice("road:it/".length)) as CardUid]!.card).rarity);
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(kinds.filter((k) => k === "starter" || k === "special")).toEqual([]);
   });
 
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {
@@ -646,7 +651,7 @@ describe("a fight that a stop starts or puts on the line", () => {
     expect(after.run.day).toBe(row + 3);
   });
 
-  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last Water was", () => {
+  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last station was", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;

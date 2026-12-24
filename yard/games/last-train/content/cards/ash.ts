@@ -1,4 +1,4 @@
-// Ash: Highballs, and the Cinders they throw.
+// Ash: Highballs, and the Cinders they drop into the ash pan (mechanics/ash/pan.ts).
 
 import type { CardRows } from "../../mechanics/train/cards.ts";
 
@@ -8,7 +8,8 @@ export const ASH_CARDS = {
     played: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 3 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 4 }] }]],
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 7 }, { do: "draw", n: 1 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 10 }, { do: "draw", n: 1 }] }]],
   },
-  ash_blanket: { name: "Ash Blanket", rarity: "common", cost: [1, 1], paint: "bone", route: "ash", played: [[{ do: "block", n: 5, per: "cinders", plus: 7 }], [{ do: "block", n: 7, per: "cinders", plus: 9 }]], coupled: [[{ do: "block", n: 2 }, { do: "on", hears: "burned", then: [{ do: "block", n: 6 }] }], [{ do: "block", n: 3 }, { do: "on", hears: "burned", then: [{ do: "block", n: 9 }] }]] },
+  // It burns none, so the pan can stand full behind it turn after turn: with three in it 16 Block, with eight 31.
+  ash_blanket: { name: "Ash Blanket", rarity: "common", cost: [1, 1], paint: "bone", route: "ash", played: [[{ do: "block", n: 3, per: "cinders", plus: 7 }], [{ do: "block", n: 4, per: "cinders", plus: 9 }]], coupled: [[{ do: "block", n: 2 }, { do: "on", hears: "burned", then: [{ do: "block", n: 6 }] }], [{ do: "block", n: 3 }, { do: "on", hears: "burned", then: [{ do: "block", n: 9 }] }]] },
   open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash", played: [[{ do: "highball" }], [{ do: "highball", clean: true }]], coupled: [[{ do: "activate", who: "behind" }, { do: "throw", n: 1 }], [{ do: "activate", who: "behind", times: 2 }, { do: "throw", n: 1 }]] },
   ash_hopper: {
     name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash",
@@ -32,11 +33,12 @@ export const ASH_CARDS = {
       [{ do: "hit", n: 11 }, { do: "throw", n: 1 }],
     ],
   },
+  // As Ash Blanket, and it costs nothing: with three in the pan 16 damage, with eight 36.
   hot_hooves: {
     name: "Hot Hooves", rarity: "common", cost: [0, 0], paint: "azure",
     played: [
-      [{ do: "hit", n: 6, per: "cinders", plus: 4 }],
-      [{ do: "hit", n: 9, per: "cinders", plus: 4 }],
+      [{ do: "hit", n: 4, per: "cinders", plus: 4 }],
+      [{ do: "hit", n: 5, per: "cinders", plus: 6 }],
     ],
     coupled: [
       [{ do: "hit", n: 2, per: "burnedFight", plus: 3 }],
@@ -64,7 +66,7 @@ export const ASH_CARDS = {
       [{ do: "burn", n: 1, each: [{ do: "draw", n: 2 }] }],
       [{ do: "burn", n: 1, each: [{ do: "draw", n: 3 }] }],
     ],
-    own: { played: "Burn every Cinder in your hand. Draw {draw|cards} for each and {draw#2} more." },
+    own: { played: "Burn every Cinder you have. Draw {draw#2|cards}, plus {draw} for each." },
   },
   burnt_ends: {
     name: "Burnt Ends", rarity: "uncommon", cost: [0, 0], paint: "ash",
@@ -114,7 +116,7 @@ export const ASH_CARDS = {
       [{ do: "on", hears: "burned", then: [{ do: "hit", n: 4, to: "all" }] }],
       [{ do: "on", hears: "burned", then: [{ do: "hit", n: 6, to: "all" }] }],
     ],
-    own: { played: "Put {throw} Cinders in your hand, then burn every Cinder in it. Deal {hit} damage to every foe for each." },
+    own: { played: "Put {throw} Cinders in your hand, then burn all you have, each for {hit} damage to every foe." },
   },
   till_the_cows_come_home: {
     name: "Till the Cows Come Home", rarity: "rare", cost: [1, 1], paint: "ash",
@@ -126,6 +128,6 @@ export const ASH_CARDS = {
       [{ do: "while", what: "morePasses", n: 1 }],
       [{ do: "while", what: "morePasses", n: 2 }],
     ],
-    own: { played: "Highball now, and again for each energy you have left. Spend it all." },
+    own: { played: "Spend all your energy. Highball once, plus once for each energy spent." },
   },
 } satisfies CardRows;

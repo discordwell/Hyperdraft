@@ -9,6 +9,7 @@ import type { KeyPress } from "../src/app/keys.ts";
 import { trackInput } from "../src/app/input.ts";
 import { pageTakenBy, pressesAgain, routeKey, spendsOnSpace } from "../src/app/keys.ts";
 import { undoKey } from "../src/app/machine.ts";
+import { createReplayer } from "../src/stage/timeline.ts";
 import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
@@ -117,6 +118,32 @@ describe("a key under a layer that takes the page", () => {
     expect(routeKey(t.store, press("e"))).toBe(false);
     expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(false);
     expect(rev(t)).toBe(r);
+  });
+});
+
+describe("a key while a replay plays that the player did not start", () => {
+  // Regression (2026-12-23): Space and Escape hurried the foes' turn, and a letter or a number did nothing at all.
+  it("hurries it as a press does, and does nothing else", () => {
+    /** How long the turn's end plays, 100 ms into it these keys pressed; what the run has taken is the one step. */
+    const ends = (keys: readonly KeyPress[]): number => {
+      const { store, clock } = testStore({ speed: "normal", replayer: createReplayer });
+      store.newRun("regular", { seed: 1, mode: "fixture" });
+      while (store.getSnapshot().shell.busy) clock.advance(10);
+      clock.advance(1000);
+      expect(store.press("end")).toBeNull();
+      expect(store.interceptsInput()).toBe(true);
+      const taken = store.currentSession()!.revision;
+      clock.advance(100);
+      const went = keys.map((k) => routeKey(store, k));
+      let ms = 0;
+      for (; store.getSnapshot().shell.busy; ms += 10) clock.advance(10);
+      expect(store.currentSession()!.revision).toBe(taken);
+      expect(went).toEqual(keys.map((k) => !k.ctrlKey && k.key !== "Shift"));
+      return ms;
+    };
+    const whole = ends([]);
+    for (const key of ["e", "1", "Enter", " "]) expect(ends([press(key)]), key).toBeLessThan(whole / 2);
+    expect(ends([press("Shift"), press("z", { ctrl: true })])).toBe(whole);
   });
 });
 

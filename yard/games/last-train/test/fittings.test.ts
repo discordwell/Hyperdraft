@@ -110,7 +110,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"], hand: ["ash_hopper", "ash_hopper"] }, (f) => [energy(f, plays(f, 1, plays(f, 0))), block(f, plays(f, 1, plays(f, 0)))]), "once a turn, whatever its passes").toEqual([[6, 4], [5, 4]]);
   },
   spark_arrestor: () => {
-    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([1, 2]);
+    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([2, 3]);
     expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([197, 200]);
   },
   asbestos_gloves: () => {
@@ -120,9 +120,9 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
   },
   coal_scuttle: () => {
-    expect(opens("coal_scuttle", (s) => trainIn(s).heat)).toEqual([4, 0]);
-    const [w, o] = opens("coal_scuttle", (s) => first(s).enemies.map((e) => e.hp));
-    expect(w).toEqual(o.map((hp) => hp - 4));
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "2, and 2 for each energy left").toEqual([194, 200]);
+    expect(beside("coal_scuttle", { energy: 0 }, (f) => foeHp(f, ends(f))), "nothing left, and still 2").toEqual([198, 200]);
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f, ":hb"))), "the lever takes the one it costs").toEqual([196, 200]);
   },
   loose_screw: () => expect(beside("loose_screw", { cars: ["headbutt"], hand: ["rivet_gun"] }, (f) => foeHp(f, plays(f, 0)))).toEqual([200 - 4 * 2 - 3, 200 - 4 * 2]),
   dinner_triangle: () => {

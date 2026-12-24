@@ -185,6 +185,26 @@ describe("the store", () => {
     expect(keys(store.getSnapshot().offered)).toContain("first");
   });
 
+  // Regression (a game's reward, 2026-12-23): it comes as the last foe falls, and its cards took no press until the cut.
+  it("offers all of a page that the game has turned to before the picture's cut", () => {
+    let turned = false;
+    const { store } = testStore({ speed: "normal", game: { ...tiny, slice: { ...tiny.slice, turned: () => turned } } });
+    const keys = (of: readonly { readonly key: unknown }[]) => of.map((l) => l.key);
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    for (let i = 0; i < 40 && store.getSnapshot().obs!.page === "fight"; i++) {
+      store.settleNow();
+      const o = store.getSnapshot().obs!, hit = o.hand.find((h) => h.card === "hit");
+      store.press(store.getSnapshot().legal.find((l) => (l.key as string).startsWith(hit !== undefined ? `play:${hit.uid}` : o.pile > 0 ? "draw" : "end"))!.key);
+    }
+    expect(keys(store.getSnapshot().offered)).not.toContain("take:hit");
+    turned = true;
+    store.setStatus(null);
+    const now = store.getSnapshot();
+    expect(now.shell.busy).toBe(true);
+    expect(keys(now.offered)).toEqual(keys(now.legal));
+    expect(keys(now.model.legal)).toContain("take:hit");
+  });
+
   it("says why a key is refused, and never sends one with no run", () => {
     const { store } = testStore();
     expect(store.press("end")).toBe("That is no longer possible.");

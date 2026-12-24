@@ -221,6 +221,16 @@ describe("a scene between acts", () => {
     expect(a.state.inner.run.hp).toBeGreaterThan(won.run.hp);
     expect(a.state.did?.healed).toBe(a.state.inner.run.hp - won.run.hp);
   });
+
+  it("keeps the stops she took in the act behind her, which the next act's chart no longer has", () => {
+    const at = start(seedsOf("dev", 1)[0]!, "hard").inner;
+    const map = at.run.map!;
+    const way = [map.stops[0]!];
+    for (let next = way[0]!; next.to.length > 0; ) way.push((next = map.stops.find((x) => x.id === next.to[0])!));
+    const won: GameState = { ...at, run: { ...at.run, hp: 40, day: way.at(-1)!.row, map: { ...map, at: way.at(-1)!.id, taken: way.map((x) => x.id) } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: Object.keys(game.content.relics).slice(0, 2) as never }], later: [], followUps: [], bossClosed: true } };
+    const a = act({ inner: won, seam: [] }, "leaveRelic" as ActionKey);
+    expect(a.after.went?.map((stops) => stops.map((x) => x.kind))).toEqual([way.map((x) => x.kind)]);
+  });
 });
 
 // Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
@@ -352,6 +362,26 @@ describe("a Coupling Rod's swap on the page", () => {
     expect(whistle.shown.length).toBeGreaterThan(0);
     // The next pass leaves RodA on 1 and RodB on 2, the Braces behind them.
     expect(whistle.folded.cars).toEqual({ "1": 6, "2": 7, "3": 1, "4": 2 });
+  });
+});
+
+// Regression (a run read by its record, 2026-12-23): with the Long Siding its empty boxcars were missing while every fight
+// opened, and stood on the train at once when it had: the train's own log says nothing of them.
+describe("the boxcars a fight opens with", () => {
+  it("stand on the page's train from the fight's first event on", () => {
+    let s = engine.pack!.enter!(between({ fittings: ["long_siding"] }));
+    let a: Act | null = null;
+    for (let n = 0; n < 12 && a?.after.inner.screen.view !== "encounter"; n++) {
+      const legal = engine.observe(s).legal;
+      a = act(s, (legal.find((l) => (l.key as string).startsWith("travel:")) ?? legal.at(-1)!).key);
+      s = a.state;
+    }
+    const opens = events(a!.shown), at = opens.findIndex((e) => e.e === "encounterStarted");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(engine.differ(a!.folded, engine.present(a!.state))).toBeNull();
+    const first = opens.slice(0, at + 2).reduce((v, e) => engine.fold(v, e), engine.present({ ...s, inner: between({ fittings: ["long_siding"] }) }));
+    expect(Object.keys(first.cars)).toHaveLength(2);
+    expect(first.cars).toEqual(a!.folded.cars);
   });
 });
 

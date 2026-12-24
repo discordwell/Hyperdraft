@@ -126,6 +126,11 @@ export type FoeRules<S = Json> = {
   readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /**
+   * Whether it makes its next move too before the next foe has its turn, asked once each time it has moved (`acted` first)
+   * and still stands. Its Block is not removed again and it does not bleed again. Absent, or false: one move a turn.
+   */
+  readonly again?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
 };
 
 /**
@@ -192,8 +197,12 @@ export type Acts<S extends Json = Json> = {
   readonly read?: (typed: string, at: TypedAt) => string | { readonly refused: string } | null;
   /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
   readonly apply: (es: EncSim, s: S, payload: string) => void;
-  /** They are weighed with the plays by whoever thinks a turn through (engine/step.ts playActionsOf), and undone like one. Absent: listed alone. */
-  readonly play?: true;
+  /**
+   * They are weighed with the plays by whoever thinks a turn through (engine/step.ts playActionsOf), and undone like one.
+   * Where only some are, which: `is` says it of a payload, and `menu` lists those, which `menu` above leaves to it.
+   * Absent: listed alone.
+   */
+  readonly play?: true | { readonly is: (payload: string) => boolean; readonly menu: (es: EncSim, s: S) => readonly string[] };
 };
 
 /** Where a played card goes as its play finishes: the pile's name, "top" for the top of the draw pile. */
@@ -587,6 +596,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * the L62 comparison.
      */
     readonly shuffled?: (es: EncSim, s: S) => void;
+    /**
+     * The discard pile is about to be shuffled into the draw pile, by a draw, a scry or a module: a card this puts in the
+     * discard pile goes in with it (last-train's ash pan). An empty discard pile is never shuffled, and this is not called
+     * for it. Defining then risk, the risk module's under the L62 comparison.
+     */
+    readonly shuffling?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
     /**
@@ -1439,6 +1454,16 @@ export function runShuffled(es: EncSim): void {
   }
 }
 
+/** Just before the discard pile becomes the draw pile (`hooks.shuffling`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runShuffling(es: EncSim): void {
+  // The engine's own rule tests shuffle on a game built by hand with no modules (packages/core/test/zones.test.ts).
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.shuffling;
+    if (hook !== undefined) guarded(es, m, "shuffling", () => hook(es, mechState(es, m)));
+  }
+}
+
 /** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
 export function blockComing(es: EncSim, n: number): number {
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return n;
@@ -1994,6 +2019,13 @@ export const runFoeActed = (es: EncSim, foe: EnemyUid): void =>
     if (es.enc.outcome === null && es.enc.enemies.some((e) => e.uid === foe)) rule(es, s, foe);
   });
 
+/** Whether this foe, having moved, makes its next move too this turn (`FoeRules.again`). */
+export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
+  let again = false;
+  foeRule(es, "again", (rule, s) => void (again = rule(es, s, foe) || again));
+  return again;
+}
+
 /** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
 function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {
   const m = modulesOf(game).find((x) => x.id === id);
@@ -2090,7 +2122,9 @@ export function mechPlayName(es: EncSim, card: CardUid, way: PlayWay): string {
 
 /** Whether an action is a module's act that counts as a play (Acts `play`): undone like one. */
 export function isPlayAct(game: Game, a: Action): boolean {
-  return a.t === "mech" && modulesOf(game).some((m) => m.id === a.id && m.acts?.play === true);
+  if (a.t !== "mech") return false;
+  const play = modulesOf(game).find((m) => m.id === a.id)?.acts?.play;
+  return play === true || play?.is(a.payload) === true;
 }
 
 /** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. `plays`: only those a turn's search weighs (Acts `play`), or only the rest. */
@@ -2098,8 +2132,13 @@ export function mechActs(es: EncSim, plays?: "plays" | "rest"): readonly Extract
   const out: Extract<Action, { t: "mech" }>[] = [];
   for (const m of modulesOf(es.game)) {
     const acts = m.acts;
-    if (plays !== undefined && (acts?.play === true) !== (plays === "plays")) continue;
-    if (acts !== undefined) for (const payload of guarded(es, m, "acts.menu", () => acts.menu(es, mechState(es, m)))) out.push({ t: "mech", id: m.id, payload });
+    if (acts === undefined) continue;
+    const { play } = acts;
+    const list = (menu: Acts["menu"]): void => {
+      for (const payload of guarded(es, m, "acts.menu", () => menu(es, mechState(es, m)))) out.push({ t: "mech", id: m.id, payload });
+    };
+    if (plays !== "rest" && typeof play === "object") list(play.menu);
+    if (plays === undefined || (play === true) === (plays === "plays")) list(acts.menu);
   }
   return out;
 }

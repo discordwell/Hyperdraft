@@ -412,12 +412,12 @@ describe("Holy Cow, coupled: when a hit would get past your Block, this carriage
     const met = ends(f);
     expect([met.state.run.hp, Object.keys(carsOf(f, met.state))]).toEqual([f.s.run.hp, ["1", "2"]]);
     const past = ends(f, edit(met.state, (es) => void (es.enc.player.block = 5), f.game));
-    expect(past.said.acts[0]!.hits).toEqual([{ amount: 12, none: 0, blocked: 0, cars: [{ card: f.cars[0], flatcar: 1, n: 12 }], reached: 0 }]);
+    expect(past.said.acts[0]!.hits).toEqual([{ struck: f.cars[1], amount: 12, none: 0, blocked: 0, cars: [{ card: f.cars[0], flatcar: 1, n: 12 }], reached: 0 }]);
     expect([past.state.run.hp, Object.keys(carsOf(f, past.state)), pilesOf(f, past.state).discard.includes(f.cars[0]!)]).toEqual([f.s.run.hp, ["2"], true]);
     expect(told(f, edit(met.state, (es) => void (es.enc.player.block = 5), f.game))).toContain("saved");
   });
 
-  it("two of them meet a hit each, and the third lands; upgraded, one meets every hit until your next turn", () => {
+  it("two of them meet a hit each, and the third lands; one that saves for the `rest` of the turn meets every hit until your next turn", () => {
     const f = fight({ foes: [foe([[hit(9, 3)]])], cards: saves(), cars: ["steam_hammer", "steam_hammer"] });
     const s = ends(f).state;
     expect([carsOf(f, s), s.run.hp]).toEqual([{}, f.s.run.hp - 9]);
@@ -597,7 +597,7 @@ describe("Model Two: your front carriage for 32, and what it can't hold goes on 
   it("each carriage takes 10 in turn and is destroyed, and Daisy takes what is left; Block is met first", () => {
     const f = fight({ foes: [foe([[FRONT(32, true)]])], cars: ["brace", "headbutt", "brace"], block: 1 });
     const next = ends(f);
-    expect(next.said.acts[0]!.hits).toEqual([{ amount: 32, none: 0, blocked: 1, cars: f.cars.map((card, i) => ({ card, flatcar: i + 1, n: 10 })), reached: 1 }]);
+    expect(next.said.acts[0]!.hits).toEqual([{ struck: f.cars[0], amount: 32, none: 0, blocked: 1, cars: f.cars.map((card, i) => ({ card, flatcar: i + 1, n: 10 })), reached: 1 }]);
     expect([carsOf(f, next.state), next.state.run.hp]).toEqual([{}, f.s.run.hp - 1]);
   });
 

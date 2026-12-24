@@ -140,13 +140,14 @@ const TURNS = 0.4;
 /** What a tune is heard through: two filters each way, so that what is outside is gone and not only less, and its level. */
 type Way = { readonly from: readonly BiquadFilterNode[]; readonly to: readonly BiquadFilterNode[]; readonly gain: GainNode };
 
-type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
+type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; /** The beds that are no music (`AudioBed.bus`). */ readonly under: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
- * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step. `level`: how loud it
+ * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step, and `at` when it is first
+ * heard, which is later for one that begins part way (`AudioBed.begins`). `level`: how loud it
  * stands once it is in. `way`: what a tune is heard through, where a page may hear it otherwise (`GameAudio.heard`).
  */
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number; way: Way | null };
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number; readonly at: number } | null; level: number; way: Way | null };
 /** A sound on the clock: what was asked, the take that plays, its bus, and the replay whose cue asked for it (-1: none). */
 type Laid = { readonly a: SoundAsk; readonly take: Take; readonly bus: SoundBus; readonly replay: number };
 /** One sound playing, or yet to begin: when it begins, the gain it dies away by, and how the beds give way to it. */
@@ -218,6 +219,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Until when a sound wants to be alone (`leaveAlone`). */
   private aloneUntil = 0;
   private readonly loops = new Map<string, Loop>();
+  /** How often each bed that begins now here, now there (`AudioBed.begins`) has begun. */
+  private readonly begun = new Map<string, number>();
   private readonly media = new Map<string, Media | null>();
   /** The page is hidden: its sound is stopped until it shows again (`shown`). */
   private hidden = false;
@@ -285,7 +288,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       wall.frequency.value = this.behind ? WALL.behind : WALL.open;
       wall.connect(dip);
     }
-    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), dip, wall };
+    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), under: gain(wall ?? dip), dip, wall };
     this.applyVolumes();
     void ctx.resume();
     // Every file bed's element, loaded inside this press, so each may play later outside one (iOS); for a game whose beds
@@ -324,6 +327,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     b.master.gain.value = this.settings.sound ? dbToGain(g.master) : 0;
     b.music.gain.value = dbToGain(g.music) * this.settings.music;
     b.effects.gain.value = dbToGain(g.effects) * this.settings.effects;
+    b.under.gain.value = dbToGain(g.music) * this.settings.effects;
     b.ui.gain.value = dbToGain(g.ui) * this.settings.effects;
   }
 
@@ -453,7 +457,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const old = this.beds.get(id)!;
     this.beds.delete(id);
     const out = now + fade;
-    if (id !== this.ground && old.playing && (old.loop?.from ?? 0) <= now) this.tunesFrom = Math.max(this.tunesFrom, out);
+    if (id !== this.ground && old.playing && (old.loop?.at ?? 0) <= now) this.tunesFrom = Math.max(this.tunesFrom, out);
     old.gain.gain.cancelScheduledValues(now);
     old.gain.gain.setValueAtTime(old.gain.gain.value, now);
     old.gain.gain.linearRampToValueAtTime(0, out);
@@ -532,8 +536,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     const tune = id !== this.wanted[0];
-    const way = tune ? this.wayIn() : null;
-    gain.connect(way?.from[0] ?? this.buses!.music);
+    const noise = bed?.bus === "effects";
+    const way = tune && !noise ? this.wayIn() : null;
+    gain.connect(way?.from[0] ?? this.buses![noise ? "under" : "music"]);
     const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null, level: this.levelOf(id), way };
     this.beds.set(id, now);
     const fail = (why: string) => {
@@ -554,7 +559,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // The element was fading out under the bed before (a bed wanted again within the crossfade): it plays on.
       if (m.pause !== null) clearTimeout(m.pause);
       m.pause = null;
-      if (el.paused) el.currentTime = 0;
+      if (el.paused && bed.goesOn !== true) el.currentTime = 0;
       m.source.disconnect();
       m.source.connect(gain);
       now.stop = (at) => {
@@ -569,8 +574,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // A start cut short because the next bed took its place (the browser rejects a play() its pause() interrupted) is
       // no fault: the bed it gave way to is the page's. Regression (the join of block world's two lines, 2026-12-13): NEW
       // RUN, then START within the crossfade, logged "bed home: AbortError: The play() request was interrupted by a call
-      // to pause()".
+      // to pause()". Nor is one cut short because the page was hidden, which plays again as the page shows (`shown`).
+      // Regression (2026-12-23): it was held for broken, and a page hidden while its track still loaded had no music from
+      // then on.
+      let tries = 0;
       now.resume = () => {
+        const mine = ++tries;
         m.asked = true;
         if (m.held !== null) el.src = m.held;
         m.held = null;
@@ -582,7 +591,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
             this.layBeds();
           },
           (e: unknown) => {
-            if (this.beds.get(id) !== now) return;
+            if (this.beds.get(id) !== now || this.hidden || mine !== tries) return;
             fail(String(e));
             this.layBeds();
           },
@@ -618,15 +627,25 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
     // too: a game that fades slowly (2.6 s, in one) does not keep it waiting, only a sound that wants to be alone does.
     if (under !== null && bed.enters !== undefined) {
-      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
-      now.loop = { from: under.from + beats * bed.enters };
-      src.start(now.loop.from);
-      return fadeIn(now.loop.from, TUNE.enters);
+      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.at, this.aloneUntil) - under.from) / bed.enters - 1e-6);
+      const at = under.from + beats * bed.enters;
+      const into = this.beginsAt(id, bed);
+      now.loop = { from: at - into, at };
+      src.start(at, into);
+      return fadeIn(at, TUNE.enters);
     }
-    const at = under !== null ? Math.max(ctx.currentTime, under.from) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
-    now.loop = under ?? { from: at };
+    const at = under !== null ? Math.max(ctx.currentTime, under.at) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+    now.loop = under ?? { from: at - this.beginsAt(id, bed), at };
     src.start(at, (at - now.loop.from) % bed.seconds);
-    fadeIn(at, tune && at === now.loop.from ? TUNE.in : fade);
+    fadeIn(at, tune && at === now.loop.at ? TUNE.in : fade);
+  }
+
+  /** Where in itself a drawn bed begins this time, s (`AudioBed.begins`). */
+  private beginsAt(id: string, bed: DrawnBed): number {
+    if (bed.begins === undefined || bed.begins.length === 0) return 0;
+    const n = this.begun.get(id) ?? 0;
+    this.begun.set(id, n + 1);
+    return bed.begins[n % bed.begins.length]!;
   }
 
   /** A file bed's element, made once (null: the browser plays none of its files). Only with a context. */

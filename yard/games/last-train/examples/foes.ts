@@ -183,8 +183,8 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       shuffles: [["ButtA", "ButtB", ...braces(1, 3)], ["ButtB", ...braces(1, 3)]],
     }),
     script: [
-      end(["ButtA", 1]),
-      // As the turn ended the carriage hit the Town, the only foe, which then built a model out of its own health. The model
+      end(["ButtA", 1], ["Brace1", 2]),
+      // The Brace at the back meets the Town's shells. As the turn ended the carriage hit the Town, the only foe, which then built a model out of its own health. The model
       // stands in the way now, and this pass hits it.
       { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN_BUILT - BUTT_CAR }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
       play("ButtB", "Town"),

@@ -25,6 +25,14 @@ export type HandMoves = {
 };
 export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1, plays: 140, waits: "there", undone: 170 };
 
+/** How long the hands of a turn taken back whole take, in ms at Normal (`Store.turnBack`): the one it leaves and the one it brings. */
+export const TURN_BACK_MS = 400;
+/** When each card of the two sets out within `ms`, and how long it flies: the first hand is off as the second comes in, which is there by the end. */
+export function turnedBack(ms: number, leave: number, come: number): { readonly leave: readonly number[]; readonly come: readonly number[]; readonly flies: number } {
+  const spread = (n: number, from: number, over: number): readonly number[] => Array.from({ length: n }, (_, i) => ms * (from + (n < 2 ? 0 : (over * i) / (n - 1))));
+  return { leave: spread(leave, 0, 0.15), come: spread(come, 0.3, 0.275), flies: ms * 0.425 };
+}
+
 /** Where a card is seen in its hand, in the hand's own px: its middle, how far it is scaled and turned (rad) there, and the size it is laid out at. */
 export type Pose = {
   readonly x: number;

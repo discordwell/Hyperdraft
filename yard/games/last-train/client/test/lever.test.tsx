@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, DesignBox, GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -29,7 +29,12 @@ import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, enemyPlate, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
+import { LEVER_HEARD } from "../touch.ts";
 import { sightOver, signsOf } from "./sight.ts";
+
+/** What the game says of its own hand, to be heard (packages/shell/src/audio/touch.ts `sayTouch`). */
+const own = vi.hoisted(() => ({ to: (_what: string, _on: { readonly id: string }): void => undefined }));
+vi.mock("../../../../packages/shell/src/audio/touch.ts", async (real) => ({ ...(await real<object>()), sayTouch: (what: string, on: { readonly id: string }) => own.to(what, on) }));
 
 const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
@@ -216,6 +221,17 @@ describe("a notch of the lever", () => {
     expect(sent.length).toBe(3);
   });
 
+  // Regression (a film, 2026-12-23): in the moment the new hand is free and the arm still falls home, E did nothing and
+  // sounded as if it had pulled.
+  it("takes no key in the still moment after the foes' turn, and is heard to take none", () => {
+    const m = modelOf(slag());
+    const early = { ...m, shell: { ...m.shell, inert: true } } as Model;
+    const [sent, heard]: [unknown[], string[]] = [[], []];
+    own.to = (what, on) => heard.push(`${what} ${on.id}`);
+    expect(fightKeys({ key: "e", repeat: false, ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, early, (i) => sent.push(i))).toBe(true);
+    expect([sent, heard]).toEqual([[], [`refused ${LEVER_HEARD.tooth}`]]);
+  });
+
   it("stands clear of every foe's plate and intent, every carriage's card and the hand, in every fight and with the longest train", () => {
     const faults: string[] = [];
     const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
@@ -376,6 +392,23 @@ describe("the sight", () => {
   });
 });
 
+describe("the lever while the turn plays", () => {
+  // Regression (the shell's finger tests, 2026-12-23): no notch takes a press then, and the iron under them named nothing,
+  // so a finger's tap on END TURN only hurried the foes' turn, where a tap on any other control ends it.
+  it("goes by the key it was pulled with, so END TURN tapped again ends the foes' turn", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"]);
+    const store = storeOf(s);
+    const iron = (change: (m: Model) => Model = (m) => m) => {
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: change(store.getSnapshot().model as Model) } as Parameters<typeof Fight>[0])));
+      return /<span[^>]*data-lever-takes=""(?![^>]*data-lever-grip)[^>]*>/.exec(markup)![0];
+    };
+    expect(iron()).not.toContain("data-action-key");
+    const key = endsOf(legalOf(s)).endTurn!;
+    expect(store.send({ kind: "act", key })).toBeNull();
+    expect(iron((m) => ({ ...m, ending: "end" }))).toContain(`data-action-key="${key}"`);
+  });
+});
+
 describe("a card laid over a loaded carriage", () => {
   // Regression: with Swing Coupling the card that was coupled there was not shown back in the hand.
   it("puts the old one back in the hand", () => {
@@ -401,8 +434,12 @@ describe("the hand as a fight ends in the draw", () => {
     let checked = 0;
     // Foes at a health the pull leaves standing and the next pass does not.
     for (let hp = 10; hp <= 60 && checked === 0; hp += 2) {
-      const s = structuredClone(slag()) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[] } } } };
+      const s = structuredClone(slag()) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[]; piles: Record<"window" | "unseen" | "discard", number[]>; mech: { ash: { pan: number } } } } } };
       s.inner.screen.enc.enemies.forEach((e) => (e.hp = hp));
+      // The draw pile is empty, so the draw shuffles, and a full ash pan comes back with it.
+      const { piles, mech } = s.inner.screen.enc;
+      mech.ash.pan = 30;
+      piles.discard.push(...piles.window.splice(0), ...piles.unseen.splice(0));
       const before = engine.observe(s as unknown as LtState);
       const r = engine.step(s as unknown as LtState, endsOf(legalOf(s as unknown as LtState)).wide!);
       if (!r.ok) throw new Error(r.reason);
@@ -430,7 +467,7 @@ describe("what a carriage makes", () => {
   // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
   it("is said as one sum where its hits go to several foes", () => {
     const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
-    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30 in all" }]);
+    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30" }]);
   });
 
 
@@ -452,7 +489,7 @@ describe("the order of a foe's moves", () => {
     const said = (at: LtState): readonly string[] => {
       const o = client.engine.observe(at).inner.screen;
       if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/, ""));
+      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/s, ""));
     };
     const round = "go in order: Nip the Heels, then Snap, then round again.";
     expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);
