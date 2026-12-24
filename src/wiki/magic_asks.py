@@ -19,7 +19,7 @@ CASTING = (
      "and cards with flash can be cast. The cards you can play now have a bright edge.",
      "why is my card still dark", "i have lands but it wont play", "why cant i cast this", "cant play my card", "cant cast it", "it goes back to my hand", "not enough mana but i have lands", "my card is dark",
      "it wont let me play a creature in their turn",
-         "dragging a spell does nothing", "a grey card with enough lands", "i have the lands and it wont go",
+         "dragging a spell does nothing", "dragging my lightning does nothing", "a grey card with enough lands", "i have the lands and it wont go",
          "why wont my creature play i have 3 lands"),
     ("Can I play cards on their turn?", "Instants, and cards with flash. You are asked when you hold one you can pay for.",
      "when can i play cards on their turn", "play something in their turn", "act in the enemy turn",
@@ -27,6 +27,8 @@ CASTING = (
     ("What is the difference between an instant and a sorcery?", "An instant can be cast at any time, on their turn too. A sorcery only on your own turn, "
      "before or after the attack.",
      "instant vs sorcery", "what is an instant", "what is a sorcery"),
+    ("I went to the attack. Can I still play a land?", "Yes. After the fight your second main phase comes: there you can lay your land and cast creatures and sorceries as before.",
+     "pressed to combat now i cant play my land", "play a land after attacking", "cast a creature after the attack", "i attacked too early", "second main phase", "forgot to play my land before the attack"),
     ("Why did my spell do nothing?", "They answered it: they countered it, or what it was aimed at was gone.",
      "my spell got cancelled", "my card did nothing", "they stopped my spell", "my creature never came"),
 )
@@ -56,14 +58,22 @@ FIGHT = (
      "tiny creature killed my huge one", "small one kills big one"),
     ("Why did they lose no life when I attacked?", "One of theirs blocked: then the two creatures fight each other, and nothing reaches the player unless yours has trample. Or a "
      "spell stopped it.",
-     "i attacked and they lost no life", "my attack did nothing", "my attack did no damage", "they still have the same life"),
+     "i attacked and they lost no life", "my creature attacked and they didnt lose any life", "my lizard attacked and nothing happened to them", "my attack did nothing", "my attack did no damage", "they still have the same life"),
     ("I blocked and still lost life. Why?", "The attacker has trample: what is left after killing the blocker hits you. Or another attacker was not blocked.",
      "blocked but lost life", "damage went through my blocker"),
+    ("Can one creature block an attacker with menace?", "No, two of yours must block it together. If you have put only one in front of it, add a second or take the first away again. With nobody else to block, kill the attacker with a spell or take the damage.",
+     "one blocker against the mask sign cant block why", "why cant my one creature block it", "one blocker is not enough", "it needs two blockers", "how do i block menace"),
+    ("What if I attack with everything?", "Then all of yours lie tapped in their next turn and cannot block, unless they have vigilance. The computer always looks for an attack that wins. "
+     "So add up the power of its creatures first: if that is as much as your life, keep somebody home.",
+     "if i attack with everything will the pc just kill me back", "will they strike back", "leave nobody home", "attack with all my creatures and have no blockers", "can they kill me next turn if i attack"),
+    ("Does damage from two spells add up?", "Yes. All the damage a creature takes in one turn adds up, from spells and from a fight: two and two kill one with a toughness of four. When the turn "
+     "ends, the damage is gone.",
+     "shock and then burst on the same guy does it add up", "two burn spells on one creature", "finish off a hurt creature", "does damage add up"),
     ("Why did their creature not get hurt?", "It struck first: with first strike or double strike it deals its damage before the others, and what it kills does "
      "not hit back.",
      "my guy killed theirs without getting hurt", "no damage to their creature", "it did not hit back"),
     ("Do creatures heal?", "Yes: what survives is whole again when the turn ends.",
-     "creature was damaged but now its fine again", "does damage stay", "is my creature healed", "heal a creature"),
+     "creature was damaged but now its fine again", "it got hurt and next turn it was whole again", "does damage stay", "is my creature healed", "heal a creature"),
     ("How do I stop a creature that flies?", "Only creatures with flying or reach can block it. Or kill it with a spell.",
      "how do i stop a flying creature", "kill a big flying thing", "flying creature hits me"),
 )
@@ -78,7 +88,7 @@ CARDS = (
 )
 WINNING = (
     ("How do I gain life?", "Through cards that say so, and through creatures with lifelink: you gain as much as the damage they do.",
-     "get life back", "how to heal", "get more life"),
+     "how to gain life", "get life back", "how to heal", "get more life"),
     ("What happens when my library is empty?", "Whoever has to draw a card and has none left loses the match.",
      "what happens when i run out of cards", "no cards left in the deck", "deck is empty", "run out of deck"),
     ("I lost life without being attacked. Why?", "A card or an ability took it. The clock at the top of the table shows which.",
