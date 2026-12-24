@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, type Brush, type Pen } from "../brush.ts";
+import { light as shines, orbit } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
@@ -76,13 +76,8 @@ export const shadow_board: Room = {
     color += shine(pos, vec2(.03,.06)) * .08;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const x = LAMP, glow = patch({ x: x - 380, y: 0, w: 760, h: 620 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const moth = patch({ x, y: 80, w: 16, h: 16 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: "#fffbe8", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      glow.material.opacity = 0.12 + 0.012 * Math.sin(time * 1.6);
-      moth.position.x = (x + 74 * Math.sin(time * 1.9) + 20 * Math.sin(time * 5.3)) / 100;
-      moth.position.y = (540 - (112 + 26 * Math.cos(time * 2.7))) / 100;
-    };
-  },
+  moves: [
+    { w: 760, h: 620, at: [LAMP, 310], color: signal, lit: true, does: shines({ seen: 0.12, by: 0.012, every: 3.9 }) },
+    { w: 16, h: 16, at: [LAMP, 112], color: "#fffbe8", lit: true, does: orbit({ across: 74, deep: 26, every: 6.3, strays: 14 }) },
+  ],
 };

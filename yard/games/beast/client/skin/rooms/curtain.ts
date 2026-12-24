@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -68,14 +68,9 @@ export const curtain: Room = {
     color += shine(pos, vec2(.02,.05)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    // Whoever held the lamp has put it down on something that is not steady; dust goes through its beam.
-    const { x, y, r } = SPOT, spot = patch({ x: x - r * 1.5, y: y - r * 1.5, w: r * 3, h: r * 3 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const dust = Array.from({ length: 8 }, (_, k) => ({ k, mesh: patch({ x, y, w: 10, h: 10 }, 2 + k * 0.05, new THREE.MeshBasicMaterial({ map: soft, color: "#fff4d8", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })) }));
-    return (time) => {
-      spot.position.x = (x + 7 * Math.sin(time * 1.7)) / 100; spot.position.y = (540 - y + 4 * Math.sin(time * 2.3)) / 100;
-      spot.material.opacity = 0.1;
-      for (const { k, mesh } of dust) { const t = (time * 0.05 + k * 0.29) % 1; mesh.position.x = (x - 130 + 260 * ((k * 0.37) % 1) + 30 * Math.sin(time * 0.5 + k)) / 100; mesh.position.y = (540 - (y - 150 + 300 * t)) / 100; mesh.material.opacity = 0.7 * Math.sin(t * Math.PI); }
-    };
-  },
+  moves: [
+    { w: SPOT.r * 3, h: SPOT.r * 3, at: [SPOT.x, SPOT.y], color: light, lit: true, does: shines({ seen: 0.1, by: 0.015, every: 5.3 }) },
+    // Dust goes through its beam.
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Part => ({ w: 10, h: 10, at: [SPOT.x - 130 + 260 * ((k * 0.37) % 1), SPOT.y - 150], color: "#fff4d8", lit: true, does: steam({ up: -300, sways: 30, every: 16, late: (k * 0.29) % 1, seen: 0.7, grows: 0 }) })),
+  ],
 };

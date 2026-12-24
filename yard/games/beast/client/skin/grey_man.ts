@@ -484,6 +484,8 @@ const REACH: Pose = {
   handB: [2.4, 49, 3], elbowB: [1, 0, -.6], palmB: [-.12, .3, -.4], handSize: [1.45, .4, 1],
   footA: [-23, ANKLE, 6], soleA: [0, -1, 0], footB: [9, ANKLE + 1.6, -5], soleB: [.34, -.2, 0],
 };
+/** Waiting for a card: the arm half up from the elbow, the palm open, and the rest of him as much at ease as ever. */
+const ASKS = { handA: [-26, 58, 20], elbowA: [-.6, -.6, -.6], palmA: [-2.6, .6, 1.3], handSize: [1.3, 1, 1] } as const satisfies Partial<Pose>;
 /** Struck: it goes through him, he leans with it, and the hand stays in the pocket. */
 const STRUCK: Pose = {
   ...EASE, hipsAt: [3.4, -.8, -1], chestTurn: [-.14, .16, -.2], waistTurn: [-.08, .05, -.12], neckTurn: [-.12, .1, -.24], handB: [23, 46, 6], palmB: [-.3, .1, .4],
@@ -627,7 +629,7 @@ function greyMan(kit: Kit) {
       neckTurn: [.05, -.18 + .07 * sin(time * .55), .17 + .05 * sin(time * .8)], soleA: [-.3 * tap, -.5, 0],
       handB: [18.4 + .3 * breath, 44.6 + .25 * breath, 2.6 + sin(time * .9)],
     };
-    hold(him, between(attacking(attack, ease), STRUCK, hit));
+    hold(him, between(attacking(attack, between(ease, { ...ease, ...ASKS }, kit.stands('asks', time))), STRUCK, hit));
     him.root.position.x = here * (1 - attack);
     for (const { k, pull, body, head, man } of copies) {
       slide(pull, time + k + 1, mix(8 - 6 * k, 14, attack) + 10 * hit);

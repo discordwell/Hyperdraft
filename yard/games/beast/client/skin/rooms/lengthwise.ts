@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines, spell, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -117,28 +117,24 @@ export const lengthwise: Room = {
     color += shine(pos, vec2(.006,.04)) * (.12 + .14*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: VP.x - 420, y: VP.y - 260, w: 840, h: 520 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 840, h: 520, at: [VP.x, VP.y], color: light, lit: true, does: shines({ seen: 0.16, by: 0.015, every: 4.7 }) },
     // Something goes over the way, far down it, and comes back: a chair on its own.
-    const chair = patch({ x: VP.x - 15, y: VP.y + (FLOOR - VP.y) * END - 42, w: 30, h: 42 }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(64, 88, (pen) => { const b = brush(pen, ROOM_INKS.lengthwise), ink = "#4a2026"; b.round(14, 2, 36, 40, 9, ink); b.rect(29, 40, 6, 14, ink); b.round(8, 48, 48, 11, 5, ink); b.rect(29, 58, 6, 16, ink); b.stroke(ink, 5, [10, 80], [32, 72], [54, 80]); for (const x of [10, 32, 54]) b.oval(x, 82, 5, 5, ink); }) }));
+    {
+      w: 30, h: 42, at: [VP.x - 60, VP.y + (FLOOR - VP.y) * END], hold: [15, 42], fine: 2.2, does: spell({ every: 20, from: 7.8, to: 19.8 }, creep({ right: 120, every: 12, pushes: 3 })),
+      paint(pen) { pen.scale(30 / 64, 42 / 88); const b = brush(pen, ROOM_INKS.lengthwise), ink = "#4a2026"; b.round(14, 2, 36, 40, 9, ink); b.rect(29, 40, 6, 14, ink); b.round(8, 48, 48, 11, 5, ink); b.rect(29, 58, 6, 16, ink); b.stroke(ink, 5, [10, 80], [32, 72], [54, 80]); for (const x of [10, 32, 54]) b.oval(x, 82, 5, 5, ink); },
+    },
     // The paper's two ends, still in the draught of whoever went through it.
-    const w = 200 * SIZE, h = 190 * SIZE, ends = [1, -1].map((s, k) => ({ s, x: MOPS[k]!, mesh: patch({ x: 0, y: 0, w, h }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(200, 190, (pen) => {
-      if (s < 0) { pen.translate(200, 0); pen.scale(-1, 1); }
-      const b = brush(pen, ROOM_INKS.lengthwise);
-      b.form(b.across(0, 200, "#fff6e4", "#ffffff", "#e8cdb8"), "M4 8C50 18 82 30 104 58C124 84 122 118 142 146L160 138L166 158L184 152L176 184C138 186 112 160 102 128C94 100 74 74 4 58Z", 0, 0, 1);
-      b.stroke("#c9a894", 3, [8, 34], [60, 48], [100, 84], [118, 128], [150, 160]);
-      for (const [x, y] of [[44, 26], [84, 48], [108, 92], [128, 140]] as const) b.stroke("#c9a89480", 2, [x - 12, y + 24], [x + 10, y]);
-    }) })) }));
-    return (time) => {
-      glow.material.opacity = 0.16 + 0.015 * Math.sin(time * 5.3) * Math.sin(time * 1.3);
-      const t = (time % 12) / 12, over = t < 0.3 ? t / 0.3 : t > 0.5 && t < 0.8 ? 1 - (t - 0.5) / 0.3 : t < 0.5 ? 1 : 0, x = VP.x - 60 + 120 * over;
-      chair.position.x = x / 100;
-      for (const { s, x: from, mesh } of ends) {
-        const a = s * (0.05 * Math.sin(time * 1.9 + s) + 0.03 * Math.sin(time * 4.3)), c = Math.cos(a), n = Math.sin(a), half = w / 2, drop = h / 2 - 28 * SIZE;
-        mesh.rotation.z = -a;
-        mesh.position.x = (from + s * half * c - drop * n) / 100;
-        mesh.position.y = (540 - TIED - drop * c - s * half * n) / 100;
-      }
-    };
-  },
+    ...([1, -1] as const).map((s, k): Part => ({
+      w: 200 * SIZE, h: 190 * SIZE, at: [MOPS[k]!, TIED], hold: [s > 0 ? 0 : 200 * SIZE, 28 * SIZE], fine: 1.6, does: spell({ every: 20, from: 0.2, to: 7.8 }, swing({ by: s * 0.07, every: 3.8 })),
+      paint(pen) {
+        pen.scale(SIZE, SIZE);
+        if (s < 0) { pen.translate(200, 0); pen.scale(-1, 1); }
+        const b = brush(pen, ROOM_INKS.lengthwise);
+        b.form(b.across(0, 200, "#fff6e4", "#ffffff", "#e8cdb8"), "M4 8C50 18 82 30 104 58C124 84 122 118 142 146L160 138L166 158L184 152L176 184C138 186 112 160 102 128C94 100 74 74 4 58Z", 0, 0, 1);
+        b.stroke("#c9a894", 3, [8, 34], [60, 48], [100, 84], [118, 128], [150, 160]);
+        for (const [x, y] of [[44, 26], [84, 48], [108, 92], [128, 140]] as const) b.stroke("#c9a89480", 2, [x - 12, y + 24], [x + 10, y]);
+      },
+    })),
+  ],
 };

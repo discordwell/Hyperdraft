@@ -3,6 +3,8 @@
 // a drawer or a list that scrolls still scrolls by touch (its own pan is the one touch-action leaves). A card a press
 // drags takes no pan at all (Card.tsx). Hover styles hold only where a pointer can rest (`hover: hover`): on a finger a
 // hover sticks after the tap. Included in the skin's stylesheet by theme/css.ts, where the button's hover rule stood.
+// A card's place has none till its card has landed there (`data-flying`). Regression (filmed, 2026-12-23): under a pointer
+// at rest an empty frame stood in the hand as it was dealt.
 // What a desk would feel is left as it was: the overscroll rule holds only where a finger can touch the page (a
 // trackpad's swipe back stays).
 //
@@ -24,7 +26,8 @@ export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-hi
 :root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }
 ${FIELD} { -webkit-touch-callout: default; }
-@media (hover: hover) { button:hover:not(:disabled) { outline: 2px solid var(--focus); } }`;
+@media (hover: hover) { button:hover:not(:disabled) { outline: 2px solid var(--focus); } }
+@media (hover: hover) { button:hover:has([data-flying]) { outline: none; } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */
 export const fingerCanTouch = (win: Pick<Window, "matchMedia"> | undefined = globalThis.window): boolean => win?.matchMedia?.(FINGER_MEDIA).matches === true;

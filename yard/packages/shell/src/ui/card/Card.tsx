@@ -1145,6 +1145,7 @@ export function Card(props: CardProps) {
       data-upgraded={f.upgraded ? "true" : undefined}
       data-tier={f.tier}
       data-selected={props.selected === true ? "true" : undefined}
+      data-flying={flying ? "" : undefined}
       ref={thing.ref}
       data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
       onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
