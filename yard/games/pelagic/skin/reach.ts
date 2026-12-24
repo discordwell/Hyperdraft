@@ -2,7 +2,7 @@
 // and under its own light and ink. Its figure says where that one hangs at rest (`reaches`); while it is out this one is
 // drawn in its place, along whatever line the fight gives it, thick at the root and thin at the tip, as one unbroken skin.
 import * as T from 'three'
-import { Joint, outlineHull, type Knot, type V } from './sculpt.ts'
+import { Joint, outlineHull, type Cup, type Knot, type V } from './sculpt.ts'
 
 const { lerp } = T.MathUtils
 
@@ -29,11 +29,20 @@ export const strikesWith = (body: Joint, ...all: readonly Reach[]): void => { ((
 export const reachesOf = (body: Joint): readonly Reach[] => (body.userData['reaches'] as readonly Reach[] | undefined) ?? []
 
 /** A row of knots from the root at x = 0 to the end at x = -long, `girth` at each part of it. */
-export const straight = (long: number, girth: (u: number) => number, n = 36, deep: (u: number) => number = girth): Knot[] =>
+export const straight = (long: number, girth: (u: number) => number, n = 30, deep: (u: number) => number = girth): Knot[] =>
   Array.from({ length: n + 1 }, (_, i): Knot => [-(i / n) * long, 0, 0, Math.max(.05, girth(i / n)), Math.max(.05, deep(i / n))])
 
 /** What is left of its girth at a part of it, so that both its ends are round: the last `end` of it, and the very root. */
 export const blunt = (u: number, end = .06): number => Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 1 + end) / end) ** 2) * Math.max(0, 1 - Math.max(0, 1 - u / .03) ** 2))
+
+const HEAD = new T.Vector3(1, 0, 0)
+/** Two rows of suckers down it, each a pale ring round a dark well that looks at us, `at` those places on it, on a skin of that girth. */
+export function studs(beads: Joint, at: readonly number[], girth: (s: number) => number, ring: string, well: string, most = 1.7): void {
+  beads.cups(at.flatMap(s => [-1, 1].map((row): Cup => {
+    const g = girth(s)
+    return { x: -s + row * .8, y: row * g * .4, z: g * .74, r: Math.min(most, g * .36), face: new T.Vector3(0, row * .4, .92).normalize(), way: HEAD }
+  })), ring, well)
+}
 
 type Drawn = Pick<Reach, 'long' | 'root' | 'end' | 'beads'>
 type Corner = { readonly j: Joint; readonly at: Float32Array; readonly facing: Float32Array; readonly outward: Float32Array | null; readonly mid: Float32Array; readonly g: T.BufferGeometry }

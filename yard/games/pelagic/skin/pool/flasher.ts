@@ -126,7 +126,7 @@ function flash({ body, moves }: Rig) {
         rest: j, long, root: 26, end: 20, broad: 1.35, beads: rows,
         line: () => Array.from({ length: 12 }, (_, k) => hold.at(far * k / 11)),
         draw(skin, beads) {
-          skin.tube('#c4353f', straight(long, girth, 46), 0, DEEP, 1)
+          skin.tube('#c4353f', straight(long, girth), 0, DEEP, 1)
           for (const [k, q] of rows.entries()) { const w = girth(q / long); tooth(beads, [-q, -w * .6, w * .5], [-q - 5, -w * .8 - 9 + .5 * k, w * .5 + 1], 2.7 - .14 * k, CLAW, 2) }
         },
       })

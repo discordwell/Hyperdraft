@@ -734,7 +734,7 @@ function packLeader({ body: j, moves }: Rig) {
     if (i === 0) strikesWith(j, {
       rest: arm, long: l, root: 14, end: 10, broad: 1.35,
       line: () => Array.from({ length: 10 }, (_, k) => lie.at(l * k / 9)),
-      draw: skin => { skin.tube(bar, straight(l, u => 5.2 * (1 - .66 * u) * blunt(u, .1), 46), 2, undefined, 1) },
+      draw: skin => { skin.tube(bar, straight(l, u => 5.2 * (1 - .66 * u) * blunt(u, .1)), 2, undefined, 1) },
     })
     return { lie, call, s, i }
   })
