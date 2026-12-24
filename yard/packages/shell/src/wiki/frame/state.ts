@@ -6,7 +6,7 @@ import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
-import type { LitThing, Stands } from "../lit-thing.ts";
+import type { LitThing, Pile, Reason, Stands } from "../lit-thing.ts";
 import type { WikiForm } from "../room.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
@@ -69,6 +69,10 @@ export type LitPage = {
   readonly fight: { readonly id: string; readonly turn: number } | null;
   /** The signs that stand over this foe now (`LitThing.who`), with the numbers as they are now; null where the game says none. */
   readonly over: (who: string) => readonly TurnSign[] | null;
+  /** What lies there and is not drawn, for the page as a list. */
+  readonly piles?: readonly Pile[];
+  /** Why what a question asks for cannot be done there now. */
+  readonly reasons?: readonly Reason[];
 };
 
 /** All a part of the frame is drawn from. */

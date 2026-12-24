@@ -228,7 +228,7 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => (props.types ? nav.onTypes(() => onTable.current && input.current?.focus({ preventScroll: true })) : undefined), [nav, props.types]);
 
   // ---- what is asked ----
-  const found = useResults(lists ? line : "", frame);
+  const found = useResults(lists ? line : "", frame, props.lit.reasons);
   useEffect(() => (pick(null), choose(0)), [line]);
   /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {

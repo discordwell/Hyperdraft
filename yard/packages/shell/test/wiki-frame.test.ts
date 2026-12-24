@@ -15,7 +15,7 @@ import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import type { LitThing } from "../src/wiki/lit.ts";
-import { cardsIn, moreLit, standsAt, standsIn, together } from "../src/wiki/lit.ts";
+import { cardsIn, moreLit, pilesIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
 import { readOn } from "../src/wiki/lit-read.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
@@ -310,6 +310,17 @@ describe("the cards on a page", () => {
     const obs = { run: { deck: [card(3, "brace", { upgraded: true, tier: 1 }), card(4, "graze")], relics: [{ id: "lamp" }] }, screen: { inner: { hand: [card(3, "brace", { upgraded: true, tier: 1 })], enemies: [{ uid: 1, enemy: "corgi" }] } } };
     expect([...cardsIn(obs)]).toEqual([["3", { id: "brace", title: "BRACE", upgraded: true, tier: 1 }], ["4", { id: "graze", title: "GRAZE", upgraded: false, tier: 0 }]]);
     expect(cardsIn(null).size).toBe(0);
+  });
+
+  it("lie in the piles the game lets one look into, by name and never in the order they are drawn", () => {
+    const card = (uid: number, id: string, tier = 0) => ({ uid, card: id, name: id.toUpperCase(), tier });
+    const deck = [card(1, "wall"), card(2, "graze"), card(3, "brace", 1), card(4, "brace"), card(5, "bite")];
+    const seen = (screen: object) => ({ run: { deck }, screen: { view: "encounter", hand: [card(5, "bite")], window: [card(1, "wall")], unseenCount: 2, discard: [card(3, "brace", 1)], exhausted: [], habits: [], ...screen } });
+    const names = { deck: "Deck", draw: "Draw pile", discard: "Discard pile" }, told = (at: unknown, by: Readonly<Record<string, string>> = names) => pilesIn(at, by).map((p) => [p.name, p.things.map((t) => `${t.to} ${t.tier}`)]);
+    expect(told(seen({}))).toEqual([["Draw pile", ["c:brace 0", "c:graze 0", "c:wall 0"]], ["Discard pile", ["c:brace 1"]]]);
+    // A card that was put out of the fight in a way nobody tells of here: the draw pile is not guessed at.
+    expect(told(seen({ unseenCount: 1 }))).toEqual([["Discard pile", ["c:brace 1"]]]);
+    expect([told(seen({}), { deck: "Deck" }), told(seen({ view: "map" })), told(null)]).toEqual([[], [], []]);
   });
 });
 

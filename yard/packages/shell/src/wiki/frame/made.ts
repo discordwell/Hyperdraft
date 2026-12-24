@@ -236,10 +236,10 @@ export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.w
 
 // ---- two of one name --------------------------------------------------------------------------------------------------
 
-/** What one line says of an entry. */
-export function lineOf(x: AnyEntry): string {
+/** What one line says of an entry; of a card, on the level it has. */
+export function lineOf(x: AnyEntry, tier = 0): string {
   switch (x.kind) {
-    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
+    case "c": return (x.it.tiers[tier] ?? x.it.tiers[0]).text.map((s) => bare(s.text)).join(" / ");
     case "e": return x.it.rule;
     case "r": return bare(x.it.text);
     case "t": return x.it.plain ?? bare(x.it.short);
