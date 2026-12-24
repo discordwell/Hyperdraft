@@ -29,7 +29,7 @@ function* cards(): Generator<{ readonly id: string; readonly model: Model; reado
       for (const h of presentedHand(model)?.hand ?? []) {
         const uid = h.uid as unknown as number;
         const card = { ways: waysOf(model.legal, uid) }, aims = needsFoe(String(h.card), h.tier);
-        const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid), aims }, new Map(), () => "")];
+        const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid) }, new Map(), () => "")];
         const spots = spotsOf(card, places);
         yield { id: `${id} on a ${form}, card ${uid}`, model, uid, aims, letGo: (over) => dropCard(card, spots, aims ? aimedOver(spots, over) : over, { up: false, marked: [] }) };
       }

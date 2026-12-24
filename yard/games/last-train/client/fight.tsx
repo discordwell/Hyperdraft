@@ -931,13 +931,12 @@ export function Fight(props: Props) {
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
     return { ...face, answer, says: choiceSays(h.uid, answer), tip: { title: cardLabel(h), line: answer === null ? CHOOSE_LINE.no : CHOOSE_LINE[kind === "touch" ? "tap" : "press"] } };
   });
-  const inHand = held.hand.find((h) => h.uid === heldUid);
   /** What the rope stops beside: the number a card held over a foe would do there; the mark round a carriage. */
   const roped = (place: string): Rect | null => {
     const f = l.foes.find((x) => DROP.foe(x.uid) === place);
     return f === undefined ? markOf(l, { name: place }) : nowHitRect(f.box, now?.foes[String(f.uid)], turn?.foes[String(f.uid)]?.falls != null);
   };
-  const places = placesOf(l, { name: inHand?.name ?? "the card", lays: heldUid === null ? [] : laysOf(m.legal, heldUid), aims: inHand !== undefined && needsFoe(String(inHand.card), inHand.tier) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe).map((p) => { const holds = roped(p.name); return holds === null ? p : { ...p, holds }; });
+  const places = placesOf(l, { name: held.hand.find((h) => h.uid === heldUid)?.name ?? "the card", lays: heldUid === null ? [] : laysOf(m.legal, heldUid) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe).map((p) => { const holds = roped(p.name); return holds === null ? p : { ...p, holds }; });
   const row = phone === null ? l.hand : phone.phone.tabs;
   const tabs = phone === null ? null : phoneHandTabs(row, held.hand.map((h) => cardLabel(h)), held.hand.map((h) => firstWide(givesOf(h.text)[0], TAB_SIGN.least)));
   const spots = tabs === null ? handSpots(cards.length, row.w) : tabSpots(tabs.slots);

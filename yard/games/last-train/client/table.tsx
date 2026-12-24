@@ -219,13 +219,13 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 
 /**
  * The places of the table a hand card can go besides the open ground: each carriage, where only a card let go right on it
- * or pressed onto it is laid, and each foe. `held`: the card held, by its name and the lays it has, and whether it needs a
- * foe: such a card is aimed, and takes hold of a foe himself, where the mark round him is, and of no ground beside him (the
- * owner, 2026-12-24: let go anywhere else "the card lies as before"). `loaded`: the card on each carriage that has one, by name. A foe on a carriage the card can't be laid on takes it on the carriage too.
+ * or pressed onto it is laid, and each foe. `held`: the card held, by its name and the lays it has; `loaded`: the card on
+ * each carriage that has one, by name. A foe takes a card where the mark round him is, and on no ground beside him: a card is
+ * aimed at him, and let go anywhere else it "lies as before" (the owner, 2026-12-24). A foe on a carriage the card can't be laid on takes it on the carriage too.
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
-export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; readonly aims?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf> }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
   return dropsOf(l).flatMap((d): readonly Place[] => {
     const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
     if (car !== undefined) {
@@ -238,7 +238,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (foe === undefined) return [];
     const under = foe.place.at === "aboard" ? foe.place.flatcar : null;
     const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
-    const own = held.aims === true ? within(d.rect, markOf(l, d) ?? d.rect) : d.rect;
+    const own = within(d.rect, markOf(l, d)!);
     return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? own : around(own, deck) }];
   });
 }

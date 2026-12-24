@@ -3,9 +3,10 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/held.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { bowOf } from "../../../../packages/shell/src/ui/AimLayer.tsx";
+import { spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { nowHitRect } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
@@ -15,7 +16,7 @@ import { phoneTrainLayout } from "../phone/fight.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { FoePlace, TrainLayout } from "../shape.tsx";
 import { ART, DROP, troubleOf } from "../shape.tsx";
-import { dropsOf } from "../table.tsx";
+import { dropsOf, placesOf } from "../table.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]].map(([w, h]) => ({ w: w!, h: h! }));
@@ -69,6 +70,25 @@ describe("the rope of a card that is aimed", () => {
       expect(n).toBeGreaterThan(1000);
       expect({ bad: bad.length, some: bad.slice(0, 20) }).toEqual({ bad: 0, some: [] });
     });
+
+  // The owner, 2026-12-24: "let go anywhere else", the card lies as before. The ground between two foes had been theirs, each
+  // half of it, so the rope took hold of one from half the page away.
+  it("takes hold of a foe on himself, whole and by his middle, and of no foe on the ground beside him", () => {
+    for (const [form, sizes] of [["desk", DESKS], ["phone", PHONE_SIZES]] as const)
+      for (const { name, l } of tables(form, sizes)) {
+        const places = placesOf(l, { name: "", lays: [] }, new Map(), () => "");
+        const spots = spotsOf({ ways: l.foes.map((f) => ({ key: `play:${f.uid}` as ActionKey, at: DROP.foe(f.uid) })) }, places);
+        const over = (x: number, y: number): string | null => spotUnder(spots, l.hand, { x: 0, y: l.bar.h, w: l.stage.w, h: l.bandTop - l.bar.h }, x, y);
+        for (const f of l.foes) {
+          const rect = places.find((p) => p.name === DROP.foe(f.uid))!.rect;
+          expect([name, f.uid, over(rect.x + rect.w / 2, rect.y + rect.h / 2)]).toEqual([name, f.uid, DROP.foe(f.uid)]);
+          expect(Math.min(rect.w, rect.h), `${name}: ${f.uid}`).toBeGreaterThanOrEqual(24);
+          if (f.place.at === "aboard") continue;
+          const mark = markOf(l, { name: DROP.foe(f.uid) })!;
+          for (const x of [mark.x - 12, mark.x + mark.w + 12]) expect([name, f.uid, over(x, f.feet.y - 20)]).not.toEqual([name, f.uid, DROP.foe(f.uid)]);
+        }
+      }
+  });
 
   it("lies under every number and sign of the page, on which it may lie on its way", () => {
     for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const)
