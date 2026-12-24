@@ -270,7 +270,7 @@ export const BOSSES = {
   capstan: {
     name: "The Capstan", act: 1, frees: "esperanza",
     looks: "One winch drum, as large as she is, with a press before it.",
-    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What our hands squeeze on the chain tears at it.",
     half: "",
     asks: "How long can you hold?",
     parts: ["tinOpener", "frontDoor", "goodBoots"],
@@ -310,13 +310,13 @@ export const BOSSES = {
     asks: "It has only so many rams. Which one do you hold?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
   },
-  // Its hull is its blow: one number, seen from the first turn on (asked for so, 2026-12-24).
+  // Its hull makes its blow, and both are seen from the first turn on (asked for so, 2026-12-24).
   sentence: {
     name: "Sentence", act: 3, frees: null,
-    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over us and comes one step nearer each turn.",
-    does: "It does nothing for seven turns. On the eighth it falls on us with all the hull it has left, and breaks. As its hull goes down, blocks come loose that we can throw back.",
+    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over you and comes one step nearer each turn.",
+    does: "It falls on you twice: on the fourth turn, and four turns after that, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
     half: "Half of its blocks are gone.",
-    asks: "How much can you do in seven turns that nobody disturbs?",
+    asks: "How far do you get before it falls, and how many hands do you keep back to guard?",
     parts: ["churchOrgan", "paperweight", "dinnerGong"],
   },
   // Every case is heard again (asked for so, 2026-12-23).
