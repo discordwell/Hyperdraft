@@ -444,12 +444,15 @@ describe("every page of a run on a phone", () => {
     expect([1, 300, 99_000].map(at)).toEqual([{ sum: true, styles: false }, { sum: true, styles: false }, { sum: false, styles: true }]);
   });
 
-  // Regression (seen on film, 2026-12-24): GETS BACK UP lay across the sign over his plate that says with how much.
-  it("has the words over him who gets back up clear of the signs over his plate", () => {
-    for (const size of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-deep", "a2-boss"]) {
-      const state = spotFight(k), l = phoneLayoutFor(phoneMarkup(state, size, null).store.getSnapshot().model as never, phoneBox(size[0], size[1]))!;
-      const html = midway(state, size, 400, (foe) => ({ fallen: { uid: foe, up: 2000, ms: 900, replay: 1, at: 0 } })), [, top, high] = /data-fallen="up"[^>]*?[;"]top:([\d.]+)px;font-size:([\d.]+)px/.exec(html)!;
-      expect(Number(top) + (Number(high) * 1.2) / 2, `${k} at ${size.join("x")}`).toBeLessThan(l.foes[0]!.plate.y - l.kerb.iron - MARK_H.phone);
+  // Regression (seen on film, 2026-12-24): GETS BACK UP lay across the sign over his plate that says with how much, and over
+  // him as he knelt, who is no higher on a phone than the words are.
+  it("has the words over him who gets back up clear of the signs over his plate, and before him where he does it by himself", () => {
+    for (const size of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-deep", "a2-boss"]) for (const ms of [900, undefined]) {
+      const state = spotFight(k), l = phoneLayoutFor(phoneMarkup(state, size, null).store.getSnapshot().model as never, phoneBox(size[0], size[1]))!, at = `${k} at ${size.join("x")}`;
+      const html = midway(state, size, 400, (foe) => ({ fallen: { uid: foe, up: 2000, ...(ms === undefined ? {} : { ms }), replay: 1, at: 0 } }));
+      const [, left, top, high, across] = /data-fallen="up"[^>]*?[;"]left:([\d.]+)px;top:([\d.]+)px;font-size:([\d.]+)px[^>]*?translate\(clamp\([^,]+, (-\d+)%/.exec(html)!, f = l.foes[0]!;
+      expect(Number(top) + (Number(high) * 1.2) / 2, at).toBeLessThan(f.plate.y - l.kerb.iron - MARK_H.phone);
+      expect([Number(across), Number(left) < f.feet.x - f.height * 0.2], at).toEqual(ms === undefined ? [-50, false] : [-100, true]);
     }
   });
 
