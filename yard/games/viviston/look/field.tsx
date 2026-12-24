@@ -34,7 +34,7 @@ const THINGS: Readonly<Record<keyof typeof SALVAGE, () => readonly Piece[]>> = {
 };
 /** So much of a part that is painted in a hand, from the top, is seen of it: its arm ends in the dark. */
 const UPPER = 0.8;
-function piecesOf(card: CardOffer | null, salvage: string | null): readonly Piece[] {
+export function piecesOf(card: CardOffer | null, salvage: string | null): readonly Piece[] {
   if (card === null) return THINGS[salvage as keyof typeof SALVAGE](); const loose = looseOf(card.id), own = partIn(card.id); return loose !== null ? [{ src: loose }] : own !== null ? [{ src: own.src, upper: UPPER }] : [{ src: painted(`part/${card.id}`) ?? painted('part/palm')! }];
 }
 /** How many racks a find brings: so many of her cubicles open. */

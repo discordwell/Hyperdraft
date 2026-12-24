@@ -1,6 +1,7 @@
 // The ships of the three peoples on the board, their wrecks, and the things that are held. A painted ship is used where there is one;
 // until then a black, hard, exact shape for each kind.
 
+import { fetched, isHere } from "../../look/fetched.ts";
 import { painted } from "../art.ts";
 import { standIn } from "../peoples.ts";
 import { boxPaint, paintNumber } from "../racks.ts";
@@ -25,18 +26,13 @@ const NAMED: Readonly<Record<string, P>> = { pike: HULLS[0]!, mortar: HULLS[1]!,
 const hash = (s: string): number => { let h = 7; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; };
 const hullOf = (kind: string): P => NAMED[kind] ?? HULLS[hash(kind) % HULLS.length]!;
 
-const images = new Map<string, HTMLImageElement>();
-/** A picture by its place in `art`, as `foe/picket`; null: there is none, or it is not here yet. */
+/** A picture by its place in `art`, as `foe/picket`; null: there is none, or it is not here yet, and is sent for. */
 export function picture(slot: string): HTMLImageElement | null {
-  const url = painted(slot);
-  if (url === null) return null;
-  let im = images.get(slot);
-  if (im === undefined) { im = new Image(); im.src = url; images.set(slot, im); }
-  return im.complete && im.naturalWidth > 0 ? im : null;
+  const url = painted(slot); if (url === null) return null; const im = isHere(url); if (im === null) void comes(slot); return im;
 }
 
 /** Settles when it is here and unpacked, or will not come. */
-export async function comes(slot: string): Promise<void> { picture(slot); await images.get(slot)?.decode().catch(() => undefined); }
+export async function comes(slot: string): Promise<void> { const url = painted(slot); if (url !== null) await fetched(url).catch(() => undefined); }
 
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 

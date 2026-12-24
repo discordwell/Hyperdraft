@@ -10,7 +10,7 @@ import { lights } from './light.ts';
 import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
 import { BREAKS, BURSTS, COUGHS, DRIFTS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
-import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
+import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
 
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
 const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
@@ -18,13 +18,13 @@ const soft = (a: number, b: number, t: number): number => { const k = clamp((t -
 
 /** `first`: the kinds that are there as the fight begins. */
 export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: readonly string[] = []): Promise<Hulls> {
-  const had = new Map<string, HTMLImageElement>(), art = (name: string): HTMLImageElement => had.get(name)!, g = over.getContext('2d')!, ready = new Set<string>(), asked = new Set<string>();
-  // A ship waits for its own pictures and for nobody else's. Those that may still come in this act are fetched one kind after the other, when the first are there.
+  const had = new Map<string, HTMLImageElement>(), /* what is left of a ship comes behind all that are whole: a shot is never so quick, but where the line is that slow it bursts without it */ blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }) as unknown as HTMLImageElement, art = (name: string): HTMLImageElement => had.get(name) ?? blank, g = over.getContext('2d')!, ready = new Set<string>(), asked = new Set<string>();
+  // A ship waits for its own pictures and for nobody else's.
   const brings = async (kind: string): Promise<void> => {
     if (asked.has(kind)) return; asked.add(kind);
-    try { await Promise.all(picturesOf(kind).map(async (n) => had.set(n, await picture(n)))); ready.add(kind); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
+    const gets = (names: readonly string[]): Promise<unknown> => Promise.all(names.map(async (n) => had.set(n, await picture(n)))); try { await gets(wholeOf(kind)); ready.add(kind); await gets(brokenOf(kind)); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
   };
-  const painted = first.filter(isPainted); await Promise.all(painted.map(brings)); void (async () => { for (const kind of painted.slice(0, 1).flatMap(kinOf)) await brings(kind); })();
+  const painted = first.filter(isPainted); for (const kind of painted) void brings(kind); await Promise.all(painted.flatMap(wholeOf).map((n) => picture(n).catch(() => undefined)));
   const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** The perches under a ship: who sits there, who has flown, one after the other from the bow, and where each of them is. */ const roosts = new Map<string, { readonly lets: string; readonly flown: string[]; at: readonly Spot[] }>(); /** How far one has come to lie level that blocks for her, 0 to 1: a great one across all of her, any other small in its row; and how large each is by now. */ const sizes = new Map<string, number>(), level = new Map<string, number>(), wide = new Map<string, number>(); /** Whether one that can lose half of itself has. */ const halved = new Map<string, boolean>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
   const links = chains(), glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
   // No two beside one another are the same.

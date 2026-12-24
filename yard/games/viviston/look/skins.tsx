@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
 import { clamp, hash } from './art.ts';
+import { fetched } from './fetched.ts';
 
 type Rgb = readonly [number, number, number];
 /** In shadow, between, and in the light. `spots`: how many for each 100 by 100 dots of skin, how large, and how much darker. */
@@ -55,7 +56,7 @@ const made = new Map<string, string>(), coming = new Map<string, Promise<string>
 /** This picture in this skin, made once. */
 export function dressed(src: string, skin: Skin): Promise<string> {
   const key = `${skin} ${src}`; let it = coming.get(key);
-  if (it === undefined) { const im = new Image(); im.src = src; coming.set(key, (it = im.decode().then(() => new Promise<string>((done) => dress(im, TONES[skin]).toBlob((b) => { const url = b === null ? src : URL.createObjectURL(b); made.set(key, url); done(url); }))))); }
+  if (it === undefined) { coming.set(key, (it = fetched(src).then((im) => new Promise<string>((done) => dress(im, TONES[skin]).toBlob((b) => { const url = b === null ? src : URL.createObjectURL(b); made.set(key, url); done(url); }))))); }
   return it;
 }
 /** A painted hand, or a thing in one, in somebody's skin. `data-hers` is the picture as it is painted: once she has the thing, the fingers on it are hers. */
