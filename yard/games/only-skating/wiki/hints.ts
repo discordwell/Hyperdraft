@@ -64,7 +64,7 @@ export const hints: Hints = {
     trooper: "Land where one of them falls now, not where it only hurts somebody.",
     sergeant: "At Pressed Men land on him first: when he falls, his Troopers go home. At Pressed Men Again ride on turn 2 if you can't clear the room: the tram hits all of them, and it hits you too if you land.",
     provost: "On the turn of the Pistol fell him with your landing, or play Block before you land.",
-    sister: "Play few tricks when she shows Penance. Cards with no symbol don't count.",
+    sister: "Play few tricks when she shows Penance. A trick done twice counts twice, and cards with no symbol don't count.",
     wright: "Keep landing on the same one until he falls, because their blessing mends every Wright who still stands.",
     attendant: "Land on the turn he shows Polish, or play your poorest trick last.",
     knight: "At The Closed Bridge ride on turn 2, when he shows his Hammer: it misses, once. At The Statue land on him for 12 or less while the Attendant is still up: the statue takes the Attendant out, and the Sentry loses his turn.",

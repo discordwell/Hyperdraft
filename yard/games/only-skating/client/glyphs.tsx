@@ -17,7 +17,7 @@
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { gods, parties } from "../bible/story.ts";
 import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
-import { thingGlyph } from "./place-marks.ts";
+import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
@@ -274,7 +274,7 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
-/** The things of the places, each by the name its place gives it. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).map(([k, svg]) => [thingGlyph(k), { svg, title: titled(k.replaceAll("-", " ")) }]));
+/** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: `Not him: ${name}` }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

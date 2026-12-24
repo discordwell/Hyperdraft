@@ -276,7 +276,7 @@ describe("a foe's intent", () => {
   it("has every explanation keep off what stands over each of them", () => {
     const over = page(troopers()).split("data-intent-of=").slice(0, -1).map((x) => x.slice(x.lastIndexOf('data-goes="out"')));
     expect(over.length).toBeGreaterThan(1);
-    for (const x of over) expect(x).toMatch(/^data-goes="out" data-tip-clear="others"/);
+    for (const x of over) expect(x).toMatch(/^data-goes="out"[^>]* data-tip-clear="others"/);
   });
 
   it("heads a plain hit of every party 'Hit', and a loot's hit that it takes coin", () => {

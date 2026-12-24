@@ -40,16 +40,24 @@ what she has is written under her feet.
 then. So health is the largest number on the page, and it stands under her and nowhere else. What opens something is no
 number to watch: those four stand together at the top right (The corner, below).
 
-**In a fight** (y 534 to 694, in place of today's strip, plates and line):
+**In a fight** (the owner's drawn page of 24 December 2026; heights on a page 934 high, `LINES` in `client/table.tsx`):
 
-- Iron, y 534 to 590, left to right: act and place small (x 30); the sign of the kind this spot helps (200); the line's
-  tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
-- Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
-  her debts and her blessings after it. Block and every mark on her stand under the plasters.
-- **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below LAND,
-  a strip of paper with what landing on him costs her (What a turn costs her, below).
-- The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
-  plates and line do now; 8 px less of it are seen.
+- Iron, y 500 to 554: the nuts at x 367 and nothing else of what the run owns. From the right end inwards her parts, 42 round, then what the crowd
+  wants, what her board does and the gods' signs, each a sign and a number in bone on ink, the gods' in violet (`client/marks.tsx`).
+- Stone, y 554 to 690. Everything on it stands on one line at y 640. **The left part is hers**: health, its plasters up to x 286, Block, and her line from
+  x 352 on. The marks on her stand under her health.
+- **The right part is theirs**: each foe's health and bar under his feet, what is stuck to him over the bar, and right below it LAND, a strip of paper
+  with what landing on him costs her (What a turn costs her, below).
+- The stone has joints as real blocks have: one between her part and theirs, one between two foes. No number lies on one.
+- Grip, y 694 to 914: Energy as a wheel, the cards to draw, UNDO, the hand, the cards played. The tail stands at its right end.
+
+**Her line** (`client/kerb-line.tsx`) sticks on a waxed stretch of the stone, small cards from the left, its total always at the same place at the right end, the
+sum it comes from over it. Without a line only the wax is seen. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
+to read so lies as one pile that adds up. Dragged, the tricks and the total themselves go along under the pointer, on the iron under whoever would take
+them. Where her part is too narrow for it (the Last Park) it stands on the iron's free left end.
+
+**Who is next in** (`client/next-in.tsx`) hangs at the top, left of the corner: one head for each who steps in, the blow of the way in as a red splash, whoever comes
+later smaller behind a stroke. Where there is no room for a head each it counts them. What they hit for once they are in is under the pointer.
 
 **On every other page** the kerb is the foot of the page (y 828 to 934; iron 16 px, stone 90). Her half reads the same, at the
 same x. In the right half: act and place (960), her parts (leftwards from 1490), the tail (1520 to 1710).
@@ -82,8 +90,8 @@ no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
 **Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
 the deck; the two become one. Blessings keep their marks, right of the deck.
 
-**Phone** (844 by 390): iron 32, stone 44, health 34 px high, the same order. Of the counts only the
-kinds stand there that are above nought, a third larger.
+**Phone** (844 by 390): iron y 176 to 206, stone to 264, everything on it at y 245, the same order. The line has its total and not the
+sum, which is under the pointer.
 
 ![the phone](frame/phone.jpg)
 
@@ -207,21 +215,35 @@ what it is made of: one line for each sign on it, with the same number. `client/
   With a card looked at, held or dragged, every number is what it would be after that card, underlined.
 - **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
 - One number stands on a control once. A part that is the whole price has its sign beside the price and no number of its own.
-- A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all of its own.
+- A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all that riding adds, and nothing a
+  landing costs; while a landing is pointed at, all of it lies pale.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
   plaster where the landing takes no health.
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar.
+  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
+  Ditch's flood takes, the one who leaves the Play, those who go home.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
-- Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
+- Where a strip gets too narrow the part beside its price goes first, then it is drawn smaller; its word goes last, against five and more. No price lies
+  under the next man's strip, and nothing over a foe lies on another's number.
 
 **Over a foe** stands his splash, what riding makes of it, and beside that at most two of his other deeds in ink. The rest is under the pointer. Every
 sign there answers in its own words, two sentences for a blow: what it takes by each end ("5 damage, 10 if you ride"), and what sizes it. What
 comes to nothing (Health for one who isn't hurt) has no sign beside what does something, and never a 0. On a phone it
 stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
 what that says.
+
+## An explanation
+
+Every one is a slip of paper (`Skin.tips.slip` in `client/skin.tsx`, `SLIP` in `client/sheet.ts`): 268 wide, the name on a band of ink, one or two sentences under
+it. It never lies on what it explains, and nothing on it speaks of the mouse's right button. Where it stands is said by the part of the page it belongs to (`TIP_STANDS` in the
+shell's `Tip.tsx`):
+
+- of a word on a card: beside the lifted card, towards the page's middle, above the names of the cards there, or as much lower as leaves LAND's strips and the bars in sight;
+- of what is on the stone, the grip and the tail: with its foot at the iron's lower edge, over the stage;
+- of a foe and what hangs over him: beside his head, on her side;
+- on a phone, of a held card: on the stage at her side, its words left and the fixed card right.
 
 ## The numbers
 
@@ -304,19 +326,13 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     the Last Park where its first perch stands. Whoever falls or comes in, it stays.
   - Where her half is too narrow for one row (a narrow page, the Last Park), what she owes and her blessings go up on the iron, before her parts.
   - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
-  - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), told by kind: a kind's signs and what
-    they add. No kind is counted a second time beside the sum, and one that is not in the line is not on the page. Grip stands after the sum while she holds
-    some or a card in her hand speaks of it. What a debt still asks stands on the Bailiff who collects it. A card of hers that adds to it by its own words
-    (Steeze, Let It Ride) stands there by its picture where it adds the most, the others together behind it, and under the pointer each has its name.
-  - The sum ends where the foes' half of the stone begins. A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that
-    takes them is; a plain card's are bone and stand after it, since they are added when the rest is multiplied.
-  - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
+  - No kind is counted beside the sum. What a debt still asks stands on the Bailiff who collects it. A card of hers that adds to the multiplier by its own
+    words (Steeze, Let It Ride) is told with it under the pointer.
+  - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
+    since they are added when the rest is multiplied.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. Of the kinds and Grip only what is above nought stands on the iron. What a debt asks stands on
-    his Bailiff, or over the line's start while he is not there.
+    her plasters, the marks on her over the iron. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
-  - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
-    `client/line.tsx`), so that a line worth landing is seen without reading it.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
   - A trick a foe has roped off has its picture out in the hand, with the
     rope's sign on it.
