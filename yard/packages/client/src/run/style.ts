@@ -584,7 +584,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
-[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: ${asText(12)}; line-height: 1.3; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; min-height: 0; font-size: ${asText(12)}; line-height: 1.3; }
 [data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }

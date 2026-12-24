@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { heldPaintings } from "./held.ts";
 import { madeBodies } from "./made-bodies.ts";
 
 const GEN = fileURLToPath(new URL("../src/assets/arrived.gen.ts", import.meta.url));
@@ -25,6 +26,7 @@ export async function listsOf(folder: string | null): Promise<Lists> {
     return { poses: POSES, people: PEOPLE, faces: FACES, bodies: [...new Set([...bodied(POSES, PEOPLE), ...BODIES.filter((f) => made.has(f))])].sort() };
   }
   const files = new Set(readdirSync(folder!).map((f) => f.replace(/\.(webp|png)$/, "")));
+  for (const f of heldPaintings(folder!)) files.delete(f);
   const keys = Object.keys(JSON.parse(readFileSync(ledger, "utf8")) as Record<string, string>).filter((k) => files.has(k));
   const poses: Record<string, string[]> = {};
   for (const [kind, id, pose] of keys.map((k) => k.split("."))) if (kind === "char") (poses[id!] ??= []).push(pose!);

@@ -102,12 +102,13 @@ describe("Look Over There", () => {
 });
 
 describe("Bow Wave", () => {
+  const [blow] = nums("bow") as [number];
   const three = (card: string, foes = [5, 90, 90]) => fight([card, ...FILL], { room: "1_nets", foes });
   it("sends what is left over of the blow that felled a foe on to every other, twice of it upgraded", () => {
-    expect(lost(play(three("bow"), "play:1:e1"))).toEqual([9, 9]);
-    expect(lost(play(three("bow+"), "play:1:e1"))).toEqual([18, 18]);
-    expect(lost(play(three("bow", [14, 90, 90]), "play:1:e1"))).toEqual([0, 0]);
-    expect(lost(play(three("bow", [90, 90, 90]), "play:1:e1"))).toEqual([14, 0, 0]);
+    expect(lost(play(three("bow"), "play:1:e1"))).toEqual([blow - 5, blow - 5]);
+    expect(lost(play(three("bow+"), "play:1:e1"))).toEqual([2 * (blow - 5), 2 * (blow - 5)]);
+    expect(lost(play(three("bow", [blow, 90, 90]), "play:1:e1"))).toEqual([0, 0]);
+    expect(lost(play(three("bow", [90, 90, 90]), "play:1:e1"))).toEqual([blow, 0, 0]);
   });
   it("counts Flame and Exposed in the blow, and not again as it rolls on; Block stops it", () => {
     const s = three("bow+");
@@ -115,7 +116,7 @@ describe("Bow Wave", () => {
     enc(s).enemies[0]!.statuses.exposed = 1;
     enc(s).enemies[1]!.statuses.exposed = 1;
     enc(s).enemies[2]!.block = 10;
-    const left = 2 * (Math.floor(20 * 1.5) - 5);
+    const left = 2 * (Math.floor((blow + 6) * 1.5) - 5);
     expect(lost(play(s, "play:1:e1"))).toEqual([left, left - 10]);
   });
   it("hits who comes in as the last of them falls, and where nobody comes the fight is won and nothing of it is kept", () => {
@@ -244,4 +245,14 @@ it("a guard takes the first card you aim, so that card can be aimed at nobody el
   const hit = play(s, aims(s, 1)[0]!);
   expect(lost(hit).filter((n) => n > 0)).toHaveLength(1);
   expect(aims(hit, 2)).toHaveLength(enc(s).enemies.length);
+});
+
+// "This leads to optimal play being unfun" (the owner, 2026-12-24): whoever can win does not stay for what the run keeps.
+it("heals, pays and keeps nothing for the run in the middle of a fight, but only as it is won", () => {
+  const { cards, relics } = game.content;
+  const inFight = [
+    ...Object.values(cards).map((c) => [c.name, c] as const),
+    ...Object.values(relics).map((r) => [r.name, r.passives.triggers.filter((t) => t.on !== "caseClosed")] as const),
+  ];
+  expect(inFight.filter(([, data]) => /"op":"(heal|reward)"/.test(JSON.stringify(data))).map(([name]) => name)).toEqual([]);
 });

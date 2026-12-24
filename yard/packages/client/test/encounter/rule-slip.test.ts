@@ -1,4 +1,5 @@
-import { beforeAll, expect, it } from "vitest";
+import { createElement } from "react";
+import { beforeAll, expect, it, vi } from "vitest";
 import type { CardUid, CaseId } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
@@ -6,16 +7,18 @@ import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
 import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { onHimNow, slipAt } from "../../src/encounter/Says.tsx";
+import { onHimNow, slipAt, UnderFile } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
 import { bareOf, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
+import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
 import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
+import { mounted } from "../../../shell/test/mounted.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, phoneFrame } from "./helpers.ts";
 
@@ -316,4 +319,35 @@ it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lie
       expect(habitsAt(m).filter((r) => overlaps(slip, r)), `${id}, ${n}`).toEqual([]);
     }
   }
+});
+
+// Regression (2026-12-24, by finger from the title): the case lies ready under the black page with the run's hook, and the
+// one press that took the page away folded the rule too, so whoever began at the title never saw it large.
+it("the press that takes the opening's black page away leaves the odd rule out; the next one folds it", async () => {
+  const { store, clock } = testStore();
+  store.newRun("regular", { seed: 1, coldOpen: "night_court" });
+  clock.advance(1000);
+  store.advancePrologue(true);
+  expect(store.getSnapshot().prologue?.phase).toBe("black");
+  // Somebody who has played before: his first fight shows him nothing.
+  store.markTaught("step");
+  const File = () => {
+    useSnap();
+    return createElement(UnderFile, { m: encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!, tabs: false, fit: 1, reduced: true });
+  };
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("KeyboardEvent", class {});
+  const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(File)));
+  const out = () => page.of("div").some((d) => d["data-region"] === "says" && d["data-out"] === "true");
+  const press = () => page.tells("pointerdown", { button: 0, target: null });
+  expect(out()).toBe(true);
+  for (let i = 0; i < 9 && store.getSnapshot().prologue !== null; i++) {
+    await press();
+    await page.after(() => store.advancePrologue());
+  }
+  await page.after(() => clock.advance(2000));
+  expect(store.getSnapshot().prologue).toBeNull();
+  expect(out()).toBe(true);
+  await press();
+  expect(out()).toBe(false);
 });
