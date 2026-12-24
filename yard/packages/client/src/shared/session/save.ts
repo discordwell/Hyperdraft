@@ -205,8 +205,10 @@ export type Settings = {
    * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
-  /** How far this browser's player has come with the lesson (run/teach): never met, offered or left early, or taken to its end. */
+  /** How far this browser's player has come with the lesson (run/teach): never left (he may stand in it: `lessonAt`), left early, or taken to its end. */
   readonly lessons: "none" | "met" | "learnt";
+  /** The lesson's position he stands at, from 0; null out of it. A page loaded again goes on from there. */
+  readonly lessonAt: number | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -217,6 +219,7 @@ export const DEFAULT_SETTINGS: Settings = {
   labels: false,
   record: true,
   lessons: "none",
+  lessonAt: null,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

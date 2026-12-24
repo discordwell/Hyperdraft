@@ -164,6 +164,8 @@ export type TurnForecast = {
    * enemy turn ended. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
    */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
+  /** The health left to each foe who loses some as your turn ends, before any of them comes to act: what a step you fill does, or the room. */
+  readonly struck: Readonly<Record<EnemyUid, number>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
   readonly unknown: readonly PlanUnknown[];
   /** Each enemy on the board now. */
@@ -285,6 +287,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   const early = { hits: 0, pastBlock: 0 };
+  const struck: Record<EnemyUid, number> = {};
   let drew = false;
   let foundOut = false;
   let met = false;
@@ -350,6 +353,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if (e.e === "stepFilled" && !enemyTurn) filled = true;
+        if (e.e === "hp" && !enemyTurn && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
@@ -517,6 +521,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     lost,
     falls: fell !== null,
     foes: then,
+    struck,
     unknown,
     enemies: new Map([...enemies].map(([uid, x]) => [uid, coming.has(uid) ? { ...shown(x), next: coming.get(uid)! } : shown(x)])),
     arrivals: [...arrivals.values()].map(shown),

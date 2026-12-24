@@ -732,6 +732,17 @@ describe("Taken for a Ride", () => {
     const down = play(noir, t, uidOf(t, "jab"), enc(t).enemies.find((e) => e.enemy === "lester")!.uid);
     expect(coming(endTurnPlan(noir, down, spendPayload([], false))!).afterBlock).toBe(18);
   });
+
+  // Regression (a first half hour, 2026-12-24): the wheel was believed to do 27 to an Exposed man, and nothing said before the press that he keeps 1.
+  it("says before the press what it leaves each of them, Exposed or not", () => {
+    const s = edit(ready(at("taken_for_a_ride", DUCKS)), (x) => { enc(x).enemies[0]!.statuses.exposed = 2; enc(x).enemies[0]!.hp = 19; });
+    const plan = (cards: readonly CardUid[]) => endTurnPlan(noir, s, spendPayload(cards, true))!;
+    const grab = cardUid(uidOf(s, "duck"));
+    const after = enc(end(noir, s, [grab], true)).enemies;
+    expect(plan([grab]).struck).toEqual(Object.fromEntries(after.map((e) => [e.uid, e.hp])));
+    expect(plan([grab]).struck![enc(s).enemies[0]!.uid]).toBe(1);
+    expect(plan([]).struck).toBeUndefined();
+  });
 });
 
 describe("Mrs. Abernathy Goes In", () => {

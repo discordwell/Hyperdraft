@@ -13,7 +13,7 @@ import { memoryStore } from "../../src/shared/session/save.ts";
 import { closedAt } from "../../src/shared/layout/closed.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { assets, phoneFrame, render, tagsWith } from "../encounter/helpers.ts";
 
 const END = actionKey(spendAction([]));
 
@@ -55,6 +55,24 @@ describe("the tutorial", () => {
       expect(s.getSnapshot().screen).toBe("title");
       expect(tagsWith(render(s), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["regular"]);
     }
+  });
+
+  // Regression (a first half hour, 2026-12-24): the page loaded again in the lesson had forgotten it, and the title offered
+  // a new run as if the lesson had been taken.
+  it("goes on where he stood when the page is loaded again in it, and from the start once he has left it", () => {
+    const first = page();
+    pressTitle(first.store, "tutorial");
+    first.solve();
+    next(first.store);
+    expect(first.now()!.at).toBe(1);
+    const second = page(first.storage);
+    expect(tagsWith(render(second.store), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["tutorial"]);
+    pressTitle(second.store, "tutorial");
+    expect(second.now()).toMatchObject({ at: 1, right: null });
+    leave(second.store);
+    const third = page(first.storage);
+    pressTitle(third.store, "tutorial");
+    expect(third.now()!.at).toBe(0);
   });
 });
 
@@ -168,7 +186,7 @@ describe("the end of the lesson", () => {
     const { store, now } = page();
     startLessons(store, "title");
     store.select(now()!.lesson.way.flatMap((a) => (a.t === "play" ? [a.card] : []))[0]!);
-    const markup = render(store, frameOf({ w: 844, h: 390 }).frame!);
+    const markup = render(store, phoneFrame());
     const layer = (attr: string): number => {
       const [, less] = /z-index:(?:calc\()?var\(--z-preview\)(?: - (\d+)\))?/.exec(new RegExp(`<[a-z]+ [^>]*${attr}[^>]*>`).exec(markup)![0])!;
       return -Number(less ?? 0);
