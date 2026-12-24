@@ -1,26 +1,63 @@
 import * as T from 'three';
 import { P, random } from './palette.ts';
-import { box, both, group, cord, egg, plate, rod, loft, ring, weather, mesh, type Pt } from './materials.ts';
+import { box, both, canvas, group, cord, egg, plate, rod, loft, ring, weather, mesh, type Pt } from './materials.ts';
 import { wheel } from './props.ts';
 import { chain } from './monuments.ts';
 import { ground, poolOfLight } from './pictures.ts';
 import { standBack, type Stage } from './stage.ts';
 import { player, stand, wall, joint, reach, hover, wallShadow, contact, ledge } from './blocking.ts';
+import { limbs, type Limbs } from './limber.ts';
 
-// The same young Greedygut through the front and into the dome. A small
-// striped bib caught up at one corner, bare hands and the bigger young head.
-export function nibs(s:Stage,x:number,y:number,z:number,h:number,yaw=.22) {
-  const a=player(s,'brute',x,y,z,h,'idle',yaw);
-  joint(a,'weapon').visible=false;
-  const crown=joint(a,'crown');
-  crown.scale.multiplyScalar(1.09);
-  crown.rotation.y=.02;
-  const bib=group(crown.parent!);
-  for(const d of both) rod(bib,P.linen,[d*15,34,7],[d*9,23,24],1.4);
-  plate(bib,P.fleece,[[-13,26],[12,26],[14,9],[7,4],[-9,5],[-13,10]],23,1,.53);
-  for(const v of [9,12,23]) box(bib,P.linen,0,v,25.1,24,1.96,1.45,.15);
-  egg(bib,P.brass,9,24,25.4,1.5);
-  weather(bib,51);
+/** Cloth and leather in the light of the bodies out of files (studio-light.ts). */
+const worn = (color: number, map: T.Texture | null = null) => new T.MeshStandardMaterial({ color: map ? 0xffffff : color, map, roughness: .92, metalness: 0, side: T.DoubleSide });
+
+/** Nibs's kerchief: tied at his neck, its corner on his chest, stained by a dinner. It lies on him as he stands. */
+function kerchief(his: Limbs): T.Mesh {
+  const c = canvas(256, 256), r = random(907);
+  c.fillStyle = '#56251f'; c.fillRect(0, 0, 256, 256);
+  // Spots washed thin, folds, and what he has eaten.
+  for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(206,182,142,${.2+r()*.3})`; c.beginPath(); c.arc((i%10)*27+(Math.floor(i/10)%2)*13+r()*4, Math.floor(i/10)*29+8+r()*4, 3.4+r()*1.6, 0, 7); c.fill(); }
+  for (let i = 0; i < 22; i++) { const x = 18+r()*220; c.strokeStyle = i%3 ? 'rgba(20,8,8,.42)' : 'rgba(178,96,74,.3)'; c.lineWidth = 2+r()*7; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x+(128-x)*.2, 120, x+(128-x)*.9, 256); c.stroke(); }
+  for (let i = 0; i < 16; i++) { c.fillStyle = `rgba(34,22,16,${.14+r()*.3})`; c.beginPath(); c.ellipse(r()*256, 40+r()*216, 6+r()*26, 5+r()*16, r()*3, 0, 7); c.fill(); }
+  const cloth = new T.CanvasTexture(c.canvas), shape = new T.PlaneGeometry(1, 1, 14, 12), at = shape.getAttribute('position');
+  cloth.colorSpace = T.SRGBColorSpace;
+  // From his left collar round under the chin to his right: three corners, hanging by two of them. Past his chest there is
+  // his arm, or nothing: the cloth goes round behind there.
+  const most = his.front('body', -7, 55, 5);
+  for (let i = 0; i < at.count; i++) {
+    const across = at.getX(i)*2, down = .5-at.getY(i), x = -7+12*across*(1-down**1.7), y = 65+3*across*across*(1-down)-15*down;
+    const round = most+1-13*across*across*(1-down);
+    at.setXYZ(i, x, y, Math.min(round+4, Math.max(round, his.front('body', x, y, 4)))+1.2+.9*Math.sin(8*across+5*down)*(1-.7*down));
+  }
+  shape.computeVertexNormals();
+  return new T.Mesh(shape, worn(0x56251f, cloth));
+}
+
+/** A Greedygut with nothing in his hands. The strap that held his crate has left a cuff round his wrist. */
+function unladen(a:T.Group): Limbs {
+  const his=limbs(a);
+  his.without('weapon-crate');
+  const wrist=his.hand(-1), cuff=new T.Group(), hem=[[3.4,-3.6],[6.5,-4.3],[7.1,-3.6],[6.7,0],[6.2,3.6],[5.6,4.3],[3.2,3.4]] as const;
+  cuff.add(new T.Mesh(new T.LatheGeometry(hem.map(([r,y])=>new T.Vector2(r,y)),24),worn(0x3c2a1e)));
+  for(const y of [-2.2,1.9]) {
+    const strap=new T.Mesh(new T.TorusGeometry(6.7-.12*y,.55,6,24),worn(0x1f1712));
+    strap.rotation.x=Math.PI/2; strap.position.y=y;
+    cuff.add(strap);
+  }
+  cuff.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-.7,.42,.43).normalize());
+  cuff.position.set(8.4,-5,-5.2);
+  wrist.add(cuff);
+  return his;
+}
+
+// The same young Greedygut through the front and into the dome: a head too big for him, a kerchief at his neck and nothing
+// in his hands.
+export function nibs(s:Stage,x:number,y:number,z:number,h:number,yaw=0) {
+  const a=player(s,'brute',x,y,z,h,'idle',yaw), his=unladen(a);
+  joint(a,'crown').scale.multiplyScalar(1.1);
+  const neck=group(joint(a,'chest'));
+  neck.add(kerchief(his));
+  his.pinned(neck,[0,0,0]);
   return a;
 }
 
@@ -108,17 +145,15 @@ function planks(p:T.Object3D,x:number,y:number,z:number,w:number) {
   weather(g,2,-32);
 }
 
-export function dinner(s:Stage) {
+export function crater(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   load(p,-.94,1.53,-3.4,1.82);
-  cauldron(p,-2.49,.038,-2.04,.87);
-  const cook=player(s,'cook',-3.65,.068,-1.9,.655,'idle',.08,true);
-  joint(cook,'weapon').rotation.z=.93;
-  ledge(p,-3.12,.037,-2.25,2.92,.39);
-  const n=nibs(s,1.77,-2.28,.09,3.98,.12);
-  reach(n,-1,[-37,55,9],[-41,31,27]);
-  reach(n,1,[43,51,11],[48,27,29]);
+  // An open hand held up, well off hers.
+  const n=nibs(s,1.95,-2.28,.09,3.98), arms=limbs(n);
+  arms.turn('chest',.08,0,.07);
+  arms.turn('crown',.06,.16,.06);
+  reach(n,-1,[-37,46,24],[-46,66,40]);
   sandbags(p,2.37,-1.45,.95,8,7);
   stand(s,'hero',-1.61,-1.27,1.9,1.68,'idle',.1);
   planks(p,-2.17,-1.35,1.01,4.58);
@@ -141,46 +176,45 @@ function snapped(p:T.Object3D,x:number,y:number,z:number,angle:number) {
 export function bunker(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
-  // The eye is near the floor. The slit in the wall is the only light, and the pegs stand against it.
+  // The eye is near the floor. The light of the slit in the wall falls on the pegs, and he is down where they are.
   standBack(s,1,-.3);
   wall(p,0,1.9,-6,10.4,7);
-  box(p,P.iron,0,1.02,-5.6,9.4,.62,.2);
-  box(p,P.edge,0,1.02,-5.48,9.1,.3,.05);
-  for(const [w,h,k] of [[13,.52,1],[9,1.9,.7]] as const) poolOfLight(p,P.bone,.3,1.02,-5.3,w,h,k);
+  box(p,P.iron,0,1.72,-5.6,9.4,.62,.2);
+  box(p,P.edge,0,1.72,-5.48,9.1,.3,.05);
+  for(const [w,h,k] of [[13,.52,1],[9,1.9,.7]] as const) poolOfLight(p,P.bone,.3,1.72,-5.3,w,h,k);
+  poolOfLight(p,P.bone,-1.5,-.9,-5.2,4.6,3.4,.62);
   sandbags(p,0,-1.1,-5,17,3);
-  planks(p,0,-1.72,-1.4,9.4);
-  const n=nibs(s,2.42,-1.7,-3.2,4.1,.12), back=joint(n,'crown').parent!, bend=.62;
-  back.rotation.z+=bend;
-  for(const d of both) joint(n,'sleeve'+d).position.sub(back.position).applyAxisAngle(new T.Vector3(0,0,1),bend).add(back.position);
-  joint(n,'crown').rotation.set(.1,-.1,-.1);
-  reach(n,-1,[-58,14,24],[-72,30,38]);
-  reach(n,1,[14,34,24],[-6,8,34]);
-  const held=snapped(joint(n,'stance'),-73,33,44,1.36);
-  held.scale.setScalar(40);
-  contact(s,2.42,-1.62,-4.4,3.6);
-  poolOfLight(p,P.bone,.3,-1.5,-1.1,5.6,.7,.5);
-  stand(s,'wheels',-1.75,-1.72,2.2,8.9,'idle',.1);
+  planks(p,0,-1.28,-1.4,9.4);
+  const w=stand(s,'wheels',-1.5,-1.28,1.2,3.5,'idle',.14);
+  joint(w,'crown').rotation.set(.2,.42,0);
+  const n=nibs(s,1.95,-1.47,-2.2,3.66), his=limbs(n);
+  his.turn('chest',.2,0,.7);
+  his.turn('crown',-.1,.1,-.12);
+  reach(n,-1,[-46,30,22],[-63,34,46]);
+  const held=snapped(his.hand(-1),-6,-4,8,.78);
+  held.scale.setScalar(34);
+  contact(s,1.95,-1.2,-3.2,3.4);
+  poolOfLight(p,P.bone,.3,-1.08,-1.1,5.6,.7,.5);
 }
 
-export function fire(s:Stage) {
+export function fire(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   wall(p,-1.84,.65,-3.73,6.16,5.1);
   sandbags(p,-.9,-1.49,-2.46,17,4);
   poolOfLight(p,P.fill,-1.71,.77,-3.35,5.73,4.79,.43);
   poolOfLight(p,P.wick,-1.74,-.04,-3.28,4.35,3.94,.28);
-  const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
-  const blade=joint(cook,'weapon');
-  blade.position.set(-48,45,24);
-  blade.rotation.z=.19;
-  reach(cook,-1,[-44,57,4],[-48,45,27]);
-  poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+  if(his) {
+    const cook=stand(s,'cook',1.7,-1.27,.11,2.78);
+    reach(cook,-1,[-38,46,8],[-56,37,22]);
+    poolOfLight(limbs(cook).hand(-1),P.violet,-4,26,-9,62,70,.63);
+  }
   const v=stand(s,'velvet',-.52,-1.29,1.04,2.32,'idle',.17);
   hover(v,-1.29,.042);
   reach(v,1,[26,57,7],[49,63,17]);
   reach(v,-1,[-16,62,9],[-26,82,11]);
-  joint(v,'fist-1').rotation.z=-.17;
-  joint(v,'crown').rotation.y=-1.07;
+  // She has given him what he paid for and speaks to who is watching.
+  limbs(v).turn('crown',0,-.12,0);
   wallShadow(s,v,-1.64,.039,-3.14,1.45,-.24,true);
   poolOfLight(p,P.violet,.23,.89,.69,2.09,2.35,.39);
   const coals=group(p,-1.58,-1.28,-.28), r=random(611);
@@ -193,8 +227,9 @@ export function fire(s:Stage) {
   poolOfLight(coals,P.wick,0,.36,.05,1.86,1.77,.61);
   poolOfLight(coals,P.wick,0,.31,.04,1.39,.42,.66);
   sandbags(p,-3.44,-1.29,1.85,4,6);
-  const scuff=player(s,'hero',-3.22,-2.61,3.23,2.99,'land',2.89,true);
+  const scuff=player(s,'hero',-2.98,-2.5,3.23,2.99,'land',2.89,true);
   joint(scuff,'crown').rotation.x=-.32;
+  reach(scuff,1,[25,36,4],[21,25,14]);
 }
 
 // The highway's broken paint leads to the blue inside the ribs. The two
@@ -255,6 +290,7 @@ function highway(s:Stage) {
   poolOfLight(p,P.fill,.04,-.37,-4.42,5.12,1.02,.34);
 }
 
+// Seen from where she stands: the Cook has the young one by the shoulder, and wants her brought.
 export function road(s:Stage) {
   highway(s);
   standBack(s,.62,.2,1);
@@ -275,41 +311,37 @@ export function road(s:Stage) {
   box(table,P.linen,-2.6,.08,.04,.53,.04,.61,.031);
   box(table,P.bone,-2.6,-.206,.33,.53,.59,.053,.027);
   weather(table,1.4,-54);
-  const n=nibs(s,-.23,-.53,.39,1.89,.27);
-  reach(n,-1,[-33,59,13],[-48,54,14]);
-  reach(n,1,[35,61,14],[45,55,16]);
-  const cook=stand(s,'cook',2.72,-1.31,.64,2.29,'idle',-.024);
-  joint(cook,'weapon').visible=false;
-  reach(cook,-1,[-50,39,9],[-73,47,27]);
-  const cloth=group(joint(n,'stance'));
-  plate(cloth,P.fleece,[[0,63],[6,68],[24,72],[23,61],[7,54]],24,2,.43);
-  weather(cloth,70);
-  for(const d of both) {
-    const guard=player(s,'brute',-.26+d*1.42,-.63,-.94,1.99,'idle',.1,d<0,2+d);
-    joint(guard,'weapon').visible=false;
-    joint(guard,'crown').position.y+=4;
-    reach(guard,-1,[-42,54,16],[-37,39,34]);
-    reach(guard,1,[35,51,20],[32,29,18]);
-  }
-  stand(s,'hero',-2.53,-1.39,1.74,1.64,'roll',.23);
+  // The two who brought him in: one shoves him on, one looks on from behind.
+  const shoves=player(s,'brute',-.32,-.98,-1.2,2.2,'idle',0,true,1), pushed=unladen(shoves);
+  pushed.turn('chest',0,0,.34);
+  reach(shoves,-1,[-40,50,24],[-66,46,30]);
+  const looks=player(s,'brute',1.22,-.72,-2,2.3,'idle',-.12,false,3), down=unladen(looks);
+  down.turn('chest',0,0,-.08);
+  down.turn('crown',.1,0,.24);
+  const boy=nibs(s,1.04,-1.22,.1,1.8), his=limbs(boy);
+  boy.scale.x*=-1;
+  his.turn('chest',0,0,-.1);
+  his.turn('crown',0,.12,-.12);
+  reach(boy,-1,[-36,42,18],[-34,18,26]);
+  const cook=stand(s,'cook',2.42,-1.31,.5,2.5,'idle',-.024);
+  // Nothing in the hand he has him by.
+  joint(cook,'weapon').scale.setScalar(1e-4);
+  reach(cook,-1,[-40,43,9],[-58,24,20]);
   poolOfLight(p,P.flare,.17,.32,-1.63,3.96,2.64,.31);
 }
 
-export function journey(s:Stage) {
+export function journey(s:Stage,his=true) {
   highway(s);
   const p=s.actors;
   dome(p,-.27,.06,-6.34,6.16);
   load(p,-1.36,1.27,-4.05,.88,false);
   load(p,.29,.76,-3.43,1.04);
-  for(let j=0;j<6;j++) {
-    const a=player(s,j===5?'cook':'brute',1.53+j*.525,.456+j*.035,-2.8,.432,'march',2.72,false,j);
-    if(j!==5) joint(a,'weapon').visible=j%2===0;
-  }
+  for(let j=0;j<4;j++) player(s,his&&j===3?'cook':'brute',2.92+j*.4,.5+j*.035,-2.8,.432,'march',2.72,false,j);
   ledge(p,2.99,.56,-3.04,3.12,.61).rotation.z=.067;
   stand(s,'wheels',-2.36,-1.28,.36,1.72);
   stand(s,'hero',-.78,-1.36,1.22,1.46,'idle',.16);
   const n=nibs(s,2.56,-1.31,.61,2.26);
-  reach(n,-1,[-39,51,23],[-48,37,24]);
+  reach(n,-1,[-40,51,23],[-56,40,30]);
   nibsDoor(p,1.04,-.41,1.16);
   contact(s,2.52,-1.29,-.66,2.13);
 }
@@ -323,9 +355,10 @@ export function pumpRoom(s:Stage) {
   joint(w,'crown').rotation.set(-.12,.3,0);
   const scuff=stand(s,'hero',-.45,-1.3,.7,1.9,'idle',2.7);
   joint(scuff,'crown').rotation.x=-.3;
-  const n=nibs(s,2.6,-1.25,.1,3.2,-.55);
-  joint(n,'crown').rotation.set(-.08,-.3,0);
-  reach(n,-1,[-42,46,18],[-64,58,24]);
-  contact(s,2.6,-1.27,-.8,3.3);
+  // He has his hand at his chin: a bed nobody slept in.
+  const n=nibs(s,2.3,-1.25,.1,3,-.2), his=limbs(n);
+  his.turn('crown',-.06,.14,-.1);
+  reach(n,-1,[-40,36,30],[-30,50,56]);
+  contact(s,2.3,-1.27,-.8,3.1);
   poolOfLight(p,P.fill,2.4,.6,-2.4,4.6,3.8,.3);
 }

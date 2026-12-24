@@ -69,7 +69,7 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (card === undefined) return w.never(l.uid) ?? `${w.name(l.uid)} is not in your hand`;
     if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
-    if (l.at < 0) return `${w.name(l.uid)} is laid before block 1, off the course`;
+    if (l.at < 0) return `${w.name(l.uid)} is laid before block 1`;
     // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15). T5 r9 looker-first-timer F7:
     // a Pick on block 4 after a Mattock on block 3 read "Mattock is already on block 4", a block the player never named
     // for it; a wide card says it takes the block too.
@@ -77,7 +77,7 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (l.at < after && prev !== null && l.at > prev.at) return `${w.name(prev.uid)} on block ${prev.at + 1} is ${blocks(after - prev.at)} wide, so it takes block ${l.at + 1} too`;
     if (l.at < after) return `${w.name(l.uid)} on block ${l.at + 1} is left of ${w.name(prev!.uid)}, which ends on block ${after}: a row is laid left to right`;
     const end = l.at + card.width - 1;
-    if (end >= v.len) return card.width === 1 ? `the course has ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the course's ${blocks(v.len)}`;
+    if (end >= v.len) return card.width === 1 ? `there are ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the last of ${blocks(v.len)}`;
     // T5 r9 looker-screen V7: a card aimed at a block that holds something says so alone; its width is said only when a
     // block past its first is held.
     for (let b = l.at; b <= end; b++) {
@@ -266,7 +266,7 @@ export function rowRead(typed: string, card: (named: string) => number | null): 
   for (const part of m[1]!.split(",")) {
     const p = /^(.+?) on ([0-9]{1,3})$/i.exec(part.trim());
     if (p === null) return null;
-    if (Number(p[2]) === 0) return { refused: `${p[1]} is laid on block 0: the course's blocks are counted from 1` };
+    if (Number(p[2]) === 0) return { refused: `${p[1]} is laid on block 0: blocks are counted from 1` };
     const uid = card(p[1]!);
     if (uid === null) return { refused: `${p[1]} is not a card in your hand` };
     row.push({ uid, at: Number(p[2]) - 1 });

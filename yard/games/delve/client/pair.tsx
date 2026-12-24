@@ -69,7 +69,7 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
     if (e.pointerType === "mouse") setLit(on);
   };
   const onFocus = (e: FocusEvent) => setLit((e.target as Element).matches(":focus-visible"));
-  // On a phone the line lies on the slab and not in its button, and only its marked words take a finger (phone/bar.tsx
+  // On a phone the line lies on the slab and not in its button, and only its marked words take a finger (phone/css.ts
   // `WORD_CSS`): a tap on one says what it means. Regression (the first act by finger, 2026-12-23): in the button, a tap on
   // "Work" took the pair and the first fight began, with no way back. Beside the words the slab still takes the pair.
   const byFinger = useForm() === "phone";

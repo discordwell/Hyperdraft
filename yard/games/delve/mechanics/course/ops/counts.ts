@@ -20,7 +20,6 @@
 // each equal to its source.
 
 import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, InHand, OpOf, Tier } from "../../types.ts";
-import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Settled } from "../tiers.ts";
 import { idleAt, settled, sizeAt, stepsAt } from "../tiers.ts";
@@ -313,7 +312,7 @@ const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 export type CountSay = Pick<Say, "edges" | "starter" | "t">;
 
 /** The bar an edge clears to count, as a card says it (standing.ts `counted` under `temperBar`); none under "every". */
-const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "as hard as the seam here or harder" : `${TIER_NAMES[starter + 1] ?? "past the starter's metal"} or better`);
+const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "as hard as the seam here or harder" : `level ${starter + 1} or higher`);
 
 /**
  * A count as a person says it, one and several: "Cairn" and "Cairns". The one is said after "per" (words.ts `hitPer`),

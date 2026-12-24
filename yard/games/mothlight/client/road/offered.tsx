@@ -8,7 +8,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Deal, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import type { Shape } from "../engine.tsx";
 import { DEALS_DRESS } from "../skin/deals.tsx";
 
@@ -16,12 +15,6 @@ import { DEALS_DRESS } from "../skin/deals.tsx";
 const EDGE = 16;
 /** A mark's width, an open card's size and what lies between them, on a desk and on a phone. */
 const DESK = { mark: 62, w: 264, h: 318, gap: 14, phone: false }, PHONE = { mark: 44, w: 200, h: 190, gap: 8, phone: true };
-
-/** The way from a lost run's last page to the deals, for somebody who is offered more than the one it brought. Regular, Hard and the rest are on the title. */
-export function OtherDeals(props: { readonly send: Send<Shape>; readonly className: string }) {
-  const deals = useStore().dealsNow();
-  return deals?.offered.some((d) => d.id !== deals.fresh?.id) === true ? <ChooseButton<Shape> send={props.send} className={props.className} /> : null;
-}
 
 export function DealMarks(props: { readonly send: Send<Shape>; readonly phone?: boolean }) {
   const store = useStore(), deals = store.dealsNow(), touch = useInputKind() === "touch" || props.phone === true;

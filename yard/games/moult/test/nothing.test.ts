@@ -35,8 +35,8 @@ type Way = { readonly relics?: readonly string[]; readonly jars?: readonly strin
 const WAYS: Readonly<Record<string, (it: string) => Way>> = {
   "Oil for New Joints": (it) => ({ relics: ["oil"], hand: it, does: ["moult"] }),
   "Nothing in the Way+": (it) => ({ hand: `${it} teneral+`, does: ["play teneral", "moult"] }),
-  "Wake-Up Rag": (it) => ({ jars: ["ammonia"], hand: "plate", rest: `${it} ${it} ${it} ${it} ${it} ${it}`, does: ["play jar_ammonia"] }),
-  "Claw That Won't Let Go": (it) => ({ relics: ["thumb"], hand: `${it} plate`, rest: "plate plate plate plate plate plate plate plate", does: [`play ${it}`, "end"] }),
+  "Ammonia Rag": (it) => ({ jars: ["ammonia"], hand: "plate", rest: `${it} ${it} ${it} ${it} ${it} ${it}`, does: ["play jar_ammonia"] }),
+  "The Robber's Thumb": (it) => ({ relics: ["thumb"], hand: `${it} plate`, rest: "plate plate plate plate plate plate plate plate", does: [`play ${it}`, "end"] }),
 };
 /** Each thing that makes a card dearer: the card, what it costs then, and how it comes to it. */
 const DEARER = [
@@ -66,11 +66,11 @@ describe("a card that costs nothing", () => {
 /** Each way a moult comes to cost nothing. */
 const MOULTS: Readonly<Record<string, Way>> = {
   "Shell Puller": { relics: ["jack"], does: [] },
-  "Changing Room Key": { relics: ["key"], does: [] },
-  "Stag-Horn Shell Puller": { relics: ["horn"], does: [] },
-  "Stag-Horn Shell Puller and Shell Puller": { relics: ["horn", "jack"], does: [] },
+  "The Key to Your Room": { relics: ["key"], does: [] },
+  "Horn of the Stag": { relics: ["horn"], does: [] },
+  "Horn of the Stag and Shell Puller": { relics: ["horn", "jack"], does: [] },
   "One After Another": { hand: "paper", does: ["play paper"] },
-  "Comes Off Easy": { hand: "already", does: [] },
+  "Already Split": { hand: "already", does: [] },
 };
 describe("a moult that costs nothing", () => {
   for (const [name, way] of Object.entries(MOULTS)) {

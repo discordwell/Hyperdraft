@@ -17,27 +17,22 @@ export const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.scre
 const ashOf = (s: GameState): AshState | null => (encOf(s)?.mech?.[ASH] ?? null) as unknown as AshState | null;
 
 /**
- * The carriages an end of the turn burned up, in order, with the foes that fell as each went, and each foe's health once the
- * last had: before the Cinders in the hand burn. `clear`: false where the events do not say which Cinder was the first of
- * those, for a carriage burned one of its own as it went.
+ * The carriages an end of the turn burned up, in order, with the foes that fell as each went: before the Cinders in the
+ * hand burn. `clear`: false where the events do not say which Cinder was the first of those, for a carriage burned one of
+ * its own as it went.
  */
-function burnsOf(before: GameState, events: readonly LogEntry[]) {
+function burnsOf(events: readonly LogEntry[]) {
   const told = events.filter((b) => "block" in b && b.block === "endTurn").flatMap((b) => flat([b]));
   const mech = (x: GameEvent, ev: string): boolean => x.e === "mech" && x.by === TRAIN && x.ev === ev;
   const last = told.findLastIndex((x) => mech(x, "burnUp"));
   const cinders = told.flatMap((x, i) => (i > last && mech(x, "burned") ? [i] : []));
   const held = told.flatMap((x) => (x.e === "mech" && mech(x, "held") ? [x.n] : []))[0] ?? 0;
-  const hp = new Map(encOf(before)!.enemies.filter((e) => e.hp > 0).map((e) => [e.uid as number, e.hp]));
   const gone: { card: number; flatcar: number; fells: number[] }[] = [];
   for (const x of told.slice(0, held > 0 ? cinders[0] : undefined)) {
     if (x.e === "mech" && mech(x, "burnUp")) gone.push({ card: x.about!.card as number, flatcar: x.about!.block! + 1, fells: [] });
-    if (x.e === "hp" && x.unit.unit === "enemy") hp.set(x.unit.uid as number, Math.max(0, x.after));
-    if (x.e === "defeated") {
-      hp.set(x.enemy as number, 0);
-      gone.at(-1)?.fells.push(x.enemy as number);
-    }
+    if (x.e === "defeated") gone.at(-1)?.fells.push(x.enemy as number);
   }
-  return { gone, hp, clear: cinders.length === held };
+  return { gone, clear: cinders.length === held };
 }
 
 /** The words the train tells the loss of a carriage by, its card thrown away. */
@@ -143,10 +138,10 @@ function heldBack(game: Game, where: string, burned: readonly Gone[], after: Gam
   for (const g of burned) if (!full || !g.back) expect(`${g.card} back ${back.includes(g.card)}`, where).toBe(`${g.card} back ${g.back}`);
 }
 
-/** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
-export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
+/** Holds what a reading says of the fires, and of each foe a turn later, to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
+export function holdFire(game: Game, where: string, a: TurnAhead, d: ReturnType<typeof done>): number {
   const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
-  const now = burnsOf(before, d.events);
+  const now = burnsOf(d.events);
   if (now.clear && at("this").every((g) => g.sure)) expect(now.gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
   if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
   heldBack(game, where, at("this"), d.state, d.events);
@@ -154,17 +149,20 @@ export function holdFire(game: Game, where: string, a: TurnAhead, before: GameSt
   if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
   // The Boiler can fell Daisy before the fires count.
   if (r.state.screen.screen === "over" && !r.events.some((b) => b.block === "enemyTurn")) return 0;
-  const { gone, hp, clear } = burnsOf(d.state, r.events);
+  const then = done(game, d.state, "");
+  // Where she falls in it, the page speaks of a turn that never comes.
+  if (!then.falls)
+    for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
+      const n = then.hp.get(Number(uid)) ?? then.came.get(Number(uid)) ?? 0;
+      if (f.sure) expect(`${where}: foe ${uid} after the next turn ${n}`).toBe(`${where}: foe ${uid} after the next turn ${f.n}`);
+      else expect(n, `${where}: foe ${uid} at most ${f.n} after the next turn`).toBeLessThanOrEqual(f.n);
+    }
+  const { gone, clear } = burnsOf(r.events);
   if (!clear) return gone.length;
   // A card off the draw pile may set one alight, or put one out.
   if (at("next").every((g) => g.sure) && a.heat.sure) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
   if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
   if (encOf(r.state) !== null && encOf(r.state)!.pending === null) heldBack(game, `${where}, a turn later`, at("next"), r.state, r.events);
-  for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
-    const n = hp.get(Number(uid)) ?? 0;
-    if (f.sure) expect(`${where}: foe ${uid} once they burn ${n}`).toBe(`${where}: foe ${uid} once they burn ${f.n}`);
-    else expect(n, `${where}: foe ${uid} at most ${f.n} once they burn`).toBeLessThanOrEqual(f.n);
-  }
   return gone.length;
 }
 
@@ -190,7 +188,7 @@ export function holdNow(where: string, now: PlayNow, before: GameState, events: 
 export function keeps(game: Game, said: TurnAhead, s: GameState, payload: string): GameState {
   const d = done(game, s, payload);
   hold(`endTurn:${payload}`, said, d);
-  holdFire(game, `endTurn:${payload}`, said, s, d);
+  holdFire(game, `endTurn:${payload}`, said, d);
   return d.state;
 }
 

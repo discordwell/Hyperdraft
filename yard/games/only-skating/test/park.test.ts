@@ -20,6 +20,7 @@ import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { CaseLine, FoeLine } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { closingHit } from "../mechanics/line/ride.ts";
+import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { lineOf } from "../mechanics/state.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 
@@ -80,11 +81,14 @@ describe("the Last Park's foes (2.10)", () => {
     for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThanOrEqual(act3Least);
   });
 
-  it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, every act of its a hit that then takes her Block", () => {
+  // Lord Alabaster's other two ways count her landings double and more, so his health there is no measure beside this one's.
+  const COUNTS_MORE: ReadonlySet<string> = new Set(spotKeys().flatMap((key) => { const row = rowOf(key)!; return row.boss !== undefined && (row.counts ?? row.multiplies) !== undefined ? [foe(row.boss)] : []; }));
+  it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, but for one whose place multiplies her landings; every act of its a hit that then takes her Block", () => {
     const r = byId("receiver");
     expect([r.hp, r.hardBaseHp]).toEqual([PARK_LEVEL.regular.parts[0], PARK_LEVEL.hard.parts[0]]);
     const all = (at: "regular" | "hard"): number => PARK_LEVEL[at].parts.reduce((n, x) => n + x, 0);
-    for (const d of OTHERS) {
+    expect(COUNTS_MORE).toEqual(new Set([foe("lord_collection"), foe("lord_deep")]));
+    for (const d of OTHERS.filter((x) => !COUNTS_MORE.has(x.id))) {
       expect(all("regular"), d.id).toBeGreaterThan(d.hp);
       expect(all("hard"), d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }

@@ -42,6 +42,9 @@ export function shotOf(kind: string | null): Shot {
   return flatActs([...k.played[0], ...k.coupled[0]]).some((a) => a.do === "heat" || (a.do === "spend" && a.what === undefined)) ? "steam" : "iron";
 }
 
+/** What is left of a blow lands so long after her Block has begun to give, its number, its knock and its sound with it, in ms at any speed. */
+export const TEARS_MS = 70;
+
 /** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
 export const SHOT_MS = 95;
 

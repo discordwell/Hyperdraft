@@ -25,7 +25,7 @@ export function FoePlate(props: ComponentProps<typeof StonePlate> & { readonly f
   const rises = fallen !== null && fallen.up !== null && rest.plate.figure === FIG.foe(fallen.uid) ? fallen : null;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(rises);
-  const hp = rises === null || t === null || still ? rest.plate.hp : Math.min(rest.plate.hp, Math.round(rises.up! * clamp01(t / GETS_UP_MS)));
+  const hp = rises === null || t === null || still ? rest.plate.hp : Math.min(rest.plate.hp, Math.round(rises.up! * clamp01(t / (rises.ms ?? GETS_UP_MS))));
   return <StonePlate {...rest} {...(leaves && !still ? { style: { ...rest.style, ...PLATE_GOES } } : {})} plate={hp === rest.plate.hp ? rest.plate : { ...rest.plate, hp }} over={rest.plate.hp <= 0 && !rising} />;
 }
 
@@ -34,13 +34,13 @@ const GOES_MS = 160;
 const EDGE = 8;
 
 /** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`. */
-export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number }; readonly size: number; readonly wide: number }) {
+export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number; readonly wide: number }) {
   const { fallen, at, size, wide } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(fallen);
-  if (fallen === null || t === null) return null;
+  if (fallen === null || at === null || t === null) return null;
   const rises = fallen.up !== null;
-  const stands = rises ? GETS_UP_MS + HOLD.up : HOLD.forGood;
+  const stands = rises ? Math.max(fallen.ms ?? 0, GETS_UP_MS + HOLD.up) : HOLD.forGood;
   if (t < 0 || t >= stands + GOES_MS) return null;
   const words = rises ? UP_SAYS.up : UP_SAYS.down;
   // Over him, or as near as their own width lets them stand.

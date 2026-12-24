@@ -135,7 +135,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Boots on the Stair | `helmets` | 2: men behind the front one, two at most | a line up, so she can ride on | **does not hit** |  |
 | Wrights at the Bottom | `pram` | 1: the Wright who would run after it: 1 with an energy left, else 0 | an energy left | **does not hit** |  |
 | The Morning Bell | `bell` | 1: turns until it rings; no number on the turn it rings | the turn it rings | **does not hit** |  |
-| Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **plate** 80, 40 for each of them, at the Pay Wagon | as many plates off the Pay Wagon |
+| Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **gate** −100, 50 for each of them, off whoever waits at the gate | health off whoever waits at the gate |
 | The Holy Stair | `steps` | =1: tricks a landing must have | exactly one trick on the line | none: it only pays | a second card |
 | Sisters on the Stair | `flight` | >24: the landing to beat, once there is one; before that 0/3 | a landing bigger than that | none: it only pays | a Throw |
 | The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants | three or more, first and last of one kind | none: it only pays | 25 coin |
@@ -153,7 +153,8 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
-| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
+| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
+| The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 
 ### Act 2
 
@@ -175,6 +176,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
+| The Prizefighter | `fists` | 8: what he hits for now, with what waits in her line | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
 
 ### Act 3
 
@@ -197,7 +199,9 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **health** −6 | a Fix |
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
-| Lord Alabaster | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
+| Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
+| Lord Alabaster, The Deep Pool | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** with what the ride's sand takes past her Block; RIDE ON has the next step's ×3 |  |
+| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down |  |
 
 ### The Last Park
 
@@ -241,7 +245,7 @@ the park. Everything else that was a word, and what stands there now:
 | --- | --- | --- |
 | Under the wheel, every turn | Energy | nothing: the wheel is the picture |
 | The board, every fight | the name, the sentence, the note, "It pays …" | the sentence large at the start, then the sign |
-| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | the place's own thing, small and awake, on the button that does it |
+| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | what it does is under the pointer; what it costs her has the place's own thing beside it (frame.md, "What a turn costs her") |
 | LAND and RIDE ON at the Pay Wagon | "A plate off", "2 plates off" | the plate and the health it takes: 40, 80 |
 | LAND | "All down" | the mark for one who falls, × how many |
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
@@ -249,8 +253,8 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | RIDE ON struck through with the whistle on it; LAND stays lit |
-| Over RIDE ON in the park | "Answer them first" | nothing: the four answers are lit and RIDE ON is not |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |
 | The four answers in the park | "9 cards in your deck" | the deck and 9 |
@@ -283,8 +287,8 @@ if it is landed on him, and what is seized does not.
    is a trick × so much, their hit is the sword. The bell belongs to the place.
 3. **Nine pictures for one hit.** `hit`, `bayonet`, `bayonet_coin`, `jaw`, `broom_hit`, `bell_hit`, `hammer`, `burst` and
    `cue` are all explained as "Hit". One sword. Only what differs has a mark of its own: a coin under it, ×2 if she rides.
-4. **`plate` counts two things**: plates at the Pressed Men ("2 plates off"), health at the Pay Wagon (40). Always the
-   health it takes: 80 and 40.
+4. **`plate` counted two things**: plates at the Pressed Men ("2 plates off"), health at the Pay Wagon (40). It is the
+   Wagon's now, the health it takes; the Pressed Men's is `gate`, health off whoever this run's boss is.
 5. **Taking a trick has five pictures**: `broom` (Polish), `wheel` (Seize), `hook` (Reach), `seized`, `framed`. And "Polish"
    is the name of a hit as well. One picture, `seized`. Then the wheel is the Wrights' alone.
 6. **`elite` is a hard fight on the map and a pay on the board** (one more part to pick from at the next one). As a pay it is

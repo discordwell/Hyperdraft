@@ -1,0 +1,596 @@
+{
+ "for": "Sixteen pictures of Only Skating painted again under their own keys, because today's says something else than the card does: thirteen cards, two board parts, one gift of the gods. The most met first.",
+ "how": "Goes to the hand with every card's `what`. Paint it the way the first picture is painted. One thing, large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. Warm light from the front and above, and a thin bright edge all round that lifts it off the ground. The place behind it is quite flat: two or three shapes as if cut out of paper, in tones of ONE colour, with a little grain. All detail is in the figure and none in the ground. The picture is twice as wide as it is high and fills its whole frame, with no border. What it is about stands close together in the middle, a little to the left, in a piece as wide as the picture is high; to the left and right of that piece is only ground, or the ends of things that run on.",
+ "how_square": "Goes to the hand with the `what` of the two parts and the gift instead of `how`. Paint it the way the first picture is painted: one thing in few large forms, a mottled grain on every surface, hardly a thread or a scratch drawn by itself, on a near-black ground with a glow close behind it. The picture is square and fills its whole frame, with no border.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how` (or `how_square`), then the row's `what`, as they are, with the picture `hand` first, for the way it is painted and nothing else in it, and `also_send` after it, for what `note` says. `same_person_as` says who somebody is, never how they stand. All of them are files in art-runs/yard-only-skating/final/vigil, <key>.webp. Do not send the picture's own painting of today: its idea comes back with it. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'. Who she is: char.player.title, as she stands there. The card pictures of today are taken from that figure, so a new one may stand beside them and not be told as another hand's; the parts and the gifts lie in one row with seventy others.",
+ "who_judges": "For whoever judges a picture, never for the hand. `shape_in_the_hand` must be told at `read_at`, in px, which is the smallest it is on the desk: make the picture so small and look; if it is not told there, the picture is wrong, however good it is large. `told_from` names the pictures one could take it for. `where` says where things stand. `keep_out` is never sent: a hand often paints what it is told to leave out.",
+ "where_says": "Shares are of the picture's width from the left and of its height from the top. What must be seen in every hand, on the desk and on a phone, is a nearly square piece a little left of the middle: from 24% to 66% across and from 14% to 82% down, without its lower left corner (up to 40% across, from 66% down), where the price lies. Everything the picture says stands in there; the rest of the width is seen in a small hand and at a reward (300 px wide), and may be ground.",
+ "cut_out_says": "None is cut out: each picture fills its whole frame, with no border.",
+ "size_says": "`size` is what the game has today, and a new picture takes the old one's file: same key, same size, no change in code. `paint_at` is what to paint, in the same shape; if the hand gives another shape, leave ground at the sides or above, never cut the thing. Whoever puts it in makes it small, webp, about 25 kB, as a plain file.",
+ "never": "For whoever judges a picture, never for the hand. No text, letters or numbers, no money sign. Nothing from Warhammer or Games Workshop, no name, character, emblem or look. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered or metal fists. No blood. She is a grown woman in her twenties, small and slight, and no child.",
+ "left_as_they_are": {
+  "card.nightmare_flip": "The stranger read it right from its ghosts: a strong flip with a curse on it.",
+  "card.japan": "Its gate draws the word, but nobody expected a wrong thing of it, and without the gate it is Method's twin: green, a grab, a ribbon.",
+  "relic.crossed_ledger": "A book with its page crossed out does for Hit List.",
+  "relic.pit_pass": "Right under its new name.",
+  "card.sparks": "Right under its new name.",
+  "card.money_talks": "Right under its new name."
+ },
+ "subjects": [
+  {
+   "key": "card.bail_out",
+   "no": 1,
+   "name": "Tuck and Roll",
+   "rarity": "common",
+   "kind": "none",
+   "cost": 1,
+   "does": "Gain 11 Block.",
+   "today": "She falls down a stair with her arms wide and her board flying off: it says 'I have lost my line', and the card protects.",
+   "what": "Seen from right beside her, the eye close over the ground. Nearest and largest is she herself, rolled up into one tight round ball that fills the height of the picture and rolls past us from left to right. She is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. Just now she is on the curve of her back, her head at the left and her boots at the upper right, on her rucksack and on the round steel helmet that is tied to it, and she rolls over them; her knees are pulled up to her chest, both bandaged hands are clasped tight round her shins, her chin is on her knees, her boots are crossed and their thick soles are off the ground. Her face is seen from the side, quite calm: she has done this a hundred times. Low pale dust curls off the ground in one arc behind her, the way she has come, from the last step of a wide stair at the left. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: the stair with its handrail, and rays from a low sun at the right. Warm light from the upper left and in front lies on her knees and her clasped hands, with a thin cool edge of light round her. Nothing is written on anything.",
+   "shape_in_the_hand": "one round ball with two boot soles at its upper right",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The ball stands from 28% to 66% across and from 12% to 88% down, its middle at 47%. Its lower left may go under the disc.",
+   "cut_out": false,
+   "hand": "card.brace",
+   "also_send": "char.player.title",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.duck (crouched on her board, arrows over her)",
+    "card.slam_section (on her back, legs in the air)",
+    "card.curl_up (green, on her board, her face to us)"
+   ],
+   "note": "char.player.title is for who she is and for the pack with the helmet on it, not for the pose. Not char.player.defeat: she is beaten there, and that comes along.",
+   "keep_out": "Her board, whole or in pieces; arms spread; a face in pain; anything that hits her."
+  },
+  {
+   "key": "card.bank_it",
+   "no": 2,
+   "name": "All In",
+   "rarity": "common",
+   "kind": "none",
+   "cost": 0,
+   "does": "+5 to the line for each symbol on the bar, and the bar is empty.",
+   "today": "Four rings drop into an iron-bound chest: it says 'saved for later', and the card spends everything now.",
+   "what": "Seen from the other side of a table, the eye just above its top, where the other player would sit. Nearest and largest is a heap of skateboard wheels coming at us over the table, pushed by two forearms: thirty wheels or more, piled like the chips of a card player, some rolling off the front of the heap. They have four clear colours, mixed: gold yellow, orange red, leaf green and sky blue, each a plain fat wheel with a small steel bearing in its middle. Behind the heap, close round it from both sides, the two forearms in worn sheepskin cuffs, bandages wound round the hands, the fingers spread, shoving. Above the heap, smaller, the face of the one who does it, from the front: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs. Her chin is low over the heap, her eyes are on us, and one corner of her mouth goes up. The table is one plain slab of grey stone, bare to both sides of the heap: every wheel she has is in it. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink, with rays that come from behind her head. Warm light from the upper left and in front, on the wheels first. Nothing is written on anything.",
+   "shape_in_the_hand": "a heap of coloured discs with a hand on either side of it and a face over it",
+   "read_at": [
+    88,
+    77
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 77 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. The heap from 30% to 66% across and from 42% to 82% down, the hands at 28% and 68%, her face at 48% across between 14% and 40% down.",
+   "cut_out": false,
+   "hand": "card.nose_grab",
+   "also_send": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.put_money_on_it (a stack of coins, nobody there)",
+    "card.money_talks (coins flying from her)",
+    "card.push and card.manual (four coloured rings on her arm)"
+   ],
+   "note": "Her face and her near hand in Nose Grab have the size and the light that are wanted here; its green and its board are not.",
+   "keep_out": "Coins, playing cards, dice, a chest, a bag; wheels that lie in neat stacks; rings with a large hole."
+  },
+  {
+   "key": "card.drop_in",
+   "no": 3,
+   "name": "Learn the Hard Way",
+   "rarity": "common",
+   "kind": "none",
+   "cost": 0,
+   "does": "Draw 3 cards and wipe out.",
+   "today": "She rolls off the ledge well, arms out: it says 'a good start', and the fall is not seen.",
+   "what": "Seen from the top of a high stone ledge, looking straight down over its lip at the ground below. Nearest, along the left side of the picture, is the edge of the ledge in grey worn stone, and on it a skateboard that has stopped half over the lip, its front wheels in the air. Largest, in the middle, on the ground under it: the one who has just come off it, flat on her back with arms and legs thrown wide like a star, her head towards the upper edge of the picture, looking straight up at us. She is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots; the goggles have slipped down over one eye, the other is screwed up, her teeth are together. A ring of pale dust still flies out round her on the ground, and fine cracks run from under her back into the slabs. The ground is flat paving in two tones of one clear magenta pink, to every edge; there is no sky. Warm light from the upper left; the ledge throws its straight shadow over the ground beside her. Nothing is written on anything.",
+   "shape_in_the_hand": "a person lying like a star, seen from above, and the nose of a board over the edge beside her",
+   "read_at": [
+    88,
+    77
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 77 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. She lies from 38% to 72% across and from 14% to 82% down, her head at the top, at 50% across and 24% down. The nose of the board comes in from the left to 36% across, between 20% and 50% down.",
+   "cut_out": false,
+   "hand": "card.boneless",
+   "also_send": "char.player.title",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.slam_section (the same pink, on her back, from the side)",
+    "card.eat_it (green, flat on her face)",
+    "card.lunch_money (blue, a soldier on his back)"
+   ],
+   "note": "No other card is seen from straight above. If it comes back from the side it is Slam Section again.",
+   "keep_out": "A horizon; blood; stars or birds round her head; a second person; the fall itself."
+  },
+  {
+   "key": "relic.wire_pads",
+   "no": 4,
+   "name": "Spare Pads",
+   "rarity": "common part",
+   "kind": "part",
+   "cost": null,
+   "does": "If you end your turn with no Block, gain 10.",
+   "today": "A pad with barbed wire round it: it says 'who hits me gets hurt'.",
+   "what": "Seen from right in front, an arm's length away. Nearest and largest is one skater's knee pad that nobody has worn yet, buckled flat on to the front of an old rucksack: a thick oblong pad of ochre canvas with round corners, standing upright, and in the middle of it one smooth oval cap the colour of bone, without one scratch. From each side of the pad two short black straps, which would go round a leg, stick out with loose ends. Behind it, larger than the pad and darker, is only so much of the rucksack that one knows what it is: brown canvas worn thin, two leather straps, a patch, all of it old and dirty, so that the clean pad shines out. Round it a plain near-black ground with a soft blue glow close behind the rucksack and a touch of dark pink in the lower right corner. Hard light from the upper left on the smooth cap, with one bright spot on it; a thin pink edge of light down its right side. Nothing is written on anything.",
+   "shape_in_the_hand": "one pale oval cap on an ochre pad, on a dark bag",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "A square of its own: 200 px where one of three is taken, 84 in the shop, 86 and 40 on a phone, and then for the rest of the run in the row of what she has: up to 44 px on the desk, 24 on a phone. The pad is nearly half of the picture wide, the cap on it a third, its middle at 50% across and 54% down. The bag reaches from 16% to 84% across, with the dark ground all round it.",
+   "cut_out": false,
+   "hand": "relic.toe_caps",
+   "also_send": "relic.knee_pads",
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "relic.knee_pads (two pads on violet, flat to us, with grey caps)",
+    "relic.unbending_plate (a breastplate)",
+    "a canteen or a flask on a bag: without the canvas and the loose straps a round cap is one"
+   ],
+   "note": "The first is sent for leather and light. The second shows what a pad is in this game, cap, canvas and straps; there are two of them there, violet and with slits, and here is one, ochre and whole.",
+   "keep_out": "Wire, spikes, a second pad, a knee or a leg, scratches or slits on the cap."
+  },
+  {
+   "key": "relic.gift_foresight",
+   "no": 5,
+   "name": "On Guard",
+   "rarity": "gift of the gods, from Act 2 on",
+   "kind": "gift",
+   "cost": null,
+   "does": "Start every turn with 1 Grip. End it with 2 Block for each Grip you have.",
+   "today": "An eyeball: it says 'you see the next cards'.",
+   "what": "Seen from right in front, at the height of the fist, a hand's breadth from it. Nearest and largest is one clenched fist held up upright before us, its palm side to us, so that one sees the four bent fingers side by side and the thumb closed hard across them. It is wound with old cream bandages from the knuckles down over the wrist. Close behind it, round it on all sides like a plate behind a cup, is a small round shield of dark dull iron with a plain thick rim: the fist stands before the middle of it, and the wrist goes down before its rim and is lost in the dark at the lower edge. Long thin fingers of grey bone come in from the dark and hold the two out to us: four from the lower edge, two on each side of the wrist, their tips just over the lower rim of the shield, and three from each side, high up, that do not touch it. The ground is near-black with a clear green glow close behind the shield. Hard light from the upper left on the knuckles, a thin pink edge of light down the right side of the fist and of the rim. Nothing is written on anything.",
+   "shape_in_the_hand": "a pale fist standing upright in a dark ring",
+   "read_at": [
+    46,
+    46
+   ],
+   "where": "A square of its own beside its name and its words where the gods hold it out, 104 px, on narrower pages 84 or 46; 170 when it is looked at. The fist from 34% to 66% across and from 20% to 76% down; the shield from 16% to 84% across. The page writes a word in its own hand over the bone fingers at the foot, so the fist ends above 78%.",
+   "cut_out": false,
+   "hand": "relic.gift_loophole",
+   "also_send": "card.nose_grab",
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "relic.gift_callus (a pointed shield alone, red glow)",
+    "relic.gift_overgrowth (a shield with creeper)"
+   ],
+   "note": "The first is the frame of all twelve gifts: the same bone fingers, in the same places, with the same green glow. The second is for the bandages. A fist is the game's own sign for Grip and a shield the one for Block.",
+   "keep_out": "An eye; two fists; an armoured glove or metal fingers; a pointed shield; a boss or an emblem on it."
+  },
+  {
+   "key": "card.victory_lap",
+   "no": 6,
+   "name": "Second Wind",
+   "rarity": "uncommon",
+   "kind": "none",
+   "cost": 1,
+   "does": "Style. On your first shuffle each turn, gain 2 energy.",
+   "today": "She holds her board over her head among roses: it says 'I have won'.",
+   "what": "Seen from the ground straight ahead of her, looking up a little, as she comes rolling at us. Nearest are the nose and the two front wheels of her board, low in the middle. Largest, over them, is her coat: she has taken hold of its two hems and holds them out wide to both sides, and a strong wind from behind has filled it, so that it stands round her like the sail of a ship, one great curved triangle of patched teal wool with a brown lining, wider than she is high. She is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She stands upright on the board, leans back into the wind and lets it push her; her hair is blown forward past her cheeks, her head is up, her mouth is open in a deep breath. Long pale streaks of wind come from behind her and run past her on both sides towards us. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: a street that runs back to a small low sun behind her, houses left and right. Warm light from the upper left and in front on her face and on the edge of the coat. Nothing is written on anything.",
+   "shape_in_the_hand": "a sail with a head over it, on four wheels",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. Her face at 48% across and 24% down; the coat from 22% to 74% across, widest at 50% down; the nose of the board at 48% across and 84% down.",
+   "cut_out": false,
+   "hand": "card.ollie",
+   "also_send": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.push (crouched, one hand to us, rings)",
+    "card.bomb_the_hill (crouched, seen from the side, streaks)",
+    "card.ambidextrous (green, six arms)"
+   ],
+   "note": "Ollie has her from the front and from below, in this pink.",
+   "keep_out": "Roses, a board over her head, a crowd, a flag or a real sail, wings."
+  },
+  {
+   "key": "card.yank",
+   "no": 7,
+   "name": "Disarm",
+   "rarity": "uncommon",
+   "kind": "hands",
+   "cost": 1,
+   "does": "+5 to the line. A hand trick. Land: spend 1 Grip to halve their hits until your next turn.",
+   "today": "The man flies along on his own staff: it says 'I pull him to me'.",
+   "what": "Seen from just beside her fist, at the height of his chest. Nearest and largest is a bandaged hand in a worn sheepskin cuff, closed hard round the middle of an old bolt-action rifle that it has just pulled away from him: the arm comes in from the left edge in a teal sleeve, the rifle stands almost upright in the fist, its long thin bayonet up over the upper edge of the picture, its butt down over the lower one, its sling still swinging. Close to the right of the rifle and two steps behind it, smaller and seen down to the belt, the man it belonged to faces us: a thin young soldier in a round steel helmet and a long mud-green coat, a big pack on his back. He still holds both hands before him just as he held the rifle, one high and one low, open and empty, and he looks down at them with his mouth open. Nobody else is in the picture. The place behind is flat, as if cut out of paper, in two or three tones of one clear leaf green: tall arches, and rays from the right. Warm light from the upper left and in front, on the fist first, with a thin bright edge round him. Nothing is written on anything.",
+   "shape_in_the_hand": "a fist round an upright gun, and beside it a man with two open hands",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The fist at 37% across and 46% down, a third of the height high. The rifle is one upright line from 34% at the foot to 41% at the top. His face at 57% across and 32% down, his two hands between 50% and 66% across and between 48% and 70% down, with green between them and the rifle. The upper edge is cut in scallops: his helmet stays under 18%.",
+   "cut_out": false,
+   "hand": "card.nose_grab",
+   "also_send": "char.trooper.idle",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.kick_out (her boot on him, both whole)",
+    "card.chicken (she rolls at him, his rifle in his hands)",
+    "card.showboat (blue, she twirls a rifle for a crowd)"
+   ],
+   "note": "char.trooper.idle is the man and his rifle.",
+   "keep_out": "A staff or a hook; the man in the air or falling; the rifle pointed at anybody; her face."
+  },
+  {
+   "key": "card.red_mist",
+   "no": 8,
+   "name": "Who's Next?",
+   "rarity": "uncommon",
+   "kind": "spin",
+   "cost": 1,
+   "does": "Style. When a landing fells a foe, draw 3 cards and gain 3 energy next turn.",
+   "today": "Her black shape in a red mist: it says 'rage', or 'stronger when I am hurt'. And its rust red is the colour of the grinds; this card is one of the spins, whose colour is gold.",
+   "what": "Seen from right in front of her, at the height of her face, through the eyes of the one at whom she points. Nearest and largest is her hand: the arm comes straight out of the picture at us, short and large, bandages round the palm, the first finger stretched out and pointing between our eyes, the other fingers closed. Behind it, smaller, her face, from the front: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, wide brown trousers. She looks at us along the arm with one eyebrow up. She sits at her ease, as on a bench, on the big pack of the man she has just finished with: a thin young soldier in a round steel helmet and a long mud-green coat, who lies flat on his face under her across the foot of the picture, his helmet close to the right of her knee. The place behind is flat, as if cut out of paper, in two or three tones of one clear warm gold yellow: a wide empty square and a row of house roofs, with rays from behind her head. Warm light from the upper left and in front, brightest on the pointing finger. Nothing is written on anything.",
+   "shape_in_the_hand": "a finger pointing straight at us, a face behind it, a helmet low beside them",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The fingertip at 50% across and 52% down, the hand from 40% to 60% across; her face at 45% across, between 8% and 34% down, not covered by the hand. The man lies along the foot of the picture, from 66% down; his helmet at 62% across and 76% down.",
+   "cut_out": false,
+   "hand": "card.rail_ride",
+   "also_send": "char.trooper.idle",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.too_easy (pink, she rolls over a man, from the side)",
+    "card.rail_ride, card.fifty_fifty and card.muscle_memory (an open hand to us)",
+    "card.tough_crowd (gold, she against a row of men)"
+   ],
+   "note": "Rail Ride has her hand coming at us at this size; there it is open, here one finger points. Its rail and its red are not wanted. The ground is gold as in card.ollie_180.",
+   "keep_out": "Mist, smoke, a black shape, glowing eyes; more than one man; blood; a gun in her hand; the man sitting up or looking at us."
+  },
+  {
+   "key": "card.say_yes",
+   "no": 9,
+   "name": "The More the Merrier",
+   "rarity": "uncommon",
+   "kind": "none",
+   "cost": 0,
+   "does": "Snap. Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
+   "today": "One Bailiff stands at her side with his hand out: it says 'a pact', and that two come in to fight her is not seen.",
+   "what": "Seen from right behind her head, over it, looking the way she looks: at a gate that has just been thrown open. Largest are the two who come in through it side by side, so big that they fill the gateway and their horns knock against each other: two old officers with goat's legs in long dark brown coats, great curled yellow ram's horns on both sides of a broad grey-bearded face, each with a long pole with an iron hook over his inner shoulder, while his outer hand still pushes his wing of the gate open. They come straight at us, in step, and look down at her. Nearest, at the lower edge between them and us: a small young woman from behind, down to her shoulders: tousled black hair, the leather strap of a pair of goggles round it, a patched teal coat. She holds both arms spread wide and low, no higher than her shoulders, the bandaged palms turned up, the way one greets two old friends at one's own door. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: the two wings of the gate, and rays that burst out from between the two. Warm light from the upper left and in front on the horns and the beards. Nothing is written on anything.",
+   "shape_in_the_hand": "two horned heads side by side, over one small dark head with its arms spread wide",
+   "read_at": [
+    88,
+    77
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 77 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. The two faces at 38% and 60% across, both at 32% down, with the inner horns touching at 49%. Her head at 49% across, its crown at 52% down; her arms go out to both sides at 60% down, the open hands at 29% and 68% across and above 64% down, clear of the disc. All of it above 82% down.",
+   "cut_out": false,
+   "hand": "card.boneless",
+   "also_send": "char.bailiff.idle",
+   "same_person_as": "char.bailiff.idle",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.pay_them_back (violet, she and one Bailiff pull at a pole)",
+    "card.crowd_surf (green, carried by many)",
+    "card.come_at_me (blue, she from the side)"
+   ],
+   "note": "char.bailiff.idle is both of them: the same man twice, with a different tilt of the head. Boneless is for the pink ground and the light.",
+   "keep_out": "Her hands over her head: then she surrenders; a third one; her face; a paper or a seal; a handshake; fire."
+  },
+  {
+   "key": "card.wax",
+   "no": 10,
+   "name": "Wax",
+   "rarity": "uncommon",
+   "kind": "grind",
+   "cost": 1,
+   "does": "Style. The first grind trick you play each turn costs 0.",
+   "today": "Three burning candles on a rail: it says 'light' or 'a prayer', and three other cards have candles too.",
+   "what": "Seen from the end of an iron handrail, the eye close over it, looking along it. Nearest and largest is a hand with a fat block of wax in it, coming towards us along the rail and pressing the block down hard on the iron: bandages wound round the palm, a worn sheepskin cuff behind it. The block is as big as a bar of soap, honey yellow and a little clear, its lower side rubbed into a hollow that fits the round of the rail; thin dry curls of wax come off in front of it. Behind the hand, where it has been, the rail shines like wet glass and throws the light back in one long line; before the block, towards us, the iron is dull, scratched and rusty. The place behind is flat, as if cut out of paper, in two or three tones of one clear rust red: a wide stair going down beside the rail, and a small low sun. Warm light from the upper left and in front, and it shines through the edge of the wax. Nothing is written on anything.",
+   "shape_in_the_hand": "a hand pressing a yellow block on a rail, the rail bright behind it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The block from 40% to 62% across and from 42% to 64% down, the hand on it up to 22% down. The rail comes from 74% across at the top to 30% across at the lower edge, thick at our end.",
+   "cut_out": false,
+   "hand": "card.hung_up",
+   "also_send": "card.five_o",
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.sparks (boots and a board on a rail, sparks)",
+    "card.slow_grind (a snail on a rail)"
+   ],
+   "note": "Hung Up has her hand on a rail at this size, on this red ground. Five-O is for the rail.",
+   "keep_out": "A candle, a flame, a wick, drops that run down; sparks; a board; a spray can."
+  },
+  {
+   "key": "card.centrifuge",
+   "no": 11,
+   "name": "Spin Cycle",
+   "rarity": "uncommon",
+   "kind": "spin",
+   "cost": 1,
+   "does": "Style. Each spin past the second adds 2 more to the multiplier.",
+   "today": "Four soldiers are thrown out to all sides: it says 'hits everybody'.",
+   "what": "Seen from right in front of the round door of a great washing drum, looking into it. Nearest and largest is the drum, as high as the picture: a round iron rim with a worn rubber lip, and inside it the turning wall of the drum with its rows of small round holes, running back like a short tunnel. In it is one person and nobody else: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She rides her board round the inside of the wall and goes so fast that she stays on it sideways: her wheels are on the wall at the right, her head is towards the middle of the drum, her knees are bent and one arm is stretched out ahead of her. Behind her wheels a trail of gold light lies along the wall like the thread of a screw: it began far back in the drum and has gone round three times, each time nearer to us. So we see ring within ring: the smallest and farthest is thin and deep gold, the next is larger and brighter, and the one she is drawing now, close behind the door, is the largest, broad and nearly white. Everything round the drum is flat, as if cut out of paper, in two tones of one clear warm gold yellow. Light comes from the rings, and warm from the upper left and in front on her. Nothing is written on anything.",
+   "shape_in_the_hand": "ring in ring, and one small person sideways inside",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The rim of the drum is a circle from 23% to 71% across and from 2% to 98% down, its middle at 47% across. She stands from 46% to 66% across, between 30% and 66% down.",
+   "cut_out": false,
+   "hand": "card.ollie_180",
+   "also_send": "card.wallride",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.full_send, card.nine_hundred and card.hurricane (one ribbon in the open air)",
+    "card.vertigo (a dark spiral on the ground behind her)",
+    "card.broken_record (she on a turning disc)"
+   ],
+   "note": "Ollie 180 is for the gold and for the trail of light. Wallride has her sideways on a wall, on the left there and on the right here; its red and its bricks are not wanted.",
+   "keep_out": "Soldiers or anybody else; water, foam or clothes; dials and buttons; her upside down at the top."
+  },
+  {
+   "key": "card.bluntslide",
+   "no": 12,
+   "name": "Bluntslide",
+   "rarity": "uncommon",
+   "kind": "grind",
+   "cost": 1,
+   "does": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the points of the trick before it.",
+   "today": "Pink and grey bricks come apart behind her in a shower of sparks: it says 'breaks their Block'.",
+   "what": "Seen from in front of a long ledge of grey stone and a little to its right, the eye low over its top. The ledge comes slantwise out of the distance at the left edge towards us, and she slides along it to us. Nearest and largest is she: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She crouches on her board, which lies across the ledge with its tail scraping on the edge, and leans back against the slide; a short spray of sparks flies from the tail. Close at her back begins a wall, as if the ledge itself had stood up behind her: big square blocks of the same grey stone, tight and straight one upon another, without one gap, a good deal higher than her head. It begins right where her tail has just been and stands on the ledge all the way back to the left edge of the picture; in front of her the ledge is bare. Nothing could get through that wall. The place behind is flat, as if cut out of paper, in two or three tones of one clear rust red: a few high pillars and a low sun at the right. Warm light from the upper left and in front, on her and on the edges of the blocks. Nothing is written on anything.",
+   "shape_in_the_hand": "she in front, a high whole wall of blocks at her back",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. She stands from 42% to 68% across, her face at 54% across and 30% down. The wall fills everything from the left edge to 50% across, from 6% down to the ledge. The upper edge is cut off slantwise towards the right, down to a fifth at the right end: nothing that counts stands there.",
+   "cut_out": false,
+   "hand": "card.five_o",
+   "also_send": "char.player.title",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.jersey_barrier (a striped barrier under her)",
+    "card.wallride (she on a wall)",
+    "card.timber (a post falls on three men)",
+    "card.lean_on_it (pink, she leans on a slab)"
+   ],
+   "note": "Five-O is for her on a slide, for the sparks and for the red. Not Dig In: its ledge flies to pieces, and that comes along.",
+   "keep_out": "Flying, falling or broken stones, blocks in steps like a stair, holes in the wall, pink bricks, anybody behind it."
+  },
+  {
+   "key": "card.ledge_hog",
+   "no": 13,
+   "name": "Ledge Hog",
+   "rarity": "uncommon",
+   "kind": "grind",
+   "cost": 1,
+   "does": "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
+   "today": "She pushes a soldier off a ledge: it says 'drives somebody away'.",
+   "what": "Seen from the ground in front of her, low between the rails, looking up along them. Nearest and largest are the rails: seven of them side by side from edge to edge of the picture, thick round iron rails on short posts, running towards us and apart like the ribs of an open fan, and every one of them glows orange along its top where it has just been ridden, with a few sparks jumping from each. Where they come together stands the only one who rides here: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She slides down the middle rail towards us on her board, crouched, with both arms spread out flat over all the others, the fingers wide, as if they all belonged to her. Her chin is up. Nobody else is there. The place behind is flat, as if cut out of paper, in two or three tones of one clear rust red: a wide stair over the whole width and a low sun right behind her. The glow of the rails lights her from below, warm light comes from the upper left and in front. Nothing is written on anything.",
+   "shape_in_the_hand": "an open fan of glowing lines, and she with spread arms where they meet",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. She stands at 47% across, her face at 28% down, her board at 58% down, her hands at 32% and 62% across. The rails fill the lower half; three of them cross the part from 36% to 66% across. The upper edge is cut off slantwise towards the right.",
+   "cut_out": false,
+   "hand": "card.five_o",
+   "also_send": "card.fifty_fifty",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.long_rail (one rail across, she small)",
+    "card.everything_is_a_ledge (a row of stone blocks)",
+    "card.boardslide, card.nosegrind and card.crooked_grind (one rail from the side)"
+   ],
+   "note": "Five-O is for her on a rail and for the red. Fifty-Fifty has a rail that runs at us.",
+   "keep_out": "A soldier or anybody else; railway sleepers or a train; barbed wire."
+  },
+  {
+   "key": "relic.sponsors_sticker",
+   "no": 14,
+   "name": "Pay to Play",
+   "rarity": "uncommon part, from the shop",
+   "kind": "part",
+   "cost": null,
+   "does": "Each fight takes 25 coin from you and gives 2 more energy every turn.",
+   "today": "A blue sticker with a money sign on it: it says 'more coins'. And the sign is a letter.",
+   "what": "Seen from close by and a little from above, at an angle. Nearest and largest is one thick gold coin, worn smooth and quite plain, standing on its edge and half gone into a slot. The slot is cut in a heavy plate of scratched steel with one round screw in each corner, and the plate is screwed on to the top of a skateboard between its two rows of bolts, over the black grit; of the board one sees the round nose, a strip of pale worn wood along its edge and one cream wheel under it. Out of the slot, round the coin, comes a clear blue-green light: it lights the lower half of the coin, the edges of the slot and the plate, as if something in there had just begun to run. Round it a plain near-black ground with a soft blue glow close behind the board and a touch of dark pink in the lower right corner. Hard light from the upper left on the upper half of the coin. Nothing is written on anything.",
+   "shape_in_the_hand": "half a gold coin in a lit slot",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "A square of its own: 200 px where one of three is taken, 84 in the shop, 86 and 40 on a phone, and then for the rest of the run in the row of what she has: up to 44 px on the desk, 24 on a phone. The coin is a third of the picture wide, its middle at 50% across and 38% down; the plate from 22% to 78% across. The board goes slantwise from the lower left to the upper right and stays inside the picture.",
+   "cut_out": false,
+   "hand": "relic.brass_kicktail",
+   "also_send": "relic.strongbox",
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "relic.strongbox (an open chest of coins)",
+    "relic.hat_on_the_ground (coins falling into a hat)",
+    "relic.bail_money (handcuffs on banknotes)"
+   ],
+   "note": "The first has a board with metal screwed on it, seen like this. The second is for the gold of the coins.",
+   "keep_out": "A money sign, a number or a head on the coin; a second coin; a sticker; a hand; buttons or a lever."
+  },
+  {
+   "key": "card.hangtime",
+   "no": 15,
+   "name": "Hangtime",
+   "rarity": "rare",
+   "kind": "hands",
+   "cost": 1,
+   "does": "Style. A closing-in hit smaller than your health goes into your line as points, five times over, not into you.",
+   "today": "She lies on her back on the floating board and waves: it says 'a rest'.",
+   "what": "Seen from beside the blade, at its height. Nearest and largest is a long bayonet on the end of a rifle: it comes in from the right edge, thrust with full strength, straight across the middle of the picture, and hits nothing but air; pale streaks of its speed trail along it, and one dark glove and a muddy green sleeve hold the rifle at the edge. Just over the blade, not a finger's width from the steel, are the four cream wheels of a skateboard, and on it, crouched small, whole and close to us, hangs the one it was meant for: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. One hand holds the edge of the board, the other is up in the air; she looks down past her knee at the blade that goes by under her, and is amused. Under the blade is empty air. The place behind is flat, as if cut out of paper, in two or three tones of one clear leaf green: a row of low roofs along the lower edge, and a large pale sun behind her. Warm light from the upper left and in front, with a glint on the point of the blade. Nothing is written on anything.",
+   "shape_in_the_hand": "a blade going by under four wheels, and she curled up over them",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. She and the board from 34% to 66% across and from 14% to 56% down, her face at 47% across and 26% down. The blade lies at 64% down, its point at 30% across.",
+   "cut_out": false,
+   "hand": "card.one_foot",
+   "also_send": "char.trooper.idle",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.duck (pink, arrows go by over her)",
+    "card.do_a_kickflip (blue, she tiny over four men)",
+    "card.indy and card.madonna (a grab in the air, nothing under her)"
+   ],
+   "note": "One Foot has her high in the air on this green. char.trooper.idle is for the rifle, the glove and the sleeve.",
+   "keep_out": "The soldier's face or body; the blade touching her or the board; her lying down; clouds of steam."
+  },
+  {
+   "key": "card.owe_it",
+   "no": 16,
+   "name": "Count Your Blessings",
+   "rarity": "uncommon, sold in the shop only",
+   "kind": "none, lit violet as all that is the gods'",
+   "cost": 1,
+   "does": "+5 damage. +5 to the line for each blessing you hold.",
+   "today": "A sealed bill in a black claw: it says 'a debt', and the card pays for what she has been given.",
+   "what": "Seen through her own eyes: she holds her left hand up before her face and looks at it. Nearest and largest is that hand, the palm to us, the five fingers spread wide and pointing up, the thumb at the left, bandages wound round palm and wrist, a worn sheepskin cuff below it. She counts on her fingers what she has been given, and every finger has something: close over each fingertip, as if it belonged to it, floats one thing as big as a plum, bright, with its own light on the finger under it: over the thumb a red heart, over the first finger a yellow bolt of lightning, over the middle finger a gold star, over the ring finger a small steel shield, over the little finger an hourglass with sand in it. All five shine alike. Nothing else is in the picture. The place behind is flat, as if cut out of paper, in two or three tones of one deep clear violet: high church towers with pale windows, and rays that spread from behind the hand. Warm light from the upper left on the bandages; the five things glow. Nothing is written on anything.",
+   "shape_in_the_hand": "an open hand with a small bright thing on every finger",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The palm at 45% across and 72% down; the five things in a bow from 26% across at the thumb over 45% across and 20% down to 64% across at the little finger. The thumb may go close to the disc, the four others are free of it.",
+   "cut_out": false,
+   "hand": "card.nose_grab",
+   "also_send": "card.pay_them_back",
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.look_no_hands (blue, both hands at the edges and the board between them)",
+    "card.sign_here (violet, a paper and a feather)",
+    "card.hush_money (coins and a black claw)"
+   ],
+   "note": "Nose Grab is for the bandaged hand and its size. Pay Them Back is for the violet and its light. The five things are five of the gods' gifts as she holds them: relic.gift_regrowth, gift_frenzy, gift_again, gift_callus, gift_loophole.",
+   "keep_out": "A second hand, or one of the five larger or brighter than the others: then it says 'choose one'; a claw, a paper, a seal; more than five fingers on a hand; rings on the fingers; coins; her face."
+  }
+ ]
+}

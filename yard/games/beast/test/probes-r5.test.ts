@@ -78,10 +78,10 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     expect(dared.state.run.hp, "the forfeit is paid").toBe(plain.state.run.hp - DARE_TUNING.forfeit);
   });
 
-  // F3 (model-a run1 lines 89 and 97): The Bullhorn says "Your first loud card each turn is Loud 3 more", but the big
-  // noise reads the printed Loud: Found You! at Loud 5 added 0 while Encore at 6 added 6 (rules.ts `noise`).
+  // F3 (model-a run1 lines 89 and 97): The Bullhorn says "Your first loud card each turn is Loud 3 more", but the turn's
+  // noise read the printed Loud: Found You! at Loud 5 added 0 while Encore at 6 added 6 (rules.ts `noise`).
   // T5 r9: The Bullhorn lifts the first card that is big as printed (looker-rules finding 3), so its card is Jump Scare's.
-  it("F3: The Bullhorn's card counts toward the big noise at the Loud it now has", () => {
+  it("F3: The Bullhorn's card counts in this turn's Loud at the Loud it now has", () => {
     const room = fakeRoom([{ nerve: 30, push: 4 }], { ctx: ctxOf({}, ["bullhorn"]) });
     playKind(room, "jump_scare", 1);
     const loud = KINDS.jump_scare.base.loud + CAGE_TUNING.bullhorn;
@@ -182,8 +182,8 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     const b0 = encounterState(pack, { caseId: fightId("boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
     const turn2 = told(b0, (k) => k.startsWith("endTurn:"));
     const said = turn2.lines.join("\n");
-    expect(said, said).toMatch(/Counted/);
-    expect([/has Counted/, /counts on/].filter((re) => re.test(said)).length, said).toBe(1);
+    expect(said, said).toMatch(/growing hits/);
+    expect([/has growing hits/, /counts on/].filter((re) => re.test(said)).length, said).toBe(1);
   });
 
   it("F10: a burst's fall to half the nerve is not told as mending", () => {
