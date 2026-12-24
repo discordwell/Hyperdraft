@@ -177,3 +177,32 @@ describe("two hands on one thing do the same whichever came first", () => {
     }
   });
 });
+
+describe("how hard a throw is does not hang on which hand came first", () => {
+  /** What a throw of the container both hold takes off the ship, and what the page says of it before. */
+  const throws = (hands: readonly string[], nights: number, blows: readonly number[] = []): readonly [number, readonly string[]] => {
+    let s = board({ hand: hands.map((x) => `${x}:9`), foes: [{ hull: 999, acts: blows.map((n) => shot(0, n)) }], crates: 1, on: { a0: "c0", a1: "c0" }, blood: 900 });
+    for (let i = 0; i < nights; i++) s = press(s, "end");
+    const says = s.arms.flatMap((a) => /^Thrown: (\d+) now/.exec(String(tell(K, s, a.id).now))?.[1] ?? []);
+    return [(s.foes[0]?.hull ?? 0) - (press(s, "throw:c0:f1").foes[0]?.hull ?? 0), says];
+  };
+  it.each([
+    ["Linked Shoulder, after a turn", "heaveHo", 1, [], 30],
+    ["Linked Shoulder, after three", "heaveHo", 3, [], 72],
+    ["Ram Plate that has stopped three blows of 5", "frontDoor", 3, [5], 71],
+  ] as const)("a Slow Fuse multiplies the container alone, and what is added comes after it: %s", (_, other, nights, blows, n) => {
+    for (const hands of [["stillTicking", other], [other, "stillTicking"]]) expect(throws(hands, nights, blows)).toEqual([n, [`${n}`]]);
+  });
+  it("whatever weighs in, two at a time", () => {
+    const WEIGH = ["stillTicking", "stillTicking+own", "heaveHo", "heaveHo+own", "frontDoor", "frontDoor+metal", "goodRiddance+metal", "giveAHand", "takeThis", "palm"];
+    for (const [i, one] of WEIGH.entries()) for (const two of WEIGH.slice(i + 1)) expect(throws([one, two], 2, [2])[0], `${one}, ${two}`).toBe(throws([two, one], 2, [2])[0]);
+  });
+  it("a hand that is not on the container gives what it gives to every throw in the same order", () => {
+    // Its own container is struck for 3, and theirs for 2, which the Ram Plate stops.
+    const thrown = (far: readonly string[]): number => {
+      const s = board({ hand: ["heaveHo:9", "palm:9", ...far.map((x) => `${x}:9`)], foes: [{ hull: 999, acts: [shot(1, 3), shot(3, 2)] }], crates: 2, blood: 900 });
+      return 999 - (press(s, "grab:a0:c0", "grab:a1:c0", "grab:a2:c1", "grab:a3:c1", "end", "throw:c0:f1").foes[0]?.hull ?? 0);
+    };
+    for (const far of [["stillTicking+own", "frontDoor+metal"], ["frontDoor+metal", "stillTicking+own"]]) expect(thrown(far)).toBe((7 - 3) * 2 + 16 + 2);
+  });
+});

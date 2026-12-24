@@ -181,13 +181,13 @@ export const frontDoor = part({
       c.memo(a, "stopped", had + 1);
       c.memo(a, "ram", rammed(a) + h.n);
     },
-    weight: (_c, a, _n, w) => w + rammed(a),
+    adds: (_c, a) => rammed(a),
     threw: (c, a) => c.memo(a, "ram", 0),
   },
   own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
   metal: {
     name: "Shared Load", grip: 4, text: "Instead: the first blow each turn on what it holds harms nothing. Your next throw is harder by that blow, whichever hand throws.",
-    on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
+    on: { addsOther: (_c, a) => rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
 
