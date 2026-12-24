@@ -51,6 +51,9 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
 /** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
 export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
 
+/** The board itself holds back what such a beat takes until then (`useStruck`): its numbers do not wait a second time. */
+export const holdsBack = ({ beat, beatMs }: { beat: Beat | null; beatMs: number }): boolean => landsIn(beat, beatMs) !== null;
+
 /** One that bursts swells and trembles for so long first. */
 export const SWELLS = 110;
 /** Two who kill each other go in one bang. More go off like a string of firecrackers: so far apart, and closer where they are many, so that no string is longer
