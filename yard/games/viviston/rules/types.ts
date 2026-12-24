@@ -209,8 +209,8 @@ export type Stop = {
 };
 
 export type Chart = { readonly stops: readonly Stop[] };
-/** Somebody who has come back, by the signal they are met with, and the stop they stand at. */
-export type Returned = { readonly id: string; readonly stop: string };
+/** Somebody who has come back, by the signal they are met with, the act that was chosen in, and the stop they stand at. Some runs of 2026-12-24 were saved without the act: it was an earlier one. */
+export type Returned = { readonly id: string; readonly act?: number; readonly stop: string };
 /** What a choice says of whoever it brings back: the act, the days until then where it is in this one, and the kind of stop. */
 export type Coming = { readonly id: string; readonly act: number; readonly days: number | null; readonly at: Meets };
 /** A stop that was made, as it is remembered at the end. */
