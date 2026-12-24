@@ -58,7 +58,9 @@
   "{head:? theirs}": ["They will choose something then.", "the grey cat with a question mark"]
  },
  "called": {
-  "t:sick": ["the green cats", "why are the cats green"]
+  "t:sick": ["the green cats", "why are the cats green"],
+  "t:sneaky": ["the cat under a blanket", "the cat under a striped blanket", "why is there a cat under a blanket"],
+  "t:runs-off": ["ran off the couch", "ran away", "chased off"]
  },
  "same": {"sofa": "couch", "food": "bowl", "sun": "sunbeam", "score": "points", "trick": "round", "creature": "cat", "monster": "cat", "strength": "number", "power": "number", "race": "breed"}
 }

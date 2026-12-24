@@ -108,6 +108,10 @@ const voices: Record<FrameVoice, Voice> = {
     for (const [name, at] of [['D3', 0.02], ['A3', 0.1], ['D4', 0.18]] as const) mallet(s, at, note(name), 0.7, 0.55);
     embers(s, 0, 0.2, 6, 0.3);
   }), 1),
+  learnt: v(520, -14, (s) => {
+    mallet(s, 0, note('A4'), 0.2, 0.55);
+    mallet(s, 0.085, note('E5'), 0.3, 0.6);
+  }, 1),
   win: v(1900, -3, (s) => s.hall(1, 1800, -13, () => {
     for (const [i, name] of (['D4', 'F#4', 'A4', 'D5'] as const).entries()) {
       mallet(s, i * 0.1, note(name), 0.8, 0.6);

@@ -228,18 +228,19 @@ def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
 
 
 def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mark) -> list[dict]:
-    """The small questions: the manual's own, each in its chapter; what everybody asks of every game (`questions.json`); and
-    the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
+    """The small questions: the manual's own, each in its chapter; those about a card (`about`); what everybody asks of every game
+    (`questions.json`); and the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
     out = [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
            for s in wiki.manual for i, q in enumerate(s.questions)]
-    for a, q in zip(out, [q for s in wiki.manual for q in s.questions]):
+    out += [{"id": f"of-{slug(q.card)}-{i + 1}", "on": cards[q.card], "q": q.ask, "a": mark(q.answer, cards[q.card])} for i, q in enumerate(wiki.about)]
+    for a, q in zip(out, [*(q for s in wiki.manual for q in s.questions), *wiki.about]):
         if q.also:
             a["also"] = [*q.also]
     said = {p["id"]: p["text"] for p in pages}
     at: dict[str, str] = {}  # in which chapter each stands
     for id, ask in QUESTIONS["asks"].items():
-        if "a" in ask:  # the table's own, and the same in every game
-            out.append({"id": id, "on": at["turn"], **ask})
+        if "a" in ask:  # the table's own, and the same in every game that does not say otherwise
+            out.append({"id": id, "on": at["turn"], **ask, **QUESTIONS["games"][wiki.game].get(id, {})})
             continue
         by = QUESTIONS["games"][wiki.game][id]
         if isinstance(by, str):  # its manual asks that already, in its own words

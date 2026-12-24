@@ -52,9 +52,10 @@ MANUAL = (
          "after another.",
          "what do i do here", "what is drafting", "how does the draft work",
          "never done a draft"),
-        ("How many cards do I take?", "Always {TAKE} from a pack, until it is empty. After {PACKS} packs each you have {POOL} cards.",
+        ("How many cards do I take?", "Always {TAKE} from a pack, until it is empty: press those you want, then the button. After {PACKS} packs each you have {POOL} cards.",
          "how many cards do i pick", "why can i only take two cards", "take more than two", "how many packs are there", "how long does the draft take",
-         "pressed a card and it says one more", "why must i take another one", "one more button"),
+         "pressed a card and it says one more", "why must i take another one", "one more button",
+         "the take two button does nothing", "i cant press take two"),
         ("Can I change my pick?", "Until you pass the pack on. After that what you took stays yours, and what you left is gone.",
          "cant change my pick anymore", "put a card back", "i took the wrong card"),
         ("Where did the other cards go?", "The others took them while the pack went round. When a pack comes back, the page shows which.",
@@ -80,7 +81,8 @@ MANUAL = (
          "how do i make a deck", "change my deck", "can i change my deck", "should i just use the deck it made", "is the deck good",
          "swap a card in my deck for one at the side", "put in a card from the side"),
         ("How many cards must a deck have?", "At least {LEAST}, with the lands. The usual is {SPELLS} cards and {LANDS} lands.",
-         "how many cards in the deck", "how many lands do i need", "how many lands should i have", "how big is a deck"),
+         "how many cards in the deck", "how many lands do i need", "how many lands should i have", "how big is a deck",
+         "are 19 lands too many", "too many lands in my deck", "how many lands for 40 cards"),
         ("Why can’t I press Play?", "Your deck has too few cards. Put some in, or give it more lands, until there are {LEAST}.",
          "play button is grey", "cant start the match", "play does not work",
          "cant start with my deck"),
@@ -117,6 +119,9 @@ MANUAL = (
          "do i keep my cards for next time", "collect cards", "keep my deck", "start again"),
         ("Can I play without drafting?", "Yes: on the draft’s first page, choose a deck that is ready.",
          "can i play a deck without drafting", "skip the draft", "ready deck", "play at once"),
+        ("How do I get a card of the deck I beat?", "Win a match, and right after it you take one card out of their deck. It starts your next match in your hand. After the last match there is none to"
+         " take.",
+         "i won how do i get one of their cards", "i beat ada where is my card", "when do i get the card"),
     ), "test_the_three_matches_as_the_wiki_tells_it"),
     ("start", "How a match begins", (
         "Each side has {LIFE} life and {HAND} cards. Chance says who begins, and that player does not draw on the first turn.",
@@ -151,6 +156,8 @@ MANUAL = (
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
         *magic_asks.CASTING,
+        ("Why can’t I play my counterspell?", "It answers a spell, so it can be played only while theirs is waiting to happen. Keep the lands for it unused: you are asked when they cast one.",
+         "a card that counters a spell wont play", "counter target creature spell wont play", "cant cast exclude", "when can i counter something"),
     ), "test_casting_as_the_wiki_tells_it"),
     ("fight", "The fight", (
         "Drag creatures to the middle to attack. They tap, and always go for the player, never for a creature. A creature cannot attack in the turn "
@@ -177,6 +184,9 @@ MANUAL = (
         ("What if I have the same legendary creature twice?", "The older one goes to the graveyard."),
         ("What becomes of an aura when its creature dies?", "It goes to the graveyard too. Equipment stays on the table."),
         *magic_asks.CARDS,
+        ("Why did my creature get bigger?", "Its card says when, or another card gave it something. With evolve it gets a counter each time a larger creature comes to your side. Counters "
+         "stay, and what lasts until end of turn does not.",
+         "my creature grew by itself", "my creature got bigger when i played another one", "why does it have a plus one now"),
     ), "test_where_cards_go_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Bring the other side from {LIFE} life to {ZERO}. Whoever has to draw a card and has none left loses too.",

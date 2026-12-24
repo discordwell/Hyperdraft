@@ -87,6 +87,15 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   return { spots, whole, itself };
 }
 
+/** Questions that a card of one's own asks. */
+const ASKED = /^(choice|target)$/;
+/** The one answer on the board to such a question, where all else there is lets it be. */
+export function yesOf(moves: readonly Move[], ask: string | null, pass: Move | undefined): Move | undefined {
+  if (ask === null || !ASKED.test(ask) || !pass || !can(pass)) return undefined;
+  const own = moves.filter((m) => can(m) && m !== pass);
+  return own.length === 1 && (own[0].source !== null || own[0].targets.length > 0) ? own[0] : undefined;
+}
+
 /** Decisions that a move of the other side waits for. */
 const WAITS = /^(respond|block)$/;
 /** Whether what is taken up now answers a move of theirs that waits, and could be let be. */

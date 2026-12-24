@@ -55,7 +55,8 @@ MANUAL = (
         ("Which cat can I play?", "Any cat of your hand. It costs nothing, and each of you plays one in every round.",
          "why cant i play two cats", "can i play more than one cat", "what does a cat cost", "why cant i play this cat"),
         ("Why can’t I choose the place?", "Whoever leads names it. When you answer, your cat goes to the place that is lit.",
-         "why cant i choose where my cat goes", "why cant i play it there", "choose where the cat lies"),
+         "why cant i choose where my cat goes", "why cant i play it there", "choose where the cat lies",
+         "why cant i pick where the cats go"),
         ("Who leads the next round?", "You and they in turn, unless a cat or the head of a house changes it. A yellow arrow in the middle says that you lead. With a hedge under it, they do.",
          "why do they get to start this round", "how do i go first again", "who begins the round", "why is it their turn again", "why do they lead twice"),
         ("How many rounds are there?", "There are {ROUNDS}. After the last one, the house with more points wins.",
@@ -83,7 +84,8 @@ MANUAL = (
         ("How do I make my cats stronger?", "Get cats onto your couch: each makes every cat you play {COUCH} better. Lead with Sleek cats, which are {SLEEK} better then.",
          "how do i make my cats numbers higher", "make my cats better", "higher numbers on my cats", "my cats are too weak"),
         ("Why has my cat another number now?", "The couch, the breed and the cats in your house change it from round to round. Rest the mouse on the cat, or a finger, and it says what counts.",
-         "why is my cat weaker than last round", "the number on my cat changed", "my cat got weaker"),
+         "why is my cat weaker than last round", "the number on my cat changed", "my cat got weaker",
+         "my cat was 11 now its 14", "the number went up by itself"),
     ), "test_the_places_as_the_wiki_tells_it"),
     ("bowl", "Too many at the bowl", (
         "With {MANY} cats at the bowl everybody there is sick. Then each of them costs {SICK} point and gives nothing: {FULL} points become {ILL}.",
@@ -114,6 +116,9 @@ MANUAL = (
          "what do the four colors of cats mean", "what kinds of cats are there", "the small sign on a cat", "what is a breed"),
         ("Why did I not get the cat I beat?", "It is Fluffy, and too heavy to take: it lies down in its owner’s house though it lost. Your own cat comes home to you as always.",
          "i won but they kept their cat", "their cat went back to them", "i beat the fluffy one and did not get it"),
+        ("Why is the sign of my cat pale?", "Its breed does not count now. A Sleek, a Scrappy or a Sneaky cat has its strength only when it leads, and now it answers. A Fluffy cat’s counts "
+         "either way.",
+         "why is the +2 on my cat greyed out", "the plus is grey", "the sign on my cat is faded"),
     ), "test_the_breeds_as_the_wiki_tells_it"),
     ("powers", "Powers", (
         "Every cat can do one thing no other cat can. A cat works for the house it lies in, whoever played it, so it can pay to lose a bad one to them.",
@@ -121,10 +126,11 @@ MANUAL = (
     ), (
         ("Does the Brigadier stop everything the other cat does?", "He stops what it does in this trick. What it does later, by lying in a house, still works. So does its breed."),
         ("Where does a stolen cat lie down?", "At the same place, in your house."),
-        ("Where is a cat that has run off?", "Gone for this match. It counts for nobody.",
+        ("Where is a cat that has run off?", "Gone for this match. It counts for nobody. A power sent it away: the clock at the top of the table shows whose.",
          "all my cats ran off the couch", "the cats ran away",
          "they threw my cat out", "my cat was chased away", "my cat left the house",
-         "threw my cat out on the grass"),
+         "threw my cat out on the grass",
+         "one of my cats just ran off the couch", "a cat walked off the couch"),
         ("Must I use a power that asks me?", "Where it says “may”, no. The big button then says “Take nobody” or the like."),
         ("When does the power of my cat happen?", "The first sign under it says when: a rosette when it wins, a torn one when it loses, an arrow when it leads, a sleeping cat when it lies down. "
          "With a place, it works while it lies there.",
@@ -145,7 +151,8 @@ MANUAL = (
         ("Do I see their cats?", "Their hand sits behind the hedge. You see who it is only with Gary or Gary Junior in your house, or when a cat went back to their hand.",
          "why cant i see their cat", "see their hand"),
         ("How do I get more cats?", "After {HALF} rounds {MORE} more come to your hand. Otherwise only a few cats bring one back to it.",
-         "how do i get more cards", "how do i get more cats in my hand", "i have no cats left", "draw cards"),
+         "how do i get more cards", "how do i get more cats in my hand", "i have no cats left", "draw cards",
+         "when do i get new cats"),
         ("How do I get a cat back?", "A cat that lies in a house stays there. Only a few powers bring one back to your hand, such as Midnight Pancake’s.",
          "how do i get my cat back", "take a cat back"),
     ), "test_your_hand_as_the_wiki_tells_it"),

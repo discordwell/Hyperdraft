@@ -18,6 +18,7 @@ from src.ai.depths.think import Effort, Thinker
 from src.engine import depths_core as C
 
 LEARNS = ("fire", "look", "play")
+SMALL = 0.25  # seconds for the answer to a shot that does 1 damage: whoever fires waits for it, and has more of them
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,8 @@ class Bot:
         sea = game.sea
         if decision.kind == "block":
             self.plan = []
-            return port.action(sea, self.thinker.answer(sea, self._late()))
+            small = sea.shot_reach(sea.boats[sea.shot.target].depth) <= 1
+            return port.action(sea, self.thinker.answer(sea, self._late(SMALL if small else self.level.seconds)))
         if not self.plan or self.plan[0] not in C.moves(sea):
             self.plan = self._turn(sea)
         move = self.plan.pop(0)
@@ -50,12 +52,13 @@ class Bot:
         return port.action(sea, move)
 
     def _turn(self, sea: C.Sea) -> list[C.Move]:
-        soon, late, last = self._late(0.3), self._late(0.8), self._late()
+        seconds = self.level.seconds
+        soon, late, last = self._late(0.3 * seconds), self._late(0.8 * seconds), self._late(seconds)
         sure = self.thinker.sure(sea, soon) if self.level.effort.wins else None
         return [sure] if sure is not None else self.thinker.turn(sea, late, last)
 
-    def _late(self, part: float = 1.0) -> Callable[[], bool]:
+    def _late(self, seconds: float) -> Callable[[], bool]:
         if self.clock is None:
             return lambda: False
-        clock, end = self.clock, self.clock() + part * self.level.seconds
+        clock, end = self.clock, self.clock() + seconds
         return lambda: clock() >= end
