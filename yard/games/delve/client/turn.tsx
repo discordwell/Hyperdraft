@@ -398,7 +398,7 @@ export function guardsOf(p: Preview | null): Record<number, number[]> {
 /** What a run of the Work does with the cards left in the hand (`LeftInHand`): its fires from the hand, and the cards the course keeps there after it. */
 function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const screen = f?.after.screen;
-  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [], gone: [] };
+  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [], gone: [], works: [] };
   const fires = new Map<number, { readonly uid: number; readonly tier: number; readonly times: number }>();
   for (const x of f.fires) if (x.at === FROM_HAND && x.after !== true) fires.set(x.uid, { uid: x.uid, tier: x.tier, times: x.times });
   const read = (state: GameState) => courseOf(encSim({ game, state, log: createLog(false) }));
@@ -411,7 +411,7 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const held = heldCards(now);
   const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && !held.includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
   // What has a card that dug hit too (Elbow Grease, 2026-12-24): one entry for each card in the hand and the card it does it for.
-  const works = new Map<string, NonNullable<LeftInHand["works"]>[number]>();
+  const works = new Map<string, LeftInHand["works"][number]>();
   for (const [k, x] of f.fires.entries()) {
     if (x.by === undefined) continue;
     const key = `${x.by}:${x.uid}`;

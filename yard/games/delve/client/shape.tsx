@@ -348,7 +348,7 @@ export type LeftInHand = {
   readonly stay: readonly { readonly uid: number; readonly up: number }[];
   readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
   readonly gone: readonly number[];
-  readonly works?: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
+  readonly works: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
 };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
