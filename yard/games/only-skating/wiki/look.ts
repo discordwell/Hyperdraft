@@ -24,8 +24,8 @@ export const LOOK: WikiLook = {
 h2, .kind, .diff-n { color: ${p.brass}; }
 h1 { letter-spacing: 0.02em; }
 .sitenav, .brand-name { letter-spacing: 0.04em; }
-/* The front page opens on her, coming down the longest stair in the city. */
-.lead-tile { display: flex; flex-direction: column; justify-content: flex-end; min-height: 380px; padding: 22px 26px; }
+/* The front page opens on her, coming down the longest stair in the city; so high on a desk that her board is in it. */
+.lead-tile { display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(380px, 48vw, 560px); padding: 22px 26px; }
 .lead-tile .lt-pic { position: absolute; inset: 0; width: auto; }
 .lead-tile .lt-pic img { object-fit: cover; object-position: 50% 30%; }
 .lead-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(15deg, ${p.ink} 12%, transparent 58%); }

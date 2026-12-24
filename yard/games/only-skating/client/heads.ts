@@ -46,7 +46,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   marshal: { x: 95, y: 0, side: 132 },
   provost: { x: 102, y: 2, side: 132 },
   old_no: { x: 95, y: 26, side: 257 },
-  pay_wagon: { x: 0, y: 0, side: 300 },
+  // His who stands on it, with the arm he has up.
+  pay_wagon: { x: 176, y: 0, side: 140 },
   privateer: { x: 110, y: 6, side: 146 },
   quiet: { x: 76, y: 4, side: 183 },
   receiver: { x: 230, y: 4, side: 140 },

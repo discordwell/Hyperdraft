@@ -6,7 +6,7 @@
 // them, and the light stays on her and on whoever struck her. With motion off nothing moves and the page stands as it is
 // until it turns.
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, Point, Travelled } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -21,8 +21,8 @@ const OFF = { down: 420, up: -200 } as const;
 
 /** One of them in the last picture: the feet, in px of the page, and the height. */
 type Stood = { readonly feet: Point; readonly height: number };
-/** The last picture of a run lost: she where the blow threw her, `thrown` of her heights from where she stood, and whoever struck her where he stands now, or nobody. */
-export type LastPicture = { readonly her: Stood & { readonly thrown: number }; readonly him: (Stood & { readonly who: FigureId }) | null };
+/** The last picture of a run lost: she where the blow threw her, `thrown` of her heights from where she stood, and whoever struck her where he stands then, or nobody; `over`: he has come to stand over her. */
+export type LastPicture = { readonly her: Stood & { readonly thrown: number }; readonly him: (Stood & { readonly who: FigureId; readonly over: boolean }) | null };
 /** An oval of light: its middle and how far it reaches. */
 type Pool = { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
 
@@ -50,17 +50,26 @@ export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number):
   }, light.dark);
 }
 
-/** Both as the stage has them now: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
-export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null): LastPicture {
+/** Both as the stage has them: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
+export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null, over = false): LastPicture {
   const drawn = (f: Stood, off = 0): Stood => (gone === null ? { feet: { x: f.feet.x + off, y: f.feet.y }, height: f.height } : { feet: { x: gone.from.x + (f.feet.x + off - gone.from.x - gone.x) * gone.nearer, y: gone.from.y + (f.feet.y - gone.from.y) * gone.nearer }, height: f.height * gone.nearer });
   const him = l.foes.find((f) => FIG.foe(f.uid) === by);
-  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), ...drawn(him, strays) } };
+  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), over, ...drawn(him, strays) } };
 }
 
-/** The last picture there was, for the page that comes of it (`leftStanding`). */
+/** The stage of the fight on the page, while there is one, and what it said last (`leftStanding`). */
+let stage: ((by: FigureId | null) => LastPicture | null) | null = null;
 let left: LastPicture | null = null;
-/** How the two of them stood on the last frame of the fight that lost the run, in px of its page, so that the page after it can go on from there, and stands so until the next fight: null where nothing moved, or no fight was seen to end. */
-export const leftStanding = (): LastPicture | null => left;
+/**
+ * How the fight that lost the run leaves the two of them, in px of its page: where the stage has her lie and where whoever
+ * struck her ends his way to her, whichever of its pictures were drawn, so that the page after it goes on from there and
+ * stands so until the next fight. Null where nothing moves, or no fight was on the page. Regression (filmed, 2026-12-24): it was
+ * where they stood in the last picture drawn, and where the page stood still for half a second that was one of his way.
+ */
+export function leftStanding(by: FigureId | null): LastPicture | null {
+  if (stage !== null) left = stage(by);
+  return left;
+}
 
 /** The dark is painted this many times smaller than the page: it has no edge anywhere. */
 const COARSE = 6;
@@ -86,10 +95,7 @@ function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" 
   const t = useSince(ends) ?? Number.POSITIVE_INFINITY;
   const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.drawnAt?.(FIG.hero)?.thrown ?? 0, store.stageApi?.travelled?.() ?? null);
   const light = lightOf(picture, t - ends.lies);
-  useLayoutEffect(() => {
-    left = picture;
-    paintDark(canvas.current, light);
-  });
+  useLayoutEffect(() => paintDark(canvas.current, light));
   return <canvas ref={canvas} data-region="last-light" data-dark={light === null ? 0 : light.dark.toFixed(2)} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", visibility: light === null ? "hidden" : undefined }} />;
 }
 
@@ -97,12 +103,21 @@ function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" 
 const GOING = { foot: '[data-region="kerb"]', down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="place-sign"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
 
 export function FightEnds(props: { readonly ends: Ends | null; readonly layout: FightLayout; /** How far the kerb comes down (kerb.tsx `kerbFalls`). */ readonly falls: number }) {
-  const { speed, motion } = useSnap().shell.settings;
-  const { ends, layout, falls } = props, stands = ends === null || levelOf(motion) === "off";
-  useEffect(() => {
-    if (stands) left = null;
-  }, [stands]);
-  if (stands) return null;
+  const store = useStore(), { speed, motion } = useSnap().shell.settings;
+  const { ends, layout, falls } = props, still = levelOf(motion) === "off", now = useRef({ layout, still });
+  useLayoutEffect(() => void (now.current = { layout, still }));
+  useLayoutEffect(() => {
+    const mine = (by: FigureId | null): LastPicture | null => {
+      const { layout, still } = now.current, his = by === null ? null : (store.stageApi?.drawnAt?.(by) ?? null), hers = store.stageApi?.drawnAt?.(FIG.hero) ?? null;
+      return still || hers === null ? null : lastPicture(layout, by, his?.comes ?? 0, hers.thrown ?? 0, store.stageApi?.travelled?.() ?? null, his?.comes !== undefined);
+    };
+    left = null;
+    stage = mine;
+    return () => {
+      if (stage === mine) stage = null;
+    };
+  }, [store]);
+  if (ends === null || still) return null;
   const k = speedFactor[speed];
   const goes = (how: keyof typeof GOING): string => `[data-region="fight"] ${GOING[how]} { animation: skate-goes-${how} ${PACE.flip * k}ms ${CURVE.fall} ${ends.after * k}ms forwards; pointer-events: none; }`;
   return (
