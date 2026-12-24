@@ -30,6 +30,7 @@ import { landMidTurn } from "./payload.ts";
 import { closingHit, lendHealth, wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct } from "./stale.ts";
+import { spotAdds } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -1100,6 +1101,8 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
   const t = lineTuning(es.game), { hand, habits } = es.enc.piles;
   const ofPart = (key: PartKey, adds: number): Pick<TimesPart, "adds" | "from"> => (adds === 0 ? { adds } : { adds, from: givers(es, [[key, adds]]) });
   const near = standing(es, s, "closingTimes") > 0 ? closingHit(es, s) : 0;
+  // The place's comes with the last of the line: a landing played back card by card has it once every trick is in.
+  const hour = cards.length < s.cards.length ? 0 : spotAdds(es, s);
   const plainAdds = Math.min(1, standing(es, s, "plainAdds"));
   const plain = plainAdds === 0 ? 0 : cards.filter((c) => c.plain && counts(c)).length;
   const more: readonly TimesPart[] = [
@@ -1118,6 +1121,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     // Training Wheels: she gets better at it each time round.
     { what: "rides", n: ridesOf(s), ...ofPart("training_wheels", holds(es, "training_wheels") ? t.parts.wheelsRide * ridesOf(s) : 0) },
     ...crowdPart(t, s, cards),
+    { what: "hour", n: hour, adds: hour },
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
   const most = t.parts.timesMost + t.parts.timesRide * ridesOf(s);

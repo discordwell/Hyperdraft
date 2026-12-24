@@ -594,10 +594,10 @@ export type LandingItem = {
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
 export type TimesPart = {
-  readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "closing" | "plain" | "most";
+  readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "closing" | "plain" | "hour" | "most";
   readonly n: number;
   readonly adds: number;
-  /** `tricks`: how many there are of each kind. */
+  /** `tricks`: how many there are of each kind. (`hour`: the place's own, what the Town Clock's hand stands at.) */
   readonly of?: BarRead;
   /** What cards and parts bring of it by their own words, each by its name. What is left of `adds` is so for anybody. */
   readonly from?: readonly Gives[];

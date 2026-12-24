@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
+import type { Landing } from "../mechanics/types.ts";
 import { CLOCK, COLLECTION, GUN, LORD, PLANK, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
@@ -37,7 +38,7 @@ describe("the Town Clock", () => {
       (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = hour;
     }), ["kickflip", "kickflip", "brace"]);
   const hour = (s: GameState) => viewOf(s).spot.trick!.n;
-  const plays = (s: GameState, card: string) => play(game, s, inHand(game, s, card)[0]!).state;
+  const plays = (s: GameState, card: string, on: number | null = null) => play(game, s, inHand(game, s, card)[0]!, on).state;
 
   it("goes on an hour with each trick, past twelve to one, and for no card that is no trick", () => {
     let s = start("a1-clock");
@@ -54,10 +55,31 @@ describe("the Town Clock", () => {
         const s = edit(game, plays(at(h === 1 ? 12 : h - 1, turn, difficulty), "kickflip"), (es) => void (es.enc.player.block = 50));
         const costs = turn < CLOCK.from ? 0 : Math.ceil(h * CLOCK.per[difficulty]);
         const land = viewOf(s).lands[0]!, { ride } = viewOf(s), says = `you lose ${costs} health`;
-        expect([land.landing.trick?.n ?? 0, ride.trick?.n ?? 0, ride.takes]).toEqual([costs, costs, costs]);
+        expect([ride.trick?.n ?? 0, ride.takes]).toEqual([costs, costs]);
         expect([land.words, ride.words].map((w) => w.includes(says))).toEqual([costs > 0, costs > 0]);
         for (const end of ["ride", `land:${land.foe}`]) expect(s.run.hp - endTurn(game, s, end).state.run.hp).toBe(costs);
       }
+  });
+  it("lands the hour with the line, as a part of its multiplier", () => {
+    const [low, high] = [at(2, 2), at(9, 2)].map((s) => viewOf(plays(s, "kickflip")).lands[0]!.landing) as [Landing, Landing];
+    expect([low, high].map((l) => l.parts.find((p) => p.what === "hour")?.adds)).toEqual([3, 10]);
+    expect(high.times - low.times).toBeCloseTo(7);
+    expect(high.deals).toBeGreaterThan(low.deals);
+  });
+  it("drops back to one once she has landed, after it has struck, and stays where it is for a ride; both buttons say so", () => {
+    const s = plays(at(7, 2), "kickflip"), land = viewOf(s).lands[0]!, { ride } = viewOf(s);
+    expect([land.words.includes("The hand drops back to one."), ride.words.includes("The hand stays at eight.")]).toEqual([true, true]);
+    expect(land.landing.trick?.mark).toMatchObject({ n: `${CLOCK.opens}`, most: true });
+    expect([endTurn(game, s, `land:${land.foe}`), endTurn(game, s, "ride")].map((x) => hour(x.state))).toEqual([CLOCK.opens, 8]);
+  });
+  it("counts a landing in the middle of a turn: what she plays after it goes on from there, and the hand drops as the turn ends", () => {
+    let s = plantHand(game, at(4, 2), ["kickflip", "stomp", "kickflip"]);
+    s = plays(plays(s, "kickflip"), "stomp", one(s, "town_clock").uid);
+    expect(hour(s)).toBe(5);
+    s = plays(s, "kickflip");
+    expect(hour(s)).toBe(6);
+    const over = endTurn(game, s, "ride").state;
+    expect([s.run.hp - over.run.hp >= 6, hour(over)]).toEqual([true, CLOCK.opens]);
   });
   // Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the clock's sign over his head too.
   it("says what it will strike over itself, and over nobody who stands beside it", () => {

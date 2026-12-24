@@ -222,18 +222,28 @@ Every LAND says the same of the men it leaves standing, because that is the choi
 When the plates are what brings it down, both say **Down it goes**.
 
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
-> **Every trick of hers moves its hand an hour. When her turn ends it strikes, and takes the hour out of her.**
+> **Every trick of hers moves its hand an hour. The hour is in her multiplier, and as her turn ends it strikes: she loses as
+> much health. A landing uses the hour up, and the hand drops back to one.**
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
   one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell. It is the
   painted tower, cut into the pieces that move (`final/vigil/pieces/town_clock.webp`, `skin/clock.ts`), its shaft shorter than
   it was painted so that the face is the largest thing there, on a phone too. The square round it is painted whole
   (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
-- **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
-  the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
-  Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
-- **It asks, each turn, for a number.** Everything else in the game says one more trick is better. Here the next trick costs
-  one more until twelve, and the one after that makes it one. So a small hand stops early or saves its Block, a big one goes
-  round, and both have to look at the clock before the first card.
+- **The rule:** each trick moves the hand one hour, and after twelve comes one. A card that is no trick moves nothing. The hour
+  is added to her multiplier, a part of the sum like any other. From turn 2 it strikes as her turn ends, whether she lands or
+  rides: she loses the hour in health, on Regular half of it, and Block doesn't stop it. Then, if she landed, the hand drops
+  back to one; if she rode, the next turn goes on from where it stands. A landing that fells it comes first.
+- **It asks, each turn, for LAND or RIDE ON.** Land the eight now, for eight health, and begin again at the bottom, cheap and
+  small. Or ride: pay the eight, keep them, and land them next turn with whatever they have grown to, if the hand has not gone
+  past twelve by then. And a number still: the trick that makes it one o'clock takes eleven off the multiplier, and eleven off
+  what the turn costs.
+- **Why both halves** (tried on 24 December, by hand on three decks and by count on 18 of Hard, each with a look ahead at the
+  turns to come). As it was built, the hour cost the same on both ends and said nothing about which. *A landing shakes the
+  hand to one before it strikes*, alone: on turn 2 it is LAND for 15 decks of 18, and landing every turn is safe and long.
+  *The hour lands with her*, alone: it is RIDE for 13 of 18, then the one great landing; its end is what it would be with no
+  clock there. Both, with the strike before the drop: turn 1 is LAND for 7 and RIDE for 11, turn 2 for 6 and 11, turn 3 for 3
+  and 9 with 5 felled. One habit all fight long (land each turn, each second, only to fell it) loses 17 health where choosing
+  loses 13, and choosing is better in 15 of the 18.
 - **Turn 1 costs nothing.** Tried both ways by hand with three decks of Act 1's end: struck from turn 1 it took 3 to 5
   health for an ordinary first hand, and nothing to do about it but play fewer tricks. That is a fee. Left alone, turn 1 is
   where the hand is set: it stands at 3 to 5 as turn 2 begins, and that is already the question.
@@ -241,7 +251,11 @@ When the plates are what brings it down, both say **Down it goes**.
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
-  because it comes with both.
+  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. In the sum by the line the
+  hour is the dial's sign and what it adds.
+- **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
+  the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
+  sinks with it.
 - **The strike:** the iron man comes out of his niche, the hammer falls, the bell rings, and the number comes off the dial
   over the square in a ring. Her health
   goes, with a blow's number and its sound, as it reaches her.

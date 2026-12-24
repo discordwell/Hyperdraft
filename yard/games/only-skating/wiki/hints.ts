@@ -72,7 +72,7 @@ export const hints: Hints = {
     shrine_walker: "Finish this one fast rather than ride for a bigger line.",
     knight_captain: "Have your Block up on turns 2, 5 and 8, when his Great Hammer comes. If you want to ride, do it the turn after, when he hits for much less.",
     pay_wagon: "Play enough Block to stop each of its men, but start only when you can finish it in a turn or two. When a landing can finish it, land on the man next to the Wagon, so the hit goes through only him.",
-    town_clock: "Count before your first trick. Eleven o'clock costs you 11 health on Hard and 6 on Regular, but two tricks more and it is one o'clock. Block doesn't stop it, so leave Block cards in your hand and play tricks.",
+    town_clock: "Count before your first trick. At eleven o'clock your landing has 11 more on its multiplier, and the turn costs you 11 health on Hard, 6 on Regular. Two tricks more and it is one o'clock: cheap, but the 11 are gone. So ride on early and land late. Block doesn't stop the strike.",
     unpaid: "Don't spend a landing on him alone. Stop him with your Block, and he hurts the Wagon for you.",
     many: "Each Handful takes a spin off every landing, so have other tricks for the turn after he falls.",
     handful: "Land grinds, hand tricks or flips on them.",

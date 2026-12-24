@@ -46,7 +46,7 @@ describe("what a foe does by the place it stands in", () => {
   // Regression (2026-12-24): the Town Clock's page said "Every turn: Strikes the Hour." and "On Hard only its health changes.", and nothing of the hour.
   it("stands on its own page, with what Hard makes of it", () => {
     const parts = wikiData.own!.enemyParts!("town_clock"), clock = Object.values(game.content.enemies).find((e) => String(e.id) === "town_clock")!;
-    expect(parts.flatMap((p) => p.lines).join(" ")).toMatch(/^Strikes the Hour: .*Each trick moves it one hour on/);
+    expect(parts.flatMap((p) => p.lines).join(" ")).toMatch(/^Strikes the Hour: .*Each trick moves it one hour on.*on Hard you lose as much health as the hour, on Regular half/);
     expect(sameOnHard(game, clock, parts)).toBeNull();
   });
 });

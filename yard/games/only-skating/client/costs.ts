@@ -120,7 +120,9 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   const taken = lands.map((x) => [...x.bill.parts.values()].find((p) => p.part.why === "place")), first = taken[0];
   const same = first !== undefined && taken.every((p) => p !== undefined && p.n === first.n);
   const none = taken.every((p) => p === undefined);
-  const place: Seen | null = same ? { n: first.n, would: first.would, pale: pointed && !landing } : says !== null && none ? { n: says, would: false, pale: lands.length > 0 || (pointed && !landing) } : null;
+  // Where the sign names no cost, what the place takes however she ends her turn stands over whatever takes it (the Town Clock) and on both ends, and a fourth time here it was one too many.
+  const either = same && says === null && [...(ride?.bill.parts.values() ?? [])].some((p) => p.part.why === "place");
+  const place: Seen | null = either ? null : same ? { n: first.n, would: first.would, pale: pointed && !landing } : says !== null && none ? { n: says, would: false, pale: lands.length > 0 || (pointed && !landing) } : null;
 
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
