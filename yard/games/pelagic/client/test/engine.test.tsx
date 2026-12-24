@@ -180,12 +180,20 @@ describe("the legal actions", () => {
 
   it("ask for no card on a turn that wins, and take its end; on any other the spend step comes first", () => {
     // Regression (Pelagic's screen, 2026-12-22): with YOU WIN on the page, END TURN answered SPEND 2 CARDS.
+    // The runs' own turns, and the same with the hunter at its last health, so that whoever strikes wins.
+    const last = (s: PgState): PgState => {
+      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } };
+      const hunter = theHunter(quiet(s.inner));
+      inner.screen.enc.enemies.find((e) => e.uid === hunter)!.hp = 1;
+      return { ...s, inner: inner as unknown as PgState["inner"] };
+    };
     const wins = { yes: 0, no: 0 };
-    for (const s of turns) {
+    for (const s of [...turns, ...turns.filter((t) => t.draft?.orders.some((x) => x.kind === "s") === true).map(last)]) {
       const over = overLimit(engine, s);
       const t = engine.observe(over).turn;
-      if (t === null || t.spend === null || t.spend.open || t.end.why !== null) continue;
+      if (t === null || t.spend?.open === true || t.end.why !== null) continue;
       const won = winsOf(t.outcome, theHunter(quiet(over.inner)));
+      if (!won && t.spend === null) continue;
       wins[won ? "yes" : "no"]++;
       expect(t.end.key).toBe(won ? KEY.endTurn(t.draft) : KEY.spendOpen);
       expect(engine.step(over, won ? KEY.spendOpen : KEY.endTurn(t.draft)).ok).toBe(false);
@@ -287,7 +295,7 @@ describe("a change of the draft", () => {
     const after = engine.observe(o.state);
     expect(engine.shown(o.log, before, after)).toEqual([]);
     expect(engine.present(o.state)).toEqual(engine.present(s));
-    expect(engine.undoable(o.action, o.log)).toBe(true);
+    expect(engine.undoable(o.action, o.log, s)).toBe(true);
     expect(engine.ended(o.log)).toBeNull();
     const line = engine.narrate(o.log, before, after);
     expect(line).toEqual([`${engine.name(before, KEY.order(x.id, x.order))}.`]);

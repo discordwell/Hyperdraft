@@ -247,3 +247,18 @@ export function pageOf(ref: Ref): string {
       return `u:${ref.id}`;
   }
 }
+
+/**
+ * A sign the game's page draws over a foe for what it does next, with the sentence that explains it (the shell's
+ * `WikiParts.meant`, which the wiki's tables of turns are read from). `at`: whom it is for, where that is not the player.
+ * `hurts`: whose health the number takes, each of its `times`: the player's, or the other thing they guard.
+ */
+export type Meant = {
+  readonly glyph: string;
+  readonly n: number | null;
+  readonly times: number;
+  readonly say: string;
+  readonly at?: string;
+  readonly hurts?: "you" | "other";
+  readonly tone?: "hurts" | "quiet";
+};

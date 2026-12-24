@@ -38,6 +38,7 @@ import {
   seed,
   statusTableOf,
   step,
+  takesBack,
   variantsOf,
   withOpened,
 } from "../../../packages/core/src/index.ts";
@@ -57,7 +58,7 @@ import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
+import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
@@ -73,7 +74,6 @@ import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
-import { stopGoesBack } from "./stop-back.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -135,6 +135,17 @@ function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhe
   if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
   paid.screen.enc.player.energy = energy;
   return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
+
+/** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
+function shutAfter(g: Game, s: GameState, key: ActionKey): readonly Pull[] {
+  const k = readKey(key);
+  const next = actAhead(g, s, k?.t === "lay" ? `mech:${TRAIN}:${layPayload(k)}` : key);
+  if (next?.screen.screen !== "encounter" || next.screen.enc.outcome !== null) return [];
+  const es = quiet(g, next);
+  const ts = trainIn(es);
+  const { energy } = next.screen.enc.player;
+  return ts === null ? [] : PULLS.filter((n) => leverCost(ctxOf(es, ts), n) > energy);
 }
 
 /** The sight set on a foe, as the pack's own act. */
@@ -238,7 +249,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     if (w.lay !== undefined) return layAhead(g, s.inner, w.lay, payload);
     if (w.lift !== undefined) return liftAhead(g, s.inner, w.lift, payload);
     return w.sight === undefined ? turnAhead(g, s.inner, payload) : aimAhead(g, s.inner, w.sight, payload);
-  });
+  }, (key) => shutAfter(g, s.inner, key));
   return fight;
 }
 
@@ -573,7 +584,7 @@ function nameOf(o: LtObs, key: ActionKey): string {
 
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
-/** Undo (SPEC §6.9) in a fight, a stop's own is in stop-back.ts: a play, a Cinder thrown out of the ash pan, a hand choice or a move of the sight is undoable when its events revealed nothing (the template's rule). */
+/** Undo (SPEC §6.9) in a fight, core's `takesBack` says it of a stop's choices: a play, a Cinder thrown out of the ash pan, a hand choice or a move of the sight is undoable when its events revealed nothing (the template's rule). */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
@@ -648,8 +659,7 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   if (!r.ok) return { ok: false, reason: REFUSED };
   const did = didOnRoad(g, s.inner.run, r.state.run, r.events);
   const went = wentOn(g, s, r.state.run);
-  const back = a.t === "inner" ? stopGoesBack(s.inner, a.action, r.state, r.events) : null;
-  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a.t === "inner" && back !== null ? { ...a, back } : a, log: r.events as unknown as Log<LtEvent> };
+  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
 /** Each start as it waits at its fight. */
@@ -731,7 +741,7 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
-  undoable: (a, log) => a.t === "inner" && a.back !== undefined ? a.back : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
+  undoable: (a, log, before) => a.t === "inner" && before.inner.screen.screen !== "encounter" ? takesBack(played(before.inner), before.inner, a.action, blocksOf(log)) : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

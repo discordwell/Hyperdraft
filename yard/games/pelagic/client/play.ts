@@ -6,7 +6,7 @@
 // - One that may name nothing stays up at its first drop on open water, what it could name lit, and goes at a second.
 // - A guest goes to one of hers that has room for it, or swims by itself.
 // - A card that may come whole or young, and can be paid for both ways, has a place for each; else all the water is its place.
-// - On a full floor a follower let go on one of hers takes that one's place (`takesPlace`); on the water the smallest goes.
+// - On a full floor a follower let go on one of hers takes that one's place (`takesPlace`); on the water a ghost, a fry or the smallest goes.
 // - A source goes to the water or to where the sources lie.
 // - Maren takes any card as ink (`giveInk`).
 
@@ -62,7 +62,7 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
     return { at, any: { of: last ? marked : names, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
-  // Whole where she can pay for that; its small bubble still brings the young one, for whom the smallest goes.
+  // Whole where she can pay for that; its small bubble still brings the young one, for whom a ghost, a fry or the smallest goes.
   if (takes(alone ?? playKey(card))) for (const id of takesPlace(view)) at.set(DROP.follower(id), playKey(card, [], alone === null ? { way: "whole" } : { way: "young" }, id));
   return { at };
 }

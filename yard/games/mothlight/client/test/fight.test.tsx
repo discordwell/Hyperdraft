@@ -100,12 +100,12 @@ it("lights a Power's plaque as it does something, and as often", () => {
     if (next.fired !== local.fired) lit.push(next.fired!.uid);
     local = next;
   }
-  // Anchor Light gives its Block as the turn ends.
+  // Wall of Light gives its Block as the turn ends.
   expect(lit).toEqual([enc.habits.find((h) => h.card === "moth_anchor")!.uid]);
   expect(local.fired!.n).toBe(1);
 });
 
-it("forecasts Anchor Light's extra Block before the attack, then lights the Wick", () => {
+it("forecasts Wall of Light's extra Block before the attack, then lights the Wick", () => {
   const { state, html, enc } = fight("fight-wick");
   expect(enc.energy).toBe(1);
   expect(enc.block).toBeLessThan(enc.incoming.total);
@@ -139,7 +139,7 @@ it("a card can be taken back after a foe has turned its move for it", () => {
   if (!r.ok) throw new Error(r.reason);
   const now = client.engine.observe(r.state).screen;
   expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
 });
 
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
@@ -349,7 +349,7 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
+  expect(heldThenPlayed(over, [["Good Catch", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
@@ -375,7 +375,7 @@ it("brings in at one go all who come in together, with what they bring", () => {
   expect(news("status")).toEqual([[], [], [], []]);
 });
 
-// Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
+// Regression (a test player, 2026-12-22): Good Catch gives its energy back for the last foe too, and the page says before the
 // play what the lantern is left with.
 it("says what the lantern is left with by the card that would win the fight", () => {
   const at = (energy: number) => withEnergy(room(["diver", "fold", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy);
@@ -406,6 +406,15 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
   // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
   expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
+});
+
+// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
+it("keeps End turn in the window with the longer count of Double Wick over it", () => {
+  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
+  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
+  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
+  expect(html).toMatch(/justify-self:end;min-width:100%/);
+  expect(html).toContain("1–2</b>");
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

@@ -43,13 +43,13 @@ export const darkRule = "From Act 2 on, a dark lantern takes 1 card from a first
 export const neverRule = "Your lantern never stays lit, but in a fight the dark costs you nothing.";
 /** What the dark costs, between fights; `card`: also a card of the next first hand (`shortHand`). */
 export const darkShort = (card: boolean): string => (card ? "You start with 1 card fewer, foes with Flame" : "Foes start with Flame");
-/** The first hand the dark takes a card from. With a Tide Clock or a Black Candle it left 3 cards for 5 energy: three guests of three met it, and one lost the run there (2026-12-23). */
+/** The first hand the dark takes a card from. With a Heavy Candlestick or a Black Candle it left 3 cards for 5 energy: three guests of three met it, and one lost the run there (2026-12-23). */
 const WHOLE_HAND = 5;
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */
 export const unarmedRule = "When you have burned every card that can hurt a foe, each turn starts with a Firefly in your hand.";
 const options = () => [""];
 
-/** What the run keeps: the lantern's lights, what the last fight did to them, the Block a Limpet holds, and the road (mechanics/road.ts). */
+/** What the run keeps: the lantern's lights, what the last fight did to them, the Block a Hard Shell holds, and the road (mechanics/road.ts). */
 export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | "given" | null; readonly gave?: number; readonly healed?: number; readonly road?: Road; /** What the run counts its money in: a run from before 2026-12-23 has nothing here, and gold (client/saved.ts). */ readonly money?: typeof MONEY };
 
 /**
@@ -96,7 +96,7 @@ type Play = {
   spent: number;
   /**
    * The energy its words had still to give as a foe last fell to it. A fight that is won stops the card there, so
-   * Kingfisher's "If it fells the foe, gain 1 energy" never came for the last foe, and the lantern went out on 0 (a test
+   * Good Catch's "If it fells the foe, gain 1 energy" never came for the last foe, and the lantern went out on 0 (a test
    * player, 2026-12-22): the win counts it.
    */
   owed: number;
@@ -202,6 +202,8 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
 }
 
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
+/** What the Bullseye Lantern puts on a card's hit now: your Flame, once more. */
+const flameAgain = (es: EncSim): number => (holds(es, "bullseye") && countsAsOne(es) ? es.enc.player.statuses.grit : 0);
 /** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
 export const darkCosts = (game: Game, run: RunState): boolean => run.act > 1 && heldRule(game, run, "neverLit") === null;
 /** The cards a turn brings by the relics of a run in the dark, as core counts them in a fight. */
@@ -513,13 +515,13 @@ const hasItsRare = (game: Game, run: RunState): boolean =>
 const GROUND = [key("beam"), key("wake")];
 const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
-/** First Light and Afterglow under the Ground Lens, which hit every foe. */
+/** First Light and Afterglow under the Wide Lens, which hit every foe. */
 function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
   return ballasted(run, sweeping(run, card, face));
 }
 const BALLAST = relicId("moth_ballast");
 const evened = new WeakMap<CardFace, CardFace>();
-/** Every card under the Ballast Stone, with the cost it has from then on wherever it is shown. */
+/** Every card under the Heavy Stone, with the cost it has from then on wherever it is shown. */
 function ballasted(run: Pick<RunState, "relics">, face: CardFace): CardFace {
   if (face.cost !== 0 || !run.relics.includes(BALLAST)) return face;
   let out = evened.get(face);
@@ -648,9 +650,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   hitBonus: (es, _s, foe, source) => {
     if (source.src !== "card") return 0;
     const per = rules(es, "red").reduce((n, x) => n + x, 0);
-    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0);
+    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0) + flameAgain(es);
   },
   afterFoeHit(es, s, hit) {
+    if (hit.source.src === "card" && Object.keys(s.play.dealt).length === 0 && flameAgain(es) > 0) worked(es, "bullseye");
     if (es.enc.piles.resolving !== null && hit.source.src === "card") s.play.dealt[hit.foe] = (s.play.dealt[hit.foe] ?? 0) + hit.lost;
   },
   afterHit(es, s, hit) {

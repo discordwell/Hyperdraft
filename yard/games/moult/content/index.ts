@@ -5,6 +5,7 @@ import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packa
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
+import type { Openers } from "./tracks.ts";
 import { withTracks } from "./tracks.ts";
 import { cards, leans } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
@@ -28,13 +29,26 @@ const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 
 /**
- * The easy fights of the act's first two rows. The Watchman and the Trap-jaw teach, and one of them is the first of every run. Five runs
- * by hand on Hard met both every time and lost nothing in either (2026-12-24): there the second is as often one that asks something else.
+ * What an act opens on. The Watchman and the Trap-jaw teach. Ten rooms of five runs by hand on Hard, the first two of each, cost five
+ * health together, and the only choice in them was to moult now or a turn later (2026-12-24): there the second is one that costs a new deck something.
  */
-const OPENERS = {
-  1: { two: [caseId("a1_watchman"), caseId("a1_trapjaw")], hard: [caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")] },
-  2: { two: [caseId("a2_men"), caseId("a2_beetles")] }, 3: { two: [caseId("a3_seam"), caseId("a3_coursers")] },
-} as const;
+const OPENERS: Openers = {
+  1: {
+    first: [caseId("a1_watchman"), caseId("a1_trapjaw")], second: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam")],
+    hard: { first: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten")], second: [caseId("a1_tempers"), caseId("a1_longface"), caseId("a1_flies")] },
+    only: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam"), caseId("a1_bitten")],
+  },
+  2: {
+    first: [caseId("a2_men"), caseId("a2_beetles")], second: [caseId("a2_men"), caseId("a2_beetles")],
+    hard: { second: [caseId("a2_men"), caseId("a2_beetles"), caseId("a2_chinches"), caseId("a2_cellar"), caseId("a2_corners")] },
+    only: [caseId("a2_men"), caseId("a2_beetles")],
+  },
+  3: {
+    first: [caseId("a3_seam"), caseId("a3_coursers")], second: [caseId("a3_seam"), caseId("a3_coursers")],
+    hard: { second: [caseId("a3_seam"), caseId("a3_coursers"), caseId("a3_vinegar"), caseId("a3_petitions"), caseId("a3_stall")] },
+    only: [caseId("a3_seam"), caseId("a3_coursers")],
+  },
+};
 /** What the third fight is one of: the lightest of the others to a deck of ten cards. */
 const THIRDS = { 1: [caseId("a1_widow"), caseId("a1_heap"), caseId("a1_keds"), caseId("a1_sextons")] };
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
@@ -44,7 +58,7 @@ const leadOf = (act: ActDef["act"], kind: LeadDef["kind"]) => leadId(`${kind}_${
 const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string, string], bosses: readonly [string, ...string[]]): { readonly act: ActDef; readonly leads: readonly LeadDef[] } => {
   const boss = (c: string) => ({ variants: [], fallback: caseId(c) });
   return {
-    act: { act: n, name, coldOpens: [OPENERS[n].two[0]], boss: boss(bosses[0]), midpoint: leadOf(n, "midpoint"), elites: [leadOf(n, "elite")], pool: [leadOf(n, "pool")], street: [leadOf(n, "street")], others: { bosses: bosses.slice(1).map(boss) } },
+    act: { act: n, name, coldOpens: [OPENERS[n]!.first[0]!], boss: boss(bosses[0]), midpoint: leadOf(n, "midpoint"), elites: [leadOf(n, "elite")], pool: [leadOf(n, "pool")], street: [leadOf(n, "street")], others: { bosses: bosses.slice(1).map(boss) } },
     leads: KINDS.map((kind, i) => ({ id: leadOf(n, kind), act: n, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(leads[i]!) }, reads: [] })),
   };
 };

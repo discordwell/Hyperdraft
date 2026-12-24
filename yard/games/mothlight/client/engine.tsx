@@ -1,5 +1,5 @@
 
-import type { Action, EnemyView, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EnemyView, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
@@ -19,6 +19,7 @@ import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
+import { undoable, walk } from "./undo.ts";
 
 /** An act's keeper comes: who of them have come up so far, by their figures; whether the page holds back its hand and its plates for them; when it was told, on the replay's clock. */
 export type Comes = { readonly who: readonly FigureId[]; readonly hides: boolean; readonly at: number };
@@ -89,28 +90,6 @@ export type Shape = {
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
-function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
-  for (const x of entries) if ("block" in x ? walk(x.children, test) : test(x)) return true;
-  return false;
-}
-
-// A foe's next move and who comes when one falls are fixed and shown, so neither tells anything new: a play that turns a
-// foe's move can be taken back.
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
-  switch (e.e) {
-    case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return true;
-    default:
-      return false;
-  }
-}
-
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
 
@@ -145,10 +124,11 @@ export const engine: Engine<Shape> = {
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
-  name: (obs, key) => spokenName(obs, key as string),
+  // An answer by its own words, which Undo names it by too: what it costs is on its board, a sentence of its own.
+  name: (obs, key) => obs.road.choice === null || obs.screen.view !== "board" ? spokenName(obs, key as string) : (obs.screen.hub?.find((h) => (h.key as string) === key)?.name ?? spokenName(obs, key as string)),
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  undoable: (action, log, before) => undoable(action, asBlocks(log), before),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

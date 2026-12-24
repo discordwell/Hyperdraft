@@ -11,7 +11,7 @@ import { INK } from "../inks.ts";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
 import { likeness, pilesOf } from "./deck.tsx";
-import { Initial, Penwork, nameOf } from "./entry.tsx";
+import { Initial, Named, Penwork, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { pictureOf } from "./page.tsx";
 import { saidAt } from "./said.tsx";
@@ -99,7 +99,7 @@ const smaller = (name: string, many: boolean, { colW, pitch, letters }: Laid): n
 function OneLine(props: { readonly line: Line; /** It stands in another column than before: it does not fly there. */ readonly jumps: boolean; readonly writes: boolean; readonly k: number; readonly laid: Laid; readonly onNear: (() => void) | null; readonly style: React.CSSProperties }): ReactNode {
   const { line: { face, n, opens }, writes, k } = props;
   const small = smaller(nameOf(face), n > 1, props.laid), many = (x: number): ReactNode => x > 1 && <b>×{x}</b>;
-  const own = (x: number, count: ReactNode = many(x)): ReactNode => <><Initial cost={face.cost} /><span style={{ fontSize: `${small}em` }}>{nameOf(face)}</span>{count}</>;
+  const own = (x: number, count: ReactNode = many(x)): ReactNode => <><Initial cost={face.cost} /><span style={{ fontSize: `${small}em` }}><Named face={face} /></span>{count}</>;
   return (
     <li onPointerEnter={props.onNear ?? undefined} className="m-line" data-kind={face.kind} data-opens={opens ?? undefined} data-jumps={props.jumps ? "" : undefined} data-writes={writes ? "" : undefined} style={props.style}>
       {opens === null ? own(n) : opens === "count" ? own(n, <b><s>{many(n - 1)}</s><em className="m-lead">×{n}</em><em className="m-ink">×{n}</em></b>) : <><span className="m-lead">{own(1)}</span><span className="m-ink">{own(1)}</span></>}
