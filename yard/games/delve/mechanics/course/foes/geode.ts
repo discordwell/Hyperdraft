@@ -28,7 +28,7 @@ export const GEODE = { throws: [8, 12], snaps: [13, 20], harder: [5, 8], deep: [
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */
-const times = ({ me }: Pick<FoeCtx, "me">): number => Number(me.own?.["shut"] ?? 0);
+const times = ({ me }: Pick<FoeCtx, "me">): number => Number(me.own?.[(GEODE as any).per === "notch" ? "past" : "shut"] ?? 0);
 
 /** Whether what strikes it now finds it shut. As it throws it stands open, so what her walls strike back goes in. */
 const shut = (x: FoeCtx): boolean => x.c.seam.ore > 0 && x.es.enc.phase === "player";
@@ -76,8 +76,8 @@ export const geode: Foe = {
   ends: turnsTo,
   blow: (x, as) => (as.flags?.includes("reach") === true ? { amount: as.amount, times: x.c.seam.ore } : { amount: as.amount + GEODE.harder[on(x.hard)] * times(x), times: as.times }),
   after: (x) => {
-    const shut = times(x) + 1, { hp, maxHp } = x.es.enc.enemies.find((e) => e.uid === x.foe)!, full = x.c.seam.start + notchesBehind(hp, maxHp, GEODE.parts) + GEODE.fuller * shut;
-    x.me.own = { shut };
+    const shut = Number(x.me.own?.["shut"] ?? 0) + 1, { hp, maxHp } = x.es.enc.enemies.find((e) => e.uid === x.foe)!, past = notchesBehind(hp, maxHp, GEODE.parts), full = x.c.seam.start + past + GEODE.fuller * shut;
+    x.me.own = { shut, past };
     x.c.seam.ore = full;
     x.sign("fills", { foe: x.foe }, full);
   },

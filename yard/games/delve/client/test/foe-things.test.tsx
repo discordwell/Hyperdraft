@@ -164,7 +164,7 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0 } } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false } } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
 

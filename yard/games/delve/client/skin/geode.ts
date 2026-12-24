@@ -10,7 +10,7 @@ type Turn = (m: Model, x: number, y: number, deg: number, build: () => void) => 
 type Three = readonly [number, number, number];
 
 const ROCK = I.granite, BOWL = I.mist;
-/** How far its lid stands up (degrees): on the ore, and empty. */
+/** How far its lid stands up (degrees): on the ore, and empty. Each step of its `jaw` is 6 (foes.ts `gapes`). */
 const AJAR = 17, OPEN = 66;
 /** The most points it shows; the number over its head tells the rest. */
 export const POINTS = 14;
@@ -46,13 +46,13 @@ function point(m: Model, about: Turn, [x,y,z,leans,long,t]: (typeof PLACES)[numb
 }
 
 /** What it holds as its art says it (../foe-looks.ts): `points` of ore, of which so many stay with the row as laid. */
-const heldOf = (doing: string): { readonly points: number; readonly stay: number } => {
+const heldOf = (doing: string): { readonly points: number; readonly stay: number; readonly open: boolean } => {
   const said = /^ore-(\d+)-(\d+)$/.exec(doing);
-  return doing === "open" ? { points: 0, stay: 0 } : said === null ? { points: 5, stay: 5 } : { points: Number(said[1]), stay: Number(said[2]) };
+  return doing === "open" ? { points: 0, stay: 0, open: true } : said === null ? { points: 5, stay: 5, open: false } : { points: Number(said[1]), stay: Number(said[2]), open: false };
 };
 
 export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
-  const { points, stay } = heldOf(s.doing), open = points === 0, up = Math.min(OPEN+10, (open ? OPEN : AJAR)+s.jaw*6), a = 23, b = 21, d = 14, y = 17-s.low*.5;
+  const { points, stay, open } = heldOf(s.doing), up = Math.min(OPEN+10, (open ? OPEN : AJAR)+s.jaw*6), a = 23, b = 21, d = 14, y = 17-s.low*.5;
   for (const [x,z,w] of [[-17,-8,9],[7,-9,10],[-5,6,9]] as const) m.add(I.basalt, x,0,z, w,3,6, "rock");
   about(m, 0,0, s.tilt, () => {
     egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);

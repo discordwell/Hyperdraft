@@ -9,7 +9,7 @@ import { POINTS } from "./skin/geode.ts";
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number }; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
@@ -87,8 +87,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     }
     // A point for each ore in it, those the row will dig or knock out pale (2026-12-24, as asked: "the points of ore on the body and the number are always the same count").
     case "geode": {
-      const { left, goes } = told.ore;
-      return left === 0 ? "open" : `ore-${Math.min(POINTS, left)}-${Math.min(POINTS, Math.max(0, left - goes))}`;
+      const { left, goes, open } = told.ore;
+      return open ? "open" : `ore-${Math.min(POINTS, left)}-${Math.min(POINTS, Math.max(0, left - goes))}`;
     }
     default: return null;
   }
@@ -113,6 +113,8 @@ export const SLEEPS = "sleeps";
 /** His own moves: he digs himself in, and lies there; and up out of it, woken. */
 export const DIGS_IN = "digs-in";
 export const WOKEN_UP = "woken-up";
+/** The Geode's lid falls open as the last ore goes (skin/geode.ts). */
+export const GEODE_OPENS = "geode-opens";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */

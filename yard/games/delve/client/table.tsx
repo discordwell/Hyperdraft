@@ -116,11 +116,11 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
   return { ...course, blocks, seam: { ...course.seam, ore } };
 }
 /** The ore in the seam as the page stands, and how much of that the row as laid will dig or knock out. */
-function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { readonly left: number; readonly goes: number } {
-  const began = courseOf(o)?.seam.ore ?? 0, left = courseNow(m)?.seam.ore ?? 0, turn = o.turn;
-  if (turn === null) return { left, goes: 0 };
+function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { readonly left: number; readonly goes: number; readonly open: boolean } {
+  const began = courseOf(o)?.seam.ore ?? 0, left = courseNow(m)?.seam.ore ?? 0, turn = o.turn, open = left === 0 && (began === 0 || foesDid(m).some((s) => s.kind === "empties"));
+  if (turn === null) return { left, goes: 0, open };
   const dug = Object.values(turn.dug).flat().reduce((a, n) => a + n, 0), knocked = turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
-  return { left, goes: Math.max(0, dug + knocked - (began - left)) };
+  return { left, goes: Math.max(0, dug + knocked - (began - left)), open };
 }
 /**
  * What The Geode grows by for the notches of its bar this turn takes it past: how much, and the share of its bar where the last

@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_OPENS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -63,6 +63,9 @@ const BLOWS = {
 
   /** The Geode rocks back, its lid wide, and falls on her with it shut. */
   snap: { keys: [[0,STILL],[.34,{tilt:13,jaw:7},out],[.5,{tilt:-17,jaw:-2},fall],[.64,{tilt:-12,jaw:0}],[1,STILL]], backs: { tilt: 9, jaw: 6 } },
+
+  /** The last ore is out from under its lid: it jumps, and falls back open with all its weight, and rocks. */
+  gapes: { keys: [[0,{...STILL,jaw:-8}],[.16,{jaw:-6.6,tilt:-4}],[.5,{jaw:1.6,tilt:9},fall],[.66,{jaw:-.9,tilt:5},out],[.8,{jaw:.5,tilt:2}],[1,STILL]] },
 
   /** What takes and does not strike: a step in, a hand out to hers; what was in it goes to the box, and he looks after it. */
   pocket: { keys: [[0,STILL],[.3,{hand:-9,tilt:-15,stride:22,nod:-4},out],[.46,{hand:-11,tilt:-19,stride:26,nod:-8}],[.74,{hand:9,tilt:5,stride:0,nod:-24},out],[.88,{hand:9,low:2,nod:-20}],[1,STILL]] },
@@ -225,6 +228,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
   [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
   [DIGS_IN]: { blow: "scrape", held: 1 },
+  [GEODE_OPENS]: { blow: "gapes", held: .5 },
   [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },

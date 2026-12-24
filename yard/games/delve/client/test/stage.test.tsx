@@ -9,6 +9,7 @@ import { game } from "../../content/index.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
+import { fightsIn } from "../../content/act2/fights.ts";
 import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
@@ -17,7 +18,7 @@ import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, GEODE_OPENS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -296,6 +297,15 @@ describe("The King's fight", () => {
     expect([strikes, beats.filter((b) => b.beat === "hit" && b.who === HERO).length]).toEqual([[1], is === KING_HEAVES ? 2 : 1]);
     expect(Math.max(...high), "the block is thrown up").toBeGreaterThan(0);
     expect(high.at(-1)).toBe(0);
+  });
+
+  // 2026-12-24, as asked: heavy, before the next hit goes into the bowl, and no more than about 300 ms.
+  it("drops The Geode's lid open as its last ore goes, before her next hit", () => {
+    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }, "drive"], { hard: true, len: 5, room: fightsIn("boss").find((x) => x.foes.includes("geode"))!.id });
+    const beats = played(lay(f), () => {}).seen.flatMap((c) => c.beats), at = (is: (b: (typeof beats)[number]) => boolean) => beats.findIndex(is);
+    const lid = at((b) => b.beat === "own" && b.move === GEODE_OPENS), dug = at((b) => b.beat === "hit"), her = beats.findLastIndex((b) => b.beat === "hit" && b.who === foeFigure(f.foes[0]!));
+    expect([lid >= 0, her > lid, dug >= 0]).toEqual([true, true, true]);
+    expect((beats[lid] as { readonly ms: number }).ms).toBeLessThanOrEqual(300);
   });
 
   it.each([["desk", 1728, 934], ["phone", 750, 340]] as const)("keeps his marks on the stage however much he has called up, on a %s", (form, w, h) => {
