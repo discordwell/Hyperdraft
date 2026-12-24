@@ -19,6 +19,7 @@ import { withArt } from "../pack.tsx";
 import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { Marked } from "./marked.tsx";
+import { useHeld } from "./held.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
@@ -111,12 +112,17 @@ const CORD = "#c9a878";
 
 const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 
-/** One of the wares, all of it the press that buys it, or on a phone the press that shows it. */
-function Has(props: { readonly ware: Ware; readonly onSee: ((id: string) => void) | undefined; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }): ReactNode {
-  const { ware: w, onSee } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null || onSee !== undefined ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
-  if (onSee !== undefined) return <button type="button" {...(w.gone ? {} : tip)} className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
+type Placed = { readonly ware: Ware; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode };
+/** One of the wares: all of it the press that buys it, or on a phone the press that shows it. */
+const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
+function Buys(props: Placed): ReactNode {
+  const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
+}
+function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {
+  const { ware: w, onSee } = props, shows = (): void => onSee(w.id), held = useHeld(shows);
+  return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={shows} {...held}>{props.children}</button>;
 }
 
 /** A thing as it lies on the board: in ink, and the paint over it if she can have it. */

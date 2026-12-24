@@ -261,6 +261,7 @@ const signs: readonly SignEntry[] = [
   { sign: "sign", name: "Sign here", line: "It puts a card in your hand." },
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
+  ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
   { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
   { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },

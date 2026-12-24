@@ -39,11 +39,13 @@ import { sendHome, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { keepClicks } from "./ui/kept-click.ts";
+import { keepPresses } from "./ui/kept-press.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { wikiParts } from "./wiki/Framed.tsx";
+import { followAddress } from "./wiki/address.ts";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
@@ -254,6 +256,7 @@ watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
 keepClicks();
+keepPresses(store);
 watchPressed(() => store.atWork());
 watchRefused({
   moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",
@@ -306,6 +309,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (game.wiki?.frame !== undefined) followAddress();
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.

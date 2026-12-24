@@ -2240,7 +2240,7 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /**
    * The signs the fight draws over a foe now for what it does next, by its uid, each with its sentence; null for none. The
    * wiki's file is made of them as every fight is played (packages/wiki/src/made/turns.ts), so a row of its table of turns
-   * says what stands over the foe's head. Asked in Node, never by a page.
+   * says what stands over the foe's head; and with the wiki open over a fight the frame asks it for the turn that stands.
    */
   meant?(obs: ObsOf<G>, foe: number): readonly Meant[] | null;
   /**
@@ -2263,7 +2263,7 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * shell's own. `hard`: the numbers are Hard's.
    */
   page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
-  /** The wiki every game is to have, in this game's dress, which comes with it (`later(async () => (await import("./wiki-dress.tsx")).DRESS)`). Absent: the panel at the side, until this game's own pages are whole. */
+  /** The wiki every game is to have, in this game's dress, which comes with it (`later(async () => (await import("./skin-wiki.tsx")).DRESS)`). Absent: the panel at the side, until this game's own pages are whole. */
   readonly frame?: Later<WikiFrame>;
 };
 

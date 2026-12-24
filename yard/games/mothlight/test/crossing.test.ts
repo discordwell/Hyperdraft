@@ -81,7 +81,7 @@ it("says each number a card for every foe deals, and how often Low Flight lands"
   expect(says(fight(["swoop+", "fold", "fold", "fold", "fold"]), "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit again for each card you play first.`);
 });
 
-it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
+it("reads energy after payment and applies the wick's Flame through Wall of Light before the enemy strikes", () => {
   const open = fight(["anchor", "pilot", "fold"], { relics: ["jar", "star"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
   const lit = play(open, "play:1", "play:2:e1");
@@ -120,7 +120,7 @@ it("Sea Wall throws the Block a Wick trigger granted too, once it has absorbed t
   expect(next.run.hp).toBe(open.run.hp);
 });
 
-it("counts the cards chosen for Moult before resolving, including Soot, and allows stopping early", () => {
+it("counts the cards chosen for Shed Skin before resolving, including Soot, and allows stopping early", () => {
   const pending = play(fight(["moult+", "soot", "beam", "fold", "ember"], { relics: ["coal"] }), "play:1");
   const [, bare, each] = nums("moult+") as [number, number, number];
   expect(page(play(pending, "doneChoosing")).block).toBe(0);
@@ -154,10 +154,10 @@ it("keeps what stays through a redraw, and draws the card put on top first", () 
   const start = fight(["soundings", "swell", "beam", "fold", "beam", "wake", "fold", "jetty", "dust", "foam", "fold"]);
   const picked = play(start, "play:1", "chooseCard:8");
   expect(page(picked).window[0]?.name).toBe("Breakwater");
-  expect(hand(play(picked, "endTurn:")).slice(0, 2)).toEqual(["Long Swell", "Breakwater"]);
+  expect(hand(play(picked, "endTurn:")).slice(0, 2)).toEqual(["Growing Wave", "Breakwater"]);
 });
 
-it("Hush stops one attack while Dusk Oil comes due, then both are spent", () => {
+it("Hush stops one attack while Oil for Tomorrow comes due, then both are spent", () => {
   const open = fight(["dusk", "hush"], { relics: ["clock"] });
   const before = play(open, "play:1", "play:2:e1");
   expect(page(before)).toMatchObject({ energy: 3, nextTurn: ["Next turn, gain 2 energy."] });

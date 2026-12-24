@@ -13,6 +13,7 @@
 
 import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
@@ -78,7 +79,8 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  // `frame`: the wiki every game is to have, in Last Train's dress, which comes with it.
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

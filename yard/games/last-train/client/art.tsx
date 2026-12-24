@@ -441,7 +441,7 @@ export const stage: StageTable = {
 };
 
 /** The bare flatcar's alpha box (gear/flatcar.webp). */
-const FLAT_BOX = { w: 1144, h: 255 } as const;
+export const FLAT_BOX = { w: 1144, h: 255 } as const;
 
 /** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
