@@ -1496,4 +1496,18 @@ export const TAKES: Readonly<Record<string, Take>> = {
     },
     narrow: { eye: { at: [16,6,-56], to: [15.5,17,0], high: 33 } },
   },
+  // From straight above: she leans back, her face to the sky, and a pick in each fist comes down on either side of one stone.
+  delve_bothhands: {
+    eye: { at: [-2,96,0], to: [8,10,0], high: 50, up: [1,.1,0] },
+    scene: s => {
+      s.box(I.slate, [23,9,0], [20,18,17], "rock", 0); s.box(I.flame, [23,9.4,0], [21,18,2.6], "glass"); s.box(I.flame, [18,9.5,4], [2.4,18,8], "glass");
+      s.her({ yaw: 90, look: 90, lean: -20, nod: -36, fx: 5, bx: -5, hx: 0, hy: 22, hz: -10, gx: 0, gy: 22, gz: 10, x: -8 });
+      for (const side of [1,-1] as const) {
+        limb(s, I.coat, [-13,24,side*5], [-8,25,side*13], 5.4, "weave"); limb(s, I.coat, [-9,25,side*12.6], [-2,26,side*15.4], 5, "weave"); s.box(I.furDeep, [-.4,26.4,side*15.8], [5.4,5.4,5.4], "hide", 1);
+        s.thing({ kind: "pick", size: 1.8 }, [-1,25,side*15.6], [1,-.2,side*.16], [0,-.25,-side]);
+        s.chips([I.rime,I.lamp,I.slateLight], [20,20,side*12], 10, 24, 2.4, [.1,.3,side*1.4], 3+side);
+      }
+    },
+    narrow: { eye: { at: [-2,96,0], to: [8,10,0], high: 56, up: [1,.1,0] } },
+  },
 };
