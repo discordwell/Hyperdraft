@@ -84,7 +84,7 @@ export function door(book: FightBook): Door {
     forecast: (s) => forecast(k, s).state,
     won: (s) => s.over === null && (s.comes ?? []).length === 0 && s.foes.every((f) => k.foes.get(f.kind)?.meek === true) && forecast(k, s).state.over === "won",
     over: (s) => s.over,
-    health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + fullHull(kindIn(k, s, x.kind)!, s.hulls ?? 1) + (x.blood ?? 0), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
+    health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + fullHull(kindIn(k, s, x.kind, x.blood)!, s.hulls ?? 1) + (x.blood ?? 0), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
     value: (s) => value(k, s),
     guess: (s, seed) => guess(k, s, seed),
     see: (s) => ({ ...s, dice: 0, deck: s.deck.slice().sort((a, b) => (a.id < b.id ? -1 : 1)) }),

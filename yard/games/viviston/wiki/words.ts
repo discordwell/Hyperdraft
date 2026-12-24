@@ -130,7 +130,7 @@ export const SHIPS_SAY = {
   hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to its first blow in a turn, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its blows get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
   none: "Nothing can be cut out of it: the run ends with it.",
-  stands: "Where it stands", standsOnHard: "On Hard", with: "Stands with", alone: "Alone",
+  stands: "Where it stands", on: { hard: "On Hard", regular: "On Regular" }, with: "Stands with", alone: "Alone",
   one: { fight: "A ship", hard: "A prison ship" }, across: (end: string): string => `It lies across ${inside(end)}`,
   often: (how: string, act: string): string => (how === "always" ? `On every chart of ${act.replace(/^The/, "the")}.` : `On ${how} charts of ${act.replace(/^The/, "the")}.`),
   far: "Days from the way in", nearest: "nearest", farthest: "farthest",

@@ -50,7 +50,7 @@ export type Board = {
   /** What the ships' hull is multiplied by. */
   readonly hulls?: number;
   /** The ships are as they are on Hard. */
-  readonly hard?: true;
+  readonly hard?: boolean;
   readonly city?: number;
   readonly turn?: number;
   readonly seed?: number;
