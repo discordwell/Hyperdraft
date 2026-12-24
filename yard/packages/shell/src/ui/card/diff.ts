@@ -56,31 +56,63 @@ function renumbered(was: string, now: string): NowRun | null {
   return out;
 }
 
+/** Words, each in one piece or in several, as runs: neighbours in one piece that are alike, new or as they were, are one run. */
+function runsOf(words: readonly NowRun[]): readonly NowRun[] {
+  const runs: { text: string; fresh: boolean }[][] = [];
+  for (const word of words) {
+    const last = runs[runs.length - 1];
+    if (last?.length === 1 && word.length === 1 && last[0]!.fresh === word[0]!.fresh) last[0]!.text += ` ${word[0]!.text}`;
+    else runs.push(word.map((p) => ({ ...p })));
+  }
+  return runs;
+}
+
+/** A stretch of a text, by its places in it. */
+export type Stretch = { readonly start: number; readonly end: number };
+
+/** The words with each stretch that is new in part, and so stands in several pieces, new as a whole. */
+function keptWhole(words: readonly NowRun[], stretches: readonly Stretch[]): readonly NowRun[] {
+  const out = [...words];
+  for (const { start, end } of stretches) {
+    let at = 0;
+    const [here, fresh]: [number[], boolean[]] = [[], []];
+    words.forEach((word, i) => {
+      for (const p of word) {
+        if (at < end && at + p.text.length > start) {
+          if (here.at(-1) !== i) here.push(i);
+          fresh.push(p.fresh);
+        }
+        at += p.text.length;
+      }
+      at++;
+    });
+    if (fresh.includes(true) && fresh.includes(false)) for (const i of here) out[i] = [{ text: words[i]!.map((p) => p.text).join(""), fresh: true }];
+  }
+  return out;
+}
+
 /**
  * A text as it now stands, read against what it was: the words that are new, and in a word that has only another number
- * (a run of glyphs is one word, with no space in it) that number alone. Regression (LN528, 2026-12-22): a card that says
+ * (a run of glyphs is one word, with no space in it) that number alone. `whole` tells the stretches of a text that are
+ * read and drawn as one, a term's name: new in part, one is new as a whole. Regression (a card's upgrade page,
+ * 2026-12-24): "One hand trick" made "Two hand tricks" was marked round its "hand", and drawn without the term's sign.
+ * Regression (LN528, 2026-12-22): a card that says
  * "{glyph:hit}8\u00d71/2/4{glyph:cairn}" where it said 5 had the whole line marked, and the 8 in it could be overlooked.
  */
-export function newIn(before: string, after: string): readonly NowRun[] {
+export function newIn(before: string, after: string, whole: (text: string) => readonly Stretch[] = () => []): readonly NowRun[] {
   const parts = wordDiff(before, after);
-  const runs: { text: string; fresh: boolean }[][] = [];
-  const word = (text: string, fresh: boolean): void => {
-    const last = runs[runs.length - 1];
-    if (last?.length === 1 && last[0]!.fresh === fresh) last[0]!.text += ` ${text}`;
-    else runs.push([{ text, fresh }]);
-  };
+  const words: NowRun[] = [];
   parts.forEach((p, i) => {
     if (p.kind === "old") return;
-    if (p.kind === "same") return word(p.text, false);
+    if (p.kind === "same") return void words.push(...p.text.split(" ").map((text) => [{ text, fresh: false }]));
     const before = parts[i - 1];
     let gone = before?.kind === "old" ? before.text.split(" ") : [];
     for (const now of p.text.split(" ")) {
       const at = gone.findIndex((was) => renumbered(was, now) !== null);
       const run = at < 0 ? null : renumbered(gone[at]!, now)!;
       if (at >= 0) gone = gone.slice(at + 1);
-      if (run === null || run.length === 1) word(now, true);
-      else runs.push(run.map((x) => ({ ...x })));
+      words.push(run === null || run.length === 1 ? [{ text: now, fresh: true }] : run);
     }
   });
-  return runs;
+  return runsOf(keptWhole(words, whole(words.map((word) => word.map((p) => p.text).join("")).join(" "))));
 }

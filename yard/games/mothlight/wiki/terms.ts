@@ -96,7 +96,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   cover: makes(T.light), putOut: reads(T.light),
   drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
-  // Drift Net gives what you had, so neither names a way of its own to come by one.
+  // Throw It Back gives what you had, so neither names a way of its own to come by one.
   giveAll: makes(T.mark, ...MARKS), spread: [...makes(T.mark), ...passes],
   sting: [...makes(T.mark), { term: T.bleeding, role: "makes", on: "foes", way: "puts" }],
   twice: makes(T.twice), spring: reads(T.later),
@@ -118,7 +118,7 @@ const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
   neverLit: reads(T.lantern), fee: makes(T.light), stone: makes(T.light), star: reads(T.light), reading: reads(T.light), porch: [...reads(T.light), ...makes(T.free)],
   ashpan: [...makes(T.burn), ...reads(T.soot, T.shadow)], gaff: [...reads(T.mark), ...makes(...MARKS)], dial: reads(T.later), chart: makes(T.soot), candle: makes(T.twice),
   whale: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, { term: T.block, role: "reads" }],
-  ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block),
+  ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block), bullseye: reads(T.flame, T.energy),
 };
 
 /** What an effect, a count or a passive says of the terms core does not know. */
@@ -1048,7 +1048,7 @@ export const terms: GameTerms = {
         "Drag it onto a foe, or press it and then press the foe. One that needs no foe goes on the sea.",
         "It costs the energy in its corner. When you have played what you want, press End turn.",
         "A foe's next move is shown over its head.",
-        "The first steps can be played again: Play the lesson, in Settings.",
+        "The first steps can be played again: press Tutorial, on the first page or in Settings.",
       ].join("\n"),
       asks: ["the lesson", "the tutorial", "how do I start", "play a card", "use a card", "playing a card", "play cards", "target a foe", "choose a target", "pick a target"],
     },

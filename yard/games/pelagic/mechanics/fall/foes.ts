@@ -286,7 +286,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
     if (ev === "brood") return `makes every strike of the others ${n} harder, for good`;
-    if (ev === "stir") return `noses ${n} food up out of the mud, into the fall`;
+    if (ev === "stir") return `noses ${n} food up out of the mud, on to the sand`;
     throw new Error(`the fall words no foe's ${ev}`);
   },
 };

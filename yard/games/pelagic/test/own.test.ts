@@ -1040,6 +1040,13 @@ describe("The Flasher", () => {
     expect(blind(deep().cast("salp").cast("krill"))).toMatchObject({ spent: { glow: 3, drift: 2 }, next: ["glow"] });
   });
 
+  // Regression (by hand, 2026-12-24): with Blot, which keeps foes from eating, she took no colour after a turn of ink, while the page still said which.
+  it("takes the colour it was said she would after a turn of ink with Blot too: she eats nothing", () => {
+    const w = deep({ keepsakes: ["blot"] }).cast("krill").ink("grouper");
+    expect(blind(w).next).toEqual(["glow"]);
+    expect([next(w).glow, blind(w).now]).toEqual([0, ["glow"]]);
+  });
+
   it("a source of two colours gives the other one, and one laid in the dark gives nothing", () => {
     const w = deep({ sources: ["dim-water", "source-glow"], hand: ["krill", "source-glow"] }).cast("krill");
     expect(next(w)).toEqual({ glow: 0, drift: 1, heat: 0, any: 0 });
