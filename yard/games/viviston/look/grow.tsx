@@ -2,7 +2,7 @@
 // is pulled out, and lies down along her back; or the empty one is pressed back in, and it is none of them (asked for so, 2026-12-23). What can be had is the old page's (`client/pages.tsx`).
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { nextOf } from '../rules/cubicles.ts';
+import { cargoIn, nextOf } from '../rules/cubicles.ts';
 import type { CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
 import type { PartFace } from '../client/face.ts';
@@ -25,7 +25,9 @@ import { Hands } from './hands.tsx';
 import { EMPTY, HOLD } from './holds.ts';
 import { partIn, pieceIn, shownOf } from './parts.ts';
 import type { Pulled } from './pull.ts';
-import { usePull } from './pull.ts';
+import { Lit, onHerAt } from './lit.tsx';
+import { meets, onHer } from './places.tsx';
+import { meant, usePull } from './pull.ts';
 import type { InRow, Sized } from './row.ts';
 import { rowOf } from './row.ts';
 import { Dust, full } from './drift.tsx';
@@ -46,7 +48,8 @@ export function GrowPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
   const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, line = phone ? LINE : UNDER_BAR, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2) - line, ...(phone ? [11.5, 12] as const : LETTERS.desk), true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
   const will: Will = page === null ? {} : joins(page.take.overboard), rises = (large - small) * (row[0]?.thing.h ?? 0) * 1.36 * box.scale;
-  const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, skin: true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
+  /** Down on her it goes into its cubicle as well as up out of her (asked for so, 2026-12-24). */ const overHer = (p: Spot): boolean => { const on = onHer(); return on !== null && p.y > on.ribs.y - on.ribs.h / 2 && meets(on.ribs, p); };
+  const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, skin: true, way: () => ({ x: 0, y: -rises }), into: overHer, tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
   const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
   const pictures = [...cards, null].map((c) => { const whole = c === null ? EMPTY : handOf(c); return picturesOf({ whole, src: whole === null && c !== null ? (pictureOf(c)?.src ?? null) : null }); }), there = useThere(pictures.flat());
   if (page === null || obs === null) return null;
@@ -80,7 +83,8 @@ export function GrowPage(props: Props) {
             </Over>
           );
         })}
-        {!page.take.overboard && <Room on={near !== null && near !== 'none'} cubicle={nextOf(obs.racks.all, obs.racks.parts)} seat={obs.racks.parts} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Room>}
+        {/* None is free: all of her takes it, and then you say what goes for it. */ page.take.overboard && held !== null && held.id !== 'none' && held.is !== 'done' && <Lit up box={box} all={[{ key: 'her', at: () => onHer()?.ribs ?? null, hot: meant(held) }]} />}
+        {!page.take.overboard && <Room on={near !== null && near !== 'none'} cubicle={nextOf(obs.racks.all, obs.racks.parts)} seat={obs.racks.parts} box={box} phone={phone} up={held !== null && held.id !== 'none' && held.is !== 'done'} hot={meant(held)} full={cargoIn(obs.racks.all, obs.racks.parts, obs.containers).slice(0, obs.containers).includes(nextOf(obs.racks.all, obs.racks.parts) ?? -1)} shows={(() => { const by = cards.find((c) => c.id === near), src = by === undefined ? null : pictureOf(by)?.src ?? null; return src === null ? null : <img src={src} alt="" />; })()}>{TAKES(obs.racks.free - 1)}</Room>}
       </div>
     </Page>
   );
@@ -127,13 +131,11 @@ export function Words({ face, name, w, high, phone, over, down, children }: { re
   return <span className="hf-hold-told" style={{ fontSize: size, bottom: down - over }}><b>{name}</b>{face !== undefined && face.way !== null && <i>{face.way}</i>}{face !== undefined && <span><Does face={face} /></span>}{children}</span>;
 }
 /** The cubicle that will be taken is lit, and the words of it stand on her strip, beside where its piece is thought of: from there on to her head nothing has grown in yet. */
-function Room({ on, cubicle, seat, box, phone, children }: { readonly on: boolean; readonly cubicle: number | undefined; /** The how manieth piece on her strip, from 0. */ readonly seat: number; readonly box: Props['box']; readonly phone: boolean; readonly children: ReactNode }) {
+function Room({ on, cubicle, seat, box, phone, up, hot, full, shows, children }: { readonly on: boolean; readonly cubicle: number | undefined; /** The how manieth piece on her strip, from 0. */ readonly seat: number; readonly box: Props['box']; readonly phone: boolean; /** One is held; and so that it is done if it is let go of. */ readonly up: boolean; readonly hot: boolean; /** A container stands there now. */ readonly full: boolean; /** What will stand there. */ readonly shows: ReactNode; readonly children: ReactNode }) {
   const el = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const p = her()?.place(`seat:${seat}`) ?? null; if (p === null || el.current === null) return; el.current.style.transform = `translate(${((p.x + (p.wide ?? 0) / 2 - box.offset.x) / box.scale + (phone ? 6 : 14)).toFixed(1)}px, ${((p.y - box.offset.y) / box.scale).toFixed(1)}px)`; };
     draw(); return () => cancelAnimationFrame(frame);
   }, [seat, box]);
-  useEffect(() => { const p = her()?.place(`cubicle:${cubicle}`) ?? null; if (p !== null) void her()?.tell({ lamps: [{ x: p.x, on: on ? 0.8 : 0 }] }); }, [on, cubicle, box]);
-  useEffect(() => () => { void her()?.tell({ lamps: [] }); }, []);
-  return <p ref={el} className="lk-rack" data-on={on} aria-hidden={!on} style={{ fontSize: phone ? 12 : 18 }}><span>{children}</span></p>;
+  return <>{on && cubicle !== undefined && <Lit up={up} box={box} all={[{ key: `in${cubicle}`, at: () => onHerAt(`cubicle:${cubicle}`), hot, full, stands: shows }]} />}<p ref={el} className="lk-rack" data-on={on} aria-hidden={!on} style={{ fontSize: phone ? 12 : 18 }}><span>{children}</span></p></>;
 }

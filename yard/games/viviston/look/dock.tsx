@@ -107,6 +107,8 @@ const DROP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3
 /** How high something is as a hand has it between the station and her, for the height of the station's hands: a drop, and any other thing. */
 const CARRIED = { blood: 0.44, thing: 0.6 } as const;
 
+/** What costs containers, and can be had now. */
+const PAYABLE = '.lk-offer:not(:disabled):has(.lk-cost:not([data-n="0"]))';
 /** One of her containers can be pulled up to what it is to pay: the same press by another way (asked for so, 2026-12-23). Says which is out of its rack. */
 function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Port | null): string | null {
   const [lifted, setLifted] = useState<string | null>(null), racks = obs?.racks.all ?? 0, on = obs !== null && page !== null;
@@ -114,21 +116,23 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
     if (!on) return;
     const root = document.documentElement; let holds: number | null = null, over: Element | null = null;
     const boxAt = (e: PointerEvent): string | null => { const t = e.target; if (!(t instanceof Element) || t.closest('button, a, [data-solid], [role=dialog], .hf-bar') !== null) return null; const id = her()?.pick(e.clientX, e.clientY) ?? null; return id?.startsWith('box:') === true ? id : null; };
-    const payable = (e: PointerEvent): HTMLButtonElement | null => document.elementFromPoint(e.clientX, e.clientY)?.closest('.hf-choice')?.querySelector<HTMLButtonElement>('.lk-offer:not(:disabled):has(.lk-cost:not([data-n="0"]))') ?? null;
+    const payable = (e: PointerEvent): HTMLButtonElement | null => document.elementFromPoint(e.clientX, e.clientY)?.closest('.hf-choice')?.querySelector<HTMLButtonElement>(PAYABLE) ?? null;
+    /** All that a container of hers can pay is lit while one is out, and the one it is held to is filled (asked for so, 2026-12-24). */
+    const lights = (hot: Element | null | undefined): void => { for (const el of document.querySelectorAll<HTMLElement>(PAYABLE)) { if (hot === undefined) delete el.dataset['takes']; else el.dataset['takes'] = el === hot ? 'here' : 'it'; } };
     /* A finger says nowhere what it is over: a mouse would. */ const says = (what: 'pointerover' | 'pointerout', to: Element, other: Element | null): void => { to.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerType: 'mouse', relatedTarget: other })); };
     const down = (e: PointerEvent): void => {
       const id = e.button === 0 && holds === null ? boxAt(e) : null; if (id === null) return;
       if (crew.current?.pulls(boxOf(Number(id.slice(4)), racks), { x: e.clientX, y: e.clientY }, (out) => setLifted(out ? id : null)) !== true) return;
-      holds = e.pointerId; root.dataset['pulls'] = 'has'; if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); e.preventDefault();
+      holds = e.pointerId; root.dataset['pulls'] = 'has'; lights(null); if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); e.preventDefault();
     };
     const move = (e: PointerEvent): void => {
       if (holds === null) { if (e.pointerType === 'mouse') { if (boxAt(e) === null) delete root.dataset['pulls']; else root.dataset['pulls'] = 'can'; } return; }
-      if (e.pointerId !== holds) return; crew.current?.moves({ x: e.clientX, y: e.clientY });
+      if (e.pointerId !== holds) return; crew.current?.moves({ x: e.clientX, y: e.clientY }); lights(payable(e));
       if (e.pointerType !== 'mouse') { const now = payable(e); if (now !== over) { if (over !== null) says('pointerout', over, now); if (now !== null) says('pointerover', now, over); over = now; } }
     };
     const up = (e: PointerEvent): void => {
       if (e.pointerId !== holds) return; holds = null; over = null; delete root.dataset['pulls'];
-      const to = e.type === 'pointerup' ? payable(e) : null; to?.click();
+      const to = e.type === 'pointerup' ? payable(e) : null; lights(undefined); to?.click();
       // Nothing was paid with it: it goes back.
       setTimeout(() => crew.current?.drops(), to === null ? 0 : 400);
     };
