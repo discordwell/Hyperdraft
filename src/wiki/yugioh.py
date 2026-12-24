@@ -120,13 +120,15 @@ MANUAL = (
         ("Why can’t I play a second monster?", "One monster a turn, summoned or face-down. Only cards that bring one out themselves make it more.",
          "why cant i play a second monster", "how do i get more than one monster out per turn", "two monsters in a turn", "why cant i summon"),
         ("How do I turn a monster to defence?", "Pick it up, and beside it stands “To defence”: let go there. Not in the turn it came, and not after it attacked.",
-         "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster", "how do i defend"),
+         "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster"),
         ("What is defence for?", "A monster in defence costs you no life when it falls. It lies on its side, uses its DEF, and cannot attack.",
          "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways"),
         ("What do ATK and DEF mean?", "ATK counts while a monster stands in attack, DEF while it lies in defence. The higher number wins the fight.",
          "what is atk", "what is def", "the numbers on a monster", "how strong is my monster"),
         ("What does the level of a monster mean?", "How much it costs to summon the monster. Up to level {FREE} it is free, level {COSTS_ONE} cost one of your monsters, higher ones two.",
          "what is a level", "what are the stars on a card"),
+        ("Why can’t I play this card?", "You have summoned a monster already this turn, or this one is too strong to come without giving up others. Or a spell has nothing to do now. A "
+         "trap is laid face-down first, and works from the next turn on."),
     ), "test_monsters_as_the_wiki_tells_it"),
     ("attack", "An attack", (
         "Each monster that stands in attack can attack once a turn. The higher number stands.",
