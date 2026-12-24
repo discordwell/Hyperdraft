@@ -1,7 +1,7 @@
 // A run begins before the lift that is out of order; nobody sees it again in the middle of one.
 
 import { expect, test } from "vitest";
-import { BEGINS } from "../begins.tsx";
+import { BEGINS, CLEARS } from "../begins.tsx";
 import { engine } from "../engine.ts";
 import { MapPage } from "../pages.tsx";
 import { RUN, drawn } from "./drawn.tsx";
@@ -16,4 +16,16 @@ test("the man underneath hangs the sign, steps in and goes up, and all of it tak
   expect([...html.matchAll(/data-in-street="(man[^"]*)"/g)].map((m) => m[1]).sort()).toEqual(["man.below.goes", "man.below.hangs"]);
   expect([html.match(/data-lift-door=/g)?.length, html.includes("data-his-light")]).toEqual([2, true]);
   expect(Object.values(BEGINS).reduce<number>((a, b) => a + b, 0)).toBeLessThanOrEqual(5000);
+});
+
+// The notice hung over his face as he stepped in (12-24).
+test("his face is seen until the doors shut: the notice never comes down to his head, however far it swings", () => {
+  expect(CLEARS.sign).toBeLessThan(CLEARS.head);
+});
+
+// Both drawn at once kept the first page standing still for twice as long (12-24).
+test("the street of a first run is drawn before the map under it", () => {
+  const html = drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, {}, RUN.chart());
+  expect([html.includes('data-region="begins"'), html.includes('data-action-key="go:')]).toEqual([true, false]);
+  expect(drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, { motion: "reduced" }, RUN.chart())).toContain('data-action-key="go:');
 });

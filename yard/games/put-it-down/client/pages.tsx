@@ -14,8 +14,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
-import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
-import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { DIFFICULTY_NAME, type PastRun, pastRunWords } from "../../../packages/shell/src/session/past.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
@@ -31,7 +31,7 @@ import { landingOf } from "../fight/landings.ts";
 import { Skateboard, Things } from "../fight/lid.tsx";
 import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
 import { Alive } from "./alive.tsx";
-import { Begins } from "./begins.tsx";
+import { Begins, useBegins } from "./begins.tsx";
 import { figureOf, whole } from "./art.tsx";
 import { Building, Carried, Names, Stayed, WholeHouse, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
@@ -101,29 +101,34 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
 export function MapPage(props: Props) {
   const { w, h } = props.box.size;
   const map = mapOf(props.model);
-  const phone = useForm() === "phone", pace = usePace(CLIMBS_MS);
+  const phone = useForm() === "phone", pace = usePace(CLIMBS_MS), { opening, alone } = useBegins(props.model.obs?.chart.at === null);
   if (map === undefined || props.model.obs === null) return null;
+  /** What comes down from over the street is one thing from the first moment on, also while nothing is drawn in it yet. */
+  const under = (drawn: () => ReactNode) => (
+    <div data-region="run" style={{ position: "absolute", inset: 0 }}>
+      <div style={{ position: "absolute", inset: 0 }}>{!alone && drawn()}</div>
+      <Begins size={props.box.size} opening={opening} />
+    </div>
+  );
   const house = (high: number) => <House map={map} act={props.model.obs!.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={high} spent={spentOf(props.model)} climbs={props.model.view?.climbs} />;
   const seen = phone ? plan(map, w, phoneHigh(map), true) : null, small = seen === null ? null : houseIn(seen, { h: h - PHONE_BAR });
-  if (seen !== null) return (
-    <div data-region="run" style={{ position: "absolute", inset: 0 }}>
+  if (seen !== null) return under(() => (
+    <>
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
       <Names map={map} p={seen} phone />
-      {small !== null && <WholeHouse map={map} act={props.model.obs.act} to={props.model.view?.climbs} ms={pace} at={{ ...small, y: small.y + PHONE_BAR }} />}
+      {small !== null && <WholeHouse map={map} act={props.model.obs!.act} to={props.model.view?.climbs} ms={pace} at={{ ...small, y: small.y + PHONE_BAR }} />}
       <Bar {...props} />
       {/* Under what the signs say: at the page's left foot the two stood on it with the piano before the first floor (12-24). */}
       <Undo style={{ position: "absolute", right: 10, bottom: 4, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
-      <Begins size={props.box.size} fresh={props.model.obs.chart.at === null} />
-    </div>
-  );
-  return (
-    <div data-region="run" style={{ position: "absolute", inset: 0 }}>
+    </>
+  ));
+  return under(() => (
+    <>
       <div style={{ position: "absolute", top: BAR_H, left: 0 }}>{house(h - BAR_H)}</div>
       <Bar {...props} />
       <Undo style={{ position: "absolute", right: 20, bottom: 20 }} />
-      <Begins size={props.box.size} fresh={props.model.obs.chart.at === null} />
-    </div>
-  );
+    </>
+  ));
 }
 
 /** The whole house over the page, as on the map itself; nothing on it is gone to. */
@@ -371,7 +376,7 @@ const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.m
       {u.v === "gain" && <Art artKey={`relic/${id}`} w={72} h={72} style={{ width: props.size < 16 ? 40 : 72, height: props.size < 16 ? 40 : 72, flex: "none" }} fit="contain" />}
       <span style={{ textAlign: u.v === "gain" ? "left" : "center" }}>
         <span className="display" style={{ display: "block", fontSize: props.size, lineHeight: 1.2 }}>{words.words([u]).replace(/\.$/, "")}</span>
-        {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: props.size - 3, lineHeight: 1.25 }}>{about}</span>}
+        {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: Math.max(12, props.size - 3), lineHeight: 1.25 }}>{about}</span>}
       </span>
     </span>
   );
@@ -444,6 +449,24 @@ function Beaten(props: { readonly phone: boolean; readonly at: string | null }) 
   );
 }
 
+/** A run before this one: on which floor its piano stands, or that it went all the way up; the rest under the pointer, or to a finger held on it. */
+function Ran({ run, phone }: { readonly run: PastRun; readonly phone: boolean }) {
+  const said = pastRunWords(run), tip = useTip(said), floor = /\d+/.exec(run.where ?? "")?.[0];
+  return (
+    <span {...tip} role="img" aria-label={`${said.title}. ${said.line}`.trim()} data-past-run={run.won ? "won" : "lost"} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: phone ? 44 : 34, fontSize: phone ? 17 : 21, lineHeight: 1, color: run.won ? INK.rust : INK.lacquer }}>
+      {run.won ? <Glyph name="home" size={phone ? 20 : 24} /> : <img src={whole("map.grand") ?? undefined} alt="" draggable={false} style={{ height: phone ? 17 : 21 }} />}{floor}
+    </span>
+  );
+}
+/** The runs before this one, the newest first: how far up each came. They stood there as LAST RUNS and a cross, which said nothing until one pointed at the cross, and people pressed the words (12-24). */
+export function Before({ phone, runs }: { readonly phone: boolean; readonly runs: readonly PastRun[] }) {
+  return runs.length === 0 ? null : (
+    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
+      {runs.slice(0, phone ? 5 : 8).map((run, i) => <Ran key={`${run.at ?? ""}:${i}`} run={run} phone={phone} />)}
+    </div>
+  );
+}
+
 /** Where it stays, or how far up it is. The one gold key goes up again. */
 export function EndPage(props: Props) {
   const store = useStore();
@@ -463,7 +486,7 @@ export function EndPage(props: Props) {
         press({ control: "to-title", tip: { title: "Title", line: "Back to the title." }, says: "Title", go: () => send({ kind: "title" }), moveOn: "title" }),
       ]}
     >
-      <LastRuns named style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 8px" : "6px 12px", borderRadius: 6, background: INK.lacquer, color: INK.ivory, fontSize: 16 }} />
+      <Before phone={phone} runs={store.past.last.filter((r) => r.at === null || r.at !== store.ended()?.end?.at)} />
     </Page>
   );
 }

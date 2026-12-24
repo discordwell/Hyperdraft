@@ -7,7 +7,7 @@ import { MapPage, mapOf } from "../pages.tsx";
 import { RUN, drawn } from "./drawn.tsx";
 
 const sizes = [{ w: 1440, h: 800 }, { w: 1920, h: 1080 }, { w: 844, h: 390 }, { w: 712, h: 300 }] as const;
-const floors = (run = RUN.chart()): readonly (string | undefined)[] => sizes.slice(0, 3).map((size) => /data-floor="(\d+)"/.exec(drawn(size, size.w < 1000 ? "phone" : "desk", (props) => <MapPage {...props} />, {}, run))?.[1]);
+const floors = (run = RUN.chart()): readonly (string | undefined)[] => sizes.slice(0, 3).map((size) => /data-floor="(\d+)"/.exec(drawn(size, size.w < 1000 ? "phone" : "desk", (props) => <MapPage {...props} />, { motion: "reduced" }, run))?.[1]);
 
 test("it has the two in the street as a run begins, and on their floor afterwards", () => {
   expect([floors(), floors(engine.starts!["lunch"]!(1)), floors(engine.starts!["lift"]!(1))]).toEqual([["0", "0", "0"], ["5", "5", "5"], ["12", "12", "12"]]);

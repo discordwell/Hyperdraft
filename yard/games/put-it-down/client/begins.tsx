@@ -14,13 +14,23 @@ import { itself } from "./sound.ts";
 
 /**
  * The painting (../art/street.py), and where in it things are: the middle of the lift, the hole its doors stand in (it leans, as the whole wall does) and the gap
- * between them, the nail over it, the upper of its two buttons, and the ground before it.
+ * between them, the nail on the wall over its frame, the upper of its two buttons, and the ground before it.
  */
-const STREET = { w: 1774, h: 887, lift: [262, 700], hole: [[229, 643], [377, 643], [356, 842], [208, 842]], gap: [303, 282], nail: [303, 633], button: [406.5, 714], ground: 852 } as const;
+const STREET = { w: 1774, h: 887, lift: [262, 700], hole: [[229, 643], [377, 643], [356, 842], [208, 842]], gap: [303, 282], nail: [303, 617], button: [406.5, 714], ground: 852 } as const;
 /** How far to the right of the middle of him his hand with the nail is. */
 const HAND = 19;
-/** How wide his sign is in it. */
-const SIGN = 66;
+/** How wide his sign is in it, and how it swings once he has let go of it: by so many degrees, each at its share of the time. It hung so low that it lay over his face as he went in (12-24). */
+export const SIGN = 60;
+const SWINGS = [[0, 0], [8, 9], [24, -7], [40, 5.5], [56, -4], [72, 2.4], [87, -1.1], [100, 0]] as const;
+/** How high he is as he reaches for the nail, and as he goes. */
+const REACHES = 214, WALKS = 164;
+/** His four steps into the lift, each at its share of the way: how far to the right and up, how much smaller, and how he leans. */
+const STEPS = [[0, 34, 0, 0.96, 0], [25, 22, -7, 0.935, -2.5], [50, 8, -3, 0.91, 1.5], [75, -4, -12, 0.875, -2], [100, -14, -11, 0.855, 0]] as const;
+/** In the painting: the lowest the sign comes, and the highest the top of his head, which is so far down his picture. */
+export const CLEARS = ((lowest, highest) => ({ sign: lowest, head: highest }))(
+  STREET.nail[1] + Math.max(...SWINGS.map(([, d]) => ((a) => SIGN * (1.19 - NAIL[1]) * Math.cos(a) + SIGN * Math.max(NAIL[0], 1 - NAIL[0]) * Math.sin(a))((Math.abs(d) * Math.PI) / 180))),
+  Math.min(...STEPS.map(([, , up, k]) => STREET.ground + up - WALKS * k * (1 - 0.03))),
+);
 /** What of the picture of the open lift is its cabin: from the left, from the top, how wide and how high, in shares. */
 const CABIN = { x: 0.1, y: 0.075, w: 0.697, h: 0.88 } as const;
 /** What he does at the lift, each from when to when, in ms: the sign goes up on its nail, the doors open, he goes in, they shut. */
@@ -38,7 +48,7 @@ const shaft = (y: number): number => ((left, right) => left + 0.172 * (right - l
 const WAITS = [{ is: "foe.crate.sits", x: 404, y: 853, h: 36 }, { is: "relic.cage", x: 404, y: 820, h: 52 }, { is: "relic.rice", x: 420, y: 864, h: 25 }] as const;
 
 const STYLE = `
-@keyframes pid-swings { 0% { rotate: 0deg } 8% { rotate: 9deg } 24% { rotate: -7deg } 40% { rotate: 5.5deg } 56% { rotate: -4deg } 72% { rotate: 2.4deg } 87% { rotate: -1.1deg } 100% { rotate: 0deg } }
+@keyframes pid-swings { ${SWINGS.map(([at, d]) => `${at}% { rotate: ${d}deg }`).join(" ")} }
 @keyframes pid-stands-back { from { transform: var(--near) } to { transform: var(--far) } }
 html[data-turn-from="title"][data-turn-to="run"]:has([data-region="begins"])::view-transition-old(root) { animation: pid-gives-way var(--turn-ms) both; }
 html[data-turn-from="title"][data-turn-to="run"]:has([data-region="begins"]) [data-region="app"] { animation: none; }
@@ -51,7 +61,7 @@ html[data-turn-from="title"][data-turn-to="run"]:has([data-region="begins"]) [da
 @keyframes pid-is-there { from { visibility: hidden } to { visibility: visible } }
 @keyframes pid-door-opens { to { translate: var(--aside) 0 } }
 @keyframes pid-door-shuts { from { translate: var(--aside) 0 } to { translate: 0 0 } }
-@keyframes pid-goes-in { from { transform: translate(34px, 0) scale(1) } 25% { transform: translate(22px, -9px) scale(.965) rotate(-2.5deg) } 50% { transform: translate(8px, -4px) scale(.92) rotate(1.5deg) } 75% { transform: translate(-4px, -15px) scale(.88) rotate(-2deg) } to { transform: translate(-14px, -12px) scale(.86) } }
+@keyframes pid-goes-in { ${STEPS.map(([at, x, y, k, d]) => `${at}% { transform: translate(${x}px, ${y}px) scale(${k}) rotate(${d}deg) }`).join(" ")} }
 @keyframes pid-lights { from { opacity: 0 } to { opacity: 1 } }
 @keyframes pid-passes { 0% { opacity: 0 } 18%, 62% { opacity: 1 } 100% { opacity: 0 } }
 `;
@@ -91,7 +101,7 @@ function Rides({ ms }: { readonly ms: (n: number) => string }) {
           </div>
         ))}
       </div>
-      <Stands is="man.below.hangs" x={nail[0] - HAND} y={ground} style={{ animation: `${plays("pid-on-toes", HE.hangs)}, ${plays("pid-is-gone", [HE.goes[0], HE.goes[0] + 1], "step-end", "forwards")}` }} />
+      <Stands is="man.below.hangs" x={nail[0] - HAND} y={ground} h={REACHES} style={{ animation: `${plays("pid-on-toes", HE.hangs)}, ${plays("pid-is-gone", [HE.goes[0], HE.goes[0] + 1], "step-end", "forwards")}` }} />
       {/* It is on its way up, and he with it. */}
       <div style={{ position: "absolute", left: button[0] - 7, top: button[1] - 7, width: 14, height: 14, borderRadius: "50%", background: HIS, boxShadow: `0 0 12px 6px ${HIS}`, animation: plays("pid-lights", [HE.shuts[0], HE.shuts[0] + 90]) }} />
       {FLOORS.slice(0, -1).map((y, i) => ((tall) => (
@@ -138,11 +148,23 @@ if (typeof Image !== "undefined" && typeof document !== "undefined") {
   else addEventListener("load", fetches, { once: true });
 }
 
-/** Over the map as a run begins, while nothing has been done in it. Not on a page under test hooks, whose first press is the map's. */
-export function Begins({ size, fresh }: { readonly size: Size; readonly fresh: boolean }) {
+/** How long the street stands alone before the map is drawn under it, in ms: he has hung the sign by then, and the map is not seen for three seconds yet. */
+const ALONE = 400;
+type Opening = { readonly long: boolean; readonly pace: number; readonly over: () => void };
+/**
+ * Whether a run begins in the street, over its map, while nothing has been done in it. Not on a page under test hooks, whose first press is the
+ * map's. `alone`: the map is not to be drawn yet. Both at once took twice as long to draw, and the first page stood still for it (12-24).
+ */
+export function useBegins(fresh: boolean): { readonly opening: Opening | null; readonly alone: boolean } {
   const store = useStore(), { settings } = useSnap().shell, pace = levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed];
   const [shows, set] = useState(() => fresh && pace > 0 && !hooked() && (store.currentSession()?.revision ?? 1) === 0);
-  const [long] = useState(() => store.past.last.length === 0);
-  return shows ? <Street size={size} long={long} pace={pace} over={() => set(false)} /> : null;
+  const [long] = useState(() => store.past.last.length === 0), [alone, joins] = useState(shows && long);
+  useEffect(() => {
+    if (!alone) return;
+    const at = setTimeout(() => joins(false), ALONE);
+    return () => clearTimeout(at);
+  }, [alone]);
+  return { opening: shows ? { long, pace, over: () => set(false) } : null, alone: alone && shows };
 }
+export const Begins = ({ size, opening }: { readonly size: Size; readonly opening: Opening | null }) => (opening === null ? null : <Street size={size} {...opening} />);
 const hooked = (): boolean => typeof location !== "undefined" && ((said) => said.has("hooks") && !said.has("begins"))(new URLSearchParams(location.search));

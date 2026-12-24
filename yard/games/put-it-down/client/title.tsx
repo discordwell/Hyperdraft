@@ -32,6 +32,12 @@ html[data-turn-from="title"][data-turn-to="run"] [data-region="app"] { animation
 `;
 if (typeof document !== "undefined" && document.getElementById("pid-turns") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-turns", textContent: UP }));
 
+/** Does it once what was drawn last is on the glass: a frame draws it, and what is asked for in that frame comes after. */
+export function onceSeen(go: () => void): void {
+  if (typeof requestAnimationFrame === "undefined" || document.visibilityState === "hidden") return go();
+  requestAnimationFrame(() => setTimeout(go));
+}
+
 /** The owner, 12-24: the tutorial does not open by itself. The shell still lays it over a browser's first fight unless it was left once: whoever starts a run without it has left it. */
 function leavesLesson(store: Store<GameShape>): void {
   try {
@@ -49,27 +55,39 @@ function leavesLesson(store: Store<GameShape>): void {
 export function TitlePage({ box: { size } }: Props) {
   const store = useStore();
   const { shell } = useSnap();
-  const [asks, ask] = useState<Difficulty | null>(null);
+  const [asks, ask] = useState<Difficulty | null>(null), [goesBy, goBy] = useState<string | null>(null);
   const { words } = store.game, phone = useForm() === "phone";
   const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !hasPlayed(store) && !lessonLeft(store);
   /** What starts is written larger than what is beside it. */
   const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
-  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
+  /**
+   * The page after this one is worked out and drawn before anything of it is seen, for a tenth of a second on a quick machine and a whole one on a
+   * phone, and this one stands still meanwhile: the browser holds it. So the key that was pressed stays down with its lamp lit, and only when that is
+   * on the glass does the run begin.
+   */
+  const leaves = (by: string, go: () => void): void => {
+    if (goesBy !== null) return;
+    goBy(by);
+    onceSeen(() => (go(), setTimeout(() => goBy(null), 1500)));
+  };
+  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => leaves("continue", () => store.send({ kind: "continue" })), down: goesBy === "continue", first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
     control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${difficultyLine(words, v)}` }, says: large(asks === v ? "Press again" : DIFFICULTY_NAME[v]),
-    first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, moveOn: "start",
+    first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, down: goesBy === `new-${v}`, moveOn: "start",
     go(e) {
       if (asks !== v && store.givesUp() !== null) return ask(v);
       // The second half of a double click is no answer.
       if (asks === v && e.detail > 1) return;
-      leavesLesson(store);
-      store.send({ kind: "newRun", difficulty: v, variant: shell.variant });
+      leaves(`new-${v}`, () => {
+        leavesLesson(store);
+        store.send({ kind: "newRun", difficulty: v, variant: shell.variant });
+      });
     },
   });
   const items: readonly Item[] = [
     ...(goes ? onward : []),
     ...DIFFICULTIES.map(start),
-    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: large("Tutorial"), go: () => playLesson(store), first: !goes && fresh }),
+    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: large("Tutorial"), go: () => leaves("lesson", () => playLesson(store)), down: goesBy === "lesson", first: !goes && fresh }),
     ...(goes ? [] : onward),
     press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
     press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),

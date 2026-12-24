@@ -19,7 +19,8 @@ it.each(WINDOWS)("on a %s of %o every page of a run has the deck with its number
     const corner = drawn(size, form, (p) => createElement(views.corner!, p), {}, state());
     expect([name, signs(corner)]).toEqual([name, ["deck", "map", "rules", "settings"]]);
     expect(corner).toContain(`data-value-of="deck">${state().deck.length}<`);
-    const page = drawn(size, form, (p) => createElement(viewOf(views.route(p.model, p.model.shell)), p), {}, state());
+    // Without motion: a run's first page has the street before it, and the bar comes with the map (begins.tsx).
+    const page = drawn(size, form, (p) => createElement(viewOf(views.route(p.model, p.model.shell)), p), { motion: "reduced" }, state());
     expect([name, signs(page)]).toEqual([name, []]);
     expect([name, page.includes('data-region="run-bar"')]).toEqual([name, true]);
   }
