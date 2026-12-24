@@ -12,6 +12,8 @@ export type Hour = {
   readonly rim?: XYZ;
   /** The pools of light in the smoke behind Scuff and behind the foes: they stand out against them, so never bright. */
   readonly haze: { readonly her: XYZ; readonly them: XYZ };
+  /** Where the rose light behind the people stands, where the place's own ground would swallow the edge it draws on them (lamp.ts `ROSE`). */
+  readonly rose?: XYZ;
   /** What comes down. */
   readonly falls: 'ash' | 'rain' | 'embers' | 'nothing';
   /** No Man's Land only: whether its flares and its searchlight are up. */

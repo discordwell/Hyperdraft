@@ -4,7 +4,7 @@
 // the page leads to it, and it is nobody's run, never saved or counted.
 
 import type { ActNo, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, SCHEMA, cardId, contentHash, initialRun, makeMap, relicId, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, cardId, contentHash, initialRun, legalActions, makeMap, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BOSSES, fight } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
@@ -90,7 +90,11 @@ export function atDoor(key: string, of: number): GameState {
   run.mech = { ...run.mech, [DEBT]: owing(game, [], words(brought.gifts) as readonly BlessingId[]) as never };
   run.map = walked(run);
   run.day = run.map.stops.at(-1)!.row + 1;
-  return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  // What the gods offer at the Rest before him is walked past: she has her gifts.
+  const past = legalActions(game, state).find((l) => l.action.t === "mech" && l.action.payload === "walk");
+  const out = past === undefined ? null : step(game, state, past.action);
+  return out?.ok === true ? out.state : state;
 }
 
 export const DOORS: Readonly<Record<string, (of: number) => GameState>> = Object.fromEntries(Object.keys(BOSSES).map((key) => [key, (of: number) => atDoor(key, of)]));

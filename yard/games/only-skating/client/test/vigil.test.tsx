@@ -38,6 +38,7 @@ import { trickOf } from "../skin/tricks.ts";
 import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { blankCanvas } from "./canvas.ts";
 import { home, stash } from "../skin/home.ts";
 import { mapPage } from "../skin/map.ts";
 import { type Stage, stage } from "../skin/stage.ts";
@@ -49,7 +50,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
-const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", ...BELOW_IDS];
+const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
 
@@ -59,26 +60,6 @@ const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "c
  */
 const MEASURES = spawnSync("python3", ["-c", "import numpy, PIL"]).status === 0;
 const measured = (name: string, test: () => void): void => (MEASURES ? it(name, test) : it.skip(`${name} [skipped: python3 here has no numpy or no Pillow]`, test));
-
-/**
- * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
- * Every drawing call is a no-op; a read of pixels gives a clear image of the size asked.
- */
-function blankCanvas(): unknown {
-  const canvas = { width: 1, height: 1, style: {}, getContext: () => ctx, toDataURL: () => "data:," };
-  const image = (w: number, h: number): unknown => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(1, w * h * 4)) });
-  const made: Record<string, unknown> = {
-    canvas,
-    getImageData: (_x: number, _y: number, w: number, h: number) => image(w, h),
-    createImageData: (w: number, h: number) => image(w, h),
-    measureText: () => ({ width: 0 }),
-  };
-  const ctx: unknown = new Proxy(made, {
-    get: (t, k: string) => (k in t ? t[k] : (t[k] = /^create/.test(k) ? () => ({ addColorStop: () => undefined }) : () => undefined)),
-    set: () => true,
-  });
-  return canvas;
-}
 
 describe("the kept look, vigil", () => {
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));

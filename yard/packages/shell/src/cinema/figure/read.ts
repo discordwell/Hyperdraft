@@ -1,0 +1,126 @@
+// Reads a figure out of a file (.glb: its shapes with bones, one or two surfaces, and the clips `idle`, `attack`, `hit`
+// and `walk`, of those it has), and gets it ready to be stood on a stage as often as it is asked for (cast.ts). Only a
+// game that has such files loads this (scene.tsx `Cinema.makeCast` is the game's own).
+
+import * as THREE from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { Crawl, Hangs } from "./joints.ts";
+import { crawlIn, crouchIn, hangsIn, hingeIn, joined } from "./joints.ts";
+import type { Legs } from "./legs.ts";
+import { giveLegs } from "./legs.ts";
+
+export const CLIPS = ["idle", "attack", "hit", "walk"] as const;
+export type Clips = Partial<Record<(typeof CLIPS)[number], THREE.AnimationClip>>;
+
+/** A file's figure, as every one of its kind on the stage is copied from it. Lengths are the file's own. */
+export type Figure = {
+  readonly scene: THREE.Group;
+  readonly clips: Clips;
+  /** From its soles to its crown, whatever it carries left out. */
+  readonly tall: number;
+  /** How high its soles stand in the file. */
+  readonly low: number;
+  readonly legs: Legs;
+  /** Points of its body by which it is laid on the floor, however it lies. */
+  readonly points: readonly Point[];
+  /** Points of the doors it wears, for one that lies on those too (falls.ts `broad`). */
+  readonly sides: readonly Point[];
+  /** What swings on it, by its joint's name (hangs.ts). */
+  readonly hangs: Readonly<Record<string, Hangs>>;
+  /** How much of what a blow takes his hips down is his: little in a coat that lies on his legs to the ankle, which a bent knee would come through. */
+  readonly crouch: number;
+  /** What it is told by, where it is no man's body but rings on many feet (crawl.ts). */
+  readonly crawl: Crawl | null;
+  /** What of it is on a hinge (hinge.ts). */
+  readonly hinge: ReturnType<typeof hingeIn>;
+};
+/** `leg`: the leg it is part of, by its name (legs.ts), or null. */
+export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
+
+const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
+/** What it carries is named so, one thing or two, and is no part of its height; nor is what swings on that, which is no part of what it strikes with either. */
+export const isHung = (node: THREE.Object3D | null): boolean => node !== null && (/^hang/i.test(node.name) || isHung(node.parent));
+export const isWeapon = (node: THREE.Object3D | null): boolean => node !== null && !isHung(node) && (/^(weapon|second)/i.test(node.name) || isWeapon(node.parent));
+
+export const meshesOf = (root: THREE.Object3D): readonly THREE.Mesh[] => {
+  const all: THREE.Mesh[] = [];
+  root.traverse((node) => {
+    if (node instanceof THREE.Mesh) all.push(node);
+  });
+  return all;
+};
+
+/** Brings everything under `root` to where it stands now. (A mesh with bones learns its own place from `updateMatrixWorld` alone.) */
+export function settle(root: THREE.Object3D): void {
+  root.updateWorldMatrix(true, false);
+  root.updateMatrixWorld(true);
+}
+
+/** Where a corner of a mesh stands in the world as its bones have it now. */
+export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THREE.Vector3 {
+  into.fromBufferAttribute((mesh.geometry as THREE.BufferGeometry).getAttribute("position"), i);
+  if (mesh instanceof THREE.SkinnedMesh) mesh.applyBoneTransform(i, into);
+  return into.applyMatrix4(mesh.matrixWorld);
+}
+
+/** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs, and what swings on it. */
+const HANGS = /^(sleeve|fore|fist|weapon|second|root|skirt|hang)/;
+const LEG = /^(leg|shin|shoe|foot|feel)/;
+/** The bone that holds most of a corner. */
+export function holderOf(mesh: THREE.Mesh, at: number): string {
+  if (!(mesh instanceof THREE.SkinnedMesh)) return "";
+  const { skinIndex, skinWeight } = (mesh.geometry as THREE.BufferGeometry).attributes;
+  const [most] = [0, 1, 2, 3].toSorted((a, b) => skinWeight!.getComponent(at, b) - skinWeight!.getComponent(at, a));
+  return mesh.skeleton.bones[skinIndex!.getComponent(at, most!)]!.name;
+}
+/** How many corners of a body are asked where they are while it falls. */
+const ASKED = 260;
+
+/** Its file is a megabyte and more, asked for ahead of the fight that wants it: whatever the page draws now goes before it on the line. `came`: told once the file is here and only has to be read. */
+export async function readFigure(url: string, came?: () => void): Promise<Figure> {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const file = await fetch(url, { priority: "low" });
+  if (!file.ok) throw new Error(`${url}: ${file.status}`);
+  const bytes = await file.arrayBuffer();
+  came?.();
+  const { scene, animations } = await loader.parseAsync(bytes, "");
+  return figureOf(scene, animations);
+}
+
+/** What a file held, made ready. */
+export function figureOf(scene: THREE.Group, animations: readonly THREE.AnimationClip[]): Figure {
+  joined(scene);
+  const clips: Clips = Object.fromEntries(CLIPS.flatMap((name) => {
+    const clip = animations.find((c) => nameOf(c) === name);
+    return clip === undefined ? [] : [[name, clip]];
+  }));
+  if (clips.idle !== undefined) {
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clips.idle).play();
+    mixer.update(0);
+    mixer.stopAllAction();
+    mixer.uncacheRoot(scene);
+  }
+  scene.updateMatrixWorld(true);
+  const meshes = meshesOf(scene), at = new THREE.Vector3();
+  let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY, corners = 0;
+  for (const mesh of meshes) {
+    // Its bones carry it past the box its shape was measured in.
+    mesh.frustumCulled = false;
+    if (isWeapon(mesh) || isHung(mesh)) continue;
+    const { count } = mesh.geometry.getAttribute("position");
+    corners += count;
+    for (let i = 0; i < count; i++) {
+      const { y } = cornerOf(mesh, i, at);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  const crawl = crawlIn(scene), legs: Legs = crawl === null ? giveLegs(scene, low, high - low) : { hip: low, apart: [] }, every = Math.max(1, Math.floor(corners / ASKED));
+  const all = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
+  const points = all.filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
+  const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene) };
+}
