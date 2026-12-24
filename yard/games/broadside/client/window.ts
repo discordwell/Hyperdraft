@@ -33,6 +33,10 @@ export type Host = {
   front(): boolean;
   /** Whether one boss was opened by itself (engine.ts, `starts`): no run of the player's, and nothing of it is kept. */
   trial(): boolean;
+  /** Whether it is the tutorial that was opened by itself, from the title. */
+  tutorial(): boolean;
+  /** The tutorial is over, or was left: back to the title. */
+  taught(): void;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };
