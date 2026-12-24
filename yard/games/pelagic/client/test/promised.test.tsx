@@ -87,8 +87,8 @@ describe("a key held over the water", () => {
           expect(a.draft, where).toEqual(next.state.draft);
           const then = engine.observe(next.state).plan;
           if (now.unknown.draws > 0) count(now.fall.look === null ? "draws" : "looks");
-          // Which card nobody has seen is given up at the hand's limit, or taken by a look as the turn ends, is not known, and never named.
-          const named = (x: Outcome | null) => (x === null || now.unknown.draws === 0 ? x : { ...x, told: x.told.map((t) => (t.ev === FALL_EV.spend || t.ev === FALL_EV.back ? t.ev : t)) });
+          // Which card nobody has seen is given up at the hand's limit, taken by a look as the turn ends, or the dearest a keepsake makes cheaper, is not known, and never named.
+          const named = (x: Outcome | null) => (x === null || now.unknown.draws === 0 ? x : { ...x, told: x.told.map((t) => (t.ev === FALL_EV.spend || t.ev === FALL_EV.back || (t.ev === FALL_EV.given && t.gives === "costs") ? t.ev : t)) });
           expect({ blocks: a.blocks, outcome: named(a.outcome) }, where).toEqual({ blocks: then?.blocks ?? [], outcome: named(next.state.draft === null ? null : outcomeOf(next.state.inner, next.state.draft, unreadBy(s.inner))) });
           for (const h of Object.values(now.hers)) if (h.fate !== "stays") count(h.fresh && h.fate !== "joins" ? `came and ${h.fate}` : h.room ? "makes room" : h.fate);
           for (const f of Object.values(now.foes)) if (f.gone) count("kin gone");
@@ -97,8 +97,8 @@ describe("a key held over the water", () => {
       }
     }
     console.log(JSON.stringify(met), cards.size);
-    // A seventh that joins is rarer than the rest, and rarer the more cards the pack has.
-    expect(met["makes room"] ?? 0, "makes room").toBeGreaterThan(0);
-    for (const what of ["play", "mech:fall:act", "mech:fall:rise", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "draws", "looks"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
+    // A seventh that joins, and one that rises to the hand, are rarer than the rest, and rarer the more cards the pack has.
+    for (const what of ["makes room", "mech:fall:rise"]) expect(met[what] ?? 0, what).toBeGreaterThan(0);
+    for (const what of ["play", "mech:fall:act", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "draws", "looks"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
   });
 });

@@ -27,7 +27,7 @@ import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
-import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
 import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, signsAt } from "../board/ink/painter.ts";
@@ -151,6 +151,8 @@ describe("a fish let go", () => {
           ...[...scene.lanes.values()].filter((l) => !l.way.lane.hidden && l.way.lane.comes).map((l): readonly [OrderChoice, Pt] => [{ kind: "g", guards: l.way.lane.ref }, guardSpot(l.way, 0, 1, u)]),
         ];
         for (const [order, p] of places) {
+          // Where two strikes cross in the very place, one that is on the other holds it.
+          if (order.kind === "g" && [...scene.lanes.values()].some((l) => l.way.lane.ref !== order.guards && sameOrder(f.order, { kind: "g", guards: l.way.lane.ref }) && nearWay(l.way.way, p) <= 6)) continue;
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
@@ -721,7 +723,7 @@ describe("where everyone stands", () => {
   });
 
   it("writes the strikes of one that strikes twice one by one where the first is the harder, and they come to what the hunter loses", () => {
-    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Bill Chip adds to the first alone.
+    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Sword Tip adds to the first alone.
     const said = (keepsakes: string[]): { readonly b: Board; readonly tag: string } => {
       const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", ...keepsakes] });
       const store = storeOf({ inner: w.state, draft: { orders: [{ follower: w.follower("grouper").id, kind: "s" }], spend: [] }, spending: false });

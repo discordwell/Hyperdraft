@@ -365,7 +365,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
-    row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
+    row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand with you in the last fight.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
   return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };

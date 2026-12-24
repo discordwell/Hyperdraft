@@ -149,7 +149,7 @@ describe("the + of a practised card", () => {
     const w = new Water({ floor: ["brittle-star+", "krill"], hand: ["bait-ball+", "nip"] });
     const v = view(w.game, w.state);
     expect(v.followers.map((f) => f.name)).toEqual(["Brittle Star+", "Krill"]);
-    expect(v.hand.map((h) => h.name)).toEqual(["Bait Ball+", "Nip"]);
+    expect(v.hand.map((h) => h.name)).toEqual(["Strike and Guard+", "Nip"]);
     expect(lines(w.game, w.state).join("\n")).toMatch(/Brittle Star\+ \d/);
   });
 });

@@ -394,7 +394,7 @@ export const HEAT: Cards = {
   }),
 
   "black-smoker": trick({
-    name: "Black Smoker", rarity: "rare", step: 5, builds: ["vent"],
+    name: "Hotter and Hotter", rarity: "rare", step: 5, builds: ["vent"],
     cost: cost(2, "heat"),
     plain: {
       text: "This fight: each food you Vent deals 1 more for each food Vented before it this turn.",

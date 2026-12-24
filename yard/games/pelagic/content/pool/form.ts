@@ -9,6 +9,10 @@ import type { Ask, AskOf, Build, Colour, Face, FallCard, Keyword, KeywordName, M
 export type Step = 2 | 3 | 4 | 5;
 
 export type NamedCard = {
+  /**
+   * What the players read. The owner, 2026-12-24: name and picture have to point at what the thing does, for somebody who
+   * knows nothing of the sea or of ships. An animal's plain name may say nothing. The key stays when a name changes.
+   */
   readonly name: string;
   readonly rarity: Rarity;
   /** The animal it is, for its figure and its page. A trick and a source are none. */
