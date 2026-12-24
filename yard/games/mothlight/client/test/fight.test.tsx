@@ -388,7 +388,8 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
     return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
   };
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
-  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true], ["dark, health +6", false]]);
+  // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
+  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

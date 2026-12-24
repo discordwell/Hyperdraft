@@ -196,13 +196,15 @@ const attacks = (def: EnemyDef, action: ActionId): boolean => {
   return move !== undefined && opsIn(move.effect).some((op) => op.op === "attack" && op.flags?.includes(ASIDE) !== true);
 };
 export const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
+/** Whether it cannot smell her in the move it is in (beasts.ts `BeastData.blind`). */
+const cannotSmell = (es: EncSim, e: EnemyState): boolean => e.intent !== null && (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as { readonly blind?: readonly string[] } | undefined)?.blind?.includes(e.intent.action) === true;
 /** The foes that would drop what they are about to do and go for her. One that is busy eating comes too. */
 function turners(es: EncSim): EnemyUid[] {
   const busy = fightOf(es)?.busy ?? [];
   return es.enc.enemies.flatMap((e) => {
     const def = enemyDef(es.game.content, e.enemy);
     const i = e.intent;
-    if (i === null) return [];
+    if (i === null || cannotSmell(es, e)) return [];
     if (i.hesitate) return busy.includes(e.uid) ? [e.uid] : [];
     return attacks(def, i.action) || !def.pattern.actions.some((a) => a.id === LUNGE) ? [] : [e.uid];
   });
@@ -983,12 +985,14 @@ const mechanic: Mechanic<Fight & Json> = {
   // Where no foe will do, every one is let through, so that `canPlay` can say why in the game's words and not the engine's.
   aimable: (es, s, foe, card) => foes(es).includes(foe) && (willDo(es, s, card, foe) || !foes(es).some((f) => willDo(es, s, card, f))) && (takesIt(es, s, card, foe) || !foes(es).some((f) => takesIt(es, s, card, f))),
   canPlay: (es, s, card) => {
-    const { needs, limb, moults, holds, atBlow, waits } = sideOf(es, card);
+    const { needs, limb, moults, holds, atBlow } = sideOf(es, card);
     if (holds !== undefined && s.holding.includes(es.run.deck[card]!.card)) return holds;
     if (s.tight > 0 && es.run.hp <= s.tight && defOf(es.game, es.run, card).type === "attack") return `An attack costs you ${s.tight} health.`;
     if (limb === true && limbsOf(s) <= 1) return "You have no limb to spare.";
-    if (!foes(es).some((foe) => takesIt(es, s, card, foe))) return foes(es).every((foe) => sated(s, foe)) ? (foes(es).length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
-    if ((atBlow === true || waits === true) && !foes(es).some((foe) => willDo(es, s, card, foe))) return atBlow === true ? "Nothing is about to hit you." : "First it must strike.";
+    // With nobody she can touch, none of them is asked: a card that needs one has the engine's word for it, and every other can be played.
+    const all = foes(es), nobody = (will: typeof takesIt): boolean => all.length > 0 && !all.some((foe) => will(es, s, card, foe));
+    if (nobody(takesIt)) return all.every((foe) => sated(s, foe)) ? (all.length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
+    if (nobody(willDo)) return atBlow === true ? "Nothing is about to hit you." : "First it must strike.";
     if (onlyShell(faceOf(es.game, es.run, card)!.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
@@ -1011,10 +1015,10 @@ const mechanic: Mechanic<Fight & Json> = {
       s.strikes = null;
     },
     reach: (_es, s, foe) => shutOf(s, foe)?.open !== false,
-    traits: (_es, s, foe) => {
+    traits: (es, s, foe) => {
       const cast = shutOf(s, foe);
       return [
-        ...(s.busy.includes(foe) ? [{ id: "busy", name: "Eating", says: "It is eating and makes no move this turn. A moult calls it off. Next turn it takes nothing to eat." }] : sated(s, foe) ? [{ id: "sated", name: "Has eaten", says: "It ate last turn, so this turn it takes no limb and no cast." }] : []),
+        ...(s.busy.includes(foe) ? [{ id: "busy", name: "Eating", says: `It is eating and makes no move this turn.${cannotSmell(es, enemyByUid(es, foe)!) ? "" : " A moult calls it off."} Next turn it takes nothing to eat.` }] : sated(s, foe) ? [{ id: "sated", name: "Has eaten", says: "It ate last turn, so this turn it takes no limb and no cast." }] : []),
         ...waiting(s, foe),
         ...(cast === null ? [] : [{ id: "shutIn", name: "Shut in", says: `It hits the cast it is shut in until the cast breaks.${cast.open ? "" : " Nothing hits it."}`, n: cast.hp }]),
         ...(s.front?.foe === foe ? [{ id: "inFront", name: "Held in front", says: s.front.both ? "This turn the others hit it, and it hits them." : "This turn the others hit it and not you." }] : []),

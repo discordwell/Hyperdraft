@@ -275,18 +275,18 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   barreleye: {
-    // Every third strike of yours in a turn draws you a card. (She draws two after.)
+    // Every second strike of yours in a turn draws you a card. (She draws two after.)
     plain: [
-      [{ floor: ["barreleye", "moray", "grenadier"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2) }],
-      [{ floor: ["barreleye", "moray", "grenadier"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(2) }],
+      [{ floor: ["barreleye", "moray"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye", "moray"] }, (w) => w.end([["moray", "s"]]), { hand: HAND(2) }],
       [{ floor: ["barreleye", "frilled-shark"] }, (w) => w.end([["frilled-shark", "s"]]), { hand: HAND(1 + 2) }],
       // A strike made now is one of them.
-      [{ floor: ["barreleye", "moray"], hand: ["punch"] }, (w) => w.cast("punch", { name: ["moray"] }).end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye", "moray"], hand: ["punch"] }, (w) => w.cast("punch", { name: ["moray"] }).end([["barreleye", "s"]]), { hand: HAND(1 + 2) }],
     ],
-    // Every second strike of yours in a turn draws you a card.
+    // Every second strike of yours in a turn draws you a card, and this grows 1.
     practised: [
-      [{ floor: ["barreleye+", "moray", "grenadier", "rockfish"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"], ["rockfish", "s"]]), { hand: HAND(2 + 2) }],
-      [{ floor: ["barreleye+", "moray", "grenadier"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye+", "moray", "grenadier", "rockfish"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"], ["rockfish", "s"]]), { hand: HAND(2 + 2), floor: ["barreleye 4/5", "moray 3/2", "grenadier 2/1", "rockfish 2/2"] }],
+      [{ floor: ["barreleye+", "moray", "grenadier"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2), floor: ["barreleye 3/4", "moray 3/2", "grenadier 2/1"] }],
     ],
   },
   "strawberry-squid": {
