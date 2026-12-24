@@ -16,9 +16,12 @@ import { encOf, endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
 import { edit } from "../helpers/train-fixture.ts";
 
 type Set = { readonly cars?: readonly CardKey[]; readonly hand?: readonly CardKey[]; readonly hp?: number; readonly block?: number; readonly difficulty?: Difficulty };
+/** What she has, bets first and starts each new bet above the last by, on Hard. */
+const { hp: HP, data: { bets } } = HARD.riverboat_queen;
+const { first: BET, step: STEP } = bets!;
 const LEVERS = ["", ":hb", ":wo"] as const;
 
-/** Her fight as it opens, with a deck of Braces: `cars` coupled, a hand, and the health she has left of her 150, the rest dealt to her this turn. */
+/** Her fight as it opens, with a deck of Braces: `cars` coupled, a hand, and the health she has left, the rest dealt to her this turn. */
 function river({ cars = [], hand = [], hp, block = 0, difficulty = "hard" }: Set = {}): GameState {
   const deck = [...hand, ...cars, ...Array.from({ length: 24 }, () => "brace" as const)];
   const s = fightStart(game, { caseId: fight("a1_queen"), deck: deck.map((c) => ({ card: card(c), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty });
@@ -57,55 +60,55 @@ const all = (n: number, c: CardKey): CardKey[] => Array.from({ length: n }, () =
 
 describe("a bet that is met", () => {
   it("costs her as much health again, no hit lands, and the next bet is double", () => {
-    const s = river({ hp: 142 });
-    expect(bet(s)).toEqual({ n: 8, chips: 1, dealt: 8, met: 16, missed: 10, last: false });
+    const s = river({ hp: HP - BET });
+    expect(bet(s)).toEqual({ n: BET, chips: 1, dealt: BET, met: 2 * BET, missed: BET + STEP, last: false });
     const { act, hits, state } = end(s);
     expect([act!.bet, hits]).toEqual([{ foe: act!.foe, ...bet(s) }, []]);
-    expect([her(state).hp, state.run.hp]).toEqual([142 - 8, 900]);
-    expect(bet(state)).toEqual({ n: 16, chips: 2, dealt: 0, met: 32, missed: 10, last: false });
+    expect([her(state).hp, state.run.hp]).toEqual([HP - 2 * BET, 900]);
+    expect(bet(state)).toEqual({ n: 2 * BET, chips: 2, dealt: 0, met: 4 * BET, missed: BET + STEP, last: false });
   });
 
-  it("doubles each time: 8, 16, 32, 64", () => {
+  it("doubles each time", () => {
     let s = river();
-    for (const n of [8, 16, 32]) {
+    for (const n of [BET, 2 * BET, 4 * BET]) {
       expect(bet(s).n).toBe(n);
       s = end(deal(s, n)).state;
     }
-    expect([bet(s).n, her(s).hp]).toEqual([64, 150 - 2 * (8 + 16 + 32)]);
+    expect([bet(s).n, her(s).hp]).toEqual([8 * BET, HP - 2 * 7 * BET]);
   });
 
   it("can cost her the last she has: she falls in her own move, and nothing hits", () => {
     const left = (hp: number): GameState => edit(river(), (es, t) => {
       const e = es.enc.enemies[0]!;
       e.hp = hp;
-      t.fight.notes[`betMark:${e.uid}`] = hp + 8;
+      t.fight.notes[`betMark:${e.uid}`] = hp + BET;
     }, game);
-    const last = end(left(8));
+    const last = end(left(BET));
     expect([last.said.won, last.hits, encOf(last.state)?.outcome ?? "victory"]).toEqual([true, [], "victory"]);
-    expect(end(left(9)).said.won).toBe(false);
+    expect(end(left(BET + 1)).said.won).toBe(false);
   });
 });
 
 describe("a bet that is not met", () => {
-  it("lands once for the bet, one short of it too, and she starts again 2 above her last start", () => {
-    const { act, hits, state } = end(river({ hp: 143 }));
-    expect([act!.bet, hits]).toEqual([{ foe: act!.foe, n: 8, chips: 1, dealt: 7, met: 16, missed: 10, last: false }, [8]]);
-    expect([her(state).hp, state.run.hp]).toEqual([143, 892]);
-    expect(bet(state)).toEqual({ n: 10, chips: 1, dealt: 0, met: 20, missed: 12, last: false });
-    expect(bet(end(end(state).state).state).n).toBe(14);
+  it("lands once for the bet, one short of it too, and she starts again a step above her last start", () => {
+    const { act, hits, state } = end(river({ hp: HP - BET + 1 }));
+    expect([act!.bet, hits]).toEqual([{ foe: act!.foe, n: BET, chips: 1, dealt: BET - 1, met: 2 * BET, missed: BET + STEP, last: false }, [BET]]);
+    expect([her(state).hp, state.run.hp]).toEqual([HP - BET + 1, 900 - BET]);
+    expect(bet(state)).toEqual({ n: BET + STEP, chips: 1, dealt: 0, met: 2 * (BET + STEP), missed: BET + 2 * STEP, last: false });
+    expect(bet(end(end(state).state).state).n).toBe(BET + 3 * STEP);
   });
 
   it("goes back to her starts from however high she had doubled", () => {
-    const up = end(deal(end(deal(river(), 8)).state, 16)).state;
-    expect(bet(up)).toEqual({ n: 32, chips: 4, dealt: 0, met: 64, missed: 10, last: false });
-    const { hits, state } = end(deal(up, 31));
-    expect([hits, bet(state).n]).toEqual([[32], 10]);
+    const up = end(deal(end(deal(river(), BET)).state, 2 * BET)).state;
+    expect(bet(up)).toEqual({ n: 4 * BET, chips: 4, dealt: 0, met: 8 * BET, missed: BET + STEP, last: false });
+    const { hits, state } = end(deal(up, 4 * BET - 1));
+    expect([hits, bet(state).n]).toEqual([[4 * BET], BET + STEP]);
   });
 
   it("is an ordinary hit: Block takes it, and Rattled takes a quarter off it and nothing off the bet", () => {
-    expect(end(river({ block: 6 })).state.run.hp).toBe(900 - 2);
+    expect(end(river({ block: 6 })).state.run.hp).toBe(900 - (BET - 6));
     const rattled = edit(river(), (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [RATTLED]: 2 }), game);
-    expect([bet(rattled).n, end(rattled).hits]).toEqual([8, [6]]);
+    expect([bet(rattled).n, end(rattled).hits]).toEqual([BET, [Math.floor(0.75 * BET)]]);
   });
 });
 
@@ -115,16 +118,16 @@ describe("what counts", () => {
     const at3 = LEVERS.map((l) => end(s, l));
     // Three carriages of 2: a Highball's pass deals 6, and Wide open's twice that, before what burns up later.
     expect(at3.map((x) => x.act!.bet!.dealt)).toEqual([0, 6, 12]);
-    expect(at3.map((x) => x.hits)).toEqual([[8], [8], []]);
+    expect(at3.map((x) => x.hits)).toEqual([[BET], [BET], []]);
     const held = river({ cars: all(3, "headbutt"), hand: ["headbutt"] });
     const played = playsAsSaid(game, held, legalActions(game, held).find((l) => l.key.startsWith("play:"))!.key);
     expect(bet(played).dealt).toBe(6);
-    expect(LEVERS.map((l) => end(played, l).hits)).toEqual([[8], [], []]);
+    expect(LEVERS.map((l) => end(played, l).hits)).toEqual([[BET], [], []]);
   });
 
   it("is the opening pass of the turn too, from the first turn on", () => {
-    const { state } = end(river({ cars: all(5, "headbutt") }));
-    expect(bet(state)).toMatchObject({ n: 10, dealt: 10 });
+    const { state } = end(river({ cars: all(6, "headbutt") }));
+    expect(bet(state)).toMatchObject({ n: BET + STEP, dealt: 12 });
     expect(end(state).hits).toEqual([]);
   });
 
@@ -132,7 +135,7 @@ describe("what counts", () => {
     expect(bet(end(river({ hp: 100 })).state).dealt).toBe(0);
     const s = river({ hand: ["barbed_wire"] });
     const wired = playsAsSaid(game, s, legalActions(game, s).find((l) => l.key.startsWith("play:"))!.key);
-    expect(bet(end(wired).state)).toMatchObject({ n: 10, dealt: 4 });
+    expect(bet(end(wired).state)).toMatchObject({ n: BET + STEP, dealt: 4 });
   });
 
   it("is not a hit's own number: more damage than she has health is as much as she has", () => {
@@ -150,14 +153,14 @@ describe("her plate", () => {
     return parts[0]!.part === "hit" ? parts[0]!.perHit : null;
   };
   it("shows the hit while the bet is short, none once it is met, and says both ways in words", () => {
-    expect([shows(river()), shows(river({ hp: 143 })), shows(river({ hp: 142 }))]).toEqual([8, 8, null]);
+    expect([shows(river()), shows(river({ hp: HP - BET + 1 })), shows(river({ hp: HP - BET }))]).toEqual([BET, BET, null]);
     const text = (s: GameState): string => screen(s).enemies[0]!.intent!.text;
-    expect(text(river())).toContain("bets 8. Deal her 8 damage this turn, and she loses 8 more and doesn't hit you; deal less, and she hits you for 8");
-    expect(text(end(river()).state)).toContain("bets 10.");
+    expect(text(river())).toContain(`bets ${BET}. Deal her ${BET} damage this turn, and she loses ${BET} more and doesn't hit you; deal less, and she hits you for ${BET}`);
+    expect(text(end(river()).state)).toContain(`bets ${BET + STEP}.`);
   });
 
-  it("bets 7 first on Regular, 8 on Hard, as her move is written", () => {
-    expect([bet(river({ difficulty: "regular" })).n, bet(river()).n]).toEqual([7, 8]);
+  it("bets less at first on Regular than on Hard, where it is what her move is written with", () => {
+    expect([bet(river({ difficulty: "regular" })).n, bet(river()).n]).toEqual([8, 10]);
     for (const k of FOE_KEYS) {
       const { data, cycle } = HARD[k];
       const said = cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "bet" ? [d.n] : []));
@@ -176,7 +179,7 @@ describe("a fight that is over soon, and one sat out", () => {
       settled.push(act?.bet?.n);
       s = state;
     }
-    expect(settled).toEqual([8, 16]);
+    expect(settled).toEqual([BET, 2 * BET]);
   });
 
   it("hits harder every turn a train that deals her nothing sits behind its Block", () => {
@@ -187,7 +190,7 @@ describe("a fight that is over soon, and one sat out", () => {
       hits.push(...t.hits);
       s = t.state;
     }
-    expect(hits).toEqual([8, 10, 12, 14, 17, 20]);
+    expect(hits).toEqual([10, 12, 14, 16, 19, 22]);
   });
 });
 
