@@ -32,8 +32,8 @@ const UP: Sole = { x: -19, y: 14, p: 14 };
 /** How it lies, by the foot that is free: on its front corner, that leg in the air and the one a wall held bent under it (2026-12-24, as asked), and he hangs out of the window. */
 const DOWN_ON = { floor: 20, x: 0, tip: -45, out: 1, nod: 0 } as const, UNDER = { a: { ax: -6, ay: 0, ap: 0 }, b: { bx: 42, by: 0, bp: 0 } } as const;
 const LIES: Readonly<Record<Foot, Walk>> = { a: { ...DOWN_ON, ...UNDER.b, ax: -30, ay: 30, ap: 40 }, b: { ...DOWN_ON, ...UNDER.a, bx: 56, by: 41, bp: 40 } };
-/** The same with that leg drawn back over the house for its kick, which she sees through her whole turn (2026-12-24, as asked). */
-const DRAWN: Readonly<Record<Foot, Walk>> = { a: { ...LIES.a, ax: -4, ay: 60, ap: 30 }, b: { ...LIES.b, bx: 20, by: 66, bp: 40 } };
+/** The same with that leg drawn up and back for its kick, which she sees through her whole turn (2026-12-24, as asked): the foot clear of the plate over the house, on a phone too. */
+const DRAWN: Readonly<Record<Foot, Walk>> = { a: { ...LIES.a, ax: -14, ay: 56, ap: 40 }, b: { ...LIES.b, bx: 58, by: 60, bp: 70 } };
 /** As the foot comes down: how the house lies then, and how far (cells) it is from its corner to that foot. With its far leg it rolls over the near one, or that would not reach. */
 const KICKED = { a: { floor: 17, tip: -48, from: 30 }, b: { floor: 11, tip: -14, from: -30 } } as const;
 /** Its legs have gone from under it. */
@@ -59,7 +59,7 @@ const trips = (from: Walk, free: Foot): Motion<Walk> => ({ keys: [
   [.59, { x: 6, tip: 11, ay: 10 }], [.66, { x: 6, tip: 14, ay: 20, ap: 50, bx: 50 }], [.72, { tip: 9, out: .3 }], [.88, { ...LIES[free], tip: -49, floor: 18.6, ...(free === "a" ? { ay: 22 } : { by: 31 }) }, fall], [.94, { tip: -40, floor: 22, ...(free === "a" ? { ay: 35 } : { by: 45 }) }, out], [1, LIES[free]],
 ] });
 /** The leg that is free goes up and back over it, past where it stays. */
-const draws = (from: Walk, foot: Foot): Motion<Walk> => ({ keys: [[0, from], [.62, foot === "a" ? { ...DRAWN.a, ay: 65, ax: 2, tip: -42 } : { ...DRAWN.b, by: 71, bx: 14, tip: -42 }, out], [1, DRAWN[foot]]] });
+const draws = (from: Walk, foot: Foot): Motion<Walk> => ({ keys: [[0, from], [.62, foot === "a" ? { ...DRAWN.a, ay: 61, ax: -8, tip: -42 } : { ...DRAWN.b, by: 65, bx: 53, tip: -42 }, out], [1, DRAWN[foot]]] });
 /** It throws itself along after that leg, on its corner, and the foot comes down at (`to.x`, `to.y`) with the house `x` from its place. */
 const kicks = (from: Walk, foot: Foot, to: { readonly x: number; readonly y: number }, x: number): Motion<Walk> => {
   const { floor, tip } = KICKED[foot], over = Math.max(8, to.y+30), at = (u: number) => from.x+(x-from.x)*u;
