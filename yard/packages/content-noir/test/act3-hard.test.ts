@@ -8,7 +8,7 @@ import { noir as shipped } from "../src/index.ts";
 import { damage } from "../src/dsl.ts";
 import { act, attackCard, edit, enc, end, gameWith, setHand, start, sym } from "./verify/helpers.ts";
 
-const made = gameWith({ cards: [sym("one_lips", "lips"), sym("one_boot", "boot"), sym("one_book", "book"), sym("one_key", "key"), attackCard("one_blow", ["lens"], [damage(5)])] });
+const made = gameWith({ cards: [sym("one_lips", "lips"), sym("one_boot", "boot"), sym("one_book", "book"), sym("one_key", "key"), attackCard("one_blow", ["lens"], [damage(5)]), attackCard("dear_blow", ["lens"], [damage(5)], 1)] });
 /** With turn 1 as it is played: nobody swings on it. */
 const game = { ...made, content: { ...made.content, tuning: shipped.content.tuning } };
 const open = (kase: string, difficulty: "hard" | "regular", card = "one_lips"): GameState =>
@@ -220,28 +220,40 @@ describe("What Amos Crale hits for on Hard", () => {
 
 describe("The Undertaker's box on Hard", () => {
   const BOX = "the_one_thats_nailed_shut";
-  const RARE = Object.values(shipped.content.cards).find((c) => c.type === "skill" && c.rarity === "rare")!.id;
-  /** Turn 1 with your best card, a common one and a key in your hand. */
-  const nailing = (): GameState => setHand(edit(open("the_undertaker", "hard", "one_key"), (x) => { print(x, 40, RARE); print(x, 39, "one_boot"); }), [1, 39, 40]);
-  const marked = (s: GameState): readonly number[] | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.mech!["case"] as { now: { wants: { cards: number[] } | null } }).now.wants?.cards : undefined; };
+  /** Turn 1 with one dear card, a key and three plain cards, the whole deck in your hand. */
+  const nailing = (): GameState => edit(start(game, { case: "the_undertaker", deck: ["one_boot", "one_key", "dear_blow", "one_book", "one_blow"], difficulty: "hard" }), (x) => { x.run.hp = x.run.maxHp = 500; });
+  const uid = (s: GameState, card: string): CardUid => enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === card)!.uid;
+  const marked = (s: GameState): readonly number[] | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.mech!["case"] as { now: { marked: { cards: number[] } | null } }).now.marked?.cards : undefined; };
+  const goesIn = (s: GameState): number | undefined => { const v = observe(game, s).screen, p = v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")!.intent!.parts.find((x) => x.part === "mech") : undefined; return p?.part === "mech" ? p.n : undefined; };
+  const inIt = (s: GameState): readonly number[] => (enc(s).taken ?? []).map((t) => t.card);
 
-  it("gets the best card left in your hand on turn 1, the one marked there, and is nailed 2 more; a card with a key stops both, and the box gives the card back free when it opens", () => {
-    const s = nailing(), him = of(s, "amos_crale"), asked = asks(s, BOX);
-    expect(marked(s)?.[0]).toBe(40);
-    const took = end(game, s), [held] = enc(took).taken ?? [];
-    expect([held?.card, held?.by, asks(took, BOX), marked(took)]).toEqual([40, him.uid, asked + 2, undefined]);
-    const answered = act(game, s, { t: "answer", enemy: him.uid, card: 1 as CardUid }).state, kept = end(game, answered);
-    expect([marked(answered), enc(kept).taken ?? [], asks(kept, BOX)]).toEqual([undefined, [], asked]);
-    const near = setHand(edit(took, (x) => { print(x, 1, "one_key"); const box = progressSteps(enc(x).progress).find((st) => st.key === BOX)!; box.placed = asks(x, BOX) - 1; }), [1]);
-    const opened = end(game, near, [1]);
-    expect([enc(opened).taken ?? [], enc(opened).piles.hand.find((h) => h.uid === held!.card)?.free]).toEqual([[], true]);
+  it("gets the best card you begin turn 1 with, marked in your hand, as the turn ends, spent or not, and is nailed 2 more", () => {
+    const s = nailing(), him = of(s, "amos_crale"), dear = uid(s, "dear_blow");
+    expect([marked(s), goesIn(s)]).toEqual([[dear], 1]);
+    for (const spent of [[], [dear]]) {
+      const took = end(game, s, spent);
+      expect([enc(took).taken?.map((t) => [t.card, t.by]), asks(took, BOX) - asks(s, BOX), marked(took)]).toEqual([[[dear, him.uid]], 2, undefined]);
+    }
   });
-  it("gets the next best where you have spent the best, and none with your hand empty", () => {
-    const s = nailing(), next = marked(s)![1]!;
-    expect(enc(end(game, s, [40])).taken?.map((t) => t.card)).toEqual([next]);
-    const none = setHand(s, []), sign = (x: GameState) => { const v = observe(game, x).screen; return v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")!.intent!.parts.find((p) => p.part === "mech") : undefined; };
-    expect([sign(s), sign(none)]).toMatchObject([{ n: 1 }, { n: 0 }]);
-    expect(enc(end(game, none)).taken ?? []).toEqual([]);
+  it("gets it at once where you play it, its work done", () => {
+    const s = nailing(), him = of(s, "amos_crale"), dear = uid(s, "dear_blow");
+    const played = act(game, s, { t: "play", card: dear, target: him.uid }).state;
+    expect([him.hp - of(played, "amos_crale").hp, inIt(played), goesIn(played), marked(played)]).toEqual([5, [dear], 0, undefined]);
+    const over = end(game, played);
+    expect([inIt(over), asks(over, BOX) - asks(s, BOX)]).toEqual([[dear], 2]);
+  });
+  it("gets nothing once a card with a key is put on him, and the best card is yours to play", () => {
+    const s = nailing(), him = of(s, "amos_crale"), dear = uid(s, "dear_blow");
+    const answered = act(game, s, { t: "answer", enemy: him.uid, card: uid(s, "one_key") }).state;
+    expect(marked(answered)).toBeUndefined();
+    const over = end(game, act(game, answered, { t: "play", card: dear, target: him.uid }).state);
+    expect([inIt(over), asks(over, BOX)]).toEqual([[], asks(s, BOX)]);
+  });
+  it("gives the card back free when it opens", () => {
+    const s = nailing(), dear = uid(s, "dear_blow");
+    const near = edit(end(game, s), (x) => { progressSteps(enc(x).progress).find((st) => st.key === BOX)!.placed = asks(x, BOX) - 1; });
+    const opened = end(game, near, [uid(near, "one_key")]);
+    expect([inIt(opened), enc(opened).piles.hand.find((h) => h.uid === dear)?.free]).toEqual([[], true]);
   });
   it("is two nails more on Regular", () => {
     const s = end(game, open("the_undertaker", "regular"));
