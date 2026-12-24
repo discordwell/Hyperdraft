@@ -562,10 +562,11 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    // Read by eye (screen R4): each card once, equal ones together with their count, its upgraded face with the changes
-    // marked; the upgrades left as pips.
-    const marked = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") === null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
-    check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
+    // Read by eye (screen R4): each card once, equal ones together with their count, as it is; what the one beside the
+    // list becomes marked on it; the upgrades left as pips.
+    const plain = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") !== null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
+    const marked = await page.locator("[data-region=beside] [data-up]").count();
+    check("S17 1440", "Each card shows once, as it is, with what the upgrade changes marked on the large one beside the list, and the pips equal left", o.screen.view === "study" && plain === o.screen.upgrades.length && marked > 0 && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${plain} as they are, ${marked} marks`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
