@@ -380,8 +380,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (!travel.arriving) travel.arrives(0, 0);
       } else if (travel.arriving) travel.lives();
       land.back.visible = land.front.visible = light.root.visible = seen === null;
-      if (running.over !== undefined) travel.dies(now);
-      else if (seen === null && was.page !== running.page || was.fight !== running.fight) travel.lives();
+      travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
       // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
       if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
