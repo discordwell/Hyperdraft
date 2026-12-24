@@ -85,7 +85,7 @@ describe("In Tow", () => {
   });
   it("says that the ship will be loose after the turn, and else how many hands take no place", () => {
     const at = (grip: number): string => says(on({ hand: [`palm:${grip}`, `inTow:${grip}`], foes: [{ pull: 8 }], on: { a0: "f1", a1: "f1" } }), "f1")[4]!;
-    expect([at(4), at(5)]).toEqual(["Loose after this turn", "2 hands take no place"]);
+    expect([at(4), at(5)]).toEqual(["Loose after this turn", "2 hands take no place: 5 new"]);
     const then = end(tow(["palm:5", "inTow:5"]));
     expect([caught(then), then.arms.length, ask(then).taken()]).toEqual([true, 2 + 5, 5]);
   });

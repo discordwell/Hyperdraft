@@ -525,7 +525,7 @@ export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Number
 export type Seat<N> = {
   /** The bays its words speak of now, whether anything stands there or not. */
   bays(c: C, a: Hand, n: N): readonly number[];
-  /** What it gives there, in two or three words: "Pull {was} to {is}". */
+  /** What it gives there, in two or three words: "Pull {was} to {is}". With `lasts`, `{comes}` is how many new hands the next turn has. */
   readonly text: string;
   /** For what works only while the ship stays caught: said in place of `text` where it would not be any more as the turn ends. */
   readonly lasts?: string;

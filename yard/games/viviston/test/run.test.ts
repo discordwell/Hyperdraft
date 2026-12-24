@@ -325,7 +325,7 @@ describe("what a wreck offers", () => {
   const DOES: Readonly<Record<string, readonly string[]>> = {
     hits: ["cargoVise", "sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun"],
     holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts"],
-    odd: ["coldHands", "niceGun", "hatStand", "inTow", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp"],
+    odd: ["coldHands", "niceGun", "hatStand", "inTow", "cargoVise", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp"],
   };
   const rows = Object.entries(CARRIES) as [string, readonly string[]][];
   const START = begin(1);

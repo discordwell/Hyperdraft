@@ -1737,16 +1737,19 @@ export class Fight implements C {
   private gains(id: string): readonly Gain[] {
     return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
       const n = d.seat?.n(this, a, d.n, id) ?? null;
-      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.lasts !== undefined && this.loosens(id) ? d.seat.lasts : d.seat.text, n: { ...d.n, ...n } }];
+      if (d.seat === undefined || n === null) return NONE;
+      const then = d.seat.lasts === undefined ? null : this.after(id);
+      return [{ arm: a.id, text: then?.loose === true ? (d.seat.lasts as string) : d.seat.text, n: { ...d.n, ...n, ...(then === null ? {} : { comes: then.comes }) } }];
     }));
   }
-  /** Whether this ship is still there and caught no more once the turn has ended. */
-  private loosens(id: string): boolean {
+  /** Once the turn has ended: whether this ship is still there and caught no more, and how many new hands come. */
+  private after(id: string): { readonly loose: boolean; readonly comes: number } {
     const f = new Fight(this.k, copy(this.s), true);
     f.peek = true;
     f.night();
-    const g = f.foe(id);
-    return f.s.over === null && g !== undefined && !f.caught(g);
+    const g = f.foe(id), loose = f.s.over === null && g !== undefined && !f.caught(g), stay = f.s.arms.length;
+    if (f.s.over === null) f.fill(f.room());
+    return { loose, comes: f.s.arms.length - stay };
   }
   /** The bays that the words of a hand speak of now. */
   baysOf(a: Hand): readonly number[] {

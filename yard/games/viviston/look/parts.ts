@@ -122,6 +122,8 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };
+/** Its own picture is still to come: the one of another part stands there. */
+export const standsIn = (find: string): boolean => SOON[find] !== undefined && partOf(find) !== SOON[find][0];
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = partOf(find) ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
 /** Every part that has a painted hand of its own. */

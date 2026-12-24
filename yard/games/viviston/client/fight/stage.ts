@@ -3438,6 +3438,8 @@ export class Stage {
       if (fits && !hot) { t.globalAlpha = (lights ? 1 : 0.3) * dim * back; if (lights) { t.strokeStyle = C.lamp; t.lineWidth = 4 * z; } }
       if ((carries || (this.trial && this.grab !== null && !fits)) && m.verb !== "strike") { t.strokeStyle = hot ? "#ffffff" : TAKES.line; t.lineWidth = (hot ? 5 : 3) * z; t.globalAlpha = back; } else if (!hot && !lights) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();
+      // A hand that takes hold of a bay itself shows the ones it can have, in the green of what a bay gives (asked for so, 2026-12-24).
+      if (/^r\d$/.test(to) && this.o.her.rests === true && this.trial && !over) { t.save(); t.globalAlpha = back; t.setLineDash([]); this.frames(t, Number(to.slice(1)), hot ? "into" : this.grab === null ? "spoken" : "gives"); t.restore(); t.beginPath(); }
       if (/^r\d$/.test(to) && this.o.her.rests === true) this.kindles(`rib:${to.slice(1)}`, this.grab === null ? 0.2 : /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ hot ? 0.3 : 0.12);
       else if (/^r\d$/.test(to)) {
         // A rib that a hand takes hold of itself is marked on her belly too, where its wound would be: that and the place above it are one goal (2026-12-22).
@@ -3489,8 +3491,8 @@ export class Stage {
   /** What is to be had at a bay in its two or three words, over its frame or under it, on no number and no name (asked for so, 2026-12-24). */
   private readonly gained = new Map<number, { readonly lines: readonly string[]; readonly x: number; readonly y: number; readonly px: number }>();
   private gainAt(t: CanvasRenderingContext2D, rib: number, says: readonly string[]) {
-    const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), lines = says.flatMap((q) => fold(t, q, wide, px, "serif", 700)); t.save(); t.font = font(px); const widest = lines.reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)); t.restore();
-    return { lines, x, y: this.row(t, widest, px * lines.length, { x, y, r: high / 2 }), px };
+    const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q, room, px, "serif", 700)), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)); t.restore();
+    return { lines, x, y: this.row(t, widest, px, { x, y, r: high / 2 + more }), px };
   }
   /** The frame of a bay: as wide as the bay, in the row where what is carried will stand. */
   private bayAt(rib: number): Spot & { readonly wide: number; readonly high: number } { const { top, bottom } = rowIn({ w: this.w, h: this.h }); return { x: this.frontOf(rib).x, y: (top + bottom) / 2, wide: this.o.her.place(`front:${rib}`)?.wide ?? 0.8 * Math.abs(this.rib(1).x - this.rib(0).x), high: bottom - top }; }

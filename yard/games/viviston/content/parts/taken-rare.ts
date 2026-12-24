@@ -155,7 +155,7 @@ export const inTow = part({
   text: "While it holds, hands on a caught ship in front of the bay nearest your tail take no place.",
   job: "a whole set of new hands while a ship stays caught",
   seat: {
-    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place", lasts: "Loose after this turn",
+    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place: {comes} new", lasts: "Loose after this turn",
     n: (c, a, n, id) => (a.on !== null && towed(c, id, n.far) ? { x: c.holders(id).length } : null),
   },
   on: { places: (c, a, n, p) => (tows(c, a, n.far, a) ? n.none : p), placesOther: (c, a, n, p, b) => (tows(c, a, n.far, b) ? n.none : p) },
