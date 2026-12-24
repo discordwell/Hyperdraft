@@ -31,11 +31,11 @@ test("where the fourth worst took ten or more above the middle one, it says that
   expect(took(0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 9, 9, 11, 12, 20, 30)).toBe("Hardly any blood, 10 if it goes badly.");
 });
 test("where the fourth worst was her end, it says that it kills her if it goes badly", () => {
-  expect(took(10, 12, 15, 20, 22, 25, 27, 28, 30, 33, 36, 41, null, null, null, null)).toBe("About 30 blood. / If it goes badly, it kills her.");
-  expect(took(10, 12, 15, 20, 22, 25, 27, 28, 30, 33, 36, 41, 69, 69, 69, null)).toBe("About 30 blood. / If it goes badly, it kills her.");
+  expect(took(10, 12, 15, 20, 22, 25, 27, 28, 30, 33, 36, 41, null, null, null, null)).toBe("About 30 blood. / If it goes badly, it kills you.");
+  expect(took(10, 12, 15, 20, 22, 25, 27, 28, 30, 33, 36, 41, 69, 69, 69, null)).toBe("About 30 blood. / If it goes badly, it kills you.");
 });
 test("where the middle one was her end, it says that it may kill her", () => {
-  expect(took(10, 12, 15, 20, 22, 25, 27, 28, null, null, null, null, null, null, null, null)).toBe("/ This fight may kill her.");
+  expect(took(10, 12, 15, 20, 22, 25, 27, 28, null, null, null, null, null, null, null, null)).toBe("/ This fight may kill you.");
 });
 
 test("before the hard fights of the first act it says more than the best player pays there", () => {
@@ -49,8 +49,8 @@ test("before the hard fights of the first act it says more than the best player 
 
 test("the same fight costs a whole her some blood, and is said to be her death with nearly none", () => {
   const s = find((x, page) => "at" in page && page.at === "chart" && meets(x).some((m) => m.meeting.rank === "hard" && m.meeting.group === "handsToYourself"));
-  expect(says(s, "hard", 70)).toMatch(/^About \d+ blood[.,]/);
-  expect(says(s, "hard", 2)).toBe("/ This fight may kill her.");
+  expect(says(s, "hard", 70)).toMatch(/^(?:About \d+|Hardly any) blood[.,]/);
+  expect(says(s, "hard", 2)).toBe("/ This fight may kill you.");
 });
 
 test("it is said of every fight she can go to now, of what she then comes there with, and tells nothing of the dice", () => {

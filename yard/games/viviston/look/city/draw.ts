@@ -157,18 +157,20 @@ export function lamp(c: CanvasRenderingContext2D, q: number, at: Spot, px: numbe
 }
 /** What of a quarter is lit but its one great light: from far off what that one shines on, nearer all the small ones, and near by their windows. */
 export const burning = (c: CanvasRenderingContext2D, q: number, px: number, near: Nearness, strong?: (one: Light) => number): void => (near === "far" ? shone(c, quarterOf(q), strong) : lit(c, quarterOf(q), px, strong, near === "near"));
-/** A light on its way to a quarter, from where she lies: `t` of the way, 0 to 1. It rises out of her, bends over and falls in, with the way it came still glowing behind it. */
+/** A light on its way to a quarter, from its place on her: `t` of the way, 0 to 1. It rises straight out of her, bends over and falls in, faster and faster, with the way it came still glowing behind it. */
 export function flies(c: CanvasRenderingContext2D, from: Spot, to: Spot, t: number, px: number): void {
-  const [dx, dy] = [to.x - from.x, to.y - from.y], bends = { x: from.x + dx * 0.35 + dy * 0.12, y: from.y + dy * 0.35 - Math.abs(dx) * 0.2 - 60 };
-  const at = (u: number): Spot => { const e = u * u * (3 - 2 * u), r = 1 - e; return { x: r * r * from.x + 2 * r * e * bends.x + e * e * to.x, y: r * r * from.y + 2 * r * e * bends.y + e * e * to.y }; };
+  const [dx, dy] = [to.x - from.x, to.y - from.y], up = 120 + 0.12 * Math.hypot(dx, dy), core = Math.max(5, 2.6 / px), glow = Math.max(54, 26 / px);
+  const at = (u: number): Spot => { const e = u ** 1.6, r = 1 - e, [a, b, d, f] = [r * r * r, 3 * r * r * e, 3 * r * e * e, e * e * e]; return { x: a * from.x + b * from.x + d * (to.x - dx * 0.12) + f * to.x, y: a * from.y + b * (from.y - up) + d * (Math.min(from.y, to.y) - up) + f * to.y }; };
   c.globalCompositeOperation = "source-over";
-  for (let i = 14; i >= 0; i--) {
-    const u = t - i * 0.022; if (u <= 0) continue;
-    const p = at(u), k = (1 - i / 15) ** 1.6 * Math.min(1, t / 0.12), glow = (i === 0 ? 17 : 9) / px;
-    c.globalAlpha = k * (i === 0 ? 1 : 0.75); c.drawImage(glows(), p.x - glow, p.y - glow, glow * 2, glow * 2);
-    if (i === 0) disc(c, p, 2.6 / px, "#fff6e2");
+  for (let i = TAIL; i >= 0; i--) {
+    const u = t - (i * 0.264) / TAIL; if (u <= 0) continue;
+    const p = at(u), left = 1 - i / (TAIL + 1), k = Math.min(1, u / 0.1), wide = i === 0 ? glow : glow * 0.4 * left;
+    c.globalAlpha = k * (i === 0 ? 1 : 0.5 * left); c.drawImage(glows(), p.x - wide, p.y - wide, wide * 2, wide * 2);
+    if (i < 14) { c.globalAlpha = k * left ** 2; disc(c, p, core * (1 - i * 0.062), i === 0 ? "#fff6e2" : "#ffd796"); }
   }
   c.globalAlpha = 1;
 }
+/** So many small lights are its tail: with fewer it comes apart into beads where it flies far. */
+const TAIL = 60;
 /** Where a light hangs that has gone out it can still be seen that there was one. */
 export const unlit = (c: CanvasRenderingContext2D, at: Spot, px: number, near: Nearness): void => { const k = LAMPS[near][1][0] / LAMPS.far[1][0]; disc(c, at, Math.max(9 * k, 0.9 / px), "#0b1216"); disc(c, at, Math.max(6 * k, 0.55 / px), "#53656c"); };

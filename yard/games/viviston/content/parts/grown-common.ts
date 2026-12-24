@@ -53,11 +53,11 @@ export const seam = part({
   job: "shuts wounds, badly at anything else",
   on: { power: (_c, _a, n, g, on) => (isWound(on) ? g * n.x : g) },
   own: {
-    name: "Long Stitch", grip: 3, text: "It closes every other wound by its plain grip as well.",
+    name: "Long Suture", grip: 3, text: "It closes every other wound by its plain grip as well.",
     on: { work: (c, a, _, id) => { if (isWound(id)) for (const rib of wounded(c)) if (`w${rib}` !== id) c.close(rib, a.grip); } },
   },
   metal: {
-    name: "Drawing Thread", text: "The ship with the least hull loses as much as this closes of a wound.",
+    name: "Drawn Across", text: "The ship with the least hull loses as much as this closes of a wound.",
     on: {
       work: (c, a, _, id, g) => {
         const f = c.weakest();
@@ -104,26 +104,29 @@ export const greatArm = part({
 // ---------------------------------------------------------------------------
 // Grown commons.
 
-/** All that is aimed at a rib: what the foes show there, but for those who are caught, and what is in the air above it. */
+/** All that is aimed at a rib as things stand: what the foes show, drawn there by a hand or not, but for those who are caught, and what is in the air above it. */
 const aimedAt = (c: C, rib: number): number => {
   let sum = 0;
   for (const f of c.s.foes) {
     if (c.caught(f)) continue;
     for (const act of f.acts) {
       const friend = act.if === undefined ? undefined : c.foe(act.if);
-      if (act.rib === rib && act.n !== undefined && (act.if === undefined || (friend && !c.caught(friend)))) sum += act.n;
+      if (act.rib !== undefined && (act.rib === null ? c.drawnTo(f) : c.aimedAt(act.rib, f)) === rib && act.n !== undefined && (act.if === undefined || (friend && !c.caught(friend)))) sum += act.n;
     }
   }
   for (const x of c.s.things) if (x.land === rib) sum += x.n;
   return sum;
 };
+/** All that is aimed at this bay, and with `wide` at the one on each side. */
+const grown = (c: C, rib: number, wide: number): number => c.s.wounds.reduce((n, _, r) => (Math.abs(r - rib) <= wide ? n + aimedAt(c, r) : n), 0);
 export const thickSkin = part({
-  id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { plate: 7 },
-  text: "Can grab an unguarded bay: a plate of {plate} grows there, takes blows, and can be thrown.",
-  job: "armour out of nothing",
+  id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { wide: 0 },
+  // As large as what comes, and nothing where nothing comes (asked for so, 2026-12-24).
+  text: "Can grab an unguarded bay: a plate grows there, as large as all blows aimed at that bay.",
+  job: "makes a plate, or a throw, out of what is aimed at you",
   on: {
-    canGrab: (c, _a, _n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined : undefined),
-    grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), n.plate, { in: a }); },
+    canGrab: (c, _a, n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined && grown(c, ribOf(id), n.wide) > 0 : undefined),
+    grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), grown(c, ribOf(id), n.wide), { in: a }); },
   },
   own: {
     name: "Scar Plate", grip: 4, text: "A wound that closes in this hand becomes a plate of its size.",
@@ -137,46 +140,47 @@ export const thickSkin = part({
     },
   },
   metal: {
-    name: "Fitted Plate", text: "The plate is as large as all blows and missiles aimed at that bay, if that is more.",
-    on: { grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), Math.max(n.plate, aimedAt(c, ribOf(id))), { in: a }); } },
+    name: "Fitted Plate", n: { wide: 1 }, text: "It covers the bays on both sides, too, and grows by the blows there.",
+    on: { covers: (c, _a, _n, id, rib) => { const x = c.thing(id); return x?.kind === "plate" && x.rib !== null && Math.abs(x.rib - rib) === 1; } },
   },
 });
 
 const otherHolds = (c: C, a: Hand): readonly Hand[] => c.s.arms.filter((b) => b.id !== a.id && b.on !== null);
 const crates = (c: C): number => c.back().filter((x) => x.kind === "crate").length;
-/** What the other hands give it, and what lies in her bays. */
-const pulled = (c: C, a: Hand, n: { readonly each: number; readonly same: number }, on: string | null): number =>
-  otherHolds(c, a).reduce((sum, b) => sum + (on !== null && c.held(b).includes(on) ? n.same : n.each), 0);
-const laden = (c: C, n: { readonly each: number; readonly crates: number; readonly wreck: number }): number =>
-  n.each * Math.floor(crates(c) / n.crates) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
+/** What the hands that hold and take no place give it; those on what it holds; and what lies in her bays. */
+const beside = (c: C, a: Hand, n: { readonly each: number }): number => n.each * otherHolds(c, a).filter((b) => c.placesOf(b) === 0).length;
+const joined = (c: C, a: Hand, n: { readonly same: number }, on: string | null): number => (on === null ? 0 : n.same * otherHolds(c, a).filter((b) => c.held(b).includes(on)).length);
+const laden = (c: C, n: { readonly stock: number; readonly crates: number; readonly wreck: number }): number =>
+  n.stock * Math.floor(crates(c) / n.crates) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
 export const everybodyPull = part({
-  id: "everybodyPull", name: "Shared Tendon", family: "grown", rarity: "common", looks: "rib", grip: 1, places: 1, n: { each: 1, same: 1, crates: 2, wreck: 2 },
-  text: "+{each} grip for each other hand that holds something. It still slips when its own grip runs out.",
-  job: "the hand that is worth what the others are doing",
-  now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) }) },
-  on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
+  id: "everybodyPull", name: "Shared Tendon", family: "grown", rarity: "common", looks: "rib", grip: 1, places: 1, n: { each: 4, same: 2, stock: 1, crates: 2, wreck: 4 },
+  // By the hands that take no place: every other one made it good on any ship (asked for so, 2026-12-24).
+  text: "+{each} grip for each other hand that holds and takes no place. It still slips when its own grip runs out.",
+  job: "the hand that is worth what hangs beside the others",
+  now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: beside(c, a, n) }) },
+  on: { power: (c, a, n, g) => g + beside(c, a, n) },
   own: {
-    name: "Paired Tendon", n: { same: 2 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out.",
+    name: "Paired Tendon", text: "+{same} grip for each other hand on what this one holds, too.",
     // Its own, so that grown both ways it has this and the next.
-    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) + (a.way === "both" ? laden(c, n) : 0) }) },
-    on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
+    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: beside(c, a, n) + joined(c, a, n, a.on) + (a.way === "both" ? laden(c, n) : 0) }) },
+    on: { power: (c, a, n, g, on) => g + beside(c, a, n) + joined(c, a, n, on) },
   },
   metal: {
     // As strong as her bays are full (asked for so, 2026-12-23).
-    name: "Full Harness", text: "Instead: +{each} grip for every {crates:word} containers in her bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
+    name: "Full Harness", text: "Instead: +{stock} grip for every {crates:word} containers in your bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
     now: { text: "+{sum} now.", n: (c, _a, n) => ({ sum: laden(c, n) }) },
     on: { power: (c, _a, n, g) => g + laden(c, n) },
   },
 });
 
 export const raw = part({
-  id: "raw", name: "Pain Reflex", family: "grown", rarity: "common", looks: "spine", grip: 3, places: 1, n: { each: 2 },
+  id: "raw", name: "Pain Reflex", family: "grown", rarity: "common", looks: "spine", grip: 1, places: 1, n: { each: 5 },
   text: "+{each} grip for each wound no hand is on.",
-  job: "stronger the worse she looks",
+  job: "stronger the worse you look",
   now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * c.openWounds().length }) },
   on: { power: (c, _, n, g) => g + n.each * c.openWounds().length },
   own: {
-    name: "Tender", grip: 4, text: "+{each} grip for each wound that a hand is on, too.",
+    name: "Tender", grip: 2, text: "+{each} grip for each wound that a hand is on, too.",
     now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * wounded(c).length }) },
     on: { power: (c, _, n, g) => g + n.each * wounded(c).length },
   },
@@ -188,13 +192,13 @@ export const raw = part({
 });
 
 export const itchyPalm = part({
-  id: "itchyPalm", name: "Training Fibre", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { more: 2, stows: 2 },
+  id: "itchyPalm", name: "Training Fibre", family: "grown", rarity: "common", looks: "arm", grip: 1, places: 1, n: { more: 4, stows: 3 },
   text: "Each time it lets go, throws or slips, its full grip is {more} larger for this fight.",
   job: "gets better at every goodbye",
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
     // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
-    name: "Loading Fibre", text: "Each time a hand of hers stows, +{stows} grip for this fight.",
+    name: "Loading Fibre", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
     on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {
@@ -213,25 +217,29 @@ export const itchyPalm = part({
 /** Hands that have let go this turn. */
 const letGos = (c: C): number => c.s.now.let;
 export const whip = part({
-  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 3, more: 0, pull: 0 },
-  text: "When it lets go, throws or slips, every ship is hurt by {x}.",
-  job: "hurts all of them for an opened hand",
+  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 1, more: 0, pull: 0 },
+  // By every hand of the whole fight, where it was a fixed small number: the more hands have opened, the harder it is (asked for so, 2026-12-24).
+  text: "When it lets go, throws or slips, every ship is hurt by {x} for each hand that has let go in this fight.",
+  job: "hurts all of them for every opened hand",
+  now: { text: "{sum} now.", n: (c, a, n) => (a.on === null ? null : { sum: n.x * ((c.s.lets ?? 0) + 1) + n.more * letGos(c) }) },
   on: {
     letGo: (c, a, n) => {
       // Its own letting go is counted by now.
-      const x = n.x + n.more * (letGos(c) - 1);
+      const x = n.x * (c.s.lets ?? 1) + n.more * (letGos(c) - 1);
       for (const f of [...c.s.foes]) if (c.hurt(f, x, a) > 0 && c.foe(f.id)) loosen(c, f.id, n.pull, 1);
     },
   },
-  own: { name: "Gathering Lash", n: { more: 2 }, text: "{more} more for each hand that let go before it this turn.", now: { text: "{sum} now.", n: (c, _, n) => ({ sum: n.x + n.more * letGos(c) }) } },
+  own: { name: "Gathering Lash", n: { more: 2 }, text: "{more} more for each hand that let go before it this turn." },
   metal: { name: "Cuts Thrust", n: { pull: 2 }, text: "Every ship it hurts loses {pull} pull." },
 });
 
 /** What it has for the hands that let go this turn, but for those it has made its own. */
-const riddance = (c: C, a: Hand, n: { readonly each: number }): number => n.each * (letGos(c) - (a.memo["turn"] === c.s.turn ? Number(a.memo["took"]) : 0));
+const further = (let_: number): number => Math.max(0, let_ - 1);
+const riddance = (c: C, a: Hand, n: { readonly each: number }): number => n.each * (further(letGos(c)) - (a.memo["turn"] === c.s.turn ? further(Number(a.memo["took"])) : 0));
 export const goodRiddance = part({
-  id: "goodRiddance", name: "Relay Muscle", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 3 },
-  text: "+{each} grip this turn for each hand that lets go, throws or slips this turn.",
+  id: "goodRiddance", name: "Relay Muscle", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 6 },
+  // Not for the first: one hand lets go on any ship in any turn (asked for so, 2026-12-24).
+  text: "+{each} grip this turn for each hand that lets go, throws or slips after the first.",
   job: "emptying hands is how to fill one",
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: riddance(c, a, n) }) },
   on: { power: (c, a, n, g) => g + riddance(c, a, n) },
@@ -245,7 +253,7 @@ export const goodRiddance = part({
       },
     },
   },
-  metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { weight: (c, _, n, w) => w + n.each * letGos(c) } },
+  metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { weight: (c, _, n, w) => w + n.each * further(letGos(c)) } },
 });
 
 /** Whether a wound grew by a hit from outside: not by her own hands. */
@@ -372,13 +380,15 @@ export const pouch = part({
   metal: { name: "Packed Whole", grip: 4, text: "What it stows has its full number again.", on: { stowed: (c, _a, _n, x) => c.grow(x, Math.max(0, c.own(x) - x.n)) } },
 });
 
-/** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */
+/** The grip of every hand that hangs on this one: that holds it, or holds one that does. As it stands on them, without what others lend them. */
+const hung = (c: C, b: Hand): number => c.holders(b.id).reduce((n, h) => n + h.grip + hung(c, h), 0);
 export const mother = part({
-  id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2 },
-  text: "Put it on a hand that holds something: that hand has {x:times} its grip, and does not tire.", gives: "hand",
-  job: "multiplies one hand",
-  on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, _a, n, g, b) => (c.holders(b.id).length > 0 ? g * n.x : g) } },
+  id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { last: 1 },
+  // The whole chain feeds it, where it was twice one hand's grip: it wants hands on hands (asked for so, 2026-12-24).
+  text: "Put it on a hand that holds something: that hand has the grip of every hand in the chain as well, and does not tire.", gives: "hand",
+  job: "a chain of hands grips as one",
+  on: { lend: (c, a, _n, g, b) => (c.held(a).includes(b.id) ? g + hung(c, b) : g) },
+  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, a, _n, g, b) => (b.id !== a.id ? g + hung(c, b) : g) } },
   metal: {
     name: "Lasting Strength", grip: 4, text: "When it lets go, that hand keeps the grip it had, once a fight.",
     on: {
@@ -386,7 +396,8 @@ export const mother = part({
         const b = c.hand(l.id);
         if (!b || b.on === null || b.ever["weaned"]) return;
         c.ever(b, "weaned", 1);
-        c.grip(b, b.grip * (n.x - 1));
+        // One that slips has just squeezed with its last.
+        c.grip(b, hung(c, b) + (l.why === "slip" ? n.last : l.grip));
       },
     },
   },
@@ -419,15 +430,16 @@ const GROWS = 5;
 const TIMES = 2;
 export const greenThumb = part({
   id: "greenThumb", name: "Growth Gland", family: "grown", rarity: "common", looks: "gland", grip: 3, places: 1, n: { x: GROWS, gain: 2, times: TIMES, second: GROWS * TIMES, third: GROWS * TIMES * TIMES },
-  text: "A container, wreck or missile it holds grows by {x} a turn, and the squeeze takes nothing off it.",
-  job: "the plain way to a big thing",
-  on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x, a.id); } },
+  // For each hand on it: a hand alone with it is no better than a Palm (asked for so, 2026-12-24).
+  text: "A container, wreck or missile it holds grows by {x} a turn for each hand on it, and no squeeze takes anything off it.",
+  job: "many hands make a big thing",
+  on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * c.holders(id).length, a.id); } },
   own: {
     name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and does not tire.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {
-    name: "Runaway Growth", grip: 4, text: "Each turn it grows {times:times} as much as the turn before: {x}, {second}, {third}.",
+    name: "Runaway Growth", grip: 4, text: "Instead: each turn it grows {times:times} as much as the turn before: {x}, {second}, {third}. The squeeze takes nothing off it.",
     now: { text: "{sum} this turn.", n: (_, a, n) => ({ sum: n.x * n.times ** a.turns }) },
     on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * n.times ** a.turns, a.id); } },
   },

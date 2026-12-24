@@ -43,7 +43,7 @@ type Deal = Port['deals'][number];
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = Told & {
   readonly key: string; readonly control: string; readonly who: string; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; /** Its words as they are written. */ readonly words: ReactNode; /** What a press does, on its name; without it the name says it. */ readonly does?: { readonly does: string; readonly deed: string };
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; /** Nobody chooses among its words: it is its picture, what it costs and its number, and what it is called and does is read when one points at it (asked for so, 2026-12-23). */ readonly serves?: true; readonly grip?: ReactNode; /** Its words as they are written. */ readonly words: ReactNode; /** What a press does, on its name; without it the name says it. */ readonly does?: { readonly does: string; readonly deed: string };
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
 
@@ -58,23 +58,23 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
       const { gives, asks } = linesOf(goods.id);
       return { ...own, name: nameOf(goods.id), does: PICKS.hire(nameOf(goods.id)), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
-    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), does: PICKS.take(PORT.blood(d.gets).replace('+', '')), says: [says], words: says, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
-    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, shape: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
+    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), does: PICKS.take(PORT.blood(d.gets).replace('+', '')), says: [says], words: says, serves: true, grip: <span className="hf-grip-of" aria-hidden="true" style={{ fontSize: phone ? 17 : 38 }}><b>+{d.gets}</b></span>, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
+    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, serves: true, shape: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
   }
 }
 /** A part of hers that may stay here for good. */
-function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip>): Offer {
+function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip>, phone: boolean): Offer {
   const price = h.why === 'done' ? 0 : h.price;
-  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, will: price > 0 ? { containers: obs.containers - price } : {} } };
+  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, serves: true, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, /* a finger's first tap says what it is, as everywhere here */ ...(price > 0 || phone ? { will: { containers: obs.containers - price } } : {}) } };
 }
 
 /** What it costs: the very containers it takes, the last of hers, `top` the first of them. What she has not got is only an outline, and one that is on its way there or home a shadow (asked for so, 2026-12-23). */
 const Price = ({ n, top, has, racks, away }: { readonly n: number; readonly top: number; readonly has: number; readonly racks: number; readonly away: ReadonlySet<number> | undefined }) => <>{Array.from({ length: n }, (_, i) => (i < has ? <img key={i} src={url(`box-${paintNumber(boxPaint(top - i, racks))}`)} data-away={away?.has(i) === true} alt="" draggable={false} /> : <i key={i} />))}</>;
 
 function Hangs({ o, obs, high, skin, place, paid, away }: { readonly o: Offer; readonly obs: Observation; readonly high: number; readonly skin: Skin; readonly place: Place; /** The first of the containers it was paid with, once it is. */ readonly paid: number | null; readonly away: ReadonlySet<number> | undefined }) {
-  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why, hand = useRef<HTMLSpanElement>(null), up = useDrawn(hand) || gone, { price: n } = o, top = gone ? paid ?? obs.containers + n - 1 : obs.containers - 1;
+  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why, hand = useRef<HTMLSpanElement>(null), { el: pointed } = usePoint(), said = pointed !== null && hand.current !== null && pointed.contains(hand.current), up = useDrawn(hand) || gone, { price: n } = o, top = gone ? paid ?? obs.containers + n - 1 : obs.containers - 1;
   return (
-    <Choice {...o.over} k={o.key} className={up ? 'lk-offer' : 'lk-offer lk-yet'} control={o.control} can={o.can} quiet>
+    <Choice {...o.over} k={o.key} className={`lk-offer${up ? '' : ' lk-yet'}${o.serves === true ? ' lk-serves' : ''}${said ? ' lk-said' : ''}`} control={o.control} can={o.can} quiet>
       <span className="lk-unseen">{o.who}</span>
       <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip}</span>
       {/* What was paid stays on the station beside the empty collar (asked for so, 2026-12-23). */}
@@ -96,6 +96,8 @@ const keysOf = (page: Port): readonly string[] => [...page.deals.map((d) => d.ke
 const image = (src: string): HTMLImageElement => Object.assign(new Image(), { src, draggable: false });
 /** A container of hers as the pointer takes it. */
 const boxOf = (i: number, racks: number) => ({ id: boxPart(i), from: placeOf(boxPart(i)), el: image(url(`box-${paintNumber(boxPaint(i, racks))}`)) });
+/** Where blood goes into her: on her strip under the bay that is nearest to there, so that the crane of that bay brings it and none reaches over the others (asked for so, 2026-12-24). */
+const veinAt = (x: number): Spot | null => [0, 1, 2, 3, 4].flatMap((n) => { const rib = placeOf(`rib:${n}`), bay = placeOf(`front:${n}`); return rib === null ? [] : [{ x: bay?.x ?? rib.x, y: placeOf(`bleeds:${n}`)?.y ?? rib.y }]; }).reduce<Spot | null>((a, b) => (a !== null && Math.abs(a.x - x) <= Math.abs(b.x - x) ? a : b), null);
 const middleOf = ({ left, top, width, height }: DOMRect): Spot => ({ x: left + width / 2, y: top + height / 2 });
 /** Where the `i`th container that this costs stands on the station, from below. */
 function slotOf(key: string, i: number): { readonly at: Spot; readonly size: { readonly wide: number; readonly high: number } } | null { const el = document.querySelector(`.lk-hand[data-of="${CSS.escape(key)}"] ~ .lk-cost`)?.children[i]?.getBoundingClientRect(); return el === undefined || el.width === 0 ? null : { at: middleOf(el), size: { wide: el.width, high: el.height } }; }
@@ -171,11 +173,11 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
       // What stays here is taken off her seat, where that was.
       const stays = key !== 'home' ? undefined : was!.obs.deck.find((c) => !obs.deck.some((q) => q.uid === c.uid)), seat = stays === undefined ? null : placeOf(cardPart(stays.uid)); if (joins !== undefined) hides(cardPart(joins.uid), true);
       carried ||= joins !== undefined; due.current.push(() => {
-        const mine = crew.current; if (mine === null) return; const room = at.getBoundingClientRect(), hand = stationHand(mine.things, held, room, parseFloat(getComputedStyle(at).getPropertyValue('--wrist')), box.scale, k), tall = CARRIED.thing * hand.high, glows = (part: string, of: 'blood' | 'skin'): void => { const q = placeOf(part); if (q !== null) mine.glows(q, of); };
+        const mine = crew.current; if (mine === null) return; const room = at.getBoundingClientRect(), hand = stationHand(mine.things, held, room, parseFloat(getComputedStyle(at).getPropertyValue('--wrist')), box.scale, k), tall = CARRIED.thing * hand.high, glows = (q: Spot | null, of: 'blood' | 'skin'): void => { if (q !== null) mine.glows(q, of); };
         const piece = stays === undefined ? null : pieceOf(stays.id), tool = joins === undefined ? null : looseIn(joins.id), lay = tool === null ? null : hand.tool(tool), takes: Errand['takes'] = joins !== undefined ? { what: () => ({ what: cardPart(joins.uid), from: lay ?? hand.at, to: null, large: tool === null || lay === null ? { src: looseOf(joins.id), high: tall } : { src: tool.src, long: lay.long, turn: tool.turn } }), left: () => { hand.bare(); hand.goes(); }, lies: () => hides(cardPart(joins.uid), false) }
-          : goods?.kind === 'blood' ? { what: () => { const to = placeOf('rib:3'); return to === null ? null : { what: null, from: hand.at, to, large: { src: DROP, high: CARRIED.blood * hand.high } }; }, left: () => { hand.bare(); hand.goes(); }, lies: () => glows('rib:3', 'blood') }
+          : goods?.kind === 'blood' ? { what: () => { const to = veinAt(hand.at.x); return to === null ? null : { what: null, from: hand.at, to, large: { src: DROP, high: CARRIED.blood * hand.high } }; }, left: () => { hand.bare(); hand.goes(); }, lies: () => glows(veinAt(hand.at.x), 'blood') }
           : stays !== undefined && piece !== null && seat !== null ? { what: () => ({ what: null, from: seat, to: hand.at, small: { src: piece, high: seat.high ?? tall / 2, leaves: true }, large: { src: looseOf(stays.id), high: tall } }), left: () => undefined, lies: () => { hand.given(looseOf(stays.id) ?? piece, tall); hand.goes(); } } : null;
-        if (takes === null) { if (goods?.kind === 'person') hand.fades(); else hand.goes(); if (grown !== undefined) glows(cardPart(grown.uid), 'skin'); }
+        if (takes === null) { if (goods?.kind === 'person') hand.fades(); else hand.goes(); if (grown !== undefined) glows(placeOf(cardPart(grown.uid)), 'skin'); }
         mine.sends({ id: key, takes, ends: hand.ends, pays: [...slots.map((i) => ({ what: () => { const slot = slotOf(key, i); return slot === null ? null : { what: boxPart(top - i), from: null, to: slot.at, size: slot.size }; }, left: () => setOwed((x) => Math.max(0, x - 1)), lies: () => empties(key, [i], false) })), ...(joins === undefined ? [] : over)] });
       });
     }
@@ -191,7 +193,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
   const layer = <div ref={host} className="lk-crew" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;
   return { layer, owed, lifted, away, empty };
 }
-/** Before anything is chosen two of her arms simply work: each lifts a container out of its cubicle and over into a free one of the next bay, where it stays. No number changes, and they stop when the pointer comes to something that can be taken (asked for so, 2026-12-23). */
+/** Before anything is chosen two of her arms simply work: each lifts a container out of its cubicle and over into a free one of the same bay, where it stays. No number changes, and they stop when the pointer comes to something that can be taken (asked for so, 2026-12-23). */
 const WORK = { first: [900, 1700], next: 700, looks: 400 } as const;
 function useWork(crew: RefObject<Crew | null>, obs: Observation | null, stands: (box: number, at: number) => void, hides: (id: string, is: boolean) => void): void {
   const { all, parts, containers } = obs === null ? { all: 0, parts: 0, containers: 0 } : holdOf(obs);
@@ -211,7 +213,7 @@ export function DockPage(props: Props) {
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
   const phone = isPhone(box), { w, h } = box.size;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
-  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) }), some = obs === null || page === null ? [] : [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
+  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) }), some = obs === null || page === null ? [] : [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip, phone)];
   const across = phone && some.length > 4 ? Math.ceil(some.length / 2) : some.length, all = inOrder(some, across), rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
   const room = useMemo(() => (phone ? null : desk(all, box)), [obs, box]), places = room === null ? rows.map((row) => placed(row, PHONE.high, box)) : [room.places];
   const stand = room?.stand ?? { x: w * 0.5, y: h * 0.80, w: w * 0.4 }, { layer, owed, lifted, away, empty } = useCrew(props, page, stand);

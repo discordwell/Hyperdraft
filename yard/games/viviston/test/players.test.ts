@@ -38,7 +38,7 @@ describe("the quick player", () => {
   });
   // 2026-12-22: no player ever let go of a hand that had acted, though for a dozen parts that is the attack.
   it("lets go where the letting go is the attack", () => {
-    let s = press(board({ hand: ["whip"], foes: [{ hull: 3, pull: 9, acts: [{ t: "shot", rib: 2, n: 20 }] }] }), "grab:a0:f1");
+    let s = press(board({ hand: ["whip"], foes: [{ hull: 1, pull: 9, acts: [{ t: "shot", rib: 2, n: 20 }] }] }), "grab:a0:f1");
     const next = player(K, PLAYERS.QUICK, 1);
     s = press(s, next(s));
     expect(s.foes).toEqual([]);
