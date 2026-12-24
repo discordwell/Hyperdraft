@@ -37,6 +37,7 @@ bg.case.one_of_each.webp -filter -diff -merge
 bg.case.pruitt_against_the_ashworth_trust.webp -filter -diff -merge
 bg.case.ring_the_bell.webp -filter -diff -merge
 bg.case.soldier_dace.webp -filter -diff -merge
+bg.case.sorkin_writes_everything_down.webp -filter -diff -merge
 bg.case.taken_for_a_ride.webp -filter -diff -merge
 bg.case.ten_cards.webp -filter -diff -merge
 bg.case.the_back_room_at_dunphys.webp -filter -diff -merge
@@ -518,9 +519,11 @@ dayoff.barber.webp -filter -diff -merge
 dayoff.coat_check.webp -filter -diff -merge
 dayoff.cobbler.webp -filter -diff -merge
 dayoff.darkroom.webp -filter -diff -merge
+dayoff.desk.webp -filter -diff -merge
 dayoff.doorstep.webp -filter -diff -merge
 dayoff.dot_doorway.webp -filter -diff -merge
 dayoff.dot_stairs.webp -filter -diff -merge
+dayoff.library.webp -filter -diff -merge
 dayoff.lit_window.webp -filter -diff -merge
 dayoff.mirrors.webp -filter -diff -merge
 dayoff.newsroom.webp -filter -diff -merge
@@ -554,6 +557,7 @@ person.mrs_toth.webp -filter -diff -merge
 person.nell_asleep.webp -filter -diff -merge
 person.ninth_ward_voters.webp -filter -diff -merge
 person.nurse_marrow.webp -filter -diff -merge
+person.old_sandhog.webp -filter -diff -merge
 person.opal_finch.webp -filter -diff -merge
 person.rosa_asleep.webp -filter -diff -merge
 person.sid_pomeroy.webp -filter -diff -merge

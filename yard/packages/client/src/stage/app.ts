@@ -50,7 +50,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
-import type { Chest, Foot, Wall } from "./reach.ts";
+import type { Chest, Foot, Walks, Wall } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -887,6 +887,10 @@ export class StageApp {
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
   struck(who: "augie" | number): { readonly x: number; readonly y: number } | null {
     return this.destroyed ? null : this.fx.struckOn(who, this.driver.time.now() - JUST);
+  }
+
+  walks(): Walks | null {
+    return this.destroyed ? null : this.driver.director.walks(this.driver.time.now());
   }
 
   enters(uid: number): void {

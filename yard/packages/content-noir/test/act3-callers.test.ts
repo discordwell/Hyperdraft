@@ -35,7 +35,20 @@ describe("callers in Act 3", () => {
     });
     expect(cloth!.due).not.toEqual(plain!.due);
     expect([plain!.comes, cloth!.comes]).toEqual([1, 1]);
-    expect(says(fight("the_midnight_reading", ["black_cloth"]), "black_cloth")).toContain("but not if somebody calls them");
+    expect(says(fight("the_midnight_reading", ["black_cloth"]), "black_cloth")).toContain("but not if somebody calls them or you clear the room");
+  });
+
+  // Regression (2026-12-24): with everybody down who would hit you, the Lamplighter came with your next turn on Hard,
+  // cloth or no cloth.
+  it("and whoever comes sooner because the room has gone quiet comes a turn later too; a room you clear has them at once", () => {
+    const sweep = (id: string, relics: string[]) => {
+      const s = start(noir, { case: id, deck: Array<string>(12).fill(CLEAR), hp: 900, difficulty: "hard", relics });
+      const t = act(s, legalActions(noir, s).find((l) => l.action.t === "play")!.key);
+      if (t.screen.screen !== "encounter") throw new Error("the fight is over");
+      return { due: waves(t)[0], came: t.screen.enc.waves[0]!.came };
+    };
+    expect([[], ["black_cloth"]].map((relics) => sweep("every_death_in_harrow", relics))).toEqual([{ due: 2, came: 0 }, { due: 3, came: 0 }]);
+    expect(sweep("rats_in_the_coal_cellar_act3", ["black_cloth"]).came).toBe(1);
   });
 
   it("with your light out nobody new comes in and no intent is shown; it goes after the case", () => {
