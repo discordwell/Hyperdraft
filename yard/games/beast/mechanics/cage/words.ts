@@ -35,7 +35,7 @@ import { asksText } from "./foes/words.ts";
 import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
@@ -1162,9 +1162,11 @@ export function thingName(es: EncSim, uid: number): string {
   if (e === undefined) return `thing ${uid}`;
   if (wordsOf(es.game).foeNumbers !== "twins") return `${e.name} ${uid}`;
   if (!all.some((x) => x.uid !== e.uid && x.name === e.name)) return e.name;
-  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it.
-  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length;
-  return `${e.name} ${1 + gone + all.filter((x) => x.name === e.name && x.uid < e.uid).length}`;
+  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it. One
+  // that fell over (types.ts `CageState.fell`) has, and stood among them.
+  const fell = (stateOf(es)?.fell ?? []).filter((x) => nameOf({ enemy: x.enemy, cast: null }) === e.name);
+  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length - fell.length;
+  return `${e.name} ${1 + gone + [...all.filter((x) => x.name === e.name), ...fell].filter((x) => x.uid < e.uid).length}`;
 }
 
 /**
@@ -1449,7 +1451,7 @@ export type CageThing = {
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
   /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
   readonly plain?: true;
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
@@ -1661,7 +1663,7 @@ export function cageView(
       family: family.get(th.uid) ?? [],
       ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...foeCounts(s, th, frightOf(s, th)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),

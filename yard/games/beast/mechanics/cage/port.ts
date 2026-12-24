@@ -346,6 +346,9 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     playedOut: real.playedOut,
     purse: real.purse,
     pay: (n) => touch(n > 0),
+    earn: (n) => touch(n > 0),
+    bring: () => (touch(true), -1),
+    fall: (uids) => touch(uids.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
@@ -541,6 +544,24 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     purse: () => es.run.gold,
     pay: (n) => {
       if (n > 0) gainGold(es, -n);
+    },
+    earn: (n) => {
+      if (n > 0) gainGold(es, n);
+    },
+    bring: (kind) => {
+      const id = enemyId(kind), s = cage()!;
+      s.written++;
+      const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      s.arrived[key(uid)] = es.enc.turn;
+      return uid;
+    },
+    // None of them will ever be shut in, so the fight has as many fewer to shut in, and `progress` never falls.
+    fall: (uids) => {
+      const s = cage()!, gone = uids.flatMap((uid) => find(uid) ?? []);
+      if (gone.length === 0) return;
+      s.written -= gone.length;
+      s.fell = [...(s.fell ?? []), ...gone.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string }))];
+      defeatEnemies(es, gone.map((e) => e.uid), "killed");
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {

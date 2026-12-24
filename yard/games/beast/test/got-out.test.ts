@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
-import { edit } from "./helpers/cage-fixture.ts";
+import { cageIn, edit } from "./helpers/cage-fixture.ts";
 import type { FoeFight } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, playIn, press } from "./helpers/foe-fight.ts";
 
@@ -41,13 +41,13 @@ const put = (f: FoeFight, out: number, inside: boolean): FoeFight => ({
 describe("a thing that winds up as it gets out of the cage", () => {
   // Regression (the Mac's word probes, 2026-12-24): their signs said 11 while he chose between the burst and holding the door, and they hit for 15.
   it("says what it will hit for harder already, in Three Moths", () => {
-    const circling = { key: "moth", move: "Circle the Light", in: true } as const;
+    const circling = { key: "moth", move: "Look for the Exit", in: true } as const;
     const f = foeFight([circling, circling], ["duck"], { room: "moths" });
     const said = [0, 1].map((i) => winds(signOf(f, i)));
     const { does, after } = asShown(f);
     expect([does, said]).toEqual(["burst", [0, 1].map((i) => hits(signOf(after, i)))]);
     // Lose Count takes it off, on the sign too.
-    const g = playIn(put(foeFight([{ key: "moth", move: "Circle the Light" }], ["lose_count"], { room: "moths" }), 1, false), 0, 0);
+    const g = playIn(put(foeFight([{ key: "moth", move: "Look for the Exit" }], ["lose_count"], { room: "moths" }), 1, false), 0, 0);
     expect(winds(signOf(g))).toBe(hits(signOf(press(g).after)));
   });
 
@@ -64,9 +64,12 @@ describe("a thing that winds up as it gets out of the cage", () => {
             for (const [out, inside] of [[0, true], [1, true], [1, false]] as const) {
               const g = put(f, out, inside), at = `${c.id}, ${difficulty}, turn ${t}: ${e.enemy}, out ${out} times, ${inside ? "in the cage" : "loose"}`;
               const [soon, late] = [winds(signOf(g)), winds(signOf(g), "windsLong")], then = press(g).after;
+              // One that is in the cage again as his next turn starts, frightened back in by SCP-7598, says what it would hit for out of a second burst.
+              const strikes = soon !== null ? then : press(then).after;
+              if ([then, strikes].some((x) => cageIn(x.s, game).inCage.includes(e.uid))) continue;
               held += 1;
-              if (soon !== null) expect(soon, at).toBe(hits(signOf(then)));
-              else expect([late, winds(signOf(then))], at).toEqual(Array(2).fill(hits(signOf(press(then).after))));
+              if (soon !== null) expect(soon, at).toBe(hits(signOf(strikes)));
+              else expect([late, winds(signOf(then))], at).toEqual(Array(2).fill(hits(signOf(strikes))));
             }
           }
           s = press({ game, s, things: [], hand: [] }).after.s;

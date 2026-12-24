@@ -8,6 +8,7 @@ import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { balloons } from "./balloons.ts";
 import { clerk } from "./clerk.ts";
 import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
@@ -21,7 +22,16 @@ import { fenceWalker } from "./fence_walker.ts";
 import { gateFire } from "./gate_fire.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
+import { gorilla } from "./gorilla.ts";
 import { guard } from "./guard.ts";
+import { gull } from "./gull.ts";
+import { hut } from "./hut.ts";
+import { king, pin } from "./king.ts";
+import { lizard } from "./lizard.ts";
+import { penguin } from "./penguin.ts";
+import { scout } from "./scout.ts";
+import { scrap } from "./scrap.ts";
+import { suit } from "./suit.ts";
 import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
@@ -111,6 +121,18 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_2006: scp2006,
   scp_1471: scp1471,
   scp_3199: scp3199,
+  // The small fry (2026-12-24).
+  balloons,
+  hut,
+  gorilla,
+  king,
+  pin,
+  lizard,
+  penguin,
+  scout,
+  gull,
+  suit,
+  scrap,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -118,6 +140,9 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a kind is, as its hover and its wiki page say it (`Foe.about`); null for one that says no more than what it does. */
+export const aboutOf = (enemy: string): string | null => FOES[keyOf(enemy)]?.about ?? null;
 
 /** What a thing asks now: its rule and what that does today, or that it is done for this fight. */
 export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "move">, hard: boolean): string | null {
@@ -320,6 +345,12 @@ export function foeCounts(s: CageState, th: ThingView, fright: number): { readon
   return { ...(finds === undefined ? {} : { finds }), ...(more === null ? {} : { brink: fright + more }) };
 }
 
+/** Whom a thing's next move is for in place of him, and the Fright it gives that one (`Foe.shoots`); null where it is for him. */
+export function foeShoots(s: CageState, port: CagePort, uid: number): { readonly on: number; readonly n: number } | null {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.shoots?.({ ...selfOf(s, a), row: port.things() }) ?? null;
+}
+
 /** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
 export function foeShutsAim(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
@@ -479,6 +510,23 @@ const fold =
       (p as unknown as Record<string, number>)[field]!,
     );
 
+/** The bars each thing kept down of those put up at the last asking of `barsPut`, by uid (`foesTook`). */
+let took: readonly { readonly uid: number; readonly n: number }[] = [];
+/** What each thing kept down, or took, of the bars a card has just been asked for: read right after the points' `barsPut`. */
+export const foesTook = (): readonly { readonly uid: number; readonly n: number }[] => took;
+/** `barsPut`, each thing given what the one before it left, and what each of them kept noted. */
+const barsPut = (p: Parameters<NonNullable<Points["barsPut"]>>[0]): number => {
+  const by: { readonly uid: number; readonly n: number }[] = [];
+  let n = p.n;
+  for (const a of asking(p.s)) {
+    const left = a.foe.at?.barsPut?.({ ...selfOf(p.s, a), ctx: p.ctx, hard: p.ctx.hard === true }, { ...p, n, mine: false }) ?? n;
+    if (left < n) by.push({ uid: a.uid, n: n - left });
+    n = left;
+  }
+  took = by;
+  return n;
+};
+
 /** The number each folded point hands on (ops/index.ts `at`). */
 const FIELD: Readonly<Record<(typeof FOLD_POINTS)[number], string>> = {
   loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
@@ -493,6 +541,7 @@ export const foes: Family = {
   at: {
     ...runs,
     ...folds,
+    barsPut,
     turnStart: (p) => {
       foesEnter(p);
       runs.turnStart!(p);

@@ -132,7 +132,9 @@ export type RuleKit = {
   /** The last cell shut is a cell no more, and what was in it is on the board at half its nerve; the place it had, or null with none (cage/foes). */
   readonly openCell: () => number | null;
   /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it counts in no turn's Loud. */
-  readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
+  readonly noise: (n: { readonly landed: number; readonly rough: number; /** Who does not hear it, by uid: the one that makes it. */ readonly but?: number }) => readonly number[];
+  /** These things are out of the fight with no cell to be in, by uid: nothing is paid for them, and no cell counts them (cage/foes/king.ts). */
+  readonly fall: (uids: readonly number[]) => void;
   /**
    * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
    * looked at, SCP-096's count, Star Power, every family's `aim`), after the families' `again`.

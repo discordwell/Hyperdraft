@@ -262,8 +262,8 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
 describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   const pools = kindPools(game, 1, PLAN);
 
-  it("deals the cold opens, the middle room, the guard post and the Hard rooms from three each", () => {
-    expect(pools.get("open")).toEqual(["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key })));
+  it("deals the cold opens from four, and the middle room, the guard post and the Hard rooms from three each", () => {
+    expect(pools.get("open")).toEqual(["catcher", "drains", "wheels", "gorillas"].map((key) => pieceCaseId({ key })));
     expect(ACT_ONE.act.coldOpens).toEqual(pools.get("open"));
     expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers", "The Barricade", "A Thousand Crates"]);
     expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine", "Knock, Knock", "Click, Click"]);
@@ -274,9 +274,9 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's nine Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's sixteen Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym"].sort(),
+      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
       ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
@@ -285,7 +285,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
     const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
-    expect(pool.length).toBe(22);
+    expect(pool.length).toBe(29);
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
     expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.day - 1]))).toEqual(ACT_ONE.caseRows);
     expect(PLAN.caseRows).toBe(OWN_ROWS);

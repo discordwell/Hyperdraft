@@ -79,7 +79,7 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal", "scrap",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -396,6 +396,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still(LAST_TURN_SHOWN)],
     traits: [{ name: "Ruth's at the keyboard", says: "It does nothing to you, and nothing you play reaches it." }],
   },
+  // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-1661: 6, 6. It takes half of the bars his cards put up
+  // while it flies (mechanics/cage/foes/scrap.ts).
+  scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Laser Cutter", "flame", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
   portal: {
     name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Tearing Open")],

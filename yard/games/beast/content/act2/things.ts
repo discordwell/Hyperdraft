@@ -57,7 +57,7 @@ import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
-  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199",
+  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199", "gull", "suit",
 ] as const;
 export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
 export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
@@ -232,6 +232,11 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // The quarter's comes last, so a fight saved before it had one of its own finds the others where they were.
     apart: [hit(BROOD.pecks, "reach", PECKS[3]), hatches(BROOD.hatchesAndLays, true), hatches(BROOD.hatches), { ...hit(BROOD.laysSoft, "reach", PECKS[2]), lays: true }],
   },
+  // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-3586: 5, 6. Up to three more come out of it in the
+  // cage (mechanics/cage/foes/gull.ts), so its push is a quarter of what the cage has to hold.
+  gull: { name: "SCP-3586", role: "regular", nerve: 12, push: 3, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
+  // SCP-4723: 6, 9. Only noise finds him (mechanics/cage/foes/suit.ts), so his nerve is small.
+  suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 5, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
 };
 
 function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {

@@ -3,6 +3,8 @@
 
 import type { Fire, FoeSign, SignKind, Slip } from "../../types.ts";
 import { litIn } from "./gate_fire.ts";
+import { BROOD } from "./gull.ts";
+import { BLAST } from "./penguin.ts";
 import { MEMORY } from "./scp_079.ts";
 
 /** The card of his hand a thing is behind, and the one it goes to next, null for none. */
@@ -65,6 +67,18 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   leans: ({ who, n }) => `${who} pushes, and ${n} ${n === 1 ? "bar breaks" : "bars break"}.`,
   breaksIn: ({ who, n }) => `The bars give, and ${who} comes at you with all it pushes: ${n}.`,
   tomorrow: ({ who }) => `${who} waits, and runs in with your next turn's first card.`,
+  pops: ({ who, n }) => `${who} pops, and the scream lands on everything else: Loud ${n}.`,
+  eatsBar: ({ who, n }) => `${who} eats ${n === 1 ? "a bar" : `${n} bars`} of your cage.`,
+  sorry: ({ who }) => `${who} has hurt you, and it's sorry: it walks into the cage by itself.`,
+  topples: ({ on }) => `${on} falls over, and pays nothing.`,
+  eatsMoney: ({ who, n }) => `${who} eats ${n} prize money of yours.`,
+  coughsUp: ({ who, n }) => `${who} coughs up twice what it ate: ${n} prize money.`,
+  politely: ({ who, n }) => `${who} waits, and its next explosion is ${n}.`,
+  explodes: ({ who, n }) => `${who} explodes, and everyone else out there takes ${n} Fright.`,
+  shoots: ({ who, on, n }) => `${who} shoots ${on} in the back: ${n} Fright.`,
+  brings: ({ who }) => `One more gull comes out of ${who}.`,
+  overIt: ({ on }) => `Your card goes over ${on}: there's only a cat down there.`,
+  strips: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "bar" : "bars"} of your card.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
@@ -119,12 +133,19 @@ const fireText = (x: Asking): readonly string[] => {
   ];
 };
 
-type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip; readonly fire?: Fire }; readonly worn?: true; readonly inCage: boolean };
+/** What stands on one of the small fry now (penguin.ts, lizard.ts, gull.ts), a sentence. */
+const fryText = ({ foe }: Asking): readonly string[] => [
+  ...(foe?.grown === undefined ? [] : [`Its next explosion is ${BLAST.hit + foe.grown}.`]),
+  ...(foe?.ate === undefined ? [] : [`It has eaten ${foe.ate.money}.`]),
+  ...(foe?.brought === undefined ? [] : [foe.brought < BROOD ? `${BROOD - foe.brought} more can come.` : "No more come out of it."]),
+];
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly grown?: number; readonly ate?: { readonly money: number }; readonly brought?: number; readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip; readonly fire?: Fire }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
   ...(x.plain === true ? [PLAIN] : []),
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x), ...fireText(x)]),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x), ...fireText(x), ...fryText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

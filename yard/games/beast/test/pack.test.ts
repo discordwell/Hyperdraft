@@ -162,7 +162,7 @@ describe("the probe pack", () => {
       expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
-    const opens = ["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key }));
+    const opens = ["catcher", "drains", "wheels", "gorillas"].map((key) => pieceCaseId({ key }));
     expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
     // The plan's first row deals each act's cold opens, and no other.

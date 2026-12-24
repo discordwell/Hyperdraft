@@ -675,14 +675,16 @@ export type CageState = {
    * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
    * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
    * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
-   * reached and missed whole, by uid (cage/foes `misses`). `unbuilt`: the bars it would have put up and a thing kept down
-   * (cage/foes `barsPut`). Kept until the card is done.
+   * reached and missed whole, by uid (cage/foes `misses`). `unbuilt`: the bars it would have put up and a thing kept down or took,
+   * by the thing (cage/foes `barsPut`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: number };
+  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
   last?: string;
+  /** The things that are out of this fight with no cell to be in (`CagePort.fall`), by uid with their kind, so that the others keep the numbers beside their names. Absent: none. */
+  fell?: readonly { readonly uid: number; readonly enemy: string }[];
   /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
@@ -891,6 +893,12 @@ export type CagePort = {
   /** His prize money now, and pay n of it (I'll Pay You to Get In), as a stop is paid. */
   readonly purse: () => number;
   readonly pay: (n: number) => void;
+  /** A thing gives him n prize money (SCP-1779, which has eaten his). */
+  readonly earn: (n: number) => void;
+  /** One more thing of this kind is in the fight, as one that comes in now: its uid. */
+  readonly bring: (kind: string) => number;
+  /** These things are out of the fight with no cell to be in, so nothing is paid for them (SCP-6409's pins). */
+  readonly fall: (uids: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
   /** Half of all a thing has goes into an egg of its own at the end of the row (cage/foes/scp_3199.ts). */
@@ -984,8 +992,8 @@ export type FoeState = {
   card?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
-  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), or he writes a full slip down, and it is gone too (scp_049.ts). */
-  lostBy?: "watched" | "fell" | "writes";
+  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), he writes a full slip down, and it is gone too (scp_049.ts), or it was asked to wait, and waits (penguin.ts). */
+  lostBy?: "watched" | "fell" | "writes" | "asked";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
   /** The steps it still has to go to be right behind him, where it strikes (cage/foes/scp_1471.ts). */
@@ -996,6 +1004,12 @@ export type FoeState = {
   halved?: number;
   /** It is still an egg (cage/foes/scp_3199.ts). */
   egg?: true;
+  /** How much bigger its next explosion is than its first (cage/foes/penguin.ts). */
+  grown?: number;
+  /** The prize money it has eaten in this fight, and how much harder it pushes for it (cage/foes/lizard.ts). */
+  ate?: { readonly money: number; readonly push: number };
+  /** How many more of its kind have come out of it (cage/foes/gull.ts). */
+  brought?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
   /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
@@ -1069,6 +1083,19 @@ export const ACT_KINDS = [
   "chainOff",
   "leans",
   "breaksIn",
+  // The small fry (2026-12-24).
+  "pops",
+  "eatsBar",
+  "sorry",
+  "topples",
+  "eatsMoney",
+  "coughsUp",
+  "politely",
+  "explodes",
+  "shoots",
+  "brings",
+  "overIt",
+  "strips",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

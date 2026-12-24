@@ -1,4 +1,5 @@
-// Which Mobile Task Force each of the soldiers is from (2026-12-24), for his hover and his page. The names and the numbers
+// Which Mobile Task Force each of the soldiers is from (2026-12-24), for his hover and his page, and what the lesser-known
+// numbers are called beside their number, since nobody knows them by it. The names and the numbers
 // are the SCP wiki's own (credits: bible/story.ts). One who is in none has no row: the D-class, the staff and the Site's guards.
 
 export type Unit = { readonly number: string; readonly name: string };
@@ -23,5 +24,23 @@ const UNITS: Readonly<Record<string, Unit>> = {
 };
 
 export const unitOf = (enemy: string): Unit | null => UNITS[enemy] ?? null;
-/** His name with his unit's number after it, as his hover is headed: "Fox Shield, Epsilon-11". */
-export const nameAndUnit = (enemy: string, name: string): string => (unitOf(enemy) === null ? name : `${name}, ${unitOf(enemy)!.number}`);
+
+/** What each of the small fry is called (2026-12-24): ours, and no title of an entry of the SCP Wiki. */
+const NICKS: Readonly<Record<string, string>> = {
+  beast_balloons: "Screaming Balloons",
+  beast_hut: "Hen House",
+  beast_gorilla: "Sorry Gorilla",
+  beast_king: "Bowling King",
+  beast_lizard: "Coin Lizard",
+  beast_penguin: "Polite Penguin",
+  beast_scout: "Pocket Squad",
+  beast_a2_gull: "One More Gull",
+  beast_a2_suit: "Cat in a Suit",
+  beast_a3_scrap: "Flying Scrap",
+};
+export const nickOf = (enemy: string): string | null => NICKS[enemy] ?? null;
+/** A thing's name with what belongs to it, as its hover is headed: his unit's number ("Fox Shield, Epsilon-11"), or what a number is called ("SCP-7598, Polite Penguin"). */
+export const nameAndUnit = (enemy: string, name: string): string => {
+  const more = unitOf(enemy)?.number ?? nickOf(enemy);
+  return more === null ? name : `${name}, ${more}`;
+};
