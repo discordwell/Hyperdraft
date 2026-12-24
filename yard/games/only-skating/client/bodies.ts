@@ -61,14 +61,14 @@ export type Body = (ByItself | Posed) & {
 export const STRIKES = {
   blow: "chop", bite: "bite", throw: "throw", shot: "shot", sweep: "sweep",
   club: "chop", hatchet: "chop", knife: "lunge", fist: "punch", hook: "haul", bottle: "throw", water: "throw", gun: "shot", flame: "shot", earth: "sweep", reach: "sweep",
-  [BOOT]: "kick", grab: "grab", whistle: "whistle", order: "order", guard: "guard",
+  [BOOT]: "kick", grab: "grab", shake: "grab", whistle: "whistle", order: "order", guard: "guard",
 } as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
   brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", order: "rally", [BOOT]: "boot" } },
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", shake: "strap", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
