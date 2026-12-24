@@ -25,7 +25,7 @@ import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
-import { linesOf, sentenceIn } from "../spot-sign.tsx";
+import { besideWide, linesOf, saidBeside, sentenceEnd, sentenceFoot, sentenceIn } from "../spot-sign.tsx";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
 const boxOf = (w: number, h: number) => {
@@ -87,6 +87,27 @@ describe("the numbers a place has written on it", () => {
   });
 });
 
+// Regression (2026-12-23, seen on a phone in The First Boots): the sentence lay over her face as the fight opened.
+describe("the sentence on a phone", () => {
+  it("stands clear of her head and of every foe's signs as a fight opens", () => {
+    let beside = 0;
+    for (const [w, h] of [[844, 390], [932, 430], [712, 300]] as const)
+      for (const key of spotKeys()) {
+        const o = client.engine.observe(spotFight(key) as Shape["state"]), enc = encounterOf(o)!, l = layoutFor(boxOf(w, h), enc), { says } = mechOf(o)!.line.spot.trick!;
+        const at = saidBeside(key, says, w, l), foot = sentenceFoot(key, w, true), { feet, height } = l.hero;
+        const [from, to] = at === null ? [0, sentenceEnd(key, says, w, true)] : [at.x, at.x + besideWide(key, says, w, at.px)];
+        if (at === null) expect(feet.y - height, `${key} at ${w}: her head`).toBeGreaterThanOrEqual(foot - 1);
+        else {
+          beside++;
+          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.17);
+          expect(at.px, `${key} at ${w}: its size`).toBeGreaterThanOrEqual(13);
+        }
+        for (const { intent } of l.foes) if (intent.y - 21 < foot) expect(to, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
+      }
+    expect(beside).toBeGreaterThan(20);
+  });
+});
+
 // Regression (2026-12-23, seen on the page of Three Bailiffs): one who had lost his turn as he came in wore the struck sword twice.
 describe("a man who won't hit her", () => {
   it("wears one sign that says so", () => {
@@ -118,7 +139,7 @@ describe("the pictures of a place's sign", () => {
 
 describe("a place's rule", () => {
   it("is broken in two lines of about one length", () => {
-    expect(linesOf("Land 1, 2 or 3 tricks: that bell falls on whoever's under it, for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: that bell", "falls on whoever's under it, for 18."]);
+    expect(linesOf("Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: bell 1, 2 or", "3 falls on whoever's under it for 18."]);
     for (const key of spotKeys()) {
       const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says, { lines } = sentenceIn(key, 1728, false);
       const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];

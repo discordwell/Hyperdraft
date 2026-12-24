@@ -283,8 +283,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
     });
   });
   const seen = r?.seen ?? [];
-  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a.ways] as const));
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id) ?? [] })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
+  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a] as const));
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

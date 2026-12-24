@@ -30,6 +30,9 @@ marks with their words; `client/spot-sign.tsx` lays it all on the page.
   same length (`text-wrap: balance`, the box as wide as they ask): never a last line of three words.
 - **Large.** 32 px on a wide desk, 26 at 1024, 15 on a phone (today 20 and 13, in the serif), as the display face draws
   them. No name of the place, no note, no pay in words: the sentence is the only thing said.
+- **It says how it plays:** what happens in a turn and what to do, in plain words with their numbers. Where 75 letters are
+  too few for all of it, it says the one thing she must do, and what is under the pointer carries the rest.
+- **On a phone** it stands right of her head where she is as high as it reaches, clear of the first man's signs.
 - **All 57 have it.** The three rooms under the city (Brother Many, Health and Safety, The Reading Room) are like the rest.
 - The five fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending, The
   Huntsman) have no sentence.
