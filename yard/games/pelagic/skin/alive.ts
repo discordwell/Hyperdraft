@@ -98,7 +98,8 @@ const step = ({ x = 0, y = 0, turn = 0, size = 1, tall = 1, lean = 0, seen }: St
   `transform:translate(${short(x)}px,${short(y)}px) rotate(${short(turn)}deg) skewX(${short(lean)}deg) scale(${short(size)},${short(size*tall)})` + (seen === undefined ? '' : `;opacity:${short(seen)}`)
 const rule = (name: string, steps: readonly string[], at: (i: number) => number = i => i/(steps.length-1)) =>
   `@keyframes ${name}{${steps.map((s,i) => `${short(100*at(i))}%{${s}}`).join('')}}`
-const image = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+/** A drawing as a picture's address. */
+export const image = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 const picture = (art: string, [x,y,w,h]: Box, style = '') =>
   `<img alt="" draggable="false" src="${image(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" stroke-linejoin="round">${coats(lit(art))}</svg>`)}" style="position:absolute;max-width:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style}">`
 /** A drawing's place as the page writes it. */
@@ -155,5 +156,3 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
   return `<style>${rules}</style>${all}`
 }
 
-/** Every picture a living drawing is made of, by its address. */
-export const picturesIn = (html: string): readonly string[] => [...html.matchAll(/<img [^>]*?src="([^"]+)"/g)].map(m => m[1]!)

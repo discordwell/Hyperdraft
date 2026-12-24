@@ -10,6 +10,7 @@ import { FALL, FALL_EV } from "../types.ts";
 import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
 import { firstRows, placed, tellHome } from "./home.ts";
+import { noteHalves } from "./pairs.ts";
 import { tell } from "./queue.ts";
 import { wonGrowth } from "./state.ts";
 import { fallTuning } from "./tuning.ts";
@@ -42,18 +43,20 @@ export const TOGETHER: readonly string[] = ["grouper", "goatfish"];
 /** The deeds of the fight she is in. */
 export const fightDeeds = (es: EncSim): readonly FightDeed[] => caseOf(es.game, es.enc.caseId).deeds ?? [];
 
-/** Whether a deed was done, by the floor as the fight ended. A guest stands there as its host does. */
-export function deedDone(s: FallState, deed: FightDeed): boolean {
+/** Each thing a deed asks for, and whether it is so on the floor as it stands: Bosun and Whisk, that nothing has touched her, one for each of the crowd. A guest stands there as its host does. */
+export function deedHas(s: FallState, deed: FightDeed): readonly boolean[] {
   const all: readonly Follower[] = s.followers.flatMap((f) => [f, ...f.guests]);
   switch (deed) {
     case "together":
-      return TOGETHER.every((key) => all.some((f) => f.key === key));
+      return TOGETHER.map((key) => all.some((f) => f.key === key));
     case "untouched":
-      return !s.touched;
+      return [!s.touched];
     case "crowd":
-      return all.length >= CROWD_AT_WIN;
+      return Array.from({ length: CROWD_AT_WIN }, (_, i) => i < all.length);
   }
 }
+/** Whether a deed was done, by the floor as the fight ended. */
+export const deedDone = (s: FallState, deed: FightDeed): boolean => deedHas(s, deed).every((x) => x);
 
 // ---- the run's state --------------------------------------------------------------------------------------------------------
 
@@ -76,7 +79,8 @@ export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): 
 
 /** Between fights, as her deck changes or a day starts: a card just taken is placed, and her plain sources follow. */
 export function fallSettle(sim: Sim, r: FallRun, after: RunStep): FallRun {
-  const next = placed(sim.game, sim.state.run, after === "pass" ? { ...r, passed: r.passed + 1 } : r);
+  const seen = after === "day" ? noteHalves(sim.game, sim.state.run, r) : r;
+  const next = placed(sim.game, sim.state.run, after === "pass" ? { ...seen, passed: seen.passed + 1 } : seen);
   tellHome(sim, r, next);
   followDeck(sim, next.home);
   return next;

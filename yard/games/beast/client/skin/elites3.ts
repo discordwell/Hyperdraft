@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keepPainted } from '../../../../packages/shell/src/stage/graphics.ts';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, steel, white } from './kit.ts';
 
@@ -290,6 +291,8 @@ function pictureTube(kit: Kit, tv: Piece) {
     });
   };
   let last = '';
+  // Painted as it changes, so an empty one is only marked for the next drawing.
+  keepPainted(canvas, () => { last = ''; });
   kit.move((time, attack, hit) => {
     const tick = Math.floor(time * 12), scream = Math.round(attack * 6);
     const kept = ([1, 2, 3] as const).map((n) => Math.round(kit.wears(`mem_${n}`, time) * 8) / 8), over = kept[2]! > .5;

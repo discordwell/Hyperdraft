@@ -134,7 +134,9 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     const beaten = events.findIndex((e) => e.e === "defeated");
     expect(beaten).toBeGreaterThan(-1);
     expect(events.slice(beaten).some((e) => e.e === "turnStarted" || e.e === "hp")).toBe(true);
-    expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
+    // Air runs out from turn 8 on, and he comes up with nothing: the one end an empty room may have by itself.
+    const ended = events.some((e) => e.e === "encounterEnded" && e.result === "victory");
+    expect(ended ? final.run.lastEncounter?.way : "unpaid").toBe("unpaid");
     expect(final.run.lastEncounter?.way).not.toBe("passed");
   });
 

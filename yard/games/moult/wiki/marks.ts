@@ -1,11 +1,12 @@
 // The marks a beast can wear in a fight beside its rule (mechanics/beasts.ts `marks`), in the words and with the numbers of a
 // fight: every fight is fought here twice, once with a blow a turn and a moult now and then and once with all she has, and
-// each mark is kept as it is first seen.
+// each mark is kept as it is first seen; and so is each look at a fight that had a sign on it for the first time.
 
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { EncounterView, GameState } from "../../../packages/core/src/index.ts";
 import { cardId, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
+import { LAST as END } from "./run.ts";
 
 type Mark = { readonly id: string; readonly name: string; readonly n?: number; readonly says: string };
 const { cards, cases, enemies } = game.content;
@@ -20,7 +21,14 @@ function fightOf(id: string): GameState {
   return state;
 }
 
-function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>): void {
+/** What is told over a foe's head and at its feet, by its names. */
+const toldIn = (screen: EncounterView): readonly string[] => screen.enemies.flatMap((e) => [...(e.traits ?? []).map((t) => `at ${t.id} ${t.name}`), ...(e.intent?.parts ?? []).map((p) => `over ${p.part === "mech" ? p.ev : p.part === "status" ? p.status : p.part}`)]);
+
+function keep(screen: EncounterView, looks: Map<string, EncounterView>): void {
+  for (const what of toldIn(screen)) if (!looks.has(what)) looks.set(what, screen);
+}
+
+function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>, looks: Map<string, EncounterView>): void {
   let state = fightOf(id), turn = 0, hits = 0, answered = false;
   while (state.screen.screen === "encounter" && state.screen.enc.turn <= LAST) {
     const { enc } = state.screen;
@@ -29,10 +37,10 @@ function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>)
     if (enc.turn !== turn) [turn, hits, answered] = [enc.turn, 0, false];
     const { screen, legal } = observe(game, state);
     if (screen.view !== "encounter") return;
+    if (!END.fight(id)) keep(screen, looks);
     for (const e of screen.enemies) for (const t of (e.traits ?? []) as readonly Mark[]) {
       const id = e.enemy as string;
-      // Every beast drags on: a rule of the book says so.
-      if (t.id === "drags" || enemies[id as never]!.traits?.some((x) => x.id === t.id) === true) continue;
+      if (enemies[id as never]!.traits?.some((x) => x.id === t.id) === true) continue;
       const of = seen.get(id) ?? new Map<string, Mark>();
       seen.set(id, of);
       if (!of.has(t.id) || of.get(t.id)!.n === 0) of.set(t.id, t);
@@ -51,13 +59,33 @@ function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>)
   }
 }
 
-let all: ReadonlyMap<string, ReadonlyMap<string, Mark>> | null = null;
-/** A beast's marks, a line each. All fights are fought the first time one is asked for. */
+/** Every move of whoever stands there as a fight opens, those too that wait for what no fight here came to. */
+function moved(id: string, looks: Map<string, EncounterView>): void {
+  const open = fightOf(id);
+  if (open.screen.screen !== "encounter") return;
+  open.screen.enc.enemies.forEach(({ enemy }, i) => {
+    for (const { id: action } of enemies[enemy as never]!.pattern.actions) {
+      const state = structuredClone(open);
+      if (state.screen.screen === "encounter") Object.assign(state.screen.enc.enemies[i]!, { intent: { action, hesitate: false } });
+      const { screen } = observe(game, state);
+      if (screen.view === "encounter") keep(screen, looks);
+    }
+  });
+}
+
+type Met = { readonly marks: ReadonlyMap<string, ReadonlyMap<string, Mark>>; readonly looks: readonly EncounterView[] };
+let all: Met | null = null;
+/** All fights are fought the first time one is asked for. */
+function met(): Met {
+  if (all !== null) return all;
+  const seen = new Map<string, Map<string, Mark>>(), looks = new Map<string, EncounterView>();
+  for (const id of Object.keys(cases)) for (const hard of [false, true]) fought(id, hard, seen, looks);
+  for (const id of Object.keys(cases)) if (!END.fight(id)) moved(id, looks);
+  return (all = { marks: seen, looks: [...new Set(looks.values())] });
+}
+/** Every fight but the last, each time something stood in it that had not stood in one before. */
+export const looksAt = (): readonly EncounterView[] => met().looks;
+/** A beast's marks, a line each. */
 export function marksOf(foe: string): readonly string[] {
-  if (all === null) {
-    const seen = new Map<string, Map<string, Mark>>();
-    for (const id of Object.keys(cases)) for (const hard of [false, true]) fought(id, hard, seen);
-    all = seen;
-  }
-  return [...(all.get(foe)?.values() ?? [])].map((m) => `**${m.name}${m.n === undefined ? "" : ` ${m.n}`}**: ${m.says}`);
+  return [...(met().marks.get(foe)?.values() ?? [])].map((m) => `**${m.name}${m.n === undefined ? "" : ` ${m.n}`}**: ${m.says}`);
 }

@@ -44,6 +44,26 @@ const MODELS = {
     for (const [x, y] of [[-10,2],[-2,4],[6,2],[13,4]] as const) b(I.slate, x,y,-2.6, 1,4,1, "bed");
     for (const [x, y] of [[-3,12],[5,14],[12,12]] as const) b(I.slate, x,y,.4, 1,4,1, "bed");
   },
+  /** That step broken in two by a card laid on it, each half over on its outer edge: it shows round the card. */
+  "step-broken": m => {
+    const b = m.add.bind(m);
+    tipped(m, -17,0, 17, () => {
+      b(I.stone, 0,0,-2, 15,8,13, "bed");
+      b(I.slateLight, 0,8,-2, 13,2,13, "bed", 1);
+      b(I.slate, 5,2,-2.6, 1,4,1, "bed");
+      b(I.basalt, 14,1,-1, 2,6,11, "rock");
+    });
+    tipped(m, 22,0, -15, () => {
+      b(I.stone, -14,0,-2, 14,8,13, "bed", 1);
+      b(I.slateLight, -12,8,-2, 12,2,13, "bed", 2);
+      b(I.slate, -6,3,-2.6, 1,4,1, "bed");
+      b(I.basalt, -15,1,-1, 2,6,11, "rock");
+      b(I.stone, -10,10,1, 10,6,9, "bed", 1);
+    });
+    b(I.stone, -2,0,-5, 6,4,5, "rock", 1);
+    b(I.slateLight, 5,0,-6, 4,3,4, "rock");
+    b(I.granite, -7,0,-6, 4,2,3, "rock", 2);
+  },
   /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
   crack: m => {
     const b = m.add.bind(m);
@@ -68,6 +88,26 @@ const MODELS = {
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
   /** A Hall Miner on her course, with his pick, as he stands on the stage. */
   man: at(-7, 0, m => standIn(m, "enemy/delve_hallminer", "idle")),
+  /** The hole a King's Miner digs under a wall of hers: its mouth at the wall's foot on her side, no higher than half the wall. */
+  hole: m => {
+    const b = m.add.bind(m);
+    b(I.coal, -18,0,0, 37,13,1);
+    b(I.coal, -15,13,0, 31,4,1);
+    b(I.coal, -10,17,0, 20,2,1);
+    for (const [x, y, w, h, tone] of [[-21,0,5,5,1],[-20,5,4,5,2],[-18,11,5,4,0],[-13,16,5,3,1],[7,17,6,3,2],[13,13,5,4,0],[17,7,4,5,1],[17,0,5,6,2]] as const) b(tone === 0 ? I.stone : I.granite, x,y,-3, w,h,4, "rock", tone);
+  },
+  /** A King's Miner's pick as it comes out of that hole, its point toward her. */
+  "pick-under": m => {
+    const b = m.add.bind(m);
+    b(I.oak, -2,2,-3, 20,3,3, "grain");
+    b(I.brass, -4,1,-4, 5,5,5, "steel");
+    b(I.iron, -4,6,-4, 4,6,4, "steel");
+    b(I.iron, -7,11,-4, 5,3,4, "steel");
+    b(I.rime, -11,13,-4, 5,2,3, "steel");
+    b(I.iron, -4,-3,-4, 4,4,4, "steel");
+    b(I.iron, -7,-5,-4, 5,3,4, "steel");
+    b(I.rime, -11,-6,-4, 5,2,3, "steel");
+  },
   /** A King's Miner's pick, its point driven in and its haft up. */
   pick: m => {
     const b = m.add.bind(m);

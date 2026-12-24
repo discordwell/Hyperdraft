@@ -22,8 +22,8 @@ const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fight
 /** The plan as the page shows it before he opens a drawer; the cards and what they say stand apart. */
 const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
 
-/** A minute or two on a machine that does nothing else, and over five on a full one. */
-const FULL = 900_000;
+/** A minute or two on a machine that does nothing else, and past a quarter of an hour on a full one (Delve!'s twin took 1,015 s, 2026-12-23). */
+const FULL = 1_800_000;
 
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no trophy", () => {
@@ -54,7 +54,7 @@ describe("the plan of a run", () => {
     expect(open).toContain(`The last boss counts your deck, ${game.content.cards[game.content.hardJunk]!.name} too on Hard: for each card over ${freeCards(game)}, each of its hits lands 1 harder.`);
     const powers = Object.values(game.content.cards).filter((c) => cardDataOf(game, c)?.power === true);
     expect(powers.length).toBeGreaterThan(0);
-    for (const c of powers) expect(cardTextAt({ game, combat: null }, c, 0), c.name).toMatch(/^This fight, /);
+    for (const c of powers) expect(cardTextAt({ game, combat: null }, c, 0), c.name).toMatch(/(?:^|\. )This fight, /);
     expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).join(" ")).toContain('A card at work is one you played that says "This fight".');
     expect(open).not.toContain("card at work");
   });

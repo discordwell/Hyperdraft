@@ -116,13 +116,15 @@ describe.each(places)("%s", (id, act) => {
     for (const at of [spots.gives, spots.from, spots.flame ?? spots.from, spots.burns ?? spots.gives]) expect(at.x > 0 && at.x < 1000 && at.y > 50 && at.y < 848, JSON.stringify(at)).toBe(true);
     expect(lives.pip).not.toBeNull();
     expect(lives.stars.length + lives.glints.length + lives.fires.length + lives.lamps.length + lives.motes.length).toBeGreaterThan(8);
-    // The light an answer takes is gone from the picture, and the rest of it stands where it stood.
+    // What an answer takes is gone from the picture, and the rest of it stands where it stood: a light it takes is out, and by a thing it takes nothing goes out.
+    const light = spots.within === undefined;
     for (const answer of spots.out ?? []) {
       expect(answers.map(a => a.key)).toContain(answer);
       const out = livesOf(picture(id, act as 1 | 2 | 3, true))!;
-      expect(out.fires).toEqual([]);
+      expect(out.fires).toEqual(light ? [] : lives.fires);
       // Pip's own burns on, and is with him (road/figure.ts).
-      expect(out.lamps).toEqual([]);
+      expect(out.lamps).toEqual(light ? [] : lives.lamps);
+      if (!light) expect(picture(id, act as 1 | 2 | 3, true)).not.toBe(picture(id, act as 1 | 2 | 3));
       expect(out.pip).toEqual(lives.pip);
       expect(out.stars).toEqual(lives.stars);
     }

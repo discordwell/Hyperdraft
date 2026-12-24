@@ -220,8 +220,9 @@ describe("the turn as it plays", () => {
         died++;
       }
     }
-    // Maren goes down and stays down (2026-12-22: she floated up again before the page turned).
-    const { b, u } = boards[0]!;
+    // Maren goes down and stays down (2026-12-22: she floated up again before the page turned). When her end is over the
+    // page goes on, though her own are at her side and not in their places (2026-12-23: it waited 2.5 s for them).
+    const { b, u } = boards.find((x) => x.b.fish.length > 0)!;
     const scene = new Scene(b, u, new Map());
     scene.settle();
     scene.set({ ...b, playing: true, planning: false });
@@ -234,6 +235,7 @@ describe("the turn as it plays", () => {
       low = Math.max(low, her.y);
     }
     expect(low).toBeGreaterThan(u.maren.y + 80);
+    expect(scene.placed()).toBe(true);
     expect(died).toBeGreaterThan(0);
     expect(ate, "turns with two that eat").toBeGreaterThan(0);
   });

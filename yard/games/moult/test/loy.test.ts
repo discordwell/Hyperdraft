@@ -94,13 +94,83 @@ it("a cast she has used up is not one she has left: the sign says what lies ther
   expect(moult.cast).toBe(30);
   // Claws broken off it, one after the other.
   moult.cast = 6;
-  const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => t.name) : []; };
-  expect(signs(state)).toContain("Runs for your cast, 6 Shell");
+  const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => `${t.name}, ${t.n}`) : []; };
+  expect(signs(state)).toContain("Runs for your cast, 6");
   state = act(state, "endTurn");
   enc(state).player.block = 8;
   state = act(state, "mech");
-  expect(signs(state)).toContain("Runs for your cast, 8 Shell");
+  expect(signs(state)).toContain("Runs for your cast, 8");
   expect(enc(act(state, "endTurn")).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 8 });
+});
+
+describe("a cast that stands in front of her", () => {
+  type Casts = { stand: { hp: number; of: number } | null; cast: number; beasts: { loy: { shells: string[]; at: number } } };
+  const casts = (state: GameState): Casts => (enc(state).mech as unknown as { moult: Casts }).moult;
+  /** Out in the open after the King's, all her cards Stand It Up, and this much Shell in the cast before her. */
+  const behind = (shell: number, state = act(act(facing(1), "play"), "endTurn")): GameState => {
+    enc(state).player.block = shell;
+    allOf(state, "stand");
+    enc(state).player.energy = 9;
+    return act(act(state, "mech"), "play");
+  };
+  /** The Shell the sign says there will be in the cast as he gets into it; null where he runs for a shell of his own. */
+  const told = (state: GameState): number | null => { const s = signsOn(state)["toCast"]; return s?.n ?? null; };
+
+  it("is the one he takes in the open, with what his boathook leaves in it, and the sign says so", () => {
+    // She dressed behind 84 Shell on his turn in the open, and he did nothing about it (2026-12-23, by hand).
+    const state = behind(84), { hp } = state.run;
+    // Soft she would set out the hurdle, and it halves this too.
+    expect(told(state)).toBe(69);
+    enc(state).player.block = 5;
+    expect(casts(state)).toMatchObject({ stand: { hp: 84 }, cast: 0 });
+    expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
+    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you", n: 54, says: "Loy gets into it as this turn ends, with 54 Shell in it. Of the 84 in it now, Loy's own blow takes 30 first." });
+    // Over his head the same number stands beside the boathook.
+    const { screen } = observe(game, state);
+    expect(screen.view === "encounter" && screen.enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 30 }, { part: "mech", ev: "takes_cast", n: 54, text: "pulls on your cast" }]);
+    const next = act(state, "endTurn");
+    expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 54 });
+    expect(casts(next).stand).toBeNull();
+    expect(next.run.hp).toBe(hp);
+  });
+  it("comes before one that lies there, and that one is left", () => {
+    let state = behind(84);
+    casts(state).cast = 90;
+    state = act(state, "endTurn");
+    expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 69 });
+    expect(casts(state)).toMatchObject({ stand: null, cast: 90 });
+  });
+  it("is no use to him if his boathook breaks it: he runs for his own, and the page says so before", () => {
+    const state = behind(15), { shells } = casts(state).beasts.loy, { screen } = observe(game, state), next = act(state, "endTurn");
+    expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
+    expect(told(state)).toBeNull();
+    expect(JSON.stringify(screen.view === "encounter" && screen.enemies[0]!.intent)).toContain("pulls on the next shell");
+    expect(enc(next).enemies[0]!.enemy).toBe(shells[1]);
+    expect(casts(next).stand).toBeNull();
+  });
+  it("is safe while he is in a shell", () => {
+    const next = act(behind(84, facing(300)), "endTurn");
+    expect(enc(next).enemies[0]!.enemy).toBe("loy_king");
+    expect(casts(next).stand).not.toBeNull();
+  });
+  it.each([[0, 20], [0, 60], [0, 90], [0, 200], [1, 60], [1, 130], [1, 131], [1, 260]])("meets the shell that comes down first, and the sign has counted it: shell %i, %i Shell", (at, shell) => {
+    let state = facing(1);
+    Object.assign(state.run, { hp: 9000, maxHp: 9000 });
+    if (at === 1) {
+      state = inThird();
+      Object.assign(casts(state).beasts.loy, { at });
+      const enemy = casts(state).beasts.loy.shells[at]!;
+      Object.assign(enc(state).enemies[0]!, { enemy, intent: { action: enemyDef(game.content, enemy as never).pattern.actions.at(-1)!.id, hesitate: false } });
+    }
+    allOf(state, "cut");
+    state = behind(shell, act(state, "play"));
+    const says = told(state), [here] = enc(state).enemies;
+    expect(here!.enemy).toBe("loy_open");
+    let next = act(state, "endTurn");
+    // Out of the King's he has the boathook to come, on her next turn.
+    if (at === 0) { expect(told(next)).toBe(says); next = act(next, "endTurn"); }
+    expect(enc(next).enemies[0]!.enemy === "loy_cast" ? enc(next).enemies[0]!.hp : null).toBe(says);
+  });
 });
 
 it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
@@ -135,7 +205,12 @@ it("between the shells one turn is free, and she meets every one of them", () =>
   expect(free).toEqual(["loy_king"]);
 });
 
-/** He is in the third of his shells, all but broken. */
+/** He has had a turn in the shell he is in. */
+const hadATurn = (state: GameState): void => {
+  const { foes } = (enc(state).mech as unknown as { moult: { beasts: { foes: Record<string, { made: Record<string, number> }> } } }).moult.beasts, [foe] = enc(state).enemies;
+  foes[foe!.uid]!.made = { [foe!.intent!.action]: 1 };
+};
+/** He is in the third of his shells, has struck from it, and it is all but broken. */
 function inThird(relics: readonly string[] = []): GameState {
   const state = facing(1, relics), [foe] = enc(state).enemies;
   const { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts;
@@ -143,8 +218,50 @@ function inThird(relics: readonly string[] = []): GameState {
   const { id, pattern } = enemyDef(game.content, loy.shells[2] as never);
   Object.assign(foe!, { enemy: id, intent: { action: pattern.actions[0]!.id, hesitate: false } });
   Object.assign(state.run, { hp: 900, maxHp: 900 });
+  hadATurn(state);
   return state;
 }
+
+describe("a shell he gets into", () => {
+  /** Out of the King's, the open turn spent with no blow, and into this one, which every blow could break. */
+  const into = (shell: string): GameState => {
+    let state = facing(1);
+    Object.assign(state.run, { hp: 9000, maxHp: 9000 });
+    const { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts;
+    loy.shells[1] = shell;
+    state = act(act(act(state, "play"), "endTurn"), "endTurn");
+    expect(enc(state).enemies[0]).toMatchObject({ enemy: shell });
+    return state;
+  };
+  const beaten = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9 }); enc(state).player.statuses.grit = 900; enc(state).enemies[0]!.block = 0; return act(state, "play"); };
+  // Robber and Hornet each went to one card before he had had a turn in them, and he cost a good deck 3 health (2026-12-23, five starts by hand).
+  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
+    let state = into(`loy_${id}`);
+    const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
+    expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });
+    // What it comes down for is told once it can be broken.
+    expect(signsOn(state)["down"]).toBeUndefined();
+    state = beaten(beaten(state));
+    // Number Nine sits shut on that turn, and nothing reaches it at all.
+    expect(enc(state).enemies[0]).toMatchObject({ enemy: `loy_${id}`, hp: id === "number_nine" ? maxHp : Math.ceil(maxHp / 4) });
+    state = act(state, "endTurn");
+    expect(state.run.hp).toBeLessThan(health);
+    expect(signsOn(state)["keeps"]).toBeUndefined();
+    expect(signsOn(state)["down"]).toBeDefined();
+    expect(enc(beaten(state)).enemies[0]!.enemy).toBe("loy_open");
+  });
+  it("is hurt by no more than three quarters in the open, so it is never broken there", () => {
+    let state = act(act(facing(1), "play"), "endTurn");
+    state = beaten(beaten(state));
+    const { enemy, hp, maxHp } = enc(state).enemies[0]!;
+    expect([enemy, hp]).toEqual(["loy_open", Math.ceil(maxHp / 4)]);
+  });
+  it("breaks at once where he begins, in the King's", () => {
+    const state = facing(enc(facing(1)).enemies[0]!.maxHp);
+    expect(signsOn(state)["keeps"]).toBeUndefined();
+    expect(enc(beaten(state)).enemies[0]!.enemy).toBe("loy_open");
+  });
+});
 it("her own old shell is met whole, and the one before it still comes down on her", () => {
   // Met by hand: what she did to him in the open had her armour at a quarter, and one card broke the shell the story is about (2026-12-23).
   const state = act(inThird(), "play"), whole = enc(state).enemies[0]!.maxHp;
@@ -251,6 +368,21 @@ it("a jar that breaks the last of them leaves him to her: the next card finds hi
   expect(ended(act(act(out, "endTurn"), "endTurn"))).toMatchObject({ over: true, dead: false, left: true });
 });
 
+it("the shell comes down for what its mark said", () => {
+  // "Break the shell and it comes down on you", and nowhere for how much: the one thing to be ready for in the last fight (2026-12-23).
+  for (const at of [0, 1, 2]) for (const might of [0, 6]) {
+    const state = facing(1), { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts, foe = enc(state).enemies[0]!;
+    Object.assign(foe, { enemy: loy.shells[at], block: 0, intent: { ...foe.intent, action: enemyDef(game.content, loy.shells[at] as never).pattern.actions[0]!.id } });
+    Object.assign(foe.statuses, { grit: might, shaken: 1 });
+    loy.at = at;
+    hadATurn(state);
+    const told = signsOn(state)["down"]!, { screen } = observe(game, act(state, "play"));
+    if (screen.view !== "encounter") throw new Error("the fight is over");
+    expect(told.n).toBeGreaterThan(20);
+    expect(told.n, loy.shells[at]).toBe(screen.incoming.total);
+  }
+});
+
 describe("what comes next turn", () => {
   it("a shell she made him wait with is told as put off, for what it comes down for", () => {
     // Out of Number Nine he showed no blow, and then the shell fell, and the Wallfish struck the turn after (2026-12-23, by hand).
@@ -261,7 +393,7 @@ describe("what comes next turn", () => {
     allOf(out, "wait");
     const waits = act(out, "play"), told = signsOn(waits);
     expect(enc(waits).enemies[0]!.intent!.hesitate).toBe(true);
-    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you, 26, 5 times." });
+    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you: 26 damage, 5 times." });
     expect(told["toNext"]!.says).toBe("Loy gets into it as your next turn ends.");
     const next = act(waits, "endTurn"), { screen } = observe(game, next);
     expect(screen.view === "encounter" && screen.incoming.total).toBe(5 * 26);
@@ -270,7 +402,7 @@ describe("what comes next turn", () => {
     const out = act(inThird(), "play"), says = signsOn(out)["next"]!.says, next = act(out, "endTurn"), { screen } = observe(game, next);
     const [hit] = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : [];
     expect(hit).toMatchObject({ part: "hit" });
-    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate, ${hit.perHit}, ${hit.hits} times.`);
+    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate: ${hit.perHit} damage, ${hit.hits} times.`);
   });
 });
 
@@ -281,7 +413,7 @@ describe("a card that makes him move now", () => {
     let state = facing(1);
     const pass = () => { state = act(state, "endTurn"); state.run.hp = state.run.maxHp; };
     if (move !== "ropes") { state = act(state, "play"); pass(); }
-    if (move === "tumbles") { pass(); enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.block = 0; state = act(state, "play"); }
+    if (move === "tumbles") { pass(); pass(); enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.block = 0; state = act(state, "play"); }
     if (move === "takes_cast") { enc(state).player.block = 12; state = act(state, "mech"); }
     expect(enc(state).enemies[0]!.intent!.action).toBe(move);
     for (const { uid } of enc(state).piles.hand) Object.assign(state.run.deck[uid]!, { card });

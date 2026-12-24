@@ -17,7 +17,7 @@ import client from "../index.tsx";
 import { DESK, PHONE, hang } from "../road/way-line.tsx";
 import { NOTES, stitches } from "../sewn.ts";
 import { holds, landed } from "../sums.ts";
-import { meantBy } from "../turning.ts";
+import { meantBy, unnamed } from "../turning.ts";
 
 /** The last page of a run, won on Hard if no other is named, by a player the deals are open to. */
 function lastPage(form: "desk" | "phone", frame = "ending-won-deals"): string {
@@ -100,4 +100,12 @@ it("takes a press on the edge of a pile for that pile's card", () => {
   expect(meantBy(at(true))).toBe(card);
   const alone = at(false);
   expect(meantBy(alone)).toBe(alone);
+});
+
+// Regression (filmed, 2026-12-23): a page's copy lost the ids inside its pictures too, and what is painted by them went out in one frame as the page left.
+it("leaves the parts of a picture the ids they find each other by, in the copy of a page that goes", () => {
+  const at = (inside: string | null) => ({ closest: () => inside }) as unknown as Element;
+  expect(unnamed(at("svg"))).not.toContain("id");
+  expect(unnamed(at("svg"))).toContain("data-control");
+  expect(unnamed(at(null))).toContain("id");
 });

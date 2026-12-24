@@ -22,10 +22,10 @@ import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardLine, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
+import { useFrameNow } from "../shared/layout/phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
@@ -35,6 +35,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -87,7 +88,7 @@ function Price(props: { readonly price: number; readonly list?: number | null; r
       {props.list != null && props.list > props.price && <s>{props.list}</s>}
       <Sym name="coin" size={20} />
       <span>{props.price}</span>
-      {asked > 0 && props.short > 0 && <span className="short-by">{props.short} short</span>}
+      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
     </span>
   );
 }
@@ -137,7 +138,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 }
 
 /** A relic on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */
-function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number; readonly under: boolean }) {
+function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number }) {
   const { relic: r } = props;
   return (
     <span className="relic-face relic-ware" data-relic-face="true">
@@ -145,7 +146,6 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
         <Art assetKey={`relic/${r.relic}`} act={props.act} fit="contain" />
       </span>
       <span className="relic-tag on-paper">
-        {props.under && <span className="under-counter">UNDER THE COUNTER</span>}
         <span className="nm">{r.name}</span>
         <span className="tx" data-words="rules">
           <Words text={r.text} />
@@ -258,7 +258,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       <div className="fence-grid">
         <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
-          <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
+          <div data-region="fence-cards" data-card-list="" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {
               const key = c.sold || seen.has(c.card.card) ? null : keyOf(obs, "buyCard", (a) => a.card === c.card.card);
               seen.add(c.card.card);
@@ -276,7 +276,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       list={list}
                       short={short}
                       id={c.card.card}
-                      tip={short > 0 ? { ...cardWords(c.card), line: `${c.price} gold. You need ${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. ${cardLine(c.card)}` }}
+                      tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
@@ -292,14 +292,14 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
               const under = keptBack(r.relic);
-              const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
+              const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
                   ) : (
                     <Ware actionKey={key} kind="relic" price={r.price} short={short} id={r.relic} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
-                      <RelicWare relic={r} act={act} under={under} />
+                      <RelicWare relic={r} act={act} />
                     </Ware>
                   )}
                 </div>
@@ -313,7 +313,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
           <span className="relic-in-hand">
-            <RelicWare relic={heldRelic} act={act} under={keptBack(heldRelic.relic)} />
+            <RelicWare relic={heldRelic} act={act} />
           </span>
         </InHand>
       )}
@@ -327,9 +327,9 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
   const words: TipWords = props.used
     ? { page: "t:removal", title: "Removed", line: "One card a visit." }
     : props.can
-      ? { page: "t:removal", title: "Remove a card", line: `Take one card out of your deck for good, for ${props.price} gold.` }
+      ? { page: "t:removal", title: "Remove a card", line: `Take one card out of your deck for good, for $${props.price}.` }
       : props.short > 0
-        ? { page: "t:removal", title: `${props.price} gold`, line: `You need ${props.short} more to remove a card.` }
+        ? { page: "t:removal", title: `$${props.price}`, line: `You need $${props.short} more to remove a card.` }
         : { page: "t:removal", title: "Remove a card", line: "No card in your deck can go." };
   const tip = useTip(words);
   const body = (asked: number) => (
@@ -376,29 +376,32 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const act = obs.run.act;
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
+  const phone = useFrameNow()?.form === "phone";
+  const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
+  const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
     <>
       <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
-      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1430, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
           <Price price={props.price} short={0} />
         </div>
-        <div className="remove-grid">
-          {deck.map((c) => {
-            const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
-            return (
-              <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
-                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
-                  <CardFace face={c} act={act} />
+        <CardRoom cards={cards} act={act} held={picked === null ? null : cards.find((c) => c.now.uid === picked.uid)?.id}>
+          <div className="remove-grid" style={{ ["--face-k" as string]: phone ? 1 : LIST_K }}>
+            {cards.map(({ id, now: c, n }) => (
+              <div key={id} data-listed={id} style={{ position: "relative" }}>
+                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
+                  <ScaledCard face={c} act={act} tips={false} textFloor={phone ? phoneTextFloor(1) : undefined} />
                 </button>
+                <Many n={n} />
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </CardRoom>
         <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
           <span className="serif" style={{ flex: 1 }}>
-            {picked === null ? "" : keyOf(obs, "removeCard", (a) => a.card === picked.uid) === null ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
+            {picked === null ? "" : !can(picked) ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
           </span>
           <button type="button" onClick={() => store.setRemoval(null)}>
             BACK

@@ -3,7 +3,7 @@
 // the calendar's past days and the run summary read it. Plain data, saved
 // with the run.
 
-import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
+import type { ActNo, ActionType, FlagId, LeadId, LeadView } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import type { Filled } from "./found.ts";
 
@@ -46,6 +46,8 @@ export type JournalEntry = {
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
   /** The steps it filled, first to last: what he found out is read from them (found.ts). Absent where it filled none, and in older saves. */
   readonly filled?: Filled;
+  /** The flags it set, which the casebook dates by it (found.ts). Absent where it set none, and in older saves. */
+  readonly flags?: readonly FlagId[];
 };
 
 /**

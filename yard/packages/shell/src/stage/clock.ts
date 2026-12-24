@@ -4,6 +4,18 @@
 
 import type { Clock, TestClock } from "../game.ts";
 
+/** How long each of the last two frames took, in ms; 0 where none came before it, as on a page that stood still. */
+let took: readonly [before: number, last: number] = [0, 0];
+/** How long the page takes to draw a frame now, in ms: the shorter of the last two, so that one long one is no slow page. */
+export const frameMs = (): number => Math.min(...took);
+/**
+ * Whether what moves for `ms` is not seen to move on this page, which draws no two frames in that time: then it is where it
+ * goes at once. Regression (2026-12-23, two strangers on a slow machine): a number is drawn as it was and counts from the
+ * next frame on, so where a frame took most of a second the sum of a line landed long since stood there with the new hand,
+ * and one of them reckoned with it.
+ */
+export const tooSlowFor = (ms: number): boolean => 2 * frameMs() > ms;
+
 /** The browser's clock, which the test hooks freeze and step. */
 export class BrowserClock implements TestClock {
   private offset = 0;
@@ -11,6 +23,8 @@ export class BrowserClock implements TestClock {
   private stood: { readonly at: number; by: number } | null = null;
   private readonly loops = new Set<() => boolean>();
   private scheduled = false;
+  /** When the last frame began, while one follows another. */
+  private drew: number | null = null;
 
   now(): number {
     return this.frozenAt ?? this.stood?.at ?? performance.now() + this.offset;
@@ -68,9 +82,13 @@ export class BrowserClock implements TestClock {
     this.scheduled = true;
     requestAnimationFrame(() => {
       this.scheduled = false;
+      const at = performance.now();
+      took = [took[1], this.drew === null ? 0 : at - this.drew];
+      this.drew = null;
       if (this.frozenAt !== null) return;
       this.runLoops();
       this.schedule();
+      if (this.scheduled) this.drew = at;
     });
   }
 

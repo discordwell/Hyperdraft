@@ -5,7 +5,7 @@
 //
 // Nothing here is a function. Conditions, amounts and selectors are data too.
 
-import type { ActionId, CardId, CardUid, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CastRef, FindDef, PieceKind, PrizeThing, StepDef, StepGrowth } from "./content.ts";
@@ -187,7 +187,9 @@ export type Condition =
   /** You have played more cards this turn than there are enemies on the board. */
   | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
-  | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
+  | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean }
+  /** The boss dealt for this act is (is: true) or is not this one, named by its fallback case. Only where the act lists several (`DealtPlaces.boss`). */
+  | { readonly cond: "boss"; readonly case: CaseId; readonly is: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
@@ -413,9 +415,10 @@ export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
- * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up).
+ * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
+ * come at once, one that brings nobody not counted.
  */
-export type CallOp = { readonly op: "call"; readonly upTo?: number };
+export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).

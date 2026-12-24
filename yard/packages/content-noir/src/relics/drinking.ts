@@ -46,10 +46,13 @@ export const IRON_LIVER: RelicDef = { ...relic("iron_liver", "Iron Liver", "unco
  * A drink is the cure: the case's first one heals, with the starter's own Shot of Rye too, and each one clears a card's dead
  * symbols (V23, V36) while it adds to the next turn's Drunk. The first alone heals, so a deck of drinks is no hospital.
  */
-export const HAIR_OF_THE_DOG = relic("hair_of_the_dog", "Hair of the Dog", "uncommon", [
-  { on: "drinkPlayed", when: firstDrink, effect: [{ op: "heal", amount: 3 }] },
-  { on: "drinkPlayed", when: null, effect: [{ op: "restoreSymbols" }] },
-]);
+export const HAIR_OF_THE_DOG: RelicDef = {
+  ...relic("hair_of_the_dog", "Hair of the Dog", "uncommon", [
+    { on: "drinkPlayed", when: firstDrink, effect: [{ op: "heal", amount: 3 }] },
+    { on: "drinkPlayed", when: null, effect: [{ op: "restoreSymbols" }] },
+  ]),
+  says: "Each Drink you play gives 1 card its dead symbols back, leftmost first. The first each case heals 3.",
+};
 
 /** Dead symbols made an upside: a card with dead symbols spends as 1 wild (V34c). */
 export const ROSAS_TAB = relic("rosas_tab", "Open Tab", "uncommon", [

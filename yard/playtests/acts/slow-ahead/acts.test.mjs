@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, beforeEach, test } from 'node:test'
 import { again, short } from './again.mjs'
 import { open, ruled } from './build.mjs'
+import { cut, door, tell } from './door.mjs'
 import { leaves } from './leaves.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS, stop, TURNS } from './others.mjs'
@@ -102,6 +103,10 @@ test('a torpedo that a ship lets go is given when it strikes somebody, and not w
 test('the torpedoes of one card beside the first are given when they strike', { skip }, () => {
   const lays = match({ hers: ['spread'], turns: 3, she: (i, give) => { if (i === 1) give(card('spread', 4)) } }).told[0].spread; assert.deepEqual([lays.laid, lays.free, lays.gives], [1, 2, 2]); const past = by(['spread'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('spread')}:${4 - side(s())}`) }, 3, { at: [0, 4] }).t.spread; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
+test('a card laid in the tube at the bow is booked as itself, and what runs beside its first torpedo is given', { skip: skip || (!('tube' in lay(B, { hull: [12, 12], hand: [] }, 0)) && 'no tube at the bow in this build') }, () => {
+  const lays = (id) => by([id], (i, press, uid) => { if (i === 1) press(`card:${uid(id)}:bow`) }, 3, { at: [6, 0] }).t, slow = lays('slow2'), wide = lays('spread')
+  assert.deepEqual([slow.slow2.laid, slow.slow2.did, slow.slow2.free ?? 0, slow.torpedo], [1, 1, 0, undefined]); assert.deepEqual([wide.spread.laid, wide.spread.free, wide.torpedo], [1, 2, undefined])
+})
 test('a gun that a part lays ready is given when it hits', { skip: skip || (!B?.PARTS.gundeck.bays && 'no part lays a gun in this build') }, () => {
   const fires = (i, press) => { if (i % 2 === 0) press('fire') }, deck = by([], fires, 4, { beside: true, parts: ['gundeck'] }).t['part:gundeck'], none = by([], fires, 4, { parts: ['gundeck'] }).t['part:gundeck'] ?? {}
   assert.ok(deck.free > deck.gives); assert.equal(deck.gives, 2, 'two shots, no gun laid'); assert.equal(none.gives ?? 0, 0)
@@ -115,8 +120,10 @@ test('a torpedo that a loaded gun stops under Hold Fire is denied by Hold Fire, 
   const fight = (holds) => match({ hers: ['gun', 'hold'], theirs: ['torpedo'], turns: 3, she: (i, give) => { if (i === 1) give(card('gun', 4)); if (holds) give(card('hold')) }, he: (i, give) => { if (i === 1) give(card('torpedo', 1)) } })
   const held = fight(true), ran = fight(false); assert.equal(held.told[0].hold.denies, 1); assert.equal(held.told[0].hold.did, 1); assert.deepEqual([held.told[0].gun.did ?? 0, held.told[0].gun.denies ?? 0, held.told[0].hold.free ?? 0], [0, 0, 0]); assert.equal(held.told[1].torpedo.lost, 1); assert.equal(ran.told[1].torpedo.did, 1)
 })
-test('what else a part brings is given when it does something: a flight when it is sent, a torpedo never if nobody lies in its way', { skip }, () => {
+test('a flight that a part brings is given when it is sent', { skip: skip || (!B?.PARTS.patrol && 'no part brings a flight in this build') }, () => {
   const out = by([], (i, press, uid, s) => { if (i === 2) press(R.legal(s()).map((k) => k.key).find((k) => /^send:s\d+:f/.test(k))) }, 3, { parts: ['patrol'] }).t['part:patrol']; assert.deepEqual([out.free, out.gives], [1, 1])
+})
+test('a torpedo that a part lays ready is not given if nobody lies in its way', { skip: skip || (!B?.PARTS.magazine.bays && 'no part lays a torpedo in this build') }, () => {
   const past = by([], () => {}, 3, { parts: ['magazine'] }).t['part:magazine']; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
 test('a card that Scramble brings is given when it is laid', { skip }, () => {
@@ -182,6 +189,14 @@ test('the positions laid by hand: with no order the turn does not end as the lin
 test('a fight with one choice turned round is the same whether what had been thought before is thought again or not', { skip }, async () => {
   const { stops } = run(B, 'strongest', 3, { acts: 1 }), s = stops[0]; for (const turn of ['she:fire', 'she:hide:gun', 'she:home']) assert.deepEqual(await again(B, { match: s.match, turn, was: s.keys }), await again(B, { match: s.match, turn }), turn)
   assert.deepEqual(await again(B, { match: s.match }), short(s), 'and with nothing turned round it is the fight as it was')
+})
+test('a match begun again from its door goes as it went in the run, and says the hull at the end of every turn', { skip }, () => {
+  const r = run(B, 'strongest', 3, { acts: 1, book: false }), of = r.stops.find((q) => R.CAPTAIN_OF[q.case]), [d] = cut([r], of.case), f = door(B, d)
+  assert.deepEqual({ how: f.how, before: f.before, left: f.left, turns: f.turns }, d.was); assert.equal(f.hull.length, f.turns); assert.equal(f.hull.at(-1), f.left)
+})
+test('what is told of the doors: how many were lost, and what he took before and after the turn he is to get heavy in', () => {
+  const row = (how, hull) => ({ how, before: 12, left: hull.at(-1), turns: hull.length, hull }), said = tell([row('won', [12, 12, 11, 10, 8, 7]), row('lost', [12, 10, 10, 8, 3, 0]), row('won', [12, 12, 12]), row('away', [12, 12, 12, 12, 12])], 5)
+  assert.match(said, /^4 matches: lost 1, 25 of 100 .*got away 1\n/); assert.match(said, /hull he took: 4\.3 a match, 1\.5 of it before turn 5; 5\.0 turns; 3 of 4 came to turn 5/); assert.match(said, /ended in turn 6$/)
 })
 
 /** Can these orders be given one after the other? */

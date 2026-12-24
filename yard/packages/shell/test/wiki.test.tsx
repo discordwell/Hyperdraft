@@ -309,6 +309,15 @@ describe("the panel's places", () => {
     expect(m.indexOf("Show it again")).toBeLessThan(m.indexOf('data-wiki-page="index"'));
   });
 
+  it("draw a page as the game does, whole or over the shell's own questions, and do not stack a page on itself", () => {
+    const page = (whole: boolean) => () => ({ body: "Drawn by the game.", ...(whole ? { whole: true as const } : {}) });
+    const m = (whole: boolean) => render(testStore({ game: { ...tiny, words: { ...tiny.words, terms: { ...TERMS, questions: { "t:grit": [{ id: "grit-block", q: "Does Grit get past Block?", a: "No." }] } } }, wiki: { page: page(whole) } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    wiki.open("t:grit");
+    wiki.open("t:grit");
+    expect(wiki.get()?.stack).toEqual(["t:grit"]);
+    for (const whole of [false, true]) expect([m(whole).includes("Drawn by the game."), m(whole).includes("data-wiki-questions")]).toEqual([true, !whole]);
+  });
+
   // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
   // answer showed the same answer again, the page out of sight beneath it.
   it("are drawn one at a time: an answer alone, then the page pressed under it alone, and the answer again on the way back", () => {

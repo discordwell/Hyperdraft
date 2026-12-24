@@ -12,8 +12,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
-import { CLOSER } from "../closer.tsx";
-import { SHELF_WORDS } from "../shop.tsx";
+import { CLOSER } from "../closer-names.ts";
 import { shopCard } from "../views.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
@@ -102,7 +101,7 @@ describe("the Shop", () => {
     ] as const) {
       const html = renderState(client, ten, size);
       expect(tagsWith(html, { "data-region": "parts-for-sale" }), size.join("x")).toHaveLength(1);
-      expect([SHELF_WORDS.fixed, SHELF_WORDS.only, TAKE_OUT.open].filter((w) => html.includes(w))).toEqual([]);
+      expect(['data-shelf="fixed"', 'data-shelf="only"', TAKE_OUT.open].filter((w) => html.includes(w))).toEqual([]);
       expect(tagsWith(html, { "data-sold": "" })).toEqual([]);
     }
   });
@@ -118,8 +117,8 @@ describe("the Shop", () => {
       const card = shopCard({ w: w - 32, h: h - 72 });
       expect(7 * (card.w + 12), `${w}x${h}`).toBeLessThanOrEqual(w - 32);
       const html = renderState(client, rich, [w, h]);
-      expect(html).toContain(SHELF_WORDS.fixed);
-      expect(html).toContain(SHELF_WORDS.only);
+      expect(html).toContain('data-shelf="fixed"');
+      expect(html).toContain('data-shelf="only"');
       expect(tagsWith(html, { "data-zone": "shop" }), `${w}x${h}`).toHaveLength(3);
       expect(tagsWith(html, { "data-region": "parts-for-sale" }), `${w}x${h}`).toHaveLength(1);
     }

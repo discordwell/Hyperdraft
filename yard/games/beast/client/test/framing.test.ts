@@ -9,7 +9,9 @@ import { game } from "../../content/index.ts";
 import { PLATE, art } from "../art.tsx";
 import type { Box } from "../framing.ts";
 import { FIGURE_KEPT, PAGE_KEPT } from "../framing.ts";
+import { BLOCK_W } from "../grid.tsx";
 import { INTRO } from "../intro.ts";
+import { PHONE_BLOCK } from "../phone/views.tsx";
 import { NEAR_FOOT } from "../sets.ts";
 import { ART } from "../shape.tsx";
 import { DOORMAN_DRAWN } from "../skin/after_you.ts";
@@ -93,11 +95,35 @@ describe("what a story page names stays in its picture", () => {
       }
   });
 
+  it("keeps SCP-3125's mark on his lens off his raised hand and off everybody at the end of Act 2", () => {
+    for (const size of STORY) {
+      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close")(size))!.slice(1).map(Number) as [number, number, number];
+      const over = Object.entries(PAGE_KEPT["scene/a2-close"]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
+      expect(over, `${size.w} by ${size.h}`).toEqual([]);
+    }
+    // Regression (2026-12-23): moved off his hand there, it lay on Ruth's hair in the scene's next picture.
+    for (const size of STORY) {
+      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close-book")(size))!.slice(1).map(Number) as [number, number, number];
+      const [x0, y0, x1, y1] = PAGE_KEPT["scene/a2-close-book"]!["Ruth's head"]!, mid = { x: x + 100 * k, y: y + 100 * k };
+      expect(mid.x > x0 && mid.x < x1 && mid.y > y0 && mid.y < y1, `${size.w} by ${size.h}`).toBe(false);
+    }
+  });
+
+  it("keeps his face behind the lost run's bars clear of the card of his block on a phone", () => {
+    // Regression (2026-12-23): the card, 40 px wider than the desk's, lay over his eye. The frames are the picture of the
+    // last page at 844 by 390 and at 667 by 331, and the card stands at its top right.
+    for (const size of [{ w: 488, h: 340 }, { w: 386, h: 263 }]) {
+      const [x0, , wide] = /viewBox="(\S+) (\S+) (\S+) \S+"/.exec(art.standIn(ART.lost)(size))!.slice(1).map(Number) as [number, number, number];
+      const face = ((PAGE_KEPT[ART.lost]!["his head"]![2] - x0) * size.w) / wide;
+      expect(face, `${size.w} by ${size.h}`).toBeLessThan(size.w - PHONE_BLOCK.pad - BLOCK_W);
+    }
+  });
+
   it("carries a painting on past its edge where what must stay stands too near it", () => {
-    // The camera's hand touches the top of the painting: the ceiling goes on over it.
-    const page = art.standIn(ART.intro(3))(STORY[0]!);
-    expect(page).toContain('data-carried-on="over"');
-    expect(page).not.toContain('data-carried-on="under"');
+    // From Ruth to the lens on his wall is wider than a phone's frame has it: the ceiling goes on over it and the floor under it.
+    const page = art.standIn(ART.intro(1))(STORY[3]!);
+    for (const side of ["over", "under"]) expect(page).toContain(`data-carried-on="${side}"`);
+    for (const side of ["left", "right"]) expect(page).not.toContain(`data-carried-on="${side}"`);
     // Each strip ends on a whole pixel of the frame, past the one the painting's edge falls in. Regression (2026-12-23):
     // ended inside a pixel, it showed a thin line down each side of the lost run's ending.
     let carried = 0;

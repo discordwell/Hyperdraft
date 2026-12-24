@@ -15,8 +15,10 @@ import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.t
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { fixName } from "../views.tsx";
 
 const box = (w: number, h: number, form?: "phone"): DesignBox => {
   const b = boxFor({ w, h }, form);
@@ -65,11 +67,15 @@ describe("the Stash", () => {
   it.each(["desk", "phone"] as const)("goes on to the deck, every card drawn, whichever the work is (%s)", (form) => {
     for (const [does, n, act] of [["remove", 2, "removeCard"], ["copy", 1, "copyCard"], ["upgrade", 2, "upgrade"]] as const) {
       const at = press(stashWith(does, n), "takeThing:0");
-      const can = legalActions(game, at).filter((l) => l.action.t === act);
+      const can = legalActions(game, at).flatMap((l) => (l.action.t === act ? [Number(l.action.card)] : [])).sort((a, b) => a - b);
       expect(can.length, does).toBeGreaterThan(3);
       const html = drawn(at, BOXES[form]);
-      const cards = count(html, /data-card="/g);
-      expect(cards, does).toBeGreaterThanOrEqual(can.length);
+      // Cards alike lie on one pile with their number since 2026-12-23, and each of a pile has a press of its own.
+      const piles = [...html.matchAll(/data-pile="([\d ]+)"/g)].map((x) => x[1]!.split(" ").map(Number));
+      expect(piles.flat().sort((a, b) => a - b), does).toEqual(can);
+      for (const uid of can) expect(html, `${does} ${uid}`).toContain(`data-control="${CLOSER.at(fixName(uid, does))}"`);
+      expect(count(html, /data-card="/g), does).toBeGreaterThanOrEqual(piles.length);
+      expect([...html.matchAll(/data-copies="(\d+)"/g)].map((x) => Number(x[1])), does).toEqual(piles.map((p) => p.length).filter((n) => n > 1));
     }
   });
 });
@@ -80,6 +86,6 @@ describe("a part offered", () => {
     expect(count(html, /data-offer="/g)).toBe(3);
     const fits = [...html.matchAll(/data-fit="(\d+)\/(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
     expect(fits.length).toBeGreaterThan(0);
-    expect(fits.some(([lit, of]) => lit >= 3 && lit * 4 >= of) || /Now: /.test(html)).toBe(true);
+    expect(fits.some(([lit, of]) => lit >= 3 && lit * 4 >= of) || /data-now="/.test(html)).toBe(true);
   });
 });

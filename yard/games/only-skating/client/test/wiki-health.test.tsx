@@ -1,10 +1,17 @@
 // The wiki's page of a fight gives each foe the health it stands at there. Regression (2026-12-23): it gave the three
-// Bailiffs of their own fight 20 health each, and they stood at 160, since a fight's room sizes them.
+// Bailiffs of their own fight 20 health each, and they stood at 160, since a fight's room sizes them. The same day it said
+// nothing of the sign that stands in front of Old No as his fight starts: his place puts it there, and no list has it.
 import { describe, expect, it } from "vitest";
 import { foesOf } from "../../../../packages/wiki/src/cases.ts";
 import { game } from "../../content/index.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { fightOf, read } from "../../test/helpers/fight.ts";
+
+/** What the page says of one its list of foes does not have, beside them: "No Spins and No Flips: 13 health each, 20 on Hard." */
+const besideThem = (id: string, name: string, difficulty: "regular" | "hard"): string => {
+  const line = wikiData.own!.caseParts!(id, game).flatMap((p) => p.lines).find((l) => l.includes(name) && / health each/.test(l));
+  return (difficulty === "hard" ? / (\d+) on Hard/ : / (\d+) health each/).exec(line ?? "")?.[1] ?? "nothing";
+};
 
 describe("the health a fight's page gives", () => {
   for (const difficulty of ["regular", "hard"] as const) {
@@ -14,7 +21,7 @@ describe("the health a fight's page gives", () => {
         const says = foesOf(game, c, wikiData.own!.health).flatMap((g) => g.foes);
         return read(game, fightOf(game, c.id, deck, { act: c.act, difficulty })).enc.enemies.flatMap((e) => {
           const foe = says.find((f) => f.page === `e:${e.enemy}`);
-          const said = foe === undefined ? "nothing" : difficulty === "hard" ? (foe.hard ?? foe.health) : foe.health;
+          const said = foe === undefined ? besideThem(c.id, game.content.enemies[e.enemy]!.name, difficulty) : difficulty === "hard" ? (foe.hard ?? foe.health) : foe.health;
           return said === String(e.maxHp) ? [] : [`${c.name}: ${foe?.name ?? e.enemy} stands at ${e.maxHp}, the page says ${said}`];
         });
       });
