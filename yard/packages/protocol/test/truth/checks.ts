@@ -593,7 +593,11 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   if (real === null) return { checked: false, bad: [] };
   const events = flat(real.events);
   const { enc } = state.screen;
-  const ended = events.find((e) => e.e === "encounterEnded");
+  const opens = events.findIndex((e) => e.e === "turnStarted");
+  // What the next hand sets off as it is drawn (a Habit that hits for each pair) nobody can say, and it can close the case.
+  const pairs = opens === -1 ? -1 : events.findIndex((e, i) => i > opens && e.e === "triggered" && e.on === "cardDrawnPaired");
+  const known = pairs === -1 ? events : events.slice(0, pairs);
+  const ended = known.find((e) => e.e === "encounterEnded");
   // A closed case can begin the next at once: the act's boss.
   const goesOn = ended === undefined;
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
@@ -603,10 +607,9 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   if (!plan.closes && plan.closesThen !== true && ended?.e === "encounterEnded" && ended.way !== "unpaid") say("says nothing of it, and the case closes");
   // Up to the draw of the next turn: what comes after it nobody knows yet. A step that fills as the turn opens is told, with what your Habits make of it.
   const filled = new Set(ofSteps(real.events));
-  const opens = events.findIndex((e) => e.e === "turnStarted");
   const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || (e.e === "triggered" && !filled.has(e)) || (e.e === "cardMoved" && e.to === "hand")));
   // What a won case mends is the close's, and the receipt says it.
-  const close = events.findIndex((e) => e.e === "encounterEnded");
+  const close = known.findIndex((e) => e.e === "encounterEnded");
   const until = close !== -1 ? events.slice(0, close) : opens === -1 || draws === -1 ? events : events.slice(0, draws);
   const lost = until.reduce((n, e) => n - (e.e === "hp" && e.unit.unit === "player" ? e.delta : 0), 0);
   if (plan.lost !== lost) say(`says ${plan.lost} health lost, and ${lost} went`);
