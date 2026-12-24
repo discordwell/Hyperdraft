@@ -336,7 +336,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:flag": [{ id: "casebook-number", q: "What is the red number on the casebook?", a: "How many lines in it are new since you last opened it. Open it and the number is gone.", also: ["what does the 5 on the folder mean", "do I have to read the casebook"] }],
   "t:profile": [
     { id: "save-run", q: "Is my run saved if I stop?", a: "Yes, after everything you do. CONTINUE on the title takes you back to it, in the same browser.", also: ["is my run saved", "is my game saved", "can I save and come back later", "can I close the game in the middle of a run", "where is my save"] },
-    { id: "lose-keep", q: "What do I keep when I lose a run?", a: `Nothing you can play with. The next run starts as the first one did, with the same few cards, $${eco.startGold} and no relic.`, also: ["do I start over when I die", "do I unlock anything when I lose"] },
+    { id: "lose-keep", q: "What do I keep when I lose a run?", a: `Nothing you can play with. The next run starts as the first one did, with the same few cards, $${eco.startGold} and no relic.`, also: ["do I start over when I die", "do I unlock anything when I lose", "when I die", "what happens when I die", "what happens if I die", "what happens when I lose", "what if I lose", "I died", "game over"] },
   ],
   "t:hard": [
     { id: "hard-what", q: "What changes on Hard?", a: `Elites and bosses have ${HARD_HP} more HP, waves come a turn sooner and leads go cold a day sooner. You heal less, each act has ${eco.hard.elites} elites, and a Hangover starts in your deck.`, also: ["what is different on hard", "how much harder is hard mode", "is hard worth it"] },

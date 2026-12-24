@@ -57,6 +57,8 @@ export type OwnEntries = {
   readonly worth?: (card: string, tier: number) => number | undefined;
   /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
+  /** The words a card's face shows as signs and its text doesn't say, by their ids: the symbols at its foot. */
+  readonly signsOn?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
   readonly goes?: (to: Address) => readonly Row[];
   /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
