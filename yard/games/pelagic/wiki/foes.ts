@@ -428,6 +428,9 @@ const FOES: ReadonlyMap<string, OwnFoe> = new Map([
 /** What kind of foe it is, by the stop he meets it at, and who it is; null for a kin in an act where no hunt brings it. */
 export const foe = (id: string): OwnFoe | null => FOES.get(id) ?? null;
 
+const WAYS: Partial<Readonly<Record<FightKey, string>>> = { "boss-3": "Carmine and his pack", "boss-3b": "Carmine at the whale", "boss-3c": "Carmine in his ink" };
+/** What one who fights in several ways is called in RULES, where he stands once for each; null for anybody else. */
+export const wayOf = (id: string): string | null => FIGHTS.flatMap((f) => (idOf(hunterOf(f.key)) === id ? [WAYS[f.key as FightKey] ?? null] : []))[0] ?? null;
 /** A hunter's own rule, as its plate says it; null for a foe without one. */
 export const ruleSaid = (id: string): string | null => {
   const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
