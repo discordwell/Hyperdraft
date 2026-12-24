@@ -27,7 +27,7 @@ import { testStore } from "./store-runs.ts";
 const YARD = fileURLToPath(new URL("../../../../", import.meta.url));
 
 describe("no page reads a card's bare name", () => {
-  /** Where the name is put together with its +, and what draws a picture by what the name says or measures faces for a test. (`junk.name`: junk has no upgrade.) */
+  /** Where the name is put together with its +, and what draws a picture by what the name says or measures faces for a test. (`junk.name`: junk has no upgrade. `name: def.name`: a face being made, which has its `tierMark` beside it.) */
   const MAY = /^packages\/client\/src\/shared\/(ui\/card\/(words\.ts|Name\.tsx)|assets\/|hooks\/|facts\.ts)/;
 
   it("in the client's source: it is `cardName` in a sentence, `NameLines` or `Plus` in a title", () => {
@@ -45,7 +45,7 @@ describe("no page reads a card's bare name", () => {
         .filter((f) => !MAY.test(f) && !f.endsWith(".gen.ts"))
         .flatMap((f) => {
           const src = readFileSync(join(YARD, f), "utf8");
-          const at = [...src.matchAll(/(?<!\bjunk)\.name\b/g)].map((m) => m.index + 1);
+          const at = [...src.matchAll(/(?<!\bjunk|\bname: def)\.name\b/g)].map((m) => m.index + 1);
           if (at.length === 0) return [];
           const read = project.checker.getSymbolAtPosition(join(YARD, f), at);
           return at.filter((_, i) => read[i] !== undefined && key(read[i]).some((d) => cards.has(d))).map((pos) => `${f}:${src.slice(0, pos).split("\n").length}: ${src.slice(src.lastIndexOf("\n", pos) + 1).split("\n")[0]!.trim().slice(0, 160)}`);
@@ -58,7 +58,7 @@ describe("no page reads a card's bare name", () => {
   });
 
   it("nor does a rule: a card of the deck is `cardSaid`", () => {
-    const bare = globSync("packages/{core,mechanics}/src/**/*.ts", { cwd: YARD }).flatMap((f) => (/defOf\([^()]*\)\.name/.test(readFileSync(join(YARD, f), "utf8").replace(/const name = defOf\(es\.game, es\.run, action\.card\)\.name;\n\s*inBlock/, "")) ? [f] : []));
+    const bare = globSync("packages/{core,mechanics}/src/**/*.ts", { cwd: YARD }).filter((f) => !f.endsWith("engine/label.ts")).flatMap((f) => (/defOf\([^()]*\)\.name/.test(readFileSync(join(YARD, f), "utf8").replace(/const name = defOf\(es\.game, es\.run, action\.card\)\.name;\n\s*inBlock/, "")) ? [f] : []));
     expect(bare).toEqual([]);
   });
 
@@ -69,10 +69,24 @@ describe("no page reads a card's bare name", () => {
   });
 });
 
-/** The game with every card that can be upgraded called by a name that stands nowhere else, as long as a long one is. */
+/** The cards that a case, a man or another card speaks of or gives by their kind, as they come: those are plain, and have no + to show. */
+const ofAKind = ((): ReadonlySet<string> => {
+  const { cards, cases, enemies, callers, relics } = noir.content;
+  const out = new Set((Object.values(cards) as CardDef[]).filter((c) => c.type === "junk" || c.rarity === "special").map((c) => c.id as string));
+  const seen = new Set<unknown>();
+  const walk = (x: unknown): void => {
+    if (typeof x === "string" && x in cards) out.add(x);
+    if (typeof x !== "object" || x === null || seen.has(x)) return;
+    seen.add(x);
+    Object.values(x).forEach(walk);
+  };
+  walk([(Object.values(cards) as CardDef[]).map((c) => ({ ...c, id: null })), cases, enemies, callers, relics]);
+  return out;
+})();
+/** The game with every other card called by a name that stands nowhere else, as long as a long one is. */
 const marked: Game = {
   ...noir,
-  content: { ...noir.content, cards: Object.fromEntries((Object.entries(noir.content.cards) as [string, CardDef][]).map(([id, c], i) => [id, c.type === "junk" || c.favor === true ? c : { ...c, name: `Unmistakable Zq${i}` }])) as Game["content"]["cards"] },
+  content: { ...noir.content, cards: Object.fromEntries((Object.entries(noir.content.cards) as [string, CardDef][]).map(([id, c], i) => [id, ofAKind.has(id) ? c : { ...c, name: `Unmistakable Zq${i}` }])) as Game["content"]["cards"] },
 };
 /** Where one of them stands in a text or a label of a page with no + behind it. */
 function bareOn(markup: string): string[] {

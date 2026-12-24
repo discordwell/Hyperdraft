@@ -13,6 +13,7 @@ import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, Json, PartView
 import { STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
+import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
@@ -122,7 +123,7 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
       return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
     });
   // The cards still in your hand that go off as the turn ends.
-  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
+  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.filter((c) => c.uid === h.card).map(cardName)[0] ?? "A card in your hand"}: ${h.hits}`);
   if (plan.early !== undefined) sources.unshift(`As your turn ends: ${plan.early.total}`);
   // Everybody swings, and then the two of you change places: the swings first, and what you get after them.
   const swap = plan.trade;
@@ -167,7 +168,7 @@ function onYou(plan: EndTurnPlan): { readonly statuses: readonly string[]; reado
 function hand(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): { readonly discards: readonly string[]; readonly keeps: readonly string[] } {
   if (plan.closes) return { discards: [], keeps: [] };
   const rest = enc.hand.filter((h) => !staged.includes(h.uid));
-  return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map((h) => h.name), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map((h) => h.name) };
+  return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map(cardName), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map(cardName) };
 }
 
 /** Symbols that go on no step, in words: "lens, lens and 1 wild". */
