@@ -20,7 +20,7 @@ import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/g
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
-import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "../frame/room.ts";
+import { BELT, LIP, PILES_ON_BELT, STONE, WALL, cornerFoot } from "../frame/room.ts";
 import { EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -244,7 +244,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const handBottom = H - BELT.phone - LIP.phone;
   const handTop = handBottom - tabH;
   const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
-  const workX = W - WALL.phone - 6 - workW;
+  // Where the corner's stones reach down to the course, Work stands beside them.
+  const highest = handTop - GAP - Math.floor(lerp(BLOCK.short, BLOCK.tall, fy)) - MARKS_H;
+  const workX = W - (highest < cornerFoot("phone") ? STONE.phone.w + 2 : WALL.phone + 6) - workW;
   const besideX = SIDE + LEFT_W + GAP;
   const courseX = besideX + BESIDE_W + GAP;
   const room = workX - GAP - courseX;
@@ -288,7 +290,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     intent: { x, y: ground - height - 4 },
   });
   const rimW = Math.round(Math.max(W * 0.085, RIM_LEAST));
-  const rim: Rect = { x: W - WALL.phone - 6 - rimW, y: 0, w: rimW, h: ground };
+  // Who waits in it stands clear of the corner's stones; on his way out he slides under them.
+  const slide = Math.ceil((EXIT_SLIDE * W) / 1440);
+  const rim: Rect = { x: W - Math.max(WALL.phone + GAP, STONE.phone.w - slide) - rimW, y: 0, w: rimW, h: ground };
   const heroH = Math.round(figRoom * HERO_SHARE);
   const heroX = Math.max(Math.round(W * 0.13), SIDE + HERO_PLATE_W / 2, Math.ceil(reach(W, heroH)));
   // The foes share the stage right of Wren's plate and inside the rim, each in a place of its own, sized for the most the
@@ -316,7 +320,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
   const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
-  const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
+  const inner = rimW - slide - 2;
   const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));

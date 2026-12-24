@@ -6,7 +6,7 @@ import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease, level } from "./level.ts";
 import { shine } from "./light.ts";
-import { rope, timber, wheel } from "./rig.ts";
+import { rope, timber, timbersOf } from "./rig.ts";
 import { HOUSE, rose } from "./rose.ts";
 
 /** The wheel's middle, that of the house beyond the edge, and where the edge is worn, in shares of the stage. */
@@ -31,8 +31,11 @@ function stands(r: Raster) {
     r.box(x, -12, z, 5, 19-worn, 7, I.slate, "rock", (worn > 2 ? 1 : -3)-noise(a>>4, 3)%2, a>>4);
   }
   const { x, z } = groundAt(r, r.w*AT, 32, 1), radius = Math.round(18+(r.h-75)*.2), y = radius+3, edge = groundAt(r, notch+2, EDGE, 1);
-  for (const c of [-5, 12]) for (const s of [-1, 1]) timber(r, [x+s*radius*.62, 0, z+c], [x, y+3, z+c], 4, I.oak, c < 0 ? 0 : -3, "grain", s);
-  wheel(r, [x, y, z], radius, 9, 0, 7);
+  const legs = (c: number, light: number) => { for (const s of [-1, 1]) timber(r, [x+s*radius*.62, 0, z+c], [x, y+3, z+c], 4, I.oak, light, "grain", s); };
+  const wheel = { at: [x, y, z], radius, deep: 9, turn: 7 } as const;
+  legs(12, -3);
+  r.moves({ what: "turns", wheel }, () => { for (const laid of timbersOf(wheel)) laid(r); });
+  legs(-5, 0);
   for (const c of [2, 5]) rope(r, [x+3, y+3, z+c], [edge.x, 2, edge.z+c], 1, 1.4);
 }
 

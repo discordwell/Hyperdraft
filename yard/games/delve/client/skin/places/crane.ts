@@ -29,13 +29,15 @@ function behind(r: Raster) {
   rope(r, [foot[0], r.h-35, foot[2]], end, -1, 1.4);
   // The hook and the chimney on it.
   const low = Math.round(end[1]-32), [x, , z] = end;
-  rope(r, [x, end[1], z], [x, low+27, z], 1, 1.4);
-  for (const s of [-1, 1]) rope(r, [x, low+29, z], [x+s*7, low+20, z], 0, 1.2);
-  r.box(x-7, low, z-6, 14, 21, 12, I.stone, "bed", 0, 5);
-  r.box(x-9, low+17, z-8, 18, 4, 16, I.stone, "rock", 2, 6);
-  for (const a of [-5, 1]) r.box(x+a, low+21, z-3, 4, 5, 5, I.rootsMetal, "rock", -3, a);
-  // The lead it stood in on the roof came off with it.
-  r.box(x-9, low, z-8, 18, 2, 16, I.wine, "bed", -1, 7);
+  r.moves({ what: "hangs", holds: 2 }, () => {
+    rope(r, [x, end[1], z], [x, low+27, z], 1, 1.4);
+    for (const s of [-1, 1]) rope(r, [x, low+29, z], [x+s*7, low+20, z], 0, 1.2);
+    r.box(x-7, low, z-6, 14, 21, 12, I.stone, "bed", 0, 5);
+    r.box(x-9, low+17, z-8, 18, 4, 16, I.stone, "rock", 2, 6);
+    for (const a of [-5, 1]) r.box(x+a, low+21, z-3, 4, 5, 5, I.rootsMetal, "rock", -3, a);
+    // The lead it stood in on the roof came off with it.
+    r.box(x-9, low, z-8, 18, 2, 16, I.wine, "bed", -1, 7);
+  });
 }
 
 export const crane: PlaceArt = { behind, paving: (seed) => (seed%4 ? tone(I.oak, -1) : GROUND.salt.top) };

@@ -2,7 +2,7 @@
 // high up, round, in rose plaster. A ladder leans up to it.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { glow, shine } from "./light.ts";
@@ -29,6 +29,7 @@ export const street: PlaceArt = {
   light(r) {
     const at = round0(r);
     shine(r, I.gold, (x, up) => .42*glow([at.u, at.up], 26)(x, up));
+    r.stirs({ what: "dims", most: 3, about: [at.u, at.up], reach: 26 }, at.u-26, FAR, 52, r.h-FAR);
     const { x, z } = groundAt(r, at.u-9, FOOT-9, 1);
     ladder(r, [x, 0, z], Math.round((at.up-FOOT+3)*.88), -1);
   },

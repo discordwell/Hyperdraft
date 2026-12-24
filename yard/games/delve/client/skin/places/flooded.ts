@@ -1,7 +1,7 @@
 // The Flooded Stair: down into the water and out again on the other side. The chairs of the house have floated off in a line.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease, level } from "./level.ts";
@@ -16,6 +16,7 @@ function behind(r: Raster) {
   level(r, 0, SEA, I.azure, (x, up) => -4+3*up-3*ease(x, .5, .66), 16, 6);
   const lit = glow([r.w*.45, SEA], r.w*.22, 5);
   shine(r, I.ice, (x, up) => .7*lit(x, up));
+  r.stirs({ what: "glints", long: 4, apart: 18, by: 3, each: 5 }, r.w*.22, FAR, r.w*.22, SEA-FAR);
   r.layer();
   const high = (r.h-SEA)/5.2, wide = Math.round(r.w*.047);
   for (const side of [-1, 1]) for (let n = 1; n < 14; n++) {

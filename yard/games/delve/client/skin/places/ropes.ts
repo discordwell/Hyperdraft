@@ -29,9 +29,12 @@ function behind(r: Raster) {
   r.layer();
   for (let i = 0; i < 9; i++) {
     const u = r.w*(AT-HALF*.8+i*HALF*.2), cut = i === 5, holds = i === 1 || i === 3 || i === 7, foot = cut ? r.h*.72 : holds ? 58-(i%4)*3 : 40, { x, z } = groundAt(r, u, 38, 1);
-    rope(r, [x, foot-38, z], [x, r.h, z], -1-(i%2), 1.3);
-    if (cut) for (const s of [-1, 1]) rope(r, [x, foot-38, z], [x+s*2, foot-42, z], 0, 1);
-    if (holds) shutter(r, x-5, foot-38-17, z-1, i);
+    const hung = () => {
+      rope(r, [x, foot-38, z], [x, r.h, z], -1-(i%2), 1.3);
+      if (cut) for (const s of [-1, 1]) rope(r, [x, foot-38, z], [x+s*2, foot-42, z], 0, 1);
+      if (holds) shutter(r, x-5, foot-38-17, z-1, i);
+    };
+    if (holds) r.moves({ what: "hangs", holds: Math.round((r.h-foot)/2) }, hung); else hung();
   }
 }
 

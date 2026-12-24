@@ -6,9 +6,11 @@ import type { Place } from "../shape.tsx";
 import { caveOf } from "./places/caves.ts";
 import { placeOf, type Paving } from "./places/index.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
-import { Raster, noise } from "./voxels.ts";
+import { Raster, noise, type V3 } from "./voxels.ts";
 
 export const BLOCK = 12;
+/** So far up a stage does its floor go, and nothing moves over it. */
+export const FAR = 38;
 /** `middle`: the texel across that the ground is told from. */
 export function land(w: number, h: number, foot = 0, middle = Math.floor(w/2)) {
   return new Raster(w, h, { x: middle, y: foot, cell: BLOCK });
@@ -21,6 +23,9 @@ export function groundAt(r: Pick<Raster, "w">, u: number, v: number, step = BLOC
   const z = (v + a/4)*32/21;
   return { x: step*Math.round((a-z*5/8)/step), z: step*Math.round(z/step) };
 }
+
+/** Where a point is seen on the stage: how far across it, and how far up. */
+export const onStage = (r: Pick<Raster, "w">, [x, y, z]: V3) => ({ x: Math.floor(r.w/2)+x+z*5/8, up: y-x/4+z/2 });
 
 export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit = true) {
   r.box(x-u,y,z-u,2*u,8*u,2*u,I.oak,"grain");
@@ -207,6 +212,9 @@ function iceCave(r: Raster) {
     r.box(x+3,roof-long,z+2,5,long,5,I.ice,"glass",-3,seed);
     r.box(x+4,roof-long-4,z+3,2,4,2,I.rime,"glass",-3);
   }
+  // One of them drips yet, beside what is seen of the night.
+  const a = -12+10*Math.round((r.w*.3+12)/10), {x,z} = groundAt(r,a,0,2), tip = onStage(r,[x+5,Math.round(r.h*MOUTH.up)+noise(a,61)%9-9-noise(a,61)%13,z+4]);
+  r.stirs({ what: "falls", ink: tone(I.drip,-3), drop: true },tip.x-1,FAR,3,tip.up-FAR);
   r.layer();
   // Slabs of it stand about the floor's far edge, split and leaning on each other.
   for (const [f, n, tall] of [[.03,4,46],[.15,2,24],[.455,2,30],[.57,2,22],[.7,2,20],[.84,3,34],[.97,4,50]] as const)

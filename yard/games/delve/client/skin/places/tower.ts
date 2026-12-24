@@ -2,7 +2,7 @@
 // of which would run over into the next, all of them dry; and before it a queue of buckets that somebody set down to wait.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, glow, shine } from "./light.ts";
@@ -26,6 +26,8 @@ export const tower: PlaceArt = {
   light(r) {
     const at = r.w*MID;
     shine(r, I.ice, (x, up) => .42*beam([at+6, r.h+30], [at-2, 0], [24, 110], .5)(x, up)+.1*glow([at, 20], 80, 2)(x, up));
+    // Dust, where the water should come down.
+    r.stirs({ what: "drifts", many: 10, ink: tone(I.mist, -2), size: 2, each: 3, sways: 2, top: [22, 42], foot: [6, 58] }, at-32, FAR, 64, r.h-FAR);
     buckets(r);
   },
 };

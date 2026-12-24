@@ -268,6 +268,7 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
+  if (store.game.views.own?.includes(props.name) === true) return <V box={props.box} model={snap.model} send={send} />;
   return (
     <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true}>
       <V box={props.box} model={snap.model} send={send} />
