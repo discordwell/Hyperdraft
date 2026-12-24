@@ -17,7 +17,7 @@ export function WordsPage() {
   const words = w.e.words.filter((x) => !untold(w.at.get(`t:${x.id}`), reached));
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);
-  const large = form === "phone" ? 38 : 50, small = form === "phone" ? 26 : 34;
+  const large = form !== "desk" ? 38 : 50, small = form !== "desk" ? 26 : 34;
   return (
     <div className="wk-words">
       <Head name={headOf(w, "words")}>
@@ -85,7 +85,7 @@ export function WordPage(props: { readonly id: string; readonly ask: string | nu
       <div className="wk-wordtop">
         {x.sign !== undefined && (
           <span className="wk-bigsign">
-            <Gl name={x.sign} size={form === "phone" ? 84 : 150} />
+            <Gl name={x.sign} size={form !== "desk" ? 84 : 150} />
           </span>
         )}
         <div>

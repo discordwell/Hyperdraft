@@ -23,7 +23,7 @@ const opens = (typed: string): string => {
 };
 
 /** The events the wiki lists under what is typed, first to last. */
-const events = (typed: string): string[] => shownOf(find(index, typed)!).groups.flatMap((g) => g.hits).filter((h) => h.doc.section === "events").map((h) => h.doc.entry.it.name);
+const events = (typed: string): string[] => shownOf(find(index, typed)!).groups.flatMap((g) => g.hits).filter((h) => h.doc.section === "events").map((h) => h.doc.name);
 
 // Regression (a player's look, 2026-12-24): "the auction" and "the revival tent" were told that the rules say nothing, and
 // "heal" and "remove a card" named the station and the shop alone.
