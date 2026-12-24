@@ -55,5 +55,5 @@ export const COURT: Readonly<Record<string, Ship>> = {
   weDontDoThatHere: court('edict', [791, 642], {
     over: 'edict-over', dark: 'edict-dark', at: [62, 339.9], body: [1.3, 254.8, 788.7, 384.8], door: [385.4, 594.7, 20.5, 25.7], by: 'state', always: true, lights: [[67.3, 345.2, 152.5, 188.8], [317.5, 345.8, 163.7, 188.1], [581.5, 377.5, 137.9, 156.4]],
     pieces: [{ cut: [306.9, 2, 178.2, 219.1], goes: [[-252.5, 328], [3.3, 328], [254.4, 328]], puts: [0, 1, 2] }],
-  }, 3.6, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
+  }, 3.3, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
 };
