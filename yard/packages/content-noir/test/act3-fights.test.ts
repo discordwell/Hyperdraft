@@ -702,6 +702,35 @@ describe("Act 3's rooms", () => {
       expect(names(s)).toContain("Alderman Ashworth");
     });
 
+    const razor = (x: GameState) => seen(x).enemies.find((e) => e.name === "The Barber")!.intent?.text;
+    const lifted = (x: GameState, shoes: string) => act(x, legalActions(game, x).find((l) => l.action.t === "answer" && l.key.includes(`e${seen(x).enemies.find((e) => e.name === shoes)!.uid}`))!.key);
+
+    it("the razor takes 5 more for each of his friends who is up, and less once you've beaten one; the bishop and Ashworth are none", () => {
+      const s = start("five_chairs", PUNCH);
+      const [judge, bishop] = [lifted(s, "Buckled Shoes"), lifted(s, "Red Sandals")];
+      expect([razor(s), razor(judge), razor(bishop), razor(lifted(s, "Gray Spats"))]).toEqual(["A Close Shave 10", "A Close Shave 15", "A Close Shave 10", "A Close Shave 10"]);
+      let t = act(lifted(judge, "Crocodile Shoes"), "endTurn:");
+      const up = Object.values(UNDER).slice(0, 3).filter((n) => names(t).includes(n));
+      expect(razor(t)).toBe(`A Close Shave ${10 + 5 * up.length}`);
+      const amory = seen(t).enemies.find((e) => e.name === "Judge Amory")!.uid;
+      while (names(t).includes("Judge Amory")) t = punch(t, amory);
+      expect(razor(t)).toBe(`A Close Shave ${10 + 5 * (up.length - 1)}`);
+    });
+
+    it("Lindauer's look makes nobody else's blow heavier: the turn after it, each still takes what stands on him", () => {
+      // It was 2 Exposed on you, and on Hard a room that hit for 25 on one turn hit for 96 on the next.
+      for (const difficulty of ["regular", "hard"] as const) {
+        let s = act(lifted(start("five_chairs", NOTHING, [], 900, [], difficulty), "Crocodile Shoes"), "endTurn:");
+        const says = (who: string) => seen(s).enemies.find((e) => e.name === who)?.intent?.text;
+        expect(says("Mr. Lindauer")).toBe("Sizes You Up: 2 Shaken on you");
+        s = act(s, "endTurn:");
+        expect(says("Mr. Lindauer")).toBe(`Rings for the Valet ${difficulty === "hard" ? 16 : 10}`);
+        const judge = names(s).includes("Judge Amory") ? 1 : 0;
+        const friends = 1 + judge + (names(s).includes("Commissioner Haig") ? 1 : 0);
+        expect(seen(s).incoming.total).toBe(10 + 5 * friends + (difficulty === "hard" ? 16 + 18 * judge : 10 + 11 * judge));
+      }
+    });
+
     it("the bishop forgives you after the razor, and the screen says so while you still have a choice", () => {
       let s = start("five_chairs", SWEEP, [], 60);
       const chair = seen(s).enemies.find((e) => e.name === "Red Sandals")!.uid;
