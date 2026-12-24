@@ -59,6 +59,8 @@ export type Fall = {
   readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
   readonly ends?: Pose;
+  /** The face he is left with, by its name in his file, where that says none itself (joints.ts `Looks.ends`). */
+  readonly face?: string;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
   at(ms: number, own: number): Fallen;
 };
@@ -199,6 +201,16 @@ export const FALLS = {
     at(ms, own) {
       const sits = part(ms, 0, 185 + 20 * own) ** 1.8, sinks = soft(part(ms, 130, 340)), jars = jar(ms, 190, 150);
       return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.08 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
+    },
+  },
+  /** One who was held up in the air, let go of: down through her knees with nothing in her to break it, and back over her heels on to the floor. The board is out from under her. */
+  dropped: {
+    knocks: [{ at: 150, hard: 0.4 }, { at: LIES, hard: 0.9 }],
+    feet: 0,
+    face: "bare",
+    at(ms, own) {
+      const knees = part(ms, 0, 150) ** 1.6, down = part(ms, 110, LIES) ** 1.9, jars = jar(ms, LIES, 170);
+      return { ...UP, over: 1.52 * down - 0.05 * jars, round: 0.3 * Math.sqrt(down), knees: -0.5 * knees * (1 - 0.9 * down), shins: 1.1 * knees * (1 - 0.85 * down), chest: 0.3 * knees * (1 - down) + 0.05 * jars, crown: 0.5 * soft(part(ms, 0, 160)) * (1 - down) - 0.12 * down + 0.1 * jars };
     },
   },
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */

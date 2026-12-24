@@ -9,18 +9,22 @@
 import * as THREE from "three";
 
 /** What swings: the joint it hangs from, how fast it is brought back to where it hangs and how soon that is spent, how much of the thigh over it a piece of a coat goes along with, and of the whole leg under it, hip to ankle, one that hangs to his feet, and how much that goes by a bent knee and not by his foot; and how far under its end its lowest strips hang, as a share of its length from its joint; `plumb`: it hangs the way it was painted, spread as it is over an arm, and goes by how that is turned only as far as is wanting from 1. */
-export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly plumb?: number; readonly thigh?: number; readonly leg?: number; readonly knee?: number; readonly low?: number } & Partial<Door>;
+export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly plumb?: number; readonly thigh?: number; readonly leg?: number; readonly knee?: number; readonly low?: number; readonly drift?: Drift } & Partial<Door>;
+/** Cloth and hair of one who hangs in the air: it goes with what it is on, and by itself so many degrees to and fro, once in so many seconds, beginning at such a share of that. */
+export type Drift = readonly [turned: number, every: number, from: number];
 /** A door, a shutter: it only turns about the upright line of him it is on, so many degrees either way at the most (`door`), creaks to and fro so many as he stands (`sway`), and is pressed shut so many as he lies on it (`shut`). */
 export type Door = { readonly door: number; readonly sway: number; readonly shut: number };
 /** What is joined to another thing by a pin, the second of two boards, a jaw, a lid: the joint that thing hangs on; and in degrees further open than the file has it, how far it falls open as he is struck, how far it opens and shuts as he stands, and where it is once he lies (below 0: shut further); `late`: how far down in his fall that begins, 0 to 1: a rod that breaks last of all. */
 export type Hinge = { readonly on: string; readonly gape?: number; readonly breath?: number; readonly shut?: number; readonly late?: number };
+/** One who hangs in the air goes up and down by so much, in his heights, once in so many seconds. */
+export type Hover = { readonly rise: number; readonly every: number };
 /** A joint of a finger: what it is on, the line it shuts about, in the figure as its file has it, and how far, radians. */
 export type Curl = { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number };
 /** What rolls away from him as he falls (falls.ts): how big round it is, how far from its joint its middle is, which way its flat looks as he stands, how far it goes, in his heights, and how far round it comes on its way, radians. */
 export type Rolls = { readonly r: number; readonly from?: number; readonly face: readonly [number, number, number]; readonly far: number; readonly bend: number };
 /** A face, by the joints of it: how far each goes from where it is painted, in his heights, and is turned, degrees about each line. */
 export type Face = Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-type Says = { readonly tall?: number; readonly curls?: Readonly<Record<string, Curl>>; readonly shut?: Readonly<Record<string, number>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly looks?: readonly Glance[] };
+type Says = { readonly tall?: number; readonly pocket?: Readonly<Record<string, string>>; readonly hover?: Hover; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly looks?: readonly Glance[] };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
@@ -59,10 +63,27 @@ export function bearsIn(scene: THREE.Object3D): string | null {
   const { holds = {}, hinge = {} } = saysOf(scene), things = [...new Set(Object.values(holds))];
   return things.length < 2 ? null : (things.slice(1).find((thing) => !/^weapon/.test(thing) && hinge[thing] === undefined && scene.getObjectByName(thing) !== undefined) ?? null);
 }
+/** The board one who hangs in the air stands on with both feet: it hangs on nothing of his, and his feet stay on it (strike.ts). */
+export function ridesIn(scene: THREE.Object3D): string | null {
+  const { holds = {}, kind } = saysOf(scene), under = holds["shoe1"];
+  return kind === "air" && under !== undefined && under === holds["shoe-1"] ? (jointOf(scene, under)?.name ?? null) : null;
+}
+/** Which joint of his a hand in a pocket stays with, and which hand that is. */
+export function pocketIn(scene: THREE.Object3D): { readonly hand: string; readonly on: string } | null {
+  const [first] = Object.entries(saysOf(scene).pocket ?? {});
+  return first === undefined ? null : { hand: first[0], on: first[1] };
+}
+export const hoverIn = (scene: THREE.Object3D): Hover | null => saysOf(scene).hover ?? null;
+/** The joint a file calls so: its node may go by another name. */
+function jointOf(scene: THREE.Object3D, name: string): THREE.Object3D | null {
+  let found: THREE.Object3D | null = null;
+  scene.traverse((node) => {
+    if ((node.userData as { readonly joint?: unknown }).joint === name) found = node;
+  });
+  return found;
+}
 /** His fingers (none in a file that has them in one with the hand), his faces, how often he blinks, s, and the one he is left with as he lies. */
 export const curlsIn = (scene: THREE.Object3D): Readonly<Record<string, Curl>> => saysOf(scene).curls ?? {};
-/** The hands he is painted with shut on what they hold, by their joints, and how far, of what their `most` is (`Curl`). Null: all of them, and all the way. */
-export const shutIn = (scene: THREE.Object3D): Readonly<Record<string, number>> | null => saysOf(scene).shut ?? null;
 export type Looks = { readonly faces: Readonly<Record<string, Face>>; readonly blinks: number | null; readonly ends: string | null; /** What the file reckons his heights by. */ readonly tall: number | null };
 export const looksIn = (scene: THREE.Object3D): Looks | null => {
   const { faces, blinks = null, ends = null, tall = null } = saysOf(scene);
@@ -92,7 +113,8 @@ export function joined(scene: THREE.Object3D): void {
   });
   if (joints.length === 0) return;
   const says = saysOf(scene), over: Record<string, string> = {};
-  for (const [hand, thing] of Object.entries(says.holds ?? {})) over[thing] = hand;
+  const rides = ridesIn(scene), held = Object.entries(says.holds ?? {}).filter(([hand]) => rides === null || !/^shoe/.test(hand));
+  for (const [hand, thing] of held) over[thing] = hand;
   for (const [thing, { on }] of [...Object.entries(says.hangs ?? {}), ...Object.entries(says.hinge ?? {}), ...Object.entries(says.curls ?? {})]) over[thing] = on;
   scene.updateMatrixWorld(true);
   for (const joint of joints) {
@@ -103,11 +125,10 @@ export function joined(scene: THREE.Object3D): void {
   scene.updateMatrixWorld(true);
   // What he bears is nothing he strikes with (read.ts `isWeapon`), whatever its joint is called.
   const bears = bearsIn(scene);
-  const held = Object.values(says.holds ?? {});
-  for (const thing of held) split(scene, [thing], thing === bears ? BORNE : `${thing}-held`);
+  for (const [, thing] of held) split(scene, [thing], thing === bears ? BORNE : `${thing}-held`);
   // The far half of a rod that is on a pin in the near one, and the hand carved at its end, are what he carries as well.
   for (const [thing, { on }] of Object.entries(says.hinge ?? {})) {
-    if (on === bears || held.includes(thing) || !held.includes(on)) continue;
+    if (on === bears || held.some(([, it]) => it === thing) || !held.some(([, it]) => it === on)) continue;
     const far: string[] = [];
     scene.getObjectByName(thing)?.traverse(({ name }) => void far.push(name));
     split(scene, far, `${thing}-held`);

@@ -21,6 +21,7 @@ export const REACHES: Readonly<Partial<Record<string, Span>>> = {
   mummer: { left: 0.35, right: 0.34 },
   oathless: { left: 0.39, right: 0.37 },
   framer: { left: 0.44, right: 0.48 },
+  velvet: { left: 0.17, right: 0.36 },
   cook: { left: 0.54, right: 0.63 },
   lord: { left: 0.77, right: 0.38 },
   lord_collection: { left: 0.77, right: 0.39 },

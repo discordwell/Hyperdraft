@@ -56,7 +56,9 @@ type Hung = {
   readonly was: THREE.Vector3;
 };
 
-const DOWN = new THREE.Vector3(0, -1, 0);
+const DOWN = new THREE.Vector3(0, -1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+/** How much of its drift is to and from the one who looks. */
+const DEEP = 0.8;
 
 /** Every way out of a joint: along its lines, its edges and its corners. */
 const WAYS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z)))).filter((way) => way.lengthSq() > 0);
@@ -94,7 +96,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
     const upright = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
     const side = name.replace(/^[a-z]+/, ""), hip = model.getObjectByName(`leg${side}`) ?? null, knee = model.getObjectByName(`shin${side}`) ?? null, ankle = model.getObjectByName(`shoe${side}`) ?? null, thigh = by.thigh === undefined ? null : hip;
     const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
-    const stands = thigh === null && leg === null && by.plumb === undefined && DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS);
+    const stands = thigh === null && leg === null && by.plumb === undefined && (by.drift !== undefined || DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS));
     const lain = by.door === undefined && TRUNK.test(name.replace(/\d+$/, "") === by.on ? all[by.on]!.on : by.on);
     return [{ bone, by, stands, lain, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), lap: sits ? (LAP.flatMap(([of, to]) => (of.test(name) ? [new THREE.Vector3(...to).normalize()] : []))[0] ?? null) : null, thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, corners: tails && /^skirt/.test(name) ? cornersOf(model, bone) : [], pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
@@ -135,6 +137,10 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         hangs.premultiply(turn.setFromUnitVectors(way, DOWN));
       } else hangs.copy(above).multiply(turn.identity().slerp(it.thigh.bone.quaternion.clone().multiply(it.thigh.rest), by.thigh! * (1 - spreads))).multiply(it.rest);
       to.copy(it.end).multiplyScalar(bone.getWorldScale(size).y).applyQuaternion(hangs);
+      if (by.drift !== undefined && time !== 0) {
+        const [turned, every, starts] = by.drift, at_ = ((time / every + starts) * 2 * Math.PI), much = THREE.MathUtils.degToRad(turned);
+        to.applyAxisAngle(Z, much * Math.sin(at_)).applyAxisAngle(X, DEEP * much * Math.sin(at_ * 0.73 + 1.1));
+      }
       const long = to.length();
       if (it.lap !== null && spreads > 0) {
         way.copy(to).divideScalar(long);

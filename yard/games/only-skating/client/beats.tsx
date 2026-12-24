@@ -1060,14 +1060,14 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "hold", ms: HOLD.letGo, press: "ends" }];
     case FOE_EV.seized: {
       const by = actorAt(cue, at) ?? newcomer(e, at);
-      return by === null ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(by), newcomer(e, at) === null ? "seized" : "framed")];
+      return by === null ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(by), newcomer(e, at) === null ? "kept" : "framed")];
     }
     case FOE_EV.collected:
       // The Block she had left goes over to the Receiver: how much, on it, before it moves again.
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.kept:
       // The cards of the landing go over to it: how many, on it, before it hits her with them.
-      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), { beat: "sound", sound: "card.taken" }, hold(HOLD.line, at.level)];
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "kept", e.n), { beat: "sound", sound: "card.taken" }, hold(HOLD.line, at.level)];
     case FOE_EV.thrown: {
       // Each of them is a small blow of its own; what they took together goes off her plate as the last has struck. With
       // motion off none flies, and the number says it.

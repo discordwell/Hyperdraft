@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
-import type { BlowBy } from "../../src/cinema/figure/blows.ts";
+import type { Blow, BlowBy } from "../../src/cinema/figure/blows.ts";
 import { BLOWS } from "../../src/cinema/figure/blows.ts";
 import type { Falls } from "../../src/cinema/figure/falls.ts";
 import { FALLS } from "../../src/cinema/figure/falls.ts";
@@ -69,7 +69,8 @@ const far = (a: Seen, b: Seen): number => Math.max(...Object.keys(a).flatMap((na
 const across = (corners: readonly (readonly number[])[]): readonly [number, number] => [Math.min(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[0]!))];
 const low = (all: Seen): number => Math.min(...["sole1", "sole-1"].flatMap((s) => all[s]!.map((c) => c[1]!)));
 const LANDS: Swing = { at: 1, left: 1, by: "raise", held: 0, went: 0.14, gone: 0 };
-const ROWS = Object.keys(BLOWS) as BlowBy[];
+/** Without those of one who has no other way to stand by then: nobody comes out of how he stands into them. */
+const ROWS = (Object.keys(BLOWS) as BlowBy[]).filter((by) => (BLOWS[by] as Blow).waits?.keeps !== true);
 
 describe("a body strikes from the hip", () => {
   it("reaches half his height past his front foot with what he carries, and that never points up", () => {
