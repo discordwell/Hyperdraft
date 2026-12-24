@@ -95,6 +95,7 @@ class Act(NamedTuple):
     exhaust: bool = False
     targets: Optional[Callable] = None  # (state, seat, robot, piece) -> ids
     price: Optional[Callable] = None  # (state, seat, target) -> what it costs beside ``cost``
+    lacks: Optional[Callable] = None  # (state, seat, robot, piece) -> why there are none of its ``targets``
 
 
 def says(c: Card) -> str:
@@ -1049,7 +1050,7 @@ def _act_refused(s: State, i: int, r: Optional[Robot], p: Optional[Piece], act: 
     if act.cost > s.seats[i].compute:
         return f"Costs {act.cost}, you have {s.seats[i].compute}"
     if act.targets is not None and not act.targets(s, i, r, p):
-        return "Nothing to do it to"
+        return str(act.lacks(s, i, r, p))
     return None
 
 
