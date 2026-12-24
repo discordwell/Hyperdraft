@@ -1,10 +1,10 @@
-# Moult: the same five starts by hand on Hard (9b2bfaf44e), read by 03:39 UTC on 24 December 2026
+# Moult: the same five starts by hand on Hard (404d1856b), read by 06:01 UTC on 24 December 2026
 
-- **A strong human wins most runs on Hard.** Four of five were won, as on the two builds before. The fifth died in Act 2 to the Thumb-splitter.
-- **That death was a fault of the game.** Its arm was folded back and it was eating what the player had fed it. The screen said a moult would bring one blow of 23. The moult brought the folded arm at once, 26 and 26. A card played while it eats should not set the arm off.
-- **The first two rooms still ask nothing**, though the second is one of four now: eight of ten cost no health. After them the wood hurts more than it did. Watchman and Squire is the dearest room, by the two who come in during the fight.
-- **Act 2 costs more than before and Act 3 hardly does.** Two Blackbeetles is the room of Act 2 that hurts. In Act 3 most ordinary rooms cost a good deck nothing.
-- **The Upholsterer asks something.** She names an amount of Shell for the end of the turn. One deck gave her 3 health, and one that puts on Shell with every attack gave her 47.
-- **Perkin Loy as your squire is too light for a good deck.** Three met him and lost 3, 0 and 0 health. Wearing the shells of four foes he took 17.
-- **What to change first:** the arm of the Thumb-splitter, then Loy as your squire, then the ordinary rooms of Act 3.
-- How: five readers, each playing one run card by card from the start, on the starts of the page before. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **A strong human wins nearly every run on Hard.** All five were won, with 51 to 72 health left. On the two builds before it was four of five.
+- **Perkin Loy as your squire takes nothing from a good deck.** Four met him and every point of health they lost was the price of their own cards. He is down in 4 to 6 turns, and his length comes from the rule that no turn takes him below two thirds and then one third.
+- **The second room of the wood asks something now:** 3 to 10 health, where it was 0 to 3. The first room still costs nothing.
+- **The Thumb-splitter is fair.** Its arm no longer falls at a moment the screen did not name, and nobody came out of it more than 5 health poorer.
+- **Who comes in during a fight is seen by everybody, and in Act 3 it hardly matters.** Six rooms there had a newcomer, and together they cost 1 health. In the wood he makes a player keep Shell for him or kill him first.
+- **Vinegaroon and Taster is the ordinary room of Act 3 that hurts:** 18 and 7 health in two of six meetings.
+- **What to change first:** give Loy as your squire a blow that a miss or a fed limb does not answer. Then let the newcomers of Act 3 act on the turn they come in.
+- How: five readers, each playing one run card by card from the start, on the starts of the page before. The live build has other names for cards and the same foes, but for who comes in at two places in Act 3. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
