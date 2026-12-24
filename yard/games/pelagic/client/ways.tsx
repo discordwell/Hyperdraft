@@ -40,7 +40,7 @@ export function wayRects(u: Measure, stage: Rect, ways: readonly Way[], pays: bo
 
 /**
  * The same two beside each other at one of her empty places, `at`, on which the card was let go: the hand is there. One
- * alone stands beside that place, where the card is seen already.
+ * alone stands beside that place, where the card is seen already, a little higher: the raised card is under them.
  */
 export function waysAt(u: Measure, stage: Rect, at: Rect, ways: readonly Way[]): Readonly<Record<Way, Rect>> {
   const [big, small, gap] = u.phone ? [74, 60, 8] : [136, 104, 10];
@@ -48,7 +48,7 @@ export function waysAt(u: Measure, stage: Rect, at: Rect, ways: readonly Way[]):
   const x = clear(at.x + at.w / 2 - (big + gap + small) / 2, stage.x + 6, stage.x + stage.w - big - gap - small - 6);
   const y = clear(at.y + at.h / 2, stage.y + big / 2 + 12, stage.y + stage.h - big / 2 - 14);
   if (ways.length === 1) {
-    const beside = (size: number): Rect => ({ x: clear(at.x + at.w + gap, stage.x + 6, stage.x + stage.w - size - 6), y: y - size / 2, w: size, h: size });
+    const beside = (size: number): Rect => ({ x: clear(at.x + at.w + gap, stage.x + 6, stage.x + stage.w - size - 6), y: y - size * 0.62, w: size, h: size });
     return { whole: beside(big), young: beside(small) };
   }
   return { whole: { x, y: y - big / 2, w: big, h: big }, young: { x: x + big + gap, y: y - small / 2, w: small, h: small } };

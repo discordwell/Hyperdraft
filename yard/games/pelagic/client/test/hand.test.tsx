@@ -32,14 +32,14 @@ import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { meant, ownWords } from "../meant.ts";
-import { giveInk, inkKey, inkOf } from "../play.ts";
+import { giveInk, inkKey, inkOf, playsOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { DROP, mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
 import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
-import { NO_DRAFT } from "../turn.tsx";
+import { NO_DRAFT, ahead } from "../turn.tsx";
 import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
@@ -232,6 +232,29 @@ describe("the tooltip of a card", () => {
           expect(over(r.x + r.w / 2, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}`).toBe(TABLE);
           const byItsEdge = (form === "phone" ? PHONE_GHOST.w : held.w) * 0.42;
           expect(over(r.x + r.w / 2 + byItsEdge, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}, held by its left edge`).toBe(TABLE);
+        }
+      }
+  });
+
+  it("has its one price beside the empty place it was let go on, while it still asks whom it means", () => {
+    // Regression (a stranger, 2026-12-24): the Sixgill Shark's small price hung low in the middle, and the presses beside its place went to Maren.
+    const m = modelOf({ inner: new Water({ hunt: "a1-gannets", hand: ["sixgill-shark"], kin: ["kin-isopod-1"] }).state, draft: NO_DRAFT, spending: false });
+    const { fall } = mechOf(m.obs)!;
+    const view = fall.hand[0]!;
+    const plays = playsOf(view, (key) => ahead(m.obs.turn!, { t: "key", key }) !== null, []);
+    for (const { form, sizes } of GRIDS)
+      for (const [w, h] of sizes) {
+        const l = layoutFor(m, boxOf(w, h, form))!;
+        const b = boardOf(m)!;
+        const u = measureOf(l.stage, form === "phone", tallOf(b.hunter));
+        for (const seat of [0, 1, 2, 3, 4, 5]) {
+          const held = { now: { uid: view.card, by: "up", over: null, key: null, marked: [] }, view, plays, key: null, seat, waits: [] } as const;
+          const price = placesOf({ board: b, u, stage: l.stage, fall, held, given: 0, planning: true, pool: l.sources, sources: [], spent: [] }).find((x) => x.name === DROP.way("young"))!.rect;
+          const r = hollowRect(u, seat);
+          const [right, middle] = [l.stage.x + r.x + r.w, l.stage.y + r.y + r.h / 2];
+          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: beside it`).toBeGreaterThanOrEqual(0);
+          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: near it`).toBeLessThan(r.w / 2);
+          expect(price.y < middle && middle < price.y + price.h, `${w} by ${h}, place ${seat + 1}: at its height`).toBe(true);
         }
       }
   });
