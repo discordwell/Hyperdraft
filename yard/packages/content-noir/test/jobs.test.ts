@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "@yard/core";
-import { observe } from "@yard/core";
-import { act, edit, enc, end, noir, play, setHand, start } from "./verify/helpers.ts";
+import { cardUid, observe, spendAction } from "@yard/core";
+import { noir as shipped } from "../src/index.ts";
+import { act, edit, enc, end, flatEvents, noir, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two men at a bar who both swing this turn: the Bouncer for 12 (enemy 1) and a squad dick (enemy 2). */
 const bar = (...deck: string[]): GameState =>
@@ -51,6 +52,102 @@ describe("a habit in play that counts what your next turn brings", () => {
       "Each turn, after you draw your hand, draw 1 card for each Paired card in it.",
       "At the start of your turn, gain 3 Block for each enemy about to attack.",
     ]);
+  });
+});
+
+describe("whenever you spend 2 or more cards and none fits", () => {
+  // Regression: a Fill the same turn stopped it, and nothing on the card or the relic says so.
+  it.each([
+    ["with no Fill", "duck", false, true], ["with a Hunch from Deduce before it", "deduce", true, true], ["with Old Partner's Fill as the turn ends", "old_partner", true, true], ["with one card that fits", "duck", false, false],
+  ] as const)("%s", (_, first, plays, fires) => {
+    const s = start(noir, { case: "ninth_street_shakedown", deck: [first, "duck", fires ? "duck" : "jab", ...Array<string>(12).fill("duck")], relics: ["fountain_pen", "gossip_column"] });
+    const { events, state } = act(noir, plays ? play(noir, s, 1) : s, spendAction([2, 3].map(cardUid)));
+    const shaken = flatEvents(events).filter((e) => e.e === "status" && e["status"] === "shaken" && (e["delta"] as number) > 0).length;
+    expect([enc(state).piles.hand.length, shaken]).toEqual(fires ? [6, 2] : [5, 0]);
+  });
+});
+
+describe("what a relic gives for the start of a case", () => {
+  // Regression: nobody swings on turn 1, and Block or a Shaken given as you walk in was gone before anybody did.
+  it("is there when they first swing: Block, Shaken and Hesitate", () => {
+    const spared = (relics: string[], ends = 4): number => {
+      let s = start(shipped, { case: "ninth_street_shakedown", deck: Array<string>(15).fill("snoop"), relics });
+      for (let i = 0; i < ends; i++) s = end(shipped, s);
+      return s.run.hp;
+    };
+    const less = (relic: string, ends?: number) => spared([relic], ends) - spared([], ends);
+    expect([spared([], 1), less("umbrella", 2)]).toEqual([70, 8]);
+    for (const id of ["ward_bosss_card", "dossier", "forged_warrant"]) expect([id, less(id) > 0]).toEqual([id, true]);
+  });
+});
+
+describe("whenever a card in your hand becomes Paired", () => {
+  // Regression: the three said "a card you draw", and paid as well for cards made Paired in the hand and for cards taken back.
+  type Pays = { readonly relics: string[]; readonly habit?: string; readonly paid: (before: GameState, after: GameState) => number };
+  const THREE: readonly (readonly [string, Pays])[] = [
+    ["Matchbook", { relics: ["matchbook"], paid: (a, b) => (enc(b).player.block - enc(a).player.block) / 2 }],
+    ["Two-Headed Coin", { relics: ["two_headed_coin"], paid: (a, b) => enc(b).enemies[0]!.statuses.bleeding - enc(a).enemies[0]!.statuses.bleeding }],
+    ["Connections", { relics: [], habit: "connections", paid: (a, b) => (hp(a, 1) - hp(b, 1)) / 3 }],
+  ];
+  it.each(THREE)("%s pays once for a pair drawn, once for each card made Paired, and once for each that comes back Paired", (_, { relics, habit, paid }) => {
+    const deck = [habit ?? "jab", "three_card_monte", "jimmy", "jab", "jab", "case_file", "duck", "sweet_talk", "snoop", "duck", "sweet_talk", "snoop"];
+    const s = energy(start(noir, { case: "ninth_street_shakedown", deck, relics }), 9);
+    const set = habit === undefined ? s : play(noir, s, 1);
+    const holds = (uids: number[], x = set) => setHand(x, uids);
+    // Case File draws two jabs, a pair.
+    const asks = edit(holds([6]), (x) => { const p = enc(x).piles; p.unseen = [4, 5, ...p.unseen.filter((u) => u !== 4 && u !== 5)] as CardUid[]; });
+    const drawn = play(noir, asks, 6);
+    expect([enc(drawn).piles.hand, paid(asks, drawn)]).toMatchObject([[{ uid: 4, paired: true }, { uid: 5, paired: true }], 1]);
+    // Three-Card Monte draws one card and makes the whole hand Paired: the four left in it and the one drawn.
+    const monte = holds([2, 6, 7, 8, 9]);
+    const made = play(noir, monte, 2);
+    expect(paid(monte, made)).toBe(enc(made).piles.hand.length);
+    expect(enc(made).piles.hand.every((h) => h.paired)).toBe(true);
+    // Jimmy brings back the two spent last turn, Paired, and draws nothing.
+    const jimmy = holds([3], end(noir, holds([4, 6]), [4, 6])), back = play(noir, jimmy, 3);
+    expect([enc(back).piles.hand.map((h) => h.paired), paid(jimmy, back)]).toEqual([[true, true], 2]);
+  });
+});
+
+describe("one card played twice with Both", () => {
+  // Regression: one Paired mark stood for both plays, so what a Paired spend pays came twice.
+  it("is spent once Paired and once not, as it was played", () => {
+    const deck = [{ card: "cut_me_in", upgraded: false }, { card: "inside_job", upgraded: true }, { card: "jab", upgraded: true }, "jab", "duck", "duck", ...Array<string>(8).fill("duck")];
+    const s = energy(start(noir, { case: "ninth_street_shakedown", deck }), 9);
+    const once = play(noir, play(noir, play(noir, setHand(s, [1, 2, 3, 4], [3, 4]), 1), 2), 3, 1);
+    // It came back beside the other jab; with that one gone it is Paired with nothing.
+    const back = setHand(once, [3]);
+    expect(enc(back).piles.hand).toMatchObject([{ uid: 3, paired: false }]);
+    const lost = (x: GameState): number => hp(x, 2) - hp(end(noir, x), 2);
+    expect([lost(once), lost(play(noir, back, 3, 1))]).toEqual([6, 6]);
+  });
+});
+
+describe("whenever a step fills", () => {
+  /** The water tower, whose optional step one symbol fills; the last card fills it. */
+  const tower = (cards: string[], relics: string[] = []): GameState =>
+    energy(start(noir, { case: "chalk_on_the_water_tower", deck: [...cards, ...Array<string>(16 - cards.length).fill("duck")], relics }), 9);
+  const books = (s: GameState, uid: number): GameState => play(noir, s, uid);
+
+  // Regression: only the case's own steps set these off, though their words say a step.
+  it("the optional step sets it off too: Closing Argument, Case Board, the Telephone Slug and the Getaway Car, once each", () => {
+    const s = play(noir, play(noir, tower(["closing_argument", "case_board", "off_the_books"], ["telephone_slug", "getaway_car"]), 1), 2);
+    const done = books(s, 3), next = end(noir, done);
+    expect(enc(done).enemies.map((e, i) => enc(s).enemies[i]!.hp - e.hp)).toEqual(enc(s).enemies.map(() => 14));
+    expect(enc(done).enemies.map((e) => e.statuses.shaken)).toEqual(enc(s).enemies.map(() => 1));
+    expect([enc(next).player.energy, enc(next).piles.hand.length]).toEqual([5, 6]);
+    const quiet = end(noir, s);
+    expect([enc(quiet).player.energy, enc(quiet).piles.hand.length]).toEqual([3, 5]);
+  });
+
+  it("the optional step brings Closing In back for nothing, and only that step pays the Dime Novel", () => {
+    const begun = (relics: string[]) => edit(play(noir, tower(["closing_in", "off_the_books", "snap_judgment"], relics), 1, 1), (x) => void (x.run.hp = 40));
+    const s = begun(["dime_novel"]), done = books(s, 2);
+    // The step itself heals too, so the relic's 6 are read against a case without it.
+    expect([enc(done).piles.hand.find((h) => h.uid === 1)?.free, done.run.hp - books(begun([]), 2).run.hp]).toEqual([true, 6]);
+    // Snap Judgment fills one for each card played this turn, and the tower's first step asks for five.
+    const step = play(noir, edit(s, (x) => void (enc(x).turnState.played = 5)), 3);
+    expect([enc(step).piles.hand.find((h) => h.uid === 1)?.free, step.run.hp]).toEqual([true, 40]);
   });
 });
 
@@ -230,6 +327,15 @@ describe("cards that ask for a different turn", () => {
     expect(enc(played).piles.hand.find((h) => h.uid === 1)).toMatchObject({ free: true });
     const left = enc(played).player.energy;
     expect(enc(play(noir, played, 1, 1)).player.energy).toBe(left);
+  });
+
+  it("Closing In comes back for nothing when its own hit fills the step, and goes to the discard pile when it fills none (regression: it stayed in the discard pile)", () => {
+    const at = (hpLeft: number) => edit(start(noir, { case: "closing_time_at_the_anchor", deck: ["closing_in", ...Array<string>(11).fill("duck")] }), (x) => void (enc(x).enemies[0]!.hp = hpLeft));
+    const filled = play(noir, at(6), 1, 1);
+    expect(enc(filled).piles.hand.find((h) => h.uid === 1)).toMatchObject({ free: true });
+    const again = play(noir, filled, 1, enc(filled).enemies[0]!.uid);
+    expect([enc(again).player.energy, enc(again).piles.discard]).toEqual([enc(filled).player.energy, [1]]);
+    expect(enc(play(noir, at(7), 1, 1)).piles.discard).toEqual([1]);
   });
 
   it("Method fills 1 for each symbol the first time it is pitched, and never again", () => {
