@@ -5,8 +5,8 @@
 
 import type { Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
-import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
-import { ENTRIES_V, coursesIn, signsIn } from "./entries.ts";
+import type { Address, AnyEntry, Ask, Entries, EventEntry, Marked, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
+import { ENTRIES_V, coursesIn, linksOf, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
 import { cardsOf, groupsBy, relicsOf } from "./made/cards.ts";
@@ -110,9 +110,11 @@ function signsOf({ own, wiki }: EntriesFrom, e: Pick<Entries, "fights" | "foes" 
 }
 
 const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...s, text: m.mark(s.text, undefined, 1) }));
+/** The cards, foes and relics a text names, to stand beside it where nobody chose a picture. */
+const drawnIn = (text: Marked): Address[] => linksOf(text).filter((to) => /^[cer]:/.test(to));
 /** How to play as the game says it, or its hints' lines until it has steps. */
 function howOf({ own }: EntriesFrom, told: Told, m: Marker): Entries["how"] {
-  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play) };
+  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))) };
   const { line, turn, hard, run } = own.how;
   return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), ...(run === undefined ? {} : { run: stepsBy(m, run) }) };
 }
@@ -188,6 +190,11 @@ export function buildEntries(from: EntriesFrom): Entries {
     pages: pages.map((x) => known("u", x)),
     asks,
     plans: (told.plans.length > 0 ? told.plans : (own.plans ?? [])).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, undefined, 1)) })),
-    mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => ({ ...x, text: m.mark(x.text, undefined, 1) })),
+    mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => {
+      const text = m.mark(x.text, undefined, 1);
+      const told = m.mark(`${x.head} ${x.text}`, undefined, 1);
+      const pic = x.pic ?? drawnIn(told)[0] ?? linksOf(told).flatMap((to) => words.find((w) => `t:${w.id}` === to)?.sign ?? []).map((sign) => `glyph:${sign}`)[0];
+      return { ...x, text, ...(pic === undefined ? {} : { pic }) };
+    }),
   };
 }
