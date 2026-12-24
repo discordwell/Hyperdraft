@@ -55,10 +55,20 @@ const GROUND: Readonly<Record<string, string | undefined>> = {
   "scene/a3-end-room-shut": "#627c98", "scene/a3-end-waiting": "#151f2d",
 };
 
-/** A page's painting, with what the game writes on it, in the paintings' measure; null for one with none. */
+/** A page's painting as its drawing names it. */
+const idOf = (key: string): string => `whole-${key.replaceAll("/", "-")}`;
+
+/**
+ * A page's painting, with what the game writes on it, in the paintings' measure; null for one with none. What the game
+ * draws on another page's painting is seen only where that painting is, so it comes with it (the coordinator, 2026-12-24:
+ * "the boss's strips … come in with their painting. Until it is there the strip holds the place with its ground alone").
+ */
 export function wholeOf(key: string, wholes: Wholes, { w, h }: Size): string | null {
   const url = wholes[key], ground = GROUND[key];
-  if (url !== undefined) return `${ground === undefined ? "" : `<rect width="${w}" height="${h}" fill="${ground}"/>`}<image data-whole="${key}" href="${url}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${WRITTEN[key]?.() ?? ""}`;
+  if (url !== undefined) return `${ground === undefined ? "" : `<rect width="${w}" height="${h}" fill="${ground}"/>`}<image data-whole="${key}" href="${url}" id="${idOf(key)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${WRITTEN[key]?.() ?? ""}`;
   const on = DRAWN_ON[key], under = on === undefined ? null : wholeOf(on.page, wholes, { w, h });
-  return under === null ? null : under + on!.drawn();
+  const drawn = under === null ? "" : on!.drawn();
+  if (drawn === "") return under;
+  const there = `${idOf(key)}-there`;
+  return `${under}<mask id="${there}" maskUnits="userSpaceOnUse" width="${w}" height="${h}" style="mask-type:alpha"><use href="#${idOf(on!.page)}"/></mask><g mask="url(#${there})">${drawn}</g>`;
 }

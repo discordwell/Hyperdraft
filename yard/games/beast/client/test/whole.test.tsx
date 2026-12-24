@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { EndingSlot } from "../../../../packages/core/src/index.ts";
+import { holding } from "../../../../packages/shell/src/art/held.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import type { ArtTable, Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
@@ -92,6 +93,20 @@ describe("a story's page painted whole", () => {
   it("has the painting's own colour under what the game draws on it until the painting is there", () => {
     const all = lying(JOBS.map((j) => j.file));
     for (const key of Object.keys(DRAWN_ON)) expect(wholeOf(key, all, PLATE), key).toMatch(/^<rect width="1672" height="941" fill="#[0-9a-f]{6}"\/><image /);
+  });
+
+  // Regression (filmed, 2026-12-24): with the painting on its way, the boss stood in its bars on that flat colour.
+  it("shows what the game draws on a painting only where that painting is", () => {
+    for (const [key, on] of Object.entries(DRAWN_ON)) {
+      const drawn = on!.drawn(), page = wholeOf(key, { [under(key)]: "/painting.webp" }, PLATE)!;
+      if (drawn === "") continue;
+      const [, mask, painting] = /<mask id="([^"]+)"[^>]*><use href="#([^"]+)"\/><\/mask>/.exec(page)!;
+      expect(page.endsWith(`<g mask="url(#${mask})">${drawn}</g>`), key).toBe(true);
+      expect(page, key).toMatch(new RegExp(`<image [^>]*href="/painting.webp"[^>]*id="${painting}"`));
+      // Held without its painting, there is nothing for it to be seen on.
+      const held = holding(page);
+      expect([held.waits, held.svg.includes(`id="${painting}"`)], key).toEqual([["/painting.webp"], false]);
+    }
   });
 
   it("leaves no old Beast on any page once all of them are there", () => {
