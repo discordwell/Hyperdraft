@@ -50,6 +50,7 @@ import { cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { Marks } from "../mechanics/train/marks.ts";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Act } from "../mechanics/types.ts";
@@ -58,7 +59,7 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, HalfMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, HalfMark, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith, linesWith } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -905,12 +906,15 @@ export function Fight(props: Props) {
   const asks = heldKey === null || heldCard === undefined ? null : heldLay === undefined ? heldCard.cost : Number(layPrice(heldCard.text) ?? heldCard.cost);
   /** The foe a card is held over. */
   const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
-  /** What the card held is about where it is: coupled on the carriage it is over, or anywhere else played. */
-  const about: Marks = !newest || choice !== null || moveKey !== null || movedTo !== null ? NO_MARKS
+  /** What the card held is about where it is: coupled on the carriage it is over, a carriage moved there, or anywhere else played. */
+  const about: Marks = !newest || choice !== null ? NO_MARKS
+    : movedTo !== null ? (moveKey === null ? NO_MARKS : marksWith(ahead, { card: laidHeld!.card, on: (laidHeld!.to as { readonly flatcar: number }).flatcar, foe: null }))
     : laidHeld !== null ? (laidHeld.to.to === "carriage" ? marksWith(ahead, { card: laidHeld.card, on: laidHeld.to.flatcar, foe: null }) : NO_MARKS)
     : heldUid === null || heldUid === PAN_LUMP ? NO_MARKS
     : heldAt !== null ? marksWith(ahead, { card: heldUid, on: heldAt, foe: null })
     : playsOf(m.legal, heldUid).length > 0 ? marksWith(ahead, { card: heldUid, on: null, foe: over }) : NO_MARKS;
+  /** The Play lines carriages do before the next turn, or would if a foe destroys them, with what is held let go where it is. */
+  const playLines = !newest || choice !== null || m.shell.busy ? [] : linesWith(ahead, heldOver);
   /** The energy the card held would leave, over a place that takes it. */
   const left = energy === null || asks === null || asks === 0 ? null : energy - asks;
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
@@ -931,6 +935,8 @@ export function Fight(props: Props) {
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     return c === undefined ? "Its card" : cardLabel(c);
   };
+  /** A card's words, as its owner's deck has them. */
+  const cardText = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.text ?? "";
   /** What a carriage the last step took off says of it; null for any other. */
   const lostSays = (flatcar: number): TipWords | null => {
     const lost = lostNow.get(flatcar);
@@ -1225,8 +1231,12 @@ export function Fight(props: Props) {
         const hat = hatAt === null ? null : <ClaimedBy flatcar={f.flatcar} claim={claim!} laid={f.marked !== null} rect={{ ...hatAt, x: hatAt.x - raised.x, y: hatAt.y - raised.y }} />;
         /** What the carriage does stands over its small card, and over a hat on that. */
         const workGap = phone !== null || hatAt === null ? 10 : Math.max(10, raised.y - hatAt.y + 4);
+        /** By its card, or, of a carriage held to be moved, by the place it will have. */
+        const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : x.card === card));
+        const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={x.when} line={x} words={cardText(x.card)} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
         const marks = (
           <>
+            {moveKey === null && lineMarks(top?.uid)}
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
             <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} />
@@ -1245,6 +1255,8 @@ export function Fight(props: Props) {
             {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim?.works === false && f.marked === null} marks={f.marked === null ? marks : null} lift={liftCar(f, spot.chip)} aloft={laidHeld?.card === f.coupled.uid || changesWith === f} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {lies !== null && <span data-lies={f.flatcar} aria-hidden="true" style={{ ...at(raised), pointerEvents: "none", zIndex: "var(--z-live)" }}><ChipFace card={lies} flatcar={f.flatcar} zone={null} rect={raised} marked /></span>}
             {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim?.works === false} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {/* The Play line of the card held over it, and of whatever will stand here once the one in the air is let go. */}
+            {(lies !== null || moveKey !== null) && <span style={{ ...at(raised), pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>{lineMarks(lies?.uid)}</span>}
             {/* The hat of who climbs aboard, on the small card of one held over it as on one laid there. */}
             {top === null && hat !== null && <span style={{ ...at(raised), pointerEvents: "none", zIndex: "var(--z-live)" }}>{hat}</span>}
             {/* The one it changes places with, where it will stand. */}

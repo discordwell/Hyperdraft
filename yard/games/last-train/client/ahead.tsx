@@ -25,6 +25,7 @@ import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Marks } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
@@ -34,6 +35,8 @@ import { sounds } from "./heard-now.ts";
 import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge, Half } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
+import { lineGives } from "./gives.ts";
+import { cardSides } from "./sides.ts";
 import { often } from "./words.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
@@ -51,13 +54,13 @@ export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readon
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
 /** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
 export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), and why it would do nothing played now (idle.ts). */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; now?: PlaysIn }>();
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -112,6 +115,13 @@ export function marksWith(fight: FightObs | null, at: HeldAt): Marks {
 export function idleOf(fight: FightObs | null, card: number): string | null {
   const r = fight === null ? undefined : READERS.get(fight);
   return r === undefined ? null : once(r.idles, card, () => r.idle(card));
+}
+
+const NO_LINES: readonly LineNow[] = [];
+/** The Play lines carriages do before the next turn, or would if they are destroyed: as the turn stands, or with what is held let go where it is. */
+export function linesWith(fight: FightObs | null, held: Held | null): readonly LineNow[] {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_LINES : once(r.lined, JSON.stringify(held), () => r.lines(held));
 }
 
 /** What another end of this turn would do: a card held over a carriage or a foe, before it is let go. Null for one the train refuses. */
@@ -313,9 +323,9 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
       ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
       ...(w.energy > 0 ? [`${w.energy} energy`] : []),
     ];
-    return parts.length === 0 ? [] : [{ when: w.when, does: parts.join(", ") }];
+    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
   });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${WHEN[x.when]}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
+  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
 /** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
@@ -594,6 +604,36 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
+    </span>
+  );
+}
+
+/** When a carriage does its Play line, in the words of its mark. */
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line" };
+/** What the mark says: when, how often, and the line itself, as its card says it. */
+const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
+
+/**
+ * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, the upper half
+ * of a ticket and what the line comes to, in the signs PLAY has in the hand; what it takes of hers with a minus. Its frame is
+ * whole where the line will be done, and dashed where it waits for a foe to destroy the carriage.
+ * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
+ */
+export function LineMark(props: { readonly line: LineNow; readonly words: string; readonly chip: Rect; readonly most: number; readonly under: number }) {
+  const { line, chip } = props;
+  const look = MARK[useForm()];
+  const said = lineSaid(line, props.words);
+  const tip = useTip({ title: "Play line", line: said }, { focusable: false, page: "t:play" });
+  const signs = lineGives(props.words, line);
+  return (
+    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: chip.w / 2, top: chip.h - 7 + props.under * (look.h + 2), transform: "translateX(-50%)", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+      <Glyph name="play-line" size={look.px} />
+      {signs.map((s, i) => (
+        <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={look.px - 1} />}
+          {s.text !== undefined && <span>{s.text}</span>}
+        </span>
+      ))}
     </span>
   );
 }

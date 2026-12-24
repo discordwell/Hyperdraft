@@ -8,15 +8,15 @@
 // that carriage's, not the card's. So a card or a word that comes later has its marks with no line written here, but for one
 // that names a carriage and changes nothing on it (`names`).
 
-import type { CardUid, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
 import type { Act, TrainCtx, TrainState } from "../types.ts";
 import { at, carNamed } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { fromOf, playCard } from "./acts.ts";
 import { aimsAtTarget, doneAsPlayed } from "./cards.ts";
-import { lay } from "./lays.ts";
-import { ctxOf, trainIn } from "./port.ts";
+import { lay, moveCarriage, moveProblem } from "./lays.ts";
+import { carsAimed, ctxOf, trainIn } from "./port.ts";
 import { dataOfCard, isBoxcar } from "./side.ts";
 import { foesOf } from "./strike.ts";
 import { whistle } from "./whistle.ts";
@@ -126,6 +126,16 @@ const inAll = (all: readonly Marks[]): Marks => {
 };
 
 /**
+ * A coupled carriage held over another place is about whom the foes go for once it stands there, itself too. A foe goes for a
+ * place, or for the carriage that has hit hardest, or was coupled last: his own word says which (foe-words/cars.ts).
+ */
+function marksMoved(es: EncSim, ctx: TrainCtx, card: number, flatcar: number): Marks {
+  if (moveProblem(ctx, { card, flatcar }, () => "") !== null) return NO_MARKS;
+  moveCarriage(ctx, { card, flatcar });
+  return { ...NO_MARKS, carriages: carsAimed(es, { ...ctx.s, cars: { ...loadedCars(ctx) } }) };
+}
+
+/**
  * `marksOf` for a page, on a public copy of a fight: what comes off the draw pile does nothing there (types.ts `blind`), for
  * nobody knows what it will be. A card that needs a foe and is held over none yet has the marks it would have on each.
  */
@@ -136,6 +146,8 @@ export function marksAt(game: Game, state: GameState, card: CardUid, on: number 
     const es = encSim({ game, state: copy, log: createLog(false) });
     const s = trainIn(es)!;
     s.blind = [];
+    const ctx = ctxOf(es, s);
+    if (on !== null && Object.values(s.cars).includes(card as number)) return marksMoved(es, ctx, card as number, on);
     if (on === null) startCardPlay(es, card, foe);
     return marksOf(ctxOf(es, s), card, on, foe);
   };

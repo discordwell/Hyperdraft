@@ -67,6 +67,8 @@ import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from ".
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
+import { linesNow } from "../mechanics/train/lines-now.ts";
 import { marksAt } from "../mechanics/train/marks.ts";
 import { playsNow } from "../mechanics/train/plays-now.ts";
 import { berthCards } from "../mechanics/train/runstate.ts";
@@ -180,7 +182,7 @@ function readEnd(g: Game, s: GameState, w: End, least?: number): TurnAhead | nul
  * there, or leaves a choice open.
  */
 function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
-  const next = actAhead(g, s, "play" in held ? held.play : `mech:${TRAIN}:${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
+  const next = actAhead(g, s, heldKey(held));
   const end = readEnd(g, s, { lever: "end", ...held });
   if (next === null || end === null) return null;
   const es = onTurn(next) ? quiet(g, next) : null;
@@ -193,6 +195,17 @@ function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
     return { energy, cinders: dropsOf(ctx, lever, would), would };
   };
   return { end, pulls: { highball: pull("highball"), wide: pull("wide") } };
+}
+
+/** The act a card held makes, let go where it is, by core's own key. */
+const heldKey = (held: Held): string => ("play" in held ? held.play : `mech:${TRAIN}:${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
+
+/** The Play lines carriages do before the next turn, as the turn stands or with what is held let go where it is. */
+function linesAfter(g: Game, s: GameState, held: Held | null): readonly LineNow[] {
+  if (held === null) return linesNow(g, s);
+  const key = heldKey(held);
+  const a = legalAction(g, s, key)?.action;
+  return linesNow(g, s, { key, play: a?.t === "play" ? { card: a.card, target: a.target } : null });
 }
 
 /** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
@@ -254,7 +267,7 @@ function startAt(s: LtState): Started | null {
   return { id: s.start.id, at };
 }
 
-/** The legal actions, in the order the page draws them: plays (a Cinder thrown out of the ash pan one of them), END TURN, HIGHBALL, Wide open, the sight's moves, lays, lifts on a turn; the pack's anywhere else, but that a Berth asks for its card on the chart, never over an offer. A start is its one fight: it opens, and past it nothing is legal. */
+/** The legal actions, in the order the page draws them: plays (a Cinder thrown out of the ash pan one of them), END TURN, HIGHBALL, Wide open, the sight's moves, lays, lifts, a coupled carriage's moves on a turn; the pack's anywhere else, but that a Berth asks for its card on the chart, never over an offer. A start is its one fight: it opens, and past it nothing is legal. */
 function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   const start = startAt(s);
   if (start !== null && start.at !== "fight") return start.at === "door" ? [{ key: openKey(start.id), action: { t: "open" } }] : [];
@@ -322,6 +335,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     shuts: (key) => shutAfter(g, s.inner, key),
     marks: ({ card, on, foe }) => marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null),
     idle: (card) => idleNow(g, s.inner, card as CardUid),
+    lines: (held) => linesAfter(g, s.inner, held),
   });
   return fight;
 }
@@ -426,7 +440,8 @@ function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
 /**
  * Each train `fire` and the acts just before it, wrapped in a `car` block labelled with its flatcar, in every block's
  * children (contract.md `shown`; ask T7-early-firing for a train event before a car's acts, which would make this
- * unneeded). The order of every event is kept, so the fold ends where it did.
+ * unneeded). A carriage's Play line is such a block too, from its `line` to its `lined`, the carriages it sets off in it.
+ * The order of every event is kept, so the fold ends where it did.
  */
 function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
@@ -435,21 +450,63 @@ function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
       out.push({ ...x, children: carBlocks(x.children) });
       continue;
     }
-    const flatcar = trainEvent(x) && x.ev === "fire" ? flatcarOf(x) : null;
+    const flatcar = trainEvent(x) && (x.ev === "fire" || x.ev === "lined") ? flatcarOf(x) : null;
     if (flatcar === null) {
       out.push(x);
       continue;
     }
     let from = out.length;
-    while (from > 0 && isAct(out[from - 1]!, out[from - 2])) from--;
+    if ((x as Train).ev === "lined") from = Math.max(0, out.findLastIndex((y) => !("block" in y) && trainEvent(y) && y.ev === "line"));
+    else while (from > 0 && isAct(out[from - 1]!, out[from - 2])) from--;
     const acts = out.splice(from);
     out.push({ block: BLOCK.car, label: String(flatcar), children: [...acts, x] } as unknown as EventBlock);
   }
   return out;
 }
 
-/** Daisy's own Block or health moving. */
-const onDaisy = (x: LogEntry): boolean => !("block" in x) && (x.e === "block" || x.e === "hp") && x.unit.unit === "player";
+/** Whether an entry of the log is such an event, or a block with one in it. */
+const holdsOne = (x: LogEntry, test: (e: GameEvent) => boolean): boolean => ("block" in x ? walk(x.children, test) : test(x));
+
+/** What puts carriages at other places of the train, and what takes one off it. */
+const PLACES: ReadonlySet<string> = new Set(["lay", "lift", "couple", "swap", "moved", "turned", "closeUp", "build", "board", "off"]);
+const LEAVES: ReadonlySet<string> = new Set(["loose", "saved", "uncouple", "hook", "pull", "tip", "cut", "kick"]);
+const inPlaces = (e: GameEvent): boolean => trainEvent(e) && PLACES.has(e.ev);
+const offTrain = (e: GameEvent): boolean => trainEvent(e) && LEAVES.has(e.ev);
+
+/**
+ * A carriage stands on the train while it does its Play line. One destroyed is told off it before the line, and one coupled
+ * is told onto it after: so the first is told to leave once it has done the line, and the second to couple before it, where
+ * nothing between the two changes what stands where. A coupled one's own line that takes a carriage off the train is told
+ * first, as it is done: that carriage was the back one while the new one did not stand yet. What the going of one sets off
+ * on it (a Powder Car's blast) comes from it as well, while it stands.
+ */
+function linesStanding(entries: readonly LogEntry[]): LogEntry[] {
+  const out = entries.map((x): LogEntry => ("block" in x ? { ...x, children: linesStanding(x.children) } : x));
+  const does = (x: LogEntry, card: unknown): boolean => "block" in x && (x.block as string) === BLOCK.car && x.children.some((y) => !("block" in y) && trainEvent(y) && y.ev === "lined" && y.about?.card === card);
+  for (const e of [...out]) {
+    if ("block" in e || !trainEvent(e)) continue;
+    const i = out.indexOf(e);
+    if (e.ev === "couple") {
+      const from = out.findIndex((x, j) => j < i && does(x, e.about?.card));
+      if (from < 0 || out.slice(from, i).some((x) => holdsOne(x, (y) => inPlaces(y) || offTrain(y)))) continue;
+      out.splice(i, 1);
+      out.splice(from, 0, e);
+    } else if (LEAVES.has(e.ev)) {
+      const to = out.findLastIndex((x, j) => j > i && does(x, e.about?.card));
+      if (to < 0 || out.slice(i + 1, to + 1).some((x) => holdsOne(x, inPlaces))) continue;
+      out.splice(to + 1, 0, e);
+      let own = i + 1;
+      while (isAct(out[own]!, out[own - 1])) own++;
+      const flatcar = flatcarOf(e);
+      if (own > i + 1 && flatcar !== null) out.splice(i, own - i, { block: BLOCK.car, label: String(flatcar), children: out.slice(i + 1, own) } as unknown as EventBlock);
+      else out.splice(i, 1);
+    }
+  }
+  return out;
+}
+
+/** Daisy's own Block or health moving, by itself or in what a carriage does. */
+const onDaisy = (x: LogEntry): boolean => holdsOne(x, (e) => (e.e === "block" || e.e === "hp") && e.unit.unit === "player");
 
 /**
  * A foe's hit on a carriage in the order it is taken: her Block spent first, then what the carriage takes of it (a
@@ -884,7 +941,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown", "burst"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[]))), before.inner), after.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").

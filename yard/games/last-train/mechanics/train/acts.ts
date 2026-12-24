@@ -88,6 +88,7 @@ export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, time
   if (c === null || ctx.s.blind?.includes(card) === true) return;
   ctx.s.lined = [...(ctx.s.lined ?? []).filter((x) => x !== card), card];
   for (let i = 0; i < times && !ctx.port.over(); i++) {
+    ctx.sees?.line?.(card, flatcar);
     ctx.port.emit("line", 0, { card, flatcar });
     const dealt = doActs(ctx, c.data.played[tier], { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar });
     ctx.port.emit("lined", dealt, { card, flatcar });

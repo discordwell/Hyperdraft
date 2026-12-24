@@ -21,7 +21,7 @@ import { hitNow } from "./strike.ts";
 export type Does = { readonly do: "hit" | "block" | "draw" | "energy" | "heat" | "rattle" | "flag"; readonly ns: readonly number[] };
 
 /** An act's numbers now, or null for one of another kind. */
-function doesNow(ctx: TrainCtx, a: Act, d: Doing): Does | null {
+export function doesNow(ctx: TrainCtx, a: Act, d: Doing): Does | null {
   switch (a.do) {
     case "hit": {
       const { n, times } = hitNow(ctx, a, d);
