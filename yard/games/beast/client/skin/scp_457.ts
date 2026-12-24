@@ -115,6 +115,8 @@ type Way = {
   readonly tints: { readonly low: Tint; readonly high: Tint; readonly cuff: Tint; readonly edge: Tint; readonly root: Tint; readonly middle: Tint; readonly end: Tint; readonly hairRoot: Tint; readonly hairEnd: Tint; readonly tie: Tint; readonly trousers: Tint }; readonly glow: number;
 };
 const TROUSERS = tint(0x35343b);
+/** The flames of his hair: x, y, z, how big, how far it lags. */
+const LOCKS: readonly (readonly [number, number, number, number, number])[] = [[-7.4, 9, 3, .72, .1], [-4.2, 13.2, 1, .95, .02], [0, 14.6, 3, 1.12, .1], [3.6, 13.6, 0, 1.25, .16], [7, 10.6, 1, .98, .26], [8.6, 5.4, -2, .72, .34], [-1.6, 13, -5, 1.3, .06], [4.8, 11, -6, 1.1, .2]];
 const THIN: Way = {
   x: -16, hem: [0, 78, 0], collar: [0, 122, 0], coat: [9, 6.8, 7.4, 9, 8.6, 4.4], deep: .74,
   head: [0, 137, 1], skull: [9.6, 15.6], hair: .55, smiles: -.4, hollow: 1,
@@ -274,7 +276,7 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
   }
   eyes.position.y = 2.3;
   sweat.ball(coat(0xe8f6ff, .1, .3), 7.4, 0, 6.2, 1.3, 2.1, 1);
-  const mouth = soft(head, material, 10, 6), cap = soft(head, material, 10, 24), locks = [[-7.4, 9, 3, .72, .1], [-4.2, 13.2, 1, .95, .02], [0, 14.6, 3, 1.12, .1], [3.6, 13.6, 0, 1.25, .16], [7, 10.6, 1, .98, .26], [8.6, 5.4, -2, .72, .34], [-1.6, 13, -5, 1.3, .06], [4.8, 11, -6, 1.1, .2]].map((at) => ({ at: at as readonly [number, number, number, number, number], it: soft(head, material, 11, 9) }));
+  const mouth = soft(head, material, 10, 6), cap = soft(head, material, 10, 24), locks = LOCKS.map((at) => ({ at, it: soft(head, material, 11, 9) }));
 
   // His hands: two fingers up under the card, the flat of it as he strikes, a fist on the arch, and one in his pocket.
   const up = piece(body), flat = piece(body), grip = piece(body), rest = piece(body), other = piece(body);

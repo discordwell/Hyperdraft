@@ -22,7 +22,7 @@ export type Chains2317 = {
 };
 
 /** Which chain, by its place from the left, comes off first, second and so on: the outer ones first. */
-export const SPRUNG = [0, 6, 1, 5, 2, 4, 3] as const;
+export const SPRUNG: readonly number[] = [0, 6, 1, 5, 2, 4, 3];
 /** How much of the height a scene gives a figure one unit of its model is (the shell's cinema/stage.tsx `UNIT`). */
 export const WAY = 0.92;
 /** How high it stands on the stage in its own units, and its hand, which is no bigger than a crumb there while nothing strikes. */
