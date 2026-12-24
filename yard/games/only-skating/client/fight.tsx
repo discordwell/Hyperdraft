@@ -32,6 +32,7 @@ import type { Said as Line_ } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TAKES_CLICKS, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
@@ -308,7 +309,7 @@ export function OnceOff(props: { readonly line: LineView; readonly phone?: boole
   if (first === 0 && !grind) return null;
   const phone = props.phone === true;
   return (
-    <span {...tip} data-once="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 10, fontSize: phone ? 11 : "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+    <span {...tip} data-once="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 10, fontSize: phone ? asText(11) : "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       {/* A card, or a grind, with what the wheel then gives for it. */}
       {first > 0 && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
