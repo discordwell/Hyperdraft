@@ -20,8 +20,8 @@ function tip(ctx: TrainCtx, { by }: Said): void {
   if (flatcar !== null) wreck(ctx, flatcar, "tip");
 }
 
-/** The carriage a `cut` is for: the back one, and none once a Highball has been thrown this turn. */
-const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? null : foesCar(ctx, "rear", null));
+/** The carriage a `cut` is for: the back one of a train that has Highballed this turn, and none of one that has not. */
+const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? foesCar(ctx, "rear", null) : null);
 
 /** Whether the kicker, on this flatcar (null: on none), has nowhere left to go but the cab. */
 const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(metCars(ctx)).length === 0 : ahead(ctx, on).length === 0);
@@ -72,7 +72,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
       const flatcar = overTheCut(ctx);
       if (flatcar !== null) wreck(ctx, flatcar, "cut");
     },
-    says: () => "destroys your back carriage, unless you Highball this turn",
+    says: () => "destroys your back carriage, if you Highball this turn",
     names: overTheCut,
   },
   kick: {
