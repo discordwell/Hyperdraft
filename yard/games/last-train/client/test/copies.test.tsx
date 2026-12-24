@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -155,13 +155,13 @@ describe("where its train stands", () => {
 });
 
 /** What the page plays as `key` is pressed, each beat with when; and what it is told of its words and its fall. */
-function played(s: LtState, key: string, hp?: number) {
+function played(s: LtState, key: string, hp?: number, level: MotionLevel = "light") {
   const { engine } = client;
   if (hp !== undefined && s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
   const [before, r] = [engine.observe(s), step(s, key)];
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
+  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal");
   const told = (flat(shown as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated").map((e) => e.text ?? e.e);
   return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told };
 }
@@ -186,6 +186,14 @@ describe("what it does, played", () => {
     for (const g of gives) expect(g.at + GIVES.lands).toBeLessThan(lands.at);
     // Its blow sets out only as the last share is on its way, and does not stand there struck out before the hit.
     expect(strikes.at).toBeGreaterThanOrEqual(gives.at(-1)!.at);
+  });
+
+  it("hits her in one blow with the motion off, with nothing thrown before it", () => {
+    const { beats } = played(step(works(TRAIN), "endTurn:").state, "endTurn:", undefined, "off");
+    expect(cue(beats, "gives")).toEqual([]);
+    const strikes = beats.findIndex(({ b }) => b.beat === "attack" && b.who === WORKS);
+    expect(strikes).toBeGreaterThanOrEqual(0);
+    expect(beats.findIndex(({ b }) => b.beat === "hit" && b.who === FIG.hero)).toBeGreaterThan(strikes);
   });
 
   it("melts the copies as their carriages burn up", () => {

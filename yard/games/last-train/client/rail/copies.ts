@@ -50,8 +50,8 @@ const MELTS = { hot: 110, down: 330, slag: 900 } as const;
 const SWELLS = 1.45;
 /** How long the iron of one that runs back is on its way into the Works. */
 const RUNS_MS = 300;
-/** As it comes, its arm is held out so far behind its middle, in its widths, and this high over the wagons, in theirs. */
-const LAYS = { behind: 0.95, over: 0.62 } as const;
+/** As it comes, its arm is held out so far behind its middle, in its widths, and this high over the wagons, in theirs; and it ends where the drawing of the Works at rest has it: from its pin, in shares of its width and its height. */
+const LAYS = { behind: 0.95, over: 0.62, rests: [0.62, -0.04] } as const;
 /** No coming takes longer than this. */
 const POURS_AT_MOST_MS = 10_000;
 /** How far behind her carriage's a copy's moves are. */
@@ -224,6 +224,7 @@ export class Copies {
 
   /** Each number that is thrown, where it is at `t`; once it has landed it is seen no more until the page draws the next turn's. */
   private throws(t: number): void {
+    this.thrown = this.thrown.filter((x) => x.el.isConnected);
     for (const { el, at, pace, from, to } of this.thrown) {
       const b = to(), swell = out(over(t, at, GIVES.leaves * pace)), u = smooth(over(t, at + GIVES.leaves * pace, (GIVES.lands - GIVES.leaves) * pace));
       el.style.zIndex = "1";
@@ -311,7 +312,7 @@ export class Copies {
     if (pin !== null && feet !== null && this.let !== null && t < this.let + FOLDS_MS) {
       // From where it was held behind the Works, wherever that is by now.
       const u = smooth(over(t, this.let, FOLDS_MS)), from = { x: (LAYS.behind - PIN[0]) * feet.w, y: PIN[1] * feet.h - LAYS.over * this.wide };
-      return { x: pin.x + from.x + (0.2 * feet.w - from.x) * u, y: pin.y + from.y + (-0.1 * feet.h - from.y) * u };
+      return { x: pin.x + from.x + (LAYS.rests[0] * feet.w - from.x) * u, y: pin.y + from.y + (LAYS.rests[1] * feet.h - from.y) * u };
     }
     const last = this.aims.at(-1);
     if (pin === null || feet === null || last === undefined || t < this.aims[0]!.at || t >= last.at + last.ms + FOLDS_MS) return null;
