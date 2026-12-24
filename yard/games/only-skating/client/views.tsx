@@ -42,7 +42,7 @@ import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } 
 import type { ShelfCard, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { Costs, PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
 import type { Figure } from "./quits.tsx";
@@ -608,6 +608,7 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
     <h2 data-region="work-asked" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, margin: 0, fontSize: props.phone === true ? "var(--fs-lg)" : "var(--fs-xl)", flexShrink: 0 }}>
       <Glyph name={work.glyph} size={props.phone === true ? 20 : 28} />
       {work.ask(study.left)}
+      {study.costs !== undefined && <Costs n={study.costs} />}
       {props.paid !== null && <PlacePays paid={props.paid} phone={props.phone === true} />}
     </h2>
   );
@@ -642,6 +643,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
       <>
         <Glyph name={WORK[does].glyph} size={24} />
         <span className="display">{WORK[does].take}</span>
+        {o.screen.costs !== undefined && <Costs n={o.screen.costs} />}
       </>
     ),
   };

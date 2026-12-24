@@ -1,13 +1,16 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import { lived } from "../app/held.ts";
 import type { Rect, StageScene, Swing } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
+import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
 import type { Footing, Lighting } from "./keyed.ts";
+import { paintedTexture } from "./painted-texture.ts";
 import { isShared, join, leave } from "./shared.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
@@ -168,17 +171,15 @@ export function release(group: THREE.Object3D) {
 }
 
 function glow() {
-  const image = document.createElement("canvas");
-  image.width = image.height = 128;
-  const ctx = image.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
-  gradient.addColorStop(0,"white");
-  gradient.addColorStop(.14,"#ffffff88");
-  gradient.addColorStop(.52,"#ffffff23");
-  gradient.addColorStop(1,"#ffffff00");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,128,128);
-  return new THREE.CanvasTexture(image);
+  return paintedTexture(128,128,ctx => {
+    const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+    gradient.addColorStop(0,"white");
+    gradient.addColorStop(.14,"#ffffff88");
+    gradient.addColorStop(.52,"#ffffff23");
+    gradient.addColorStop(1,"#ffffff00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,128,128);
+  });
 }
 
 /** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
@@ -208,7 +209,8 @@ export function mover(model: Cast) {
     root.scale.copy(built.size);
     const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
-    if ((act?.began ?? null) !== began) {
+    // More of a way home than it had is a move that began and ended between two frames: it was never seen anywhere else.
+    if ((act?.began ?? null) !== began || away > was) {
       began = act?.began ?? null;
       left.across = drawn.across - across;
       left.up = drawn.up - up;
@@ -712,15 +714,15 @@ export function makeTitle(style:Cinema) {
       };
     };
     let pressed:number | null = null;
-    const eye = lookout(performance.now());
+    const eye = lookout(lived(performance.now()));
     const leave = sees === undefined ? undefined : watchSomebody({
-      comes: () => eye.comes(performance.now()),
-      stirs: () => eye.stirs(performance.now()),
+      comes: () => eye.comes(lived(performance.now())),
+      stirs: () => eye.stirs(lived(performance.now())),
       press: (x,y,on) => {
         // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
         if (pressed !== null || !on.contains(canvas)) return;
         const at = fromHim(x,y);
-        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = lived(performance.now());
       },
     });
     let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
@@ -765,8 +767,9 @@ export function makeTitle(style:Cinema) {
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time,.35*close.knock);
     };
-    let previous = performance.now();
-    function tick(ms:number) {
+    let previous = lived(performance.now());
+    function tick(at:number) {
+      const ms = lived(at);
       // Nobody can have touched him before he stood there: a slow machine is seconds at its first picture.
       if (opened === null) { opened = ms; eye.stirs(ms); }
       if (ms - previous >= 32) { draw(ms); previous = ms; }
@@ -775,9 +778,11 @@ export function makeTitle(style:Cinema) {
     draw(previous);
     if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
+    // A still one is drawn once, so nothing else would draw it again.
+    const graphics = graphicsOf(canvas,{now:() => performance.now()},redraw.current);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); graphics.stop(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

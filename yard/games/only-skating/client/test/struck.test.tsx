@@ -71,7 +71,7 @@ describe("an officer in the middle of her line of foes", () => {
   type Swing = NonNullable<NonNullable<Parameters<ReturnType<typeof vigil.makeCast>["animate"]>[4]>["swing"]>;
   /** One of them in an act of his, `at` of the way to it and `held` in it. */
   const acts = (key: string, what: string, at: number, held = 0) => {
-    const cast = vigil.makeCast(key, 0), swing: Swing = { at, left: 1, held, by: "raise", with: what };
+    const cast = vigil.makeCast(key), swing: Swing = { at, left: 1, held, by: "raise", with: what };
     cast.animate(1, 0, 0, null, { struck: null, walked: null, swing });
     cast.root.updateMatrixWorld(true);
     const place = (o: T.Object3D | undefined) => o!.getWorldPosition(new T.Vector3());

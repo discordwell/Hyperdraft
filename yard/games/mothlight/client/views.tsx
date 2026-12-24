@@ -2,16 +2,18 @@ import type { ReactNode } from "react";
 import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { AHEAD, moodBehind, moodOf } from "./skin/light.ts";
+import type { Does } from "./skin/light.ts";
+import { AHEAD, AT, DOES, PACE, PLACES, WARMED, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
-import { foesAhead } from "./ahead.ts";
+import { covesAhead, foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
 import { SettingsPage } from "./lamp-room.tsx";
@@ -20,6 +22,7 @@ import { DRESS } from "./dress.tsx";
 import { Boat } from "./boat.tsx";
 import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
+import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
@@ -30,7 +33,7 @@ import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
-import { pipOn } from "./water.ts";
+import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
@@ -132,20 +135,59 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
 const OPEN: ReadonlySet<PageKind> = new Set(["title", "newRun", "reward"]);
 
 /**
+ * The last page of a run that was lost is the sea it was lost on: every light is out but the eyes of who put it out, and
+ * nothing is cut (2026-12-23: a drawing of another sea came up over it). Null where nobody is known to have.
+ */
+function lostSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m), left = lostStood(m);
+  if (o === null || left === null) return null;
+  const sea = windowIn(box), at = o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind;
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, false), tier: at === LAST_STOP ? 2 : 0, alive: 0, dark: 1, flame: 0 },
+    backdrop: BETWEEN,
+    figures: lostFigures(box, left).map((f, i) => ({ id: f.id, art: i === 0 ? "hero" : `enemy/${left[i - 1]!.enemy}`, faces: i === 0 ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: i === 0 ? "medium" : weightOf(left[i - 1]!.enemy), kind: "fighter", dark: false, ...(i === 0 ? { mood: healthOf(o, 0) } : {}) })),
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/** The last page of a run that was won stands on the sea too, once that has the scene for it (skin/scenes/end.ts). */
+function wonSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m);
+  if (o?.screen.view !== "over" || o.screen.result !== "won") return null;
+  const sea = windowIn(box), pip = pipHome(box);
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, true), flame: 5, alive: 1, lit: 0, near: 1, home: paceOf(m) },
+    backdrop: BETWEEN,
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/**
  * The sea behind a page between fights, with Pip on it: the fight's own stage, which so lasts from the title to the end of
  * a run, and no page before a fight or after it is a cut to another picture. Null where it can't be drawn.
  */
 export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
   if (unavailable()) return null;
-  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box);
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), ended = page === "ending" ? lostSea(m, box) ?? wonSea(m, box) : null;
+  if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study";
+  // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
+  const does: Does | null = o === null || stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
-    scenery: { [AHEAD]: foesAhead(o).join(" ") },
+    scenery: {
+      [AHEAD]: foesAhead(o).join(" "), [PLACES]: covesAhead(o).join(" "),
+      ...(does === null ? {} : { [AT]: `cove-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+    },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
     bandTop: sea.h,

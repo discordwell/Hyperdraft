@@ -6,6 +6,7 @@
 // A spot's set is `skin/spots/<its id>.ts`, found by that name (skin/sets.ts): a new spot is one line here and one file
 // there, or one line that names another's set (`set`) for the same place at another hour. A line whose file is not written yet stands in its country's near set, at the line's own levels.
 
+import { likeOf } from "../content/keys.ts";
 import type { SetLevels, Share } from "./shape.tsx";
 
 /** Whose sky, skyline and inks: the place a fight of the act stands in with no spot of its own. */
@@ -192,8 +193,8 @@ export const spotOf = (id: SpotId): Spot => SPOTS[id];
 
 const BY_FIGHT: ReadonlyMap<string, SpotId> = new Map(SPOT_IDS.flatMap((id) => spotOf(id).fights.map((f) => [f, id] as const)));
 
-/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. */
-export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? null;
+/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. A boss's other way to fight has the one he is `like`, where it has none. */
+export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? BY_FIGHT.get(likeOf(key)) ?? null;
 
 /** From how many times as wide as it is high a stage is a phone's. */
 export const PHONE_WIDE = 2.8;

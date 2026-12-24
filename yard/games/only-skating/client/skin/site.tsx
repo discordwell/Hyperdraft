@@ -74,8 +74,20 @@ export const comesFirst = (part: Later<unknown>): void => void (first = part);
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
-/** How much longer than for its place a fight waits for the bodies in it, ms. */
-const BODIES_MS = 4000;
+/**
+ * How much longer than for its place a fight waits for the bodies in it, ms: while those are read that are here, which takes a
+ * phone a second or two. One whose file comes over the line and not out of what the browser has kept, which `LINE_MS` tells
+ * apart, is not waited for: whose it is stands as he is drawn in code.
+ */
+const BODIES_MS = 4000, LINE_MS = 600, LOOK_MS = 100;
+async function longEnough(): Promise<void> {
+  const until = performance.now() + BODIES_MS;
+  // Seen twice: a page that stood still for a while has a file here that it has not been told of.
+  for (let seen = 0; seen < 2 && performance.now() < until; ) {
+    await new Promise((r) => setTimeout(r, LOOK_MS));
+    seen = CITY.now().it!.onTheLine() > LINE_MS ? seen + 1 : 0;
+  }
+}
 const PLACES = new Map<string, Later<unknown>>();
 /**
  * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of
@@ -90,7 +102,7 @@ function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown>
     // One after another, hers first: side by side on a slow line, none would be here before the last is.
     const bodies = wantBodies(all);
     if (set !== null && !(await set.want())) throw new Error("its set did not come");
-    await Promise.race([bodies, new Promise((r) => setTimeout(r, BODIES_MS))]);
+    await Promise.race([bodies, longEnough()]);
     return true;
   }, []);
   PLACES.set(under, place);

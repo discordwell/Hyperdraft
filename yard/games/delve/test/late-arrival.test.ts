@@ -198,7 +198,7 @@ describe("LN466: what every foe gains as a fight opens reaches a foe that comes 
   });
 
   it("their words say it reaches a foe as it comes into a fight, the game's words for an arrival", () => {
-    for (const k of GIVERS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.stringMatching(/as it comes in\b|as it comes into a fight|Foes come in with/)]);
+    for (const k of GIVERS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.stringMatching(/as it comes in\b|as it comes into a fight|(?:Foes come|Every foe comes) in(?:to a fight)? with/)]);
     for (const k of GIVERS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.not.stringContaining("starts each fight")]);
   });
 });

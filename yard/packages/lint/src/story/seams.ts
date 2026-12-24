@@ -6,6 +6,7 @@
 import type { Finding, StoryRule } from "./rule.ts";
 import { guarded, words } from "./rule.ts";
 import { linesOf } from "./runs.ts";
+import { hasStory } from "./spine.ts";
 import type { PersonId, Scene, Story } from "./types.ts";
 
 const brings = (p: PersonId, s: Scene) => (s.meets ?? []).some((m) => m.person === p) || (s.names?.people ?? []).includes(p) || linesOf(s).some((l) => l.by === p);
@@ -22,7 +23,7 @@ export const seams: StoryRule = {
       const found: Finding[] = [];
       const printed: string[] = [];
       const scene = (k: string) => story.scenes.find((s) => s.key === k);
-      const bossOf = (act: number) => story.spine.bosses.find((b) => b.act === act);
+      const bossOf = (act: number) => story.spine.bosses.find((b) => b.act === act && hasStory(b));
       const acts = [...new Set(story.scenes.map((s) => s.act))].sort((a, b) => a - b);
       for (let i = 1; i < acts.length; i++) {
         const from = acts[i - 1]!;

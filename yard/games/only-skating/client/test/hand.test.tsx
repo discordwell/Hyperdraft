@@ -150,8 +150,8 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
       const uid = handUid(s, AIMED);
       const plays = playsOf(client.engine.legal(client.engine.observe(s)), uid);
       expect(plays.map((p) => DROP.foe(p.target!)).sort()).toEqual(foesOf(s));
-      expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
-      expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: true, plays })).toEqual({ t: "pick" });
+      expect(clickOnCard({ touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+      expect(clickOnCard({ touch: false, spine: false, aimed: true, plays })).toEqual({ t: "pick" });
       const rest = pageOf(s);
       expect(tagsWith(rest, "data-tip-line").map((t) => t.value.replaceAll("&#x27;", "'"))).toContain(AIM_LINE);
       // Its control is the aim's, never one that does nothing; Enter plays it at once with one foe (its key on the
@@ -206,7 +206,7 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
 // The Wood Chipper takes a card of the hand for good, so no click alone may feed it: the first picks the card up and lights
 // the machine, and only the machine's own control, or a drop on it, spends the card.
 describe("a card fed to the Wood Chipper", () => {
-  const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), STARTER, { parts: ["wood_chipper"] }), ["ollie", "brace"], []);
+  const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "kickflip"], { parts: ["wood_chipper"] }), ["kickflip", "brace"], []);
   const pageOf = (s: GameState, held: number | null): string => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
@@ -220,10 +220,10 @@ describe("a card fed to the Wood Chipper", () => {
 
   it("is picked up first, and only then has the machine a control that eats it", () => {
     const s = withChipper();
-    const uid = handUid(s, "ollie");
+    const uid = handUid(s, "kickflip");
     const legal = client.engine.legal(client.engine.observe(s));
     const feed = feedOf(legal, uid)!;
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });
     expect(tapPick([], null, uid, true)).toEqual({ t: "aim", card: uid });
     expect(pageOf(s, null)).not.toContain(`data-action-key="${feed}"`);
     expect(pageOf(s, uid)).toContain(`data-action-key="${feed}"`);

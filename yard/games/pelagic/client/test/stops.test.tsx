@@ -21,12 +21,15 @@ import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
-import { beaten } from "../../skin/stops/beaten.ts";
-import { stopArt } from "../../skin/stops/index.ts";
+import { figureOf } from "../../skin/roster.ts";
+import { lainIn, lying } from "../board/left.ts";
+import { measureOf } from "../board/measure.ts";
 import client from "../index.tsx";
+import { rowAt } from "../reward.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, othersOf, stopLayout, unknownNow } from "../stops.tsx";
+import { layoutOf } from "../table.tsx";
 import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
@@ -149,10 +152,16 @@ describe("each stop's page", () => {
         const markup = draw(store, size, form);
         expect(markup).toContain(`data-region="${p.region}"`);
         const on = keysOn(markup);
+        // Of three alike one stands for all to be practised (2026-12-23).
+        const kind = (k: string): string => {
+          const c = /^upgrade:/.test(k) ? store.obs()!.run.deck.find((x) => `upgrade:${x.uid}` === k) : undefined;
+          return c === undefined ? k : `${c.card}.${c.tier}`;
+        };
+        const kinds = new Set([...on].map(kind));
         const missing = store
           .getSnapshot()
           .legal.map((l) => l.key as string)
-          .filter((k) => !on.has(k) && !(p.behind?.test(k) ?? false));
+          .filter((k) => !kinds.has(kind(k)) && !(p.behind?.test(k) ?? false));
         expect(missing).toEqual([]);
       });
     }
@@ -187,32 +196,82 @@ describe("a boss's keepsake (LN2045)", () => {
   });
 });
 
-describe("the place a keepsake lies in", () => {
-  it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
-    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toContain(`data-art="stop/fallen-${key}"`);
+describe("the page after a hunt", () => {
+  const boxes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), ...PHONE_GRID.map(([w, h]) => ({ w, h, form: "phone" as const }))];
+
+  it("is the water of that hunt with the one that was beaten in it, whichever it was", () => {
+    for (const { key } of FIGHTS) {
+      const markup = draw(storeAt(wonAt(key)), [1440, 900]);
+      expect(markup, key).toContain('data-region="lain"');
+      const { figure } = lying(lainIn(key, measureOf({ w: 1384, h: 636 }, false)), Infinity);
+      expect([key, figure.art, Number.isFinite(figure.x + figure.y)]).toEqual([key, figureOf("foe", `hunter_${key.replaceAll("-", "_")}`), true]);
+    }
   });
 
-  it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {
-    for (const name of ["a1", "a2-new", "boss-2-new"]) expect(stopArt(`fallen-${name}`)?.({ w: 1440, h: 900 }).body, name).toContain("<use");
-    expect(Object.keys(beaten).filter((key) => !FIGHTS.some((f) => f.key === key))).toEqual([]);
+  it("puts three cards side by side in the page, clear of PASS and of what else its foot holds, at every size", () => {
+    for (const v of boxes) {
+      const b = boxFor({ w: v.w, h: v.h }, v.form);
+      if (!b.ok) throw new Error("no box");
+      const { box } = b, o = obsOf(wonAt("a1-mackerel")), l = stopLayout(box, true);
+      const { stage, bandTop } = layoutOf(box);
+      for (const taken of [0, 90]) {
+        const row = rowAt(box, l, bandTop, 3, measureOf(stage, v.form === "phone"), taken), at = `${v.w} by ${v.h}, ${taken} taken`;
+        expect(row, at).not.toBeNull();
+        const right = row!.x + 3 * row!.size.w + 2 * row!.gap, foot = row!.y + row!.size.h;
+        expect(row!.x, at).toBeGreaterThanOrEqual(0);
+        expect(right, at).toBeLessThanOrEqual(box.size.w);
+        expect(row!.y, at).toBeGreaterThanOrEqual(l.body.y);
+        if (v.form === "phone") continue;
+        expect(foot, at).toBeLessThanOrEqual(box.size.h - taken);
+        // PASS lies right of them, or under them.
+        expect(right <= box.size.w - l.pad - 190 || foot <= l.foot!.y, at).toBe(true);
+      }
+    }
+  });
+});
+
+describe("a card offered", () => {
+  it("says what the words mean that only some cards carry, wherever on it one points, and nothing that is seen (a stranger's run, 2026-12-23)", () => {
+    const cards = ["hatchetfish", "fire_urchin", "brittle_star"];
+    const page = draw(storeAt(onReward({ choice: "card", options: cards.map((card) => ({ card, tier: 0 })) })), [1728, 934]);
+    const said = cards.map((card) => /data-tip-line="([^"]*)"/.exec(buttonOf(page, `takeCard:${card}`))?.[1]?.split("\n").map((l) => l.split(":")[0]).filter((l) => l !== ""));
+    expect(said).toEqual([["Shoal"], ["Guest", "Stung 2"], []]);
   });
 });
 
 describe("an Unknown's ways (LN2045)", () => {
-  it("each say on their button what they cost and what they give", () => {
+  it("each show on their button what they cost and what they give, and that is what she then pays and has", () => {
+    const seen = new Set<string>();
+    for (let n = 7; n < 19; n++) {
+      const s = atStop(STOP.unknown, n);
+      const store = storeAt(s);
+      const { hp, maxHp, gold } = store.obs()!.run;
+      const markup = draw(store, [750, 340], "phone");
+      for (const w of unknownNow(store.obs()! as PgObs)!.ways) {
+        if (w.sign === null) continue;
+        const { pays, gives } = w.sign;
+        const button = buttonOf(markup, w.key as string);
+        for (const [cell, side, x] of [["price", "−", pays], ["gives", "+", gives]] as const) {
+          const shown = button.match(new RegExp(`data-way="${cell}".*?(?=data-way=|</button>|$)`, "s"))?.[0] ?? "";
+          seen.add(`${cell} ${x.what}`);
+          if (x.what === "nothing") expect(shown, w.name).toBe("");
+          else if ("n" in x) expect(shown, w.name).toContain(`>${side}${x.n}<`);
+          else expect(shown, w.name).not.toBe("");
+        }
+        const r = step(game, s, legalActions(game, s).find((l) => (l.key as string) === (w.key as string))!.action);
+        if (!r.ok) throw new Error(`${w.name} is refused`);
+        const by = (what: string): number => (gives.what === what && "n" in gives ? gives.n : 0) - (pays.what === what && "n" in pays ? pays.n : 0);
+        expect([r.state.run.hp, r.state.run.gold], w.name).toEqual([Math.min(maxHp, hp + by("health")), gold + by("catch")]);
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["price health", "gives health", "gives catch"]));
+  });
+
+  it("name the page and its picture by the scene they are of", () => {
     const store = storeAt(atStop(STOP.unknown));
-    const o = store.obs()! as PgObs;
-    const now = unknownNow(o);
-    expect(now).not.toBeNull();
+    const now = unknownNow(store.obs()! as PgObs);
     expect(now!.ways.length).toBeGreaterThanOrEqual(2);
     const markup = draw(store, [750, 340], "phone");
-    for (const w of now!.ways) {
-      const button = buttonOf(markup, w.key as string);
-      expect(button).toContain(w.name);
-      expect(button).toContain(w.price);
-      if (w.gives !== undefined && w.gives !== "") expect(button).toContain(w.gives);
-    }
-    // The scene the ways are of names the page and is its picture.
     expect(now!.title).not.toBe("");
     expect(markup).toContain(`data-art="met/${now!.piece}"`);
   });
@@ -237,7 +296,7 @@ describe("an Unknown's ways (LN2045)", () => {
           const markup = draw(store, size, form);
           const on = keysOn(markup);
           expect(store.getSnapshot().legal.map((l) => l.key as string).filter((k) => !on.has(k))).toEqual([]);
-          expect(markup).toContain(STOP_WORDS.step[next.step!]!);
+          expect(markup).toContain(STOP_WORDS.step[next.step!]!.title);
         }
       }
     }
@@ -287,7 +346,7 @@ describe("a stop page's parts", () => {
       if (!b.ok) throw new Error("no box");
       const box = b.box;
       for (const foot of [true, false]) {
-        const l = stopLayout(box, null, foot);
+        const l = stopLayout(box, foot);
         // The body and the foot fill the page under the bar, and nothing stands past its edge.
         expect(l.body.y + l.body.h + (l.foot?.h ?? 0)).toBe(box.size.h);
         expect(l.body.x).toBeGreaterThanOrEqual(0);

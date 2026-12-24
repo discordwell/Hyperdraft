@@ -18,6 +18,7 @@ const CASES = game.content.cases as Readonly<Record<string, { readonly act: numb
 
 /** The fights a stop may hold: the one it is named by, or where the map does not say yet, each its kind may deal in this act. */
 function fightsAt(stop: Stop, act: number): readonly string[] {
+  if (stop.case !== undefined) return [stop.case];
   const named = Object.keys(CASES).filter((c) => CASES[c]!.act === act && CASES[c]!.name === stop.name);
   if (named.length > 0) return named;
   if (stop.kind === LAST_STOP) return Object.keys(CASES).filter((c) => CASES[c]!.act === act && CASES[c]!.tier === "boss");

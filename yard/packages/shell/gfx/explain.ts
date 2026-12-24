@@ -286,6 +286,32 @@ async function heldPage(page: Page, p: Point, empty: Point | null): Promise<stri
 }
 
 /**
+ * A card of the hand pointed at comes up large beside the others (`[data-raised]`, ui/hand/Hand.tsx), and that is what the
+ * mouse on it shows, all its words whole. Where the spot is in such a card, now raised: `at`, the same word on the raised
+ * card where the mouse can come to it without leaving the card's place in the row; null for the card itself, and for a word
+ * that lies over a neighbour's place (there it is the neighbour that answers: that word is read in the card's held
+ * explanation, or once the card is up).
+ */
+async function onRaised(page: Page, s: Spot): Promise<{ readonly at: Point | null } | null> {
+  return page.evaluate(
+    ({ sel, i, word }) => {
+      const el = document.querySelectorAll<HTMLElement>(sel)[i];
+      const card = el?.closest("[data-hand-card]") ?? null;
+      const raised = card === null ? null : document.querySelector(`[data-raised="${card.getAttribute("data-hand-card")}"]`);
+      if (el === undefined || card === null || raised === null) return null;
+      if (!word) return { at: null };
+      const like = `[data-term="${el.getAttribute("data-term")}"]`;
+      const same = raised.querySelectorAll(like)[[...card.querySelectorAll(like)].indexOf(el)];
+      if (same === undefined) return { at: null };
+      const r = same.getBoundingClientRect();
+      const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      return { at: same.contains(document.elementFromPoint(at.x, at.y)) ? at : null };
+    },
+    { sel: SELECTOR[s.kind], i: s.i, word: s.kind === "word" },
+  );
+}
+
+/**
  * Rules 1 and 6: resting the mouse on each word and thing (`opts.kinds`) shows its explanation; a click on one that does
  * nothing else opens its page where the build holds one, and else does nothing at all.
  */
@@ -300,7 +326,10 @@ export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<Ex
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
-    const shown = await hover(page, p, "[data-explain]");
+    let shown = await hover(page, p, "[data-explain]");
+    const raised = await onRaised(page, s);
+    if (raised !== null && raised.at === null) return;
+    if (raised?.at != null) shown = await hover(page, raised.at, "[data-explain]");
     if ((await chain(page)).length === 0) faults.push({ rule: 1, at: label(s), what: "resting the mouse on it showed no explanation" });
     else {
       await opts.opened?.(spotOf(s));

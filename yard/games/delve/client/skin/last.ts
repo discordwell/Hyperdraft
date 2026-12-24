@@ -91,12 +91,19 @@ function spear(v: View, l: Last, her: Her, at: number) {
   put(v, thing(item, -side*(90+(stuck > 0 ? 12*Math.sin(stuck*9)*(1-stuck) : 0)+drops*55), v.k), [x, y], 1-part(at, .7, .8));
 }
 
-/** Its run in stretches: from where it went down to the block of the card that felled it, along the blocks, and up at Wren. */
+/**
+ * Its run in stretches: from where it went down to the block of the card that felled it, along the blocks, and up at Wren.
+ * Where she still stands beside it (2026-12-23: from a fight's last blow she stays until no number hangs), it turns under
+ * the first of the blocks and comes up at her, and its shock alone runs on over the others.
+ */
 function wayOf(v: Pick<View, "k" | "unit" | "floor">, l: Last, her: Her) {
-  const cell = v.k*v.unit, foot = v.floor+3*cell, points: readonly (readonly [number, number])[] = [[l.x, foot], ...l.run.map((x) => [x, foot] as const), [her.x, her.y-her.tall*.36]];
+  const cell = v.k*v.unit, foot = v.floor+3*cell, end = l.run.at(-1), beside = end !== undefined && Math.abs(her.x-l.x) < Math.abs(her.x-end);
+  const points: readonly (readonly [number, number])[] = [[l.x, foot], ...(beside ? [[l.run[0]!, foot], [her.x, foot]] as const : l.run.map((x) => [x, foot] as const)), [her.x, her.y-her.tall*.36]];
   const far: number[] = [0];
   for (let i = 1; i < points.length; i++) far.push(far[i-1]!+Math.max(1, Math.hypot(points[i]![0]-points[i-1]![0], points[i]![1]-points[i-1]![1])));
-  return { cell, foot, points, far, all: far.at(-1)! };
+  const all = far.at(-1)!;
+  // How far along it is as each block is struck.
+  return { cell, foot, points, far, all, beside, met: l.run.map((_, i) => beside ? all*(i+1)/(l.run.length+1) : far[i+1]!) };
 }
 
 /** The Eel in the water, its head at (x, y): where, in what pose and how deep; null while it is not. */
@@ -115,7 +122,7 @@ export function swimmingAt(v: Pick<View, "k" | "unit" | "floor">, l: Last, her: 
 }
 
 function running(v: View, l: Last, her: Her, at: number) {
-  const { cell, foot, far, all } = wayOf(v, l, her), gone = all*part(at, RUNS, .5), rest = part(at, .5, 1), eel = swimmingAt(v, l, her, v.t);
+  const { cell, foot, all, beside, met } = wayOf(v, l, her), gone = all*part(at, RUNS, .5), rest = part(at, .5, 1), eel = swimmingAt(v, l, her, v.t);
   if (eel !== null) {
     const x = eel.x-7*cell, y = eel.y-6*cell, beat = Math.floor(v.t/34);
     // The water it throws up, at its head and along its back.
@@ -126,10 +133,16 @@ function running(v: View, l: Last, her: Her, at: number) {
     // Its shock goes before it and stands over it, never twice in one place.
     for (let j = 0; j < 4; j++) bolt(v, [x+(j%2 ? -2 : 12)*cell, y], [x+(chance(beat, j)-.6)*46*cell, y-(6+chance(beat, j+9)*20)*cell], beat*7+j, 1);
   }
+  // Its shock on the blocks without it.
+  const on = beside ? met.findLastIndex((m) => gone >= m) : -1;
+  if (on >= 0 && at < .5) {
+    const from = l.run[on]!, to = l.run[on+1] ?? from, x = from+(to-from)*Math.min(1, (gone-met[on]!)/(all/(l.run.length+1))), beat = Math.floor(v.t/34);
+    for (let j = 0; j < 3; j++) bolt(v, [x, foot], [x+(chance(beat, j)-.5)*40*cell, foot-(6+chance(beat, j+9)*16)*cell], beat*7+j, 1);
+  }
   // Each block it has run over spits for a moment.
   l.run.forEach((x, i) => {
-    const since = part(at, RUNS+(.5-RUNS)*far[i+1]!/all, .5)*2*(l.lands-l.t0)+rest*AFTER;
-    if (gone < far[i+1]! || since > 260) return;
+    const since = part(at, RUNS+(.5-RUNS)*met[i]!/all, .5)*2*(l.lands-l.t0)+rest*AFTER;
+    if (gone < met[i]! || since > 260) return;
     for (let j = 0; j < 12; j++) {
       const a = chance(i, j)-.5, b = chance(i, j+20), s = since/260;
       chip(v, j%3 ? I.ice : I.lamp, [x+a*(10+34*s)*cell, foot-(4+b*26)*s*(1.5-s)*cell], 1+Math.round(b*2), 1-s);
