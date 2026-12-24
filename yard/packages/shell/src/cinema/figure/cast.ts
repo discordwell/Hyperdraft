@@ -30,6 +30,7 @@ import type { IdlesBy, Turns } from "./idles.ts";
 import { TURNS, idler } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import { showing } from "./shows.ts";
 import type { End, HurtBy } from "./strike.ts";
 import { feels, strikerOf } from "./strike.ts";
 import { risenAt } from "./rises.ts";
@@ -271,6 +272,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   settle(root);
   const jaws = jawsOf(model, root, faces, figure.hinge), loose = figure.loose.flatMap((hinge) => jawsOf(model, root, faces, hinge) ?? []);
   const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))].filter((name) => name !== jaws?.bone.name);
+  const pictures = showing(model, root, figure, faces);
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
   const muzzle = mouthOf(root, faces);
@@ -463,6 +465,15 @@ export function stand(figure: Figure, as: Stands): Cast {
     waits = { at: time, blow: last, far: does === "done" ? 0 : does === "strikes" ? waits.far : waits.far + THREE.MathUtils.clamp(to - waits.far, -most, most) };
   }
 
+  /** How far he holds out what he bears for the picture in it to be seen. */
+  let heldOut = { at: 0, far: 0 };
+  /** Has the picture up that he is told of, or none, and the pane over it. */
+  function shows(address: string | null, pane: boolean, time: number): void {
+    const most = time === 0 ? 1 : Math.max(0, time - heldOut.at) / READIES_S;
+    heldOut = { at: time, far: heldOut.far + THREE.MathUtils.clamp((address === null ? 0 : 1) - heldOut.far, -most, most) };
+    pictures?.shows(address, pane, time);
+  }
+
   /** Out of every blow and every stride, as the clips have it. */
   function stands(): void {
     over.position.set(0, as.ground, 0);
@@ -547,6 +558,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
       const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 ? "strikes" : does) ?? null;
       readies(told?.ready, time, does);
+      if (pictures !== null) shows(felled ? null : (told?.shows ?? null), !felled && (told?.mood?.["pane"] ?? 0) > 0, time);
       bones.back();
       jaws?.opens(0);
       for (const piece of loose) piece.opens(0);
@@ -559,7 +571,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       stands();
       if ((jaws && calm > 0 && !felled) || figure.bears !== null) {
         settle(root);
-        body?.holdsOn();
+        body?.holdsOn(soft(heldOut.far));
       }
       lies = 0;
       let up = 0;
@@ -608,6 +620,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
+      pictures?.follows();
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);
       return [0, up];
     },

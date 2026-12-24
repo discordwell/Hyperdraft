@@ -164,8 +164,8 @@ export type Struck = {
   rises(from: Risen, to: Risen, by: number, lies: Pose | null): void;
   /** Once he is laid over: the hand that carries nothing sunk on to his belly so far, the other on the floor beside him, and that one with his weight on it as he gets up, 0 to 1. `through`: how far each leg (legs.ts) goes through the ground; it is laid on it. */
   rests(limp: number, props: number, through: ReadonlyMap<string, number>): void;
-  /** Has the hand that holds what is on a hinge go with it as he only stands, and what he bears stand where it stands. */
-  holdsOn(): void;
+  /** Has the hand that holds what is on a hinge go with it as he only stands, and what he bears stand where it stands. `out`: how far he holds that out for what is in it to be seen, 0 to 1. */
+  holdsOn(out: number): void;
   /** His feet as a stride has them, where he has knees. */
   readonly steps: ((stride: Stride) => void) | null;
   /** Where a blow ends as he stands in it now: which corner of him that is, how far ahead of his own place, in the figure's units, and how high over his ground, in his heights; null for one that ends nowhere. */
@@ -196,6 +196,8 @@ type Of = {
 };
 /** How a thing he bears goes along with him over the floor: off it by so much, in his heights, its top so far ahead and swaying so far with his steps, degrees. */
 const BORNE = { up: 0.05, tips: 3, sways: 2.2 } as const;
+/** How far ahead of where it stands he has it for what is in it to be seen beside him, in his heights. */
+const OUT = 0.05;
 /** How much of the length of his arm he has it at, at the most. */
 const HOLDS = 0.99;
 /** A foot that stands so much higher than the floor stands on something, in his heights. */
@@ -406,11 +408,11 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     return { bone, limb: idle.limb, rest: standsOf(bone, root), middle: box.getCenter(new THREE.Vector3()), corners: [min.x, max.x].flatMap((x) => [min.y, max.y].map((y) => new THREE.Vector3(x, y, (min.z + max.z) / 2))) };
   })();
   /** How he has it in this frame before any blow: where it stands, or as his way over the floor has it. */
-  let goesWith: Borne = STOOD;
+  let goesWith: Borne = STOOD, heldOut = 0;
   /** Has it so, never in the floor, no further from him than his arm is long, his hand on it. */
   function bears(p: Borne): void {
     if (borne === null) return;
-    const { bone, limb, rest, middle, corners } = borne, turn = about(Z, -toward * rad(p.tips)), at = middle.clone().add(new THREE.Vector3(toward * p.ahead * tall, p.up * tall, 0));
+    const { bone, limb, rest, middle, corners } = borne, turn = about(Z, -toward * rad(p.tips)), at = middle.clone().add(new THREE.Vector3(toward * (p.ahead + heldOut) * tall, p.up * tall, 0));
     const placed = (point: THREE.Vector3): THREE.Vector3 => point.clone().sub(middle).applyQuaternion(turn).add(at);
     at.y += Math.max(0, ground - Math.min(...corners.map((c) => placed(c).y)));
     const from = standsOf(limb.bones[0], root).at, most = (limb.long[0] + limb.long[1]) * HOLDS, off = placed(limb.rest[2].at).sub(from), level = Math.sqrt(Math.max(0, most * most - off.y * off.y - off.z * off.z));
@@ -645,8 +647,9 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         bones.forEach((bone, i) => bone.quaternion.slerpQuaternions(were[i]!, bone.quaternion.clone(), far));
       }
     },
-    holdsOn() {
+    holdsOn(out) {
       goesWith = STOOD;
+      heldOut = OUT * out;
       bears(STOOD);
       const at = both === null || jaws === null ? null : gripNow();
       if (at === null || both === null) return;
