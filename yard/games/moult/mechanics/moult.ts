@@ -39,6 +39,8 @@ export type Fight = {
   price: number;
   /** Shell and health knocked off her since her last turn ended. */
   knocked: number; hurt: number;
+  /** Her health as her last turn ended, or as the fight began. */
+  dusk?: number;
   /** Limbs lost; how many of them cost no card; how many she has lost in the whole fight. */
   lost: number; spared: number; lostFight: number;
   /** The cast that lies there (0: none), and the one that stands in front of her; tied to her (1), and what she sheds goes on to it (2). */
@@ -893,7 +895,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   cast: (_es, s) => castOf(s),
   lying: (_es, s) => s.cast,
   casts: (_es, s) => s.cast + (s.stand?.hp ?? 0),
-  bitten: (_es, s) => Math.min(s.hurt, castOf(s)),
+  bitten: (es, s) => Math.min(Math.max(0, (s.dusk ?? 0) - es.run.hp), castOf(s)),
   castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
   // 45: what a run begun before 2026-12-24 has, where nobody has written it down yet; the card said 9 until then.
@@ -1144,7 +1146,7 @@ const mechanic: Mechanic<Fight & Json> = {
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], most: null, grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
-      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: ((es.run.mech?.[MOULT] ?? {}) as { readonly slain?: number }).slain ?? 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, brokenBy: 0,
+      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: ((es.run.mech?.[MOULT] ?? {}) as { readonly slain?: number }).slain ?? 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, dusk: es.run.hp, brokenBy: 0,
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, putOff: null, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
   },
@@ -1435,6 +1437,7 @@ const mechanic: Mechanic<Fight & Json> = {
     },
     turnEnd(es, s) {
       s.knocked = 0;
+      s.dusk = es.run.hp;
       s.hurt = 0;
       s.thrown = 0;
       // What stays by itself (Long Belt) does not come a second time.

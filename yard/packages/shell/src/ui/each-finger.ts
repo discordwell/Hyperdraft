@@ -40,6 +40,7 @@ type Finger = Place & { readonly id: number; readonly down: PointerEvent; readon
 
 /** The page's part of it. `next`: once a release has done all it does; `over`: once a browser has made a tap's click, if it makes one; `soon`: once a click has been answered and drawn. */
 export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly over: (then: () => void) => void; readonly soon: (then: () => void) => void };
+// `soon` calls the browser's own by its name: called as a part of this it throws, and the page never heard that a press had become a control's (2026-12-24).
 const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), over: (then) => void setTimeout(then, CLICK_MS), soon: (then) => queueMicrotask(then) };
 
 const far = (a: Place, b: Place): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);

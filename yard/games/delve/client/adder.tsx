@@ -7,14 +7,17 @@
 import { useRef, type CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { piecesOf } from "../mechanics/course/foes/adder.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { enamel } from "./enamel.ts";
 import { BACK } from "./frame/room.ts";
+import { OverCourse } from "./house-over.tsx";
 import { isPhone } from "./phone/fight.tsx";
-import type { CourseView, Laid, Model } from "./shape.tsx";
-import { LID, neckTo, pieceOver, thickAt } from "./skin/adder.ts";
+import { foeFigure, type CourseView, type Laid, type Model } from "./shape.tsx";
+import { LID, along, neckTo, thickAt, wayOver, type Along } from "./skin/adder.ts";
 import { figure, tallOf } from "./skin/cast.ts";
+import type { Lain } from "./skin/boss.ts";
 import type { Drawn } from "./skin/foe-things.ts";
 import { INK } from "./skin.tsx";
 import type { FightLayout, Placed } from "./table.tsx";
@@ -52,9 +55,29 @@ export function piecesOn(m: Pick<Model, "obs" | "shown" | "view">, f: Lies): rea
 const cellOf = (l: FightLayout): number => l.figures[0]!.height / figure("hero").h;
 const strip = (l: FightLayout): number => BACK[isPhone(l) ? "phone" : "desk"];
 const boxAt = (d: Drawn, x: number, y: number, u: number): Rect => ({ x: x - d.x * u, y: y - (d.h - d.y) * u, w: d.w * u, h: d.h * u });
-const Picture = (props: { readonly d: Drawn; readonly r: Rect; readonly name: string; readonly style?: CSSProperties }) => (
-  <span data-adder={props.name} aria-hidden="true" style={{ ...place(props.r), display: "block", lineHeight: 0, pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.d.svg }} />
-);
+/** A part of it along `way`, whose (0, 0) is at (`x`, `y`) of the page. Before it has `come` in it is not there, and the stage reads off it how it is going to lie (skin/adder-comes.ts). */
+function Picture(props: { readonly way: readonly Along[]; readonly x: number; readonly y: number; readonly u: number; readonly dark: boolean; readonly name: string; readonly come: boolean; readonly style?: CSSProperties }) {
+  const { way, x, y, u, come } = props, d = along(way, props.dark);
+  const lies = come ? {} : { [LIES]: JSON.stringify(way.map(([a, b, r]) => [Math.round(x + a * u), Math.round(y - b * u), r])) };
+  return <span data-adder={props.name} {...lies} aria-hidden="true" style={{ ...place(boxAt(d, x, y, u)), display: "block", lineHeight: 0, pointerEvents: "none", ...props.style, ...(come ? {} : { visibility: "hidden" }) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
+}
+const LIES = "data-adder-lies";
+/** How it is going to lie, from its tail to where its figure goes on, on a stage at (`x`, `y`) of the page; nothing while the page does not have all of it. */
+export function howItLies({ x, y }: { readonly x: number; readonly y: number }): readonly Lain[] {
+  const parts = [...document.querySelectorAll<HTMLElement>(`[${LIES}]`)], neck = parts.find((el) => el.dataset["adder"] === "neck");
+  if (neck === undefined) return [];
+  const of = (el: HTMLElement) => (JSON.parse(el.getAttribute(LIES)!) as Along[]).map(([a, b, r]): Lain => [a - x, b - y, r]);
+  return [...parts.filter((el) => el !== neck), neck].flatMap(of);
+}
+/** Whether it has come in: what the page draws of it is there from then on, whatever becomes of its figure. */
+function useCome(uid: number): boolean {
+  const here = useArrived(foeFigure(uid)), was = useRef(false);
+  return (was.current ||= here);
+}
+/** The page's picture over the course while it comes in, along it. */
+export function OverRow({ uid, l }: { readonly uid: number; readonly l: FightLayout }) {
+  return useCome(uid) ? null : <OverCourse l={l} />;
+}
 
 /** How far up from the top of its cell the middle of each piece is, in cells: on a bare block, and over what is there. */
 function levels(l: FightLayout, n: number): readonly { readonly low: number; readonly high: number }[] {
@@ -75,8 +98,8 @@ const FALLS: CSSProperties = { opacity: 0, transform: "translate(-6%, 150%) rota
  * The pieces over the row. `full`: the blocks something lies on, stands on or is marked over, where a piece lifts.
  * `front`: what is before the blocks, the numbers and the pieces that fall; else the pieces that lie there, behind all of it.
  */
-export function AdderRow(props: { readonly pieces: readonly Piece[]; readonly was: readonly number[]; readonly full: ReadonlySet<number>; readonly l: FightLayout; readonly front: boolean; /** It stands past the light, as its figure does. */ readonly dark: boolean }) {
-  const { pieces, l, full, front } = props, n = pieces.length, u = cellOf(l), level = levels(l, n), phone = isPhone(l);
+export function AdderRow(props: { readonly uid: number; readonly pieces: readonly Piece[]; readonly was: readonly number[]; readonly full: ReadonlySet<number>; readonly l: FightLayout; readonly front: boolean; /** It stands past the light, as its figure does. */ readonly dark: boolean }) {
+  const { pieces, l, full, front } = props, come = useCome(props.uid), n = pieces.length, u = cellOf(l), level = levels(l, n), phone = isPhone(l);
   const up = pieces.map(({ at }) => (full.has(at) ? level[at]!.high : level[at]!.low));
   const there = (at: number): boolean => (pieces[at]?.n ?? 0) > 0;
   /** Where two pieces meet; its own height at a gap, and down on the ground where the neck goes on. */
@@ -87,12 +110,12 @@ export function AdderRow(props: { readonly pieces: readonly Piece[]; readonly wa
       {pieces.map((p) => {
         const cell = cellAt(l.course, p.at), falls = p.n === 0 && props.was[p.at]! > 0, goes = p.after === 0;
         if (p.n === 0 && !falls) return null;
-        const d = pieceOver(p.at, n, l.course.block / u, up[p.at]!, [meets(p.at, p.at - 1), meets(p.at, p.at + 1)], props.dark);
-        if (!front || falls) return front === falls ? <Picture key={p.at} name={`piece-${p.at}`} d={d} r={boxAt(d, cell.x, cell.y, u)} style={falls ? FALLS : goes ? { opacity: .55 } : {}} /> : null;
+        const way = wayOver(p.at, n, l.course.block / u, up[p.at]!, [meets(p.at, p.at - 1), meets(p.at, p.at + 1)]);
+        if (!front || falls) return front === falls ? <Picture key={p.at} name={`piece-${p.at}`} way={way} x={cell.x} y={cell.y} u={u} dark={props.dark} come={come} style={falls ? FALLS : goes ? { opacity: .55 } : {}} /> : null;
         const mid = Math.min(cell.y - (up[p.at]! + LID / 2) * u, full.has(p.at) ? l.course.y - strip(l) / 2 : Infinity);
         const said = p.after === undefined || p.after === p.n ? `${p.n} health` : goes ? `${p.n} health, and it falls this turn` : `${p.n} health, ${p.after} after this turn`;
         return (
-          <span key={p.at} data-piece={p.at} data-piece-n={p.n} data-piece-after={p.after} role="img" aria-label={`The piece over block ${p.at + 1}: ${said}`} className="display" style={{ position: "absolute", left: cell.x + cell.w / 2, top: mid, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, padding: phone ? "0 3px" : "0 6px", height: phone ? 17 : 23, boxSizing: "border-box", whiteSpace: "nowrap", fontSize: phone ? 15.5 : READ + 2, lineHeight: 1, ...enamel("iron"), pointerEvents: "none", zIndex: 3 }}>
+          <span key={p.at} data-piece={p.at} data-piece-n={p.n} data-piece-after={p.after} role="img" aria-label={`The piece over block ${p.at + 1}: ${said}`} className="display" style={{ position: "absolute", left: cell.x + cell.w / 2, top: mid, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, padding: phone ? "0 3px" : "0 6px", height: phone ? 17 : 23, boxSizing: "border-box", whiteSpace: "nowrap", fontSize: phone ? 15.5 : READ + 2, lineHeight: 1, ...enamel("iron"), pointerEvents: "none", zIndex: 3, ...arrivedStyle(come) }}>
             <span style={goes ? { textDecoration: "line-through", textDecorationThickness: phone ? 2 : 3, textDecorationColor: INK.rose } : p.after !== undefined && p.after !== p.n ? { opacity: .7 } : {}}>{p.n}</span>
             {p.after !== undefined && p.after !== p.n && !goes && <><span aria-hidden="true">→</span><span>{p.after}</span></>}
           </span>
@@ -114,10 +137,9 @@ const FOOT_IN = 14;
 type NeckAt = { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string; readonly dark: boolean };
 
 /** Its neck, from the end of the row up to its figure `f` on the stage. */
-function AdderNeck({ n, l, f, art, dark }: NeckAt) {
-  const u = cellOf(l), from = rowEnd(l, n), to = footOf(f, art, u);
-  const d = neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u, dark);
-  return <Picture name="neck" d={d} r={boxAt(d, from.x, from.y, u)} />;
+function AdderNeck({ uid, at: { n, l, f, art, dark } }: { readonly uid: number; readonly at: NeckAt }) {
+  const u = cellOf(l), from = rowEnd(l, n), to = footOf(f, art, u), come = useCome(uid);
+  return <Picture name="neck" way={neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u)} x={from.x} y={from.y} u={u} dark={dark} come={come} />;
 }
 
 /** The neck of the one that lies along her blocks: as it stands (`now`), and after that as it stood last, till the stage has it fall (skin/boss.ts `hasNeck`). */
@@ -125,7 +147,7 @@ export function NeckOf(props: { readonly uid: number; readonly now: NeckAt | nul
   const last = useRef<{ readonly uid: number; readonly at: NeckAt } | null>(null);
   if (props.now !== null) last.current = { uid: props.uid, at: props.now };
   const stood = last.current;
-  return stood === null || stood.uid !== props.uid ? null : <AdderNeck {...stood.at} />;
+  return stood === null || stood.uid !== props.uid ? null : <AdderNeck {...stood} />;
 }
 
 /** The blocks with nothing on them that has words of its own: there a piece is pointed at where it lies. */
