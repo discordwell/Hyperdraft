@@ -678,7 +678,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 const BEFORE_FIRST = 2.2;
 
 /** How far under a stop's middle its own sign ends, and the least she may stand there and still be known, in stops. */
-const SIGN_ENDS = 0.75, LEAST_HER = 0.9;
+const SIGN_ENDS = 0.82, LEAST_HER = 0.85;
 /** She as she waits before an act's first stops: her place, and how tall she stands on it. */
 export type Waiting = { readonly x: number; readonly y: number; readonly tall: number };
 
