@@ -6,7 +6,7 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { andList, blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
-import type { Kind, Landing, SpotMark } from "../types.ts";
+import type { Kind, Landing, SpotDid, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
@@ -173,6 +173,9 @@ function hammerHits(at: SpotAt, h: Hammer): number {
     at.now.n = was;
   }
 }
+/** What a landing says of the blow that comes back after it, on LAND: the number its whole fight is about. */
+const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
+
 /** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
 export const writtenAt = (n: number): number => n / (n + 1);
 export const writtenFrom = (at: number): number => Math.round(at / (1 - at));
@@ -387,7 +390,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = giantOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
-      return (n ?? 0) === 0 ? null : { n: n!, later: true, says: `Then the left hammer hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return (n ?? 0) === 0 ? null : hitsBack("the left hammer", n!);
     },
     turnEnds: (at) => {
       const he = giantOf(at);
@@ -503,7 +506,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = fighterOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he.uid)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he.uid) : punch(at, he, end.landing);
-      return n === undefined ? null : { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return n === undefined ? null : hitsBack("he", n);
     },
     // He stands as the number over his head is, from the least to the most it can be, and how hurt he is shows on him beside that.
     at: (at) => {
@@ -549,12 +552,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     turnStarts: ({ now }) => void (now.n = 0),
     // The blow that comes back after it, on LAND on each of them: that is what she chooses by.
     asksAfter: true,
+    oneBlow: true,
     does: (at, end) => {
       const s = end.t === "ride" ? null : swing(at, end.landing);
       if (s === null || end.t === "ride") return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(s.uid) : s.n;
       const he = end.t === "land" && end.foe === s.uid ? "he" : end.t === "land" && kindOf(at.es, "brother").includes(end.foe) ? "his brother" : s.uid === at.now.on[0] ? "the left brother" : "the right brother";
-      return n === undefined ? null : { n, later: true, says: `Then ${he} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return n === undefined ? null : hitsBack(he, n);
     },
     stands: (at, uid) => {
       const s = swing(at);

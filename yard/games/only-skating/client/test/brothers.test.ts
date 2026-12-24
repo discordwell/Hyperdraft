@@ -110,6 +110,33 @@ describe("the Two Brothers' plank", () => {
     expect(over(uids[1]!)).toEqual([n, 0]);
   });
 
+  // Regression (2026-12-24, somebody new, five fights): with a line that would fell either of them both wore the blow of the one
+  // who would be left, and the two were added up; and the number of the one she would hit stood on, pale as a blow her Block takes.
+  it("never has a number over both of them, whatever she points at: over the one who doesn't hit it is struck out, not pale", () => {
+    const foesAt = (left: number, right: number, points: number, block: number): GameState =>
+      edit(game, at(left, right), (es) => {
+        const line = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>;
+        line.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "brace", tier: 0, points, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
+        line.plainPoints = points;
+        es.enc.player.block = block;
+      });
+    for (const [left, right] of [[900, 900], [900, 500], [500, 900], [900, 0]] as const)
+      for (const points of [100, 2000])
+        for (const block of [0, 200]) {
+          const s = foesAt(left, right, points, block), { turn } = engine.observe(s), enc = encOf(s), name = `${left} and ${right}, ${points} points, ${block} Block`;
+          for (const asked of [null, ...turn!.ends.map((e) => e.key)]) {
+            const costs = costsOf(turn, null, asked, { hp: 60, block }, null), seen = enc.enemies.map((e) => ((o) => ({ o, chip: intentOf(e, enc, o)!.chips[0]! }))(costs.blows.get(e.uid as number)));
+            const hits = seen.filter(({ o, chip }) => chip.glyph !== "spares" && o !== undefined && o.n !== 0);
+            expect(hits.length, `${name}, ${asked}`).toBeLessThanOrEqual(1);
+            // With nothing pointed at it is what comes as things stand, and what a landing makes of it is on LAND.
+            if (asked === null) expect(hits.map(({ o }) => o!.n), name).toEqual([PLANK.level[1] + Math.floor(Math.abs(left - right) / PLANK.each[1])]);
+            const end = turn!.ends.find((e) => e.key === asked);
+            for (const { o } of seen) if (end !== undefined && o !== undefined && o.n === 0) expect(o.pale, `${name}, ${asked}`).toBe(false);
+            if (end?.kind === "land" && end.wins !== true) expect(hits.map(({ o }) => `${o!.n}`), `${name}, ${asked}`).toEqual([end.trick!.mark!.n]);
+          }
+        }
+  });
+
   it("draws two men, not one man twice, and both by one name when they are down", () => {
     expect(foesLaid(encOf(at(900, 900))).map((f) => f.drawn ?? f.enemy)).toEqual(["brother", "brother_right"]);
     const beaten = beatenOf({ before: { screen: { view: "encounter", case: { id: fight("a2-plank") } } }, after: { screen: { view: "reward" } } } as never, { beaten: null } as never);
