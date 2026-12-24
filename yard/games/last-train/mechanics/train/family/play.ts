@@ -254,7 +254,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
         return played ? alone(`${can}, and ${first("")}`) : alone(can, first(" each turn"));
       },
       // Its carriages moved at will, and the best of them once more a turn; the next best is half as good (players/both-ways.ts:
-      // 14 points a fight for the first one moved, 16 for the first two).
+      // 11 points a fight for the first one moved, 14 for the first two).
       worth: ({ activate: n = 0 }) => 2 + (n === 0 ? 0 : (ONE_MORE * (n + 1)) / 2),
     },
     swingLay: {
