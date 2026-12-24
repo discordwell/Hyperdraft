@@ -314,13 +314,28 @@ describe("taken commons", () => {
     expect(hulls(u)).toEqual([93]);
     expect(arm(u, "a0").on).toBe(null);
   });
+  // It only held on, whatever the others did (asked for so, 2026-12-24).
+  it("Iron Jaw: +1 grip each time another hand lets go, throws or slips, and it keeps that", () => {
+    const o = board({ hand: ["coldHands", "palm:3", "palm:1", "sling:2"], crates: 3, foes: [{ shots: [] }], on: { a0: "f1", a1: "c0", a2: "c1", a3: "c2" } });
+    const s = press(o, "drop:a1");
+    expect(arm(s, "a0").grip).toBe(4);
+    const t = press(s, "throw:c2:f1");
+    expect([arm(t, "a0").grip, ...hulls(t)]).toEqual([5, 93]);
+    // It has squeezed with 5, and then a Palm slips.
+    const u = end(t);
+    expect([arm(u, "a0").grip, arm(u, "a0").on, ...hulls(u)]).toEqual([6, "f1", 88]);
+  });
+  it("Iron Jaw, Bites Again: on the next ship with all it has gained", () => {
+    const s = press(board({ hand: ["coldHands+metal", "palm:3"], foes: [{ hull: 4, shots: [] }, { shots: [] }], crates: 1, on: { a0: "f1", a1: "c0" } }), "drop:a1", "end");
+    expect(arm(s, "a0")).toMatchObject({ on: "f2", grip: 4 + 1 });
+  });
   it("Cold Hands, Frozen Solid: no hand on the same thing tires", () => {
     const s = press(board({ hand: ["coldHands+own", "palm", "palm"], crates: 1 }), "grab:a0:f1", "grab:a1:f1", "grab:a2:c0", "end");
     expect([arm(s, "a1").grip, arm(s, "a2").grip]).toEqual([3, 2]);
   });
   it("Cold Hands, Dead Man's Grip: the foe broken, it is on the next", () => {
     let s = press(board({ hand: ["coldHands+metal"], foes: [{}, { hull: 4 }, {}] }), "grab:a0:f2", "end");
-    expect(arm(s, "a0")).toMatchObject({ on: "f3", grip: 3 });
+    expect(arm(s, "a0")).toMatchObject({ on: "f3", grip: 4 });
     expect(drifts(s).map((x) => x.kind)).toEqual(["wreck"]);
     s = press(board({ hand: ["coldHands+metal"], foes: [{ hull: 4 }] }), "grab:a0:f1", "end");
     expect(s.over).toBe("won");

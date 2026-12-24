@@ -20,7 +20,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   captainsChair: { as: "Its caught ship strikes a ship", own: "Every caught ship strikes a ship" },
   churchOrgan: { as: "Throws all her containers along", metal: "Throws all that is in her bays along" },
   coatHooks: { as: "Catches any ship, costs a new hand", own: "Catches any ship, then the next" },
-  coldHands: "Never tires, never lets go or throws",
+  coldHands: "Never tires, +{each} as others let go",
   cork: { as: "Its wound neither bleeds nor closes", own: "Its wound grows, doesn't bleed", metal: "Drains wounds on both sides", both: "Drains wounds on both sides" },
   dinnerGong: "Struck, it makes others squeeze",
   dogLead: "Puts any ship in front of a bay",

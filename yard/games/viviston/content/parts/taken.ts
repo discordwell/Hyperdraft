@@ -335,18 +335,20 @@ export const kettleLid = part({
   },
 });
 
-/** Its whole grip: in the record, and in the hand again when Dead Man's Grip takes the next. */
-const COLD = 3;
+/** The whole grip of a Bites Again. It takes the next ship with that at least, and with all it has gained. */
+const BITES = 4;
+const again = (c: C, a: Hand): void => c.grip(a, Math.max(0, BITES + a.plus - a.grip));
 /** The place in their row of the foe it is on, for when that foe is gone. */
 const noted = (c: C, a: Hand, id: string): void => { const f = c.foe(id); c.memo(a, "slot", f ? f.slot : -1); };
 export const coldHands = part({
-  id: "coldHands", name: "Iron Jaw", family: "taken", rarity: "common", looks: "clamp", grip: COLD, places: 1, n: {},
-  text: "Never tires. Can't throw. Never lets go, not even of a ship's wreck.",
-  job: "a promise; the place is gone until the thing is",
-  on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false },
+  id: "coldHands", name: "Iron Jaw", family: "taken", rarity: "common", looks: "clamp", grip: 3, places: 1, n: { each: 1 },
+  // It grows by the hands that open beside it, where it only held on (asked for so, 2026-12-24).
+  text: "Never tires. Can't throw. Never lets go. +{each} grip each time another hand lets go, throws or slips.",
+  job: "what the others let go of it takes for itself",
+  on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false, otherLetGo: (c, a, n) => c.grip(a, n.each) },
   own: { name: "Takes the Load", grip: 4, text: "No other hand on what it holds tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
   metal: {
-    name: "Bites Again", grip: 4, text: "When what it holds breaks or is gone, it grabs the next ship to the right. A wreck it drops.",
+    name: "Bites Again", grip: BITES, text: "When what it holds breaks or is gone, it grabs the next ship to the right. A wreck it drops.",
     on: {
       grab: (c, a, _n, id) => noted(c, a, id),
       // The foe broke in this hand and its wreck is here: the wreck drifts, the hand is on the next.
@@ -354,13 +356,13 @@ export const coldHands = part({
         const f = following(c, Number(a.memo["slot"] ?? -1), []);
         if (what.kind !== "foe" || what.wreck === null || a.on !== what.wreck || !f) return;
         c.swap(a, what.wreck, f.id);
-        c.grip(a, COLD + a.plus - a.grip);
+        again(c, a);
         noted(c, a, f.id);
       },
       letGo: (c, a, _n, l) => {
         const f = following(c, Number(a.memo["slot"] ?? -1), []);
         if (!f || a.on !== null || (l.why !== "gone" && l.why !== "throw")) return;
-        c.grip(a, COLD + a.plus - a.grip);
+        again(c, a);
         c.give(a, f.id);
         noted(c, a, f.id);
       },

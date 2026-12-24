@@ -147,9 +147,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All that it kept back for as long as it was held. The number stands on the hand.",
   },
   coldHands: {
-    as: "You cannot open it, it does not throw, and no other hand can take over from it. Another hand on the same container, wreck or missile can throw it. Parts that make every hand let go do not move it.",
+    as: "You cannot open it, it does not throw, and no other hand can take over from it. Another hand on the same container, wreck or missile can throw it. Parts that make every hand let go do not move it. What it gains stays for as long as it holds, and is there at once. A hand lets go for any reason, also when what it held is gone.",
     own: "On a ship, a wound, a container, a wreck or a missile.",
-    metal: "At once, with its full grip. If no ship is left, nothing happens.",
+    metal: "At once, with the grip it has by then, and never less than its full one. If no ship is left, nothing happens.",
   },
   wrongWayUp: {
     as: "At 0 the wound is closed, and hands on it let go. What is left of the throw drifts in front of that bay.",
