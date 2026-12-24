@@ -2,6 +2,7 @@
 // region inside the screen, no two presses on each other, every press at least 44 on its smaller side, the hand a row
 // (or two) of tabs whose names have room, END TURN at the bottom right, and the figures with room to be seen.
 
+import { placeRow } from "../../src/encounter/IntentChips.tsx";
 import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
@@ -176,6 +177,22 @@ describe("the phone's encounter", () => {
     });
     const round = encounterLayout(phone(844, 390), { heights: [1, 1, 1.17], tallest: 1.17, hand: 6, spendSlots: 2, augie: 0.17 });
     expect(round.chips.map((c) => c.beside !== undefined)).toEqual([false, false, true]);
+  });
+
+  // Regression (a phone, 2026-12-24): at Mrs. Toth's Furniture the $99 lay over the 10 of the big cousin's second blow, a
+  // line of its own over his first.
+  it("leaves the purse a place in the top strip where a step is bought with money: no man's second line rises there, and the case's file ends before it", () => {
+    const men = { heights: [1.17, 0.9, 1], tallest: 1.17, hand: 5, spendSlots: 2, augie: 0.3 };
+    const [with_, without] = [true, false].map((purse) => encounterLayout(phone(844, 390), { ...men, purse })) as [EncounterLayout, EncounterLayout];
+    const purse = { ...with_.runBar, w: without.runBar.x - with_.runBar.x };
+    expect(purse.w).toBe(PHONE_ENC.purse);
+    expect(with_.band.x + with_.band.w).toBeLessThan(purse.x);
+    const row = { own: 72, tail: 84, line: 34, high: 70 };
+    with_.chips.forEach((c, i) => {
+      const p = placeRow(row, 5, c, 19, [with_.runBar], i === 0, with_.chips.filter((o) => o !== c));
+      const h = (p.lines === 2 ? row.high : row.line) * p.k;
+      expect(overlap({ x: p.slot.x + p.left, y: p.slot.foot - h, w: p.w, h }, purse), `man ${i}`).toBe(false);
+    });
   });
 
   it("draws the slots a card opens within the clip, clear of the hand and END TURN", () => {

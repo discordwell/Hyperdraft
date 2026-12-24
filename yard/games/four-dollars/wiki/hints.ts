@@ -262,7 +262,7 @@ export const hints: Hints = {
     bishop_carrow: "You can't hit him, and he heals you 5 every turn. The sooner he is up, the more you get.",
     ashworth_in_the_chair: "You can't hit him. Spend boots and lips on “Serve the papers”.",
     usher_at_the_station: "He hits hard every turn from the second. Block him while you fill the steps. On Hard he has half as much health again here, and beating him takes most of two hands.",
-    guy_merrill: "Don't hit him. Spend the card he reads out, for he only stops you playing it: on the step, or with lips on the Lamplighter. With him beaten two are read. On Hard each step opens the turn after the one before it, and what is over is lost: fill one, and give the rest of the turn to the men.",
+    guy_merrill: "Leave him for last. Spend the card he reads out, for he only stops you playing it: on the step, or with lips on the Lamplighter. With him beaten two are read, and with all three down at once the case is over. On Hard each step opens the turn after the one before it, and what is over is lost: fill one, and give the rest of the turn to the men.",
     tall_man_in_gray_gloves: "Hit both every turn if you mean to keep Lund: a man you hit swings at you and comes no nearer. Do nothing, and you are paid too.",
     caspar_lund: "Let him pour, his drink is energy. On a turn you hit anybody he gives both men Block, so make it a big hit or none.",
     the_man_at_the_gate: "Block early and pay later: his blow grows every turn, his price only when you pay. Or play your dearest card first and give him a cheap one.",

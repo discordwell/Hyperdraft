@@ -53,6 +53,11 @@ export const PHONE_ENC = {
    */
   kit: 84,
   kitSlot: 23,
+  /**
+   * What the purse adds to it, where a step is bought with money. Regression (a phone, 2026-12-24): at Mrs. Toth's
+   * Furniture the $99 lay over the number of the big cousin's second blow, which stands beside the bar.
+   */
+  purse: 72,
   /** An enemy's plate: its HP bar and number, its statuses under. */
   plateH: 44,
   /** How far a tab that serves the open step stands over the others. */
@@ -161,7 +166,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   // The top strip: the band's panel at the left, the bar's buttons at the right, as tall as the panel.
   const bandTop = E.edge;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 4;
-  const barW = E.bar + (c.kit === true ? E.kit : 0);
+  const barW = E.bar + (c.kit === true ? E.kit : 0) + (c.purse === true ? E.purse : 0);
   const runBar = rect(W_ - barW, 0, barW, Math.max(PHONE.tap, Math.ceil(hisPlaces(f.size, "phone").tab.h)));
   const band = rect(E.edge, bandTop, W_ - barW - 2 * E.edge, panelH);
   const stripFoot = Math.max(bandTop + panelH, bottom(runBar)) + GAP;
