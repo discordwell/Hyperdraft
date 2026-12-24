@@ -39,28 +39,27 @@ export function outlineOf(key: string, waits: Pick<Cast, 'stale' | 'comes'>, pos
   return name.includes('bailiff') ? { ...cast, ...leaving(cast, root) } : cast;
 }
 
-/** Her outline goes where the trunk of the figure drawn in code goes, and lies over as far as that does. */
+/** Her outline goes where all of the figure drawn in code goes, and over as far as that does. */
 function carried(posed: Cast, outline: Object3D): Cast {
-  const { root } = posed, stance = root.getObjectByName('stance')!, trunk = stance.getObjectByName('crown')!.parent!, over = new Group();
+  const { root } = posed, stance = root.getObjectByName('stance')!, over = new Group();
   stance.traverse(part => { if (part instanceof Mesh) part.visible = false; });
   const from = new Matrix4(), at = new Vector3(), up = new Vector3();
-  const now = () => {
+  const follow = () => {
     root.updateWorldMatrix(true, true);
-    from.copy(root.matrixWorld).invert().multiply(trunk.matrixWorld);
+    from.copy(root.matrixWorld).invert().multiply(stance.matrixWorld);
     at.setFromMatrixPosition(from);
     up.setFromMatrixColumn(from, 1);
-    return Math.atan2(-up.x, up.y);
+    over.position.set(at.x, at.y, 0);
+    over.rotation.z = Math.atan2(-up.x, up.y);
   };
-  posed.animate(0, 0, 0, null);
-  const leant = now();
-  outline.position.set(-at.x, -at.y, 0);
+  follow();
+  outline.position.copy(over.position).negate();
   root.add(over.add(outline));
   return {
     ...posed,
     animate(time, attack, hit, act, told) {
       const stands = posed.animate(time, attack, hit, act, told);
-      over.rotation.z = now()-leant;
-      over.position.set(at.x, at.y, 0);
+      follow();
       return stands;
     },
   };
