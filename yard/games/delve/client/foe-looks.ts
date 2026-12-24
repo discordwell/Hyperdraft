@@ -173,6 +173,9 @@ export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
 export const FREEZES = "freezes";
 export const COLD_TO = "cold-to";
+/** The Gas Toad's gas goes off (2026-12-24): a block of it catches (the beat's `n`), a beat for each in the order they do; and what comes back of it to her lands. */
+export const GAS_CATCHES = "gas-catches";
+export const GAS_SCORCHES = "gas-scorches";
 /** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
 export const ROUNDS = "rounds";
 /**

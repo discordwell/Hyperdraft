@@ -2,12 +2,13 @@
 // its mouth, up and away over nobody, and it goes flat with it. What is left lies there, an empty skin. It is over by then:
 // nothing catches that gas and it hits nobody. Drawn from the stage's own clock; nothing here holds the replay.
 
-import { GAS_MOST } from "../foe-looks.ts";
+import { GAS_CATCHES, GAS_MOST, GAS_SCORCHES } from "../foe-looks.ts";
 import { INK as I, tone } from "../skin.tsx";
-import { Boss, both, corner, fall, out, part, put, type Body, type Hall, type Sprite, type Stands } from "./boss.ts";
+import { Boss, both, corner, fall, out, part, put, type Body, type Doing, type Drawn, type Hall, type Sprite, type Stands } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
+import { gasFire, lastsFor, type GasFire } from "./gas-fire.ts";
 import { surface } from "./paint.ts";
-import { chance, chip } from "./pieces.ts";
+import { chance, chip, type View } from "./pieces.ts";
 import { Model, Raster, cached, type Grain, type Standing } from "./voxels.ts";
 
 /** Its fall from its start (ms): the blow has it back, it is swollen up, the most of it is out, its last breath, and it lies still. */
@@ -51,6 +52,8 @@ function skinAt(e: number, gas: number): Skin {
     gape: 2.4+7*both(part(e, FALL.full-60, FALL.full+90))*(1-part(e, FALL.flat-260, FALL.flat))+3*last, gas: gas === 0 ? 0 : (gas+swells)*(1-fall(part(e, FALL.full, FALL.flat-300))),
   };
 }
+/** The middle of its sack with `gas` blocks in it as it stands (cast.ts `squat`), in its own cells from its corner. */
+const sackOf = (gas: number): readonly [number, number] => [7-(7+2.6*gas)/2, 12.6-(4+2.5*gas)/2];
 const built = (e: number, gas: number, k: number): Standing => { const m = new Model(); skin(m, skinAt(e, gas)); return m.stand(false, k); };
 const seen = (s: Standing): Sprite => ({ img: surface(s.raster), x: s.x, y: s.raster.h-s.y });
 const still = cached(3, k => seen(built(FALL.all, 0, Number(k))));
@@ -65,12 +68,42 @@ export class Toad extends Boss {
   protected override readonly thrown = [0, FALL.full] as const;
   /** How many blocks of gas its sack held as it was felled: none where its own gas has just gone off. */
   private held = 0;
+  /** Its gas as it goes off, and how it was last drawn, by which that is. */
+  private fire: GasFire | null = null;
+  private last: Drawn | null = null;
+
+  protected override clear() {
+    super.clear();
+    this.fire = null;
+  }
+  override does({ move, n, t, dur }: Doing) {
+    if (move === GAS_SCORCHES && this.fire !== null) this.fire = { ...this.fire, hers: t };
+    if (move !== GAS_CATCHES || n === undefined) return;
+    this.fire = this.fire?.t0 === t ? { ...this.fire, blocks: [...this.fire.blocks, n] } : { t0: t, ms: dur, blocks: [n], hers: null, spent: false };
+  }
+  /** The page has its sack empty from where the gas is lit: it is full till the fire is in it, and swells as that comes. */
+  override art(art: string, now: number): string {
+    const f = this.fire;
+    if (f === null || now >= f.t0+f.ms || art !== plain(art)) return art;
+    return `${art}+gas-${Math.min(GAS_MOST, f.blocks.length+(now < f.t0+f.ms*.75 ? 0 : 1))}`;
+  }
+  override draws(d: Drawn): null {
+    this.last = d;
+    return null;
+  }
+  override before(v: View, home: number, y: number, height: number) {
+    const f = this.fire;
+    if (f === null || this.last === null || v.t >= f.t0+lastsFor(f)) return;
+    const k = Math.max(1, Math.round(height/v.unit))/tallOf("enemy/delve_toad"), foot = corner("enemy/delve_toad", k), [x, up] = sackOf(f.blocks.length);
+    gasFire({ ...this.last.hall, t: v.t }, this.last.over, f, { x: home+(foot.x+x*k)*v.unit, y: y+(-foot.up-up*k)*v.unit }, this.last.wren);
+  }
 
   override goesDown(body: Body, t: number) {
     super.goesDown(body, t);
+    if (this.fire !== null) this.fire = { ...this.fire, spent: true };
     this.held = Math.min(GAS_MOST, Number(/\+gas-(\d)/.exec(body.art)?.[1] ?? 0));
   }
-  override moving(now: number): boolean { return super.moving(now) || (this.fell !== null && now < this.fell.t0+FALL.last[1]+LIVES); }
+  override moving(now: number): boolean { return super.moving(now) || (this.fire !== null && now < this.fire.t0+lastsFor(this.fire)) || (this.fell !== null && now < this.fell.t0+FALL.last[1]+LIVES); }
 
   override fallen(v: Hall, _stands: Stands, front: boolean) {
     const f = this.goingTo(v.t);

@@ -69,7 +69,7 @@ export type Rests = { readonly x: number; readonly y: number; readonly height: n
 /** He comes to the size he has there in so many steps, for each is a picture of its own. */
 const SIZES = 4;
 /** How the stage would have a boss who draws himself (`draws`): his place, his height and the light on him, the rim of one pointed at, how far a blow has him lean, and whether nothing moves on this page. `over`: the page's picture over the course, where it has one. */
-export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean };
+export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean; /** Where Wren is by now, out in her row or in her place. */ readonly wren: number };
 /** Stands a figure on the stage, as the stage stands the others. */
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
 export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };

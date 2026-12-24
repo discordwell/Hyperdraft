@@ -1800,7 +1800,7 @@ export function Fight(props: Props) {
           ))}
         </div>
       )}
-      {enc?.enemies.some((e) => e.enemy === HOUSED) === true && <OverCourse l={l} />}
+      {(gas !== null || enc?.enemies.some((e) => e.enemy === HOUSED) === true) && <OverCourse l={l} />}
       <Gifts l={l} />
       <OreFlies l={l} />
       <LiftedFromHand />
