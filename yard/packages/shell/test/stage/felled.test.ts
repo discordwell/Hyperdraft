@@ -153,6 +153,40 @@ describe("the ground a fight ends on", () => {
   });
 });
 
+// Regression (filmed in one game, 2026-12-24): two of three who fell one after another lay in one heap, and she stopped before the last one's body.
+describe("whoever falls among others who lie there", () => {
+  const THREE: Cast[] = [{ id: "e1", art: "blob", x: 700 }, { id: "e2", art: "blob", x: 860 }, { id: "e3", art: "blob", x: 1020 }];
+  /** Her one blow after another on all three, the last of them built up to and the last of the fight; from where to where each lies, as wide as `lies` says, and where she stops. */
+  function ends(lies: readonly [number, number], force: number, travels: { readonly foot: number; readonly after: number } | null = null) {
+    const m = mount(THREE, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 320, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
+    d.ground = { floor: 650, raised: [] };
+    d.travels = travels;
+    m.play(THREE.map(({ id }, i) => {
+      const last = i === THREE.length - 1;
+      return { block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: [id], hits: 1, swing: "blow", ...(last ? { past: true as const } : {}) }, { e: "fell", who: id, amount: 12, force: last ? force : 0 }] };
+    }));
+    m.settle();
+    const t = m.cues.filter((c) => c.d.beats.some((b) => b.beat === "hit")).at(-1)!.t + 1300, half = d.rigs.get("hero")!.height * 0.42;
+    const at = THREE.map(({ id }) => m.look(id, t)!.x), she = m.look("hero", t)!.x;
+    return { lie: at.map((x) => [x + lies[0], x + lies[1]] as const), she: [she - half, she + half] as const, seen: 1440 * 1.28 };
+  }
+
+  it("comes to lie clear of them, however hard he is thrown, so that one can count them", () => {
+    for (const lies of [[-70, 70], [-20, 150]] as const) for (const force of [0, 0.5, 1]) {
+      const { lie } = ends(lies, force);
+      for (const [one, next] of [[lie[0]!, lie[1]!], [lie[1]!, lie[2]!]] as const) expect(next[0] - one[1], `${lies} thrown ${force}: ${JSON.stringify(lie)}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("leaves her the ground past him, with room between, and both of them in the picture", () => {
+    for (const lies of [[-70, 70], [-20, 150]] as const) for (const force of [0, 0.5, 1]) {
+      const { lie, she, seen } = ends(lies, force, { foot: 700, after: 100 });
+      expect(she[0] - lie[2]![1], `${lies} thrown ${force}`).toBeGreaterThan(10);
+      expect(she[1], `${lies} thrown ${force}`).toBeLessThan(seen);
+    }
+  });
+});
+
 describe("the one a thing of the place takes the ground from", () => {
   const stage = (motion: "full" | "reduced" = "full") => {
     const m = mount(CAST, { motion, prune: true, env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]) } }), d = m.driver.director, t0 = m.driver.time.now();

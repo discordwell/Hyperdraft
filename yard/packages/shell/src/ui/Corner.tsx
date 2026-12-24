@@ -17,7 +17,7 @@ import { wiki } from "../wiki/store.ts";
 import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { OwnButton } from "./RunBar.tsx";
-import { RulesButton, SettingsButton } from "./RunBar.tsx";
+import { OPENS_ONLY, RulesButton, SettingsButton } from "./RunBar.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { UndoHere } from "./UndoButton.tsx";
@@ -41,7 +41,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
     <button
       type="button"
       {...tip}
-      data-tip-through=""
+      {...OPENS_ONLY}
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
       {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}

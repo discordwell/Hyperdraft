@@ -29,6 +29,19 @@ describe("a figure that answers a blow with its own body", () => {
     expect([told(8, 999), told(8, 1900)]).toEqual([null, null]);
   });
 
+  // Regression (filmed, 2026-12-24): with motion off nothing on the one who was hit said so but the number.
+  it("stands in the blow, half lit, as long as its number does with motion off, and moves nowhere for it", () => {
+    const d = stage("own");
+    d.reduced = true;
+    d.hit(E(0), 4, false, null, 1000, 400);
+    const r = d.rigs.get(E(0))!, at = (t: number) => ({ struck: d.toldOf(r, t)?.struck ?? null, light: d.bentAt(r, t).light, x: r.knock.at(t) });
+    expect(at(999)).toEqual({ struck: null, light: 0, x: 0 });
+    expect(at(1000).struck).not.toBeNull();
+    expect(at(1390)).toEqual(at(1000));
+    expect(at(1000)).toMatchObject({ light: 0.5, x: 0 });
+    expect(at(1400)).toEqual(at(999));
+  });
+
   it("does not flash as one of a ripple, each at its own moment, nor as a fourth blow in a second", () => {
     const d = stage("own", 5);
     for (let i = 0; i < 3; i++) d.beat({ beat: "hit", who: E(i), amount: 3, blocked: false, by: null, after: 60 * i }, 1000, 200);
