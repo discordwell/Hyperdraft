@@ -1220,6 +1220,8 @@ test("the row by the end of the turn has as many hands lit as come with it, dark
       const p = seen.pile(true), says = seen.icons.find((q) => q.id === "d"); expect(stage.under(p) ?? (stage as unknown as { signAt(v: Fight, at: Spot): string | null }).signAt(s as unknown as Fight, p), at).toBe("d"); expect(says?.title, at).toBe(`${most === 0 ? "No" : least === most ? most : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`); expect(says?.says, at).toContain("still to come: ");
       expect(written.filter((q) => q.s === (least === most ? `${most}` : `${least}–${most}`) && Math.abs(q.y + q.h / 2 - p.y) < q.h && Math.abs(q.x - p.x) < 0.08 * w).length, at).toBe(1); expect(clashes().filter((q) => Number(/ at (\d+),/.exec(q)?.[1]) > 0.75 * w), at).toEqual([]);
     }
+    // While one of her hands still sets down what she took in, as a fight begins, the row and its number say the same.
+    const lent = board({ hand: full, deck, foes: ["picket"], crates: 4 }); await lies(stage, lent); const its = (stage as unknown as { due: Map<string, number> }).due; its.set("a0", Infinity); for (let i = 5; i < 60; i++) frame?.(i * 16); expect(seen.lit, `${w}`).toEqual([1, 1, 1, 1, 1]);
     stage.dispose();
   }
 });
