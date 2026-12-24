@@ -22,7 +22,7 @@ import { lostBy } from "../water.ts";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
 import { FerryIn, HER_LAYERS } from "./ferry.tsx";
-import { DealMarks } from "./offered.tsx";
+import { DealMarks, OtherDeals } from "./offered.tsx";
 import type { Picture } from "./place.tsx";
 import { HIGH, Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
@@ -79,7 +79,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
             <span style={{ flex: 1, display: "flex", gap: 14 }}>{!kept.over && relics}</span>
             {back && <UndoButton />}
             <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
-            <OtherButton difficulty={run.difficulty} className="road-quiet" />
+            {!offer && <OtherDeals send={props.send} className="road-quiet" />}
             {offer && <DealMarks send={props.send} />}
             <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} noDeal={offer} className="road-main" />
           </footer>
