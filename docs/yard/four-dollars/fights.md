@@ -1699,7 +1699,7 @@ Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringi
 The morgue, a clean sheet. *"Sit. Not there."* He comes when you are under half health.
 - **"Sew it up properly":** heal 30, and a day is gone.
 - **"Something for the pain":** heal 30 now, and a second Hangover in your deck for good.
-- **"Tell me about the drowned men":** nothing for you. The Reading Room, in Act 3, starts with *Find the missing men* 2 full.
+- **"Tell me about the drowned men":** nothing for you. In Act 3 the Reading Room starts with *Find the missing men* 2 full, and Lot Thirty-One, which half the runs have in its place, with *The first page of the roll* 2 full.
 - **The doubt:** you are at 25 health, and he is telling you something. **Wrong:** the needle, for a deck that already draws badly.
 
 #### Somebody Else's Coat
