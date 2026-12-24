@@ -41,7 +41,7 @@ const ROWS: Readonly<Record<Need, Row>> = {
     hears: [],
     uses: (a) => a.do === "spend" && a.what === undefined,
   },
-  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount") },
+  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "ownCows", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount") },
   draws: { makes: (a) => a.do === "draw" || a.do === "drawTo", tallies: ["drawnPast"], hears: ["drawnPast"], uses: () => false },
   flags: { makes: (a) => a.do === "flag", tallies: ["flagged"], hears: [], uses: () => false },
 };
