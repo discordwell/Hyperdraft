@@ -4,23 +4,15 @@ import { heardIn } from '../../heard';
 import { played } from '../../beats';
 import { follow } from '../../lesson-steps';
 import { tellingOf } from '../../pace';
-import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
 import { beat, tell, type DepthsBeat } from './beats';
 import type { DepthsBoard } from './board-state';
+import { steps } from './match-played';
 import sound from './sound';
 
 vi.mock('./scene/stage', () => ({}));
 
-/** Each step was kept with what it changes. */
-const steps: Step<DepthsBoard>[] = [];
-for (const { put = {}, gone = {}, ...kept } of recorded as unknown as (Partial<Step<DepthsBoard>> & { put?: Record<string, object>; gone?: Record<string, string[]> })[]) {
-  const board: Record<string, unknown> = { ...(kept.board ?? steps[steps.length - 1].board) };
-  for (const [key, value] of Object.entries(put)) board[key] = /^(you|foe|cards)$/.test(key) ? { ...(board[key] as object), ...value } : value;
-  for (const [key, ids] of Object.entries(gone)) board[key] = Object.fromEntries(Object.entries(board[key] as object).filter(([id]) => !ids.includes(id)));
-  steps.push({ n: steps.length, by: null, kind: '', label: '', source: null, targets: [], placement: null, beats: [], undoes: null, ...kept, board } as unknown as Step<DepthsBoard>);
-}
 /** What the change of a step sounds like, all at once. */
 const heard = (n: number): string[] => {
   const step = steps[n];
@@ -198,7 +190,7 @@ it('lets one Drone follow on the other, and counts the hull down one by one', ()
 it('runs a shot for 1 home at once when they have answered it, and takes no longer where nobody could', () => {
   const { board } = steps[0], me = board.you.flagship, foe = board.foe.flagship;
   const at = (n: number, damage: number, guards: Record<string, null> = { g: null }): DepthsBoard => ({ ...board, shot: n === 1 ? { from: 'd', to: foe, power: damage, damage, hull_left: {}, seen: true, look: 0, guards: {} } : null, you: { ...board.you, boats: [me, 'd'] },
-    cards: { ...board.cards, d: { name: 'Drone', kind: 'boat', keys: ['Aircraft'], depth: 0, power: damage, hull: 1, left: 1, damage: 0, seen: true, known: true, loaded: n === 0, ...(n === 0 ? { aims: { [foe]: { damage, loss: 0, hull_left: {}, steps_in: false, guards } } } : {}) }, [foe]: { ...board.cards[foe], damage: n === 2 ? damage : 0, left: 25 - (n === 2 ? damage : 0) } } }) as unknown as DepthsBoard;
+    cards: { ...board.cards, d: { name: 'Drone', kind: 'boat', keys: ['Aircraft'], depth: 0, power: damage, hull: 1, left: 1, damage: 0, seen: true, known: true, loaded: n === 0, ...(n === 0 ? { aims: { [foe]: { damage, loss: 0, hull_left: {}, guards } } } : {}) }, [foe]: { ...board.cards[foe], damage: n === 2 ? damage : 0, left: 25 - (n === 2 ? damage : 0) } } }) as unknown as DepthsBoard;
   const of = (kind: string) => ({ kind, source: 'd', target: foe });
   const told = (damage: number) => {
     const step = (n: number, by: 'you' | 'foe', kind: string, board: DepthsBoard, beats: object[]) => ({ n, by, kind, label: '', source: kind === 'fire' ? 'd' : null, targets: kind === 'fire' ? [foe] : [], placement: null, undoes: null, board, beats }) as unknown as Step<DepthsBoard>;

@@ -23,3 +23,12 @@ it('knows out of what each one comes that stands there now', () => {
   expect(arrived(was, board(['a', 'n'], ['t']), [{ what: 'land', card: 'n', how: 'summon' }])).toEqual([]); // summoned out of a hand: the frame has it
   expect(arrived(was, was, [])).toEqual([]);
 });
+
+/** 2026-12-24: a Monarch of theirs came with a puff of dust, without a night, a fall or a sound: only one that a card had brought was seen to come. */
+it('has one of theirs that cost a tribute come out of their hand, down from high above', () => {
+  const side = (...monsters: (string | null)[]) => ({ monsters: [...monsters, null], backs: [], hand: [], grave: [], banished: [] });
+  const board = (foe: (string | null)[], tributes: number) => ({ chain: [], you: side('a'), foe: side(...foe), cards: { k: { kind: 'monster', stands: 'atk', atk: 2400, tributes } } }) as unknown as DuelBoard;
+  const told = [{ what: 'tribute', card: 't' }, { what: 'land', card: 'k', how: 'tribute' }];
+  expect(arrived(board(['t'], 1), board(['k'], 1), told)).toEqual([{ id: 'k', side: 'foe', from: 'hand' }]);
+  expect(arrived(board(['t'], 0), board(['k'], 0), told)).toEqual([]);
+});
