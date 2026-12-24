@@ -29,6 +29,8 @@ const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[R
   war_sting: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
   war_brood: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
   fire_body: { boss: { body: 400, w: 640, h: 300 } },
+  // As large as it was when it was a part of the whole.
+  fire_half: { kin: { body: 262, w: 305, h: 220 }, boss: { body: 262, w: 305, h: 220 } },
 };
 
 const known = new Map<string, Size>();

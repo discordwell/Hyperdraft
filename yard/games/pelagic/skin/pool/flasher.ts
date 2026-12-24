@@ -26,7 +26,8 @@ const star = (n: number, far: number, near: number): XY[] => Array.from({ length
 /** A lamp as big as a fist, its face along x, and the two lids that shut on it. */
 function lamp(j: Joint, r: number) {
   const turned = j.joint(), flat = 'parts' in j
-  turned.detail = true
+  turned.detail = j.detail = false
+  turned.smooth = j.smooth = true
   turned.oval(DEEP, -5, 0, 0, r * 1.02, r * .98, r * .98, 0, 0, BACK)
   const bulbs = BURNS.map(([color, core]) => {
     const bulb = turned.joint()
@@ -108,7 +109,8 @@ function flash({ body, moves }: Rig) {
   // Six arms, and a row of hooks down each.
   const arms = ([[.75, -14, .74, 112, 1.0], [-.1, -14, .1, 96, 0], [-.95, -10, -.86, 104, 0], [.2, 15, .3, 108, 0], [-.35, 17, -.32, 118, 0], [-1.15, 13, -1.12, 124, 0]] as const).map(([a, z, lean, far], i) => {
     const j = head.joint(), hold = limber(j, far, 24), near = z > 0, r = near ? 11.5 : 10
-    j.detail = near
+    j.detail = false
+    j.smooth = near
     j.tube(near ? i % 2 ? COAT : '#c4353f' : BACK, plump([[6, 0, 0, r], [-far * .1, 0, 0, r], [-far * .4, 0, 0, r * .74], [-far * .75, 0, 0, r * .42], [-far, 0, 0, .4]], 12), 0, near ? undefined : DEEP, 1)
     for (let k = 0; k < 7; k++) {
       const q = far * (.2 + .105 * k), w = lerp(r * .9, r * .36, k / 7)

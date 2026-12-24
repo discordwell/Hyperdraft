@@ -14,9 +14,9 @@ const { lerp, clamp, smoothstep: ease } = T.MathUtils
 const GLASS = '#8db4f0', DEEP = '#4453c8', NIGHT = '#28318c', ROSE = '#ef6ba6', PINK = '#ffb3cf', LILAC = '#c3a8f2', FOAM = '#f1fff4', CREAM = '#fff0c2'
 
 /** Its lids shut on it: a clear eye with a dark middle, as large as `r`, that looks where it is told. */
-function look(j: Joint, r: number, skin: string, iris: string) {
+function look(j: Joint, r: number, skin: string, iris: string, near = true) {
   const ball = j.joint(), lid = j.joint()
-  j.detail = ball.detail = lid.detail = true
+  for (const part of [j, ball, lid]) { part.detail = near; part.smooth = true }
   j.oval(NIGHT, 0, 0, 0, r * 1.13, r * 1.1, r * .6)
   j.oval('#fbf7e6', 0, 0, r * .16, r, r * .97, r * .6, 0, 1)
   ball.oval(iris, 0, 0, 0, r * .68, r * .7, r * .12, 0, 1)
@@ -181,12 +181,13 @@ function brood({ body, moves }: Rig) {
   for (let i = 0; i < all.length; i++) { const [x, y, z] = all[i]!; bunch.tube(DEEP, [[0, 6, -4, 5], [x * .4, y * .5, z * .3 - 6, 4], [x, y, z - 6, 4]], 0, undefined, 3) }
   const young = all.map(([x, y, z, r], i) => {
     const j = bunch.joint(x, y, z), [coat, under] = coats[i % 3]!
-    j.detail = true
+    j.detail = false
+    j.smooth = true
     j.oval(coat, 0, 0, 0, r, r * 1.04, r * .96, 0, 0, under)
     // The hem of the bell it will be, and what hangs out of it.
     for (let k = 0; k < 5; k++) { const a = -PI / 2 + (k - 2) * .42; j.oval(under, r * .9 * cos(a), r * .94 * sin(a), r * .24, r * .2, r * .24, r * .2) }
     const seen = z > -5
-    return { j, x, y, z, i, eye: seen ? look(j.joint(r * .22, r * .1, r * .72), r * .44, coat, i % 3 === 1 ? '#ff8f6a' : '#5fd0c8') : null }
+    return { j, x, y, z, i, eye: seen ? look(j.joint(r * .22, r * .1, r * .72), r * .44, coat, i % 3 === 1 ? '#ff8f6a' : '#5fd0c8', false) : null }
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }: Told) => {
     const live = 1 - sink, slow = t * 1.2
