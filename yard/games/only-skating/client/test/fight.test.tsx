@@ -268,6 +268,22 @@ describe("the fight's set", () => {
       if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
 
+  // Lord Alabaster comes with two Attendants, loses them and calls others: his step is under him all that time. (His body out of
+  // a file had no room over its head on it, so he stood before it, and alone half beside it.)
+  it("keeps Lord Alabaster on his own step, whoever stands with him", () => {
+    const sizes = [[1728, 934], [1440, 900], [1280, 720]] as const;
+    for (const [place, lord] of [["pool", "lord"], ["hung", "lord_collection"], ["deep", "lord_deep"]] as const)
+      for (const beside of place === "pool" ? [0, 1, 2] : [0])
+        for (const [w, h] of sizes) {
+          const b = boxFor({ w, h }, "desk");
+          if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+          const l = layoutOf(b.box, [...Array.from({ length: beside }, () => "deep_attendant"), lord].map((enemy, i) => ({ uid: i + 1, enemy })), place);
+          const [step] = SET[place].perches, he = l.foes.at(-1)!, at = `${lord} with ${beside} beside him at ${w} by ${h}`;
+          expect(Math.abs(he.feet.x - (l.stage.x + step!.x * l.stage.w)), at).toBeLessThanOrEqual(1);
+          expect(Math.abs(contact(he) - (l.stage.y + step!.y * l.stage.h)), at).toBeLessThanOrEqual(1.5);
+        }
+  });
+
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
   // height, so at the old least share (0.22) the gate read her at 20.2% of the screen against its 20.8%. A small crowd's
   // tallest is drawn at 0.23 of the box at least, which the stage's trim keeps over the check's line.
@@ -586,7 +602,7 @@ describe("a landing mark", () => {
   it.each([[1728, 934], [1440, 800], [844, 390]] as const)("lies in the air as its tricks and its total: over one of them on the iron under his feet, at %i by %i", (w, h) => {
     const s = troopersWithALine(), enc = encounterOf(engine.observe(s))!, fits = boxFor({ w, h }, h < 500 ? "phone" : "desk"), l = layoutFor(fits.ok ? fits.box : boxes[0]!.box, enc), foe = enc.enemies.at(-1)!, his = l.foes.find((f) => f.uid === foe.uid)!.plate;
     const held = (x: number, y: number, over: string | null) => {
-      drags.set({ uid: LINE_UID, from: ZONE.line, x, y, grab: { x: 0, y: 0 }, w: 200, h: 40, over });
+      drags.set({ uid: LINE_UID, from: ZONE.line, x, y, grab: { x: 100, y: 20 }, w: 200, h: 40, over });
       try {
         const m = page(s, [w, h]), at = m.slice(m.indexOf("data-drag-ghost=")), n = (r: RegExp): number => Number(r.exec(at)![1]);
         return { m, total: tagsWith(m, "data-held-total")[0]!.value, x: n(/translate:(-?[\d.]+)px 0/), y: n(/translate:0 (-?[\d.]+)px/), w: n(/;width:([\d.]+)px/), h: n(/;height:([\d.]+)px/) };

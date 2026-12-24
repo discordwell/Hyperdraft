@@ -62,7 +62,8 @@ import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
-import { DESK_PAGES, lossLine } from "../views.tsx";
+import { lossLine } from "../end.tsx";
+import { DESK_PAGES } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 import { nameSize } from "../slip.tsx";
 
@@ -271,6 +272,13 @@ describe("a foe's intent", () => {
   const hitOf = (flags?: readonly string[]) => ({ part: "hit", how: "club", hits: 1, perHit: 5, byThen: [], ...(flags === undefined ? {} : { flags }) }) as never;
 
   // First-timer 4: a plain Rifle Butt was headed "Takes coin", a Grab "Bite", a Wright's hit "Blast".
+  // Regression (2026-12-24, somebody who read the debt's prices): against four of them RIDE ON's words lay on the blow of one, as she added up what riding costs.
+  it("has every explanation keep off what stands over each of them", () => {
+    const over = page(troopers()).split("data-intent-of=").slice(0, -1).map((x) => x.slice(x.lastIndexOf('data-goes="out"')));
+    expect(over.length).toBeGreaterThan(1);
+    for (const x of over) expect(x).toMatch(/^data-goes="out" data-tip-clear="others"/);
+  });
+
   it("heads a plain hit of every party 'Hit', and a loot's hit that it takes coin", () => {
     for (const enemy of Object.keys(FOES)) {
       const e = { ...base(), enemy, intent: { action: "x", name: "Swing", text: "", hesitate: false, nothing: null, parts: [hitOf()] } } as unknown as EnemyView;
@@ -389,12 +397,10 @@ describe("the pages between fights", () => {
   // T2 r3 (2026-12-19): the story keeps no line for a lost run's page as such (story 8.5; LN494: "She got further than
   // most." is cut). T7 r5 (unit pages; LN555, ask T2-client-pins): the loss is told by act, and an act's loss says its
   // line where the story keeps one (`loss/act-4`, the gods'), which the client had never drawn. A won run's page says none.
-  it("draw the ending over the act's place, a lost run saying its act's line where the story keeps one", () => {
+  it("draw the ending of a lost run with its act's line where the story keeps one", () => {
     const lost = frame("ending-lost");
     const won = page(frame("ending-won"));
     const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
-    expect(regions(page(lost))).toContain("ending-picture");
-    expect(regions(won)).toContain("ending-picture");
     expect(regions(won)).not.toContain("captions");
     for (const act of [1, 2, 3, 4]) {
       const at = { ...lost, run: { ...lost.run, act } } as GameState;

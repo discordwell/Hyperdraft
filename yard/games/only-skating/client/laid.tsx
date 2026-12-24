@@ -19,8 +19,8 @@ import { mapPlace } from "./map-over.tsx";
 import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
 import { DRAWER, pageObs } from "./shape.tsx";
+import { stageScene } from "./stood.ts";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
-import { sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -127,7 +127,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to. The corner stays live over both (`bar`).
     over: (m) => (m.scene < overPictures(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
-    stage: (m, box) => sceneOf(m, box),
+    stage: stageScene,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };
 }

@@ -49,7 +49,7 @@ export const cornersAt = (joint: T.Object3D): readonly T.Vector3[] | undefined =
 
 export function sitter(key: string, rank = 0, step: Step = 'asked', close = false, gods: readonly TrickMark[] = [], eyesClosed = false): Sitter {
   const name = ON_STAGE[key] ?? key, alone = stoodAlone(name);
-  if (alone) return byItself(key, name, highOf(name, rank), alone);
+  if (alone) return byItself(key, name, highOf(name, rank), alone, eyesClosed);
   const drawn = makeCast(key, rank, step, close, gods, eyesClosed);
   const body = embodied(name, drawn.root);
   if (!body) return { root: drawn.root, pose: (...told) => drawn.pose(told[0], told[1], told[2], told[3], told[4]), settle() {}, only() {}, corners: () => [], on: part => group(drawn.root.getObjectByName(part)!) };
@@ -195,14 +195,14 @@ const highOf = (key: string, rank: number): number => (HIGH[whoseBody(key)!.body
 /** What a picture calls how one of them is there, and what he stands ready for then (blows.ts `waits`). */
 const WAITS: Readonly<Partial<Record<Move, string>>> = { sit: 'sit', hang: HELD };
 /** One of theirs, who moves by himself, his feet half a height under the middle he is placed by. */
-function byItself(key: string, name: string, high: number, cast: NonNullable<ReturnType<typeof stoodAlone>>): Sitter {
+function byItself(key: string, name: string, high: number, cast: NonNullable<ReturnType<typeof stoodAlone>>, eyesClosed: boolean): Sitter {
   const root = new T.Group(), size = high*DRAWN_SHARE, body: Body = BODIES[whoseBody(name)!.body], strikes = body.posed ? {} : body.strikes ?? {};
   root.name = key; root.userData['moves'] = 'by himself'; root.add(cast.root);
   cast.root.scale.setScalar(size);
   return {
     root,
     pose(move, time, attack = +(move === 'attack'), hit = +(move === 'hit')) {
-      const ready = WAITS[move], waits = ready !== undefined && ready in strikes ? { ready } : {};
+      const ready = WAITS[move], waits = { ...(ready !== undefined && ready in strikes ? { ready } : {}), ...(eyesClosed ? { mood: { blink: 1 } } : {}) };
       cast.animate(time, 0, 0, null, { ...PLAIN, ...waits });
       cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...waits, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: (LANDING[key] ?? STRIKING)*attack, left: 1 } } : {}), ...(move === 'march' || move === 'roll' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
       cast.root.position.y = -.5-(FEET_DROP-.53/DRAWN_SHARE)*size;
