@@ -15,7 +15,7 @@ describe("the title before the game", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const store = memoryStore();
       const { run } = Session.newRun(noir, { seed: 2, difficulty }, { mode: "run", store, profile: NEW_CLIENT_PROFILE }).obs();
-      expect(savedRun(store.getItem(SAVE_KEY))).toEqual({ act: run.act, day: run.day, hp: run.hp, maxHp: run.maxHp, hard: difficulty === "hard", over: null });
+      expect(savedRun(store.getItem(SAVE_KEY))).toEqual({ act: run.act, day: run.day, hp: run.hp, maxHp: run.maxHp, hard: difficulty === "hard", teller: null, over: null });
     }
   });
 
