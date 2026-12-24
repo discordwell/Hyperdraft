@@ -41,7 +41,7 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
-const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + (2 ** (turn - 1) - 1) * onEither(GOLD.each, on);
+const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((GOLD.grows ** (turn - 1) - 1) / (GOLD.grows - 1)) * onEither(GOLD.each, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
@@ -92,7 +92,8 @@ const ON_ITS_BLOCK: ReadonlySet<string> = new Set(["kinghouse"]);
 
 /**
  * Whose moves no dark hides, and whose blow is a number on him that she reads from the fight's first turn and brings down
- * with her cards (2026-12-24): she is told of each, in plain sight, a full turn before and longer.
+ * with her cards (2026-12-24): she is told of each, in plain sight, a full turn before and longer, and whatever hits him
+ * makes it smaller. So one who answers nothing falls to his Two Blows on turn four.
  */
 const IN_SIGHT: ReadonlySet<string> = new Set(["kinggold"]);
 
@@ -210,7 +211,7 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
   });
 
   it("never take a full-health Wren who answers nothing at the first landing of a move, or a wall under one foot where the blocks are shown", () => {
-    for (const e of ENEMIES) {
+    for (const e of ENEMIES.filter((x) => !IN_SIGHT.has(keyOf(x)))) {
       const met = new Set<string>();
       for (const b of blows(e, difficulty)) {
         if (!met.has(b.name)) expect(b.past + (ON_ITS_BLOCK.has(keyOf(e)) ? b.at / 2 : b.at), `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThan(full);

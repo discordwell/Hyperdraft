@@ -103,13 +103,13 @@ describe("the King in gold", () => {
     });
   });
 
-  it("hangs twice as much on after each move, from a number no harder to meet than the other King's first blow", () => {
+  it("hangs more on after each move, and more each time, from a number no harder to meet than the other King's first blow", () => {
     let f = foeFight([{ key: "kinggold" }], [], { len: 6, hard: true, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) });
     const numbers = [numberOf(f, f.s)], lost: number[] = [];
     for (let i = 0; i < 4; i++) { const turn = asShown(f); lost.push(turn.lost); f = nextTurn(f, turn.next, []); numbers.push(numberOf(f, f.s)); }
-    const n = (turn: number) => GOLD.starts[HARD] + EACH * (2 ** turn - 1);
+    const n = (turn: number) => GOLD.starts[HARD] + (EACH * (GOLD.grows ** turn - 1)) / (GOLD.grows - 1);
     expect(numbers).toEqual([0, 1, 2, 3, 4].map(n));
-    expect(lost).toEqual([0, n(1), 2 * n(2), n(3)]);
+    expect(lost).toEqual([0, n(1), n(2), 2 * n(3)]);
   });
 
   it("what would give him Rise puts as much on his number, so that his blow is never another", () => {

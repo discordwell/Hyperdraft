@@ -37,7 +37,7 @@ export function goldShown(m: Pick<Model, "obs" | "shown" | "view">, f: FoeSeen |
 export const bareBlow = (over: Intent | null, gold: number | null): Intent | null =>
   over === null || gold === null ? over : { ...over, chips: over.chips.flatMap((c) => (c.n === gold ? Array.from({ length: c.times }, () => ({ ...c, n: null, times: 1 })) : [c])) };
 
-const GOLD_CSS = `@keyframes delve-gold-falls{0%{transform:translateY(-45%);opacity:0}100%{transform:none;opacity:1}}@keyframes delve-gold-rises{0%{transform:scale(1.5)}100%{transform:none}}`;
+const GOLD_CSS = `@keyframes delve-gold-falls{0%{transform:translateY(-45%)}100%{transform:none}}@keyframes delve-gold-rises{0%{transform:scale(1.5)}100%{transform:none}}`;
 
 export function Breastplate(props: { readonly figure: FigureId; readonly n: number; readonly at: Pick<Placed, "feet" | "height">; /** The least its number is drawn at, in design px. */ readonly least: number }) {
   const { n, at, least } = props, h = at.height, px = Math.max(least, FIELD.h * h * 0.9), pace = usePace(), was = useRef(n), arrived = useAlong(props.figure);
