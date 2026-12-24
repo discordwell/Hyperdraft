@@ -63,8 +63,8 @@ describe("a job that pays two cards", () => {
 describe("the shop, only looked at", () => {
   it("says on the press itself that it costs the day too, and no longer once the day is taken", async () => {
     const { store } = testStore();
-    const morning = [...frameSessions((o) => o.screen.view === "board" && o.screen.caller === undefined && o.run.gold >= 100 && o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence"))][0]!;
-    store.load(morning.session);
+    const { frame } = [...frameSessions((o) => o.screen.view === "board" && o.screen.caller === undefined && o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence"))][0]!;
+    store.load(saveSession(noir, { ...frame.save, run: { ...frame.save.run, gold: 500 } }));
     store.askDayOff("fence");
     const shop = await page(store, phoneFrame(), DayOffLook, { off: "fence" });
     expect(shop.of("span").filter((x) => x["data-day-price"] !== undefined)).toHaveLength(0);

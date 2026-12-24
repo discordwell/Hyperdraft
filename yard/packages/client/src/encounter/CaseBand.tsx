@@ -35,6 +35,7 @@ import { PHONE, useForm } from "../shared/layout/phone.ts";
 import { closedAt } from "../shared/layout/closed.ts";
 import { BAND } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { Plus } from "../shared/ui/card/Name.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
 import { stepsOf } from "./beats.ts";
@@ -461,6 +462,7 @@ function PutHere(props: { readonly step: Tile["key"]; readonly m: EncounterModel
       {here.map((face, i) => (
         <span key={i}>
           <Art assetKey={`card/${face.card}`} act={props.m.act} />
+          <Plus face={face} corner />
         </span>
       ))}
     </span>
