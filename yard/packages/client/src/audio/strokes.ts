@@ -43,14 +43,18 @@ export type Room = {
 export function room(s: Synth, r: Room): Synth {
   const { ctx } = s, rate = ctx.sampleRate, near = r.near ?? 0.011;
   const n = Math.ceil(rate * (r.long + near)), ir = ctx.createBuffer(1, n, rate), d = ir.getChannelData(0);
+  // How dark it is and how loud fall evenly all the way: both are reckoned anew every 32 samples, and between them the loudness falls by the same part each time.
+  const falls = 10 ** (-3 / (rate * r.long));
   let low = 0, last = 0;
-  for (let i = Math.round(near * rate); i < n; i++) {
-    const t = i / rate - near, cut = Math.max(350, r.bright * 10 ** (-1.1 * (t / r.long)));
-    const a = 1 - Math.exp((-2 * Math.PI * cut) / rate);
-    low += a * (s.rng() * 2 - 1 - low);
-    last += a * (low - last);
-    // It gathers for a moment before it falls: no wall answers with all of it at once.
-    d[i] = last * 10 ** (-3 * (t / r.long)) * Math.min(1, 0.25 + t / 0.03);
+  for (let i = Math.round(near * rate); i < n; ) {
+    const t = i / rate - near, cut = Math.max(350, r.bright * 10 ** (-1.1 * (t / r.long))), a = 1 - Math.exp((-2 * Math.PI * cut) / rate);
+    let loud = 10 ** (-3 * (t / r.long));
+    for (const end = Math.min(n, i + 32); i < end; i++, loud *= falls) {
+      low += a * (s.rng() * 2 - 1 - low);
+      last += a * (low - last);
+      // It gathers for a moment before it falls: no wall answers with all of it at once.
+      d[i] = last * loud * Math.min(1, 0.25 + (i / rate - near) / 0.03);
+    }
   }
   for (let i = 0; i < 6; i++) d[Math.min(n - 1, Math.round((near + 0.052 * s.rng() ** 1.3) * rate))]! += (s.rng() < 0.5 ? -1 : 1) * 0.5 * 0.75 ** i;
   let sum = 0;

@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -574,7 +574,7 @@ export const terms: GameTerms = {
         "It closes the moment the last step fills, even with enemies still standing. On Hard, in an ordinary case from Act 2 on, whoever shows a blow lands it first.",
         "You can also close an ordinary case by beating everyone in it.",
         `In ${CASES_GROW.acts} the enemies of an ordinary case have more HP each day until day ${CASES_GROW.until}.`,
-        `Closing it pays money and a card: ${pays("normal")} for an ordinary case, ${pays("elite")} for an elite.`,
+        `Closing it pays money and a card: ${pays("normal")} for an ordinary case, ${pays("elite")} for a hard one.`,
       ],
     }),
     row({
@@ -641,7 +641,7 @@ export const terms: GameTerms = {
       page: [
         "Everyone means the waves too, the ones still to come with them.",
         "A few cases and leads pay by how they end, and say so.",
-        "An elite or a boss case can't be closed this way. Clear the room there and, most often, its last wave comes back.",
+        "A hard case or a boss's can't be closed this way. Clear the room there and, most often, its last wave comes back.",
         `Each time it comes back with no step filled in between, it is stronger: ${lastWave.grit} more Grit and half as much HP again.`,
       ],
     }),
@@ -653,7 +653,7 @@ export const terms: GameTerms = {
       short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
       page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
-    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, in most ordinary cases from Act 2 on, whoever shows a blow lands it first.", `You heal ${eco.healAfterCase.regular} HP, take the gold, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
+    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, in most ordinary cases from Act 2 on, whoever shows a blow lands it first.", `You heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard, take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
     // ---- the enemies and the room -----------------------------------------------------------------------------------------
     row({
@@ -698,7 +698,7 @@ export const terms: GameTerms = {
       page: ["One that comes in at the end of the enemy turn acts on the next one.", "One that comes in during your turn sits out the enemy turn that follows.", "Where it says up to a number, no more come once that many are standing."],
       rules: ["54", "55"],
     }),
-    row({ id: "just-in", short: "An enemy that came in during your turn. It doesn't act or bleed this turn.", page: ["The enemies a case opens with are just in too, so nobody hits you on turn 1.", "What it shows is what it will do the turn after.", "You can hit it now, before it has done anything."] }),
+    row({ id: "just-in", short: "An enemy that came in during your turn. It doesn't act or bleed this turn.", page: ["The enemies a case opens with are just in too, so none of them attacks on turn 1.", "What it shows is what it will do the turn after.", "You can hit it now, before it has done anything."] }),
     row({
       id: "wave",
       short: "A group of enemies. The later ones come in on their turn, when a step calls them, or as soon as the room is empty.",
@@ -711,7 +711,7 @@ export const terms: GameTerms = {
       name: "HP you'll lose",
       forms: ["incoming"],
       short: "The number by the broken heart: the HP you will lose if you end your turn now, after your Block.",
-      page: ["It adds up every hit the enemies and the Scene show, and what the cards left in your hand will do to you.", "It counts your Block as each hit lands.", "It changes as you play, so play a card and look at it again."],
+      page: ["It adds up every hit the enemies and the Scene show, your Bleeding, and what the cards left in your hand will do to you.", "It counts your Block as each hit lands.", "It changes as you play, so play a card and look at it again."],
     }),
     row({ id: "hesitate", forms: ["hesitates?"], short: "An enemy that hesitates does nothing on its turn.", page: ["Some cards make an enemy hesitate instead of doing what it showed.", "Only that one move is lost. The next turn it goes on with the move after."] }),
     row({
@@ -788,7 +788,7 @@ export const terms: GameTerms = {
     row({
       id: "relic",
       short: "A thing you keep for the rest of the run. What it says always works.",
-      page: [`An elite case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "You can leave them where they are.", "The shop sells them too."],
+      page: [`A hard case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "You can leave them where they are.", "The shop sells them too."],
     }),
     row({
       id: "card-reward",
@@ -799,7 +799,7 @@ export const terms: GameTerms = {
       page: [
         "Skip it if none of them helps. A smaller deck comes round faster.",
         `After an ordinary case each is common ${eco.offerOdds.normal.common / 100}% of the time, uncommon ${eco.offerOdds.normal.uncommon / 100}% and rare ${eco.offerOdds.normal.rare / 100}%.`,
-        "After an elite you choose 1 of 5, one of them a power and one of them rare.",
+        "After a hard case you choose 1 of 5, one of them a power and one of them rare.",
         "After the first two bosses you choose 1 of 3 rares.",
       ],
       rules: ["96", "100", "101", "123"],
@@ -807,19 +807,19 @@ export const terms: GameTerms = {
     row({
       id: "elite",
       short: "A harder case, ringed in red on the map. It pays more, and a relic.",
-      page: [`It pays ${pays("elite")}, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "One of its last steps is to beat the elite. Once those steps are open, the case closes when he is down for good, whatever the ones beside his still ask. A case that goes on without him says so.", "Clear the room before that and, most often, its last wave comes back.", `In ${ELITES_GROW.acts} the elite has more HP each day until day ${ELITES_GROW.until}. The lead's card shows what it has today and tomorrow.`, "Each act has 2 elite leads. On Hard it has 3, and you must follow the first."],
+      page: [`It pays ${pays("elite")}, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "One of its last steps is to beat its man. Once those steps are open, the case closes when he is down for good, whatever the ones beside his still ask. A case that goes on without him says so.", "Clear the room before that and, most often, its last wave comes back.", `In ${ELITES_GROW.acts} he has more HP each day until day ${ELITES_GROW.until}. The lead's card shows what it has today and tomorrow.`, `Each act has 2 hard cases. On Hard it has ${eco.hard.elites}, and you must follow the first.`],
     }),
     row({ id: "boss", short: `The case on day ${eco.daysPerAct}. It ends the act.`, page: [`The bosses of Acts 1 and 2 pay ${pays("boss")}, a choice of 3 relics and a choice of 3 rare cards.`, "One of its last steps is to beat the boss. Once those steps are open, the case closes when he is down for good, whatever the ones beside his still ask. A case that goes on without him says so.", "Clear the room before that and, most often, its last wave comes back.", "Closing the last act's boss case wins the run."] }),
     row({ id: "cold-open", short: "The case on day 1 of an act. It is chosen for you.", page: ["It pays like any ordinary case.", `In Act 1 it is one of ${noir.content.acts[0].coldOpens.length}.`] }),
     row({ id: "follow-up", short: "A lead you get by closing another case.", page: [`It joins the map even when there are ${eco.leadCap} leads there already.`, "It stays open its full time from the day it comes."] }),
-    row({ id: "hot-tip", short: "Brings an elite lead tomorrow, for one day only.", page: ["Follow it that day or it is gone for the rest of the act.", `If the act has no elite left to come, it pays ${pays("normal")} instead.`] }),
+    row({ id: "hot-tip", short: "Brings a hard case tomorrow, for one day only.", page: ["Follow it that day or it is gone for the rest of the act.", `If the act has none left to come, it pays ${pays("normal")} instead.`] }),
     row({ id: "midpoint", short: "The act's big lead. It comes on day 4 and never goes cold.", page: [`You must follow it before the boss: by day ${LAST_FREE}, or day ${LAST_FREE - 1} in Act 2.`, "If you haven't by then, that day is taken for it."] }),
     row({ id: "late-case", short: `A set case on day ${LAST_FREE} of Act 2, the day before the boss.`, page: [`You have until day ${LAST_FREE - 1} to follow that act's leads.`, "You can't take a day off on it."] }),
     row({ id: "split-lead", short: "A lead you can follow two ways, each its own case. Follow one and the other is gone.", page: ["Its card shows both ways, each with the symbol it asks for most.", "They pay the same unless the card says so."] }),
     row({ id: "street-case", short: "A small case you walk into when there is no lead to follow and no day off to take.", page: ["Which one is luck.", "It pays like any ordinary case."] }),
     row({ id: "goes-cold", forms: ["goes cold", "go cold", "going cold", "gone cold"], short: "What a lead does after its last day. It comes off the map, comes back harder, or changes a later case.", page: ["The lead's card says which before you choose.", "The act's big lead on day 4 never goes cold.", "On Hard, leads go cold a day sooner."] }),
     row({ id: "vanishes", short: "A lead that goes cold and is simply gone.", page: ["Nothing else happens.", "A lead that would go sour too close to the boss vanishes instead."] }),
-    row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days. It still pays its money and its relic, but offers fewer cards.`, page: ["Its biggest step asks for 1 more symbol, and its waves come a turn sooner.", "You choose 1 of 3 cards when it closes instead of 1 of 5.", "If you leave it again it is gone."] }),
+    row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days, or ${SOUR_DAYS_HARD} on Hard. It still pays its money and its relic, but offers fewer cards.`, page: ["Its biggest step asks for 1 more symbol, and its waves come a turn sooner.", `You have ${SOUR_FEWER} fewer cards to choose from when it closes.`, "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
     row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
@@ -839,15 +839,16 @@ export const terms: GameTerms = {
       ],
       rules: [],
     }),
-    row({ id: "gold", short: `Money for the shop. You start with $${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, an elite ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself.", "It buys cards, relics and a card removal at the shop."] }),
+    row({ id: "gold", short: `Money for the shop. You start with $${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, a hard one ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself.", "It buys cards, relics and a card removal at the shop."] }),
     row({ id: "rare-pity", name: "Rare cards", forms: ["rare pity"], short: "Every common card you are offered makes a rare one a little more likely next time.", page: [`Each adds ${eco.rarePity.perCommon / 100}% to the chance.`, "When a rare is offered it starts again.", "The shop's cards don't count."] }),
     row({
       id: "hard",
       short: "The harder way to play, chosen as you start a run.",
       page: [
-        `Leads go cold a day sooner. Each act has ${eco.hard.elites} elites, and you must follow the first.`,
-        `Elites and bosses have ${HARD_HP} more HP, and waves come a turn sooner.`,
-        "In Acts 2 and 3 everybody has more health and hits harder, and every step asks for more symbols.",
+        `Leads go cold a day sooner. Each act has ${eco.hard.elites} hard cases, and you must follow the first.`,
+        "Waves come a turn sooner.",
+        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
+        "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's already coming.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
@@ -911,7 +912,7 @@ export const terms: GameTerms = {
     "t:removal": ["delete a card", "get rid of a card", "thin my deck", "remove a card from my deck", "remove cards"],
     "t:relic": ["artifact", "trophy", "item", "passive"],
     "t:card-reward": ["skip a card", "new card", "reward", "rewards"],
-    "t:elite": ["red ring", "red circle", "harder fight"],
+    "t:elite": ["elite", "elite case", "elite fight", "red ring", "red circle", "harder fight"],
     "t:boss": ["final fight", "end of the act"],
     "t:hard": ["difficulty", "ascension", "harder", "hard mode"],
     "t:gold": ["gold", "cash", "dollars"],
