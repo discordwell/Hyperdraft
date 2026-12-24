@@ -45,7 +45,7 @@ import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
 import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, daresLost, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
-import { CHALK, HOLDS, PALETTE, READ } from "../skin.tsx";
+import { CHALK, HOLDS, PALETTE, READ, withoutLoud } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -541,14 +541,15 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
 }
 
 /**
- * A card in the air: under its picture stand the numbers its tab has (`TabMarks`), since it is too small for its words.
+ * A card in the air: under its picture stand the numbers its tab has (`TabMarks`), its Loud among them and not on the picture
+ * too, since it is too small for its words.
  * Regression (looked at by touch at 844 by 390, 2026-12-24): there was an empty white field there.
  */
 function InTheAir(props: { readonly card: HandCard | undefined; readonly face: CardFace; readonly w: number; readonly h: number; readonly o: BeastObs }) {
   const { card, w, h } = props, loud = card === undefined ? null : loudNow(props.o, card);
   return (
     <>
-      <Card face={props.face} w={w} h={h} kindWord={false} />
+      <Card face={withoutLoud({ ...props.face, text: "" })} w={w} h={h} kindWord={false} />
       {card !== undefined && (
         <span data-air-says="" style={{ position: "absolute", left: AIR_PAD, right: AIR_PAD, bottom: 16, color: "var(--on-card, var(--ink))" }}>
           <TabMarks numbers={handNumbers(props.o, card)} loud={loud !== null && loud > 0 ? loud : null} w={w - 2 * AIR_PAD} most={2} />
