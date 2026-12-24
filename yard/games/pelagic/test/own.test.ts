@@ -903,8 +903,7 @@ describe("the Man o' War", () => {
   /** So much health each, in that order; one with none is gone. */
   function has(w: Water, health: readonly number[]): Water {
     const { enc } = w.es;
-    const of = (k: string): number => health[PARTS.indexOf(k as typeof MOUTH) + 1]!;
-    for (const k of PARTS) (enc.enemies.find((e) => e.enemy === idOf(k)) as { hp: number }).hp = of(k);
+    for (const e of enc.enemies) if (e.uid !== w.foe("hunter")) (e as { hp: number }).hp = health[1 + PARTS.findIndex((k) => e.enemy === idOf(k))]!;
     (enc.enemies.find((e) => e.uid === w.foe("hunter")) as { hp: number }).hp = health.reduce((a, b) => a + b, 0);
     (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e) => e.hp > 0);
     return w;
@@ -944,11 +943,12 @@ describe("the Man o' War", () => {
     expect(then).toEqual({ hunter_boss_1d: was["hunter_boss_1d"]! + 3, kin_mouth_1: was["kin_mouth_1"]! + 3 });
     const sum = (x: Readonly<Record<string, number>>): number => Object.values(x).reduce((a, b) => a + b, 0);
     const heard = saidAs(w, () => w.end([["sperm-whale", `s@${TENTACLE}`]]));
-    expect([w.hurt, heard.filter((x) => /Tentacle is down, and every strike of the others is 3 harder by now/.test(x)).length]).toEqual([sum(then), 1]);
+    expect([w.hurt, heard.filter((x) => /Tentacle \d+ is down, and every strike of the others is 3 harder by now/.test(x)).length]).toEqual([sum(then), 1]);
   });
 
   it("the brood makes the others harder every turn, and by more for each that is down; without it nothing does", () => {
     const w = has(open(["sperm-whale", "sperm-whale"]), [sail, 16, 6, 6]);
+    (w.state.run as { hp: number }).hp = 400;
     const was = strikes(w)["kin_mouth_1"]!;
     w.end();
     expect(strikes(w)["kin_mouth_1"]).toBe(was + 1);

@@ -43,6 +43,7 @@ import { countWhat } from "../../mechanics/fall/own.ts";
 import { actKeyOn, riseKey } from "./act.ts";
 import { fishSaid, foodSaid, hunterSaid, kinSaid, ruleSaid, strikeSaid } from "./said.ts";
 import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
+import { broodsBy } from "./board.ts";
 import type { Own } from "./own.ts";
 import { plateOf } from "./own.ts";
 import { ROW, RuleSign, SignRow } from "./sign.tsx";
@@ -612,7 +613,7 @@ export function Water(props: Props) {
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
             {x.eaten !== null && !b.playing && <Goes size={size} />}
-            {x.does === "brood" && !b.playing && x.dies === null && <span data-broods="" style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-hunt)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{1 + (b.outcome?.own?.figure ?? b.hunter?.own?.wears ?? 0)}</span>}
+            {x.does === "brood" && !b.playing && x.dies === null && <span data-broods="" style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-hunt)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{broodsBy(b)}</span>}
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} was={x.plate} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)} attrs={WORKING}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.8)} />
