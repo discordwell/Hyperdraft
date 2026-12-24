@@ -64,6 +64,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
+import { bareHead } from "./hammers.ts";
 import { HIGHEST, headOn, upOf } from "./plank.ts";
 import { headAt, uprightOf } from "./stands.ts";
 import { figureId } from "./standins.tsx";
@@ -183,6 +184,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   // With its colonel on it (bodies.ts `ABOARD`), under whom its signs hang no more, it is as high as a fight has room for.
   pay_wagon: inScuffs(1.22),
   town_clock: inScuffs(2.1),
+  giant: inScuffs(1.68),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
   brother: inScuffs(1.5),
@@ -511,7 +513,8 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   const { x, foot } = cornerSizes(box.size.w, false);
   // Whoever's head is under the signs at the corner and who is next in beside them, or under the place's own.
   const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? Math.max(foot, kept > 0 ? NEXT_FOOT * unitOf(box) : 0) : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
-  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
+  const bare = new Set(foes.filter((f) => bareHead(f.enemy)).map((f) => f.uid));
+  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
 };
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
@@ -1264,6 +1267,10 @@ const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (
 /** A call for people who are all here already: nobody comes, so it has no sign. */
 const callsNobody = (p: PartView): boolean => (p.part === "arrives" || p.part === "call") && p.arrivals.every((a) => a.count === 0);
 
+/** Whoever's blows stand on what he holds, each with its number, by the trait that says so: over his head it would be there twice, and only the one for a ride. */
+const HOLDS_BLOWS: ReadonlySet<string> = new Set(["two_hammers"]);
+const holdsBlows = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => HOLDS_BLOWS.has(t.id));
+
 /**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
  * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
@@ -1273,6 +1280,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   const ban = banOf(e, enc);
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
+  if (holdsBlows(e)) return null;
   if (e.intent === null) {
     // The Town Clock makes no move: what it strikes is all that stands over it.
     const stands = standsChips(e, enc);
@@ -1410,7 +1418,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
-  const next = e.intent === null || banOf(e, enc) !== undefined ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
+  const next = e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
   const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !SIGNED.has(x.id)) });
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);

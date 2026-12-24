@@ -62,3 +62,5 @@ char.cook.hit.webp -filter -diff -merge
 char.villain.*.webp -filter -diff -merge
 char.lord.*.webp -filter -diff -merge
 felled.*.webp -filter -diff -merge
+*.giant.webp -filter -diff -merge
+char.giant.*.webp -filter -diff -merge

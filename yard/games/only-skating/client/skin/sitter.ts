@@ -141,13 +141,13 @@ function posed(drawn: Cast, goes: NonNullable<ReturnType<typeof embodied>>, gods
 /** One drawn in code with him on it who has its gun fired (bodies.ts `ABOARD`): his arm up for it, and down as it goes off. */
 function withRider(name: string, drawn: Cast): Sitter {
   let over = false;
-  const { root } = drawn, both = manned(name, { ...drawn, animate: (...told) => over ? drawn.animate(...told) : undefined });
+  const { root } = drawn, both = manned(name, { ...drawn, animate: (time, attack, hit, act) => over ? drawn.animate(time, attack, hit, act) : undefined });
   return {
     root,
     pose(move, time, attack = +(move === 'attack'), hit = +(move === 'hit')) {
       over = move === 'defeat';
       if (!over) drawn.pose(move, time, attack, hit);
-      const waits = { ...PLAIN, ready: 'fires' }, end = over ? { name: DIE, began: 0, at: 1, to: null, blows: [] } : null;
+      const waits = { ...PLAIN, ready: 'fires' }, end = over ? { name: DIE, began: 0, at: 1, to: null, blows: { landed: 0, of: 0, next: 0 } } : null;
       both.animate(time, 0, 0, null, waits);
       both.animate(time+1, 0, hit, end, { ...waits, ...(attack > 0 ? { swing: { by: 'blow', with: 'fires', at: STRIKING*attack, left: 1 } } : {}) });
     },
