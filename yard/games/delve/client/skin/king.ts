@@ -8,12 +8,13 @@ import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, 
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
-import { crown, plain } from "./cast.ts";
+import { plain } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { buried, drawFigure, solid, surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
+import { crown } from "./kings-head.ts";
 import { FREE, HIS_HALL } from "./places/hall.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
