@@ -104,6 +104,11 @@ const PLAIN: OwnEntries["plain"] = {
   keepsake: "A thing you keep for the whole run. It helps you in every fight and costs no mana.",
   deeds: `Something extra to do in a fight. Each one done pays ${t.deedPays} catch when you win.`,
 };
+/** A card writes the number where the term has its N. Three signs of the hunter's have the name of an order of hers, and say whose they are. */
+const CALLED: OwnEntries["called"] = {
+  stung: "Stung", grow: "Grow", grows: "Grows", drop: "Drop food", gulp: "Gulp", vent: "Vent", young: "Young",
+  "strike-intent": "Its strike", "eat-intent": "Its meal", "wait-intent": "It waits",
+};
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "power-and-toughness": "biggest", follower: "crowd", hunter: "life", mana: "generic",
   "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise",
@@ -287,6 +292,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  called: CALLED,
   shows: SHOWS,
   first: ["power-and-toughness", "source", "follower", "strike", "guard", "eat", "ink", "through", "stages"],
   wordGroups: [
