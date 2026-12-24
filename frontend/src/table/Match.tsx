@@ -13,6 +13,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, type GameModule } from './module';
+import type { Board } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -34,6 +35,7 @@ import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
+const turnIn = (game: GameModule, board: Board): string => game.turnName?.(board) ?? `Turn ${board.turn}`;
 
 export default function MatchPage() {
   const { matchId = '' } = useParams();
@@ -49,11 +51,11 @@ function Match({ id }: { id: string }) {
     if (loaded.state === 'ready') setGame(loaded.game);
   }, [loaded]);
   const { page, step, gone } = table;
-  const turn = step?.board.turn ?? 0;
+  const turn = step && game ? turnIn(game, step.board) : null;
   const taught = useRef(false); // a tutorial: the match left standing and the decks picked last stay what they were
   const played = useRef(false); // here, and not only looked at once it was over
   useEffect(() => {
-    if (!page || page.watch) return;
+    if (!page || page.watch || turn === null) return;
     played.current ||= !page.over || isLeft(page);
     if (played.current) countMatch(page);
     taught.current ||= lessonAt(page.game) === page.id;
@@ -257,9 +259,9 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
-  const turn = game.turnName?.(board!) ?? `Turn ${board!.turn}`;
+  const turn = turnIn(game, board!);
   return (
     <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>

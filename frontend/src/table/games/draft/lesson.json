@@ -15,12 +15,12 @@
       "else": [
         { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
         { "say": "Drag {card} to the middle, and it is ready to attack.", "do": { "kind": "send" } },
-        { "say": "Drag {card} onto the table, and it can attack from your next turn on.", "do": { "kind": "cast", "card": "you.bodies" } }
+        { "say": "Drag {card} onto the table, and it can attack from your next turn on.", "do": { "kind": "cast", "card": "you.bodies" }, "if": { "active": "you" } }
       ] },
     { "say": "They attack, so drag {card} onto theirs to block it, or press No blocks.", "do": { "kind": "guard" }, "or": [{ "kind": "block" }],
       "else": [
         { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
-        { "say": "Drag {card} onto the table, and it can block in their next turn.", "do": { "kind": "cast", "card": "you.bodies" } }
+        { "say": "Drag {card} onto the table, and it can block in their next turn.", "do": { "kind": "cast", "card": "you.bodies" }, "if": { "active": "you" } }
       ] }
   ],
   "else": [

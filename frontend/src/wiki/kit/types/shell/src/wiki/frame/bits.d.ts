@@ -142,6 +142,7 @@ export declare function Friends(props: {
 export declare function Things(props: {
     readonly of: readonly string[];
 }): import("react/jsx-runtime").JSX.Element;
+export declare function unsaid(text: string, lines: readonly string[]): string | null;
 export declare function few(text: string, most?: number): string;
 export declare function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | null;
 export declare function Row(props: {

@@ -30,12 +30,16 @@ const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): bool
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
 };
 
+const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) ? [m.source] : [])));
+
 /** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
- * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. */
+ * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. The same while
+ * they answer it: each shot of a Drone put everything out (depths, 2026-12-24). */
 const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
   const { page, busy, lookingBack } = table;
+  if (table.answers) return usedOf(table.open);
   if (page?.turn !== 'you' || lookingBack || (made && made.source === null) || !(made || busy || ownIsTold(table))) return NONE;
-  return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
+  return usedOf(page.moves.filter((m) => m.source !== made?.source));
 };
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
@@ -237,7 +241,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const { act, line } = table;
   const make = useCallback((move: Move) => {
-    if (underWay.current || live.current.table.busy) {
+    if (underWay.current || live.current.table.busy || live.current.table.answers) {
       keep(move.id, 'move');
       return;
     }
@@ -647,7 +651,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     if (s.table.lookingBack) return;
     if (s.table.watching) {
-      if (id !== null && s.table.coming?.by === 'you' && s.table.page!.moves.some((m) => can(m) && (m.source === id || (m.targets[0] === id && among(lastAsks.current.now, m))))) keep(id, 'thing', touch, at);
+      if (id !== null && (s.table.answers || s.table.coming?.by === 'you') && s.table.open.some((m) => can(m) && (m.source === id || (m.targets[0] === id && among(lastAsks.current.now, m))))) keep(id, 'thing', touch, at);
       s.table.next();
       return;
     }
@@ -747,11 +751,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game]);
 
   // What was clicked early has its turn, one at a time.
-  const { yours } = table;
+  const { yours, answers } = table;
   const myTurn = table.page?.turn === 'you';
   useEffect(() => {
     if (!early.length) return;
-    if (!myTurn) setEarly([]);
+    if (!myTurn && !answers) setEarly([]);
     if (!yours || sent || hold) return;
     const [{ id, as, touch, at }, ...rest] = early;
     setEarly(rest);
@@ -761,7 +765,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const it = el(thing(id));
       if (it) tap(it, pointer.current.x, pointer.current.y, touch, at, true);
     }
-  }, [early, myTurn, yours, sent, hold, moves, make, tap, el]);
+  }, [early, myTurn, answers, yours, sent, hold, moves, make, tap, el]);
 
   useEffect(() => {
     if (!mount) return;
@@ -1069,7 +1073,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     <Here.Provider value={value}>
       {strip}
       <div
-        className="t-play" ref={setMount} data-holding={hold ? '' : undefined} data-watching={table.watching ? '' : undefined}
+        className="t-play" ref={setMount} data-holding={hold ? '' : undefined} data-watching={table.watching && !table.answers ? '' : undefined}
         data-back={table.lookingBack ? '' : undefined}
       >
         <div className="t-board" ref={bind('zone:board')}>{children}</div>

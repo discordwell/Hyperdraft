@@ -510,6 +510,9 @@ class Pokemon(TableGame):
         end = run_on(game, Policy(), 200)
         return 0.5 if end.winner is None else float(SEATS[end.winner] == seat)
 
+    def buried(self, game: Game) -> list[str]:
+        return [c for s in game.seats for c in (*s.deck, *s.prizes)]
+
     def tell(self, board: dict[str, Any]) -> str:
         """The position in a few lines."""
         cards = board["cards"]

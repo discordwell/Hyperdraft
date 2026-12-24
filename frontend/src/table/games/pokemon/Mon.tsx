@@ -2,7 +2,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
-import type { Move, Who } from '../../types';
+import { isUnsure, type Move, type Who } from '../../types';
 import { stoodWith } from './beat';
 import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
@@ -111,8 +111,10 @@ function Beads({ id, card }: { id: string; card: Card }) {
   );
 }
 
-/** The number an attack does now. When a coin or a choice still decides, the most it may be. */
+/** The number an attack does now. When a coin or a choice still decides, the most it may be; the printed one while nobody knows whom it meets,
+ * as in the preview of "Ready" (the page fell over there, 2026-12-24). */
 export function force(a: Strike): { n: number | string; upTo: boolean } {
+  if (isUnsure(a.now) || isUnsure(a.now_most)) return { n: a.printed ?? '', upTo: false };
   if (a.now_most !== undefined && a.now !== undefined && a.now_most > a.now) return { n: a.now_most, upTo: true };
   return { n: a.now ?? a.printed ?? '', upTo: false };
 }
@@ -189,11 +191,11 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
       <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}</span>
       <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
-        {a.weakness && !!n && <WeakSign />}
+        {a.weakness === true && !!n && <WeakSign />}
         {!!a.counters && <Counters n={a.counters} />}
       </span>
       {!!a.bench_counters && <span className="pk-behind"><Counters n={a.bench_counters} /></span>}
-      {a.knocks_out && ready(a) && <span className="pk-ko" aria-hidden>KO</span>}
+      {a.knocks_out === true && ready(a) && <span className="pk-ko" aria-hidden>KO</span>}
     </>
   );
 }

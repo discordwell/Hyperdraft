@@ -105,6 +105,10 @@ class TableGame:
         """What ``seat`` sees, for drawing (the shape is in ``docs/cards/TABLE.md``). Names nothing hidden from it."""
         raise NotImplementedError
 
+    def at_end(self, game: Any, seat: str) -> dict[str, Any]:
+        """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
+        return self.board(game, seat)
+
     def seat_for(self, deck: str) -> Optional[int]:
         """The seat this deck must sit in, or None when either will do (the table then tosses a coin)."""
         return None
@@ -184,6 +188,10 @@ class TableGame:
     def hidden(self, game: Any, seat: str, foe: str) -> Optional[str]:
         """What ``seat`` can work out about what it cannot see, in words. None: the odds of ``unseen`` are told."""
         return None
+
+    def buried(self, game: Any) -> Sequence[str]:
+        """The ids of cards on no board that a move may still name: one taken from a deck by itself, before anybody looked into it."""
+        return ()
 
     def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
         """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
