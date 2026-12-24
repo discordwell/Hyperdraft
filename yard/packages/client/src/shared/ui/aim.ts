@@ -19,9 +19,10 @@
 // first half hour, 2026-12-23): the mark that turns the opening's pictures lay where END TURN stands. Clicking them on
 // at about one a second, his first turn on Hard was over before he had seen the room.
 //
-// A thing offered face down is the one press that is kept: where his hand has gone to it since the page came, and it lay
-// there, he meant it, and it is taken as soon as it has turned over. Regression (a run on film, 2026-12-24): a card of
-// the folder pressed in its first half second did nothing and said nothing.
+// A thing offered that is turned over before him is the one press that is kept: where his hand has gone to it since the
+// page came, and it lay there, he meant it, and it is taken as soon as its face is up and it stands. Regression (a run on
+// film, 2026-12-24): a card of the folder pressed in its first half second did nothing and said nothing, face down or
+// just turned.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
 import { paced, pageHeld } from "../app/pace.ts";
@@ -34,7 +35,7 @@ export const STILL_MS = 2000;
 export const STILL_PX = 40;
 /** How long a choice has stood in one place before it takes a press, in ms: sooner, he pressed what he had seen there before. */
 export const STAND_MS = 250;
-/** How long a thing that lies face down has lain in one place before a press on it is meant for it, in ms. */
+/** How long a thing that is turned over before him has lain in one place before a press on it is meant for it, in ms. */
 export const LIES_MS = 100;
 /** How far a choice slides, in window px, and is still where he saw it: a card that lifts under the pointer. */
 const SLIDE_PX = 12;
@@ -60,7 +61,7 @@ const DEALING = "[data-dealing]";
 /** How much of its light a control has while it takes no press yet, and how it comes to the rest: late, so that what looks lit is. */
 const DIM = 0.55;
 const LIGHTS = "cubic-bezier(0.8, 0, 0.9, 0.5)";
-/** What lies face down in an offer and turns over, and the movement that shows its face (run/TurnUp.tsx, run/style.ts). */
+/** The face of a thing offered face down, and the movement that shows it (run/TurnUp.tsx, run/style.ts). */
 const TURNS = ".turn-face";
 const TURNS_UP = "turns-up";
 const MOVERS = ["load", "animationstart", "transitionrun", "scroll", "pointerdown"] as const;
@@ -183,12 +184,12 @@ export class Aim {
     return ms;
   }
 
-  /** Whether a press at `p` on a thing offered that lies face down is meant for it: it lies there, and his hand has gone to it since the page came. */
+  /** Whether a press at `p`, too early for it, on a thing that is turned over before him is meant for it: it lies there, and his hand has gone to it since the page came. */
   private meant(el: Element, at: number, p: Point): boolean {
-    return faceDown(el) && forGood(el) && this.place.has(el) && this.stands(el, at, LIES_MS) && !this.under(el.getBoundingClientRect(), p) && (this.last === null || this.left || !near(this.last, p));
+    return el.querySelector(TURNS) !== null && forGood(el) && (faceDown(el) || !this.ready(el, at, p)) && this.place.has(el) && this.stands(el, at, LIES_MS) && !this.under(el.getBoundingClientRect(), p) && (this.last === null || this.left || !near(this.last, p));
   }
 
-  /** The thing face down that took the last press, until it is taken or he presses another. */
+  /** The thing offered that took a press too early for it, until it is taken or he presses another. */
   private kept: Element | null = null;
 
   /** Takes what is kept as soon as it has turned over and stands; what has gone from the page by then, or shows another thing, is not taken. */
