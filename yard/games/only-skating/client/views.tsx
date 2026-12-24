@@ -43,6 +43,7 @@ import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
+import { PRINTS, isDown } from "./fall.tsx";
 import { DROP, TERM, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
@@ -392,35 +393,36 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
 }
 const NO_CUT: readonly Kind[] = [];
 
-/** How large a beaten boss lies beside its name: on a phone, as high as the page's signs it is said beside. */
-const FELLED = { desk: 240, phone: 64 } as const;
+/** How large a beaten boss lies beside its name on a desk's page. A phone's has room for his name alone: his picture was a page of its own a moment ago (fall.tsx). */
+const FELLED = 240;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
+/** On a phone his name is said at the page's very top: his picture hangs so far down from the middle of that row, px, with air over his head. */
+const LOWER = 3;
 /** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
-const PRINTS: ReadonlySet<string> = new Set(["town_clock", "pay_wagon", "giant"]);
-const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.62, up: 0 } } as const;
+const PRINT = { tall: 0.84, up: 0.13 } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
  * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
-function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
+function Felled(props: { readonly enemy: string }) {
   // By the figure he is, whichever way he fought.
-  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
+  const who = looksLike(props.enemy), px = FELLED, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
   const standing = `char/${who}/idle`, stands = picture(standing);
   if (painted !== null && PRINTS.has(who)) {
-    const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
+    const tall = Math.round(px * PRINT.tall), over = (tall - px * 0.44) / 2, up = tall * PRINT.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
-        <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.max(2, Math.round(px * 0.022))}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
+        <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.round(px * 0.022)}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
       </span>
     );
   }
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
-        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0`, ...(props.phone ? { translate: `0 ${LOWER}px` } : {}) }} />
       </span>
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
@@ -449,8 +451,8 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
     );
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : asText(44), ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
-      {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
-      {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
+      {boss !== null && props.phone !== true && <Felled enemy={boss.enemy} />}
+      {boss === null ? <span className="sr-only">Fight won</span> : isDown(boss)}
       {props.coin > 0 && (
         <span {...coin} role="img" aria-label={`${props.coin} coin`} style={{ pointerEvents: "auto" }}>
           <Coins n={props.coin} f={glyph * 1.3} paid />
