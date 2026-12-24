@@ -17,7 +17,7 @@ import { ZONE } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { furnaceNow, lineOf } from "./table.tsx";
-import { FURNACE_OPENS } from "./unlocks.ts";
+import { FURNACE_COMES, FURNACE_OPENS } from "./unlocks.ts";
 
 /** The arch's box as it is drawn in, and how wide it is for its height (shares.ts lays it out by this). */
 const BOX = { w: 234, h: 300 } as const;
@@ -168,7 +168,7 @@ function Furnace(props: FurnaceProps) {
   const faint = sign !== null && (props.now === null || !("card" in props.now.on) || props.now.on.card !== uid || props.now.n !== sign.n);
   const hand = { x: at.w * HAND.x, y: at.h * HAND.y, w: at.w * CARD };
   return (
-    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: "yard-comes 400ms ease-out" }) }}>
+    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: props.opens ? `yard-comes ${FURNACE_COMES.ms}ms ease-out ${FURNACE_COMES.after}ms backwards` : "yard-comes 400ms ease-out" }) }}>
       {!still && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
         <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />
