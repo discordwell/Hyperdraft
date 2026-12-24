@@ -693,7 +693,7 @@ export function App() {
                   {!alone && <Page box={f} />}
                 </AlongContext.Provider>
               </PresenceContext.Provider>
-              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+              {((s.screen === "game" && kind === "ending" && !hasCorner(views, snap)) || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
             </div>
           )}
         </>

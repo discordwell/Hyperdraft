@@ -1072,8 +1072,8 @@ export const lineHandChoice = {
 /** The price of a blessing that works on the line (Blood In): the gods', and none of the line's own rules. */
 export const GODS: EffectSource = { src: "module", id: DEBT };
 
-/** Health lost to the line's own rules, to a card or to a blessing, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: By | typeof GODS | null = null, paid = false): void {
+/** Health lost to the line's own rules, to a card, to a blessing or to one of them who has his price, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | EffectSource | null = null, paid = false): void {
   if (s.bailed && !paid) return;
   const before = es.run.hp;
   loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : typeof by === "object" ? by : sourceOf(by));

@@ -26,9 +26,9 @@ export const cornerKey = (key: string): CornerSign | null => {
   return k === CORNER_KEY.deck ? "deck" : k === CORNER_KEY.map ? "map" : null;
 };
 
-/** Whether the shell lays the game's corner over this page: every page of a run, the ending left out, which has the page's own way to the rules. */
+/** Whether the shell lays the game's corner over this page: every page of a run, its last too. */
 export function hasCorner<G extends GameShape>(views: Views<G>, snap: Snapshot<G>): boolean {
-  return views.corner !== undefined && snap.shell.screen === "game" && views.route(snap.model, snap.shell).view !== "ending";
+  return views.corner !== undefined && snap.shell.screen === "game";
 }
 
 /** Whether the page is the act's map itself, on which the map's sign stands pressed and opens nothing. */

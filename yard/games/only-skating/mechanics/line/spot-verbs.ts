@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -354,6 +354,12 @@ export function onlyCome(es: EncSim, n: number): void {
 /** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
 export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
 export const empties = (es: EncSim, landing: Landing): boolean => landing.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || landing.fells.includes(e.uid as number));
+
+/** How many there are in the next lot. */
+export function comeNext(es: EncSim): number {
+  const i = es.enc.waves.findIndex((w) => w.came === 0);
+  return i < 0 ? 0 : (es.enc.waves[i]!.brings?.length ?? caseDef(es.game.content, es.enc.caseId).waves[i]!.enemies.length);
+}
 
 /** One more of theirs comes in before her next turn, at `at` in the row, and does nothing else this turn. */
 export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {

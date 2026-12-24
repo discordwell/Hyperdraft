@@ -1,34 +1,101 @@
-// The questions a player asks of Only Skating, each answered in one line the way somebody across the table would
+// The questions a player asks of Only Skating, each answered in a line or two the way somebody across the table would
 // (packages/wiki/src/registry.ts `Question`). They stand on the page that answers them, and the ask box gives the answer
 // at once to one asked in other words.
 //
 // - An answer opens with yes or no where the question can be answered so, and is whole without its page.
 // - Every number is read from the pack, and every answer is played: test/wiki-questions.test.ts holds a proof for each id
 //   here and fails for a question with none. Change an answer and its proof together.
-// - `also` are other ways to say a question, `ASKS` the words a player brings for a page. Nothing shows either.
+// - `also` are other ways to say a question, `ASKS` the words a player brings for a page. Nothing shows either. The answer
+//   is given to an `also` as it stands, so its own "Yes." or "No." is right for each of them: the same thing asked the
+//   other way round is left out, and finds its way here by its words.
+// - A page's id is a term's `t:`, a card's `c:`, a part's `r:`, a foe's `e:`, a rule's or a page's `u:` (registry.ts
+//   `pageOf`). A fight has no page of its own: what is asked of one stands with the spots or with whoever is in it.
 // - What the game keeps to itself is kept here: no answer names a foe she has yet to meet, says who lives in the
-//   undercity, or hints at the golden hand or the last ending.
+//   undercity, or hints at the golden hand or the last ending. The last act's foes have their pages held back until it, and
+//   what is asked on them with them.
 
-import { dealsOf, goldRange } from "../../../packages/core/src/index.ts";
+import { dealsOf, goldRange, opsIn } from "../../../packages/core/src/index.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
-import { story } from "../bible/story.ts";
+import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
-import { STASH } from "../content/map.ts";
-import { POOL } from "../mechanics/line/cards.ts";
+import type { CardKey, FoeKey } from "../content/keys.ts";
+import { fight, foe, wayOf } from "../content/keys.ts";
+import { MAP, SEAM_HEAL, STASH } from "../content/map.ts";
+import { PARTS } from "../content/parts.ts";
+import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
+import { debtPrice } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
+import { THIRD } from "../mechanics/line/cardop.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import { crowdAdds } from "../mechanics/line/crowd.ts";
+import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
+import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
+import { gateOf } from "../mechanics/line/spot-verbs.ts";
+import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
+import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { GOD_TRICK_NAME, numberWord } from "../mechanics/line/words.ts";
+import type { ActKey } from "../mechanics/types.ts";
+import { KINDS, LINE } from "../mechanics/types.ts";
 
 const t = lineTuning(game);
 const d = debtTuning(game);
 const eco = game.content.economy;
 const draw = game.content.tuning.draw;
-const card = (k: CardKey): string => POOL[k].name;
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const times = (x: number): string => `×${Number(x.toFixed(2))}`;
+
+// ---- cards, and what a landing counts ------------------------------------------------------------------------------------
+
+const card = (k: CardKey): string => POOL[k].name;
+const points = (k: CardKey): number => POOL[k].points![0];
+/** What a card as dealt says of an act of its clauses: Overrotate's 3 health, Handrail's 8 Block. */
+function says(k: CardKey, act: ActKey): number {
+  const does = POOL[k].fx?.[0].flatMap((c) => c.do).find((x) => x.act === act);
+  if (does === undefined) throw new Error(`wiki/questions.ts: ${card(k)} does not say ${act}`);
+  return does.n;
+}
+/** What a reader's points come to with so many of what it counts. */
+const reads = (k: CardKey, n: number): number => points(k) + POOL[k].reader!.per[0] * n;
+/** What Slow Grind's points are after so many rides. */
+const slow = (rides: number): number => points("slow_grind") * says("slow_grind", "times") ** rides;
+/** What a landing's tricks are multiplied by with so many spins and so many other symbols on the bar, of `kinds` kinds in all. */
+const lands = (spins: number, others = 0, kinds = 1): number => spinTimes(t, spins, false) + (spins + others) * t.adds.perTrick + (t.adds.kinds[kinds] ?? 0);
+/** One flip on the bar, and a Kickflip landed with it. */
+const one = lands(0, 1);
+const kick = points("kickflip") * one;
+const HALF = shareWord(t.stale.steps[1]!);
+/** The closing-in hits of the first rides in a row. */
+const closing = (n: number): number => t.closing.first * t.closing.times ** n;
+
+// ---- the people against her ------------------------------------------------------------------------------------------------
+
+const foeName = (k: FoeKey): string => game.content.enemies[foe(k)]!.name;
+/** A foe's move by its place among his moves. */
+const moveOf = (k: FoeKey, i: number): string => game.content.enemies[foe(k)]!.pattern.actions[i]!.name;
+/** What a word of a foe's to the line says its number is, on Regular and on Hard. */
+function wordOf(k: FoeKey, ev: string): readonly [regular: number, hard: number] {
+  const of = (hard: boolean): number => {
+    const ops = game.content.enemies[foe(k)]!.pattern.actions.flatMap((a) => opsIn(hard ? (a.hardEffect ?? a.effect) : a.effect));
+    return ops.flatMap((o) => (o.op === "mech" && o.id === LINE && o.ev === ev && typeof o.n === "number" ? [o.n] : []))[0]!;
+  };
+  return [of(false), of(true)];
+}
+const [aim, hardAim] = wordOf("huntsman", "aim");
+/** What Penance adds for each trick, the same on both. */
+const [penance] = wordOf("sister", "penance");
+/** How many Crawlers a call stops at, and how many are called in a fight. */
+const calls = game.content.enemies[foe("crawler")]!.pattern.actions.flatMap((a) => opsIn(a.effect)).flatMap((o) => (o.op === "summon" ? [{ stand: o.upTo!, all: o.inAll! }] : []))[0]!;
+/** How often a foe of a boss's place gets up again, in words. */
+const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${numberWord(n)} times`);
+/** Which way of Lord Alabaster's a fight is. */
+const way = (k: string): string => wayOf(fight(k))!;
+
+// ---- the road ----------------------------------------------------------------------------------------------------------------
+
+const place = (key: string): string => game.content.cases[fight(key)]!.name;
 const pays = (tier: "normal" | "elite" | "boss"): string => {
   const { lo, hi } = goldRange(eco, tier);
   return `${lo} to ${hi}`;
@@ -37,12 +104,22 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 const stashCoin = STASH.of.flatMap((x) => (x.gives === "gold" ? [x.n] : []))[0]!;
 const stashOut = STASH.of.flatMap((x) => (x.gives === "deck" && x.does === "remove" ? [x.n] : []))[0]!;
 const restHeals = Math.floor((eco.maxHp * eco.restHeal) / 10000);
-/** The closing-in hits of the first rides in a row. */
-const closing = (n: number): number => t.closing.first * t.closing.times ** n;
-/** What a bar of `spins` spins alone does to a landing, each symbol's own share in it. */
-const spun = (spins: number): number => spinTimes(t, spins, false) + spins * t.adds.perTrick;
-/** What one symbol of each of the four kinds does. */
-const mixed = spinTimes(t, 1, false) + 4 * t.adds.perTrick + t.adds.kinds[4]!;
+/** What a share of the health she has lost is, in words, by the setting: all of it, or so many tenths. */
+const share = (bps: number): string => (bps === 10000 ? "all" : `${numberWord(bps / 1000)} tenths`);
+/** The undercity's road: how many rows of the street it stands beside, to the first way up and to its end, and the row it leaves from. */
+const [under] = MAP.detours!;
+const beside = [under!.ways![0]! + 1, under!.road.length] as const;
+const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
+
+// ---- the dark gods -------------------------------------------------------------------------------------------------------------
+
+/** Each god with his kind: "spins for the Carver". */
+const his = KINDS.map((k) => `${KIND_WORD[k].many} for ${gods[k].name}`);
+/** The health of a Bailiff who comes for a first debt, in an act. */
+const bailiff = (act: number): number => debtPrice(game, "grind", act, 0, []).bailiff.hp;
+const most = [d.bailiff.most[0]!, d.bailiff.most[2]!] as const;
+const pen = SIGN_HERE_DEF;
+const penDraws = opsIn(pen.base.effect).flatMap((o) => (o.op === "draw" && typeof o.n === "number" ? [o.n] : []))[0]!;
 
 /** The pages the game's words have and its rules, cards and terms do not. */
 export const PAGES: readonly OwnPage[] = [
@@ -79,23 +156,24 @@ export const PAGES: readonly OwnPage[] = [
   },
 ];
 
-/** The questions, by the page that answers them, in the order the page shows them. */
+/** The questions, by the page that answers them, the likeliest first. */
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
+  // ---- a fight ---------------------------------------------------------------------------------------------------------------
   "t:fight": [
     {
       id: "win-a-fight",
       q: "How do I win a fight?",
       a: "Play cards to build up your line, then land it on a foe. A card you play hurts nobody. The landing does, and when the last foe falls you have won.",
       also: [
-        "How do I win?", "How do I beat them?", "How do I kill a foe?", "How do I kill them?", "How do I attack?", "How do I hit them?", "How do I beat the enemies?", "How do I beat an enemy?", "How do I hurt them?",
-        "How do I do damage?", "How do I deal damage?", "How do fights work?", "How does a fight work?", "How do I play?", "How does this game work?", "What do I do in a fight?", "What do I do?", "What am I supposed to do?", "How do I defeat an enemy?",
-        "How do I actually hurt people?", "How do you hurt people in this game?", "How do you actually hurt people in this game?", "How do I hurt anyone?", "How do I damage them?", "How do I damage an enemy?", "How do you win?", "How do you play this?", "How do I start?", "What's the point of the game?", "How do I make them lose health?", "How do I hit someone?",
+        "How do I win?", "How do I beat them?", "How do I kill a foe?", "How do I kill them?", "How do I attack?", "How do I hit them?", "How do I beat the enemies?", "How do I beat an enemy?", "How do I hurt them?", "How do I do damage?", "How do I deal damage?", "How do fights work?",
+        "How does a fight work?", "How do I play?", "How does this game work?", "What do I do in a fight?", "What am I supposed to do?", "How do I defeat an enemy?", "How do I actually hurt people?", "How do you hurt people in this game?", "How do you actually hurt people in this game?",
+        "How do I hurt anyone?", "How do I damage them?", "How do I damage an enemy?", "How do you win?", "How do you play this?", "How do I start?", "What's the point of the game?", "How do I make them lose health?", "How do I hit someone?",
       ],
     },
     {
       id: "take-a-card",
       q: "Is it bad to take a card?",
-      a: `Only if your deck has no use for it. You draw ${draw} cards a turn, so each one you take makes the others come round less often. You can always leave all ${eco.offerSize}.`,
+      a: `Take one your deck has a use for, and leave the rest. You draw ${draw} cards a turn, so each one you take makes the others come round less often. You can always leave all ${eco.offerSize}.`,
       also: [
         "Should I take a card?", "Should I always take a card?", "Should I always take a card after a fight?", "Do I have to take a card?", "Can I skip a card?", "Can I skip the cards?", "Can I skip the reward?", "Should I skip cards?", "Is it ok to skip a card?",
         "Is it better to skip?", "Is it good to take every card?", "Should I take every card?", "Is a small deck better?", "Should I keep my deck small?", "Do I get anything for skipping a card?",
@@ -113,20 +191,61 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "same-order",
+      q: "Do they always do their moves in the same order?",
+      a: "Yes. Each of them goes round the same few moves in the same order, so his big hit comes back. In many hard fights it's bigger each time. Some open with a move they never do again.",
+      also: ["Can I tell what he does the turn after this one?", "When does his big hit come again?", "Do foes have a pattern?", "Do their moves repeat?", "How do I know what he does next?"],
+    },
+    {
+      id: "close-the-game",
+      q: "Can I close the game in the middle of a fight?",
+      a: "Yes. The game saves after everything you do, and you come back to the same turn with the same hand.",
+      also: ["Is my run saved?", "Can I stop in the middle of a fight?", "Where do I start when I come back?", "Does the game save?", "Can I quit and go on later?"],
+    },
+    {
+      id: "easier-on-regular",
+      q: "What is easier on Regular?",
+      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. And there's no Pebble in your deck.",
+      also: ["What is the difference between Regular and Hard?", "Do they have less health on Regular?", "Should a beginner play Hard?", "What changes on Hard?", "Is Regular easier?", "Should I start on Regular or Hard?", "How much harder is Hard?"],
+    },
+    {
+      id: "new-ones-hit",
+      q: "Do the new ones hit me as soon as they come in?",
+      a: "In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit.",
+      also: ["I cleared the room and still got hit", "Who hit me, they had only just come in?", "Do I need Block when I clear the room?", "Why did I get hit when I beat everybody?", "Do foes who step in attack at once?"],
+    },
+    {
       id: "in-one-turn",
       q: "Can I win a fight on the first turn?",
-      a: "Yes. Nothing stops you if your line is big enough, not even against a boss.",
+      a: "Yes, if your line is big enough. Most bosses fall to that too, but a few can't be beaten before a later turn.",
       also: ["Can I beat a boss in one turn?", "Can I win in one turn?", "Is a first-turn win allowed?", "Can I one shot a boss?"],
     },
-  ],
-  "c:pebble": [
     {
-      id: "pebble",
-      q: "How do I get rid of the Pebble?",
-      a: "You can't. It comes with Hard, and no shop will take it. More good cards make it turn up less.",
-      also: ["Can I remove the Pebble?", "Can I get rid of the Pebble?", "How do I remove the Pebble?", "Why do I have a Pebble?", "What is the Pebble for?"],
+      id: "nobody-hit-me-on-turn-one",
+      q: "Why did nobody hit me on the first turn?",
+      a: `In your very first fight the two ${foeName("trooper")}s only watch on turn 1. In other fights they can hit you from the first turn.`,
+      also: ["Do they always wait one turn?", "Is the first turn always free?", "Why did they hit me on turn 1 this time?", "Do the foes skip the first turn?", "Can they hit me on turn 1?"],
+    },
+    {
+      id: "lost-turn",
+      q: "If he loses his turn, does he do that move next turn instead?",
+      a: "No. The move he lost is gone, and next turn he does the one that comes after it.",
+      also: ["Does a skipped attack come back?", "Did I only delay the hit?", "He did nothing this turn, what comes next?", "If he misses his turn, does the hit come later?", "What happens to a move he loses?"],
+    },
+    {
+      id: "they-ran-off",
+      q: "Do I still get paid if they run off and I didn't beat them all?",
+      a: "Yes. The fight is won, and you get the same coin and the same cards as if you had beaten every one of them.",
+      also: ["The fight ended with some of them still standing, do I get coin?", "They went home, did I win?"],
+    },
+    {
+      id: "fight-with-no-name",
+      q: "Why doesn't the map say who is in this fight?",
+      a: "That fight is only chosen as you step in. It may be the one that comes after a fight you've already won.",
+      also: ["This fight has no name on the map", "What is in the fight with nothing written on it?", "Can I find out who I'll fight there?", "Why does this fight have no name?"],
     },
   ],
+  // ---- the line, landing and riding on ---------------------------------------------------------------------------------------
   "t:line": [
     {
       id: "line-did-nothing",
@@ -143,26 +262,38 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "keep-the-line",
       q: "Do I lose my line if I don't land?",
       a: "No. Every card and every point stays up. You lose some symbols off the bar, and the foes hit you harder each turn you wait.",
-      also: ["Do I lose my line if I ride on?", "Do I lose my line when I ride?", "Do I lose my points if I ride on?", "Do I lose my points when I ride?", "Do I keep my line if I ride on?", "Do I keep my line?", "Does my line stay?", "Do I lose my line at the end of my turn?", "Does my line reset each turn?", "What happens to my line if I ride on?", "What happens to my line at the end of the turn?"],
+      also: ["Do I lose my line if I ride on?", "Do I lose my line when I ride?", "Do I lose my points if I ride on?", "Do I lose my points when I ride?", "Do I lose my line at the end of my turn?", "What happens to my line if I ride on?", "What happens to my line at the end of the turn?", "Does my line reset every turn?"],
+    },
+    {
+      id: "take-it-back",
+      q: "Can I take a card back?",
+      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. On Hard it can't undo a turn you've ended, or a card that showed you something new, such as one you drew.",
+      also: [
+        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?",
+        "I played the wrong card, can I take it back?", "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card",
+        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?", "How far back does undo go?",
+      ],
+    },
+    {
+      id: "order-of-cards",
+      q: "Does it matter in which order I play my cards?",
+      a: `No. Points and symbols come to the same landing in any order. But a card that looks at your line, like ${card("carve")} or ${card("double_take")}, goes by what's up as you play it.`,
+      also: [`Should I play the ${card("ollie")} first or last?`, "Do I have to play my spins before the big trick?", `Does an ${card("ollie")} in the middle break my combo?`, "Does the order of my cards matter?", "Does the order of tricks matter?", "Which card should I play first?", "Can I break my combo?"],
     },
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
       a: "No. When the fight is won the line and the bar are gone, and you start the next one with nothing up.",
       also: [
-        "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?",
-        "What happens to my line at the end of the fight?", "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Do I lose my line when the fight ends?", "Does my line reset after a fight?", "Does my line stay for the next fight?",
+        "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
+        "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",
       ],
     },
     {
-      id: "take-it-back",
-      q: "Can I take a card back?",
-      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. It can't if you were shown something new, such as a card you drew, or once you have ended your turn.",
-      also: [
-        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?", "I played the wrong card, can I take it back?",
-        "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card", "Can I undo a landing?",
-        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?",
-      ],
+      id: "undo-and-offers",
+      q: "If I undo, do I get other cards to choose from?",
+      a: "No. What you are offered is settled already. Take it back as often as you like, and the same cards, parts and prices are there again.",
+      also: ["Can I undo and roll the shop again?", "Can I take it back to get a better Stash?", "Does trying again change what I'm offered?", "Can I reroll the cards?", "Can I reroll the shop?"],
     },
   ],
   "t:land": [
@@ -171,22 +302,16 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "When should I land?",
       a: `When it drops a foe, or when waiting costs you more than it gives. A foe you drop doesn't hit back. A turn you wait brings one more hit, ${closing(0)}, then ${closing(1)}, then ${closing(2)}.`,
       also: [
-        "When do I land?", "Should I land or ride on?", "Should I land now?", "Should I land every turn?", "Is it better to land or ride?", "Is it better to land or ride on?", "Is it better to wait or land?", "Is it better to wait or land now?", "Is it better to land now or wait?",
-        "Should I land now or wait?", "Should I wait or land?", "When is it best to land?", "When is a good time to land?", "Should I ride or land?", "When should I ride on and when should I land?", "How long should I ride?", "How long should I wait before I land?",
-        "When is the right moment to land?", "When is the right time to land?", "What's the best time to land?", "How do I know when to land?", "How long should I wait to land?",
+        "When do I land?", "Should I land or ride on?", "Should I land now?", "Is it better to land or ride?", "Is it better to land or ride on?", "Is it better to wait or land?", "Is it better to wait or land now?", "Is it better to land now or wait?", "Should I land now or wait?", "Should I wait or land?",
+        "When is it best to land?", "When is a good time to land?", "Should I ride or land?", "When should I ride on and when should I land?", "How long should I ride?", "How long should I wait before I land?", "When is the right moment to land?", "When is the right time to land?",
+        "What's the best time to land?", "How do I know when to land?", "How long should I wait to land?",
       ],
     },
     {
-      id: "play-on-after-landing",
-      q: "Can I play on after I land?",
-      a: `No. Landing ends your turn. Only a card that lands the line for you lets you go on, and ${card("stomp")} is one.`,
-      also: ["Can I play more cards after landing?", "Can I play cards after I land?", "Can I land twice in a turn?", "Can I land twice?", "Can I land more than once a turn?", "Can I keep playing after I land?", "Does landing end my turn?", "Does landing end the turn?", "How do I land without ending my turn?", "How do I land twice in one turn?", "Is my turn over when I land?"],
-    },
-    {
-      id: "landing-empties",
-      q: "What do I lose when I land?",
-      a: "The line and the bar. You keep your Grip and your Styles, and the foes start closing in from the bottom again.",
-      also: ["What happens when I land?", "What happens after I land?", "What happens to the bar when I land?", "What happens to my line when I land?", "Do I lose my line when I land?", "Do I lose my bar when I land?", "Does landing empty the bar?", "What do I keep when I land?"],
+      id: "the-sum",
+      q: "How is my damage worked out?",
+      a: "Add up the points of your tricks and multiply them. Then add the damage of your plain cards, the ones with no symbol. That's the hit, and their Block comes off it.",
+      also: ["How is damage worked out?", "How is damage calculated?", "How does damage work?", "How is my landing worked out?", "How is the damage calculated?", "How do points work?", "How much damage will I do?", "How much damage do I do?", "How does scoring work?", "What is the damage formula?"],
     },
     {
       id: "spare-damage",
@@ -199,10 +324,46 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
-      id: "the-sum",
-      q: "How is my damage worked out?",
-      a: "Add up the points of your tricks and multiply them. Then add the damage of your plain cards, the ones with no symbol. That's the hit, and their Block comes off it.",
-      also: ["How is damage worked out?", "How is damage calculated?", "How does damage work?", "How is my landing worked out?", "How is the damage calculated?", "How do points work?", "How much damage will I do?", "How much damage do I do?", "How does scoring work?", "What is the damage formula?"],
+      id: "hits-after-landing",
+      q: "Do they still hit me after I land?",
+      a: "Yes. Everybody you leave standing does what he shows. But they don't close in on a turn you land, and you can't wipe out.",
+      also: ["Why did I lose health after landing?", "Do I need Block on the turn I land?", "Do they get a turn after I land?", "Do I take damage when I land?", "Should I block before I land?"],
+    },
+    {
+      id: "number-on-land",
+      q: "Is the number on LAND my damage?",
+      a: "No. It's the health you lose this turn if you land, with your Block taken off already. What the landing does to a foe is on his health bar: the number there is what he's left with.",
+      also: ["What is the red number on the LAND button?", "Why does LAND say 7 when my line is 20?", "Does LAND show how much I hit for?", "What does the number on LAND mean?", "Why is the number on LAND so small?", "Where do I see how hard I hit?", "Why does LAND have a minus on it?"],
+    },
+    {
+      id: "play-on-after-landing",
+      q: "Can I play on after I land?",
+      a: `No. Landing ends your turn. Only a card that lands the line for you lets you go on, and ${card("stomp")} is one.`,
+      also: ["Can I play more cards after landing?", "Can I play cards after I land?", "Can I land twice in a turn?", "Can I land twice?", "Can I land more than once a turn?", "Can I keep playing after I land?", "How do I land without ending my turn?", "How do I land twice in one turn?"],
+    },
+    {
+      id: "landing-empties",
+      q: "What do I lose when I land?",
+      a: "The line and the bar. You keep your Grip and your Styles, and the foes start closing in from the bottom again.",
+      also: ["What happens when I land?", "What happens after I land?", "What happens to the bar when I land?", "What happens to my line when I land?", "Do I lose my line when I land?", "Do I lose my bar when I land?", "Does landing empty the bar?", "What do I keep when I land?"],
+    },
+    {
+      id: "damage-rounds-down",
+      q: "Does my damage get rounded up or down?",
+      a: `Down, once, when all of it is added up. ${points("kickflip")} points at ${times(one)} come to ${kick}, and the landing hits for ${Math.floor(kick)}.`,
+      also: ["Why is my hit one less than I counted?", "What happens to the half point?", `Why did ${points("kickflip")} times ${one} do ${Math.floor(kick)}?`, "Is damage rounded down?", "Is damage rounded up?", "How is damage rounded?"],
+    },
+    {
+      id: "next-ones-and-the-rest",
+      q: "Does leftover damage hit the ones who come in next?",
+      a: "No. It reaches only those standing there as you land. Whoever comes in next has all their health.",
+      also: ["Does overkill carry over to the next wave?", "I landed for 300 and the new guy has full health", "Does my landing reach the ones still waiting?", "Does leftover damage go to the next room?"],
+    },
+    {
+      id: "card-landing-counts",
+      q: "Does a landing a card makes count as a landing?",
+      a: `Yes. ${card("stomp")}'s landing makes ${card("big_spin")} cheaper and pays a debt like any other. ${card("cannonball")} is one landing, however many foes it hits.`,
+      also: ["Does Stomp make Big Spin cheaper?", "Does On a Roll count Hair Trigger's landings?", "Does Cannonball pay a debt?", "Does Cannonball count as one landing or one for each foe?"],
     },
   ],
   "t:ride": [
@@ -233,7 +394,42 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "It won't let me land", "I can't land", "Why won't it let me land?",
       ],
     },
+    {
+      id: "number-on-ride-on",
+      q: "Does the number on RIDE ON already count my Block?",
+      a: `Yes. It's the health you lose if you ride: their hits and the closing-in hit, less your Block. If you'd wipe out, the ${t.wipeOut.hp} for that are in it too.`,
+      also: ["Does RIDE ON count the extra hit too?", "What does the number on RIDE ON mean?", "What is the red number on RIDE ON?", "Is the wipe-out in the RIDE ON number?"],
+    },
+    {
+      id: "ride-order",
+      q: "What happens first when I ride on?",
+      a: "What your cards do on a ride comes first, then the closing-in hit, then each foe's move. As your next turn starts, you spend a Grip or wipe out if a hit got through, and then symbols come off the bar.",
+      also: ["Does Handrail's Block come before their hits?", "Does Death Grip's Grip come in time to save me?", "If Rot drops a foe does it still hit me?", "When do my symbols come off, before or after they hit?"],
+    },
   ],
+  "u:line.trick": [
+    {
+      id: "damage-or-to-the-line",
+      q: "What's the difference between damage and to the line?",
+      a: `What goes to the line is multiplied when you land. Damage goes on after that as it is: at ×2, +${points("ollie_flip")} to the line hits for ${points("ollie_flip") * 2}, and +${points("ollie")} damage for ${points("ollie")}.`,
+      also: [`Why does ${card("ollie")} say damage and ${card("ollie_flip")} say to the line?`, `Is +${points("ollie")} damage more than +${points("ollie_flip")} to the line?`, "Why did 13 points at x2 only do 20?", "Is damage multiplied?", "Are points better than damage?", "What does to the line mean?"],
+    },
+  ],
+  "u:line.mix": [
+    {
+      id: "spin-and-a-flip",
+      q: "Is a spin and a flip better than two spins?",
+      a: `Yes. A spin and a flip land at ${times(lands(1, 1, 2))}, two spins at ${times(lands(2, 0, 1))}: a second kind on the bar adds more than a second spin.`,
+      also: ["Does a second kind give more than a second spin?", "Why did my flip raise the multiplier more than my spin?", "Do flips multiply too?", "Do grinds raise the multiplier?", "Does a second kind of trick add to the multiplier?"],
+    },
+    {
+      id: "added-multiplier-lasts",
+      q: "If a card adds to the multiplier, do I keep that after I land?",
+      a: "No. It lasts for as long as the line is up, over every ride, and it's gone once you land.",
+      also: ["How long does “add 1 to the multiplier” last?", "Do I keep Let It Ride's bonus for my next line?", "Does Caveman's multiplier stay for the next line?"],
+    },
+  ],
+  // ---- health, Block and Grip ------------------------------------------------------------------------------------------------
   "t:health": [
     {
       id: "past-my-block",
@@ -267,7 +463,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "wipe-out-keeps-the-line",
       q: "Do I lose my line when I wipe out?",
       a: `No. The line stays up. You lose ${t.wipeOut.hp} health and have ${numberWord(t.wipeOut.energy)} energy less next turn.`,
-      also: ["Do I lose my line if I wipe out?", "Do I lose my cards when I wipe out?", "Does a wipe-out lose my line?", "Does wiping out end my line?", "What happens when I wipe out?", "What happens if I wipe out?", "What do I lose when I wipe out?", "Is it bad to wipe out?", "How bad is a wipe-out?"],
+      also: ["Do I lose my line if I wipe out?", "Do I lose my cards when I wipe out?", "Does a wipe-out lose my line?", "Does wiping out end my line?", "What happens when I wipe out?", "What happens if I wipe out?", "What do I lose when I wipe out?", "How bad is a wipe-out?"],
+    },
+    {
+      id: "closing-in-makes-me-fall",
+      q: "Can the closing-in hit alone make me wipe out?",
+      a: "Yes. With no Grip, any hit that takes health off you while you ride knocks you off, and that one is a hit too. With a Grip, it takes the Grip.",
+      also: ["I wiped out from 2 damage, why?", "Does the extra hit take a Grip?", "Does the closing-in hit count as getting hit?", "Can I wipe out when nobody hit me?", "Does one damage make me wipe out?"],
+    },
+    {
+      id: "own-health-no-fall",
+      q: "Do I wipe out if my own card costs me health?",
+      a: `No. Only a hit of theirs knocks you off. ${card("rail_burn")} takes its ${says("rail_burn", "lose")} health as you ride, and that costs you no Grip.`,
+      also: ["Does Rail Burn's 2 health make me wipe out?", "Does Overrotate cost me a Grip?", "Does health I pay myself count as getting hit on a ride?"],
     },
     {
       id: "empty-line-wipe-out",
@@ -281,7 +489,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "grip-lasts",
       q: "Do I keep my Grip after I land?",
       a: "Yes. It lasts until the fight ends. It only goes when something spends it.",
-      also: ["Does Grip stay after I land?", "Do I lose Grip when I land?", "Do I lose my Grip when I land?", "Does Grip last?", "How long does Grip last?", "Does Grip carry over to the next turn?", "Does Grip stay between turns?", "Do I keep Grip?", "Does landing take my Grip?"],
+      also: ["Does Grip stay after I land?", "Does Grip last?", "How long does Grip last?", "Does Grip carry over to the next turn?", "Does Grip stay between turns?", "Do I keep Grip?"],
     },
     {
       id: "one-grip-a-turn",
@@ -302,11 +510,139 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Grip decay?", "Does decay take my Grip?", "Do I lose Grip when I lose a hand trick?", "Do I lose my Grip when hands come off the bar?"],
     },
   ],
+  "t:closing-in": [
+    {
+      id: "harder-every-turn",
+      q: "Why do they hit harder every turn?",
+      a: `Because you haven't landed. Each turn you don't, they close in with one more hit: ${closing(0)}, then ${closing(1)}, then ${closing(2)}, doubling. Land once and it starts over. From turn ${t.closing.enough} of a fight they've had enough, and close in whether you land or not.`,
+      also: [
+        "Why do they hit me harder every turn?", "Why do they hit harder?", "Why do they hit so hard?", "Why am I taking more damage every turn?", "Why am I taking more damage each turn?", "Why am I taking so much damage?", "Why does the damage double?", "Why is there an extra hit?", "Where does the extra hit come from?", "How do I stop them closing in?", "How do I reset the closing-in hit?", "Why did I get hit an extra time?",
+        "They keep hitting me harder, why?", "Why do they keep hitting me harder?", "They hit harder every turn", "Why are they hitting harder?", "Why are their hits getting bigger?", "Why does the damage keep going up?", "Why do their hits keep growing?", "Why do they get stronger?", "Do they get stronger every turn?", "Why is the damage going up?",
+      ],
+    },
+    {
+      id: "block-the-closing-in-hit",
+      q: "Does Block stop the closing-in hit?",
+      a: `Yes, until turn ${t.closing.enough} of a fight. It's a hit like any other, and it comes before the foes' own. From turn ${t.closing.enough} on, no Block stops it.`,
+      also: ["Can I block the closing-in hit?", "Does Block work on the closing-in hit?", "Is the closing-in hit blocked by Block?", "Does Block work when they close in?"],
+    },
+    {
+      id: "small-landing",
+      q: "Does a small landing stop them closing in too?",
+      a: `Yes. Any landing sets the closing-in hit back to ${closing(0)}, even a small one that his Block stops whole. You don't have to fell anybody.`,
+      also: ["Does a small landing stop the extra hit too?", "Does landing for 5 reset the closing in?", "Does a weak landing reset it?"],
+    },
+    {
+      id: "empty-turn",
+      q: "Do they close in on me when I have nothing in my line?",
+      a: "Yes. They close in on every turn you don't land, and the hit doubles all the same. But with nothing up you can't wipe out.",
+      also: ["Do I take the extra hit if I only block?", "Does the extra hit grow when I didn't play a trick?", "Do they close in if I don't play a card?", "Does the closing-in hit come with an empty line?"],
+    },
+    {
+      id: "block-at-the-end",
+      q: "Why does the closing-in hit go through my Block now?",
+      a: `From turn ${t.closing.enough} of a fight they've had enough of you. They close in every turn then, landed or not, and no Block stops it.`,
+      also: ["What does they've had enough of you mean?", "I had plenty of Block and still got hit at the end", "Does a long fight turn bad?", "Why does Block not stop them closing in?", "What happens in a long fight?"],
+    },
+    {
+      id: "closing-in-is-no-foe",
+      q: "Does closing in count as a foe hitting me?",
+      a: `No. Only a foe's own move counts as that foe hitting you. The closing-in hit sets off no ${card("sparks")}, no ${card("kick_out")} and no ${card("stunt_double")}.`,
+      also: ["Does the closing-in hit set off Hot to the Touch?", "Does Kick Out land when they close in?", "Does Stunt Double work on the closing-in hit?", "What counts as a foe hitting me?"],
+    },
+  ],
+  "t:block": [
+    {
+      id: "block-lasts",
+      q: "Does Block stay for the next turn?",
+      a: `No. What's left of it goes when your turn starts. Ride with ${numberWord(t.seven20)} grinds, more than any other kind, and it stays one turn more.`,
+      also: [
+        "Does Block stay?", "Does Block stay for next turn?", "Does Block last?", "Does Block carry over?", "Does Block carry over to the next turn?", "Do I keep my Block?", "Do I keep Block?", "Does my Block stay?", "How long does Block last?", "How do I keep my Block?", "How do I keep Block?",
+        "Why did my Block go?", "Why did my Block disappear?", "Where did my Block go?", "Do I keep my shield between turns?", "Do I keep my Block between turns?", "Does Block stay between turns?", "Do I keep Block for the next turn?", "Why is my Block gone?", "My Block is gone",
+        "Does Block add up over turns?",
+      ],
+    },
+    {
+      id: "block-when-i-land",
+      q: "Do I keep my Block when I land?",
+      a: "Yes. It stops their hits on the turn you land as on any other, and goes when your next turn starts.",
+      also: ["Does my Block still work on the turn I land?", "Does my shield still work when I land?"],
+    },
+    {
+      id: "block-again-on-a-ride",
+      q: "Do my tricks give their Block again when I ride on?",
+      a: "No. A trick gives its Block once, as you play it. Only what a card says after “Ride:” happens each time you ride.",
+      also: [`Does ${card("five_o")} block every turn while it is in the line?`, "Why do I only get the Block once?", "When do I get the Block from a trick?", "Does a grind in my line keep blocking?", "Do cards in my line work every turn?", "Do tricks in the line do their thing again?"],
+    },
+    {
+      id: "block-and-the-rest",
+      q: "Does Block stop a whistle, a rope or a grab?",
+      a: "No. Block stops the number and nothing else. He whistles, ropes or grabs you all the same.",
+      also: ["Does Block stop the whistle?", "I blocked all of it and he still grabbed me", "Does armor stop the other thing he does?", "Does Block stop a grab?", "Does Block stop the rope?", "I blocked him and he still roped me"],
+    },
+    {
+      id: "their-block",
+      q: "Does their Block go away?",
+      a: "Yes. What a foe puts up stands through your next turn, and goes as his own turn comes round again. One boss keeps his until you break it.",
+      also: ["Is his Block still there when I land next turn?", "How long does a foe's Block last?", "When does his Block go?"],
+    },
+  ],
+  // ---- the bar ---------------------------------------------------------------------------------------------------------------
+  "t:bar": [
+    {
+      id: "bigger-multiplier",
+      q: "How do I get a bigger multiplier?",
+      a: `Put more on the bar. Every symbol adds ${t.adds.perTrick}, spins multiply on top of that, and having two, three or four kinds adds ${t.adds.kinds[2]}, ${t.adds.kinds[3]} or ${t.adds.kinds[4]}. There's no top to it.`,
+      also: [
+        "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
+        "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
+        "How do I get a huge multiplier?", "How do I get a high multiplier?", "How do I make my multiplier bigger?", "How do I make the multiplier go up?", "How do I build up the multiplier?", "How do I land for a lot?", "How do I get a huge hit?", "How do I hit really hard?", "How do I do huge damage?", "How do I get a really big landing?",
+      ],
+    },
+    {
+      id: "one-kind-or-a-mix",
+      q: "Should I play one kind of trick or a mix?",
+      a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
+      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What deck should I build?", "What kind of trick is best?"],
+    },
+    {
+      id: "own-symbol",
+      q: "Does a card count the symbol it puts on the bar itself?",
+      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
+      also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
+    },
+  ],
+  "t:spin": [
+    {
+      id: "two-spins-one-card",
+      q: "Do two spins from one card count twice?",
+      a: `Yes. What counts is how many are on the bar, not where they came from. One spin makes a landing ${times(lands(1))}, two make it ${times(lands(2))}.`,
+      also: ["Does a card with two spins count twice?", "Do two spins on one card count as two?", "Do two spins on a card both count?", "If a card has two spins do they both multiply?", "If a card has two spins do both count?", "Does a 360 count as two spins?", "Does every spin count?", "Do both spins count?", "Do spins from one card count twice?", "Do spins add up?", "Do spins stack?"],
+    },
+    {
+      id: "three-spins-or-four",
+      q: "Do I need four spins?",
+      a: `Get the fourth if you can. It's the big one: three spins land at ${times(lands(3))}, four at ${times(lands(4))}. But if ${times(lands(3))} drops him now, land.`,
+      also: ["Do I need four spins or is three fine?", "Is three spins enough?", "Are three spins enough?", "Is it worth getting four spins?", "Is it worth waiting for four spins?", "Should I wait for four spins?", "How many spins should I have?", "How many spins do I need?", "Why do I want four spins?"],
+    },
+    {
+      id: "spin-on-old-points",
+      q: "Does a spin I play now multiply the tricks before it?",
+      a: "Yes. The multiplier is worked out once, as you land, and it goes for every trick in the line, whenever you played it. A ride multiplies nothing.",
+      also: ["Do new spins count for old points?", "Do my spins work on tricks from last turn?", "When are my points multiplied?", "Does a spin I play now multiply last turn's tricks too?", "Does a spin I play last still multiply the tricks before it?", "Does a spin multiply the tricks I played before it?", "Can I play my spins last?", "Do my spins still count if I play them last?"],
+    },
+    {
+      id: "past-four-spins",
+      q: "Is it worth having more than four spins?",
+      a: `Yes, but the big step is behind you. Four spins land at ${times(lands(t.seven20))}, and each one after that adds ${lands(t.seven20 + 1) - lands(t.seven20)}. There's no top.`,
+      also: ["Do more than four spins do anything?", "Does a fifth spin do anything?", "Does a fifth spin count?", "Is more than four spins worth it?", "What happens past four spins?", "What happens with more than four spins?"],
+    },
+  ],
   "t:decay": [
     {
       id: "symbols-came-off",
       q: "Why did symbols come off my bar?",
-      a: "Because you rode on. After every ride the bar loses one symbol of each kind on it, unless a flip saves it. Your points never go down.",
+      a: "Because you rode on. After every ride the bar loses one spin, one grind and one hand trick, if they're on it. Each flip you have up saves one of them, and is spent. Your points stay.",
       also: [
         "Why did my symbols go?", "Why did my symbols disappear?", "Why did my tricks disappear?", "Why did I lose symbols?", "Why did I lose my spins?", "Why did I lose a spin?", "Why did my spins go away?", "Why did my bar go down?", "Why is my bar smaller?", "Why did my bar shrink?", "Why did my multiplier go down?", "Why did my damage go down?",
         "Where did my symbols go?", "Where did my spins go?", "Why do I lose symbols every turn?",
@@ -322,63 +658,33 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Why would I play flips?", "Why play flips?", "Is flip useful?", "Are flips worth it?",
       ],
     },
-  ],
-  "t:closing-in": [
     {
-      id: "harder-every-turn",
-      q: "Why do they hit harder every turn?",
-      a: `Because you haven't landed. Each turn you don't, they close in with one more hit: ${closing(0)}, then ${closing(1)}, then ${closing(2)}, doubling. Land once and it starts over. From turn ${t.closing.enough} of a fight they've had enough, and close in whether you land or not.`,
-      also: [
-        "Why do they hit me harder every turn?", "Why do they hit harder?", "Why do they hit so hard?", "Why am I taking more damage every turn?", "Why am I taking more damage each turn?", "Why am I taking so much damage?", "Why does the damage double?", "Why is there an extra hit?", "Where does the extra hit come from?", "How do I stop them closing in?", "How do I reset the closing-in hit?", "Why did I get hit an extra time?",
-        "They keep hitting me harder, why?", "Why do they keep hitting me harder?", "They hit harder every turn", "Why are they hitting harder?", "Why are their hits getting bigger?", "Why does the damage keep going up?", "Why do their hits keep growing?", "Why do they get stronger?", "Do they get stronger every turn?", "Why is the damage going up?",
-      ],
+      id: "only-flips-on-the-bar",
+      q: "I only have flips on the bar. Do I lose one when I ride?",
+      a: "No. A flip only goes when it saves another symbol, and with nothing but flips up there's nothing to save.",
+      also: ["Does a flip save itself?", "Do flips fall off the bar?", "Are my flips used up if there is nothing to save?", "Do flips decay?", "Do I lose flips when I ride?"],
     },
     {
-      id: "block-the-closing-in-hit",
-      q: "Does Block stop the closing-in hit?",
-      a: "Yes. It's a hit like any other. It comes first, before the foes' own.",
-      also: ["Can I block the closing-in hit?", "Does Block work on the closing-in hit?", "Is the closing-in hit blocked by Block?", "Does Block work when they close in?"],
+      id: "decay-with-everything-blocked",
+      q: "Do I lose symbols even if I block everything?",
+      a: "Yes. They go because you rode on, whether anybody hit you or not. Flips save them, Block and Grip don't.",
+      also: ["Nothing hit me, why is a spin gone?", "Do I lose symbols if I don't get hit?", "I blocked it all and still lost a spin", "Does the bar decay when I block?"],
     },
   ],
-  "t:spin": [
+  "t:god-trick": [
     {
-      id: "two-spins-one-card",
-      q: "Do two spins from one card count twice?",
-      a: `Yes. What counts is how many are on the bar, not where they came from. One spin makes a landing ${times(spun(1))}, two make it ${times(spun(2))}.`,
-      also: ["Does a card with two spins count twice?", "Do two spins on one card count as two?", "Do two spins on a card both count?", "If a card has two spins do they both multiply?", "If a card has two spins do both count?", "Does a 360 count as two spins?", "Does every spin count?", "Do both spins count?", "Do spins from one card count twice?", "Do spins add up?", "Do spins stack?"],
-    },
-    {
-      id: "three-spins-or-four",
-      q: "Do I need four spins?",
-      a: `Get the fourth if you can. It's the big one: three spins land at ${times(spun(3))}, four at ${times(spun(4))}. But if ${times(spun(3))} drops him now, land.`,
-      also: ["Do I need four spins or is three fine?", "Is three spins enough?", "Are three spins enough?", "Is it worth getting four spins?", "Is it worth waiting for four spins?", "Should I wait for four spins?", "How many spins should I have?", "How many spins do I need?", "Why do I want four spins?"],
-    },
-    {
-      id: "past-four-spins",
-      q: "Is it worth having more than four spins?",
-      a: `Yes, but the big step is behind you. Four spins multiply by ${t.spin.plain.at720}, and each one after that adds ${t.spin.plain.past}. There's no top.`,
-      also: [
-        "Do more than four spins do anything?", "Does a fifth spin do anything?", "Does a fifth spin count?", "Is there a limit to spins?", "Is there a maximum number of spins?", "How many spins can I have?", "Is more than four spins worth it?", "What happens past four spins?", "What happens with more than four spins?",
-        "Is four spins the most?",
-      ],
+      id: "do-a-god-trick",
+      q: "How do I do a god trick?",
+      a: `Get ${numberWord(t.seven20)} of one kind on the bar, and more of it than of any other. Then ride on. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
+      also: ["How do I get a god trick?", "How do I do god tricks?", "How do I do a 720?", "How do I get a 720?", "How do I do Last Rail?", "How do I do Dead Hang?", "How do I do Four Under?", "How do I do an Ultimate?", "How do I get an Ultimate?", "When do I get a god trick?"],
     },
   ],
-  "t:bar": [
+  "t:ultimate": [
     {
-      id: "bigger-multiplier",
-      q: "How do I get a bigger multiplier?",
-      a: `Put more on the bar. Every symbol adds ${t.adds.perTrick}, spins multiply on top of that, and having two, three or four kinds adds ${t.adds.kinds[2]}, ${t.adds.kinds[3]} or ${t.adds.kinds[4]}. There's no top to it.`,
-      also: [
-        "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
-        "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
-        "How do I get a huge multiplier?", "How do I get a high multiplier?", "How do I make my multiplier bigger?", "How do I make the multiplier go up?", "How do I build up the multiplier?", "How do I land for a lot?", "How do I get a huge hit?", "How do I hit really hard?", "How do I do huge damage?", "How do I get a really big landing?",
-      ],
-    },
-    {
-      id: "one-kind-or-a-mix",
-      q: "Should I play one kind of trick or a mix?",
-      a: `Either works. Four spins land at ${times(spun(t.seven20))}, one of each kind at ${times(mixed)}. Look at what your parts want and go that way.`,
-      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What deck should I build?", "What kind of trick is best?"],
+      id: "four-grinds-or-spins",
+      q: "Do four grinds hit as hard as four spins?",
+      a: `No. Four spins land at ${times(lands(t.seven20, 0, 1))}. Four grinds, four flips or four hand tricks land at ${times(lands(0, t.seven20, 1))}.`,
+      also: ["I got an Ultimate and it did nothing, why?", "Why was my Ultimate so weak?", "Do four flips give x4 too?", "Why did my four grinds do so little?", "Is every Ultimate the same?", "Do four hand tricks give x4?"],
     },
   ],
   "t:trick": [
@@ -386,15 +692,120 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "ollie-multiplied",
       q: `Is an ${card("ollie")} multiplied?`,
       a: "No. It has no symbol, so it's no trick. Its damage goes on after the multiplying.",
-      also: ["Does the multiplier work on an Ollie?", "Does spin multiply an Ollie?", "Do spins multiply my Ollie?", "Is an Ollie a trick?", "Does an Ollie count as a trick?", "Why is my Ollie not multiplied?", "Why isn't my Ollie multiplied?", "Why does spin not multiply my Ollie?", "Are plain cards multiplied?", "Do plain cards get multiplied?", "Are Ollies bad?", "Is Ollie a trick?"],
+      also: ["Does the multiplier work on an Ollie?", "Does spin multiply an Ollie?", "Do spins multiply my Ollie?", "Is an Ollie a trick?", "Does an Ollie count as a trick?", "Why is my Ollie not multiplied?", "Why isn't my Ollie multiplied?", "Why does spin not multiply my Ollie?", "Are plain cards multiplied?", "Do plain cards get multiplied?", "Is Ollie a trick?"],
+    },
+    {
+      id: "repeat-is-a-trick",
+      q: "Does a repeated trick count as another trick?",
+      a: `Yes. A ${card("kickflip")} and a ${card("double_take")} make ${numberWord(THIRD)} tricks: the ${card("kickflip")}, the ${card("double_take")}, and the ${card("kickflip")} again. That sets off ${card("quick_feet")}.`,
+      also: ["Does Double Take count towards every third trick?", "Do repeats count for Quick Feet?", "If Déjà Vu does my first trick twice, is that two tricks?", "Does a copied trick count as a trick?"],
     },
   ],
+  "t:stale": [
+    {
+      id: "why-half",
+      q: "Why does my card only count half?",
+      a: `You've played that very card before, in this line or this turn. It counts ${stepsSaid(t)}.`,
+      also: ["What does the 1/2 on my card mean?", "What does the 1/4 on my card mean?", "Why did my Kickflip get weaker?", "Why does my card say +3 when it was +6?", "Why does my card do nothing now?", "Why is my card worn?", "Why is my card scratched?", "What does stale mean?"],
+    },
+    {
+      id: "fresh-after-a-ride",
+      q: "Does my card count in full again after I ride on?",
+      a: "No. It stays stale as long as that line is up. Land the line, and from your next turn it counts in full.",
+      also: ["How do I get rid of the 1/2 on my card?", "When is my card fresh again?", "Does a stale card stay stale for the whole fight?", "How do I make a card fresh again?", "Why is my card still worth half this turn?", "How long is a card stale?"],
+    },
+    {
+      id: "two-of-a-name",
+      q: `Do two ${card("ollie_flip")}s in one line make each other weaker?`,
+      a: `No. It goes by the card, not by its name, so a second ${card("ollie_flip")} counts in full. Only one you've played and drawn again counts half.`,
+      also: [
+        `Why does one ${card("ollie")} say +${Math.round(points("ollie") * t.stale.steps[1]!)} and the other +${points("ollie")}?`, "Is it bad to have the same card twice?", "Do two of the same card count half?", "Are two copies of a card worse?", "Do two copies of the same card make each other stale?",
+        "Is my second Kickflip worth half?", "Does a second copy go stale?", "Do two cards with the same name go stale?",
+      ],
+    },
+    {
+      id: "half-of-one-symbol",
+      q: "Does a card that counts half still put its symbol on the bar?",
+      a: "Yes. Half of one is rounded up, so the second time it still puts up its symbol and draws its card. The third time, at a quarter, it does neither.",
+      also: ["Do I still get the spin from a half card?", "Does a stale card still draw a card?", "What is half of one symbol?", "Does a half card still give a Grip?", "Does a stale card still count as a trick?"],
+    },
+    {
+      id: "repeat-stale",
+      q: "Does repeating a trick make it stale?",
+      a: `No. It counts for what it did the first time: a whole one whole, a stale one ${HALF}. Only playing the card again makes it staler.`,
+      also: ["Does Double Take make a trick stale?", "Does a repeat count as playing the card again?", "If a stale trick is repeated is it worth even less?"],
+    },
+  ],
+  "t:style": [
+    {
+      id: "style-and-the-line",
+      q: "Do I have to land a Style?",
+      a: "No. A Style never joins the line. It works from the moment you play it until the fight ends.",
+      also: ["Does a Style go in the line?", "Is a Style a trick?", "Do I lose a Style when I land?", "Do I lose my Style when I land?", "How long does a Style last?"],
+    },
+    {
+      id: "same-style-twice",
+      q: "Do two of the same Style both work?",
+      a: `Yes. Each of them does all it says, so with two ${card("ambidextrous")} every Grip adds to the multiplier twice. A second ${card("wax")} adds nothing, since that grind is free already.`,
+      also: ["Does playing a Style twice do anything?", "Do Styles stack?", "Does a second Both Hands count?", "Can I have the same Style twice?"],
+    },
+  ],
+  // ---- her hand --------------------------------------------------------------------------------------------------------------
+  "t:discard-pile": [
+    {
+      id: "cards-not-played",
+      q: "Do I lose the cards I don't play?",
+      a: "No. They go to your discard pile and come round again when the draw pile runs out. Next turn you draw a new hand.",
+      also: ["Do I lose cards I don't play?", "What happens to cards I don't play?", "What happens to the cards I don't play?", "What happens to my hand?", "What happens to my hand at the end of the turn?", "Do I keep my hand?", "Do I keep cards I don't play?", "Do I keep my cards for the next turn?", "Can I keep cards for next turn?", "Can I save a card for the next turn?", "Where do my cards go?"],
+    },
+  ],
+  "t:energy": [
+    {
+      id: "spare-energy",
+      q: "Do I keep energy I don't use?",
+      a: `No. Each turn starts with ${eco.energy} again, whatever you had left. Use it if you can.`,
+      also: ["Does energy carry over?", "Does energy carry over to the next turn?", "Do I keep my energy?", "Can I save energy?", "Can I save energy for the next turn?", "How much energy do I get?", "How much energy do I have?", "What happens to unused energy?"],
+    },
+  ],
+  "t:pocket": [
+    {
+      id: "pocket-and-blindside",
+      q: `Does Pocket save a card when ${card("blindside")} discards my hand?`,
+      a: `No. Pocket only keeps a card in your hand when your turn ends. ${card("blindside")} discards it with the rest, and puts up a spin for it as for the others.`,
+      also: ["Do I keep my Pocket cards if I play Curl Up?", "Does Pocket save a card from Call It a Night?"],
+    },
+  ],
+  // ---- cards -----------------------------------------------------------------------------------------------------------------
   "c:ollie": [
     {
       id: "is-an-ollie-worth-it",
       q: `Is an ${card("ollie")} worth playing?`,
       a: `Only with energy to spare. It adds its ${POOL.ollie.points![0]} and nothing multiplies them. A trick adds to the multiplier too, so play tricks first, and take your Ollies out when you can.`,
       also: ["Is Ollie good?", "Is an Ollie any good?", "Is an Ollie good?", "Are Ollies good?", "Are Ollies bad?", "Are Ollies worth playing?", "Should I play Ollies?", "Should I play an Ollie?", "Should I keep my Ollies?", "What's the point of an Ollie?", "Is it worth playing an Ollie?"],
+    },
+  ],
+  "c:brace": [
+    {
+      id: "board-up-and-the-line",
+      q: `Why doesn't ${card("brace")} go into my line?`,
+      a: `It's no trick and adds no damage: it gives its ${POOL.brace.block![0]} Block at once, and that's all. To land you need a card that goes in the line.`,
+      also: [`I played ${card("brace")} and can't land`, `Is ${card("brace")} a trick?`, `Where did my ${card("brace")} go?`, `${card("brace")} did nothing`, `Does ${card("brace")} count for my line?`],
+    },
+  ],
+  "c:boneless": [
+    {
+      id: "is-boneless-a-trick",
+      q: `Is ${card("boneless")} a trick?`,
+      a: `No, not until you fix it. It has no symbol, and its ${points("boneless")} damage isn't multiplied. Fixed, it puts a hand trick on the bar and its ${points("boneless")} go to the line.`,
+      also: [`Why does ${card("boneless")} not give a symbol?`, `Is ${card("boneless")} multiplied?`, `Does ${card("boneless")} count as a hand trick?`],
+    },
+  ],
+  "c:pebble": [
+    {
+      id: "pebble",
+      q: "How do I get rid of the Pebble?",
+      a: "You can't. It comes with Hard, and no shop will take it. More good cards make it turn up less.",
+      also: ["Can I remove the Pebble?", "Can I get rid of the Pebble?", "How do I remove the Pebble?", "Why do I have a Pebble?", "What is the Pebble for?"],
     },
   ],
   "c:double_take": [
@@ -413,31 +824,289 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `No. It looks back past the ${card("ollie")} to your last trick. With no trick in the line you only get its own flip.`,
       also: ["Does Double Take copy an Ollie?", "Does Double Take repeat an Ollie?", "What does Double Take do after an Ollie?", "Can Double Take copy an Ollie?", "Why did Double Take do nothing?", "Does Double Take work on a plain card?"],
     },
-  ],
-  "t:block": [
     {
-      id: "block-lasts",
-      q: "Does Block stay for the next turn?",
-      a: `No. What's left of it goes when your turn starts. Ride with ${numberWord(t.seven20)} grinds, more than any other kind, and it stays one turn more.`,
+      id: "repeat-the-price",
+      q: `Does ${card("double_take")} repeat the bad part of a card too?`,
+      a: `Yes. The whole card happens again, so ${card("overrotate")} takes its ${says("overrotate", "lose")} health a second time. You just don't pay its energy again.`,
+      also: ["If I Double Take Overrotate do I lose health twice?", "Does repeating Hospital Flip wipe me out again?", "Does a repeated card cost me health again?"],
+    },
+    {
+      id: "copy-a-copy",
+      q: `Can ${card("double_take")} copy another ${card("double_take")}?`,
+      a: `No. It looks back past every card that repeats another, to the last trick that doesn't. One ${card("kickflip")} and two ${card("double_take")}s is the ${card("kickflip")} three times.`,
+      also: ["What if I play two Double Takes in a row?", "Does Double Take repeat Encore?", "Does Fingerflip work on Ghost Ride?", "Can I copy a copy?"],
+    },
+    {
+      id: "repeat-counts-anew",
+      q: `If I ${card("double_take")} ${card("carve")}, does it count my spins again?`,
+      a: `Yes. It counts the bar as it is by then, with the first ${card("carve")}'s own spin on it. With one spin up, ${card("carve")} adds ${reads("carve", 1)} and then ${reads("carve", 2)}.`,
+      also: ["Does Double Take copy the bonus points on a card?", "Does a repeated Showboat count the flips again?", "Does Double Take use the points the card had or work them out new?"],
+    },
+  ],
+  "c:stomp": [
+    {
+      id: "stomp-then-ride",
+      q: `If I ${card("stomp")} and then ride on, do they still close in?`,
+      a: "No. You've landed this turn, so the closing-in hit doesn't come. The foes still make their own moves.",
+      also: ["Do they close in after a landing in the middle of my turn?", "Do I have to land again at the end of the turn after Stomp?", "Do they close in after Cannonball?"],
+    },
+    {
+      id: "stomp-and-stale",
+      q: `Does landing with ${card("stomp")} make my cards fresh again?`,
+      a: "No. What you've played this turn stays stale until the turn ends. Only cards you played on earlier turns are fresh at once.",
+      also: ["Can I play a card twice at full if I Stomp in between?", "Does stale reset when I land mid turn?", "My card is still stale after Stomp, why?"],
+    },
+  ],
+  "c:hospital_flip": [
+    {
+      id: "grip-and-a-card-that-falls",
+      q: "Does Grip save me when a card says wipe out?",
+      a: `No. You wipe out there and then, for ${t.wipeOut.hp} health and ${numberWord(t.wipeOut.energy)} energy less next turn, and your Grip stays. Grip only helps when their hits get through on a ride. What does stop it is ${card("no_comply")} in the line.`,
       also: [
-        "Does Block stay?", "Does Block stay for next turn?", "Does Block last?", "Does Block carry over?", "Does Block carry over to the next turn?", "Do I keep my Block?", "Do I keep Block?", "Do I lose my Block?", "Do I lose Block every turn?", "Does my Block stay?", "How long does Block last?", "How do I keep my Block?", "How do I keep Block?", "Why did my Block go?", "Why did my Block disappear?", "Where did my Block go?",
-        "Do I keep my shield between turns?", "Do I keep my Block between turns?", "Does Block stay between turns?", "Do I keep Block for the next turn?", "Do I lose my Block every turn?", "Why is my Block gone?", "My Block is gone", "Does Block add up over turns?",
+        `Does ${card("hospital_flip")} use up a Grip?`, "I had Grip and still wiped out from my own card", `Can I play ${card("drop_in")} safely with Grip?`, `What does ${card("hospital_flip")} cost me?`, "Does a card that wipes me out use a Grip instead?",
+        `Does Grip save me from ${card("hospital_flip")}'s wipe-out?`, `How do I stop ${card("drop_in")} from wiping me out?`, `What stops ${card("hospital_flip")}'s wipe-out?`,
       ],
     },
   ],
-  "t:god-trick": [
+  "c:overrotate": [
     {
-      id: "do-a-god-trick",
-      q: "How do I do a god trick?",
-      a: `Get ${numberWord(t.seven20)} of one kind on the bar, and more of it than of any other. Then ride on. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
-      also: ["How do I get a god trick?", "How do I do god tricks?", "How do I do a 720?", "How do I get a 720?", "How do I do Last Rail?", "How do I do Dead Hang?", "How do I do Four Under?", "How do I do an Ultimate?", "How do I get an Ultimate?", "When do I get a god trick?"],
+      id: "block-and-a-card-that-costs-health",
+      q: "Does Block stop the health a card costs me?",
+      a: `No. Block only stops hits. ${card("overrotate")} takes its ${says("overrotate", "lose")} health however much Block you have.`,
+      also: [`Why did ${card("overrotate")} hurt me through my Block?`, "Can I block my own card?", `Does armor help against lose ${says("overrotate", "lose")} health?`, "Does Block work on lose health?", "Can I block losing health?"],
+    },
+  ],
+  "c:powerslide": [
+    {
+      id: "points-when-the-bar-is-emptied",
+      q: "Do I lose my points when I empty the bar?",
+      a: "No. The cards and their points stay in your line. Only the multiplier is gone, until you put new symbols up.",
+      also: [`Does ${card("powerslide")} throw my line away?`, `What is left of my line after ${card("powerslide")}?`, "Is the bar the same as the line?", `Does ${card("bank_it")} empty my line?`, `Do I lose my line with ${card("powerslide")}?`, "What happens when I empty the bar?"],
+    },
+  ],
+  "c:handrail": [
+    {
+      id: "repeat-ride-words",
+      q: `If I repeat ${card("handrail")}, do I get its Ride Block twice?`,
+      a: `Yes. The repeat is in the line beside the first, and each of them gives its ${says("handrail", "block")} Block every time you ride.`,
+      also: ["Does Double Take copy what a card does when I ride?", "Do Ride effects double when a trick is repeated?", "Does a repeated trick do its Land part twice?"],
+    },
+  ],
+  "c:slow_grind": [
+    {
+      id: "ride-every-time",
+      q: `Does ${card("slow_grind")} triple again on the second ride?`,
+      a: `Yes, on every ride with it in the line. Its ${slow(0)} points are ${slow(1)} after one ride and ${slow(2)} after two.`,
+      also: ["Does Let It Ride add more each time I ride?", "Does a card's Ride effect happen every time I ride?"],
+    },
+  ],
+  "c:carve": [
+    {
+      id: "carve-later-spins",
+      q: `Does ${card("carve")} go up if I play more spins after it?`,
+      a: `No. It counts the spins on the bar as you play it, and its points stay at that. The spins after it still multiply it when you land.`,
+      also: ["When does Carve count my spins?", "Does Showboat count flips I play later?", "Should Carve go first or last?", "Why didn't Darkslide get bigger?"],
+    },
+  ],
+  "c:hold_tight": [
+    {
+      id: "hands-with-grip",
+      q: "What is “a hand trick you have a Grip for”?",
+      a: `The card counts your hand tricks on the bar, but no more of them than the Grip you had as you played it. With two hand tricks and one Grip, ${card("hold_tight")} counts one and adds ${reads("hold_tight", 1)}.`,
+      also: ["How does Hold Tight count?", "Why did Hold Tight only give 5?", "Does Late Grab count Grip or hand tricks?", "I spent my Grip, does Hold Tight still count the hands?"],
+    },
+  ],
+  "c:wind_up": [
+    {
+      id: "two-wind-ups",
+      q: `If I play two ${card("wind_up")}s, does my next spin get both?`,
+      a: `No. The second ${card("wind_up")} is a spin trick itself, so it takes the first one's extra spin. The spin trick after it gets one more, not two.`,
+      also: ["Does Wind Up stack?", "Do two Wind Ups add up on one trick?", "Where did my first Wind Up go?"],
+    },
+  ],
+  "c:deja_vu": [
+    {
+      id: "deja-vu-and-twin-tail",
+      q: `With ${card("deja_vu")} and ${PARTS.twin_tail.name}, how often does my first trick happen?`,
+      a: "Three times, if it costs you 0. Each of the two makes it happen once more.",
+      also: ["Do Déjà Vu and Twin Tail stack?", "Does twice and twice make four times?", "If my first trick costs 0 does it happen three or four times?"],
+    },
+  ],
+  "c:vertigo": [
+    {
+      id: "each-turn-starts",
+      q: `Do I get ${card("vertigo")}'s spins the turn I play it?`,
+      a: `No. “Each turn” means as your turn starts, so the first ${numberWord(says("vertigo", "put"))} spins come next turn.`,
+      also: ["When does “each turn” start?", "Vertigo did nothing, why?", "Does Crowd Surf work right away?", "Do I get Too Easy's symbols this turn?"],
+    },
+  ],
+  "c:let_go": [
+    {
+      id: "own-grip-spent",
+      q: `Can ${card("let_go")} spend the Grip it gives me itself?`,
+      a: `Yes. The Grip from its own hand trick comes first. So even if you had none, ${card("let_go")} spends that one and adds ${says("let_go", "points")}.`,
+      also: ["Does Let Go count its own hand trick?", "Can White Knuckles use the Grip it just gave me?", "Do I get the Grip before the card spends it?", "What does Let Go do with no Grip?"],
+    },
+  ],
+  "c:grudge": [
+    {
+      id: "tear-loose-spends-grip",
+      q: "Does tearing loose from a grab count as spending Grip?",
+      a: `Yes. It spends ${t.tearLoose.grip} Grip, and ${card("grudge")} adds its ${says("grudge", "points")} for each of them.`,
+      also: ["Does Grudge work when I get out of a grab?", "Does Layback give Block when I tear loose?", "If I spend 2 Grip does Grudge go off twice?"],
+    },
+  ],
+  "c:crash_test": [
+    {
+      id: "crash-test-in-time",
+      q: `Does ${card("crash_test")}'s Grip save me from the hit that gave it?`,
+      a: `Yes. You get the ${says("crash_test", "grip")} Grip as the hit lands, and the one that keeps you up is only spent once their turn is over.`,
+      also: ["Does Crash Test's Grip come in time?", "I had no Grip and got hit with Crash Test, am I safe?", "Does Crash Test keep me up on the same hit?"],
+    },
+  ],
+  "c:kitchen_sink": [
+    {
+      id: "grip-for-put-hands",
+      q: "Do I get a Grip for a hand trick another card puts on the bar?",
+      a: `Yes. Every hand trick a card puts up gives you one: ${card("kitchen_sink")}'s gives one, and ${card("everything_at_once")} gives one for each hand trick it adds.`,
+      also: ["Does Kitchen Sink give me a Grip?", "Does All at Once give me Grip for the doubled hand tricks?", "Does Crowd Surf give me Grip?", "Do hand tricks I didn't play give Grip?"],
+    },
+  ],
+  "c:chicken": [
+    {
+      id: "chicken-closing-in",
+      q: `If ${card("chicken")} makes them lose their turn, do they still close in?`,
+      a: `Yes. Their own moves don't happen, but the closing-in hit comes all the same. If ${card("chicken")} took your last Grip, that hit can wipe you out.`,
+      also: ["I still got hit after Chicken, why?", "Does the closing-in hit still come with Chicken?"],
+    },
+  ],
+  "c:sparks": [
+    {
+      id: "blocked-hit-counts",
+      q: `Does ${card("sparks")} work if I block the hit?`,
+      a: "Yes. A hit your Block stops is still a hit, and the foe takes just as much for it.",
+      also: ["Do they still take damage if my Block stops them?", "Does a blocked hit count as a hit?", "Does Stunt Double go off if I had enough Block?", "Does “when a foe hits you” work when I lose no health?"],
+    },
+  ],
+  "c:rot": [
+    {
+      id: "block-and-rot",
+      q: `Does their Block stop ${card("rot")}?`,
+      a: `No. Where a card says a foe loses health, its Block does nothing. Where it says a foe takes so much, as ${card("shrapnel")} does, that is a hit and its Block stops it.`,
+      also: ["Does Block stop Timber?", "What is the difference between “takes 8” and “loses 8 health”?", "Can they block Noise Complaint?", "Why did Shrapnel do nothing to him?"],
+    },
+  ],
+  "c:dead_weight": [
+    {
+      id: "dead-weight-keeps-block",
+      q: `Does ${card("dead_weight")} use up my Block?`,
+      a: `No. You keep all of it, and the same number goes into the line. The ${POOL.dead_weight.block![0]} Block the card gives is counted too.`,
+      also: ["Does Dead Weight spend my Block?", "Do I lose my Block with Dead Weight?", "Does adding my Block to the line spend it?"],
+    },
+  ],
+  "c:broken_record": [
+    {
+      id: "land-what-stayed",
+      q: "Can I land a card that stayed in the line without playing another?",
+      a: "No. With only what stayed in the line, riding on is the one way to end your turn. Put another card in the line, and it all lands together.",
+      also: ["Why does it say Play a card first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
+    },
+  ],
+  "c:kick_out": [
+    {
+      id: "kick-out-no-fall",
+      q: `If ${card("kick_out")} lands my line in their turn, can I still wipe out?`,
+      a: "No. The line has landed and there is nothing left to fall off, even if the closing-in hit got through before it. It costs you no Grip either.",
+      also: ["If Kick Out goes off, do I need a Grip?", "What happens to my line when Kick Out goes off?", "Does Kick Out land once for every hit?"],
+    },
+  ],
+  "c:lunch_money": [
+    {
+      id: "coin-for-each-foe",
+      q: `Does ${card("lunch_money")} pay for every foe the landing drops?`,
+      a: `Yes. ${says("lunch_money", "coin")} coin for each foe the line drops, those the leftover damage drops too.`,
+      also: ["Do I get coin if the leftover damage drops the second one?", "Does Lunch Money pay if another card did the damage?", "If I drop two foes do I get 40 coin?", "What does “when this fells a foe” mean?"],
+    },
+  ],
+  "c:shrapnel": [
+    {
+      id: "landing-loses-no-symbol",
+      q: `Does landing count as losing symbols for ${card("shrapnel")}?`,
+      a: `No. The bar is empty after a landing, but that sets off nothing. What a ride takes off counts, a spent flip too, and so does a bar you empty with a card like ${card("powerslide")}.`,
+      also: ["Does Shrapnel go off when I land?", "Do I draw from Easy Come when I land?", "What sets off Shrapnel?"],
+    },
+  ],
+  "c:no_comply": [
+    {
+      id: "paid-and-the-bar-stays",
+      q: `Do I still get ${card("powerslide")}'s Block if ${card("no_comply")} keeps the bar?`,
+      a: `Yes. You get its ${says("powerslide", "block")} Block for each symbol, and they all stay up. ${card("push")} and ${card("bank_it")} pay out and leave the bar alone as well.`,
+      also: ["Does No Comply stop Powerslide emptying the bar?", "Can I use Push twice with No Comply?", "Does All In keep my bar with No Comply in the line?", "What does “nothing leaves the bar” stop?"],
+    },
+  ],
+  "c:sweep_the_spot": [
+    {
+      id: "snap-the-pebble",
+      q: `Can I Snap the Pebble with ${card("sweep_the_spot")}?`,
+      a: "Yes. It's gone until the fight ends, and back in your deck for the next one.",
+      also: ["Can I get the Pebble out of my hand?", "Can I throw the Pebble away in a fight?", "Does a Pebble I Snap come back next fight?"],
+    },
+  ],
+  "c:owe_it": [
+    {
+      id: "to-the-line-multiplied",
+      q: `Are the points from ${card("owe_it")} multiplied?`,
+      a: `Yes. What it adds “to the line” is multiplied, like the points of a trick. Its ${points("owe_it")} damage isn't, and goes on after.`,
+      also: ["Does the multiplier work on a plain card that says to the line?", "Is Pay Them Back multiplied?", "Why was only part of my card multiplied?"],
+    },
+  ],
+  "c:sign_here": [
+    {
+      id: "sign-here-and-debt",
+      q: `Does playing ${pen.name} put me in debt?`,
+      a: `No. You draw ${penDraws} cards and a Bailiff walks in for this fight alone. You owe nobody for it.`,
+      also: ["What is the paper the knight gave me?", "Do I owe the gods if I sign?", "Does he follow me into the next fight if I sign?", "What happens if I sign?"],
+    },
+  ],
+  // ---- the people against her ------------------------------------------------------------------------------------------------
+  "t:grabbed": [
+    {
+      id: "out-of-a-grab",
+      q: "How do I get out of a grab?",
+      a: `Drop him. Until he falls, he's the only one you can land on. Or ride on and tear loose for ${t.tearLoose.grip} Grip. If you haven't got ${t.tearLoose.grip}, you wipe out.`,
+      also: [
+        "How do I get loose?", "How do I break free?", "How do I get free of a grab?", "How do I escape a grab?", "What do I do when I'm grabbed?", "What do I do if I'm grabbed?", "Someone grabbed me, what do I do?", "The enemy grabbed me, what now?", "He grabbed me, what now?", "I'm grabbed, what now?", "What now, I'm grabbed?", "How do I stop being grabbed?", "How do I get him off me?",
+        "He's holding me and I can't hit the other one", "He's holding me", "Somebody is holding me", "I'm grabbed, what do I do?", "I'm grabbed and can't hit the other one", "He grabbed me and I can't hit the others", "He grabbed me, what do I do?", "How do I get free?", "Can I hit the others when I'm grabbed?",
+      ],
+    },
+    {
+      id: "torn-and-hit",
+      q: "If I tear loose and then get hit, what does it cost me?",
+      a: `${capital(numberWord(t.tearLoose.grip))} Grip to tear loose, and one more if a hit then gets past your Block. What you can't pay is a wipe-out each time, so you can wipe out twice in one turn.`,
+      also: ["Do I lose another Grip on top of the two?", "Can I wipe out twice in one turn?", "I rode out of a grab and lost all my Grip", "What does riding out of a grab cost?"],
+    },
+  ],
+  "t:roped": [
+    {
+      id: "no-grinds",
+      q: "Why can't I play my grinds?",
+      a: "You've been roped. It's this turn only: play something else, and next turn they work again. In one place later on it's whatever kind you land most of.",
+      also: ["Why can't I play a grind?", "Why can't I grind?", "Why can't I play grinds?", "Why are my grinds greyed out?", "How long am I roped?", "How long does roped last?", "Why can't I play my spins?", "Why can't I play my flips?", "Why can't I play my hand tricks?"],
+    },
+  ],
+  "t:hard-fight": [
+    {
+      id: "hard-fight-worth-it",
+      q: "Is a hard fight worth it?",
+      a: `Yes, if you have the health for it. It pays a board part, one of ${eco.eliteRelicOffer}, and ${pays("elite")} coin. A plain fight pays ${pays("normal")} and, after your first, no part.`,
+      also: ["Should I do hard fights?", "Should I take a hard fight?", "Should I fight a hard fight?", "Are hard fights worth it?", "Should I go for hard fights?", "What do I get from a hard fight?", "What do I get for a hard fight?", "Why would I do a hard fight?"],
     },
   ],
   "t:boss": [
     {
       id: "got-up-again",
       q: "Why did he get up again?",
-      a: `Some of the big ones do, once, with half their health. It says ${getsUpTrait.name} on him. You felled him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick on the bar.`,
+      a: `It says ${getsUpTrait.name} on him: he does it once, with half his health, if you fell him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick on the bar. A few get up for reasons of their own, and it says so on them too.`,
       also: [
         "He got up again: why?", "He got up again?", "He got back up, why?", "Why did he get back up?", "Why did he get up?", "Why did he come back?", "Why did he come back to life?", "Why did the boss get up again?", "Why did the boss get back up?", "Why did the boss come back?", "Why did the boss come back to life?", "Why didn't he die?", "Why did he not die?", "Why is he still alive?",
         "Why did it get up again?", "Why did she get back up?", "Why did the foe get back up?", "Why did the enemy come back to life?", "The boss came back to life?", "The huntsman came back to life", "The huntsman got back up?", "The cook got back up?", "Why did the huntsman get back up?", "Why did the cook get back up?", "Why did Suet get back up?", "Why did the huntsman come back?", "Why did the cook come back to life?", "What does Gets Back Up mean?",
@@ -447,7 +1116,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "keep-him-down",
       q: "How do I keep him down?",
-      a: `Have ${numberWord(KEEPS_DOWN)} kinds of trick on the bar when you land the blow that fells him. Then he stays down for good.`,
+      a: `Have ${numberWord(KEEPS_DOWN)} kinds of trick on the bar when you land the blow that fells him. Then he stays down for good. It doesn't work on the few who get up more than once.`,
       also: [
         "How do I keep him from getting up?", "How do I keep him from getting back up?", "How do I stop him getting up?", "How do I stop him getting back up?", "How do I stop him from getting back up?", "How do I stop the boss getting back up?", "How do I stop it getting back up?", "How do I kill him for good?", "How do I finish him?", "How do I finish him off?", "How do I put him down for good?",
         "How do I keep the boss down?", "How do I keep a foe down?", "How do I keep the huntsman down?", "How do I keep the cook down?", "How do I beat someone who gets back up?", "What keeps him down?",
@@ -457,56 +1126,194 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "gets-up-once",
       q: "Will he keep getting up?",
-      a: "No. Once, and that's it. Fell him again any way you like.",
+      a: "No, most do it once and that's it. Fell him again any way you like. A few do it more often, and it says so on them.",
       also: ["Does he get up every time?", "Does he keep getting up?", "How many times does he get up?", "How many times does he get back up?", "How many times can he get up?", "Will he get up again?", "Does he get back up twice?", "Can he get up twice?"],
     },
-  ],
-  "t:hard-fight": [
     {
-      id: "hard-fight-worth-it",
-      q: "Is a hard fight worth it?",
-      a: `Yes, if you have the health for it. It pays a board part, one of ${eco.eliteRelicOffer}, and ${pays("elite")} coin. A plain fight pays ${pays("normal")} and, after your first, no part.`,
-      also: ["Should I do hard fights?", "Should I take a hard fight?", "Should I fight a hard fight?", "Are hard fights worth it?", "Should I go for hard fights?", "What do I get from a hard fight?", "What do I get for a hard fight?", "Should I avoid hard fights?", "Why would I do a hard fight?"],
+      id: "up-and-hits",
+      q: "If he gets back up, does he still hit me that turn?",
+      a: "Yes. He gets straight up and makes the move he was showing.",
+      also: ["I knocked him down and he hit me anyway", "Do I need Block when I drop somebody who gets up?", "Does he hit me when he gets back up?"],
+    },
+    {
+      id: "up-and-the-rest",
+      q: "Does the extra damage hit him when he gets back up?",
+      a: "No. What's left over goes on to whoever else stands there, and he gets up with the same health however big the landing was.",
+      also: ["I did way too much, why is he at half health?", "Does overkill count when he gets up again?"],
     },
   ],
-  "u:parts": [
+  "e:wright": [
     {
-      id: "parts-ask",
-      q: "What do the parts ask of my deck?",
-      a: "Some are for one kind of card. Under one of those is your deck, drawn small, with the cards it works with lit and counted. The rest ask nothing of any one card. Of three you're offered, one always suits what you have.",
+      id: "a-seized-card",
+      q: `The ${foeName("wright")} took my card. Do I get it back?`,
+      a: `Yes. Fell that ${foeName("wright")}, and it goes to your discard pile as your next turn starts. In the next fight it's in your deck again in any case.`,
+      also: ["He stole my Kickflip", "What if the fight ends before I get my card back?", "What does Seize do?", "How do I get my card back?", `How do I get my card back from the ${foeName("wright")}?`, "What happens to a card he seizes?", "The Wright took my trick, where is it?"],
+    },
+  ],
+  "e:attendant": [
+    {
+      id: "last-trick-wiped",
+      q: "Why is the last trick gone from my line?",
+      a: `An ${foeName("attendant")}'s ${moveOf("attendant", 0)} took it: when you ride, he wipes the last trick off your line, with its points and its symbols. The card is still in your deck and comes round again.`,
+      also: ["He wiped my trick off the line", "I thought I keep my line when I ride", "Where did my last trick go?", "What does Polish do?", "How do I stop Polish?", "He took a trick off my line. Did I lose the card?", "Is a polished card gone?", "What does Polish do to my card?"],
+    },
+  ],
+  "e:sister": [
+    {
+      id: "penance-counts",
+      q: `Do ${card("ollie")}s make the ${foeName("sister").split(" ")[0]!}'s ${moveOf("sister", 0)} hit harder?`,
+      a: `No. It hits you ${penance} more for each trick you played that turn, and an ${card("ollie")} is no trick. Nor is a ${card("brace")}.`,
+      also: ["Why does her hit go up when I play cards?", `Does ${card("brace")} count for ${moveOf("sister", 0)}?`, "Why did the nun hit me for more than it said?", `What counts for ${moveOf("sister", 0)}?`, `How does ${moveOf("sister", 0)} work?`],
+    },
+  ],
+  "e:sergeant": [
+    {
+      id: "sergeant-down",
+      q: `Is the fight always over when the ${foeName("sergeant")} falls?`,
+      a: `No. Only at ${place("a1-sacks")} do his men go home with him. Anywhere else the ${foeName("trooper")}s fight on.`,
+      also: [`Why didn't the ${foeName("trooper")}s leave this time?`, `Should I always hit the ${foeName("sergeant")} first?`, `I beat the ${foeName("sergeant")} and the soldiers are still here`, `Do the ${foeName("trooper")}s leave when the ${foeName("sergeant")} falls?`],
+    },
+  ],
+  "e:unpaid": [
+    {
+      id: "plate-by-felling",
+      q: "If I drop one of his men, does a plate still come off?",
+      a: `No. A plate comes off only when your Block stops a man's whole hit: ${plateOf(false)} off the Wagon each time, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
+      also: ["Do I get a plate for killing a man?", "How do I get the plates off the Wagon?", "What tears a plate off the Pay Wagon?"],
+    },
+  ],
+  "e:town_clock": [
+    {
+      id: "ollie-and-the-clock",
+      q: `Does an ${card("ollie")} move the clock's hand?`,
+      a: `No. Each trick moves it one hour, and an ${card("ollie")} is no trick. No card without a symbol moves it.`,
+      also: ["Which cards move the clock?", "What can I play without moving the hand?", "Does a Block card move the clock?", "Does a Style move the clock?", "What moves the hand of the clock?"],
+    },
+  ],
+  "e:old_no": [
+    {
+      id: "old-no-gets-up",
+      q: "I had three kinds up. Why did he still get back up?",
+      a: "One of his signs was still standing. While there is one he gets up every time he falls, with half his health, whatever is on your bar.",
+      also: ["He has got up three times now", "He won't stay down", "Why does he get up every time?", "How do I keep Old No down?", "Why does Old No keep getting up?"],
+    },
+  ],
+  "e:crawler": [
+    {
+      id: "crawlers-end",
+      q: "Do the Crawlers ever stop coming?",
+      a: `Yes. They call nobody while ${numberWord(calls.stand)} of them stand, and once ${numberWord(calls.all)} have come in a fight that way, no call brings another.`,
+      also: ["How many Crawlers are there?", "They keep calling more", "How many Crawlers can they call?", "Is there an end to the Crawlers?"],
+    },
+  ],
+  "e:huntsman": [
+    {
+      id: "knife-in-one-turn",
+      q: "Does damage from last turn count towards making his knife miss?",
+      a: `No. Only what he loses in the turn he shows the knife counts: ${aim} health or more, ${hardAim} on Hard. The landing that ends that turn is in time.`,
+      also: ["I hurt him plenty and the knife still hit me", "How do I make his knife miss?", "Why did his knife not miss?"],
+    },
+  ],
+  "e:cook": [
+    {
+      id: "pot-too-small",
+      q: "What if my line is too small for the pot?",
+      a: `Then you can't land on it. It takes one landing of its heat or more, and it gets ${POT.grows[0]} hotter each turn it hangs there, ${POT.grows[1]} on Hard.`,
+      also: ["Can I land on the pot with less than its heat?", "Why can't I tip the pot over?", "Can I hit the pot twice?", "Can I wear the pot down?", "Why can't I land on the pot?"],
+    },
+  ],
+  "e:deep_attendant": [
+    {
+      id: "thrown-out",
+      q: "Why is a card missing from my deck after a fight?",
+      a: `At ${place("a3-seen")}, whoever steps into a room you cleared throws the last trick of that landing out of your deck for the rest of the run. A Fixed card stays and only loses its Fix.`,
+      also: ["He threw my card out of my deck", "Can they take a card for good?", "How do I stop them throwing out my card?", "My card isn't fixed any more", "Where did my card go after the fight?"],
+    },
+  ],
+  "e:lord": [
+    {
+      id: "one-shot-the-lord",
+      q: `Can one huge landing finish ${foeName("lord")}?`,
+      a: `Only in ${way("a3-deep")}, from step ${DEEP.bottom} or deeper. On ${way("a3-boss")} he gets up ${often(LORD.floor.length - 1)} and in ${way("a3-collection")} ${often(COLLECTION.hp.length - 1)}, each time with full health, however big the landing was.`,
+      also: ["I landed for thousands and he is still up", "Can I one-shot Lord Alabaster?", "How many times do I have to beat him?", "Does the extra damage count on his next floor?", "How often does Lord Alabaster get up?"],
+    },
+  ],
+  "e:receiver": [
+    {
+      id: "block-at-the-last",
+      q: "Does it help to pile up Block against the last boss?",
+      a: "Only against the hit that's coming. It takes whatever Block you have left after that and wears it, and hits you harder by half as much.",
+      also: ["It took all my Block", "Why does it hit harder after I blocked?", "How much Block should I have here?", "Why does it wear my Block?"],
+    },
+    {
+      id: "kept-cards",
+      q: "Where did the cards I landed go?",
+      a: "It keeps every card of the landing that put it down, all through your next turn. Then they go to your discard pile, and after the fight your deck is whole.",
+      also: ["It kept my cards, do I get them back?", "I knocked it down and half my deck is gone", "My best cards don't come round any more", "Does it keep my cards for good?"],
+    },
+  ],
+  "t:the-crowd": [
+    {
+      id: "crowd-counts",
+      q: "What does the crowd count?",
+      a: `The cards of the kind you called. The first adds ${crowdAdds(t, 1)} to your multiplier, the second ${crowdAdds(t, 2) - crowdAdds(t, 1)}, the third ${crowdAdds(t, 3) - crowdAdds(t, 2)}, and so on. A card counts once, however many symbols it has.`,
+      also: ["What does the crowd want?", "How does the crowd work?", "How does the crowd bonus work?", "How does the crowd count?", "What counts for the crowd?", "Does a card with two symbols count twice for the crowd?", "Does the crowd count symbols?", "Does the crowd count cards or symbols?", "How much does the crowd add?"],
+    },
+    {
+      id: "what-to-call",
+      q: "Which kind should I call for the crowd?",
+      a: "The one your deck has most of. It stands first in what you can call. They wait until you answer: no card is played and no turn ends before that.",
       also: [
-        "What do parts want from my deck?", "Which part should I take?", "Which part should I pick?", "Which part should I choose?", "Which part is best?", "Which parts are good?", "How do I choose a part?", "How do I pick a part?", "How do I know which part to take?", "How do I know if a part is good?", "What are the little cards under a part?", "What do the lit cards mean?",
-        "What are the lit cards under a part?", "Which board part should I take?", "What part should I take?",
+        "What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?",
+        "What do I answer the crowd?", "Which kind should I pick for the crowd?", "What's the best call for the crowd?",
       ],
     },
+  ],
+  // ---- the places and the road -----------------------------------------------------------------------------------------------
+  "t:spot": [
     {
-      id: "picky-about-parts",
-      q: "Are more parts better?",
-      a: "Yes, as a rule. A part takes no place in your deck, and all you have work in every fight. But you only get one of the three you're shown, so take the one your deck works with.",
-      also: ["Are more parts better or should I be picky?", "Should I be picky about parts?", "Should I be picky with parts?", "Should I take every part?", "Should I always take a part?", "Should I take a part?", "Can I have too many parts?", "Can I take more than one part?", "Can I take all the parts?", "Is there a limit to parts?", "Do parts stack?", "How many parts can I have?", "Is it good to have many parts?"],
+      id: "sign-not-done",
+      q: "Do I lose anything if I don't do what the sign says?",
+      a: "In Act 1, no: you only miss what the trick pays. Later there are places where every landing costs you health until you've done it, and the sign says so.",
+      also: ["Do I have to do the trick of the place?", "Can I ignore the sign and just fight?", "Do I have to do what the sign says?", "Is the sign an order?", "What happens if I ignore the spot's trick?"],
     },
     {
-      id: "get-parts",
-      q: "How do I get more parts?",
-      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
-      also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?"],
+      id: "sign-went-dark",
+      q: "The sign went dark. Can I still do the trick?",
+      a: "No. Either you've done it, or it can't be done any more in this fight. Many only work until the first of them falls.",
+      also: ["I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
     },
     {
-      id: "a-part-i-left",
-      q: "Will a part I left be offered again?",
-      a: "It can be. A part you leave stays among the rest and may turn up at any later offer or shop. Only one you own is never offered again.",
-      also: ["Will a part I refused come back?", "If I leave a part, is it gone?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
+      id: "when-a-spot-pays",
+      q: "I did the place's trick. When do I get what it pays?",
+      a: "Coin comes at once. A card, a part, a Fix, a Throw or a Double comes once the fight is won. The landing that wins it can still do the trick.",
+      also: ["Where is the card the sign promised?", "Did the trick in the corner count?", "Do I miss it if I win first?", "When does the spot's trick pay?", "Where is my part from the spot?"],
+    },
+    {
+      id: "throw-and-double",
+      q: "What is a Throw?",
+      a: "After the fight you take one card out of your deck, for nothing. A Double makes a second one of a card you have.",
+      also: ["What is a Double?", "It pays a Throw, what do I get?", "When do I get what the place pays?", "What does a Throw do?", "What does a Double do?", "What does it mean that a spot pays a Throw?"],
+    },
+    {
+      id: "who-waits-at-the-gate",
+      q: "Who is waiting at the gate?",
+      a: `The boss at the end of the act. Each man you send home takes ${gateOf(false)} health off him before you get there, or ${gateOf(true)} on Hard.`,
+      also: ["What does health off whoever waits at the gate mean?", "What do I get for sending his men home?", "Where is the gate?", "Who waits at the gate?", "What is at the gate?", "When does he lose that health?", "Did sending them home hurt somebody?", "Who loses health when they go home?"],
     },
   ],
-  "t:coin": [
+  "t:act": [
     {
-      id: "more-coin",
-      q: "How do I get more coin?",
-      a: `Win fights. A fight pays ${pays("normal")}, a hard one ${pays("elite")}, a boss ${pays("boss")}. The undercity pays double, and a Stash may have ${stashCoin} in it.`,
-      also: [
-        "How do I get coin?", "How do I make coin?", "How do I earn coin?", "How do I make more coin?", "Where do I get coin?", "Where do I get more coin?", "How much coin do I get for a fight?", "How much coin does a fight pay?", "How much does a fight pay?", "What gives the most coin?", "Does skipping a card give coin?", "Do I get coin for skipping a card?",
-        "How do I earn gold fast?", "How do I get gold fast?", "How do I get rich?", "How do I make money fast?", "What's the best way to get coin?", "Where does coin come from?", "How do I afford parts?", "Where do I get gold?", "Why am I always out of coin?",
-      ],
+      id: "no-way-back",
+      q: "Can I go back to a stop I passed?",
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. What you passed is shut for good, and the next act has a map of its own.",
+      also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?"],
+    },
+    {
+      id: "new-act-keeps",
+      q: "What do I keep when a new act starts?",
+      a: `Your cards, your parts, your coin, your blessings and your debts. Going into Acts 2 and 3 you also get back ${share(SEAM_HEAL.regular)} the health you have lost, ${share(SEAM_HEAL.hard)} of it on Hard.`,
+      also: ["Do I lose my coin after the boss?", "Am I back at full health in the next act?", "Do my cards and parts come with me?", "Should I spend my coin before the boss?", "Do I heal when a new act starts?"],
     },
   ],
   "t:rest": [
@@ -522,22 +1329,42 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "Fix it at a Rest, in place of the healing. A Stash may offer to fix two, and three of a shop's cards are fixed already. So are half the cards you're offered after a fight in Act 2, and from Act 3 on all but the rare ones.",
       also: ["How do I upgrade a card?", "How do I upgrade cards?", "How do I fix a card?", "How do I improve a card?", "Where do I upgrade cards?", "Where do I upgrade a card?", "Where do I fix a card?", "Where can I upgrade cards?", "Can I upgrade cards?", "Can I upgrade a card?", "Can I fix a card twice?"],
     },
-  ],
-  "t:the-crowd": [
     {
-      id: "crowd-counts",
-      q: "What does the crowd count?",
-      a: `The cards of the kind you called. The first adds ${crowdAdds(t, 1)} to your multiplier, the second ${crowdAdds(t, 2) - crowdAdds(t, 1)}, the third ${crowdAdds(t, 3) - crowdAdds(t, 2)}, and so on. A card counts once, however many symbols it has.`,
-      also: ["What does the crowd do?", "What does the crowd want?", "How does the crowd work?", "How does the crowd bonus work?", "How does the crowd count?", "What counts for the crowd?", "Does a card with two symbols count twice for the crowd?", "Does the crowd count symbols?", "Does the crowd count cards or symbols?", "How much does the crowd add?"],
+      id: "plus-by-a-name",
+      q: "What is the little + next to a card's name?",
+      a: "It means the card is Fixed: a better version of itself, for the rest of the run. It does more than the plain one or costs less.",
+      also: ["What does Fixed mean on a card?", "What does plus mean on a card?", "Is a card with a + better?", "What does the + on a card mean?", "What is a Fixed card?", "What does a Fix do?"],
+    },
+  ],
+  "t:shop": [
+    {
+      id: "two-cards-out",
+      q: "Can I take two cards out at one shop?",
+      a: `No. A shop takes out one card and no more, and after that the next shop asks ${eco.removal.step} coin more. A card a Stash takes out doesn't make it dearer.`,
+      also: ["Can I remove more than one card here?", "It won't let me remove another card", "Does taking a card out at a Stash make the shop dearer?", "Why can't I remove another card?"],
     },
     {
-      id: "what-to-call",
-      q: "Which kind should I call for the crowd?",
-      a: "The one your deck has most of. It stands first in what you can call. They wait until you answer: no card is played and no turn ends before that.",
+      id: "shop-again",
+      q: "Can I come back to this shop later?",
+      a: "No. Once you've gone on to another stop it is behind you, and the next shop has a stock of its own.",
+      also: ["Will he still have that part when I have more coin?", "Does the next shop sell the same things?", "Can I go back to the shop?", "Will the shop still be there later?", "Can I go to the shop later?"],
+    },
+  ],
+  "t:coin": [
+    {
+      id: "more-coin",
+      q: "How do I get more coin?",
+      a: `Win fights. A fight pays ${pays("normal")}, a hard one ${pays("elite")}, a boss ${pays("boss")}. The undercity pays double, and a Stash may have ${stashCoin} in it.`,
       also: [
-        "What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?",
-        "What do I answer the crowd?", "Which kind should I pick for the crowd?", "What's the best call for the crowd?",
+        "How do I get coin?", "How do I make coin?", "How do I earn coin?", "How do I make more coin?", "Where do I get coin?", "Where do I get more coin?", "How much coin do I get for a fight?", "How much coin does a fight pay?", "How much does a fight pay?", "What gives the most coin?", "Does skipping a card give coin?", "Do I get coin for skipping a card?",
+        "How do I earn gold fast?", "How do I get gold fast?", "How do I get rich?", "How do I make money fast?", "What's the best way to get coin?", "Where does coin come from?", "How do I afford parts?", "Where do I get gold?", "Why am I always out of coin?",
       ],
+    },
+    {
+      id: "where-did-my-coin-go",
+      q: "Where did my coin go in that fight?",
+      a: `One of them looted you, as a ${foeName("trooper")}'s ${moveOf("trooper", 0)} does: whatever of that hit gets past your Block, you lose in health and the same again in coin. So Block saves your coin. Only a fee, which is no hit, comes through it.`,
+      also: ["Why do I have less coin than before?", "Did the soldier steal my money?", "Does Block save my coin?", "Who took my coin?", "How do I stop them stealing my coin?", "Do foes take my money?", "Does Block stop them taking my coin?", "How do I stop them stealing my gold?", "Why did I lose money in a fight?", "Why did he take my coin?"],
     },
   ],
   "u:undercity": [
@@ -546,65 +1373,98 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What do I get for the last fight in the undercity?",
       a: "A board part you can get nowhere else, on top of what a hard fight pays. It isn't the same one every run.",
       also: [
-        "Who comes up with me from the undercity?", "Who comes with me from the undercity?", "Who comes back up with me?", "Who comes up with me?", "Who joins me in the undercity?", "Can someone come with me from the undercity?", "What do I get at the end of the undercity?", "What's at the end of the undercity?", "What do I win in the undercity?",
-        "Is it worth beating the last guy in the undercity?", "Is the last fight in the undercity worth it?", "Is the hard fight in the undercity worth it?", "Should I do the last fight in the undercity?", "Should I fight the last one in the undercity?", "What do I get for beating the last guy in the undercity?", "Who is at the end of the undercity?",
+        "Who comes up with me from the undercity?", "Who comes with me from the undercity?", "Who comes back up with me?", "Who comes up with me?", "Who joins me in the undercity?", "Can someone come with me from the undercity?", "What do I get at the end of the undercity?",
+        "What's at the end of the undercity?", "What do I win in the undercity?", "Is it worth beating the last guy in the undercity?", "Is the last fight in the undercity worth it?", "Is the hard fight in the undercity worth it?", "Should I do the last fight in the undercity?",
+        "Should I fight the last one in the undercity?", "What do I get for beating the last guy in the undercity?", "Who is at the end of the undercity?", "Should I go down?", "Is the undercity worth it?", "Is it worth going to the undercity?", "Is it worth going down?",
       ],
     },
     {
       id: "must-i-go-down",
       q: "Do I have to go down to the undercity?",
       a: "No. It's a side road, and the street goes on without you. Down there are two fights at double pay and a Stash. Then you climb out, or stay for one hard fight more.",
-      also: ["Do I have to go to the undercity?", "Should I go to the undercity?", "Should I go down to the undercity?", "Should I go down?", "Is the undercity worth it?", "Is it worth going to the undercity?", "Is it worth going down?", "Can I skip the undercity?", "Can I leave the undercity early?", "What is down there?", "What's in the undercity?", "What do I get in the undercity?", "How do I get out of the undercity?", "How do I leave the undercity?", "How do I get to the undercity?", "Why go to the undercity?", "Where is the undercity?"],
+      also: ["Do I have to go to the undercity?", "What is down there?", "What's in the undercity?", "What do I get in the undercity?", "How do I get out of the undercity?", "How do I leave the undercity?", "How do I get to the undercity?", "Why go to the undercity?", "Where is the undercity?"],
+    },
+    {
+      id: "street-while-under",
+      q: "Do I miss anything up on the street if I go down?",
+      a: `Yes, ${numberWord(beside[0])} stops of the street, or ${numberWord(beside[1])} if you stay for the hard fight. There is one way down, right after your ${NTH[under!.from]!} stop, and once you are past it you can't go down any more.`,
+      also: ["What do I miss if I go to the undercity?"],
     },
   ],
-  "t:grabbed": [
+  "u:deals": [
     {
-      id: "out-of-a-grab",
-      q: "How do I get out of a grab?",
-      a: `Drop him. Until he falls, he's the only one you can land on. Or ride on and tear loose for ${t.tearLoose.grip} Grip. If you haven't got ${t.tearLoose.grip}, you wipe out.`,
+      id: "after-a-lost-run",
+      q: "Do I keep anything when I lose a run?",
+      a: "No. The next run starts with the same cards and coin as your first one did, and losing opens nothing. Only a win on Hard does: the boards.",
+      also: ["What carries over to the next run?", "Do I unlock anything by losing?", "Do my cards stay for the next run?"],
+    },
+  ],
+  // ---- parts -----------------------------------------------------------------------------------------------------------------
+  "u:parts": [
+    {
+      id: "parts-ask",
+      q: "What do the parts ask of my deck?",
+      a: "Some are for one kind of card. Under one of those is your deck, drawn small, with the cards it works with lit and counted. The rest ask nothing of any one card. Of three you're offered, one always suits what you have.",
       also: [
-        "How do I get loose?", "How do I break free?", "How do I get free of a grab?", "How do I escape a grab?", "What do I do when I'm grabbed?", "What do I do if I'm grabbed?", "Someone grabbed me, what do I do?", "The enemy grabbed me, what now?", "He grabbed me, what now?", "I'm grabbed, what now?", "What now, I'm grabbed?", "How do I stop being grabbed?", "How do I get him off me?",
-        "He's holding me and I can't hit the other one", "He's holding me", "Somebody is holding me", "I'm grabbed, what do I do?", "I'm grabbed and can't hit the other one", "He grabbed me and I can't hit the others", "He grabbed me, what do I do?", "How do I get free?", "Can I hit the others when I'm grabbed?",
+        "What do parts want from my deck?", "Which part should I take?", "Which part should I pick?", "Which part should I choose?", "Which part is best?", "Which parts are good?", "How do I choose a part?", "How do I pick a part?", "How do I know which part to take?", "How do I know if a part is good?", "What are the little cards under a part?", "What do the lit cards mean?",
+        "What are the lit cards under a part?", "Which board part should I take?", "What part should I take?",
       ],
     },
-  ],
-  "t:roped": [
     {
-      id: "no-grinds",
-      q: "Why can't I play my grinds?",
-      a: "You've been roped. It's this turn only. Play something else, and next turn they work again.",
-      also: ["Why can't I play a grind?", "Why can't I grind?", "Why can't I play grinds?", "Why are my grinds greyed out?", "How long am I roped?", "How long does roped last?"],
+      id: "picky-about-parts",
+      q: "Are more parts better?",
+      a: "More is better, as a rule. A part takes no place in your deck, and all you have work in every fight. But you only get one of the three you're shown, so take the one your deck works with.",
+      also: ["Are more parts better or should I be picky?", "Should I be picky about parts?", "Should I be picky with parts?", "Should I take every part?", "Should I always take a part?", "Should I take a part?", "Can I have too many parts?", "Can I take more than one part?", "Can I take all the parts?", "Is there a limit to parts?", "Do parts stack?", "How many parts can I have?", "Is it good to have many parts?"],
+    },
+    {
+      id: "get-parts",
+      q: "How do I get more parts?",
+      a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
+      also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?"],
+    },
+    {
+      id: "a-part-i-left",
+      q: "Will a part I left be offered again?",
+      a: "Not in this act. From the next one on it can turn up at any offer or shop again. Only one you own is never offered again.",
+      also: ["Will a part I refused come back?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
+    },
+    {
+      id: "lose-a-part",
+      q: "Can I get rid of a part I don't want?",
+      a: "No. A part you have taken is yours until the run ends: nobody buys it, swaps it or takes it off you. You can leave the ones you are offered.",
+      also: ["Can I sell a part?", "Can I swap a part for another?", "This part is ruining my deck", "Can I drop a part?", "Can I lose a part?"],
     },
   ],
-  "t:style": [
+  "r:grip_tape_halo": [
     {
-      id: "style-and-the-line",
-      q: "Do I have to land a Style?",
-      a: "No. A Style never joins the line. It works from the moment you play it until the fight ends.",
-      also: ["Does a Style go in the line?", "Is a Style a trick?", "Do Styles stay after I land?", "Do I lose a Style when I land?", "Do I lose my Style when I land?", "Does a Style stay after I land?", "How long does a Style last?", "Do Styles last all fight?"],
+      id: "halo-three-spins",
+      q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
+      a: `Yes. A landing counts each kind you have up as one more, so ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
+      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?"],
     },
   ],
-  "t:discard-pile": [
+  "r:twin_tail": [
     {
-      id: "cards-not-played",
-      q: "Do I lose the cards I don't play?",
-      a: "No. They go to your discard pile and come round again when the draw pile runs out. Next turn you draw a new hand.",
-      also: ["Do I lose cards I don't play?", "What happens to cards I don't play?", "What happens to the cards I don't play?", "What happens to my hand?", "What happens to my hand at the end of the turn?", "Do I keep my hand?", "Do I keep cards I don't play?", "Do I keep my cards for the next turn?", "Can I keep cards for next turn?", "Can I save a card for the next turn?", "Where do my cards go?"],
+      id: "twin-tail-free-now",
+      q: `Does ${PARTS.twin_tail.name} work on a card that is only free right now?`,
+      a: `Yes. It goes by what you pay, not by the cost printed on the card. A grind that ${card("wax")} makes free happens twice.`,
+      also: ["Does Twin Tail double a grind that Wax made free?", "If something makes my trick cost 0 does it happen twice?", "Does a card made free count as costing 0?"],
     },
   ],
-  "t:energy": [
+  "r:unbending_plate": [
     {
-      id: "spare-energy",
-      q: "Do I keep energy I don't use?",
-      a: `No. Each turn starts with ${eco.energy} again, whatever you had left. Use it if you can.`,
-      also: ["Does energy carry over?", "Does energy carry over to the next turn?", "Do I keep my energy?", "Do I lose energy I don't use?", "Can I save energy?", "Can I save energy for the next turn?", "How much energy do I get?", "How much energy do I have?", "What happens to unused energy?"],
+      id: "plate-and-takers",
+      q: `I have ${PARTS.unbending_plate.name}. Can they still take my Block?`,
+      a: `Yes. It only keeps your Block from falling as your turn starts. ${capital(gods.grind.name)}'s Bailiff still takes half of it before he hits, and a move that takes the Block you have left takes all of it.`,
+      also: ["Why did my Block go when it is supposed to stay?", "Does the Picture Framer take Block that stays?", "Half my Block vanished before he hit me", "Can they take Block that stays?"],
     },
   ],
+  // ---- the dark gods ---------------------------------------------------------------------------------------------------------
   "t:blessing": [
     {
       id: "take-a-blessing",
       q: "Should I take a blessing?",
-      a: `Yes, if you can pay for it. It works at once and it's yours for good. But its god's Bailiff comes to every fight and hits you, twice as hard each turn, until you land what the gods ask.`,
+      a: `Take one if you can pay for it. It works at once and it's yours for good. But its god's Bailiff comes to every fight and hits you, twice as hard each turn, until you land what the gods ask.`,
       also: [
         "Should I take the blessing?", "Should I take blessings?", "Should I take the dark gods' blessing?", "Should I take the gods' blessing?", "Should I take the dark gods' offer?", "Should I take the gods' offer?", "Should I take a blessing from the dark gods?", "Is a blessing worth it?", "Are blessings worth it?", "Is it bad to take a blessing?", "What's the catch with blessings?",
         "Should I deal with the dark gods?", "Should I trust the dark gods?", "What does a blessing cost?", "What do blessings cost?",
@@ -612,10 +1472,28 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "both-gifts",
+      q: "Can I take both gifts?",
+      a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with its own Bailiff.`,
+      also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
+    },
+    {
       id: "hand-a-blessing-back",
       q: "Can I give a blessing back?",
       a: "No. Once you take it, it's yours, and so is the debt. You can walk on past the offer and owe nobody.",
-      also: ["Can I hand a blessing back?", "Can I return a blessing?", "Can I get rid of a blessing?", "How do I get rid of a blessing?", "Can I say no to the gods?", "Can I refuse a blessing?", "Do I have to take a blessing?", "Can I lose a blessing?", "Do I lose the blessing when I pay?"],
+      also: ["Can I hand a blessing back?", "Can I return a blessing?", "Can I get rid of a blessing?", "How do I get rid of a blessing?", "Do I have to take a blessing?", "Can I lose a blessing?", "Do I lose the blessing when I pay?"],
+    },
+    {
+      id: "gods-ask-again",
+      q: "If I walk on, do the gods ask me again?",
+      a: "Yes. They have an offer at every Rest, and after the first fight of Act 2 and of Act 3.",
+      also: ["Can I take a blessing later?", "When is the next offer of the dark gods?", "Do the gods come back?", "Where do I get blessings?", "When do the gods offer a blessing?"],
+    },
+    {
+      id: "no-offer-here",
+      q: "Why don't the gods offer me anything here?",
+      a: `You can take ${numberWord(d.perAct)} blessings an act and ${numberWord(d.perRun)} a run, and after that they offer none. Paying a debt doesn't make room for another.`,
+      also: ["There is no blessing at this Rest", "Where did the dark gods go?", "Can I take one more if I have paid my debt?"],
     },
   ],
   "t:debt": [
@@ -631,6 +1509,35 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "His Bailiff leaves and doesn't come back. You keep the blessing.",
       also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Is it worth paying a debt?"],
     },
+    {
+      id: "any-four-pays",
+      q: "Does any four of a kind pay my debt?",
+      a: `No. In Act 1 it has to be four of that god's own kind: ${his.slice(0, -1).join(", ")} and ${his.at(-1)!}. Four that have paid once don't pay again.`,
+      also: [
+        "I landed a 720 and the Bailiff is still here", "I did an Ultimate, why do I still owe?", "Which four do I need for the Bailiff?", "I landed four of a kind and still owe", "Which kind does the Bailiff want?", "Why didn't my Ultimate pay the debt?", "I landed four spins. Why is my debt still there?",
+        "The gods didn't take my Ultimate", "Why didn't my 720 pay the debt?", "Why didn't my landing pay the debt?", "Why is my debt not paid?",
+      ],
+    },
+    {
+      id: "debt-into-the-next-act",
+      q: "What if I haven't paid my debt when the act ends?",
+      a: `You still owe it, and the next act asks more. In Act 2 it's four of his kind and one of each other kind, from Act 3 on four of every kind. His Bailiff grows too: ${bailiff(1)} health in Act 1, ${bailiff(2)} in Act 2.`,
+      also: ["Is my debt gone in Act 2?", "Does the debt get harder later?", "Do I have to pay before the boss?", "Do debts carry over to the next act?", "Does a debt go away?", "What does a debt cost in Act 2?", "What happens to a debt from Act 1 when I get to Act 2?", "Is a debt harder to pay later?", "Do I take my debts into the next act?"],
+    },
+    {
+      id: "two-debts-one-landing",
+      q: "Can one landing pay two debts?",
+      a: `Yes. Each debt needs a feat of its own, and no symbol counts for two of them. In Act 1, four spins and four hand tricks pay ${gods.spin.name} and ${gods.hands.name} at once.`,
+      also: ["If I owe two gods can I pay both at once?", "I landed the feat, why is one debt still there?"],
+    },
+  ],
+  "t:hat-trick": [
+    {
+      id: "second-hat-trick",
+      q: "I landed three kinds again. Why is my debt still there?",
+      a: "A Hat Trick pays one debt and no more, and yours already has. In Act 1 four of that god's kind still pays this one. From Act 2 on the gods ask for more.",
+      also: ["The Hat Trick didn't pay my debt", "Why did a flip and two other kinds not work this time?", "Can I pay two debts the same way?", "Does a Hat Trick work twice?", "Why didn't my three kinds pay?", "Can I pay two debts with Hat Tricks?", "I did a Hat Trick and nothing got paid", "Does a Hat Trick still pay in Act 2?"],
+    },
   ],
   "t:bailiff": [
     {
@@ -643,10 +1550,28 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "land-on-anybody",
+      q: "Do I have to land on the Bailiff to pay him?",
+      a: "No. Land what the gods ask on anybody. It pays in the landing that wins the fight too, and with his Bailiff knocked out or not in yet.",
+      also: ["Who do I land on to pay a debt?", "Does it matter who I land on for the debt?", "Do I have to hit the Bailiff to pay the debt?"],
+    },
+    {
       id: "two-bailiffs",
       q: "Do all my Bailiffs come at once?",
       a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} at the Last Park, the oldest debts first. One more walks in each turn.`,
       also: ["Do the Bailiffs all come at once?", "Do all the Bailiffs come at once?", "How many Bailiffs come?", "How many Bailiffs come to a fight?", "Which Bailiff comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another Bailiff walk in?"],
+    },
+    {
+      id: "bailiff-and-winning",
+      q: "Do I have to knock out the Bailiff to win the fight?",
+      a: "Yes, or pay him: then he leaves. While he stands the fight goes on, but a boss's fight is over when the boss falls.",
+      also: ["Everybody is down, why is the fight not over?", "Why does the fight go on?", "Does the fight go on when only the Bailiff is left?"],
+    },
+    {
+      id: "bailiff-starts-small",
+      q: "Does the Bailiff's hit start small again in the next fight?",
+      a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two; ${gods.spin.name}'s goes half as high again.`,
+      also: ["How big can his hit get?", "Does he ever stop doubling?", "What is the most a Bailiff hits for?", "Is there a limit to the Bailiff's hit?"],
     },
   ],
 };

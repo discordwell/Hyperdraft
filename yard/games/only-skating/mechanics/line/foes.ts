@@ -34,6 +34,7 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
+import { loseHealth } from "./effects.ts";
 import { collect } from "./park.ts";
 import { KIND_WORD } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
@@ -195,7 +196,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         net(es, s, k, by);
         return;
       case "fee":
-        if (riding(s) && holdsMark(s, "licence") === 0) takeCoin(es, k, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
+        if (riding(s) && holdsMark(s, "licence") === 0) charges(es, s, k, by, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
         return;
       case "sand":
         if (k === 0) return;
@@ -255,7 +256,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "net":
         return `takes 1 Grip if you ride with ${n} points or more`;
       case "fee":
-        return `charges ${n} coin if you ride`;
+        return `charges ${n} coin if you ride, or ${inHealth(n)} health if you can't pay`;
       case "sand":
         return `takes ${n} off your next landing`;
       case "eat":
@@ -496,9 +497,24 @@ function offLine(s: LineState, c: LineCard): void {
   for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
 }
 
-/** So much of her coin, whatever Block she has. */
-export function robs(es: EncSim, k: number, by: EnemyUid): void {
-  takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
+/**
+ * A price in coin is paid whatever is in her purse: each of those she can't pay in full costs her health in its place, one
+ * for so much coin, and no Block stops it. What is left over of her coin stays hers.
+ * Regression (2026-12-24, somebody new at Private View): with 0 coin every sign said 50 coin, and nothing at all was taken.
+ */
+const COIN_A_HEALTH = 3;
+export const inHealth = (coin: number): number => Math.round(coin / COIN_A_HEALTH);
+/** What `n` prices of `each` come to as her purse stands: the coin that goes, for how many of them she has none, and the health of those. */
+export type Paying = { readonly coin: number; readonly short: number; readonly health: number };
+export function paysFor(es: EncSim, each: number, n: number): Paying {
+  const full = Math.min(n, Math.floor(Math.max(0, es.run.gold) / each));
+  return { coin: full * each, short: n - full, health: (n - full) * inHealth(each) };
+}
+/** One of them takes his price: so much of her coin, or the health it is where she can't pay it. */
+export function charges(es: EncSim, s: LineState, k: number, by: EnemyUid | null, say: (took: number) => string = (took) => `${foeName(es, by)} takes ${took} coin.`): void {
+  if (k <= 0) return;
+  if (es.run.gold >= k) takeCoin(es, k, say, by ?? undefined);
+  else loseHealth(es, s, inHealth(k), by === null ? null : { src: "enemy", enemy: by });
 }
 
 /** Which cards of her line a polish took, for the page to take them off as he does it. */
