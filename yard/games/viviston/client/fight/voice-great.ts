@@ -1,6 +1,7 @@
 // What only the last ship of an act does, as it is heard (asked for so, 2026-12-23): each of them has events of its own, or does with the common ones what nobody else does. The voice
 // of the fight asks here first (voice.ts); what is said here is not said there again.
 
+import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { biteOf } from "../sound/bites.ts";
 import type { Case, Fruit } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
@@ -71,6 +72,15 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     return e.t === "caught" || e.t === "hurt" || e.t === "mend";
   };
 
+  // The Glasshouse: what is hit is a pane, and it holds or it goes; the last one is its breaking (bosses.ts).
+  const glasshouse = (e: Ev): boolean => {
+    if (!is(e.id, "glasshouse")) return false;
+    if (e.t === "mend") { sound.heals(); return true; }
+    if (e.t !== "hurt" || (e.n ?? 0) <= 0 || e.left === undefined || e.left <= 0) return false;
+    if (paneLeft(e.left) === PANE) sound.goes(panes(e.left).filter((x) => x > 0).length, nth("goes")); else sound.creaks();
+    return true;
+  };
+
   // The Muster: so many of them are there.
   let small = 0;
   const muster = (e: Ev): boolean => {
@@ -127,7 +137,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     },
     says: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
-      return [orchard, capstan, muster, appeal, sentence].some((it) => it(e));
+      return [orchard, capstan, glasshouse, muster, appeal, sentence].some((it) => it(e));
     },
     waits: (f) => {
       // In the turn in which it falls all stands back until it is down. The board after that turn is told before the turn is played.
