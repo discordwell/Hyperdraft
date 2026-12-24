@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
-import { noEntries } from "../src/entries.ts";
+import { entryFaults, noEntries } from "../src/entries.ts";
 import { find, indexOf, shownOf, stem } from "../src/find.ts";
 
 const wiki: Entries = {
@@ -21,6 +21,8 @@ const wiki: Entries = {
   fights: [{ id: "beach", name: "The Beach", act: 1, kind: "boss", rows: [{ foe: "crab", regular: { turns: [{ name: "Snap", signs: [{ sign: "hit", n: "9", say: "Hits you for 9" }] }] } }] }],
   pages: [{ id: "offers", name: "What you are offered", text: ["Each card after a fight is 60% common, 35% uncommon and 5% rare."], asks: ["how rare", "odds"] }],
   aims: { back: "your back carriage" },
+  plans: [{ name: "Behind a wall", text: ["Let them tire themselves out."], begins: ["c:low_wall"] }],
+  mistakes: [{ head: "You burn all the coal at once.", text: "Every shovel adds [[t:drag|weight]]." }],
   asks: [
     { id: "take-back", on: "t:drag", q: "Can I take back a card I laid?", a: "Yes, until you end your turn.", also: ["I laid the wrong card", "how do I take a card back off a carriage"] },
     { id: "lose-back", on: "t:drag", q: "If two of them go for my back carriage, do I lose two?", a: "No.", also: ["do two hits destroy two carriages"] },
@@ -39,6 +41,14 @@ describe("what a player types", () => {
 
   it("finds a thing by what it looks like, by a player's own word for it and by another game's", () => {
     expect([first("red crab"), first("pot on a chain"), first("armor"), first("guard")]).toEqual(["e:crab", "c:kettle", "t:block", "t:block"]);
+  });
+
+  // The card games' lead, 2026-12-24: in a card game attack is no damage and mana no energy, and a question for the one found the other.
+  it("goes by the game's own list of other games' words where it gives one, and by none where that is empty", () => {
+    const by = (same: Entries["same"]) => { const at = indexOf({ ...wiki, ...(same === undefined ? {} : { same }) }); return (line: string) => find(at, line)?.hits.map((h) => h.doc.to) ?? []; };
+    expect([by(undefined)("trinket"), by({})("trinket"), by({ trinket: "drag" })("trinket")[0]]).toEqual([["r:lamp"], [], "t:drag"]);
+    expect(entryFaults({ ...wiki, same: { mana: "energy" } }).filter((f) => f.startsWith("same"))).toEqual([]);
+    expect(entryFaults({ ...wiki, same: { "Mana cost": "energy" } }).filter((f) => f.startsWith("same"))).toHaveLength(1);
   });
 
   it("finds a card by the number on it", () => {
@@ -76,6 +86,23 @@ describe("what a player types", () => {
   it("answers what a word means with the word itself", () => {
     const s = shown("what is drag")!;
     expect([s.asksFirst, s.groups[0]?.section, s.groups[0]?.hits[0]?.doc.to]).toEqual([false, "words", "t:drag"]);
+  });
+
+  // Regression (two newcomers at the card games' wiki, 2026-12-24): "what does the snail mean" was answered with "What does it mean to counter a spell?".
+  it("does not take the question's own word for what is asked", () => {
+    const at = indexOf({ ...wiki, asks: [...wiki.asks, { id: "shut", on: "e:crab", q: "What does it mean to shut the shell?", a: "Nothing hurts it then." }] });
+    for (const line of ["what does the kettle mean", "meaning of kettle", "kettle means what"]) {
+      const s = shownOf(find(at, line)!);
+      expect([line, s.asksFirst, s.asks.map((a) => a.ask.id), s.groups[0]?.hits[0]?.doc.to]).toEqual([line, false, [], "c:kettle"]);
+    }
+  });
+
+  // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
+  it("finds a hint by its own words, and by the name of what it is about beside that thing itself", () => {
+    const hints = (line: string) => shown(line)!.groups.find((g) => g.section === "hints")?.hits.map((h) => h.doc.to);
+    expect([hints("coal"), hints("shovel"), hints("tire themselves out")]).toEqual([["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=behind-a-wall"]]);
+    expect([hints("low wall"), hints("drag")]).toEqual([["/hints?hint=behind-a-wall"], ["/hints?hint=you-burn-all-the-coal-at-once"]]);
+    expect([first("low wall"), first("drag")]).toEqual(["c:low_wall", "t:drag"]);
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {

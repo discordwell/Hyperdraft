@@ -54,7 +54,7 @@ describe.each(DEALT)("%s", (deal) => {
   });
 });
 
-// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Down the Chute+
+// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Trending+ and Down the Chute+
 // under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
 it.each(DEALT)("every card %s offers is better upgraded", (deal) => {
   const { dealt } = runOf(deal);
@@ -121,9 +121,9 @@ describe("Same Again Porridge", () => {
 
   it("the four starters do twice as much and are no louder, and Duck leaves a quarter", () => {
     const { dealt } = runOf(deal);
-    expect(words(dealt, "surprise")).toBe("Frighten a thing 10. Loud 1.");
+    expect(words(dealt, "surprise")).toBe("Frighten a thing 11. Loud 1.");
     expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, +6 for each calm thing in the cage. Quiet.");
-    expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 4, +2 for each loose thing. Loud 2.");
+    expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 6, +2 for each loose thing. Loud 2.");
     expect(words(dealt, "duck")).toContain("¼ of what it was");
     expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing ¼ of its extra push");
   });

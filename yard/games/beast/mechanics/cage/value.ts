@@ -27,7 +27,7 @@
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
 // T5-leaf-after-end, LN354): the hand is discarded and the cage is empty, so no term prices a card in hand or a cage the
 // turn's end has not judged. T5 r7 took out the three that did (the door as the turn's end would leave it, the Fright the
-// hand could land, the turn's Loud and Megaphone by the readers in hand): no leaf ever read them.
+// hand could land, the turn's Loud and Star Power by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
@@ -40,6 +40,7 @@ import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
+import { foeStays } from "./foes/index.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
@@ -189,6 +190,10 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
   v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
+  // And those standing against what stays in the cage, which asks for its push again at the next turn's end (cage/foes `stays`).
+  const huge = things.find((th) => foeStays(s, th.uid));
+  if (huge !== undefined) v += BAR * Math.min(s.bars, 2 * (pushOf(s, port, ctx, huge) + (s.foes?.[huge.uid]?.chains?.each ?? 0)));
+
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
 
@@ -270,7 +275,7 @@ const A_FIGHT = {
   /** The share of a hand a card of the deck is drawn in, and the share of decks that hold a Hype reader. */
   drawn: 0.5,
   reader: 0.5,
-  /** The best Hype reader's Fright a point (The Unboxing, 3.2), and a bars reader's for a card used up (Bars on the House). */
+  /** The best Hype reader's Fright a point (Worth the Hype, 3.2), and a bars reader's for a card used up (Bars on the House). */
   perHype: 3,
   perUsed: 3,
   /** Dares a fight takes, the share lost and the share won. */
@@ -546,7 +551,7 @@ function faceWorth(game: Game, face: CardFace): number {
   const t = cageTuning(game);
   // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
-  // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).
+  // A reader on the card meets the Hype the card's own words before it made (Trending's draw reads its own gain).
   // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count, three at the most
   // where he may give away as many as he likes (Down the Chute).
   const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? Math.min(3, o.n) : 0), 0);

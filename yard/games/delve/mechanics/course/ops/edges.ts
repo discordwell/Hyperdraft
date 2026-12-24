@@ -4,7 +4,7 @@
 //
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
-//   - Temper, Drill the Line and Bellows Chain count the edges laid (`countedEdges`: as `temperBar` decides);
+//   - Temper, Drill the Line and Two-Headed Hammer count the edges laid (`countedEdges`: as `temperBar` decides);
 //   - the Anvil lifts the edges to its right for as long as it stands (`liftEdges`);
 //   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`), Keld's Mark every edge's (`edgesKeep`).
 // 2026-12-22: Draw the Edge makes the next card an edge for one Work, read from the row as laid (`edgesOn`), so nothing
@@ -47,7 +47,7 @@ export type EdgeSlot = { readonly tier: Tier; readonly width: number; readonly d
 
 /**
  * How many edges the card in each block is this Work, 0 for a card that is none: an edge is one, or as many as its face
- * says (Sledge two); and the card just after a Draw the Edge is an edge whatever it is, and counts as many more as that
+ * says (Sledgehammer two); and the card just after a Draw the Edge is an edge whatever it is, and counts as many more as that
  * says at its own metal. It is read from the row as laid, so Temper counts an edge drawn to its right though it fires
  * first. A Draw the Edge that fires twice gives its tiers twice and counts once. A card under a foe's shield is none and
  * draws none (2026-12-22).
@@ -80,14 +80,14 @@ export function countEdges(slots: readonly (EdgeSlot | null | undefined)[], afte
   return edgesOn(slots).reduce((n, edges, b) => ((at === "next" ? b === after + 1 : b > after) && edges > 0 && counted({ kind: "edge", tier: slots[b]!.tier }, t, starterTier, seamMetal) ? n + edges : n), 0);
 }
 
-/** The edges in the unbroken row just past block `end`, and its last block: a card that is none, a thing that stands or an empty block ends it. A Sledge is two, as everywhere. */
+/** The edges in the unbroken row just past block `end`, and its last block: a card that is none, a thing that stands or an empty block ends it. A Sledgehammer is two, as everywhere. */
 function edgesTouching(x: WorkCtx, end: number): { readonly n: number; readonly last: number } {
   let n = 0, next = end + 1;
   for (; (x.edges[next] ?? 0) > 0; next += x.slots[next]!.width) n += x.edges[next]!;
   return { n, last: next - 1 };
 }
 
-/** `countEdges` of the course as this Work laid it (Temper's, Drill the Line's and Bellows Chain's count). */
+/** `countEdges` of the course as this Work laid it (Temper's, Drill the Line's and Two-Headed Hammer's count). */
 export const countedEdges = (x: WorkCtx, after = -1, at: Where = "right"): number => countEdges(x.slots, after, x.r.t, x.r.starterTier, x.c.seam.metal, at);
 
 /**

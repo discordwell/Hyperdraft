@@ -78,7 +78,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     expect(asShown(none).signs.filter((s) => s.kind !== "sets")).toEqual([]);
   });
 
-  it("Cracks count for the card that laid them, so of a small strike and a Feather and Plug he takes the plug", () => {
+  it("Cracks count for the card that laid them, so of a small strike and a Crack It Open he takes the plug", () => {
     const f = fight([{ kind: "featherplug", tier: 3 }, null, "pick"], { foes: [KING], before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 20 }) });
     expect(held(asShown(f).next, f, 0)).toEqual([[uid(f, 0)], 1]);
   });

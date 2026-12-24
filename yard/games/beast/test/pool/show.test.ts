@@ -89,7 +89,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
     expect(ownEvents(r).filter((e) => e.startsWith("show:camera"))).toEqual(["show:camera:1", "show:camera:1", "show:camera:2"]);
   });
 
-  // A3 r2 referee (G3): it read Hype as Fright, and so held The Unboxing's whole act. Since 2026-12-24 it reads none.
+  // A3 r2 referee (G3): it read Hype as Fright, and so held Worth the Hype's whole act. Since 2026-12-24 it reads none.
   it("Thumbnail Face on a thing that gives Hype already is paid once for its own scare, and gives no Block for the Hype", () => {
     for (const tier of TIERS) {
       const r = room([BIG]);
@@ -117,7 +117,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
   it("the Hype comes as it reaches, so a reader later in the same card reads it", () => {
     const r = room([BIG]);
     showOf(r).cam["1"] = 3;
-    // The Unboxing's floor reaches it first: its reader then reads the 3 Hype it paid.
+    // Worth the Hype's floor reaches it first: its reader then reads the 3 Hype it paid.
     playKind(r, "unboxing", 1);
     expect(r.fright(1)).toBe(num("unboxing", "base", "scare") + 3 * num("unboxing", "base", "scareByHype") + loudOf("unboxing"));
   });
@@ -209,7 +209,7 @@ describe("Going Live: this turn's Loud as Hype, and it waits in the hand", () =>
   });
 });
 
-describe("The Front Row: as much Block as each Hype he gains (the cards round, 2026-12-22; B10 before it)", () => {
+describe("Bodyguards: as much Block as each Hype he gains (the cards round, 2026-12-22; B10 before it)", () => {
   /** Block and Hype that `f` gave. */
   const gave = (r: Room, f: () => void): readonly [number, number] => {
     const b = r.hero.block;
@@ -387,7 +387,7 @@ describe("the count of the mark that gives Hype, on the screen (LN172, LN229)", 
 
   // A4 r2 (content.counts-explained, LN172): the sentence says its Hype turns into Fright or Block, and its claims said
   // Block alone while play showed a foe's health most. Each move it claims shows on a fixture fight, taken away: The
-  // Unboxing on the Eyes On Camera 2 frightens by the Hype it gives (a foe's health, and Hype moves); with The Front Row
+  // Worth the Hype on the Eyes On Camera 2 frightens by the Hype it gives (a foe's health, and Hype moves); with Bodyguards
   // down that Hype is Block too.
   for (const [k, move, front] of [["unboxing", "hurts", 0], ["unboxing", "count", 0], ["surprise", "guards", 1]] as const)
     it(`what its sentence says shows when it is taken away: ${KINDS[k].name}, ${move}`, () => {
@@ -411,7 +411,7 @@ describe("the Show's words, as the cage renders them", () => {
   const text = (k: KindKey, tier = 0): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
 
   it("say each new word as it plays", () => {
-    expect(text("thumbnail")).toBe("Frighten a thing 6. Each card that frightens it gives 1 Hype. Loud 1.");
+    expect(text("thumbnail")).toBe("Frighten a thing 7. Each card that frightens it gives 1 Hype. Loud 1.");
     expect(text("like_sub")).toBe("Every loose thing gives 1 Hype each time a card frightens it. Loud 2.");
     expect(text("live_stream")).toBe("This fight, each loose thing gives 1 Hype a turn. Gain 2 Hype. Used up. Loud 1.");
     // A3 r2 (page.look-alike): its floor and its reader one clause, so it does not open "Gain # Hype." as the Hype cards that do not stay do.
@@ -480,7 +480,7 @@ describe("the Show's words played through the engine (the fixture's game)", () =
     expect(cageIn(s).hype).toBe(2);
   });
 
-  it("The Front Row's Block comes with a Hype card's Hype, and with Live Stream's at the turn's start it lasts that turn", () => {
+  it("Bodyguards' Block comes with a Hype card's Hype, and with Live Stream's at the turn's start it lasts that turn", () => {
     let s = opening("eyes_alone", ["front_row", "live_stream", "hype_man"]);
     for (const k of ["front_row", "live_stream", "hype_man"] as const) s = play(s, inHand(s, k)[0]!).state;
     expect([read(s).enc.player.block, cageIn(s).hype]).toEqual([2 + 4, 2 + 4]);
