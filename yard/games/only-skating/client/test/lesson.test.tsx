@@ -80,5 +80,8 @@ describe("the lesson", () => {
     const next = encounterOf(six[3]!.state.obs)!;
     expect(next.energy).toBe(next.energyPerTurn - 1);
     expect(mechOf(six[3]!.state.obs)!.line.cards).toHaveLength(2);
+    // And the flip that was on its bar is spent, while the spin it saved is still there.
+    const bar = (i: number) => mechOf(six[i]!.state.obs)!.line.bar;
+    expect([bar(2).flip, bar(2).spin, bar(3).flip, bar(3).spin]).toEqual([1, 1, 0, 1]);
   });
 });

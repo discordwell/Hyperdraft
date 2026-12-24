@@ -320,7 +320,8 @@ describe("the train between fights, on the chart through step", () => {
   });
 
   it("promise 23: The Back Carriage takes the back carriage as row 10 comes; the Hangman Express's fight starts a carriage short; beating him brings it home", () => {
-    const start = newRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
+    // A run he waits in: the Queen takes no carriage (bosses.test.ts).
+    const start = SEEDS.map((n) => newRun(game, { seed: seed(n), difficulty: "regular" })).find((s) => s.run.deal!.places[1]!.boss === "a1_hangman")!;
     const nine = start.run.map!.stops.find((s) => s.row === 8)!;
     const before = walkTo(start, nine.id).state;
     const home = runTrain(before);

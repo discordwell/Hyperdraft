@@ -35,7 +35,7 @@ describe("one that comes on legs of its own", () => {
     const out = told(d, 1250)!;
     expect(out.steps).toMatchObject({ way: -1 });
     expect(out.swing).toEqual({ at: 0.5, left: 1 });
-    expect(told(d, blow)!.swing).toEqual({ at: 1, left: 1 });
+    expect(told(d, blow)!.swing).toEqual({ at: 1, left: 1, rises: 0, tall: 1 });
   });
 
   // The regression (found while this was made, 2026-12-23): the blow was off its body on the very frame it landed.

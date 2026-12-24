@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -22,12 +22,13 @@ import { shownAhead } from "../ahead.tsx";
 import { cues } from "../beats.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { trainLayout } from "../layout.tsx";
+import { FLATCARS_MOST, trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { enemyPlate, endsOf } from "../table.tsx";
 import type { FoePlace, LtState, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { copyRect } from "../copied.tsx";
+import { GIVES } from "../blow.ts";
+import { copyRect, copyWords } from "../copied.tsx";
 import { aspectOf } from "../art.tsx";
 import { elements } from "./elements.ts";
 import { PHONES, boxAt } from "./page-at.tsx";
@@ -111,6 +112,22 @@ describe("the Copy Works' signs", () => {
     expect([copiesOn(third), sharesOn(third)]).toEqual([["1", "2", "3"], []]);
   });
 
+  // Regression (a stranger's look, 2026-12-24): a crane that had dealt 18 as the turn began, with nothing left to deal in
+  // it, had a copy that "hits you for 9 this turn: half the damage Wrecking Crane+ deals", and nobody could tell of what.
+  it("say of a copy what its carriage has dealt since the turn began, where the share is half of that", () => {
+    const second = step(works(TRAIN), "endTurn:").state;
+    const { train } = modelOf(second).obs!.fight!;
+    const dealt = train.flatcars.flatMap((x) => (x.copied === undefined ? [] : [x.copied]));
+    expect(dealt).toEqual([8, 2, 0]);
+    expect(dealt.map((n) => Math.floor(n / 2)).filter((n) => n > 0)).toEqual(sharesOn(second));
+    expect(copyWords("Slag Shot", 4, 8).line).toContain("half the 8 damage Slag Shot has dealt since the turn began");
+    // What a card laid now makes it deal is still to come, and is not said to have been dealt.
+    expect(copyWords("Slag Shot", 8, 8).line).toContain("will have dealt by then");
+    expect(copyWords("Brace", 0, 0).line).toContain("does not hit you this turn");
+    // A carriage with no copy says nothing of one.
+    expect(modelOf(works(TRAIN)).obs!.fight!.train.flatcars.every((x) => x.copied === undefined)).toBe(true);
+  });
+
   it("show no copy once the carriages have burned up", () => {
     expect(copiesOn(alight())).toEqual(["1", "2", "3"]);
     expect(copiesOn(step(alight(), "endTurn:").state)).toEqual([]);
@@ -118,15 +135,17 @@ describe("the Copy Works' signs", () => {
 });
 
 describe("where its train stands", () => {
-  it("is under hers: itself before the second copy, on a desk under her engine, and each copy under its carriage", () => {
-    const input = { flatcars: 6, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
-    for (const size of [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, ...PHONES]) {
+  // Regression (a stranger's look, 2026-12-24): on a phone it stood over the first copy, whose number read as its own.
+  it("is under hers: itself clear of the first copy and its number, under her engine, and each copy under its carriage", () => {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, ...PHONES];
+    for (const [size, flatcars] of sizes.flatMap((s) => [4, 6, 8, FLATCARS_MOST].map((n) => [s, n] as const))) {
+      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
       const desk = !PHONES.includes(size);
       const l = desk ? trainLayout(boxAt(size, "desk"), input, aspectOf) : phoneTrainLayout(boxAt(size, "phone"), input, aspectOf);
       const f = l.foes[0]!;
-      const name = `${size.w} by ${size.h}`;
-      if (desk) expect(f.feet.x, `${name}: it stands under her engine`).toBeLessThan(l.engine.box.x + l.engine.box.w);
-      expect(f.feet.x, `${name}: it stands before the second copy`).toBeLessThan(l.cars[1]!.box.x);
+      const name = `${size.w} by ${size.h}, ${flatcars} flatcars`;
+      expect(f.feet.x, `${name}: it stands under her engine`).toBeLessThan(l.engine.box.x + l.engine.box.w);
+      expect(f.box.x + f.box.w, `${name}: it stands before the first copy`).toBeLessThanOrEqual(l.cars[0]!.box.x + 0.12 * l.cars[0]!.box.w);
       for (const c of l.cars) {
         const r = copyRect(c.box, f);
         expect([r.x, r.y + r.h], `${name}: ${c.id}'s copy stands under it, on the Works' own line`).toEqual([c.box.x, f.feet.y]);
@@ -137,13 +156,13 @@ describe("where its train stands", () => {
 });
 
 /** What the page plays as `key` is pressed, each beat with when; and what it is told of its words and its fall. */
-function played(s: LtState, key: string, hp?: number) {
+function played(s: LtState, key: string, hp?: number, level: MotionLevel = "light") {
   const { engine } = client;
   if (hp !== undefined && s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
   const [before, r] = [engine.observe(s), step(s, key)];
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
+  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal");
   const told = (flat(shown as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated").map((e) => e.text ?? e.e);
   return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told };
 }
@@ -158,12 +177,24 @@ describe("what it does, played", () => {
     for (const c of cast) expect(beats.some(({ at, b }) => at === c.at && b.beat === "pose" && b.who === WORKS && b.pose === "cast")).toBe(true);
   });
 
-  it("has each copy give before the hit lands", () => {
+  // Regression (a stranger's film, 2026-12-24): the shares ran into the Works, and only its own blow was seen to hit her.
+  it("has each copy's share land on her before the Works' own blow does", () => {
     const { beats } = played(step(works(TRAIN), "endTurn:").state, "endTurn:");
-    const lands = beats.find(({ b }) => b.beat === "hit" && b.who === FIG.hero)!;
+    const strikes = beats.find(({ b }) => b.beat === "attack" && b.who === WORKS)!;
     const gives = cue(beats, "gives");
-    expect(gives.length).toBeGreaterThan(0);
-    for (const g of gives) expect(g.at).toBeLessThan(lands.at);
+    expect(gives.map(({ b }) => (b as { n: number }).n)).toEqual([4, 1]);
+    const lands = beats.find(({ b }) => b.beat === "hit" && b.who === FIG.hero)!;
+    for (const g of gives) expect(g.at + GIVES.lands).toBeLessThan(lands.at);
+    // Its blow sets out only as the last share is on its way, and does not stand there struck out before the hit.
+    expect(strikes.at).toBeGreaterThanOrEqual(gives.at(-1)!.at);
+  });
+
+  it("hits her in one blow with the motion off, with nothing thrown before it", () => {
+    const { beats } = played(step(works(TRAIN), "endTurn:").state, "endTurn:", undefined, "off");
+    expect(cue(beats, "gives")).toEqual([]);
+    const strikes = beats.findIndex(({ b }) => b.beat === "attack" && b.who === WORKS);
+    expect(strikes).toBeGreaterThanOrEqual(0);
+    expect(beats.findIndex(({ b }) => b.beat === "hit" && b.who === FIG.hero)).toBeGreaterThan(strikes);
   });
 
   it("melts the copies as their carriages burn up", () => {
@@ -177,5 +208,10 @@ describe("what it does, played", () => {
     const falls = beats.find(({ b }) => b.beat === "defeat")!;
     const says = beats.filter(({ at, b }) => at < falls.at && b.beat === "hold").at(-1)!;
     expect(falls.at - says.at).toBeGreaterThanOrEqual((says.b as { ms: number }).ms);
+    // All it has cast goes back into it while it speaks (rail/copies.ts), so nothing of its train is left on the line. It
+    // stood there cold through the fall and behind the prizes (a stranger's look, 2026-12-24).
+    const back = cue(beats, "recalls");
+    expect(back.map(({ b }) => (b as { who: string }).who)).toEqual([WORKS]);
+    expect(falls.at - back[0]!.at).toBeGreaterThanOrEqual(1500);
   });
 });

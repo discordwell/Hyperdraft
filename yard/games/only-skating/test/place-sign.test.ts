@@ -42,8 +42,9 @@ describe("a place's sign", () => {
   });
 
   // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
-  // the Lord's floor is clean as his fight opens, where the map says what one mark does.
-  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss"]);
+  // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep Pool she begins on
+  // the first step, where the map has the next three.
+  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
   it("says on the map what it says as the fight opens", () => {
     for (const key of spotKeys()) {
       if (HERS.has(key)) continue;

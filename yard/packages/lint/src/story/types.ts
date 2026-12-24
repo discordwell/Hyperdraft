@@ -71,6 +71,8 @@ export type Scene = {
   readonly day: number;
   /** Members of one group stand in for each other: a run sees exactly one (Act 1's three cold opens). */
   readonly group?: string;
+  /** The boss's fight it goes with, by its scene: it plays only in a run dealt him (core run/deal.ts), and of its group in the place of the one that goes with nobody. */
+  readonly boss?: SceneKey;
   /** It comes only after this scene has closed (a follow-up). */
   readonly follows?: SceneKey;
   readonly hard?: boolean;
@@ -83,8 +85,6 @@ export type Scene = {
   /** What its words lean on, introduced before it or in it (rule 1). */
   readonly names?: { readonly people?: readonly PersonId[]; readonly objects?: readonly ObjectId[]; readonly facts?: readonly FactId[] };
   readonly shows?: readonly Shown[];
-  /** The scene of the boss it is about, where its act has several: only a run dealt that one sees it. */
-  readonly boss?: SceneKey;
   /** Its picture shows its act's own boss: a run dealt another of the act's hears its words without that picture. */
   readonly showsBoss?: true;
   /**

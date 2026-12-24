@@ -719,8 +719,10 @@ export type TrainCard = {
   readonly goesOut: boolean;
 };
 
-/** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none). */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }) | null };
+/** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
+export type StaysFor = "counted" | "foe";
+/** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal, and what it `stays` for where it has none). */
+export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null }) | null };
 
 /** A card's name as the screen shows it, from the newest deck, else the page's. */
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
@@ -756,10 +758,11 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
     // As the fight says it will work there, with what holds on the train; until an observation has it laid, as it is printed.
-    const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined)?.chip;
-    const line = laid === null || laid.kind === null ? "" : (said ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
-    const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
-    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays };
+    const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined);
+    const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
+    const there = views[0]!.find((x) => x.flatcar === f);
+    const stays: StaysFor | null = there?.laid?.stays !== true ? null : there.boarded ? "foe" : "counted";
+    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays };
     return { flatcar: f, coupled, marked };
   });
 }

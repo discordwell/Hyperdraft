@@ -8,8 +8,8 @@ import { didDeed } from "../../deeds.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** The case's numbers: who is under each towel, a man's two moves there, the one you came for, the step that finds him, and who takes a symbol off your cards while he is up. */
-type Numbers = { readonly under: { readonly [towel: string]: EnemyId }; readonly dozes: ActionId; readonly rises: ActionId; readonly he: EnemyId; readonly find: StepKey; readonly judge: EnemyId; readonly silences: Sym };
+/** The case's numbers: who is under each towel, a man's two moves there, the one you came for, the step that finds him, who takes a symbol off your cards while he is up, and whose being up the razor counts. */
+type Numbers = { readonly under: { readonly [towel: string]: EnemyId }; readonly dozes: ActionId; readonly rises: ActionId; readonly he: EnemyId; readonly find: StepKey; readonly judge: EnemyId; readonly silences: Sym; readonly friends: readonly EnemyId[] };
 const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
 
 const chairs = (es: EncSim): readonly EnemyUid[] => es.enc.enemies.filter((e) => numbers(es).under[e.enemy] !== undefined).map((e) => e.uid);
@@ -35,6 +35,7 @@ export const chairsRule: RoomRule = {
       if (isHere(es, numbers(es).he)) didDeed(es, 1);
     },
   },
+  counter: (es) => es.enc.enemies.filter((e) => numbers(es).friends.includes(e.enemy)).length,
   symbolsOf: (es, _s, _card, shows) => (isHere(es, numbers(es).judge) ? shows.filter((x) => x !== numbers(es).silences) : shows),
   foes: {
     move: (es, _s, foe, picked) => (chairs(es).includes(foe) ? move(es, foe) : picked),

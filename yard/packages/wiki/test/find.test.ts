@@ -17,9 +17,13 @@ const wiki: Entries = {
     { id: "block", name: "Block", short: "Takes hits for you.", asks: ["armor", "guard"] },
     { id: "drag", name: "Drag", short: "The higher it is, the less energy you get." },
   ],
-  foes: [{ id: "crab", name: "Old Pincer", act: 1, role: "boss", health: { regular: "120" }, rule: "It shuts its shell every third turn.", looks: "a red crab", fights: ["beach"] }],
+  foes: [{ id: "crab", name: "Old Pincer", act: 1, role: "boss", health: { regular: "120" }, rule: "It shuts its shell every third turn.", looks: "a red crab", aims: ["back"], fights: ["beach"] }],
   fights: [{ id: "beach", name: "The Beach", act: 1, kind: "boss", rows: [{ foe: "crab", regular: { turns: [{ name: "Snap", signs: [{ sign: "hit", n: "9", say: "Hits you for 9" }] }] } }] }],
+  pages: [{ id: "offers", name: "What you are offered", text: ["Each card after a fight is 60% common, 35% uncommon and 5% rare."], asks: ["how rare", "odds"] }],
+  aims: { back: "your back carriage" },
   asks: [
+    { id: "take-back", on: "t:drag", q: "Can I take back a card I laid?", a: "Yes, until you end your turn.", also: ["I laid the wrong card", "how do I take a card back off a carriage"] },
+    { id: "lose-back", on: "t:drag", q: "If two of them go for my back carriage, do I lose two?", a: "No.", also: ["do two hits destroy two carriages"] },
     { id: "does-block-stay", on: "t:block", q: "Does Block stay for the next turn?", a: "No. It is gone when your next turn starts.", also: ["does armor carry over"] },
     { id: "how-is-drag-lost", on: "t:drag", q: "How do I get rid of Drag?", a: "It goes down by 1 each turn." },
   ],
@@ -47,6 +51,26 @@ describe("what a player types", () => {
       expect([q, s.asksFirst, s.asks[0]?.ask.id]).toEqual([q, true, "does-block-stay"]);
     }
     expect(shown("get rid of drag")!.asks[0]!.ask.id).toBe("how-is-drag-lost");
+  });
+
+  // Regression (2026-12-24, lasttrain's lead): "chance of a rare card" opened "Can I take back a card I laid?" before "Which
+  // cards you are offered", for "card" stands in half of all questions; and "who hits the back carriage" named no foe.
+  it("puts first what answers most of the line, a question or an entry, and a foe where it asks who", () => {
+    const chance = shown("chance of a rare card")!, who = shown("who hits the back carriage")!, back = shown("can I take a card back")!;
+    expect([chance.asksFirst, chance.groups[0]?.hits[0]?.doc.to]).toEqual([false, "u:offers"]);
+    expect([who.asksFirst, who.groups[0]?.hits[0]?.doc.to]).toEqual([false, "e:crab"]);
+    expect([back.asksFirst, back.asks[0]?.ask.id]).toEqual([true, "take-back"]);
+  });
+
+  it("opens what is named outright before any question about it", () => {
+    for (const [line, to] of [["block", "t:block"], ["guard", "t:block"], ["drag", "t:drag"], ["odds", "u:offers"]] as const) {
+      const s = shown(line)!;
+      expect([line, s.asksFirst, s.groups[0]?.hits[0]?.doc.to]).toEqual([line, false, to]);
+    }
+  });
+
+  it("lets a word nobody here has used say nothing of what is meant", () => {
+    expect(shown("is drag permanent")!.asks[0]!.ask.id).toBe("how-is-drag-lost");
   });
 
   it("answers what a word means with the word itself", () => {

@@ -92,9 +92,9 @@ export function courseCounts(): readonly CountDef[] {
       read: standing("cairn"),
       set: (es, s, n) => setCairns(es, stateOf(s), whole(n)),
       // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): it said every Cairn lifts the cards to
-      // its right, which Waymark, Standing Stone, Guide Stone and Heaped Cairn count as and do not, and left out the Guard
-      // the Cairns give, which play shows most (Standing Stone, Stand Behind the Stones, the Braces a Cairn lifts).
-      says: "Every Cairn I build, and every stone that counts as one, stands for the fight, and the cards that count them do more: Drive Home hits more times and Stand Behind the Stones gives me more Guard.",
+      // its right, which Lamp Cairn, Standing Stone, Twin Cairn and Heaped Cairn count as and do not, and left out the Guard
+      // the Cairns give, which play shows most (Standing Stone, Behind the Cairns, the Braces a Cairn lifts).
+      says: "Every Cairn I build, and every stone that counts as one, stands for the fight, and the cards that count them do more: Drive Home hits more times and Behind the Cairns gives me more Guard.",
       // Built as the Work fires; thrown down by Landslide, or laid over on a full course. Taken away, the cards to their
       // right fire lower and Drive Home hits fewer times: foes keep health, and Wren has less Guard.
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "guards", when: "turn-end" }, { move: "hurts", when: "turn-end" }] },
@@ -109,9 +109,9 @@ export function courseCounts(): readonly CountDef[] {
       on: "fight",
       read: (es, s) => lightsLit(stateOf(s), heldData(es)),
       set: (es, s, n) => throwDownTo(es, stateOf(s), "light", whole(n)),
-      says: "Each light I set stays lit and lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights lit.",
-      // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark and
-      // their hits pass Guard. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
+      says: "Each light I set stays lit and lights every foe, so I see each one's next move and the caves' night things hit no harder for the dark, and the lamplight cards count the lights lit.",
+      // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark,
+      // where the caves' night things hit harder. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
       // lamplight cards that count it met no run, so their hits are not claimed.
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "guards", when: "turn-end" }] },
       mechanic: "lamplight",
@@ -137,7 +137,7 @@ export function courseCounts(): readonly CountDef[] {
     },
     // A3 r2 fixer (the referee's F14; LN174, LN226): the ore dug beyond the seam's own, which Burst the Vein's tooltip
     // shows and its hits read (LN167 R5), declared beside the ore dug so content.count-twice reads the two apart: the ore
-    // dug is the fight's pay, this is Burst the Vein's count. Raised as the Work fires (Follow the Vein, Hammer and Gad,
+    // dug is the fight's pay, this is Burst the Vein's count. Raised as the Work fires (Follow the Vein, Strip the Seam,
     // Mother Lode, loose ore); never taken back. Taken away, a Burst the Vein hits for less.
     {
       id: "beyond",
@@ -149,7 +149,7 @@ export function courseCounts(): readonly CountDef[] {
       },
       // A4 r2 integrator (2026-12-19; the band content.counts-explained): play shows Burst the Vein felling foes with it
       // most, and the sentence said only that it hits.
-      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad or Mother Lode, or shake loose, fills it; Burst the Vein hits every foe for each, and for each ore I dig in its own Work, and can fell them.",
+      says: "Ore I dig past what the seam held, by Follow the Vein, Strip the Seam or Mother Lode, or shake loose, fills it; Burst the Vein hits every foe for each, and for each ore I dig in its own Work, and can fell them.",
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "out", when: "turn-end" }, { move: "hurts", when: "turn-end" }] },
       mechanic: "lode",
     },

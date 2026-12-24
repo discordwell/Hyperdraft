@@ -25,7 +25,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.1 Symbols and cards
 
 1. There are five symbols: boot, lens, lips, key and book, always listed in that order.
-2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
+2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Hit Him with Everything.
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
 5. A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own "Whenever".
@@ -35,7 +35,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 9. **Junk** cards cannot be played or spent, show no symbols, and each one says when it leaves your deck.
 10. Spending a card never does what its text says, except its Spent: text, so a spent Drink adds no Drunk and gives no energy.
 11. Every card has one upgraded version, printed in full, and a card can be upgraded once.
-151. A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.
+151. A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Hit Him with Everything, and for pairs.
 196. **Once a turn:** after you play this card, it stays in your discard pile until your turn ends, and a shuffle leaves it there.
 
 ### 2.2 The turn
@@ -112,7 +112,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 63. Some intents add a Junk card to your discard pile or to the top of your draw pile.
 153. (Retired with Stalling.)
 154. **Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.
-155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.
+155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and whoever does nothing if you end your turn now shows a pause, whatever the reason: stopped, down before he acts, the case closed first, or a move with nothing in it.
 159. (Retired with Stalling.)
 176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
 177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
@@ -364,8 +364,8 @@ Five archetypes, one per symbol, each of 13 cards (4 common, 7 uncommon, 2 rare:
 - **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the next turn reads it, and spends a punch marked to miss rather than throw it. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
 - **Legwork (lens).** Builds a long known window, then draws the exact hand the case needs. Enablers: Snoop, Canvass, Pocket Loupe. Payoffs: Paper Trail, and every draw card, because it draws known cards. Bridges: the window sets draw order, building Fixer's pairs and Scholar's four symbols.
 - **Grifter (lips).** Weakens and stalls enemies while the case is cracked, and turns a rival's Advance into Hesitate. Enablers: Shaken, Exposed, Bleeding, Bluff. Payoffs: Con Artist; Every Angle and Rap Sheet, which pay for different statuses, the status-variety answer to relics that push one buff. Bridges: Exposed feeds Bruiser; "boot or lips" steps let it close fights by talking.
-- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Inside Man, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; a card kept in hand from the turn before is never marked (rule 169), so Fixer's held cards are the part of a hand Drunk cannot touch, which ties Fixer to drinking.
-- **Scholar (book).** Spends varied symbols for Hunch wilds. Enablers: Cross-Reference, Deduce, Little Black Book. Payoffs: Theory, Eureka. Bridges: Hunch needs four different symbols, so Scholar wants a little of every archetype, which is the owner's variety mechanism. Weak in fights, it leans on "boot or lips" steps and the Floor.
+- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Lie Low, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; a card kept in hand from the turn before is never marked (rule 169), so Fixer's held cards are the part of a hand Drunk cannot touch, which ties Fixer to drinking.
+- **Scholar (book).** Spends varied symbols for Hunch wilds. Enablers: Cross-Reference, Deduce, Little Black Book. Payoffs: Hit Him with Everything, Eureka. Bridges: Hunch needs four different symbols, so Scholar wants a little of every archetype, which is the owner's variety mechanism. Weak in fights, it leans on "boot or lips" steps and the Floor.
 
 ## 5. The content plan
 
@@ -460,14 +460,14 @@ Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy *
 | 12 | Con Artist | Rare, Grifter | Habit, 1 | Whenever you apply a status to an enemy, deal 4 damage to it. | [lips] | Costs 0. Whenever you apply a status to an enemy, deal 4 damage to it. |
 | 13 | Every Angle | Uncommon, Grifter | Attack, 1 | Deal 4 damage, plus 4 for each different status on the target. | [lens, lips] | Deal 5 damage, plus 5 for each different status on the target. |
 | 14 | Pick the Lock | Common, Fixer | Skill, 0 | Draw 1 card. Paired: draw 2 cards instead. | [key] | Draw 2 cards. Paired: draw 3 cards instead. |
-| 15 | Inside Man | Common, Fixer | Skill, 1 | Gain 6 Block. Paired: gain 1 energy. | [lens, key] | Gain 9 Block. Paired: gain 1 energy. |
+| 15 | Lie Low | Common, Fixer | Skill, 1 | Gain 6 Block. Paired: gain 1 energy. | [lens, key] | Gain 9 Block. Paired: gain 1 energy. |
 | 16 | Grease Palm | Uncommon, Fixer | Skill, 1 | Your spend limit is 1 higher this turn. Draw 1 card. | [lips, key] | Your spend limit is 1 higher this turn. Draw 2 cards. |
 | 17 | Double Cross | Uncommon, bridge | Attack, 1 | Deal 7 damage. Paired: deal 7 damage again. | [boot, key] | Deal 9 damage. Paired: deal 9 damage again. |
 | 18 | Ace in the Hole | Uncommon, Fixer | Skill, 0 | Pocket. Paired: draw 2 cards. | [lips, key] | Pocket. Paired: draw 3 cards. |
 | 19 | Master Plan | Rare, Fixer | Habit, 2 | Each card you draw is Paired. | [key, key] | Costs 1. Each card you draw is Paired. |
 | 20 | Cross-Reference | Common, Scholar | Skill, 1 | Draw 2 cards. | [lens, key, book] | Draw 3 cards. |
 | 21 | Deduce | Common, Scholar | Skill, 1 | Fill 1. Exhaust. | [book] | Fill 2. Exhaust. |
-| 22 | Theory | Uncommon, bridge | Attack, 1 | Deal 3 damage once, plus once for each different symbol among the other cards in your hand. | [boot, book] | Deal 4 damage once, plus once for each different symbol among the other cards in your hand. |
+| 22 | Hit Him with Everything | Uncommon, bridge | Attack, 1 | Deal 3 damage once, plus once for each different symbol among the other cards in your hand. | [boot, book] | Deal 4 damage once, plus once for each different symbol among the other cards in your hand. |
 | 23 | Eureka | Rare, Scholar | Habit, 1 | Each Hunch gives you 1 more wild. | [book, book] | Costs 0. Each Hunch gives you 1 more wild. |
 | 24 | Bourbon | Common, drink | Skill, 0 | Gain 2 energy. Drink. | [lips] | Gain 2 energy. Draw 1 card. Drink. |
 | 25 | Bathtub Gin | Uncommon, drink | Skill, 0 | Gain 3 energy. Drink 2. Exhaust. | [wild] | Gain 3 energy. Drink 2. |
@@ -709,7 +709,7 @@ Cut in this order and stop when newcomer runs and Tier 2 reports stop showing ov
 
 ### 11.3 Defects fixed
 
-From the judges: the soft-lock (29, lint 1); the end check only at end of turn (39, 40); a draw into a full hand discarding the card (18); pity and upgraded offers cut (124, 125); the playtest pile contradiction (section 7 runs from one stated order); Case File and the reshuffle (16); Hold-out surviving one enemy phase (36, 53); Gin Mill's Drunk 2 dropping to 1 (it now sets 3); upgrade shorthand (printed in full); Theory counting itself (16, "other cards"); "up to 6 rats" (55); Ninth Street too short; no placement tie-break (27); Drink N against the cap (80, 81, lint 3); Master Plan against Matchbook (both per drawn card); Con Artist's order (68, 79, and 64 keeps its damage flat); a dying target, two empty piles, win against loss (70, 20, 69); Big Sal's turn-1 incoming of 17 (now 13); the lead countdown order (115); a new lead lost on a full board (116).
+From the judges: the soft-lock (29, lint 1); the end check only at end of turn (39, 40); a draw into a full hand discarding the card (18); pity and upgraded offers cut (124, 125); the playtest pile contradiction (section 7 runs from one stated order); Case File and the reshuffle (16); Hold-out surviving one enemy phase (36, 53); Gin Mill's Drunk 2 dropping to 1 (it now sets 3); upgrade shorthand (printed in full); Hit Him with Everything counting itself (16, "other cards"); "up to 6 rats" (55); Ninth Street too short; no placement tie-break (27); Drink N against the cap (80, 81, lint 3); Master Plan against Matchbook (both per drawn card); Con Artist's order (68, 79, and 64 keeps its damage flat); a dying target, two empty piles, win against loss (70, 20, 69); Big Sal's turn-1 incoming of 17 (now 13); the lead countdown order (115); a new lead lost on a full board (116).
 
 Found here: the Goon's 1 Exposed expired unused (now 2); arrivals showed intents twice (53); Scene and Habit damage were unclassed (64); turn-start and encounter-start order, Drunk below 0 and Scene randomness were unstated (13, 95, 48); symbols reaching a satisfied Defeat step (33). Found in the final replay: the Floor with Both cards (29), the end of a draw into a full hand (18), Block and Bleeding timing for enemies (72, 77).
 
@@ -824,7 +824,7 @@ The owner at the review of 2026-12-04 (BRIEF §5.3): "alcohol takes a turn to st
   - *The old order stays:* Drunk is read as the turn starts and then drops, so three drinks on one turn read 3 on the next, the owner's "At 3 drinks".
   - *Rolled on the draw, never on the play:* each card of rule 13's draw is rolled as it joins the hand and shows its marks before you act (rule 170), because the game has a preview and an undo, and the screen promises a hit as it will land.
   - *What a miss leaves:* the Attack's damage only; the rest of its text happens and it counts as played (rule 167), so a missed Cheap Shot still applies its Bleeding and a missed Needle Beer still gives its energy and Drink, and "if this defeats the target" fails.
-  - *Dead symbols are no symbols* (rule 168): the card cannot be spent, pairs with nothing and adds no kind to Hunch, Theory or Index Box; a wild is a symbol and dies too; Junk is never rolled.
+  - *Dead symbols are no symbols* (rule 168): the card cannot be spent, pairs with nothing and adds no kind to Hunch, Hit Him with Everything or Index Box; a wild is a symbol and dies too; Junk is never rolled.
   - *Both cards:* a Both card played with dead symbols spends nothing at the end of the turn and counts for neither Hunch nor the Floor; one marked to miss still spends its symbols.
   - *Cards drawn or made during the turn* are never rolled (rule 169), as the bill's rule 168 had it: start-of-turn and next-turn draws, Absinthe's and Bar Tab's draws, temporary cards and cards kept from the turn before.
   - *The forecast and the preview* (rule 172): the debuff shows the Drunk now and both its chances while either is above 0; the forecast shows the Drunk the next turn will read and the one after, with their chances; a hand card shows its own marks, and a drink's preview the Drunk after it and the chances it gives.
@@ -908,8 +908,8 @@ The owner (BRIEF 5.8): "the giving one, Expose, that ends after the turn ends, i
 
 - **Rule 76**: an enemy keeps its Exposed the first time after you put Exposed on it, so Rough Up's 1 Exposed covers this turn and the next (Spire's own rule for the Vulnerable a player applies). Rule 53 points to it. **Rule 75**: Shaken cuts a third; rule 65 multiplies by 2/3. Rule 77 (Bleeding) is unchanged: the cards make it a plan.
 - **Constraint 22** keeps its anti-farm job only: nothing that outlasts the encounter is earned without limit inside it. Mean Drunk's stop at 4 Grit, Bad Temper's 5 and Lead Pipe's 4 are gone; Thermos carries up to 10.
-- **A power in every deck, in its own currency**: Bad Temper (2 Grit a turn), The Long Con (3 Bleeding to every enemy a turn), Dead to Rights (Grit a scry), On the Payroll (a card a turn for each Paired card), Airtight Case (2 a turn to every enemy, plus 2 a filled step). The multipliers that need a base: Dutch Courage (1 plus the Drunk, then doubled), Rub Salt In (Bleeding doubled), Throw the Book at Him (a hit for each card Exhausted), Paper Trail (scried this encounter), Jimmy (the fixer's Attack), Theory (hits by symbols), Haymaker (Grit three times, and spent it banks one), Throw Him Out (the kill splashes the room it clears), Twist the Knife (Bleeding cashed), Needle Beer (hits by Drunk), Black Coffee (cards by Drunk, its new job), Method (Grit a Hunch), Con Artist at 1 for 4.
-- **Merged**: Elementary into Theory, Cold Feet into Beat Him to It, Second Opinion into Off the Books; Ahead of the Story, Double Dealing and Leap of Logic (each taken on 0 of about 50 offers) left for the new powers. The pool stays 100.
+- **A power in every deck, in its own currency**: Bad Temper (2 Grit a turn), The Long Con (3 Bleeding to every enemy a turn), Dead to Rights (Grit a scry), On the Payroll (a card a turn for each Paired card), Airtight Case (2 a turn to every enemy, plus 2 a filled step). The multipliers that need a base: Dutch Courage (1 plus the Drunk, then doubled), Rub Salt In (Bleeding doubled), Throw the Book at Him (a hit for each card Exhausted), Paper Trail (scried this encounter), Jimmy (the fixer's Attack), Hit Him with Everything (hits by symbols), Haymaker (Grit three times, and spent it banks one), Throw Him Out (the kill splashes the room it clears), Twist the Knife (Bleeding cashed), Needle Beer (hits by Drunk), Black Coffee (cards by Drunk, its new job), Method (Grit a Hunch), Con Artist at 1 for 4.
+- **Merged**: Elementary into Hit Him with Everything, Cold Feet into Beat Him to It, Second Opinion into Off the Books; Ahead of the Story, Double Dealing and Leap of Logic (each taken on 0 of about 50 offers) left for the new powers. The pool stays 100.
 - **Enemies grow with the cards**: Big Sal 50 (was 36), the Professor 62 (was 44), the Ragman 180 (was 150); Big Sal's Count the Money and the Professor's Hold Forth gain 2 Grit (was 1), so a slow deck pays at an elite. The Peacoat stays 48 and the Ragman stops at 180 by lint 1 (a deck of one symbol closes every case). Acts 2 and 3's growth on Spire's shape is in `yard/notes/acts-growth-targets.md`.
 - **Optional steps always pay something small** beside their flag (BRIEF 5.14), and **rule 101 heals all your missing HP after a boss** (Hard 90%, rule 133).
 

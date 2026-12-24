@@ -4,6 +4,7 @@
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, endTurnPlan, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { nameInDeck } from "../mechanics/line/card-name.ts";
 import { planHides } from "./shape.tsx";
 import { undoable } from "./undo.ts";
 
@@ -32,8 +33,7 @@ export function chanceOf(game: Game, state: GameState, key: string): Chance | nu
     if (l.action.t !== "play") continue;
     const r = step(game, state, l.action);
     if (!r.ok || r.state.screen.screen !== "encounter" || !undoable(l.action, r.events) || !stands(r.state)) continue;
-    const def = state.run.deck[l.action.card]?.card;
-    card = def === undefined ? null : (game.content.cards[def]?.name ?? null);
+    card = nameInDeck(game, state.run, l.action.card);
     if (card !== null) break;
   }
   let block: number | null = null;

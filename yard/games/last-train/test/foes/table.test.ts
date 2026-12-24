@@ -184,7 +184,7 @@ describe("his three moves", () => {
 
   it("begins lower on Regular, his dinner's number too", () => {
     const s = table([], { difficulty: "regular" });
-    expect([foeHp(s), hits(end(s)), hits(end(s, HIGHBALL))]).toEqual([675, [10], [30]]);
+    expect([foeHp(s), hits(end(s)), hits(end(s, HIGHBALL))]).toEqual([750, [11], [33]]);
   });
 });
 

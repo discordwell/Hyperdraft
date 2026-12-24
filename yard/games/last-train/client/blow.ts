@@ -48,6 +48,12 @@ export const TEARS_MS = 70;
 /** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
 export const SHOT_MS = 95;
 
+/**
+ * A copy of her carriage gives its share of the hit (rail/copies.ts), in ms at Normal: each so long after the one before
+ * it; it glows before its share leaves it, and that lands on Daisy; and so long after the last of them its caster's own blow.
+ */
+export const GIVES = { each: 90, leaves: 120, lands: 400, blow: 170 } as const;
+
 /** How long a machine takes from its brake to its blow (rail/drives.ts), in ms at Normal: no longer than any other foe's way to the train and his blow. */
 export const DRIVES_MS = 330;
 /** How long after one hatch of the Devil's kitchens the next flies up (rail/diner.ts), in ms at Normal. */

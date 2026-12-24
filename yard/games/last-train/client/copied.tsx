@@ -17,18 +17,25 @@ export function copyRect(car: Rect, caster: Pick<FoeSpot, "feet">): Rect {
   return { x: car.x, y: caster.feet.y - h, w: car.w, h };
 }
 
-/** What a copy says of itself; `gives`: what it adds to the hit this turn, null on a turn the copies don't hit. */
-export const copyWords = (name: string, gives: number | null): TipWords => ({
-  title: `Copy of ${name}`,
-  line: `${gives === null ? `On the turns the copies hit, it hits you for half the damage ${name} deals.` : `It hits you for ${gives} this turn: half the damage ${name} deals.`}\nIt goes when ${name} goes.`,
-});
+/**
+ * What a copy says of itself. `gives`: what it adds to the hit this turn, null on a turn the copies don't hit; `dealt`: the
+ * damage its carriage has dealt this turn already. Regression (a stranger's look, 2026-12-24): it said "half the damage
+ * Wrecking Crane+ deals" while the crane, which had dealt 18 as the turn began, had nothing left to do in it.
+ */
+export function copyWords(name: string, gives: number | null, dealt: number): TipWords {
+  const hits = gives === null ? `On the turns the copies hit, it hits you for half the damage ${name} deals that turn.`
+    : gives === 0 && dealt === 0 ? `It does not hit you this turn: ${name} has dealt no damage since the turn began.`
+    : Math.floor(dealt / 2) === gives ? `It hits you for ${gives} as you end the turn: half the ${dealt} damage ${name} has dealt since the turn began.`
+    : `It hits you for ${gives} as you end the turn: half the damage ${name} will have dealt by then.`;
+  return { title: `Copy of ${name}`, line: `${hits}\nIt goes when ${name} goes.` };
+}
 
 /** The share's own plate, over the copy: how high it is, and its gap to it. The hand's cards rise over what stands lower. */
 const SHARE = { h: 26, gap: 4 } as const;
 
-export function CopySaid(props: { readonly flatcar: number; readonly name: string; readonly rect: Rect; readonly gives: number | null; readonly u?: number }) {
+export function CopySaid(props: { readonly flatcar: number; readonly name: string; readonly rect: Rect; readonly gives: number | null; readonly dealt: number; readonly u?: number }) {
   const { rect, gives, u = 1 } = props;
-  const tip = useTip(copyWords(props.name, gives), { focusable: false, page: "e:copy_works" });
+  const tip = useTip(copyWords(props.name, gives, props.dealt), { focusable: false, page: "e:copy_works" });
   return (
     <span {...tip} data-copy-of={props.flatcar} role="img" aria-label={`A copy of ${props.name}`} style={{ position: "absolute", left: rect.x, top: rect.y - (SHARE.gap + SHARE.h) * u, width: rect.w, height: rect.h + (SHARE.gap + SHARE.h) * u }}>
       {gives !== null && gives > 0 && (

@@ -55,16 +55,16 @@ export const PROMISES = [
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
   "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
-  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
+  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
   "The fight is won only when the last thing is shut in.",
   "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
   "Put Up Bars, Duck and Hello, Everybody! are kept: the Shop never takes the last of each out, and its page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
-  "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+  "Hype never falls but by a card that spends it. Star Power lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
   // T5 r7 (looker-rules finding 7) named four readers with no floor; A3 r1 (2026-12-17; synthesis 9, the fixer's F2) gives
-  // each a floor (The Big Reveal's Fright, Cool Down's Block, Megaphone's and Make Some Noise!'s draw), so the exception
+  // each a floor (The Big Reveal's Fright, Cool Down's Block, Star Power's and Make Some Noise!'s draw), so the exception
   // goes, as the promise foresaw ("which A3 floors or prices").
   "A converter spends what it reads, and a route's reader has a floor.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
@@ -109,7 +109,7 @@ const SCALES_SAID = {
   "Chills on what is loose": /\ball Chills double\b|\beach Chill becomes\b|\bthe Chills on loose things\b|\bChills (?:double (?:now and, this fight, )?after they frighten|frighten once more)\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the things its own door shut in.
-  "things in the cage": /\bfor each thing (?:in the cage|shut in)\b/i,
+  "things in the cage": /\bfor each (?:thing in the cage|(?:thing )?shut in)\b/i,
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
@@ -122,7 +122,7 @@ const SCALES_SAID = {
   "cards played this turn": "for each card played this turn",
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
-  // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; The Front Row; Encore's better face; Part 2e's.
+  // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
   "loose things": /\bfor each loose thing\b|\beach loose thing gives\b|\bevery loose thing gives\b/i,
   "Hype you gain": "when you gain Hype",
   "the loudest card this turn": "your loudest card this turn",
@@ -161,17 +161,17 @@ export const WAITING = {
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
  * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 80 scalers (2026-12-24, shorter faces: Take
- * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Under Observation read no count now; 2026-12-23: Nightmare Fuel doubles
+ * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
  * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
  * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
- * Hello, Everybody!'s, Plus One's, Under Observation's and Slam the Door's better faces read the loose, the guests and the
- * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh
- * Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * Hello, Everybody!'s, Plus One's, Seeing Double's and Slam the Door's better faces read the loose, the guests and the
+ * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Shake It Off
+ * and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
- * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
+ * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
 const DECIDED = { cards: 129, relics: 62, scalers: 80 } as const;
@@ -195,7 +195,7 @@ export const plan: Plan = {
     promises: PROMISES.length,
     forks: 7,
     // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
-    // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
+    // Counted) and the cage's seven marks (Jumpy, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
     // a thing that gives Hype). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
     // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
     // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
@@ -209,13 +209,13 @@ export const plan: Plan = {
     marks: 7,
     // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
     // its fifteen), counted here so the plan and the pack agree.
-    // 2026-12-24: and SCP-939, the other boss of Act 1.
-    enemies: 8 + 10 + 16 + 19 + 1,
+    // 2026-12-24: and SCP-939 and SCP-2006, the other bosses of Act 1; SCP-1471 and SCP-3199, the others of Act 2; the Doorman with the chains and with the fire, and SCP-2317, in Act 3.
+    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
-    // 2026-12-24: and the bosses an act has besides its first: SCP-939 in Act 1, the front gate's two other ways in Act 3.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 1 + 2,
+    // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
@@ -225,7 +225,7 @@ export const plan: Plan = {
     "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
     // A3 r1 fixer (F1): the mark that gives Hype stacks. A Special Guest is one more head and never two (2026-12-22).
     "the block: cells that pay by the square of their heads, a guest counting as 2, and the trophies that read the block",
-    "the marks that stack on a thing: Chills landing again every turn, Spooked, more Fright when aimed at, Starstruck and one that gives Hype, each read by cards",
+    "the marks that stack on a thing: Chills landing again every turn, Jumpy, more Fright when aimed at, Starstruck and one that gives Hype, each read by cards",
     "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next, and Conga Line goes again on one",
   ],
   scalesSaid: SCALES_SAID,

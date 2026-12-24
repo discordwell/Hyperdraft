@@ -67,8 +67,9 @@ describe("rule 155 against the screen", () => {
   if (!turn3.ok) throw new Error("ending turn 2 was refused");
   const lines = renderObservation(observe(noir, turn3.state)).split("\n");
 
-  it("shows an action that would do nothing now with its glyph and 0, as the rule says, and the text screen names it", () => {
-    expect(rule).toContain("an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0");
+  // A pause, whatever the reason (2026-12-24; client chips.ts `pause`): it was his move's own glyph, dashed, with 0.
+  it("shows whoever does nothing now with a pause, as the rule says, and the text screen names the move", () => {
+    expect(rule).toContain("whoever does nothing if you end your turn now shows a pause, whatever the reason");
     const v = observe(noir, turn3.state).screen;
     const sal = v.view === "encounter" ? v.enemies.find((e) => e.name === "Big Sal") : undefined;
     expect(sal?.intent).toMatchObject({ nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });

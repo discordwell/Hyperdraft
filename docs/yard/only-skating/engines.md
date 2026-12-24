@@ -64,7 +64,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Overrotate | common | 0, two spins | Lose 3 health. | three spins | health for speed |
 | Big Spin | common | 2, two spins, 10 | Costs 1 less for each landing this fight. | three spins | pays the deck that lands often |
 | Backspin | uncommon | 1, spin | Add the points of the trick before it to the line. | costs 0 | makes order matter |
-| Red Mist | uncommon | Style 1 | When a landing fells a foe, draw 3 cards and gain 3 energy next turn. | costs 0 | turns crowds into turns |
+| Who's Next? | uncommon | Style 1 | When a landing fells a foe, draw 3 cards and gain 3 energy next turn. | costs 0 | turns crowds into turns |
 | Vertigo | uncommon | Style 0 | At the start of your turn, put two spins on the bar. | three | spins from nothing, landed or not |
 | Spin Cycle | uncommon | Style 1 | Each spin past the second adds 2 more to the multiplier. | costs 0 | why to go past a 360 |
 | Eye of the Storm | rare | 1, two spins | In the line: everything on the bar counts as a spin. | costs 0 | any deck's tricks become a 720 |
@@ -74,7 +74,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
 | Handrail | common | 1, grind, 3, Block 4 | Ride: gain 8 Block. | 5 for each grind on the bar | Block that comes back every ride |
-| Sparks | common | Style 1 | When a foe hits you, it takes 6 for each grind on the bar. | 9 | their hits are your damage |
+| Hot to the Touch | common | Style 1 | When a foe hits you, it takes 6 for each grind on the bar. | 9 | their hits are your damage |
 | Not a Scratch | common | 1, grind, Block 7 | If nothing got through to you last turn, draw 1 card and gain 1 energy. | costs 0 | pays a turn blocked whole |
 | Body Armour | common | 1, grind and Hands, 3 | Gain 3 Block for each Grip you hold. | costs 0 | Grip into Block |
 | Slow Grind | uncommon | 1, grind, 4, Block 3 | Ride: triple this trick's points. | costs 0 | outgrows the closing-in hit |
@@ -91,7 +91,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Take the Hit | common | 1, Hands, 3 | In the line: +2 for each health you lose. | +3 | pain into points |
 | Death Grip | common | 1, Hands, 4 | Ride: gain 2 Grip. | costs 0 | Grip that grows |
 | Long Game | common | 1, Hands, 4 | Scry 1 for each Grip you hold. Draw 1 card. | costs 0 | Grip into the card you need |
-| Yank | uncommon | 1, Hands, 5 | Land: spend 1 Grip to halve what every foe deals until your next turn. | costs 0 | Grip into safety |
+| Disarm | uncommon | 1, Hands, 5 | Land: spend 1 Grip to halve what every foe deals until your next turn. | costs 0 | Grip into safety |
 | Grudge | uncommon | Style 1 | When you spend a Grip, +20 to the line. | +8 for each Hands on the bar | makes every Grip spender an attack |
 | Let Go | uncommon | 1, Hands | Spend all your Grip, +7 to the line for each one. | costs 0 | the Grip finisher |
 | Crash Test | uncommon | Style 1 | When you lose health, gain 3 Grip. | costs 0 | pain into Grip, so a hit pays for its own ride |
@@ -129,7 +129,7 @@ pages use them.
   rides and lands twice. It never copies a copy card: two Double Takes in a row copy the same trick.
 - What a landing keeps on the bar (Kinetic, Windmill) decays like anything else on the next ride.
 - Points added to a card in the line are that card's: the playback shows them on it.
-- Sparks, Rot and Gravel Rash are damage outside a landing: Block stops Sparks and Gravel Rash, not Rot. A foe
+- Hot to the Touch, Rot and Gravel Rash are damage outside a landing: Block stops Hot to the Touch and Gravel Rash, not Rot. A foe
   they fell counts as felled, not as landed on.
 - Nothing is capped for safety. What must not exist is a loop that never ends: a card that comes back to the hand costs
   energy or needs a landing.
@@ -148,7 +148,7 @@ cards a turn and is done in three.
 - A grind deck loses the least in Act 1 (4 health a fight, the others 7). Flip and spin decks lose the least in Act 2 (44
   and 47, grind and hands 55), where a fight not ended soon ends her.
 - Cards good in any deck: Body Armour, Vertigo, Déjà Vu, Flip Out, Big Spin, Dead Weight, White Knuckles, Take the Hit.
-- Sparks, Rot, Gravel Rash, Crash Test, Spin Cycle, Grudge and Hangtime were a loss in a random deck, as they should be,
+- Hot to the Touch, Rot, Gravel Rash, Crash Test, Spin Cycle, Grudge and Hangtime were a loss in a random deck, as they should be,
   and saved next to nothing in their own, as they should not. Their numbers went up by half or more, and Kitchen Sink went
   to 1 energy. In their own decks Spin Cycle, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
 - Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
@@ -156,5 +156,5 @@ cards a turn and is done in three.
 
 The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). On Hard, over the same 58
 seeds, she now beats Act 2 in 41 runs where the old prices beat it in 11. A price does not know the deck it joins, so she
-never drafts what only its own deck wants: Sparks, Rot, Wax, Gravel Rash, Crash Test, Hangtime, Quick Feet, Red Mist. When
+never drafts what only its own deck wants: Hot to the Touch, Rot, Wax, Gravel Rash, Crash Test, Hangtime, Quick Feet, Who's Next? When
 cards are added, run `worths.ts` again and refit it.

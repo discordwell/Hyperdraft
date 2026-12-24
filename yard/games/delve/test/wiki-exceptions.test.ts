@@ -1,7 +1,7 @@
 // The wiki's pages that state a limit name every card and keepsake that breaks it, and no page names a foe the wiki hides.
-// Regression (delve-wiki verify, 2026-12-21): the ask said Guard cannot be kept (Dig In keeps it), that wood cards cannot
-// dig a harder seam (Auger and Hammer and Gad do), and that nothing digs a covered face (Follow the Vein and Hammer and
-// Gad do): each page stated its limit with no exception. The Rise page named foes of the last act.
+// Regression (delve-wiki verify, 2026-12-21): the ask said Guard cannot be kept (Hunker Down keeps it), that wood cards cannot
+// dig a harder seam (Deep Drill and Strip the Seam do), and that nothing digs a covered face (Follow the Vein and Strip the
+// Seam do): each page stated its limit with no exception. The Rise page named foes of the last act.
 
 import { describe, expect, it } from "vitest";
 import { dealsOf } from "../../../packages/core/src/index.ts";

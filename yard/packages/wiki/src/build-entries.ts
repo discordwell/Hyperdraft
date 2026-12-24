@@ -14,7 +14,7 @@ import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
 import type { Goal, Marker, Named } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
-import { movedPages } from "./made/moved.ts";
+import { movedPages, ruledPages } from "./made/moved.ts";
 import { seenBy } from "./made/odds.ts";
 import { wordGroupsOf, wordsOf } from "./made/words.ts";
 import type { Told } from "./made/told.ts";
@@ -200,7 +200,8 @@ export function buildEntries(from: EntriesFrom): Entries {
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
     pages: pages.map((x) => known("u", x)),
-    moved: Object.fromEntries(moved),
+    // A rule a game wrote a page of its own about has that page still.
+    moved: Object.fromEntries([...[...ruledPages(terms.terms.filter((t) => words.some((w) => w.id === t.id)))].filter(([was]) => !pages.some((p) => `u:${p.id}` === was)), ...moved, ...Object.entries(own.moved ?? {})]),
     asks,
     plans: (told.plans.length > 0 ? told.plans : (own.plans ?? [])).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, undefined, 1)) })),
     mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => {

@@ -1,0 +1,152 @@
+// What goes over to her from whoever strikes her from where he stands (blows.ts `sentBy`), in the time his blow has: it
+// leaves the thing he strikes with, is on her as the blow lands, and is gone a moment after. Each is a thing of his trade:
+// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back.
+
+import * as T from 'three';
+import type { Shot } from '../../../../packages/shell/src/cinema/scene.tsx';
+import type { Sent } from '../blows.ts';
+import { P, SIGN_RED, random } from './palette.ts';
+
+type Pt2 = readonly [x: number, y: number];
+/** One on its way: how much of it is done, 0 to 1, how long it has lain on her, 0 to 1, and between what. */
+type On = { readonly u: number; readonly after: number; readonly from: Pt2; readonly to: Pt2; readonly ground: readonly [from: number, to: number]; readonly tall: number };
+type Look = { readonly root: T.Object3D; show(on: On): void };
+
+const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)), mix = (a: number, b: number, t: number) => a+(b-a)*t;
+const soft = (t: number) => t*t*(3-2*t);
+const stuff = (color: number, o: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness: .75, transparent: true, ...o });
+
+/** The flags of his floor get up one after another, each higher than the last, and the last of them throws her. */
+function stones(): Look {
+  const N = 11, root = new T.Group(), r = random(7), dyes = [stuff(P.alabaster), stuff(P.aged), stuff(P.steps)];
+  const slabs = Array.from({ length: N }, (_, i) => { const s = new T.Mesh(new T.BoxGeometry(1, .14, .62), dyes[i%3]); root.add(s); return { s, turn: (r()-.5)*.3, high: .8+r()*.4 }; });
+  const chips = Array.from({ length: 26 }, () => { const s = new T.Mesh(new T.BoxGeometry(.1, .07, .08), dyes[1]); root.add(s); return { s, at: r(), out: (r()-.5)*.9, up: .5+r()*.8, spin: (r()-.5)*24 }; });
+  return { root, show({ u, after, from, to, ground, tall }) {
+    const ran = mix(u*u, u, .45)*1.02+after*.35, x = (a: number) => mix(from[0], to[0], a), y = (a: number) => mix(ground[0], ground[1], a), wide = Math.abs(to[0]-from[0])/N;
+    slabs.forEach(({ s, turn, high }, i) => {
+      const a = (i+.6)/N, q = (ran-a)/.24, up = q<=0 || q>=1 ? 0 : Math.sin(Math.PI*Math.sqrt(q))*high*(.16+.24*a)*tall;
+      s.visible = up>.004;
+      s.scale.set(wide*.96, 1, 1);
+      s.position.set(x(a), y(a)+up-.05, .1*(i%2));
+      s.rotation.set(0, turn, (.55-q)*1.15*Math.min(1, up*4)); // the edge towards her comes up first
+    });
+    chips.forEach(({ s, at, out, up, spin }) => {
+      const q = (ran-at)*1.9;
+      s.visible = q>0 && q<.8;
+      s.position.set(x(at)+out*q, y(at)+Math.max(.02, (up*q*2.2-q*q*3.4)*tall*.5), .4);
+      s.rotation.z = spin*q;
+    });
+  } };
+}
+
+/** An empty frame turns over in the air, and she is in it. */
+function frame(): Look {
+  const root = new T.Group(), gilt = stuff(P.brass, { roughness: .38, metalness: .55, emissive: P.bronze, emissiveIntensity: .35 }), dark = stuff(P.tomb), W = .82, H = 1.12;
+  for (const [mat, far, thick, z] of [[gilt, 0, .1, 0], [dark, .075, .03, .02], [gilt, .11, .035, .035]] as const) for (const s of [-1, 1]) {
+    const across = new T.Mesh(new T.BoxGeometry(W-2*far+thick, thick, .09), mat), along = new T.Mesh(new T.BoxGeometry(thick, H-2*far+thick, .09), mat);
+    across.position.set(0, s*(H/2-far), z); along.position.set(s*(W/2-far), 0, z); root.add(across, along);
+  }
+  return { root, show({ u, after, from, to, tall }) {
+    const go = soft(u), size = tall*mix(.3, 1.02, go)*(1+.05*after);
+    root.position.set(mix(from[0], to[0], go), mix(from[1], to[1], go)+Math.sin(Math.PI*go)*.35, 0);
+    root.rotation.set(0, (1-go)*4.4, (1-go)*.7);
+    root.scale.setScalar(size);
+    gilt.opacity = dark.opacity = 1-soft(after);
+  } };
+}
+
+const strip = `varying vec2 at; void main(){ at=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const painted = (uniforms: Record<string, T.IUniform>, fragmentShader: string) => new T.ShaderMaterial({ uniforms, vertexShader: strip, fragmentShader, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide });
+
+/** A net opens as it flies, and hangs on her. */
+function net(): Look {
+  const uniforms = { opens: { value: 0 }, gone: { value: 0 }, dye: { value: new T.Color(P.gum) } };
+  const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
+varying vec2 at; uniform float opens,gone; uniform vec3 dye;
+void main(){
+  vec2 p=at*2.-1.; float r=length(p); p*=1.+.35*(1.-opens)*r;
+  vec2 q=vec2(p.x+p.y,p.x-p.y)*3.6, d=abs(fract(q)-.5); float cord=smoothstep(.40,.45,max(d.x,d.y)), knot=smoothstep(.62,.66,length(max(d-vec2(.0),0.)));
+  float rim=smoothstep(.06,.025,abs(r-.9)), lead=rim*step(.55,fract(atan(p.y,p.x)*2.86));
+  float a=max(max(cord,knot)*step(r,.9),max(rim*.8,lead))*(1.-gone);
+  if(a<.02) discard;
+  gl_FragColor=vec4(mix(dye*.72,dye,p.y*.5+.5),a);
+}`));
+  return { root, show({ u, after, from, to, tall }) {
+    const go = soft(u), size = tall*mix(.22, 1.25, go*go);
+    root.position.set(mix(from[0], to[0], go), mix(from[1], to[1], go)+Math.sin(Math.PI*go)*.55-after*.22*tall, 0);
+    root.rotation.z = (1-go)*2.6;
+    root.scale.set(size*(.82+.18*go), size*(1-.12*after), 1);
+    uniforms.opens.value = go; uniforms.gone.value = soft(after);
+  } };
+}
+
+/** A line from him to her with a head and an end: a stroke that passes, or a cord that is out as long as it touches her and then draws back. */
+function line(dye: T.ColorRepresentation, edge: T.ColorRepresentation, thick: number, draws: boolean): Look {
+  const uniforms = { head: { value: 0 }, end: { value: 0 }, run: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(dye) }, edge: { value: new T.Color(edge) }, cord: { value: draws ? 1 : 0 } };
+  const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
+varying vec2 at; uniform float head,end,run,gone,cord; uniform vec3 dye,edge;
+float hash(float n){return fract(sin(n)*43758.5453);} float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
+void main(){
+  float x=at.x, y=at.y*2.-1., part=(x-end)/max(.001,head-end);
+  if(part<0.||part>1.) discard;
+  float bow=cord>.5?.22*sin(x*run*2.4+head*5.)*(1.-part):.34*sin(x*3.14159);
+  float w=cord>.5?mix(.34,.16,part)+.05*noise(x*run*7.):.5*pow(sin(3.14159*pow(part,.55)),.6)*(.75+.25*noise(x*run*11.));
+  float d=abs(y-bow)/w, dry=cord>.5?1.:smoothstep(.05,.5,part+.5*noise(x*run*5.+y*9.)*noise(y*23.));
+  float a=(1.-smoothstep(.86,1.,d))*dry*(1.-gone);
+  if(a<.02) discard;
+  gl_FragColor=vec4(mix(dye,edge,smoothstep(.55,.8,d)),a);
+}`));
+  return { root, show({ u, after, from, to, tall }) {
+    const dx = to[0]-from[0], dy = to[1]-from[1], long = Math.hypot(dx, dy)*(draws ? 1 : 1.12), go = draws ? 1-(1-u)**2 : soft(u);
+    root.position.set(from[0]+dx*.5*(draws ? 1 : 1.12), from[1]+dy*.5*(draws ? 1 : 1.12), 0);
+    root.rotation.z = Math.atan2(dy, dx);
+    root.scale.set(long, thick*tall, 1);
+    uniforms.run.value = long;
+    uniforms.head.value = draws ? go*(1-soft(after)) : go*.9+after*.1;
+    uniforms.end.value = draws ? 0 : clamp(go*1.25-.55)+after*.45;
+    uniforms.gone.value = draws ? 0 : after*after;
+  } };
+}
+
+/** A sheet with a line to sign on it turns over in the draught and is flat against her. */
+function paper(): Look {
+  const root = new T.Group(), sheet = stuff(P.wax, { side: T.DoubleSide, emissive: P.vellum, emissiveIntensity: .25 }), ink = stuff(P.stain, { side: T.DoubleSide });
+  const page = new T.PlaneGeometry(.5, .68, 6, 8), at = page.getAttribute('position') as T.BufferAttribute;
+  for (let i = 0; i<at.count; i++) at.setZ(i, .05*Math.sin(at.getY(i)*8));
+  page.computeVertexNormals();
+  root.add(new T.Mesh(page, sheet));
+  for (const [y, w] of [[.24, .3], [.13, .38], [.05, .36], [-.03, .38], [-.11, .25], [-.25, .22]] as const) { const row = new T.Mesh(new T.PlaneGeometry(w, .018), ink); row.position.set((w-.38)/2, y, .062); root.add(row); }
+  return { root, show({ u, after, from, to, tall }) {
+    const go = soft(u);
+    root.position.set(mix(from[0], to[0], go), mix(from[1], to[1], go)+Math.sin(Math.PI*go)*.3+.09*Math.sin(go*9)*(1-go)-soft(after)*.3*tall, 0);
+    root.rotation.set((1-go)*1.1*Math.sin(go*7+1), (1-go)*2.4, .12+(1-go)*.9);
+    root.scale.setScalar(tall*mix(.5, .95, go));
+    sheet.opacity = ink.opacity = 1-after*after;
+  } };
+}
+
+const LOOKS: Readonly<Record<Sent, () => Look>> = {
+  stones, frame, net, paper,
+  ink: () => line(SIGN_RED, P.fissure, .3, false),
+  cord: () => line(P.velvet, P.silver, .2, true),
+};
+
+/** Before every figure of the row, where the shots are drawn (shots.ts). */
+const BEFORE = 3.2;
+
+export function makeCrosses(): { readonly root: T.Object3D; draw(shots: readonly Shot[]): void } {
+  const root = new T.Group(), made = new Map<string, Look>();
+  root.position.z = BEFORE;
+  return { root, draw(shots) {
+    for (const look of made.values()) look.root.visible = false;
+    for (const { sent, from, to, ms, flight, lasts, tall } of shots) {
+      if (sent === undefined || to === null) continue;
+      const makes = LOOKS[sent.what as Sent];
+      if (makes === undefined) continue;
+      let look = made.get(sent.what);
+      if (look === undefined) { made.set(sent.what, look = makes()); root.add(look.root); }
+      look.root.visible = true;
+      look.show({ u: clamp(ms/Math.max(1, flight)), after: clamp((ms-flight)/Math.max(1, lasts-flight)), from, to, ground: sent.ground, tall });
+    }
+  } };
+}

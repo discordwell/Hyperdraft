@@ -255,7 +255,7 @@ export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === tr
 /** Whether a foe's own train runs beside hers, and it on the last carriage of that (types.ts `FoeData.beside`). */
 export const runsBeside = (kind: string): boolean => foeData(kind)?.beside !== undefined;
 /** How far behind the middle of his carriage he sits who runs beside her, as a share of its length: what he means to do stands over his head. */
-const SITS_BACK = 0.26;
+export const SITS_BACK = 0.26;
 /** Whether a foe alone on the ground has a place there by her train, wherever along it that is. */
 export const hasTrain = (kind: string): boolean => goesUnder(kind) || runsBeside(kind);
 /**

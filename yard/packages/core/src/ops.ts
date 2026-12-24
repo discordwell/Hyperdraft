@@ -268,8 +268,8 @@ export type ApplyStatusOp = {
 };
 /** Bluff; Everybody Freeze with allEnemies (V17). The only replacement intent is Hesitate (rule 57); the Scene is untouched (rule 49). */
 export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies" | "named">; readonly to: "hesitate" };
-/** Rule 38. `on: "optional"` (V15) puts the wilds on the open optional step instead; default "case". */
-export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" };
+/** Rule 38. `on: "optional"` (V15) puts the wilds on the open optional step instead, `"open"` on the steps open now and no further; default "case". */
+export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" | "open" };
 /** Rule 24: a change lasts for this turn unless it says otherwise. */
 export type SpendLimitOp = { readonly op: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" };
 /** Master Plan: the drawn card (the trigger's subject) becomes Paired. `all`: every card in your hand does (Three-Card Monte). */
@@ -702,9 +702,10 @@ export type StaticMod =
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
  * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

@@ -45,7 +45,9 @@ export const shownStyle = `
 [data-region="lesson"] > span:last-child { display: flex; gap: ${u(18, 12)}; }
 [data-region="lesson"] > span:last-child button { margin-top: ${u(8, 4)}; }
 [data-region="lesson"] [data-control="lesson-back"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; }
-body:has([data-region="lesson"]) :is([data-region="undo"], [data-region="page-rules"]) { display: none; }
+/* On a phone the way it is played stands in the corner too, as "1 of 3" does: over the sentence it pressed that onto the foe's sign. */
+[data-region="lesson"][data-form="phone"] b { position: absolute; left: 14px; top: 12px; }
+[data-region="lesson"][data-form="phone"] p { max-width: calc(100% - 226px); }
 `;
 
 /**

@@ -19,6 +19,8 @@ export const CARD_CSS = `
 /* The game's own mark (CardSlots.over): 5 px in from the corner, less where the picture is hardly taller than it. */
 .card-over { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 5px) / minmax(0, 1fr) auto 5px; pointer-events: none; }
 .card-over > * { grid-area: 2 / 2; pointer-events: auto; }
+/* One in the other corner, as far in. */
+.card-over > [data-corner="left"] { grid-area: 2 / 1; justify-self: start; margin-left: 5px; }
 .card-over [data-label-of] { padding: 0 3px; border-radius: 2px; background: var(--card); color: var(--on-card); }
 /* A sign stands in the middle of what its picture has, or as far left of it as keeps it clear of the mark. */
 .card-window[data-over="sign"] { display: flex; align-items: center; }

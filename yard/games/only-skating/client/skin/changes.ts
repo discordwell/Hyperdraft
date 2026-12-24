@@ -30,10 +30,10 @@ export function changes(base:T.Group, head:T.Group, sides:Side[], gifts:readonly
     const change=group(kind==='flip'?head:base);
     change.name='change:'+kind;
     const near=sides.find(a=>a.s<0)!, far=sides.find(a=>a.s>0)!;
-    if(kind==='spin') cut(mount(change,near.fore,true));
+    if(kind==='spin') cut(group(mount(change,near.fore,true),0,8.8,3.48));
     if(kind==='grind'){
-      plaster(mount(change,far.sleeve),false);
-      plaster(mount(change,far.shin,true),true);
+      plaster(group(mount(change,far.sleeve),0,18.1,1.02),false);
+      plaster(group(mount(change,far.shin,true),0,.6,1.02),true);
     }
     if(kind==='flip') for(const s of both) {
       const pupil=group(change,s*2.68,.03,5.73);
@@ -68,7 +68,7 @@ export function changes(base:T.Group, head:T.Group, sides:Side[], gifts:readonly
 
 // Colour across the cut in one pass, so the light falling on the sleeve
 // never washes across the black slit. Both ends dwindle to a point.
-function cut(p:T.Group) {
+export function cut(p:T.Group) {
   const light=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{ violet:{value:rgb(P.violet)}, ink:{value:rgb(P.fissure)}, closeUp:{value:fineCloth()} },
@@ -97,13 +97,13 @@ function cut(p:T.Group) {
         gl_FragColor=vec4(mix(ink*.47,lit,edge),max(line,glow)*(1.-smoothstep(.85,1.,length(local))));
       }`
   });
-  const patch=mesh(p,light,new T.SphereGeometry(1,20,14),0,8.8,3.48);
+  const patch=mesh(p,light,new T.SphereGeometry(1,20,14));
   patch.scale.set(2.53,9.5,.68);
   patch.rotation.z=-.11;
 }
 
 // The eye light faces the viewer as the head turns.
-function eyeLight(p:T.Group, radius:number) {
+export function eyeLight(p:T.Group, radius:number) {
   const light=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{ violet:{value:rgb(P.violet)}, power:{value:fineCloth() ? .64 : 1} },
@@ -129,9 +129,9 @@ function eyeLight(p:T.Group, radius:number) {
 
 // The broken perimeter is drawn flat, then wrapped around the limb. The
 // steep return at each chipped step gives the plaster a solid thickness.
-function plaster(g:T.Group, knee:boolean) {
+export function plaster(g:T.Group, knee:boolean) {
   const close=fineCloth();
-  const shell=group(g,0,knee ? .6 : 18.1,1.02);
+  const shell=group(g);
   if(knee) shell.scale.set(-1.13,-1.02,1);
   const rim:XY[]=knee ? [
     [-7.4,.4],[-6.1,.9],[-5.4,3.1],[-3.6,3.2],[-3.3,2.5],[-2.1,2.8],[-1.3,2],

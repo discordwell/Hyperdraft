@@ -1,6 +1,6 @@
 // The two modules' state as each reads the other's (the T4 architect, round 4, 2026-12-20). Read-only: nothing here
 // writes. The debt reads the line's public state; the line reads the debt's for the blessings that change the line (Edge,
-// Again, Afterglow, Foresight, Loophole, Blood In), for the readers and parts that count blessings or debts (Owe It, Pay
+// Again, Afterglow, On Guard, Loophole, Blood In), for the readers and parts that count blessings or debts (Count Your Blessings, Pay
 // Them Back, the Dark God's Wheels, Cracked Deck), for the foes that read them (the Lantern Men, the Oathless) and for the
 // counter's words (`featsInput`). In a fight the fight's copy counts, as it changes; between fights the run's.
 
@@ -39,7 +39,7 @@ export const blessingsHeld = (es: EncSim): readonly Blessing[] => gods(es)?.bles
 /** Whether she holds a blessing: it works from the moment she takes it. */
 export const blessingWorks = (es: EncSim, id: BlessingId): boolean => blessingsHeld(es).some((b) => b.id === id);
 
-/** The blessings a reader or a part counts (Owe It, Cracked Deck, the Wheels): every one she holds. */
+/** The blessings a reader or a part counts (Count Your Blessings, Cracked Deck, the Wheels): every one she holds. */
 export const blessingsCounted = (es: EncSim): number => blessingsHeld(es).length;
 
 /** The debts owed now, oldest first. */

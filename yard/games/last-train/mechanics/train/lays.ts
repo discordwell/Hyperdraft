@@ -5,7 +5,7 @@
 //   shorter, the energy spent.
 //   Said of a card laid already it moves it, for nothing more.
 // - `lift:<card>` takes it back until then, to its place in the hand, with the energy it took or the use of what made it
-//   free. One thing holds it there: a card played since has counted the cards laid (`laysCounted`).
+//   free. Two things hold it there: a card played since has counted the cards laid (`laysCounted`), or a foe stands on it.
 // - `lay:` onto a loaded flatcar, where a `swingLay` holds: it couples there at once, and the old card is back in the hand
 //   to play or lay this turn. It activates as the turn ends, as any laid card does, and is not taken back.
 //   Regression (a player's look, 2026-12-21): "the old card goes to your hand" happened as the turn ended, so the card was
@@ -126,7 +126,7 @@ const laidNow = (ctx: TrainCtx, card: number): Laid | undefined => ctx.s.laid.fi
 /** Why this lay cannot be made now, or null. */
 export function layProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null {
   const was = laidNow(ctx, l.card);
-  if (was !== undefined) return countedProblem(was, name) ?? placeProblem(ctx, l, name, true);
+  if (was !== undefined) return staysProblem(ctx, was, name) ?? placeProblem(ctx, l, name, true);
   const place = placeProblem(ctx, l, name);
   if (place !== null) return place;
   const cost = layCost(ctx, l.card);
@@ -155,14 +155,17 @@ export function lay(ctx: TrainCtx, l: Lay): void {
   port.emit("lay", price.paid, { card: l.card, flatcar: l.flatcar });
 }
 
-/** Why a laid card stays where it is, or null. */
-const countedProblem = (l: Laid, name: Namer): string | null => (l.read === true ? `a card you played counted ${name(l.card)}, so it stays on carriage ${l.flatcar}` : null);
+/** Why a laid card stays where it is, or null: a card played since has counted it, or a foe has climbed onto it, who would be left standing on nothing. */
+function staysProblem(ctx: TrainCtx, l: Laid, name: Namer): string | null {
+  if (l.read === true) return `a card you played counted ${name(l.card)}, so it stays on carriage ${l.flatcar}`;
+  return ctx.s.boarders[at(l.flatcar)] === undefined ? null : `a foe stands on ${name(l.card)}, so it stays on carriage ${l.flatcar}`;
+}
 
 /** Why this card cannot be taken back now, or null. */
 export function liftProblem(ctx: TrainCtx, card: number, name: Namer): string | null {
   const l = laidNow(ctx, card);
   if (l === undefined) return `you have not coupled ${name(card)} this turn`;
-  return countedProblem(l, name) ?? (ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`);
+  return staysProblem(ctx, l, name) ?? (ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`);
 }
 
 /** Takes a laid card back. */

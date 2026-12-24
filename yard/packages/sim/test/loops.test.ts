@@ -97,6 +97,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), ["palm_a_card+", "palm_a_card+", "clipping", "jab"],
     pairOf("peephole", "long_way_round", "dead_to_rights"), pairOf("spotter", "long_way_round", "relic matchbook"),
     ["three_card_monte+", "palm_a_card+", "connections", "relic two_headed_coin", "jab", "duck"],
+    // Of these a count of the rules said that they go round for ever (2026-12-24), and beside most of a starting deck some do.
+    ...[["case_file+", "case_file+", "cheap_shot+"], ["pick_the_lock", "pick_the_lock", "cheap_shot+"], ["ace_in_the_hole+", "ace_in_the_hole+", "loose_lips+", "loose_lips+"]].map((own) => [...own, "jab", "jab", "duck"]),
   ];
   const thinGoesRound = (game: Game): readonly string[] => {
     const finder = new LoopFinder(game);

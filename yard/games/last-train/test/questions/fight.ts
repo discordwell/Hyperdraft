@@ -1322,7 +1322,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "A Slag Shot coupled on turn 1 is copied. On turn 2 it activates once, and half its damage comes back beside the foe's own number and Strength. A Headbutt played that turn adds nothing, and a train of Braces gives nothing back.",
     plays: [
-      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), now(hp(HP - CASTS), seen("flatcars.0.copied", true)), play("Head", "Works"), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), now(hp(HP - CASTS), seen("flatcars.0.copied", SLAG)), play("Head", "Works"), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
       { setup: fightOf("a2_copies", WORKS, spare(30)), script: [end("{Spare1}@1"), now(hp(HP - CASTS + BRACE_CAR)), end(), now(hp(HP - CASTS + BRACE_CAR - (COPIES + 1 - BRACE_CAR)))] },
     ],
   },
@@ -1345,7 +1345,7 @@ export const PROOFS: Proofs = {
   "copies-new": {
     says: "fact",
     shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
-    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", true), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", true))] }],
+    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", BUTT))] }],
   },
   "table-reach": {
     says: "fact",

@@ -204,7 +204,7 @@ export const act3StreetCards: readonly CardDef[] = [
 export const lastCar: CaseDef = {
   id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: false,
   mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { pic: "wont_go_first" }, { rule: { id: "hat", hat: CHALKED_HAT } }),
-  place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_last_car_up_the_hill_act3", mirror: false, ways: [] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],
   enemies: [cast(CHORISTER, "the hymn-singer"), slot(USHER), slot(LAMPLIGHTER)],

@@ -11,12 +11,12 @@ import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { runsBeside } from "./layout.tsx";
+import { goesUnder, runsBeside } from "./layout.tsx";
 import { afloat, rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
-/** What comes: a train on its own rails, or one that goes by from its engine to its last carriage, a town on wheels, a rider, or a boat; and any foe of a hard fight. */
-export type Comer = "train" | "overtakes" | "town" | "rides" | "boat" | "hard";
+/** What comes: a train on its own rails, one that goes by from its engine to its last carriage, one that casts its own train under hers as it comes, a town on wheels, a rider, or a boat; and any foe of a hard fight. */
+export type Comer = "train" | "overtakes" | "casts" | "town" | "rides" | "boat" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
@@ -98,7 +98,8 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   const boss = enc.enemies[0];
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const art = ART.foe(String(boss.enemy));
-  const how = runsBeside(String(boss.enemy)) ? "overtakes" : afloat(art) ? "boat" : HOWS[rigOf(art) ?? "engine"];
+  const kind = String(boss.enemy);
+  const how = runsBeside(kind) ? "overtakes" : afloat(art) ? "boat" : goesUnder(kind) ? "casts" : HOWS[rigOf(art) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
   if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };

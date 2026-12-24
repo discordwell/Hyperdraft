@@ -28,5 +28,9 @@ export const burningRule: RoomRule<Fire | null> = {
       rewriteStep(es, { step: "key", key: step }, { grow: 1 }, null);
     },
   },
-  observe: (es, s) => ({ left: { n: dataOf(es).most - (s?.burned ?? 0), of: dataOf(es).most } }),
+  observe: (es, s) => {
+    const { most } = dataOf(es);
+    const n = most - (s?.burned ?? 0);
+    return { left: { n, of: most, says: n === 0 ? "No more of it can burn" : `${n} more can burn` } };
+  },
 };

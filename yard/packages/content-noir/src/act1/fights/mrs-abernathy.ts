@@ -49,7 +49,7 @@ export const mrsAbernathy: Fight = {
     mech: says(`The hatchet: ${HATCHET}, to whoever holds the glass. Give a man any card, and it's his.`, "You hold the glass", { pic: "hatchet", n: HATCHET }, {
       rule: { id: "the_glass", she: SHE, fills: DOORMAN, you: atYou.id, him: atHim.id, holding: { [DOORMAN]: stares.id, [REGAN]: swingsStill.id } },
     }),
-    place: { plate: "bg/case/closing_time_at_the_anchor", mirror: true, ways: [] },
+    place: { plate: "bg/case/mrs_abernathy_goes_in", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(REGAN), slot(DOORMAN), slot(SHE)],

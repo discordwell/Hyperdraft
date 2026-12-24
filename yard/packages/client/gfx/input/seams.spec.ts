@@ -32,10 +32,6 @@ test("every way to the wiki opens a page of it inside the game, and the whole wi
   const href = await page.locator("[data-region=drawer-settings] a[target=_blank]").first().getAttribute("href");
   expect(await opens(page, href!), href!).toBe(200);
   await page.keyboard.press("Escape");
-  await page.locator("[data-control=new-run]").click();
-  await page.locator("[data-control=hard-rules]").click();
-  await opened("t:hard");
-  await page.locator("[data-control=back]").click();
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // The Ragpicker's panel, then a card's held explanation, a click inside it.
   await page.locator("[data-enemy-uid]").first().click();

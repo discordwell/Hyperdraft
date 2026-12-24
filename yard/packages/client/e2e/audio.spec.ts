@@ -78,7 +78,6 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   await page.keyboard.press("Escape");
 
   // A real new run, then a seeded one, played at Normal speed until the board.
-  await page.locator("[data-control=new-run]").click();
   await page.locator("[data-control=regular]").click();
   await untilState(page, (s) => s.music.id === "moil" && s.music.playing && s.ambience.id !== "air.street" && s.ambience.playing, "the encounter's tune, and its place's air");
   await hooks(page, (y) => y.settle());

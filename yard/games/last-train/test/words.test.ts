@@ -358,8 +358,8 @@ describe("the narration's lines", () => {
   const ev = (e: string, n: number, flatcar?: number): MechEvent => (flatcar === undefined ? { by: TRAIN, ev: e, n } : { by: TRAIN, ev: e, n, about: { block: flatcar - 1 } });
 
   it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
-    // A carriage starting to activate and the sight moved are quiet marks: told as "", they say no line (protocol narrate.ts).
-    const quiet = ["firing", "aim", "gather", "held", "fling", "closeUp"];
+    // A carriage starting to activate, one copied (`casts` says how many) and the sight moved are quiet marks: told as "", they say no line (protocol narrate.ts).
+    const quiet = ["firing", "aim", "gather", "held", "fling", "closeUp", "cast"];
     for (const e of quiet) for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) expect([e, told]).toEqual([e, ""]);
     for (const e of [...FIRST_EVENTS, ...GROWN_EVENTS, ...ROAD_EVENTS]) expect(Object.keys(TRAIN_TELLS)).toContain(e);
     for (const e of Object.keys(TRAIN_TELLS).filter((k) => !quiet.includes(k))) {
@@ -417,6 +417,14 @@ describe("what the player sees of the train", () => {
     ]);
     const clear = trainObserve(game, { ...state(), drag: 0, boarders: {} }, cards) as unknown as TrainView;
     expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 24 damage.");
+  });
+
+  // Regression (a stranger's look, 2026-12-24): a card laid where a foe then climbed on was said to activate as the turn ends.
+  it("a card laid this turn with a foe on it sits out too, and stays", () => {
+    const s: TrainState = { ...state(), drag: 0, boarders: { "3": 99 }, laid: [{ card: 14, flatcar: 3 }] as unknown as TrainState["laid"] };
+    const v = trainObserve(game, s, cards);
+    expect((v as unknown as TrainView).flatcars.map((f) => f.sits)).toEqual([null, null, "boarder", null]);
+    expect(trainNarrate(v, {} as never).find((x) => x.includes("Carriage 3"))).toBe("  Carriage 3: Brace (bone), coupled this turn: it stays, for a foe stands on it. Sits out: a foe stands on it.");
   });
 
   it("a carriage with cows aboard says the numbers it will deal and gain, and an alight one how long it has", () => {
