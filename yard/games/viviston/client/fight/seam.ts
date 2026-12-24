@@ -176,6 +176,8 @@ export function moveOf(key: string): Move | null {
 
 export const holds = (a: Hand, id: string): boolean => a.on === id || a.also?.includes(id) === true;
 export const handsOn = (f: Fight, id: string): Hand[] => f.arms.filter((a) => holds(a, id));
+/** What this hand holds in the end, all down a chain of hands: ships, wounds, things. */
+export const endsOf = (f: Fight, id: string | null, past: readonly string[] = []): readonly string[] => { const a = id === null || past.includes(id) ? undefined : f.arms.find((x) => x.id === id); return a === undefined ? [] : [a.on, ...(a.also ?? [])].flatMap((x) => (x === null ? [] : f.arms.some((q) => q.id === x) ? endsOf(f, x, [...past, a.id]) : [x])); };
 export const foeOf = (f: Fight, id: string | null | undefined): Foe | undefined => f.foes.find((x) => x.id === id);
 /** Who is caught in this fight, by name. */
 export const caughtIn = (rules: Pick<Rules, "caught">, f: Fight) => (id: string): boolean => { const x = foeOf(f, id); return x !== undefined && rules.caught(f, x); };
