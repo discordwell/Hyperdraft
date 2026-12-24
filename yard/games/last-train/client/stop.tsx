@@ -49,7 +49,7 @@ import { choiceOf, stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
 import { Wreck } from "./wreck.tsx";
-import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
+import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, standsStill, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
 
@@ -352,7 +352,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const { staging } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
     <div style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0 }}>
-      <Front s={staging} />
+      <Front s={props.model.back === true ? standsStill(staging) : staging} />
     </div>
   );
   if (stop.asking)
