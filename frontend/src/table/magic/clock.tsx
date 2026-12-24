@@ -6,7 +6,8 @@ import type { Table } from '../useTable';
 import type { Combat } from './shape';
 import type { Hit } from './strikes';
 
-/** The blow that ends the match: it is drawn back further, held longer, and shakes everything. */
+/** The blow that ends the match, known before it lands: drawn back twice as far and held there while everything else steps back into
+ * the dark (`stepsBack`), and where it lands the life breaks and stands still for a moment. */
 export const isLast = (beat: Beat | null): boolean => !!(beat as { last?: boolean } | null)?.last;
 
 /** In ms from the beginning of its beat. */
@@ -19,10 +20,17 @@ export interface Clock {
   felt: number;
   /** Home again. */
   over: number;
+  /** The one that ends the match. */
+  last: boolean;
 }
 export function clockOf(beatMs: number, beat: Beat | null): Clock {
-  const last = isLast(beat), all = Math.min(last ? 980 : 820, Math.max(280, beatMs)), lands = all * 0.4, felt = lands + (last ? 170 : Math.min(75, Math.max(45, all * 0.1)));
-  return { wind: all * 0.2, lands, felt, over: felt + Math.min(320, all * 0.46) };
+  const last = isLast(beat);
+  if (last) {
+    const all = Math.min(1950, Math.max(700, beatMs));
+    return { wind: all * 0.35, lands: all * 0.45, felt: all * 0.57, over: all * 0.57 + Math.min(420, all * 0.24), last };
+  }
+  const all = Math.min(820, Math.max(280, beatMs)), lands = all * 0.4, felt = lands + Math.min(75, Math.max(45, all * 0.1));
+  return { wind: all * 0.2, lands, felt, over: felt + Math.min(320, all * 0.46), last };
 }
 
 /** Whether what a fight will come to is told: from the first moment where the person chooses in it, and then until its end. Where the

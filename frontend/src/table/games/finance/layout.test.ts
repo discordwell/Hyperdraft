@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { sprite } from './art';
 import { layoutOf, plate, street } from './layout';
 import type { Card } from './types';
 
@@ -17,6 +18,20 @@ it.each([['desk', 1728, 894], ['laptop', 1440, 860], ['phone', 390, 800], ['smal
     for (const [i, p] of all.entries()) {
       if (p.x - p.wide / 2 < 0 || p.x + p.wide / 2 > w || p.scale <= 0) wrong.push(`${you} ${foe} ${active} ${blocked}: ${p.id} at ${p.x}`);
       for (const q of all.slice(i + 1)) if (Math.abs(p.y - q.y) < high && Math.abs(p.x - q.x) < (p.wide + q.wide) / 2 + 3 * u) wrong.push(`${you} ${foe} ${active} ${blocked}: ${p.id} ${q.id}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+// The sixth of theirs hid their Cash, their library and their discard; a critic, 2026-12-24.
+it.each([['desk', 1728, 894], ['phone', 390, 800], ['small phone', 360, 596]] as const)('on a %s nobody of theirs reaches up to what one counts with, however many they are, fat, armed and in debt', (_, w, h) => {
+  const lay = layoutOf(w, h), { u, phone } = lay, wrong: string[] = [];
+  for (const draw of ['whale', 'unicorn', 'elephant', 'stag', 'golden-calf']) for (let foe = 1; foe <= 8; foe++) for (const you of [0, 5, 8]) for (const active of ['you', 'foe'] as const) for (const lined of [false, true]) {
+    const all = street(lay, { you: side('y', you), foe: side('f', foe).map(({ id }) => ({ id, card: { draw, cost: 5 } as Card })) }, {}, active);
+    for (const [id, s] of all) {
+      if (id[0] !== 'f' || (lined && active !== 'foe')) continue;
+      const tall = Math.min(s.scale * 1.28 * 1.24 * sprite(draw).h, s.most), top = s.y + (lined ? (phone ? 16 : 24) * u - tall * 0.09 : 0) - tall * 1.06; // full of Debt and of what it has eaten, leaning forward, its gear over its head
+      if (top < lay.counts) wrong.push(`${foe} ${draw}, ${you} of yours, ${active}: ${Math.round((lay.counts - top) / u)} too high`);
     }
   }
   expect(wrong).toEqual([]);

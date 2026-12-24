@@ -13,10 +13,19 @@ import { dies, fallen, fightSaid, goneOf } from './tells';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
-/** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
-const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+/** Of a "you may" that only gives ("Draw a card?"), the yes and the no. What has to be paid for ("Pay 3?") is asked in words. */
+export function giftOf(moves: readonly Move[]): { yes: Move; no: Move } | null {
+  const yes = moves.find((m) => m.id === '["pick",true]'), no = moves.find((m) => m.id === '["pick",false]');
+  return yes && no && !/(^|: )pay /i.test(yes.label) ? { yes, no } : null;
+}
+
+/** Done with choosing, take what is given, go on with what is laid out, let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? giftOf(moves)?.yes ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+
+const cap = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
 function endWord(move: Move): string {
+  if (move.kind === 'choose') return cap(move.label.split(': ').pop()!.split(' ')[0]); // "Ninja of the Deep Hours: draw a card"
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : move.label;
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
@@ -101,7 +110,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
-  endSays: (move, { combat }) => (endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
+  endSays: (move, { combat }) => (move.kind === 'choose' ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
   // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
   atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))

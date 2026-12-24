@@ -32,9 +32,9 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Choose one: you see both forms', at: '2026-12-24T06:05:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'A tutorial shows you your first two turns', at: '2026-12-24T06:07:52Z' } },
+    news: { said: 'The last blow of a match breaks the banner', at: '2026-12-24T08:44:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'The tutorial takes you through your first pack', at: '2026-12-24T05:55:11Z' } },
+    news: { said: 'The last blow of a match breaks the die', at: '2026-12-24T08:44:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
@@ -43,18 +43,18 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Everybody gets sick, and you see who did it', at: '2026-12-24T07:22:52Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Drones strike in quick succession, ships throw their barrels', at: '2026-12-24T06:45:00Z' } },
+    news: { said: 'Ships throw their depth charges now', at: '2026-12-24T07:55:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A lie that costs money tears your purse open', at: '2026-12-24T07:20:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Hold a program and see what the next will cost', at: '2026-12-24T06:48:05Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'The Whale’s wave sweeps the street', at: '2026-12-24T07:30:00Z' } },
+    news: { said: 'One stroke sends all your Traders', at: '2026-12-24T07:30:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Their card keeps moving while you read it', at: '2026-12-23T18:55:41Z' };
+const SHARED: News = { said: 'Look up any card without leaving the match', at: '2026-12-24T08:46:40Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

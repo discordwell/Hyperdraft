@@ -10,6 +10,7 @@ import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
 import { Slip } from './signs';
 import { withSigns } from './Told';
+import { anchorSlug } from '../../../wiki/anchors';
 import type { Beat } from '../../types';
 import { num, type Card, type FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
@@ -51,6 +52,7 @@ export default defineGame<FinanceBoard>({
   says: (card, where) => (where === 'table' ? [] : card.kind === 'trader' || card.kind === 'order' ? ['name', 'line', 'text'] : ['name', 'text']),
   about: (card, _, board) => ({
     line: card.kind && card.kind !== 'trader' && !card.face_down ? KINDS[card.kind] : undefined,
+    wiki: card.face_down ? undefined : `card-${anchorSlug(card.name)}`,
     text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : toReader(card),
     now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
@@ -79,6 +81,8 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)

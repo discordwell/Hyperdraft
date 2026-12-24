@@ -42,11 +42,12 @@ class DraftGame:
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
     _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
     waved: tuple = ()       # the attack a person last let through (``stops.scene``)
+    struck: Any = None      # in a look ahead: the blows that fell in it (the table's, ``_draft_board.Struck``)
 
     def copied(self) -> "DraftGame":
         """A whole copy, as ``src.ai.core.fork`` takes it."""
         return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
-                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved, self.struck)
 
 
 def still_placed(game: DraftGame) -> list[tuple[str, str]]:
