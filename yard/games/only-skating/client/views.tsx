@@ -433,8 +433,8 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
 // ---- Wheels's cart: the Shop ------------------------------------------------------------------------------------------------
 
 /**
- * Wheels's cart on its shelves (cart.tsx): the parts and the card taken out, the cards a fight could offer with the ones sold
- * only here, and the ones she has fixed. More, and other things, than after a fight (the owner, 2026-12-19: "the card
+ * Wheels's cart on its shelves (cart.tsx): the parts and the card taken out, the cards a fight could offer, and the ones she
+ * has fixed with the ones sold only here. More, and other things, than after a fight (the owner, 2026-12-19: "the card
  * selection is just the same 3 cards you'd get after a fight but you're also paying money"). The cart stays open until she
  * leaves it.
  */
@@ -443,8 +443,8 @@ function Shop(props: Props) {
   const [dear, setDear] = useState(false);
   return (
     <>
-      <PlaceBehind o={pageObs(m)} w={box.size.w} h={box.size.h - foot} region="fence" at={at.x(3)} />
-      <WheelsAtTheCart shop={shop} tall={at.wheels.tall} dear={dear} style={{ position: "absolute", left: at.wheels.x - at.wheels.tall * WHEELS_BROAD.left, bottom: foot - 4 * unitOf(box) }} />
+      <PlaceBehind o={pageObs(m)} w={box.size.w} h={box.size.h - foot} region="fence" at={at.wheels.x} />
+      <WheelsAtTheCart shop={shop} tall={at.wheels.tall} dear={dear} style={{ position: "absolute", left: at.wheels.x, bottom: foot - 4 * unitOf(box) }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
@@ -465,8 +465,8 @@ function Shop(props: Props) {
 }
 
 /** Wheels, whose cart the Shop is, by it and turned to what she sells: glad as something is bought, worried while a thing too dear is looked at (`dear`) and as it is put down. Nowhere on a page with no room for her. */
-export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; readonly style?: CSSProperties }) {
-  const { shop, dear } = props, [mood, says] = useWheelsMood();
+export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; /** To her right is what she sells. */ readonly turned?: boolean; readonly style?: CSSProperties }) {
+  const { shop, dear, turned = false } = props, [mood, says] = useWheelsMood();
   const bought = shop === null ? 0 : [...shop.offered, ...shop.only, ...shop.fixed, ...shop.parts].filter((x) => x.sold).length + (shop.takesOut && shop.takeOut === null ? 1 : 0);
   const had = useRef({ bought, dear });
   useEffect(() => {
@@ -475,7 +475,7 @@ export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonl
     if (bought > was.bought) says("glad");
     else if (dear !== was.dear) says("worried", dear ? null : undefined);
   }, [bought, dear, says]);
-  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} {...(props.style === undefined ? {} : { style: props.style })} />;
+  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} turned={turned} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
 
 // ---- the fix (the template's Study) -----------------------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 // Wheels's cart on a desk's page (shop.tsx has what is sold): seven columns from the page's edge. The parts take two of
-// them each with their slips beside them, and the card taken out has the seventh; under them the cards a fight could offer
-// and the ones sold only here, and then those she has fixed. A price stands under its thing, and what her coin does not
-// reach is dark, as a card is in the hand (the owner's sheet, 2026-12-24, section 10).
+// them each with their slips beside them, and the card taken out has the seventh; under them two shelves of five cards, the
+// ones a fight could offer, then those she has fixed and the ones sold only here. In the room beside them stands Wheels with
+// her cart, whole, clear of the tail. A page too narrow for that has seven cards on the first shelf and her beside the
+// second. A price stands under its thing, and what her coin does not reach is dark, as a card is in the hand (the owner's
+// sheet, 2026-12-24, section 10).
 
 import type { CSSProperties, ReactNode } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
@@ -19,21 +21,26 @@ import { ZONE } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import { tailW } from "./way-on.tsx";
+import { WHEELS_BROAD } from "./wheels-stands.tsx";
 
 /**
  * The shelves in px of the page as drawn (unit.ts): a column, from one to the next, the room at the page's edge, where the
  * first shelf begins (under the page's signs where the columns reach that far), how high the parts' shelf is with its room
  * and a shelf of cards with their prices, a card, and what is between it and its price; and what of a card is its words and its strip.
  */
-export const CART = { col: 172, step: 186, across: 7, edge: 28, top: 26, parts: 180, shelf: 296, card: 244, under: 6, line: { words: 79, strip: 38 }, lean: [-0.6, 0.4, 0.7, -0.4, 0.5, -0.7, 0.3], wheels: { tall: 470, x: 124, room: 300 } } as const;
+export const CART = { col: 172, step: 186, across: 7, edge: 28, top: 26, parts: 180, shelf: 296, card: 244, under: 6, line: { words: 79, strip: 38 }, lean: [-0.6, 0.4, 0.7, -0.4, 0.5, -0.7, 0.3], cards: 5, wheels: { tall: 480, least: 330, air: 14 } } as const;
 
-/** Where the shelves stand on a page, in design px: `s`, one px of theirs, and Wheels beside them, or under them in a narrow page. */
-export function cartOf(box: DesignBox): { readonly s: number; readonly top: number; readonly x: (col: number) => number; readonly end: number; readonly foot: number; readonly wheels: { readonly tall: number; readonly x: number } } {
+/** Where the shelves stand on a page, in design px: `s`, one px of theirs, how many cards stand on one, and Wheels beside them, `x` the left end of her and her cart. */
+export function cartOf(box: DesignBox): { readonly s: number; readonly top: number; readonly x: (col: number) => number; readonly end: number; readonly foot: number; readonly cards: number; readonly wheels: { readonly tall: number; readonly x: number } } {
   const k = unitOf(box), { w, h } = box.size, floor = h - kerbH(box), wide = (CART.across - 1) * CART.step + CART.col, corner = cornerSizes(w, false);
   const first = Math.min(k, w / (wide + 2 * CART.edge)), top = CART.edge * k + wide * first > corner.x ? Math.max(corner.foot, CART.top * k) : CART.top * k;
   const s = Math.min(first, (floor - top) / (CART.parts + 2 * CART.shelf - 14)), x = (col: number): number => CART.edge * k + col * CART.step * s, end = x(CART.across - 1) + CART.col * s;
-  const z = CART.wheels, beside = w - end >= z.room * k, low = floor - top - (CART.parts + CART.shelf - 10) * s;
-  return { s, top, x, end, foot: floor, wheels: beside ? { tall: z.tall * k, x: end + z.x * k } : { tall: low, x: Math.max(x(4), w - tailW(box) - low * 0.6) } };
+  // As tall as leaves her and her cart room between `from` and the tail, under what stands over her.
+  const z = CART.wheels, tail = w - tailW(box), under = (shelves: number): number => floor - top - (CART.parts - 10 + shelves * CART.shelf) * s;
+  const tallIn = (from: number, high: number): number => Math.min(z.tall * k, high, (tail - from - 2 * z.air * k) / WHEELS_BROAD.all);
+  const beside = tallIn(x(CART.cards), under(0)), whole = beside >= z.least * k, tall = whole ? beside : tallIn(x(3), under(1));
+  const from = whole ? x(CART.cards) : x(3), room = tail - from - tall * WHEELS_BROAD.all;
+  return { s, top, x, end, foot: floor, cards: whole ? CART.cards : CART.across, wheels: { tall, x: from + (whole ? room / 2 : room - z.air * k) } };
 }
 
 /** All that is on the shelves: each in its own place, which stays empty once it is sold. */
@@ -41,7 +48,7 @@ export function Shelves(props: { readonly shop: ShopRead; readonly box: DesignBo
   const { shop, box, onLook } = props, c = cartOf(box), y = (shelf: number): number => c.top + (CART.parts + (shelf - 1) * CART.shelf) * c.s;
   const cards = (of: readonly ShelfCard[], shelf: "offered" | "only" | "fixed", row: number, from: number) => of.length > 0 && (
     <div data-shelf={shelf} data-zone={ZONE.shop} data-glide="" style={{ display: "contents" }}>
-      {of.map((card, i) => <CardForSale key={card.uid} card={card} fixed={shelf === "fixed"} lean={CART.lean[(from + i) % CART.lean.length]!} onLook={onLook} style={{ position: "absolute", left: c.x((from + i) % CART.across), top: y(row + Math.floor((from + i) / CART.across)) }} />)}
+      {of.map((card, i) => <CardForSale key={card.uid} card={card} fixed={shelf === "fixed"} lean={CART.lean[(from + i) % CART.lean.length]!} onLook={onLook} style={{ position: "absolute", left: c.x((from + i) % c.cards), top: y(row + Math.floor((from + i) / c.cards)) }} />)}
     </div>
   );
   return (
@@ -49,8 +56,8 @@ export function Shelves(props: { readonly shop: ShopRead; readonly box: DesignBo
       <PartsForSale parts={shop.parts} onLook={onLook} at={(i) => ({ position: "absolute", left: c.x(2 * i), top: c.top })} />
       {shop.takesOut && <div data-shelf="out" style={{ position: "absolute", left: c.x(CART.across - 1), top: c.top }}><TakeOutTile takeOut={shop.takeOut} onOpen={props.onOpen} /></div>}
       {cards(shop.offered, "offered", 1, 0)}
-      {cards(shop.only, "only", 1, shop.offered.length)}
       {cards(shop.fixed, "fixed", 2, 0)}
+      {c.cards === CART.cards ? cards(shop.only, "only", 2, shop.fixed.length) : cards(shop.only, "only", 1, shop.offered.length)}
     </div>
   );
 }

@@ -125,19 +125,21 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
 /** A part for sale, in px of its shelf's unit: its picture and the bolt it hangs from, what is between it and its slip, and that slip. */
 export const PART_TILE = { desk: { d: 124, bolt: 34, over: 8, slip: 236, name: 24, words: 16.5 }, phone: { d: 54, bolt: 18, over: 4, slip: 166, name: 17, words: 13 } } as const;
 
-/** The parts for sale, each with its words and what it would do for her deck, as wherever a part is offered; `at`, where each stands, and side by side where that is not said. */
-export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly onLook: (name: string) => void; readonly at?: (i: number) => CSSProperties }) {
-  if (props.parts.length === 0) return null;
+/** The parts for sale, each with its words and what it would do for her deck, as wherever a part is offered; `at`, where each stands, and side by side in `room` px where that is not said. */
+export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly onLook: (name: string) => void; readonly at?: (i: number) => CSSProperties; readonly room?: number }) {
+  const box = useDesignBox(), t = PART_TILE[useForm()], n = props.parts.length;
+  if (n === 0) return null;
+  const slip = props.room === undefined || box === null ? t.slip : Math.min(t.slip, props.room / unitOf(box) / n - 8 - t.d);
   return (
     <div data-region="parts-for-sale" style={props.at === undefined ? { display: "flex", gap: u(8), justifyContent: "center", alignItems: "flex-start", width: "100%", flexShrink: 0 } : { display: "contents" }}>
-      {props.parts.map((p, i) => <PartForSale key={p.relic} part={p} onLook={props.onLook} style={props.at?.(i) ?? {}} />)}
+      {props.parts.map((p, i) => <PartForSale key={p.relic} part={p} slip={slip} onLook={props.onLook} style={props.at?.(i) ?? {}} />)}
     </div>
   );
 }
 
 /** A part for sale: its picture with its price under it, and beside it its slip. */
-function PartForSale(props: { readonly part: ShelfPartFor; readonly onLook: (name: string) => void; readonly style: CSSProperties }) {
-  const { part, style } = props, box = useDesignBox(), form = useForm(), phone = form === "phone", t = PART_TILE[form], k = box === null ? 1 : unitOf(box), wide = u(t.d + t.slip - 2);
+function PartForSale(props: { readonly part: ShelfPartFor; readonly slip: number; readonly onLook: (name: string) => void; readonly style: CSSProperties }) {
+  const { part, slip, style } = props, box = useDesignBox(), form = useForm(), phone = form === "phone", t = PART_TILE[form], k = box === null ? 1 : unitOf(box), wide = u(t.d + slip - 2);
   // A part bought is gone from the cart, its place kept.
   if (part.sold) return <Sold style={{ ...style, width: wide, height: u(t.d + t.over + 30) }} />;
   return (
@@ -151,7 +153,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly onLook: (nam
         </span>
         <Price n={part.price} on={part.key} />
       </span>
-      <Slip name={part.name} w={t.slip} f={t.name} words={t.words} style={{ flex: "none", marginTop: u(phone ? 0 : 4) }}>
+      <Slip name={part.name} w={slip} f={t.name} words={t.words} style={{ flex: "none", marginTop: u(phone ? 0 : 4) }}>
         <span data-words="rules">
           <RulesText text={part.text} size={t.words * k} tips={!phone} />
         </span>
