@@ -1,0 +1,112 @@
+// What the page shows is what happens, also while a card is in the air (a player's five cases on Hard, 2026-12-24): over
+// the box that stops a man only the stop is shown, over the man himself only the blow. And what somebody does who comes
+// in as the turn ends stands over his own shadow, not over the men at the door, and is said of as many as come.
+
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { GameState } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import type { Zone } from "../../src/encounter/drag.ts";
+import { dragOf } from "../../src/encounter/drag.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { arriving, figuresFor, waysAt } from "../../src/encounter/ways.ts";
+import { NOTES, comeNext } from "../../src/run/hub/Margin.tsx";
+import type { Store } from "../../src/shared/app/store.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { edit, enc as stateOf, end } from "../../../protocol/test/truth/helpers.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+
+function on(state: GameState): Store {
+  const { store, clock } = testStore();
+  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  clock.advance(400);
+  return store;
+}
+
+/** Two fights whose man a card stops that is aimed at him when it is played: the sergeant's move is told a turn early, the bouncer's is this turn's, his second. */
+const FIGHTS = {
+  ahead: { fight: "the_raid_wagon_act2", card: "sweet_talk", who: "The Dry Squad Sergeant", when: "next" },
+  answer: { fight: "last_call_at_the_gilded_bell", card: "rough_up", who: "Bouncer", when: "this" },
+} as const;
+
+/** The fight of `box` with that card held over `zone` of him. */
+async function held(box: keyof typeof FIGHTS, zone: Zone): Promise<{ readonly markup: string; readonly uid: number }> {
+  await assets();
+  const { fight, card, who } = FIGHTS[box];
+  const first = firstTurnState(noir, fight, { hard: true, day: 14, cards: Array<string>(12).fill(card) });
+  const store = on(box === "ahead" ? first : end(noir, first));
+  const { uid } = enc(store).enemies.find((e) => e.name === who)!;
+  dragOf(store).set({ uid: enc(store).hand.find((h) => h.card === card)!.uid, from: "hand", x: 900, y: 300, grab: { x: 0, y: 0 }, k: 1, zone, target: uid });
+  return { markup: render(store), uid };
+}
+
+/** The chips of what he will do, from his row to the box behind them. */
+const chipsOf = (markup: string, uid: number): string => ((row) => row.slice(0, row.indexOf("data-answer-of")))(markup.slice(markup.indexOf(`data-intent-of="${uid}"`)));
+
+// The line from a card to the box reads where the box stands on the page.
+beforeAll(() => void vi.stubGlobal("document", { querySelector: () => null, querySelectorAll: () => [] }));
+afterAll(() => void vi.unstubAllGlobals());
+
+describe("a card in the air that is aimed at a man and whose symbol stops him", () => {
+  for (const box of ["ahead", "answer"] as const) {
+    const { who, when } = FIGHTS[box];
+    it(`over the box of ${when} turn's move shows the stop and nothing of the play: no status, no health falling, no ring`, async () => {
+      const { markup, uid } = await held(box, box);
+      expect(tagsWith(markup, { "data-preview": "true" })).toEqual([]);
+      expect(markup).not.toContain("data-aim-ring");
+      // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
+      const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
+      expect(said).toBeGreaterThan(0);
+      expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said + (when === "next" ? 1 : 0));
+    });
+
+    it(`over the man himself shows the play on him, his move whole and his box not lit (${when} turn's move)`, async () => {
+      const { markup, uid } = await held(box, "play");
+      expect(tagsWith(markup, { "data-preview": "true" }).length).toBeGreaterThan(0);
+      expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
+      expect(tagsWith(markup, { "data-answer-of": String(uid) })[0]).toMatch(/dashed/);
+      expect(markup).not.toContain('aria-label="Stopped.');
+    });
+  }
+});
+
+describe("who comes in next", () => {
+  const two = { upTo: null, arrivals: [{ count: 1 }, { count: 1 }] } as unknown as Parameters<typeof comeNext>[0];
+  it("is said as many as the sign has", () => {
+    expect(comeNext({ ...two!, arrivals: two!.arrivals.slice(1) })).toBe("Another one comes in next turn.");
+    expect(comeNext(two)).toBe("Two more come in next turn.");
+    expect(comeNext({ ...two!, upTo: 2 as never })).toBe("Up to two more come in next turn.");
+  });
+
+  // Glass Plates: everybody at the door falls as the turn ends (Last Man Standing), and the two told for the next turn are in at once.
+  it("does what he will do over his own shadow, not over the men who stand at the door", async () => {
+    await assets();
+    const s = edit(end(noir, firstTurnState(noir, "glass_plates", { hard: true, day: 14, cards: ["last_man_standing"] })), (x) => {
+      const e = stateOf(x);
+      e.player.block = 99;
+      e.piles.habits = [Object.values(x.run.deck).find((c) => c.card === "last_man_standing")!.uid];
+    });
+    const store = on(s);
+    const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
+    const plan = { plan: store.currentSession()!.plan([], false, {})!, staged: false };
+    const comes = arriving(plan);
+    expect(comes.map((a) => [a.arrival.name, a.arrival.wave])).toEqual([["Bootlegger", 1], ["Torpedo", 1]]);
+    const figures = figuresFor(m, comes);
+    expect(figures.map((f) => f?.kind)).toEqual(["waiting", "waiting"]);
+    expect(new Set(figures).size).toBe(2);
+    // The sign at the door is gone with them, so the rows left are theirs, each nearer to its own shadow than to any fighter.
+    const rows = waysAt(m, noir.content, plan, []);
+    expect(rows).toHaveLength(2);
+    for (const [i, r] of rows.entries()) {
+      const off = (x: number) => Math.abs(r.x + r.w / 2 - x);
+      for (const foot of m.layout.enemyFeet) expect(off(figures[i]!.feet.x)).toBeLessThan(off(foot.x));
+    }
+    expect(NOTES.find((n) => n.id === "wave")!.on(store.getSnapshot())).toBe(true);
+  });
+
+  it("is said by no note while no sign stands at the door", () => {
+    expect(NOTES.find((n) => n.id === "wave")!.on(on(firstTurnState(noir, "the_raid_wagon_act2")).getSnapshot())).toBe(false);
+  });
+});

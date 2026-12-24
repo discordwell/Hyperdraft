@@ -740,8 +740,8 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
-        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it), but on Regular
-        // it takes back the step that plays, a foe's turn too.
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it), but where the
+        // step that plays can be taken back UNDO does it: a thing bought, and on Regular a foe's turn too.
         if (this.tried() || (this.interceptsInput() && !this.undoesNow())) {
           this.skip();
           return "skipped";
@@ -860,7 +860,7 @@ export class Store<G extends GameShape> {
     this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     this.countEnd(c);
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: true } : {}) });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}) });
     this.emit();
   }
 
@@ -1041,9 +1041,9 @@ export class Store<G extends GameShape> {
     return s !== null && name !== null && this.goes(s, () => s.undo(), `Taken back: ${name}.`);
   }
 
-  /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too. */
+  /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too, and on Hard the last step played is still open where it showed nothing. */
   undoesNow(): boolean {
-    return this.session?.difficulty === "regular" && this.session.undoDepth() > 0;
+    return (this.session?.undoDepth() ?? 0) > 0;
   }
 
   /** Takes again the step gone back over last: the page stands where it led to. */

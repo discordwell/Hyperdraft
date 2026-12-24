@@ -68,8 +68,9 @@ export function bossCase(game: Game, run: RunState): CaseId {
  * rule 107) day 11 starts it; every other day runs rule 115 (the act's first
  * board day: the opening leads; from the next: leads past their last day go
  * cold, then the day's new lead arrives) and shows the board.
+ * `again`: the run's first day, of a player who has started a run before (content `MapRules.waits` "start").
  */
-export function startDay(sim: Sim): void {
+export function startDay(sim: Sim, again = false): void {
   const { game, state } = sim;
   const run = state.run;
   const lastDay = game.content.economy.daysPerAct;
@@ -96,7 +97,8 @@ export function startDay(sim: Sim): void {
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
     // on, unless it is one the game has wait for the player's press (content `MapRules.waits`).
-    if (next.length === 1 && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
+    const opensHere = again && mapRulesOf(game)?.waits?.includes("start") === true;
+    if (next.length === 1 && !opensHere && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
   const opening = openingDay(game, run);

@@ -1,5 +1,5 @@
-// The way through the lesson's six positions (content-noir lessons.ts): each is a fight of its own, loaded beside the save
-// and never written to it. A new player's NEW RUN comes by here once; the title and Settings bring it back.
+// The way through the tutorial's six positions (content-noir lessons.ts): each is a fight of its own, loaded beside the
+// save and never written to it. It opens where it is asked for, on the title and in Settings, and nowhere by itself.
 
 import type { Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
@@ -9,8 +9,8 @@ import type { Snapshot, Store } from "../../shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../shared/session/profile.ts";
 import { Session } from "../../shared/session/session.ts";
 
-/** Where SKIP leads: on to the new run it stood before, back to the run it was asked for in, or to the title. */
-export type Onward = "title" | "newRun" | "run";
+/** Where it leads, taken to its end or left: to the title, or back to the run it was asked for in. */
+export type Onward = "title" | "run";
 
 type Course = {
   readonly lessons: readonly Lesson[];
@@ -33,13 +33,6 @@ function stand(store: Store, c: Omit<Course, "was">): void {
   store.load(session);
 }
 
-/** Whether NEW RUN goes by the lesson first: a browser that has never played, once. A page a test drives says for itself (`?teach=0`, `?hooks`). */
-export function lessonsOwed(s: Pick<Snapshot, "settings" | "save" | "past" | "profile">): boolean {
-  const q = new URLSearchParams(globalThis.location?.search ?? "");
-  const played = s.save.kind !== "none" || s.profile.runsPlayed > 0 || s.profile.taught.length > 0 || Object.values(s.past.streaks).some((x) => x.runs > 0);
-  return s.settings.lessons === "none" && !played && !q.has("hooks") && !q.has("frozen") && q.get("teach") !== "0";
-}
-
 export function startLessons(store: Store, onward: Onward): void {
   if (store.getSnapshot().settings.lessons === "none") store.setSettings({ lessons: "met" });
   stand(store, { lessons: lessonsOf(store.pageGame), at: 0, wrong: 0, onward });
@@ -60,18 +53,15 @@ export function again(store: Store): void {
   if (c !== undefined) stand(store, { ...c, wrong: c.wrong + 1 });
 }
 
-/** Whether what follows the last position is a new run, and not the run the lesson was asked for in. */
-export const endsInNewRun = (store: Store): boolean => courses.get(store)?.onward !== "run";
+/** Where the tutorial on the page leads. */
+export const onwardOf = (store: Store): Onward => courses.get(store)?.onward ?? "title";
 
-/**
- * The next position; after the last, the page that asks how hard, as SKIP and the title lead to it. Regression (a player's
- * first half hour, 2026-12-23): whoever took the lesson to its end was put on Regular without a word.
- */
+/** The next position; after the last, where it leads. */
 export function next(store: Store): void {
   const c = courses.get(store);
   if (c === undefined) return;
   if (c.at + 1 < c.lessons.length) return stand(store, { ...c, at: c.at + 1, wrong: 0 });
-  finish(store, c.onward === "run" ? "run" : "newRun");
+  finish(store, c.onward);
 }
 
 /** Taken to its end: what it showed is known (run/hub/teaching.ts). */
@@ -80,9 +70,8 @@ export function finish(store: Store, onward: Onward): void {
   leave(store, onward);
 }
 
-export function leave(store: Store, onward: Onward = courses.get(store)?.onward ?? "title"): void {
+export function leave(store: Store, onward: Onward = onwardOf(store)): void {
   courses.delete(store);
   store.toTitle();
-  if (onward === "newRun") store.openNewRun();
-  else if (onward === "run") store.continueRun();
+  if (onward === "run") store.continueRun();
 }

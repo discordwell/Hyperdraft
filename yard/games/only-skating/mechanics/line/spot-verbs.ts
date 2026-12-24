@@ -12,8 +12,8 @@ import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
 
-/** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. */
-export type SpotEnd = { readonly t: "land"; readonly foe: number; readonly landing: Landing } | { readonly t: "thing"; readonly landing: Landing } | { readonly t: "ride" };
+/** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. `comes`: what each of them still up hits her for once she has landed, by uid, where the row asks (`asksAfter`). */
+export type SpotEnd = { readonly t: "land"; readonly foe: number; readonly landing: Landing; readonly comes?: ReadonlyMap<number, number> } | { readonly t: "thing"; readonly landing: Landing } | { readonly t: "ride" };
 
 /** What else a trick may be done by: her turn starting on what theirs did to her, and her falling off. */
 export type SpotMoment = { readonly t: "turn" } | { readonly t: "fall" };
@@ -41,8 +41,8 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so.
  */
-/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
-export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean; readonly says?: string };
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly says?: string };
 
 /** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
 export type BadNews = { readonly bad: string };
@@ -64,6 +64,8 @@ export const figure = (n: string | number | null, marks: readonly SpotMark[] = [
 export type SpotRow = {
   /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
   readonly says: Says;
+  /** On the map in place of `says`, for one she builds towards from the first step: first what he asks of a deck, then how it plays. */
+  readonly ahead?: Says;
   /** The whole of it, for the wiki. */
   readonly rule: Says;
   /** Under the pointer, beside the sentence: what that leaves out and she needs here, in two plain sentences at most; the rule itself, where it is as short. */
@@ -99,6 +101,8 @@ export type SpotRow = {
   readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly share?: never });
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
   readonly does?: (at: SpotAt, end: SpotEnd) => SpotDid | null;
+  /** What it says of a landing on its button is what comes back after it: asked once she has landed, on a copy, so that whatever a card does as she lands is in it (Disarm halves the blow). */
+  readonly asksAfter?: true;
   /** What a landing that does it changes before its blow: who is still to come. */
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
@@ -123,6 +127,8 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
+  readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
@@ -254,8 +260,13 @@ const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt
 /** What stands on a Privateer while she has a licence of theirs. */
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
 
-/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
-export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "plate" : "plates"} off`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
+/** What each man she sent home (Pressed Men) takes off whoever waits at the act's gate, as that fight opens. */
+const AT_THE_GATE = { hard: 50, regular: 80 } as const;
+export const gateOf = (hard: boolean): number => (hard ? AT_THE_GATE.hard : AT_THE_GATE.regular);
+/** On him, while she sees the fight for the first time. */
+export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_home", name: `\u2212${men * gateOf(hard)}`, says: `${men === 1 ? "The man you sent home" : `The ${numberWord(men)} men you sent home`} got to him first.`, n: men * gateOf(hard) });
+/** Whoever a room is known by: the one with the most health. */
+export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.hp > most.hp ? e : most), null)?.uid ?? null;
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
