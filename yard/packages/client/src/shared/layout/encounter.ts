@@ -109,13 +109,13 @@ const CLEAR_OF_HANDS = 32;
 export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
 
 /**
- * The slip the odd rule comes on (Says.tsx): its letters' size, at u = 1 and on a phone, and in parts of that about how wide
- * a letter is, how tall a row and its margins; its widths, the narrowest first, and how far in from the band's edge it lies.
+ * The slip the odd rule comes on (Says.tsx): its letters' size, at u = 1 and on a phone, and there the least, and in parts of that about how wide
+ * a letter is, how many letters' room a row loses at its end to the next word, how tall a row and its margins; its widths, the narrowest first, and how far in from the band's edge it lies.
  */
-export const SLIP = { size: 22, phone: 15, wide: 0.48, row: 1.22, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
+export const SLIP = { size: 22, phone: 15, least: 13, wide: 0.48, waste: 1.5, row: 1.22, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
 
 /** About how tall the slip is at a width, `top` of it blank under the band's own tabs. */
-export const slipTall = (letters: number, w: number, size: number, top: number): number => top + (Math.ceil((letters * SLIP.wide * size) / (w - 2 * SLIP.side * size)) * SLIP.row + SLIP.foot) * size;
+export const slipTall = (letters: number, w: number, size: number, top: number): number => top + (Math.ceil(letters / ((w / size - 2 * SLIP.side) / SLIP.wide - SLIP.waste) - 1e-6) * SLIP.row + SLIP.foot) * size;
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */

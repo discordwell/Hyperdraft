@@ -17,16 +17,16 @@ import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
-import { bottom, overlaps } from "../shared/layout/screens.ts";
+import { bottom } from "../shared/layout/screens.ts";
 import { nameSize, namesAt } from "./Standers.tsx";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { faceUpAt } from "./FaceUp.tsx";
 import { NO_PRESS } from "./hook.ts";
 import { faceBox, speakerHead } from "./LineBubble.tsx";
-import { tuneBox, tuneEnd } from "./Tune.tsx";
+import { TUNE_TALL, tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, SignHead, headLetters, signWords } from "./RuleSign.tsx";
-import { habitsAt, rowsAt, waysAt } from "./ways.ts";
+import { habitsAt, payRect, rowsAt, waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 import { useLaid } from "./laid.ts";
 
@@ -38,8 +38,8 @@ type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; 
 /** The same with how large its words are. */
 type Slip = Lies & { readonly size: number };
 
-/** How much more a chip on the slip's words costs than a head under it. */
-const SIGNS_COST = 6;
+/** How much more a sign on the slip's words costs than a head under it, and how much less the calling card of one who owes him one: that lies under the slip whole (Favors.tsx), and is there again at the first press. */
+const SIGNS_COST = 60, OWED_COST = 0.2;
 
 /** What its words keep under a sign that stands on its blank head, in parts of its letters' size. */
 const UNDER_SIGN = 0.3;
@@ -47,22 +47,60 @@ const UNDER_SIGN = 0.3;
 /** How much of a phone's slip hangs from the file at the least: the file may be short there, and it comes out right of his health. */
 const PHONE_HANGS = 24;
 
-/** The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs and none of `names`, and ends over his health; at the last where there is none. */
+/** The most rows a phone's slip has where it stands narrow between two heads, and how few letters a row holds there at the least. */
+const NARROW = { rows: 8, letters: 13 } as const;
+
+/**
+ * The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs and none of `names`,
+ * and ends over his health; at the last where there is none. On a phone where it would lie over a face even so, a step or two
+ * smaller where that frees the face, or the signs.
+ */
 export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, sizes: readonly number[], file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[] = []): Slip {
-  let at: Slip | null = null;
-  for (const size of sizes) {
-    const { clear, ...lies } = liesAt(m, ways, letters, size, file, top);
-    at = { ...lies, size };
-    const on: Rect = { x: m.layout.band.x + lies.x, y: m.layout.band.y + lies.y, w: lies.w, h: slipTall(letters, lies.w, size, lies.top) };
-    if (clear && bottom(on) <= m.layout.playerPlate.y && !names.some((r) => overlaps(on, r))) break;
-  }
-  if (at === null) throw new Error("a slip has no size to be set at");
-  return at;
+  const set = (size: number) => {
+    const { clear, free, ...lies } = liesAt(m, ways, letters, size, file, top, names);
+    const at: Slip = { ...lies, size };
+    const off = clear && bottom(slipRect(m, at, letters)) <= m.layout.playerPlate.y;
+    return { at, clear: off, free: off && free };
+  };
+  const all = sizes.map(set);
+  if (all.length === 0) throw new Error("a slip has no size to be set at");
+  const best = all.find((s) => s.clear) ?? all.at(-1)!;
+  if (best.free || m.layout.phone !== true) return best.at;
+  const less = sizesDown(SLIP.least, sizes.at(-1)!).slice(1).map(set);
+  return (less.find((s) => s.free) ?? (best.clear ? best : (less.find((s) => s.clear) ?? best))).at;
+}
+
+/** The whole of the slip on the page. */
+export const slipRect = (m: EncounterModel, at: Slip, letters: number): Rect => ({ x: m.layout.band.x + at.x, y: m.layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) });
+
+/**
+ * Everything of ours that would lie on the slip, whatever the room and however many are in it: his health, what the band plays, every man's own row of chips and his bar, the Habits in play, what the case
+ * pays and the buttons, and `names`, those told at somebody's feet. Who comes in and what the room does (`ways`) are asked
+ * apart: they may stand on the slip's blank head. One law for every room.
+ */
+export function oursAt(m: EncounterModel, names: readonly Rect[] = []): Rect[] {
+  const { layout: l } = m;
+  const phone = l.phone === true, pay = payRect(m), tune = phone ? tuneEnd(m) : 0;
+  return [
+    ...rowsAt(m),
+    ...(l.health === undefined ? [] : [l.health]),
+    ...(tune === 0 ? [] : [{ x: l.backdrop.x, y: l.stage.y, w: tune, h: TUNE_TALL }]),
+    ...(l.favorsHead === null ? [] : [l.favorsHead]),
+    ...l.enemyPlates,
+    l.playerPlate,
+    // Of the Habits a phone tells the count there, or their names; and on a desk they hang right under the file: once it is
+    // out again in mid case they lay on its first words (2026-12-24).
+    ...(phone ? (m.pv.habits.length === 0 ? [] : [l.inPlay]) : habitsAt(m)),
+    ...(pay === null ? [] : [pay]),
+    ...(phone ? [l.runBar] : []),
+    ...names,
+  ];
 }
 
 /** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
-function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies & { /** Off all signs. */ readonly clear: boolean } {
-  const { u, band, backdrop, augie, phone, health } = m.layout;
+function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[]): Lies & { /** Off all signs. */ readonly clear: boolean; /** And off everybody's face. */ readonly free: boolean } {
+  const { u, band, backdrop, augie, runBar } = m.layout;
+  const phone = m.layout.phone === true;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
   const faces = [
@@ -74,20 +112,17 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
     ...[tuneBox(m)].filter((r) => r !== null),
     ...faceUpAt(m).map((c) => c.rect),
   ];
-  // The rows of chips are drawn over the slip, on its words, so they cost it more than a head, over which it stays whole:
-  // every man's, what the room does, at its own place in the picture, who comes next, over the heads that wait, and who
-  // comes in as this turn ends (`waysAt`). At the Undertaker's the room's lay on the rule's own words, at Lindauer's the
-  // next one's (2026-12-23), at Down Number Nine the last (a reader, 2026-12-24). On a phone his health hangs there too.
-  // And on a desk the Habits in play, which hang right under the file: once it is out again in mid case they lay on its first words (2026-12-24).
-  const own = [...rowsAt(m), ...(health === undefined ? [] : [health]), ...(phone === true ? [] : habitsAt(m))];
+  // The signs are drawn over the slip, on its words, so they cost it more than a head, over which it stays whole.
+  const own = oursAt(m, names);
   const signs = [...own, ...ways];
-  const covers = (l: Lies): { readonly all: number; readonly signs: number } => {
+  const covers = (l: Lies): { readonly all: number; readonly signs: number; readonly faces: number } => {
     const [x, y] = [band.x + l.x, band.y + l.y];
     const foot = y + slipTall(letters, l.w, size, l.top);
     const on = (of: readonly Rect[], from: number) => of.reduce((n, f) => n + Math.max(0, Math.min(x + l.w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(foot, f.y + f.h) - Math.max(from, f.y)), 0);
     // One whose words stand lower has the signs in `ways` on its blank head, off its words.
-    const marks = on(own, y) + on(ways, l.top > top ? y + l.top : y);
-    return { all: on(faces, y) + SIGNS_COST * marks, signs: marks };
+    const marks = on(own, y) + on(ways, l.beside || l.top <= top ? y : y + l.top);
+    const hidden = on(faces, y);
+    return { all: hidden + OWED_COST * on(m.layout.favors, y) + SIGNS_COST * marks, signs: marks, faces: hidden };
   };
   const x = SLIP.in * u;
   const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * (band.x + x));
@@ -96,23 +131,32 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
   const upTo = (at: number, atLeast: number): number[] => [...faces, ...signs].map((f) => f.x - band.x - at - SLIP.in * u).filter((w) => w >= atLeast && w <= SLIP.widths.at(-1)! * u);
   const under = [from, least, ...[...SLIP.widths.map((w) => w * u), ...upTo(x, least)].sort((a, b) => a - b).filter((w) => w > least && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w, top }));
   // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
-  const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - (phone === true ? PHONE_HANGS : SLIP.widths[0] * u * 0.5));
-  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone === true ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top })));
+  const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - (phone ? PHONE_HANGS : SLIP.widths[0] * u * 0.5));
+  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
-  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide, top: SLIP.foot * size }];
-  const best = [...under, ...beside, ...along].reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a));
-  if (covers(best).signs <= 1) return { ...best, clear: true };
+  const beside: Lies[] = phone || band.x + file.w + wide > runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide, top: SLIP.foot * size }];
+  // On a phone, where the detective's head stands right under a short file: beside the file, over the bare top of the picture,
+  // or under it in as few rows as leave the head free. Regression (a first player's very first turn, 2026-12-24): in three rows
+  // it lay over his head.
+  const narrow = Array.from({ length: NARROW.rows }, (_, i) => Math.ceil(letters / (i + 1)) + SLIP.waste).filter((n) => n >= NARROW.letters).map((n) => (n * SLIP.wide + 2 * SLIP.side) * size);
+  const thin = (NARROW.letters * SLIP.wide + 2 * SLIP.side) * size;
+  const more: Lies[] = [
+    ...narrow.filter((w) => band.x + file.w + w <= runBar.x).map((w): Lies => ({ beside: true, x: file.w, y: 0, w, top: SLIP.foot * size })),
+    ...[x, ...past].flatMap((at) => [...narrow, ...upTo(at, thin)].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top }))),
+  ];
+  const best = [...under, ...beside, ...along, ...more].reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a));
+  if (covers(best).signs <= 1) return { ...best, clear: true, free: covers(best).faces <= 1 };
   // No place is clear of them all: then the sign of the room, or of who comes in, stands on the slip's blank head, and its words
   // begin under it. Regression (a phone, 2026-12-24): the clock at the Mayor's Special lay on the rule's "Everyone" and its 8.
-  const lower = [...under, ...along].flatMap((l): Lies[] => {
+  const lower = [...under, ...along, ...more.filter((l) => !l.beside)].flatMap((l): Lies[] => {
     const over = ways.filter((r) => r.x < band.x + l.x + l.w && r.x + r.w > band.x + l.x);
     const from = Math.max(...over.map((r) => r.y + r.h), 0) - band.y - l.y + UNDER_SIGN * size;
     return from > l.top ? [{ ...l, top: from }] : [];
   });
   const last = lower.reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a), best);
-  return { ...last, clear: covers(last).signs <= 1 };
+  return { ...last, clear: covers(last).signs <= 1, free: covers(last).signs <= 1 && covers(last).faces <= 1 };
 }
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
