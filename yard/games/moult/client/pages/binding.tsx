@@ -3,7 +3,7 @@
 // map, the rules and the settings. The shell's own run bar gives the last two, and is itself no box here.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -18,6 +18,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
 import { pearls } from "../../mechanics/kinds.ts";
 import type { Shape } from "../engine.tsx";
+import { alone } from "../stage/castnow.ts";
 import { HERO } from "../table.tsx";
 import type { Frame } from "./frame.ts";
 import { frameOf, roomFrom, wholeOf } from "./frame.ts";
@@ -140,8 +141,8 @@ function NoJar() {
 /** What waits for her and her relics: each by itself as long as there is room for all of them, else the relics are one badge with their number, and a press opens them. */
 function Hers(props: { readonly o: Observation; readonly f: Frame; readonly fight: boolean; readonly onAll: () => void }) {
   const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
-  // What somebody has taken off her hangs on him (stage/Worn.tsx).
-  const relics = fight ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
+  // What somebody has taken off her hangs on him (stage/Worn.tsx), until he falls.
+  const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get), relics = fight && !won ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
   const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
