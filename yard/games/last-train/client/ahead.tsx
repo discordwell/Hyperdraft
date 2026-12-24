@@ -24,6 +24,7 @@ import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import type { Does } from "../mechanics/train/plays-now.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
@@ -43,13 +44,22 @@ export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { read
 /** The lever as a card held would leave it: what END TURN does then, and each pull's price and what it would do, were there the energy for it; a pull is null where the card ends the fight. */
 export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would"> | null>> };
 
-/** What the page may ask of the engine beside the fight as it stands: another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
-type Readers = { readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]> }>();
+/** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
+export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
   READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map() });
+}
+
+const NO_PLAYS: PlaysIn = new Map();
+/** What the cards of the hand would do played now: the numbers their signs have at rest. */
+export function playsIn(fight: FightObs | null): PlaysIn {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_PLAYS : (r.now ??= r.plays());
 }
 
 /**

@@ -66,11 +66,12 @@ import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from ".
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { playsNow } from "../mechanics/train/plays-now.ts";
 import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
-import type { End, Held, LeverThen } from "./ahead.tsx";
+import type { End, Held, LeverThen, PlaysIn } from "./ahead.tsx";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
@@ -132,6 +133,13 @@ function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: Tu
   const energy = leverCost(ctx, lever);
   return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
 }
+
+/** What each card of the hand would do played now, for those whose words do not say it by themselves. */
+const playsOf = (g: Game, s: GameState): PlaysIn =>
+  new Map((s.screen.screen === "encounter" ? s.screen.enc.piles.hand : []).flatMap(({ uid }) => {
+    const does = playsNow(g, s, uid);
+    return does === null ? [] : [[uid as unknown as number, does] as const];
+  }));
 
 /** The fight with at least so much energy left in it. */
 function paidFor(s: GameState, energy: number): GameState {
@@ -281,7 +289,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.
-  keepAhead(fight, { read: (w) => readEnd(g, s.inner, w), lever: (held) => leverAfter(g, s.inner, held), shuts: (key) => shutAfter(g, s.inner, key) });
+  keepAhead(fight, { plays: () => playsOf(g, s.inner), read: (w) => readEnd(g, s.inner, w), lever: (held) => leverAfter(g, s.inner, held), shuts: (key) => shutAfter(g, s.inner, key) });
   return fight;
 }
 
