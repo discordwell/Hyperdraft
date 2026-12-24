@@ -29,7 +29,7 @@ export const STOP_NAMES: Readonly<Record<StopId, string>> = { fight: "Short figh
 
 const JAMMED = "jammed";
 const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: String(WORDS.cards[id]!.cost), Kind: ROAD.trades[ROAD.cards[run.plain(id)]?.[0] ?? -1] ?? "None" } });
-/** The page opens on the first rare card: a ship that goes out of her and sends torpedoes of its own, and not "Again", which reads like a button. (The lead, 2026-12-23.) */
+/** The page opens on the first rare card: a ship that goes out of her and sends torpedoes of its own, and not All Ships Twice, which was called "Again" then and read like a button. (The lead, 2026-12-23.) */
 const OPENS = "destroyer";
 const CARDS: readonly Thing[] = Object.entries(ROAD.cards).sort(([a], [b]) => Number(b === OPENS) - Number(a === OPENS)).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
 const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${HOLD.brings === 1 ? "one" : `${HOLD.brings} of them`} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };

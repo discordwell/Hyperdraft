@@ -101,7 +101,7 @@ const silent = (s) => (s.fire || canFire(s) ? null : s.aim ? 'fire is held' : !s
 export function closed(s, key) {
   const [what, by] = key.split(':'), none = s.orders ? null : 'No orders left', swings = s.helm ? 'A swing is ordered' : null
   if (what === 'wheel') return swings ?? none
-  if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Burn' : s.orders < PARTS.bowTugs.cost ? none ?? `Takes ${PARTS.bowTugs.cost} orders` : null)
+  if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Speed' : s.orders < PARTS.bowTugs.cost ? none ?? `Takes ${PARTS.bowTugs.cost} orders` : null)
   if (what === 'ring') return s.rung ? 'Once a turn' : (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
   return what === 'fire' ? silent(s) : null
 }
@@ -124,9 +124,9 @@ export function refuses(s, id) {
     }
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
-    if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun); if (K.torp && (poor || s.tube)) list.push({ to: { own: cell(s, 3, 0) }, why: poor ?? 'A torpedo lies at her bow' }) }
+    if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies at the Quick Launch'), !K.gun); if (K.torp && (poor || s.tube)) list.push({ to: { own: cell(s, 3, 0) }, why: poor ?? 'A torpedo lies at her bow' }) }
     else {
-      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
+      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'Her armor is up already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : gripped(s) ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {
         if (!to.includes('him')) for (const at of PARTS_OF) for (const c of partCells(s.him, at)) list.push({ to: { cell: c }, why: poor ?? (s.him.grip ? 'It is held already' : 'Too far from her') })
         for (const q of s.him.ships) if ((poor || !to.includes(sid(q)))) list.push({ to: { cell: [q.x, q.y] }, why: poor ?? (q.hook || (q.held ?? 0) >= K.turns ? 'It is held already' : inRubble(s, q.x, q.y) ? 'It lies in rubble' : 'Too far from her') })

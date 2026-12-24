@@ -34,13 +34,13 @@ export const WORDS = {
   lasts(v) {
     if (v.left == null) return null
     const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3
-    return { of, half, near: v.left <= 4, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They break off', says: 'Whoever is left breaks off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
+    return { of, half, near: v.left <= 4, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He flies off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They fly off', says: 'Whoever is left flies off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
   },
   /** What the turn at the top of the page means in this fight. */
-  turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} With ${q.half} hull or less by then he is beaten.` : `After turn ${q.of} whoever is left breaks off, and she has won.` },
-  most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
-  gone: { won: 'He breaks off, beaten', away: 'He gets away' },
-  ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
+  turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} With ${q.half} hull or less by then he is beaten.` : `After turn ${q.of} whoever is left flies off, and she has won.` },
+  most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Inner Walls, his or hers
+  gone: { won: 'He flies off, beaten', away: 'He gets away' },
+  ran: (q) => (q.length === 1 ? `the ${q[0].name} flies off: you win` : 'they fly off: you win'),
   rubble: given.rubble, mass: given.mass, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),

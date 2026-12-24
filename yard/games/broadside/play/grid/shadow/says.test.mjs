@@ -103,10 +103,10 @@ test('where his armor is passed and what lies in his bay takes the rest, his sid
   const [m] = taken(future(rules, s, 1)).marks.filter((q) => q.to === 'him'); assert.deepEqual([m.all, m.n, amount(m)], [4, 0, '0'])
 })
 
-// "rail: 1" stood in the box of a Boarder beside her: the word the program has for her Deck Guard. (Act 2 by hand, 2026-12-24.)
+// "rail: 1" stood in the box of a Boarder beside her: the word the program has for her Hull Guard. (Act 2 by hand, 2026-12-24.)
 const boxes = (s) => { const f = future(rules, s, 1); return taken(f).marks.map((m) => [m.place, boxOf(f, m, WORDS, rules.gripped)]) }
 test('whoever brings something to a number is named as a player knows it, a part of hers and the rubble too', () => {
-  const s = board([['boarder', 8, 4, 1]]); s.parts = ['rail']; assert.deepEqual(boxes(s), [['', { title: 'Boarder', lines: ['Deck Guard: 1'], stops: '' }]])
+  const s = board([['boarder', 8, 4, 1]]); s.parts = ['rail']; assert.deepEqual(boxes(s), [['', { title: 'Boarder', lines: ['Hull Guard: 1'], stops: '' }]])
   for (const id of ['rubble', ...Object.keys(WORDS.parts)]) assert.match(called(id, WORDS), /^[A-Z]/)
 })
 

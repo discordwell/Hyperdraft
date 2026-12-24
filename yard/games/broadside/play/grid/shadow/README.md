@@ -15,9 +15,9 @@
 | `card:<uid>:<bay>:<far>` | a mine only: lays it on that bay, and it goes `far` spaces out from there, 1 to 3. The key's `to` is `{ cell }`, the place where it will lie when this turn has ended. Without `far` it is 1, and `to` is the bay. While it lies in the bay, `lies` of that bay is its place, and moves when her orders move her | the bay is open and empty, and nothing lies on that place |
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
-| `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
+| `card:<uid>:me` | an order card for her or for all (Draw Flights, Recall, All Ships Twice, Torpedoes Twice, Full Speed) | at once |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
-| `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
+| `card:<uid>:bow` | a Torpedo, a Heavy Torpedo or a Triple Torpedo goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
 | `send:<ship id>:<foe id>` | the nearest free place beside that foe, and **from now on it stays with that foe** and goes where it goes | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
@@ -47,7 +47,7 @@
 - `me.tube`, `him.tube`: what lies in the tube at a bow, in the words of a bay: `{ bay: 'bow', side: 'bow', at, cells: [the middle of her bow], holds: null | 'torpedo', id, shut: null, next, run, windows }` (`windows` only for hers). Nothing there: `holds: null`. `waits: true` and no `next`: rubble or a ship of its own lies right before the bow, and it stays in until that is gone. A Spread leaves it as three: `run[i].cells` are those of all three and `n` what they bring together. Its events are those of a bay with `bay: 'bow'`: `new`, then `go`, or `held`, `hit`, `gone` when the bows touch.
 - `me.full`: `{ port, starboard }`: three loaded guns on that side, each counts double.
 - `foes[i]`: as before, and `size`, `reached` (what will reach it this turn as things stand), `by` (`[{ id: ship id, 'torpedo' or 'gun', n }]`), `ends` (`null`, `'destroyed'`, `'crushed'`, `'taken'`, `'left'`), `held` (turns it cannot move), `hook` (true in the turn in which a Grapple closes on it: it still goes, and is held from the next one), `next` (where it lies after End turn).
-- `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets. `turns` (only where it is so): `[{ at, face }]`, where it turns in that turn and which way it flies from there: a drilled Torpedo or Slow Torpedo, or any with a Magazine, his and hers. The turn comes before the rest of its way, so its line is `at` of the piece, `turns[0].at`, the last of `cells`. It is a `turn` among the events.
+- `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets. `turns` (only where it is so): `[{ at, face }]`, where it turns in that turn and which way it flies from there: a drilled Torpedo or Heavy Torpedo, or any with Strong Warheads, his and hers. The turn comes before the rest of its way, so its line is `at` of the piece, `turns[0].at`, the last of `cells`. It is a `turn` among the events.
 - `hand`: `[{ uid, id, cost }]`. `piles`, `crew` (orders left, orders), `falls`, `comes`, `turn`, `note`: as before. `gone`: the cards that are out of the deck for the rest of the fight, `lost`: those among them that are lost for good. The run reads `lost` when a fight is over.
 
 ### Events, in the order they happen
@@ -128,7 +128,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 
 - `him`: the shape of `me`: `at`, `face`, `facing`, `cells`, `hull`, `hullMax`, `parts`, `speed`, `orders` (in words; a sealed one is not among them), `fires`, `full`, `ready`, `bays` (each with `cells`, `at`, `holds`, `id`, `n`, `hull`, `shut`, `next`, `run`), `shadow` (his way: certain for this turn), and
   - `cone: [{ by: -1 | 0 | 1, cells, sweeps }]`, for `me` as well: where he can lie after the turn after this one; `sweeps`: every space he passes over on that way. Only what is possible: with all three orders spent in the open there is one outline.
-  - `also: [{ by, go, needs, cells }]`: where else he can lie then if he gives an order for it next turn, in the open, before she orders: with his Bow Thrusters, his Throttle, a Full Burn or a hard swing. `needs`: the ids of the parts and cards it takes, out of what everybody can see he has. For whoever asks (pointing at him), fainter than the cone. In `cone` or in `also` he always is, if no bow stops him, no Pusher moves him and he has room to swing.
+  - `also: [{ by, go, needs, cells }]`: where else he can lie then if he gives an order for it next turn, in the open, before she orders: with his Swing Thrusters, his Throttle, a Full Speed or a hard swing. `needs`: the ids of the parts and cards it takes, out of what everybody can see he has. For whoever asks (pointing at him), fainter than the cone. In `cone` or in `also` he always is, if no bow stops him, no Pusher moves him and he has room to swing.
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.
   - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `crew` (how many he has a turn), `gone`, `out`.
@@ -141,7 +141,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `left`: turns until he gets away; `null` when he does not. `chase`: the turn from which on he comes for her and makes one space more than she does (`cone` reckons with it the turn before); `null` for whoever does not.
 - `foes`: small foes that stand on his side.
 
-`WORDS.match`: what is new against a captain, in nine sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
+`WORDS.match`: what is new against a captain, in nine sentences, as `WORDS.turn` for every fight. With Armor Up `me.armor` is there in a small fight as well.
 
 ### Events in a match
 
@@ -168,7 +168,7 @@ Each step runs for both sides from the same board, and only then is counted what
 
 **Armor.** 2 on each long side, 4 on the bow, 0 behind, for both. In a turn in which the plates of a bow stop something one of them goes for good (`worn`, `RULES.strips`). What reaches a side in a turn is added up in the order above and the first of it does nothing. The rest hits what lies in the bay it meets, or the hull. A bay is shut next turn only if something came past the armor.
 
-**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow both ram: 1 off each, and in the event `dmg` is hers and `cost` is his. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn cannot be ordered then, a swing can), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
+**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow both ram: 1 off each, and in the event `dmg` is hers and `cost` is his. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Speed cannot be ordered then, a swing can), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
 
 **In the way.** A small ship that lies where the other great ship comes is crushed. Flights get out of the way, and so does whoever stays with that great ship.
 

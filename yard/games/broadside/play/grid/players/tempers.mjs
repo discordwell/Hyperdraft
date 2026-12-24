@@ -9,7 +9,7 @@ const temper = (more, tells) => ({ ...PLAIN, ...more, tells })
 export const TEMPERS = {
   /** Wants his bow in her side and pays for it with hull. */
   ram: temper({ care: 7, bite: 11, near: 4, pull: 3, ram: 40, bow: 3, guns: 0.6, salvo: 2, ships: 0.8 }, [
-    'He swings toward her even when his guns would bear if he did not.', 'His Frigates and Grapples go to her way out and not to her side.', 'He takes a hit on the bow to come closer, and the bow wears.']),
+    'He swings toward her even when his guns would bear if he did not.', 'His Tacklers and Grapples go to her way out and not to her side.', 'He takes a hit on the bow to come closer, and the bow wears.']),
   /** Never closes, and lets what he has out do the work. */
   hangar: temper({ care: 13, bite: 9, near: 15, pull: 3, ships: 2.2, hunt: 1.2, ram: 0, guns: 0.4, stern: 4, bow: 0 }, [
     'He swings away as soon as she can reach him in two turns.', 'He launches before he does anything else, every turn he can.', 'He calls a flight home a turn too early, never one too late.']),
