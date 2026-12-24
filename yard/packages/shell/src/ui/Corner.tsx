@@ -166,6 +166,9 @@ const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) +
  * holds its own way out, and lies over it. In a game with the wiki every game is to have (game.ts `WikiParts.frame`) it is
  * live over that too: the wiki's sign shuts it, and another sign shuts it and opens what it opens, for what stands under
  * the wiki is the page as it was.
+ *
+ * Over the wiki and over a drawer it says `data-page-covered`, and theme/css.ts then hides every UNDO in it, the game's own
+ * too: what a step back changes could not be seen, and the drawer's own sign to shut it may lie right under the button.
  */
 export function CornerLayer(props: { readonly box: DesignBox; readonly fight: boolean; readonly panel: "covers" | "bar" | null; readonly inert: boolean }) {
   const store = useStore();
@@ -197,7 +200,7 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
       ref={el}
       data-region="corner"
       data-at-once=""
-      {...(overWiki ? { "data-over-wiki": "" } : {})}
+      {...(overWiki || drawer !== null ? { "data-page-covered": "" } : {})}
       inert={props.inert || (under && !overWiki)}
       style={{ position: "absolute", top: 0, right: 0, zIndex: overWiki ? Z.corner : under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}
       onClickCapture={(e) => {

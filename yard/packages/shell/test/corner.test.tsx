@@ -16,13 +16,15 @@ import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
+import { skinCss } from "../src/theme/css.ts";
 import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { fullDrawer } from "../src/ui/Drawer.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { RunBar } from "../src/ui/RunBar.tsx";
 import { Tips } from "../src/ui/Tip.tsx";
+import { UndoButton } from "../src/ui/UndoButton.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
-import { tiny } from "./fixture/game.tsx";
+import { tiny, tinySkin } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
@@ -131,6 +133,20 @@ describe("the corner", () => {
       return { words: tips.get(), lost: down.defaultPrevented || click.defaultPrevented };
     };
     for (const name of ["deck", "map"]) expect(pressed(name), name).toEqual({ words: null, lost: false });
+  });
+
+  // Seen in a game, 2026-12-24: its own UNDO hung over the sign that shuts the open deck.
+  it("shows no UNDO over an open drawer, not the game's own either, and shows it again once that is shut", () => {
+    const own = createElement(UndoButton, {}), store = inRun(withCorner(undefined, { corner: () => own }));
+    const [, covered] = /\[data-region="corner"\]\[([\w-]+)\] \[data-control="undo"\] \{ visibility: hidden; \}/.exec(skinCss(tinySkin))!;
+    const shows = (): boolean => {
+      const drawn = render(store, layer(store));
+      expect(signs(drawn)).toEqual(["undo"]);
+      return !tagsWith(drawn, { "data-region": "corner" })[0]!.includes(covered!);
+    };
+    const at = [shows()];
+    for (const open of ["deck", null, SETTINGS_DRAWER, null]) at.push((store.openDrawer(open), shows()));
+    expect(at).toEqual([true, false, true, false, true]);
   });
 
   it("has its place kept free at the bar's end, where a bar without one has the wiki and the menu", () => {

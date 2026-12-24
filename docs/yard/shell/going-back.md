@@ -32,6 +32,8 @@ Most of it needs nothing. Look at these five:
 2. **`<UndoButton>` where the game's own table wants it.** The shell draws one beside the corner's signs on every page whose game has none, never two.
    Outside a fight a game may place its own while `undoStands(snap)` says so. A button a game draws itself takes `useUndoPress()`:
    spread its `button` on yours and draw its `arrow()` last in it, and it has the press, the hold, the right click, the small arrow, the keys and the words (Pelagic's `client/undo.tsx`).
+   In the game's corner (`Views.corner`) the shell hides it over an open drawer and over the wiki, so the game need not. What the game draws
+   around the button, a stone or a plate, it hides itself.
 3. **`snap.shell.back`** is true on a page he came to by going back. What a game plays by itself as a page opens (a film, an arrival, a sum that counts) asks it
    and stands at its end. CSS animations that end are finished by the shell; those that run for ever are left alone.
 4. **A stage that remembers.** One who is dead, gone or on the move in the game's own scenery has to come back when the scene says so, on the same page and in the
