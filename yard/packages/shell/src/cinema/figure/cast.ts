@@ -192,7 +192,7 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 
 const LYING_MS = 1e4;
 /** In what share of its way down what he bore is out of his hand. */
-const LETS_GO = 0.12;
+const LETS_GO = 0.3;
 /** Where a piece of it is at a moment of that (joints.ts `Apart`). */
 function apartAt(goes: Apart, by: number): readonly [number, number, number, number, number] {
   const next = goes.findIndex(([at]) => at > by), b = goes[next === -1 ? goes.length - 1 : next]!, a = goes[next === -1 ? goes.length - 1 : Math.max(0, next - 1)]!, u = b[0] > a[0] ? (by - a[0]) / (b[0] - a[0]) : 1;
