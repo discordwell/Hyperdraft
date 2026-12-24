@@ -46,6 +46,9 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
+    // What goes through a ship is larger as it comes out of it.
+    else if (e.t === "grow" && e.id === of.id && of !== last) along.set(e, { of, after: hits });
+    else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
   }
   return { flies, along };
 }
@@ -261,8 +264,10 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "gives": if (foe !== undefined) { foe.hull = Math.max(0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = e.left ?? foe.hull - n; s.counts(id, -n);
+        // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
+        if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
-        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) bits(at(id), "#8da0b3", 7);
+        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(at(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
@@ -291,6 +296,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "drink": case "heal": s.returns(n); v.blood = Math.min(v.max, v.blood + n); break;
+    case "home": s.comesHome(id, n); break;
     case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
@@ -304,7 +310,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === FALLS_ON) { s.letsFall(); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
+    case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
     case "won": s.homeward(); break;
     case "goes": s.dies(); break;
