@@ -58,8 +58,8 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
     <div className="dc-ending">
       <div className="dc-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'}>
         <div className="dc-end-wall" data-long={words.indexOf(' ') > 3 ? '' : undefined}>
-          {won === false ? <span className="dc-end-who"><Die tone="you">{board.you.life}</Die><Lamp /></span>
-            : <span className="dc-end-who"><span className="dc-end-head"><Person name={faceOf(played.foe.name, played.foe.id)} flip /></span><Die tone="foe">{board.foe.life}</Die></span>}
+          {won === false ? <span className="dc-end-who"><Die tone="you" broken={board.you.life <= 0}>{board.you.life}</Die><Lamp /></span>
+            : <span className="dc-end-who"><span className="dc-end-head"><Person name={faceOf(played.foe.name, played.foe.id)} flip /></span><Die tone="foe" broken={board.foe.life <= 0}>{board.foe.life}</Die></span>}
           <Windows words={words} won={!!won} seen={seen} countries={countriesOf(board)} />
         </div>
         <div className="dc-end-foot">

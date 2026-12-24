@@ -91,6 +91,12 @@ def _grow(st: State, side: Side, rng: random.Random) -> Optional[Move]:
     return found
 
 
+def feeding(st: State, rng: random.Random) -> Optional[Move]:
+    """What the side to move would feed now, if anything. Not each time the same."""
+    who = C.to_move(st)[0]
+    return _feed(st, who, st.sides[who], st.sides[who].hand, rng)
+
+
 def _feed(st: State, who: int, side: Side, hand: list[Held], rng: random.Random) -> Optional[Move]:
     if C.feeds(st, who) <= 0:
         return None

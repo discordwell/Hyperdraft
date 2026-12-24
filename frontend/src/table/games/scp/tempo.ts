@@ -15,8 +15,12 @@ export const givesTo = (act: string | undefined): [ms: number, weight: number] =
 /** A door that slams meets its other half after this long. */
 export const SLAM_MS = 190;
 
-/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`. */
-export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400 } as const;
+/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. */
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900 } as const;
+
+/** The thieves have won. The lid meets the box (`shuts`), and with that it is over: the whole page is red. Then nothing moves until they are off with it (`runs`, for `takes`),
+ *  and behind them one place after the other goes black, from the one they robbed outwards (`next`). */
+export const STOLEN = { shuts: 460, runs: 820, takes: 1040, next: 110 } as const;
 
 /** A coin out of the purse until it lies: down, up once, and down. */
 export const FALLS_MS = 520;

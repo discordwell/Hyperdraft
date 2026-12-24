@@ -140,7 +140,7 @@
 .yg-plate[data-of=went] [data-name=by] { opacity: .72; }
 .yg-plate[data-of=out] { position: relative; }
 .yg-plate[data-of=out]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 46%, #ff5b50 46% 54%, transparent 54%); }
-.wiki-signs .yg-plate { gap: .42em; margin: 0; }
+.t-wiki .yg-plate { gap: .42em; margin: 0; }
 .yg-plate [data-name=up] { width: .62em; color: #1c7a5e; }
 .yg-plate [data-name=down] { width: .62em; color: #6d2b6b; }
 
@@ -706,8 +706,6 @@
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
 .t-intro-picture:has(> .yg-piece) { grid-template: 100% / 100%; } /* cut on both sides alike where there is less room */
-.wiki-pictures .yg-piece { scale: .96; }
-@container wiki (max-width: 520px) { .wiki-pictures .yg-piece { scale: .6; } }
 .yg-piece-court { position: absolute; display: block; isolation: isolate; }
 .yg-piece .yg-body { position: absolute; }
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }

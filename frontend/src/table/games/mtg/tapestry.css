@@ -114,6 +114,14 @@
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
 .ty-life { border-radius: 0; }
 .ty-pole { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+/* None left: the pole snaps, leans over with what is nailed to it, and the rest of the banner falls (`Standard`). */
+.ty-snapped { transform-origin: 18px 150px; transform: translate(5px, 16px) rotate(17deg); animation: ty-snaps .5s cubic-bezier(.3, 0, .5, 1); } .ty-torn { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: ty-torn 1s cubic-bezier(.4, 0, .8, .7); }
+.ty-life[data-broken] .ty-num { transform-origin: 3% 126%; transform: translate(calc(var(--u) * -10), calc(var(--u) * 16)) rotate(17deg) scale(.82); animation: ty-num-snaps .5s cubic-bezier(.3, 0, .5, 1); }
+@keyframes ty-snaps { from { transform: none; } 45% { transform: translate(6px, 20px) rotate(27deg); } 72% { transform: translate(5px, 15px) rotate(13deg); } }
+@keyframes ty-num-snaps { from { transform: none; } 45% { transform: translate(calc(var(--u) * -8), calc(var(--u) * 20)) rotate(27deg) scale(.86); } 72% { transform: translate(calc(var(--u) * -10), calc(var(--u) * 15)) rotate(13deg) scale(.82); } }
+@keyframes ty-torn { from { transform: none; opacity: 1; } 30% { transform: translate(26px, 14px) rotate(-14deg); opacity: 1; } 80% { opacity: 1; } to { transform: translate(64px, 190px) rotate(38deg); opacity: 0; } }
+/* Before the last blow of a match (`stepsBack`) the colours leave the cloth, but for whoever strikes and the banner it is aimed at. */
+.ty-veil { inset: 0; z-index: 899; opacity: 0; pointer-events: none; background: #100b18cc; } .ty-life[data-ends] { z-index: 901; }
 .ty-life[data-can=spot] .ty-flag { stroke: #ffcf6d; stroke-width: 6; } .ty-life[data-aimed] .ty-pole, .ty-life[data-struck] .ty-pole { filter: drop-shadow(0 0 calc(var(--u) * 4) #fff) drop-shadow(0 0 calc(var(--u) * 12) #ffcf6d); }
 .ty-if { position: absolute; left: 14%; top: calc(var(--u) * 148); white-space: nowrap; font-style: normal; font-weight: 700; font-size: calc(var(--u) * 23); line-height: 1; color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
 .ty-speed { position: absolute; z-index: 99; display: flex; gap: calc(var(--u) * 1); }
@@ -207,8 +215,8 @@
 .ty-beside { display: flex; gap: calc(var(--u) * 7); }
 .ty .t-controls { display: flex; flex-direction: row; gap: calc(var(--u) * 12); }
 .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { position: relative; min-height: calc(var(--u) * 58); min-width: 0; padding: 0 calc(var(--u) * 8); border-radius: 0; color: var(--ink); background: var(--cream); font: 800 calc(var(--u) * 27)/1 Grenze, Palatino, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--cream), inset 0 0 0 calc(var(--u) * 4.4) #b99a63, 0 calc(var(--u) * 6) calc(var(--u) * 12) #0d061366; }
-.t-table .ty .t-controls > .t-button { flex: 1 1 auto; }
-.t-table .ty .t-controls > .t-end { flex: 1.5 1 auto; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
+.t-table .ty .t-controls > .t-button { flex: 1 1 auto; } .t-table .ty .t-controls > .t-undo { flex: none; width: calc(var(--u) * 116); } /* it keeps its place, also while no big one stands beside it */
+.t-table .ty .t-controls > .t-end { flex: 1 1 0; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
 .t-table .ty .t-end[data-quiet] { background: #cbbfa6; }
 .t-table .ty .t-button[aria-disabled] { filter: saturate(.4) brightness(.8); }
 .t-table .ty .ty-small { flex: 1; min-height: calc(var(--u) * 38); padding: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 20); }
@@ -379,7 +387,7 @@
 /* ---- each sign in the middle of a sentence: the wiki (`manual.tsx`) */
 .ty-told { --u: .74px; --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--ink); font: 800 21px/1 Grenze, serif; font-feature-settings: 'lnum'; white-space: nowrap; }
 @media (max-width: 699px) { .ty-told { --u: 1.05px; } }
-.wiki-signs .ty-told { margin: 0; } .ty-told :is(.ty-speed, .ty-loyalty, .ty-marks, .ty-more, .ty-land) { position: static; } .ty-told .ty-pt { font-size: calc(var(--u) * 32); }
+.t-wiki .ty-told { margin: 0; } .ty-told :is(.ty-speed, .ty-loyalty, .ty-marks, .ty-more, .ty-land) { position: static; } .ty-told .ty-pt { font-size: calc(var(--u) * 32); }
 .ty-told-flag { --u: .3px; width: 66px; height: 50px; margin-right: 0; overflow: clip; justify-content: flex-start; } .ty-told-flag .ty-life { position: absolute; left: 0; top: 4px; width: 66px; height: 99px; } .ty-told-flag .ty-num { top: 13px; height: 25px; font-size: 26px; }
 .ty-told-later { padding: 1px 7px 2px; border-radius: 6px; background: var(--cream); box-shadow: 0 0 0 1.5px var(--ink); } .ty-told-later[data-way=down] { color: var(--down); } .ty-told-later[data-way=up] { color: var(--up); }
 .ty-told-land .ty-land { width: 30px; height: 30px; }
