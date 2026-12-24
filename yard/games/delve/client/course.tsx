@@ -104,6 +104,9 @@ export function Chip(props: { readonly glyph: string; readonly n?: number | null
 
 const rel = (r: Rect, within: Rect): Rect => ({ x: r.x - within.x, y: r.y - within.y, w: r.w, h: r.h });
 
+/** The block whose face the seam is, or null where its ore is dug from any (the Geode). */
+const seamEnd = (course: Pick<CourseView, "len" | "seam">): number | null => (course.seam.all === true ? null : course.len - 1);
+
 /** One block: its face, what stands on it, its rime, the seam on the face, and while a card is held, whether it takes it. */
 function Block(props: {
   readonly b: CourseView["blocks"][number];
@@ -165,7 +168,7 @@ function Block(props: {
   // A thing built on a block is no card a right-click opens: its words say nothing of a peek.
   const does = standing === undefined || s === null ? null : standsDo(standing, s, props.o.inner, props.firesAt);
   // The seam's ore on the face: a chip with its words. On a phone the block's list holds them, so the block itself says only where it is (as asked, 2026-12-23: said once).
-  const phone = isPhone(l), seamHere = (b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
+  const phone = isPhone(l), seamHere = (b.face || (seamEnd(course) === b.at && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
   const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, phone && seamHere !== null ? "" : props.diggers);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : rest;
@@ -364,7 +367,7 @@ export const UNDER_MAN = "It stands here for the fight. While the Hall Miner is 
 export function blockWords(b: CourseView["blocks"][number], course: CourseView, does: string | null, floor: number | null = null, diggers: string = STARTER_DIGGERS): TipWords {
   const title = `Block ${b.at + 1}`;
   const what = does === null ? "" : ` ${does}`;
-  const covers = b.at === course.len - 1 && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
+  const covers = seamEnd(course) === b.at && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light says so.
   const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : b.stands?.dark === true ? ` ${TAKEN_LIGHT}` : "";
   if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here sends it to the discard pile." : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : "It stands here for the fight and activates every turn.") + what + lamp + covers };
@@ -572,12 +575,12 @@ function growsBy(o: DelveObs, mark: FireMark): Grows {
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone = false): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
-  const soft = faceSoft(o);
+  const soft = faceSoft(o, uid);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
   // On a phone, whose tile holds no words, the face's own mark says it, and is listed with these.
-  const digs = o.turn?.dug[uid]?.some((n) => n > 0) === true && !phone ? digFires(o) : null, dug = digs === null ? "" : ` ${digWords(o.turn!.course, digs)}`;
+  const digs = o.turn?.dug[uid]?.some((n) => n > 0) === true && !phone ? digFires(o, uid) : null, dug = digs === null ? "" : ` ${digWords(o.turn!.course, digs)}`;
   // Its sign counts the blows of every fire (2026-12-23: a Hammer that Forge Bellows fire twice shows 5 ×4 beside "for 5, twice").
   const fires = fireMarks(o.turn?.fires ?? []).get(uid);
   const again = fires !== undefined && fires.times > 1 ? ` This Work activates it ${fires.times} times.` : "";
@@ -845,10 +848,10 @@ export const digSaid = (course: Pick<CourseView, "seam">, dig: FaceDig): TipWord
  * hits as the card's words say (2.9; T7 r6 fixer, 2026-12-09, looker-rules 3).
  */
 export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string {
-  const { seam } = course;
+  const { seam } = course, whose = seam.all === true ? "its" : "the seam's";
   // A4 r2 fixer (2026-12-19; LN446): the dig is the preview's own, and a Claim Cairn to its left adds ore to the seam in the
   // Work, so a dig may take more than the seam holds now: then it names no share of it ("digs 4 of its 2").
-  const of = dig.took <= seam.ore ? ` of the seam's ${seam.ore}` : "";
+  const of = dig.took <= seam.ore ? ` of ${whose} ${seam.ore}` : "";
   const digs = `It digs ${dig.took}${of} ${tierName(seam.metal)} ore this Work`;
   const up = dig.blast === undefined ? "" : ` ${blastWords(dig.blast)}`;
   if (dig.hits === 0) return `${digs}, instead of hitting.${up}`;
@@ -1239,7 +1242,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // On a phone, the face a thing stands on: the seam's chip stands in the row of marks over its block, as a laid card's
   // face's does. Regression (delve-merge verify-r1, fell-face-wall at 750, 800 and 844): in a phone's block, a finger
   // wide, the wall's after chip wrapped under its health, and the seam's chip at the face's foot stood over its number.
-  const seamOver = isPhone(l) ? (course.blocks.find((b) => b.at === course.len - 1 && b.stands !== null && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
+  const seamOver = isPhone(l) ? (course.blocks.find((b) => seamEnd(course) === b.at && b.stands !== null && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
+  // Where the ore is dug from any block (the Geode), what each card digs stands over that card on a phone, whose tile holds no words.
+  const digsBy: ReadonlyMap<number, FaceDig> = new Map(isPhone(l) && fired === 0 && course.seam.all === true ? row.laid.flatMap((x) => { const d = digFires(o, x.uid); return d === null ? [] : [[x.at, d] as const]; }) : []);
   const floor = digFloor(o, course);
   const diggers = faceDiggers(o);
   const walls: ReadonlyMap<number, WallAfter & { readonly name: string }> = fired === 0 ? laidWalls(o) : new Map();
@@ -1272,7 +1277,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
   const told = signsOf(m), signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
-  const rowAt = [...new Set([...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null || (!faceSays && digs === 0) ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
+  const rowAt = [...new Set([...digsBy.keys(), ...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null || (!faceSays && digs === 0) ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
   const wallLine = (wall: WallAfter & { readonly name: string }): string => {
     const toll = then === "" ? null : wallThen(wall);
@@ -1287,7 +1292,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   for (const b of course.blocks) {
     if (b.stands === null || under.has(b.at)) continue;
     const has = built.get(b.stands.uid);
-    built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(b.at === course.len - 1 && course.seam.ore > 0 ? { ore: true } : {}) });
+    built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(seamEnd(course) === b.at && course.seam.ore > 0 ? { ore: true } : {}) });
   }
   const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => bearer(o, b));
   // The Gas Toad's gas over her blocks (gas.tsx), and what sets it off this turn.
@@ -1323,6 +1328,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(loosed?.at === at ? [{ glyph: "ore", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
+      ...(digsBy.has(at) ? faceMarkListed(course, digsBy.get(at)!, null, false, floor, null, diggers) : []),
       ...(face?.at === at ? faceMarkListed(course, dig, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
     ];
   };
@@ -1331,7 +1337,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid)), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid)), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : digsBy.has(at) ? { dig: digsBy.get(at)!.took, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   // The blocks a Great Digger comes up through this turn, and those of them a card is held over now: laid there as the page
@@ -1421,6 +1427,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {(empties.get(at) ?? []).map((c) => (
               <Chip key={c.glyph} glyph={c.glyph} lead={<span>{c.mark}</span>} dashed u={0.7} tip={c.words} />
             ))}
+            {digsBy.has(at) && <FaceMark course={course} dig={digsBy.get(at)!} cover={null} unfired={false} floor={floor} diggers={diggers} soft={null} />}
             {face?.at === at && faceSays && <FaceMark course={course} dig={dig} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={unfiredAt(at)} floor={floor} diggers={diggers} soft={soft} />}
             {face?.at === at && <SeamTaken n={digs} />}
             {seamOver?.at === at && seamOver.stands !== null && <SeamChip course={course} cover={seamOver.face ? null : { name: seamOver.stands.name, now: true }} floor={floor} diggers={diggers} />}

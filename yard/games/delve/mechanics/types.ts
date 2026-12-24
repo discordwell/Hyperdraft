@@ -563,7 +563,8 @@ export type CourseState = {
    */
   rime: { n: number; until: number; at?: readonly number[] };
   /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
-  seam: { readonly metal: Tier; ore: number; readonly start: number };
+  /** `all`: every block is its face, whatever stands on the last one, for the ore is in a foe that lies over them all (2026-12-24, course/foes/geode.ts). */
+  seam: { readonly metal: Tier; ore: number; readonly start: number; all?: true };
   /** The seam's ore dug this fight: what `progress` reads. */
   dug: number;
   /** Ore shaken loose this fight (Struck Lode): ore dug, not the seam's; Burst the Vein counts it, `progress` does not. */
@@ -696,6 +697,11 @@ export type FoeSign = {
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
     /**
+     * The Geode (2026-12-24): a hit of this card's does the shut stone no harm and knocks `n` ore out of it; this card has the
+     * last ore out, and it falls open; it has shut again, and holds `n`.
+     */
+    | "knocks" | "empties" | "fills"
+    /**
      * The King in gold. This card of hers, or on him what is no hit (his Cracks), takes `off` from his number; his menders
      * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
      * then, `whole`: what it is with nothing off it. Or `n` of this card's hit is lost, since it brought him to a notch.
@@ -808,6 +814,8 @@ export type FoesInWork = {
   readonly swings: (at: OnBlocks) => void;
   /** A light has been lit on these blocks. */
   readonly lights: (at: OnBlocks) => void;
+  /** A card or thing on these blocks has dug `n` ore out of the seam. */
+  readonly dug: (at: OnBlocks, n: number) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */

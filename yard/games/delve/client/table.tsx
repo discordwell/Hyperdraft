@@ -16,6 +16,8 @@ import type { DropTarget } from "../../../packages/shell/src/ui/drag.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
+import { notchesBehind } from "../mechanics/course/foes/foe.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
@@ -104,7 +106,9 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
   const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
   if (course === null || (m.shown ?? null) === null) return course;
   const out = m.view?.seam?.turn === turn ? m.view!.seam!.n : 0, by = m.view?.health?.turn === turn ? m.view!.health!.by : {};
-  const ore = Math.max(0, course.seam.ore - out);
+  // The Geode as it has shut again says how full it is.
+  const full = foesDid(m).findLast((s) => s.kind === "fills")?.n;
+  const ore = full ?? Math.max(0, course.seam.ore - out);
   const blocks = course.blocks.map((was) => {
     // The ore is out of the block as it is dug. Regression (a stranger's round, 2026-12-23): all of it dug, it stayed drawn there until the foes were done.
     const b = was.face && ore === 0 ? { ...was, face: false } : was;
@@ -112,6 +116,27 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
     return now === undefined ? b : { ...b, stands: { ...b.stands!, health: Math.max(0, (now.stood ? 0 : b.stands!.health) + now.n), flat: b.stands!.flat && !now.stood } };
   });
   return { ...course, blocks, seam: { ...course.seam, ore } };
+}
+/** The ore in the seam as the page stands, and how much of that the row as laid will dig or knock out. */
+export function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { readonly left: number; readonly goes: number; readonly open: boolean } {
+  const began = courseOf(o)?.seam.ore ?? 0, left = courseNow(m)?.seam.ore ?? 0, turn = o.turn, open = left === 0 && (began === 0 || foesDid(m).some((s) => s.kind === "empties"));
+  // Shut again, it holds what it grew, and the row that took the last is done.
+  if (turn === null || foesDid(m).some((s) => s.kind === "fills")) return { left, goes: 0, open };
+  return { left, goes: Math.max(0, oreOut(turn) - (began - left)), open };
+}
+/** The ore the row as laid takes out of the seam, dug and knocked out. */
+export const oreOut = (turn: CourseTurn): number =>
+  Object.values(turn.dug).flat().reduce((a, n) => a + n, 0) + turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
+/**
+ * What The Geode grows by for the notches of its bar this turn takes it past: how much, and the share of its bar where the last
+ * of them stands. Before the press as the row is laid; from there on (`live`) as far as its health has come.
+ * Null with none, and once it has shut on it. `e`: it as the turn began; `hp`: its health on the page.
+ */
+export function growsOf(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs, e: Pick<EnemyView, "hp" | "maxHp">, hp: number): { readonly n: number; readonly share: number; readonly live: boolean } | null {
+  if (foesDid(m).some((s) => s.kind === "fills")) return null;
+  const behind = (at: number): number => notchesBehind(at, e.maxHp, GEODE.parts), was = behind(e.hp), live = (m.view?.fired ?? 0) > 0 || m.view?.worked === encounterOf(o.inner)?.turn;
+  const now = live ? behind(hp) : (o.turn?.after.signs.find((s) => s.kind === "fills")?.n ?? 0) - (courseOf(o)?.seam.start ?? 0);
+  return now <= was ? null : { n: now - was, share: 1 - now / GEODE.parts, live };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -876,7 +901,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
-export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_badger: "badger", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_badger: "badger", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold", delve_geode: "geode" };
 /** The boss as the page has him now; null where none stands. */
 export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
   const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);
@@ -997,7 +1022,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o) };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
@@ -1512,11 +1537,11 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
 }
 
 /**
- * The Lake Serpent's coils, or the King's notches or the Badger's, as the health bar is cut at them; and with one who waits with this boss
+ * The Lake Serpent's coils, or the notches of the King, the Badger or the Geode, as the health bar is cut at them; and with one who waits with this boss
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : f?.ask === "geode" ? { part: max / GEODE.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -2715,12 +2740,12 @@ export function digFloor(o: DelveObs, course: Pick<CourseView, "seam">): number 
 /** A digging card laid on the seam's face too soft to dig it: its uid and name, the tier it fires at, the seam's metal. */
 export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number; /** It has no hit to make instead (a deal's card). */ readonly hitsNone?: true };
 
-/** The card laid over the seam's face in the row as laid, with its card, or null. */
-function onFace(o: DelveObs): { readonly turn: CourseTurn; readonly uid: number; readonly card: string; readonly name: string } | null {
+/** The card laid over the seam's face in the row as laid, with its card, or null; where the ore is dug from any block (`seam.all`), the laid card asked about. */
+function onFace(o: DelveObs, uid?: number): { readonly turn: CourseTurn; readonly uid: number; readonly card: string; readonly name: string } | null {
   const turn = o.turn;
-  const face = turn?.course.blocks.find((b) => b.face);
-  if (turn === null || face === undefined) return null;
-  const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
+  const all = turn?.course.seam.all === true, face = turn?.course.blocks.find((b) => b.face);
+  if (turn === null || (!all && face === undefined)) return null;
+  const laid = o.row.find((l) => (all ? l.uid === uid : l.at <= face!.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face!.at));
   const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
   return laid === undefined || card === undefined ? null : { turn, uid: laid.uid, card: card.card, name: cardLabel(card) };
 }
@@ -2755,8 +2780,8 @@ export const faceDiggers = (o: DelveObs): string => diggersNamed(playedGame(o.in
  * (course/keepsakes.ts `keptData`, ops/dig.ts `canDig`), so the Auger, which digs a seam of any metal, is never too
  * soft, and a Pick under Keld's Stamp, which digs no more, is no card too soft but one that hits.
  */
-export function faceSoft(o: DelveObs): Soft | null {
-  const on = onFace(o);
+export function faceSoft(o: DelveObs, uid?: number): Soft | null {
+  const on = onFace(o, uid);
   if (on === null) return null;
   const { turn } = on;
   const played = playedGame(o.inner);
@@ -2787,8 +2812,8 @@ export function digForecast(o: DelveObs): number | null {
  * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before a Claim Cairn added to it or
  * Hammer and Gad, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
  */
-export function digFires(o: DelveObs): FaceDig | null {
-  const on = onFace(o);
+export function digFires(o: DelveObs, uid?: number): FaceDig | null {
+  const on = onFace(o, uid);
   const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
   const took = fires.reduce((a, n) => a + n, 0);
   const blast = blastName(o);

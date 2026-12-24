@@ -63,7 +63,7 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
  * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`on`) on the bar
  * itself, as the boss's body ends at the plate's top and his signs stand under the bar.
  */
-export function AtNotch(props: { /** Whose bar it is: it comes with his plate. */ readonly of: FigureId; readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
+export function AtNotch(props: { /** Whose bar it is: it comes with his plate. */ readonly of: FigureId; readonly kind: string; /** Drawn in place of the figure of its `kind`, so wide. */ readonly face?: { readonly node: ReactNode; readonly w: number }; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
   const { h, share } = props, on = props.on === true, there = useAlong(props.of);
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
@@ -84,16 +84,34 @@ export function AtNotch(props: { /** Whose bar it is: it comes with his plate. *
     return () => seen.disconnect();
   }, [share, on]);
   // On a light tab of his own, as a dark figure on the dark plate and the place's ground is not to be seen at this size.
-  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
+  const art = look.figureArt(props.kind), w = props.face?.w ?? Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
   const [wide, tall] = [w + 2 * pad, h + 2 * pad];
   return (
     <span ref={me} {...(on ? {} : tip)} data-at-notch={props.kind} data-goes-with={props.of} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (on ? tall / 2 : tall + stem), width: wide, height: tall + stem, ...arrivedStyle(there), ...(at === null ? { visibility: "hidden" } : {}), zIndex: "var(--z-live)", ...(on ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: on ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
       {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [on ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
       {!on && <span style={{ position: "absolute", left: wide / 2 - 1.5, top: tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />}
       <span style={{ position: "absolute", inset: `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
-        <Art artKey={art} w={w} h={h} fit="contain" />
+        {props.face?.node ?? <Art artKey={art} w={w} h={h} fit="contain" />}
       </span>
     </span>
+  );
+}
+
+/**
+ * The ore The Geode grows by at the notches of its bar (2026-12-24, as asked: "seen on the bar as she passes it"): how much,
+ * at the last of them the Work as laid takes it past, and as the Work runs at each as its health falls past it, till it shuts.
+ */
+export function OreAtNotch(props: { readonly of: FigureId; readonly grows: { readonly n: number; readonly share: number; readonly live: boolean }; readonly h: number; readonly on?: boolean }) {
+  const { grows, h } = props, pace = usePace(), size = Math.round(h * 0.7), digits = Math.round(h * 0.62);
+  return (
+    <>
+      <style>{CALLED_CSS}</style>
+      <AtNotch
+        key={grows.live ? grows.n : "told"} of={props.of} kind="ore" share={grows.share} h={h} on={props.on === true} {...(grows.live && pace > 0 ? { breaks: pace } : {})}
+        words={{ title: `${grows.n} more ore`, line: "Each notch of its health it comes past puts one more ore in it, from the next time it shuts." }}
+        face={{ w: size + digits * 1.3, node: <span className="num" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: h, fontSize: digits, fontWeight: 700, color: INK.coal }}>+{grows.n}<Glyph name="ore" size={size} /></span> }}
+      />
+    </>
   );
 }
 

@@ -16,6 +16,7 @@
 import type { ActionDef, ActionId, Difficulty, EnemyDef, EnemyId, EnemySlot, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import { SHOCK } from "../../mechanics/course/foes/eel.ts";
+import { GEODE, GEODE_MOVES } from "../../mechanics/course/foes/geode.ts";
 import { BREAKS_FOR } from "../../mechanics/course/foes/maren.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
 import type { Num } from "../hard.ts";
@@ -137,6 +138,8 @@ export const FOES_TWO = {
     moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", reach(BREATH))],
     order: [0, 1, 2],
   },
+  // The Geode (boss, 2026-12-24): how often it throws is the ore left in it, and its Snap grows (mechanics/course/foes/geode.ts).
+  geode: { name: "The Geode", hp: [430, 820], night: false, role: "boss", moves: [move(GEODE_MOVES.throws, "earth", reach(GEODE.throws), batter(GEODE.snaps)), move(GEODE_MOVES.shuts, "bite", batter(GEODE.snaps))], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.

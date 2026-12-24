@@ -967,7 +967,8 @@ export type CourseView = {
    * thing is whose count grows (Glowworm Jar).
    */
   readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly edgesUp?: number; readonly lift?: number }[];
-  readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
+  /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
+  readonly seam: { readonly metal: number; readonly ore: number; readonly start: number; readonly all?: true };
   readonly dug: number;
   readonly loose: number;
   /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
@@ -1042,6 +1043,7 @@ export type CourseView = {
  * it (block 4, the face)" named no card, and a Mattock laid on block 4 was refused).
  */
 function faceLine(v: CourseView): string {
+  if (v.seam.all === true) return stoneLine(v);
   const last = v.blocks[v.len - 1];
   if (last?.stands != null) return `${last.stands.name} stands on the last block, so nothing can dig`;
   if (last?.rime === true) return "the last block is frozen this turn, so nothing can be laid on it";
@@ -1057,6 +1059,14 @@ function faceLine(v: CourseView): string {
   const low = `no ${room.length > 0 ? "other " : ""}digging card in your hand is a high enough level for ${tierName(v.seam.metal)} ore`;
   if (room.length === 0) return low;
   return v.blocked.length < v.diggers ? `${room.join("; ")}; ${low}` : room.join("; ");
+}
+
+/** The same of ore dug from any block. */
+function stoneLine(v: CourseView): string {
+  const way = (r: CourseView["reach"][number]) => `${r.name}${r.after === undefined ? "" : ` once ${r.after.join(" and ")} ${r.after.length > 1 ? "are" : "is"} laid to its left`}`;
+  if (v.reach.length > 0) return `dig it from any block with ${[...new Set(v.reach.map(way))].join(" or ")}`;
+  if (v.diggers === 0) return "no card in your hand digs";
+  return v.blocked.length === v.diggers ? "no card that digs has room" : `no digging card in your hand is a high enough level for ${tierName(v.seam.metal)} ore`;
 }
 
 /** Blocks from 0 as a person counts them from 1: "block 4", "blocks 3 and 4", "blocks 2 to 4". */
@@ -1155,7 +1165,7 @@ export function courseLines(view: Json): string[] {
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
   const found = v.extra ?? 0, burnt = v.burnt ?? 0;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

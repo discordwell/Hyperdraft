@@ -491,6 +491,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:delve_adder": ["adder"],
   "e:delve_badger": ["badger"],
   "e:delve_toad": ["toad"],
+  "e:delve_geode": ["geode"],
   "e:delve_dam": ["the mother"],
   "e:delve_gnawer": ["gnawer"],
   "e:delve_eel": ["eel"],

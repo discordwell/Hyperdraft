@@ -337,7 +337,9 @@ function observe(es: EncSim, s: Json): Json {
   const c = st(s);
   const r = workRules(es.game, c.place);
   const free = freeBlocks(c, es.enc.turn, r);
-  const face = faceOf(c);
+  // The Geode's ore is dug from any block (2026-12-24): no block is its face, and a digger may end on each free one.
+  const face = c.seam.all === true ? null : faceOf(c);
+  const ends = c.seam.all !== true ? (face !== null && free[face] === true ? [face] : []) : c.seam.ore === 0 ? [] : free.flatMap((f, i) => (f ? [i] : [])).reverse();
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
   const grows = (b: Built) => r.data(b.card).spike?.grows ?? 0;
@@ -345,12 +347,11 @@ function observe(es: EncSim, s: Json): Json {
   // face are free, and digs where the tier it would fire at there reaches the seam, with what stands to its left or
   // beside the course raising it as the Work does (`tierAt`). One that does not fit is said to need its blocks, never to
   // be too low a tier.
-  const open = face !== null && free[face] === true;
   // The integrator (2026-12-12; P-lode's join 5): a hand card digs as the Work's dig reads it, with the keepsakes held
   // (Keld's Stamp's Picks dig nothing) and a deep digger's any metal (the Auger).
   const diggers = handOf(es, r.t).filter((h) => digsOf(h.card, r.data(h.card), es.run.relics) > 0);
-  const firstOf = (h: { readonly width: number }) => (face ?? 0) - h.width + 1;
-  const fits = (h: { readonly width: number }) => firstOf(h) >= 0 && free.slice(firstOf(h), (face ?? 0) + 1).every((f) => f);
+  const firstOf = (h: { readonly width: number }, end: number) => end - h.width + 1;
+  const fits = (h: { readonly width: number }, end: number) => firstOf(h, end) >= 0 && free.slice(firstOf(h, end), end + 1).every((f) => f);
   // T5 r8 F3 (player-model-d: "no digging card in your hand is a high enough tier", and the next Work a Pick laid right
   // of a Cairn from the same hand dug): a digger also digs with a card of the hand that lifts a tier laid to its left in
   // the same Work, one or two of them in the free blocks before it. `liftFor` is the cards it needs there, by uid: none
@@ -360,8 +361,8 @@ function observe(es: EncSim, s: Json): Json {
   // hint said no card in the hand could.
   const worked = withHeld(r, es.run.relics);
   const reads = startReads(es, c);
-  const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
-    const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
+  const digsWith = (h: (typeof diggers)[number], end: number, before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
+    const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h, end) }, ...before], r.t);
     return canDig(laid!.data, tierAt(c, laid!, worked, keptRow(es.run.relics, rest), reads) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
   };
   /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
@@ -380,14 +381,13 @@ function observe(es: EncSim, s: Json): Json {
     }
     return out;
   };
-  const liftFor = (h: (typeof diggers)[number]): readonly number[] | undefined => {
-    if (digsWith(h, [])) return [];
+  const liftFor = (h: (typeof diggers)[number], end: number): readonly number[] | undefined => {
+    if (digsWith(h, end, [])) return [];
     const others = lifters.filter((l) => l.uid !== h.uid);
     const sets = [...others.map((l) => [l]), ...others.flatMap((a) => others.filter((b) => b.uid !== a.uid).map((b) => [a, b]))];
-    for (const set of sets) for (const p of placings(set, firstOf(h))) if (digsWith(h, p)) return set.map((l) => l.uid);
+    for (const set of sets) for (const p of placings(set, firstOf(h, end))) if (digsWith(h, end, p)) return set.map((l) => l.uid);
     return undefined;
   };
-  const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
   const nameOf = (uid: number) => cardName(es, uid);
   // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
   const holder = (i: number): string | null => {
@@ -426,13 +426,14 @@ function observe(es: EncSim, s: Json): Json {
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
-    reach: open
-      ? diggers.flatMap((h) => {
-          const lift = fits(h) ? liftFor(h) : undefined;
-          return lift === undefined ? [] : [{ uid: h.uid, name: cardName(es, h.uid), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
-        })
-      : [],
-    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: cardName(es, h.uid), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
+    reach: diggers.flatMap((h) => {
+      for (const end of ends) {
+        const lift = fits(h, end) ? liftFor(h, end) : undefined;
+        if (lift !== undefined) return [{ uid: h.uid, name: cardName(es, h.uid), at: firstOf(h, end), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
+      }
+      return [];
+    }),
+    blocked: ends.length === 0 ? [] : diggers.filter((h) => !ends.some((end) => fits(h, end))).map((h) => ({ name: cardName(es, h.uid), from: Math.max(0, firstOf(h, ends[0]!)), to: ends[0]! })),
     // The hand's cards, then what stands on the course, each named once.
     fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map((k) => es.game.content.cards[k as never]?.name ?? k))],
     diggers: diggers.length,
