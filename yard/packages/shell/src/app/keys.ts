@@ -84,6 +84,8 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (e.key === "Escape") {
+    // The one that shuts a layer over the page is spent on it: the page under it has an Escape of its own (ui/TakeOut.tsx).
+    if (now.shell.drawer !== null || now.shell.intro) e.preventDefault();
     store.cancel();
     return true;
   }

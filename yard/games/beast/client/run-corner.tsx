@@ -12,6 +12,7 @@ import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunB
 import { deckSays } from "./bag.tsx";
 import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
+import { planStands } from "./grid.tsx";
 import { rightCorner } from "./phone/bar.tsx";
 import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -28,7 +29,7 @@ const MAP_TIP = { title: "The map", line: "Every room on this floor, and the way
 export function RunCorner({ box, model }: ViewProps<Shape>) {
   const o = pageObs(model);
   if (o === null) return null;
-  const hasMap = o.run.map !== undefined;
+  const hasMap = planStands(o);
   if (box.form === "phone") {
     const right = rightCorner(box.size.w), from = right.map.x;
     const key: CSSProperties = { ...KEY, position: "absolute", top: (PHONE.bar - 38) / 2, width: PHONE.tap, height: 38, fontSize: 18 };

@@ -37,7 +37,7 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells, planOver, planStands } from "../grid.tsx";
 import { HowHeComes, placeOnPlan } from "../how-he-comes.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
@@ -46,6 +46,7 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
 import type { Groups } from "../list.tsx";
 import { ASPECT } from "../list.tsx";
+import { SHEET_OVER, sheetRoom } from "./fight.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
@@ -85,7 +86,7 @@ export function barNeedsOf(o: BeastObs, unsaved = false): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: planStands(o), variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -392,7 +393,7 @@ export function PhoneReward(props: Dressed) {
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} main={skipIsAll(parts)} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={shown.card}
           uid={shown.uid}
           o={o}
@@ -517,7 +518,6 @@ export function PhoneShop(props: Dressed) {
   const shown = stop !== null ? null : (parts.trays.find((t) => t.id === sheet && !t.sold) ?? null);
   const offer = takeOutOffer(f, parts, o.run.gold);
   const opened = m.removing === true && offer === "open";
-  const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
   const at = rectOf(l, "machine")!;
   const inside = machineInside(at.w, at.h, n);
   const chute = { x: 0, y: 0, w: inside.chute.w, h: inside.chute.h };
@@ -553,7 +553,7 @@ export function PhoneShop(props: Dressed) {
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} main />
-        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
+        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} size={props.box.size} close={() => setSheet(null)} />}
       </div>
       {opened && <TakeOutDeck o={o} parts={parts} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
@@ -588,8 +588,8 @@ function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Re
 }
 
 /** A tray raised over the hatch: its two things whole, side by side, and BUY, which buys both. A tap on a card reads it, made better too; a trophy has its way to the wiki. */
-function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly room: Rect; readonly close: () => void }) {
-  const { t, o, room } = props;
+function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly size: Size; readonly close: () => void }) {
+  const { t, o, size } = props, room = sheetRoom(size);
   const [read, setRead] = useState<number | null>(null);
   const s = phoneTraySheet(room, t.things.length);
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - room.x, y: r.y - room.y });
@@ -597,9 +597,9 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly roo
   const trophy = t.things.flatMap((x) => (x.on === "trophy" ? [x] : []))[0] ?? null;
   const page = trophy === null ? null : trophyPage(trophy.relic);
   const pageTip = useTip({ title: `${trophy?.name ?? ""}: wiki`, line: "" });
-  if (card !== null) return <PhoneSheet room={room} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
+  if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
   return (
-    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
+    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: SHEET_OVER.page, background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
       {t.things.map((x, i) => {
         const r = rel(s.faces[i]!);
         return x.on === "trophy" ? (
@@ -701,7 +701,7 @@ export function PhoneStudy(props: Dressed) {
       <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...onHerTable(props.box.size)} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
@@ -803,7 +803,7 @@ export function PhoneCardTabs(props: { readonly cards: Groups; readonly o: Obser
       {cards.map(({ c, n, title, text }, i) => (
         <ReadTab key={c.uid} control={`read-${title}`} title={title} said={text} n={n} r={tabs[i]!} attrs={{ "data-card-uid": String(c.uid), "data-copies": String(n) }} open={() => open(c.uid)} />
       ))}
-      {sheet !== null && shown !== null && createPortal(<PhoneSheet room={{ x: 0, y: 0, ...size }} card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
+      {sheet !== null && shown !== null && createPortal(<PhoneSheet size={size} over="drawer" card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
     </div>
   );
 }
@@ -898,10 +898,9 @@ export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /**
 
 /** The plan opened over any page on a phone: the act's place and its Route at its head, the plan across under them, looked at. */
 export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { readonly w: number; readonly h: number } }) {
-  const layer = layerOf(props.model);
   const o = pageObs(props.model);
-  const map = layer.map;
-  if (map === undefined || o === null) return null;
+  const map = planOver(o);
+  if (map === null || o === null) return null;
   const w = drawerBodyW(props.size);
   const rows = rowsOf(map);
   const span = Math.max(w, rows * (TAP + 6));
