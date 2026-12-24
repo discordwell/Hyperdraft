@@ -27,7 +27,7 @@ export type Printed = { readonly title: string; /** Behind it, as large as the n
  * sixteen with "Read the Stones+++" in it took The King's fight down, and the saved run with it at every reload.
  */
 export function titleOn({ title, plus = "", rarity }: Pick<Printed, "title" | "plus" | "rarity">, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
-  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w) - ems(plus, "names", TRACK) * reads.name;
+  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, Math.min(w, h)) - ems(plus, "names", TRACK) * reads.name;
   const steps = lineNameSteps(reads.name);
   return steps.find((s) => ems(title, "names", s.track === undefined ? TRACK : Number.parseFloat(s.track)) * s.px <= across) ?? steps.at(-1)!;
 }
