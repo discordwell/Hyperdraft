@@ -1,8 +1,8 @@
-// Whose act a block of the foes' turn is (src/stage/whose-act.ts): the log says only the foe's name.
+// Whose act a block of the foes' turn is (src/session/whose-act.ts): the log says only the foe's name.
 
 import { describe, expect, it } from "vitest";
-import type { Block, GameEvent, Log } from "../../src/engine.ts";
-import { actorIn } from "../../src/stage/whose-act.ts";
+import type { Block, GameEvent, Log } from "../src/engine.ts";
+import { actorIn } from "../src/session/whose-act.ts";
 
 type Row = { readonly e: string; readonly enemy: number; readonly at?: number };
 const act = (label: string, ...children: GameEvent[]): Block<GameEvent> => ({ block: "enemyAct", label, children });

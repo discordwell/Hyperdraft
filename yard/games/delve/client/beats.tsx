@@ -23,7 +23,7 @@ import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, OwnMove, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
-import { actorIn } from "../../../packages/shell/src/stage/whose-act.ts";
+import { actorIn } from "../../../packages/shell/src/session/whose-act.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
@@ -317,7 +317,7 @@ function movedBeside(cue: EventCue, at: At): Laid | null {
   return goes[k] ?? null;
 }
 
-/** Who acts in an `enemyAct` block: the foe whose act it is, whoever was called or felled since Work was pressed (packages/shell/src/stage/whose-act.ts). */
+/** Who acts in an `enemyAct` block: the foe whose act it is, whoever was called or felled since Work was pressed (packages/shell/src/session/whose-act.ts). */
 function actorOf(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], at: At): number | null {
   const was = at.before?.inner.screen;
   return actorIn(act, within.at(-1), { first: was?.view === "encounter" ? was.enemies : [], now: (at.view.inner.encounter?.enemies ?? []).map((e) => e.uid), log: at.log });
