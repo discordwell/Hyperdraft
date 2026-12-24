@@ -1,5 +1,5 @@
-// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Ctrl+Z
-// and Command+Z undo), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Z,
+// Ctrl+Z and Command+Z undo), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
@@ -31,10 +31,10 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
 }
 
 /**
- * Whether a key press is undo's: Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22: "Command+Z"); with Shift,
- * which is redo elsewhere, neither. A Mac's browser names Command+Z's key "z", with Caps Lock on "Z".
+ * Whether a key press is undo's: Z, Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22: "Command+Z"); with Shift,
+ * which is redo elsewhere, none. A Mac's browser names Command+Z's key "z", with Caps Lock on "Z".
  */
-const undoes = (e: KeyPress): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
+const undoes = (e: KeyPress): boolean => !(e.ctrlKey && e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
 
 const IN_HAND = `[${ATTR.cardZone}="hand"]`;
 /**
@@ -79,8 +79,8 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     store.cancel();
     return true;
   }
-  // §6.10: during a replay the player did not start, keys only skip.
-  if (store.interceptsInput()) return false;
+  // §6.10: during a replay the player did not start, keys only skip; but undo takes back the step it tells, where that can be.
+  if (store.interceptsInput() && !(undoes(e) && now.shell.undoDepth > 0)) return false;
   const taken = pageTakenBy(store);
   // A drawer's own key opens it and shuts it again; it is no key of the page under it.
   const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
@@ -94,13 +94,12 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   // One taken up by a click is up as one the keys took up is.
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
-  if (e.ctrlKey || e.metaKey) {
-    if (!undoes(e)) return false;
+  if (undoes(e)) {
     store.undo();
     e.preventDefault();
     return true;
   }
-  if (now.shell.screen !== "game") return false;
+  if (e.ctrlKey || e.metaKey || now.shell.screen !== "game") return false;
   if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) return false;
   e.preventDefault();
   return true;

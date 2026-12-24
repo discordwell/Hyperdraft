@@ -3,7 +3,7 @@
 // on its own page until the next step (or over the page the run went straight on to, until it is pressed); and how far
 // the player has gone through the scenes the run plays now. The model is what a player may see, the numbers as
 // presented, and those. A step clears the pick and the scenes gone through; a pick whose card left the hand goes; Escape
-// lets go of it. The run is travelled on the map, which the observation holds, so a reload shows a map's scene again; a
+// lets go of it. The run is travelled on the map, which the observation holds with its scene; a
 // seam between acts is the step's log alone, so a reload keeps the seam not yet gone through (`kept`). During a replay it
 // also holds what the replay has shown so far that the step's first observation does not: the gods' moment said over the
 // stage (T7 r2; since T4 r4 the line is never lost, so nothing of it is drawn lost: LN501).
@@ -349,6 +349,12 @@ const NO_POPS: readonly PartPop[] = [];
 const NO_STOPS: readonly string[] = [];
 const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[key] : undefined);
 
+const numberRead = (raw: unknown, key: string): number | null => ((x) => (typeof x === "number" && Number.isInteger(x) && x >= 0 ? x : null))(kept(raw, key));
+/** Who went down in the fight just won, as a save keeps it. */
+function beatenRead(raw: unknown): Beaten | null {
+  const enemy = kept(raw, "enemy"), def = typeof enemy === "string" ? game.content.enemies[enemy as keyof typeof game.content.enemies] : undefined;
+  return def === undefined ? null : { enemy: enemy as string, name: def.name };
+}
 /** What a place paid as a save keeps it, each part checked, or null. */
 function placeRead(raw: unknown): PlacePaid | null {
   const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof PlacePaid, unknown>>;
@@ -420,14 +426,15 @@ export const slice: Slice<Shape> = {
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
   onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, wiped: NONE_WIPED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
-  // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
+  // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. How many of a
+  // scene's pictures were gone on from, so that none is shown again; and what a fight paid, which its pages say.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }), ...(local.won == null ? {} : { won: local.won }), ...(local.beaten == null ? {} : { beaten: local.beaten }), ...(local.scene === 0 ? {} : { scene: local.scene }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")) };
+      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")), won: numberRead(raw, "won"), beaten: beatenRead(kept(raw, "beaten")), scene: numberRead(raw, "scene") ?? 0 };
     },
   },
 };
