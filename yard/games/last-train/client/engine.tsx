@@ -813,9 +813,9 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), seam: [] }),
-  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  // A boss, or new cards, opened by the page's address (trying.ts): none till that part of the script is here.
   get starts() {
-    return { ...starts, ...TRIAL.now().it?.BOSS_STARTS };
+    return { ...starts, ...TRIAL.now().it?.TRIAL_STARTS };
   },
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
