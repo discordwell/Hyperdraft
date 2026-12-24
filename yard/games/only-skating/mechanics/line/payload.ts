@@ -119,13 +119,24 @@ export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
   return freeAndClearAfter(es, bar) ? v.uid : null;
 }
 
+/** What a landing can be made on while one of them has her: him, where one reaches him at all, and the thing in the row that he holds her over, by its name. */
+export function heldTo(es: EncSim, s: LineState): NonNullable<LineView["marks"]["heldTo"]> {
+  const g = grabber(es, s), thing = targetNow(es, s);
+  return { him: g !== null && !spotOut(es, s, g as number), ...(thing?.held === true ? { thing: thing.name } : {}) };
+}
+/** Why it can be made on nobody and nothing else. */
+function heldBy(es: EncSim, s: LineState, g: EnemyUid): string {
+  const { him, thing } = heldTo(es, s), on = [...(him ? [foeLabel(es, g)] : []), ...(thing === undefined ? [] : [thing])];
+  return `${foeLabel(es, g)} has you Grabbed: you can land only on ${on.join(" or ")}.`;
+}
+
 /** Why no landing can be named on this one of them, whatever line it is, in the words that refuse it; null where one can. */
 function refusedOn(es: EncSim, s: LineState, foe: number): string | null {
   if (isRising(es, s, foe)) return `${foeLabel(es, foe)} is getting up: you can land on it from your next turn.`;
   if (spotOut(es, s, foe)) return spotOutSays(es, s, foe) ?? (targetNow(es, s)?.all === undefined ? `${foeLabel(es, foe)} is roped off this turn.` : `${foeLabel(es, foe)} stands behind ${targetNow(es, s)!.name}: tip it first.`);
   if (spotBehind(es, s, foe)) return `They stand before ${foeLabel(es, foe)}: land on one of them, and it goes on through.`;
   const g = grabber(es, s);
-  return g !== null && g !== foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
+  return g !== null && g !== foe ? heldBy(es, s, g) : null;
 }
 
 /** What stands on one of them (`SpotRow.stands`) where it says why no landing reaches him. */
@@ -176,7 +187,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (refused !== null) return refused;
       if (thing?.all !== undefined && landingUntold(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
       const g = grabber(es, s);
-      return g === null || thing?.held === true ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
+      return g === null || thing?.held === true ? null : heldBy(es, s, g);
     }
     case "land": {
       if (holdsCard(s) && !standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;

@@ -341,9 +341,9 @@ export type SpotTrickView = {
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
  * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers, or has it till he falls; a trick
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
- * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
+ * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end; and its own number is another next turn.
  */
-export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
+export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate" | "grows";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true; /** In a fight it stands on no sign and is said under the pointer alone: it shows on whoever it is done to, or it isn't so yet. */ readonly wordsOnly?: true };
 /**
@@ -943,7 +943,7 @@ export type LineView = {
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Bare floor: neither a bonus nor a trick. */ readonly bare: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; readonly trick: SpotTrickView | null };
   /** The energy every turn of hers has over the game's own. */
   readonly energyOver: number;
-  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; /** The kind roped off (`LineState`). */ readonly ropedOff?: Kind; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
+  readonly marks: { readonly grabbedBy: number | null; /** While one of them has her: whether a landing can be made on him, and the thing in the row it can be made on all the same. */ readonly heldTo?: { readonly him: boolean; readonly thing?: string }; readonly roped: boolean; /** The kind roped off (`LineState`). */ readonly ropedOff?: Kind; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
   /** The Grip it takes to ride on out of a grab. */
   readonly tearGrip: number;
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
@@ -988,6 +988,8 @@ export type LineView = {
   readonly unreached: readonly { readonly foe: number; readonly name: string; readonly says: string; readonly kind?: Kind; readonly n?: number }[];
   /** Why a line with cards in it lands on nobody yet (`payload.ts` `landRefusal`), or null. */
   readonly notYet: string | null;
+  /** What a landing on the thing in the row has to come to, where that takes one of so much and she can reach it now; null elsewhere. */
+  readonly wants: number | null;
   /** The thing in the row that is no foe, while the line can land on it. */
   readonly thing: ThingPrice | null;
   readonly ride: EndPrice;

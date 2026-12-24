@@ -400,15 +400,18 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
   const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain;
   return (
     <>
-      <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "baseline", fontSize: 20 * u, lineHeight: 1 }}>
-        <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
-        {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
-        {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
+      {/* All of it over the sum, as over the whole one: under it lie the ring and the number of the place's own thing. */}
+      <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", flexDirection: "column", gap: 8 * u, fontSize: 20 * u, lineHeight: 1 }}>
+        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+        <div style={{ display: "flex", gap: 10 * u, alignItems: "baseline" }}>
+          <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
+          {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
+          {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
+        </div>
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
         {/* Up the steps of a place it is one number, the same again with each and larger with each. */}
         <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / madeOf(props.p.landing)) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
-        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
       </div>
     </>
   );

@@ -71,7 +71,7 @@ function missaid(turn: LineTurn, hp: number, block: number, his: (uid: number) =
     const long = sentences(line) > LONGEST.sentences || line.length > LONGEST.letters ? [`${e.key} is told in ${sentences(line)} sentences and ${line.length} letters: ${line}`] : [];
     if (sum === null || e.after === null || e.after.takes >= hp) return long;
     const come = (said: string | undefined): number => (said?.match(/\d+/g) ?? []).reduce((n, x) => n + Number(x), 0), [takes, less] = sum.startsWith("You get") ? ["", sum] : sum.split(", less "), is = e.after.takes - (e.gains ?? 0);
-    if (sum.startsWith("All of it ")) return [...long, ...(sumTitle(e).endsWith(` ${is}`) && e.bill.parts.length + e.bill.blows.length > 0 ? [] : [`${e.key}: ${sumTitle(e)}. ${sum}`])];
+    if (sum.startsWith("All of it ")) return [...long, ...(sumTitle(e, block).endsWith(` ${is}`) && e.bill.parts.length + e.bill.blows.length > 0 ? [] : [`${e.key}: ${sumTitle(e, block)}. ${sum}`])];
     return [...long, ...(come(takes) - come(less) === is ? [] : [`${e.key} takes ${is}, and its splash says ${sum}`])];
   });
 }
