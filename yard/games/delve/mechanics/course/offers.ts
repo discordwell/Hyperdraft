@@ -8,13 +8,14 @@
 // "gains Cracks 4") asks for nothing.
 
 import type { CardId, Game, MapStop, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, mapRulesOf, nextStops, rewardCards, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, mapRulesOf, nextStops, rewardCards, starterTier, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import type { CourseRun, Place } from "../types.ts";
 import { COURSE, PLACES, placeIndex } from "../types.ts";
 import { cardData, snapsOf } from "./data.ts";
 import { oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
+import { onlyReads, varietyOf } from "./ops/counts.ts";
 import { courseTuning } from "./tuning.ts";
 import { PLACE_NAMES, cardText } from "./words.ts";
 
@@ -106,7 +107,7 @@ const names = (says: string, name: string): boolean => new RegExp(`(?<!\\b(?:sta
 
 /** The kinds a card is of, as the words name them. */
 const KINDS: readonly { readonly says: RegExp; readonly is: (game: Game, card: string) => boolean }[] = [
-  { says: /\bedges?\b/, is: (game, card) => cardData(game, card)?.kind === "edge" },
+  { says: /\btools?\b/, is: (game, card) => cardData(game, card)?.kind === "edge" },
   { says: /(?<!\bpast your )\bwalls?\b/, is: (game, card) => cardData(game, card)?.wall !== undefined },
   { says: /\bdigs?\b/, is: (game, card) => (cardData(game, card)?.digs ?? 0) > 0 },
 ];
@@ -131,8 +132,10 @@ function asksOf(game: Game, says: string): Asks {
     return { cards, given: [...cards].some((id) => given.has(id)), ...(status === undefined ? {} : { status }) };
   };
   const named = [...new Set(all.map((c) => c.name))].filter((name) => names(gives, name));
-  // A status with its number is the keepsake's own to give; one without is a card's, or another keepsake's.
-  const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`(?<!\\d )\\b${name}\\b(?! \\d)`).test(gives));
+  // A status with its number is the keepsake's own to give, however often the sentence names it again; one never numbered is
+  // a card's, or another keepsake's. Regression (2026-12-23): "comes in with 3 Cracks and gains half its Cracks again" was
+  // read as asking for a card with Cracks, so Frost Wedge counted as no use to a deck without one.
+  const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`\\b${name}\\b`).test(gives) && !new RegExp(`\\d ${name}\\b|\\b${name} \\d`).test(gives));
   return {
     comes: THINGS.filter((t) => t.says.test(gives)).map((t) => t.comes),
     needs: [
@@ -177,6 +180,27 @@ const holdsOne = (game: Game, run: RunState, n: Need): boolean =>
  * `Mechanic.relicSuits`; 2026-12-23).
  */
 export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => asksIn(game, game.content.relics[relic]?.says ?? "").needs.every((n) => holdsOne(game, run, n));
+
+const familiesOf = (game: Game, card: string) => {
+  const d = cardData(game, card);
+  return d === null ? { reads: null, has: [] } : { reads: onlyReads(d, starterTier(game)), has: varietyOf(d) };
+};
+/** What a card waits for in Act 1: Cairns or Cracks, where it only reads them. Walls and lights are in every deck from the start. */
+export const waitsFor = (game: Game, card: string): "cairn" | "cracks" | null => familiesOf(game, card).reads;
+/** Whether a card brings what another waits for. */
+export function brings(game: Game, card: string, family: "cairn" | "cracks"): boolean {
+  const { reads, has } = familiesOf(game, card);
+  return reads === null && has.some((v) => v === family);
+}
+
+/**
+ * Whether a run may be offered this card. In Act 1 one that waits comes once the deck, or what the same reward has laid already,
+ * holds a card that brings what it reads (as asked, 2026-12-23: a stranger's first Landslide came before any Cairn).
+ */
+export function offersCard(game: Game, run: RunState, card: CardId, laid: readonly CardId[]): boolean {
+  const family = run.act > 1 ? null : waitsFor(game, card);
+  return family === null || [...Object.values(run.deck).map((c) => c.card), ...laid].some((id) => brings(game, id, family));
+}
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
 export const offersKeepsake = (game: Game, run: RunState, relic: RelicId): boolean => canAct(game, run, game.content.relics[relic]?.says ?? "");

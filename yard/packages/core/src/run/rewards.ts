@@ -312,15 +312,16 @@ export function nearestRarity(left: readonly RewardCard[], wanted: RewardRarity)
 
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
-  const pool = mechOfferCards(game, run, rewardCards(game));
+  const cards = rewardCards(game);
   // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
   const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
   slots.forEach((slot, i) => {
     const n = ROLLS_PER_CARD * i;
     const at: OfferPlace = { place: i, of: slots.length, tier, roll: (k, below) => rollBelow(run.seed, key, PLACE_ROLLS + k, below) };
-    const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
     const laid = out.map((o) => o.card);
+    const pool = mechOfferCards(game, run, cards, laid);
+    const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
     const all = ofUse(game, deckCards(run), laid, pool.filter((c) => !laid.includes(c.id)));
     // A card that weighs 0 does not stand here, unless every one does.
     const may = all.filter((c) => weight.get(c.id) !== 0);
@@ -772,8 +773,8 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     if (roll!.choice === "deck") {
-      if (workable(sim.game, sim.state.run, roll!.does, roll!.of).length === 0) continue;
-      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), then: screen };
+      if (workable(sim.game, sim.state.run, roll!.does, roll!).length === 0) continue;
+      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), ...(roll!.costs === undefined ? {} : { costs: roll!.costs }), then: screen };
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
@@ -987,9 +988,9 @@ export function rewardAction(sim: Sim, action: Action): void {
     }
     if (head.opening !== true) {
       settleRun(sim, "pass");
-      // A relic that takes a card out for one passed (`Economy` "passRemoves"): on the study screen, which comes back here.
-      const out = economyValue(sim.game, sim.state.run, "passRemoves");
-      if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out }, ...screen.later];
+      // A relic that takes a card out for one passed (`Economy` "passRemoves", for "passCosts" each): on the study screen, which comes back here.
+      const [out, costs] = (["passRemoves", "passCosts"] as const).map((field) => economyValue(sim.game, sim.state.run, field)) as [number, number];
+      if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out, ...(costs > 0 ? { costs } : {}) }, ...screen.later];
     }
   } else if (!(mayLeave(head) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);

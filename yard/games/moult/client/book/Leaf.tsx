@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PICTURES } from "../stage/pictures.ts";
+import { Hurdle } from "../stage/Hurdle.tsx";
 import { Theatre } from "../stage/Theatre.tsx";
 import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
@@ -84,4 +85,4 @@ function Leaf(props: StageProps) {
 }
 
 /** The stage, on its leaf. */
-export const Stage: ShellTheatre = (props) => <><Leaf {...props} /><Theatre {...props} /></>;
+export const Stage: ShellTheatre = (props) => <><Leaf {...props} /><Hurdle scene={props.scene} /><Theatre {...props} /></>;

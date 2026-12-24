@@ -9,7 +9,6 @@ import type { CardId, CardInstance, CardUid, Game, HubActs, HubAt, HubOffer, Rel
 import {
   cardDef,
   deckCards,
-  drawFrom,
   drawWeighted,
   eventAt,
   foundTier,
@@ -33,6 +32,7 @@ import { followDeck, gainCard, loseCard } from "./button.ts";
 import { cardOf, faceAt, idOf } from "./data.ts";
 import { homeMenu, practicePrice, setHome } from "./home.ts";
 import { cardWeight, colourLean } from "./lean.ts";
+import { pairWeight } from "./pairs.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, kitName, withPiece } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -245,7 +245,7 @@ function pickThree(game: Game, run: RunState, stop: string, colour: Colour, kind
 
 /** The keepsake a way gives at this stop, or null when none is left to give; the way says which, so from the map's seed too. */
 function keepsakeAt(game: Game, run: RunState, stop: string): RelicId | null {
-  return drawFrom(mapSeed(run), rngKeys.prize(run.act, stop, "relics"), 0, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r) ?? null;
+  return drawWeighted(mapSeed(run), rngKeys.prize(run.act, stop, "relics"), 0, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => pairWeight(game, run, r)) ?? null;
 }
 
 /** A way's price in catch, or 0. */
@@ -331,11 +331,65 @@ function givesHere(game: Game, run: RunState, stop: string, piece: string, i: nu
   return `one of three. ${told.join(" ")}`;
 }
 
-/** The cards each way open at the Unknown she stands at gives one of, by the way's offer: the page shows their faces before she pays. */
-export function wayCards(game: Game, run: RunState, r: FallRun | null): Readonly<Record<string, readonly string[]>> {
+/** What a way costs and what it gives, each a thing and its number, for a page that draws them. */
+export type WayView = {
+  readonly pays: { readonly what: "nothing" } | { readonly what: "follower" | "trick" } | { readonly what: "health" | "catch"; readonly n: number };
+  readonly gives:
+    | { readonly what: "nothing" }
+    | { readonly what: "practise" }
+    | { readonly what: "health"; readonly n: number }
+    | { readonly what: "catch"; readonly n: number }
+    | { readonly what: "keepsake"; readonly relic: string }
+    /** One who comes for the last fight. */
+    | { readonly what: "friend"; readonly card: string; readonly power: number; readonly toughness: number }
+    /** One of these. */
+    | { readonly what: "cards"; readonly cards: readonly string[] };
+};
+
+function paysOf(game: Game, c: WayCost): WayView["pays"] {
+  switch (c.pay) {
+    case "health":
+      return { what: "health", n: healthPrice(game, c) };
+    case "catch":
+      return { what: "catch", n: catchPrice(game, c) };
+    case "follower":
+    case "trick":
+      return { what: c.pay };
+    default:
+      return { what: "nothing" };
+  }
+}
+
+function givesOf(game: Game, run: RunState, stop: string, g: WayGain): WayView["gives"] {
+  const a = amounts(game);
+  switch (g.get) {
+    case "heal":
+      return { what: "health", n: a.littleHeal };
+    case "catch":
+      return { what: "catch", n: a.someCatch };
+    case "practise":
+      return { what: "practise" };
+    case "keepsake": {
+      const relic = keepsakeAt(game, run, stop);
+      return relic === null ? { what: "nothing" } : { what: "keepsake", relic };
+    }
+    case "kit": {
+      const card = idOf(g.piece), friend = cardOf(game, card);
+      const body = friend === null ? null : faceAt(friend, 0).body;
+      return body == null ? { what: "nothing" } : { what: "friend", card, power: body.power, toughness: body.toughness };
+    }
+    case "pick":
+      return { what: "cards", cards: pickThree(game, run, stop, g.colour, g.kind) };
+    default:
+      return { what: "nothing" };
+  }
+}
+
+/** The ways open at the Unknown she stands at, by the way's offer; none while one of them asks a card. */
+export function waysHere(game: Game, run: RunState, r: FallRun | null): Readonly<Record<string, WayView>> {
   const u = unknownAt(game, run, r);
   if (u === null || pendingOf(r) !== undefined) return {};
-  return Object.fromEntries((UNKNOWN_WAYS[u.piece] ?? []).flatMap((w, i) => (w.gain.get === "pick" && wayOpen(game, run, u.stop, w) ? [[wayPayload(u.piece, i), pickThree(game, run, u.stop, w.gain.colour, w.gain.kind)] as const] : [])));
+  return Object.fromEntries((UNKNOWN_WAYS[u.piece] ?? []).flatMap((w, i) => (wayOpen(game, run, u.stop, w) ? [[wayPayload(u.piece, i), { pays: paysOf(game, w.cost), gives: givesOf(game, run, u.stop, w.gain) }] as const] : [])));
 }
 const wayPayload = (piece: string, i: number): string => `way:${piece}:${i}`;
 

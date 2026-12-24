@@ -8,6 +8,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { lightOn } from "../skin/aim.ts";
 import type { Shape } from "../engine.tsx";
 import { enemyId } from "../table.tsx";
 
@@ -47,17 +48,17 @@ export function useOver(): string | null {
   return useSyncExternalStore(drags.subscribe, read, read);
 }
 
-const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", border: "2px dashed var(--focus)", borderRadius: "var(--radius)" };
+const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box" };
 
 /** The sea while a card with no target is picked up: a tap on it plays the card, as a drop there does. */
 export function PlayHere(props: { readonly card: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
   const tip = useTip({ title: props.card, line: `Tap here to play ${props.card}.` });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} control="play-here" style={{ ...at(props.rect), ...RING }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} control="play-here" style={{ ...at(props.rect), ...RING, ...lightOn("stage", true) }}>
       {null}
     </ActionButton>
   );
 }
 
 /** The sea while a card with no target is dragged: the same ring, which takes no pointer. */
-export const PlayRing = (props: { readonly rect: Rect }) => <div data-play-ring="" aria-hidden="true" style={{ ...at(props.rect), ...RING, pointerEvents: "none" }} />;
+export const PlayRing = (props: { readonly rect: Rect; readonly lit: boolean }) => <div data-play-ring="" aria-hidden="true" style={{ ...at(props.rect), ...RING, ...lightOn("stage", props.lit), pointerEvents: "none" }} />;

@@ -120,7 +120,7 @@ describe("hand card numbers", () => {
     const words = (x: GameState, uid: number) => screen(quiet, x).hand.find((h) => h.uid === uid)!.text;
     expect(words(s, 1)).toBe("Deal 5 damage (once for each turn of this case).");
     // Nobody is about to attack: at 0 the words alone say what it waits on.
-    expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack.");
+    expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack. Once a turn.");
     expect(words(act(quiet, s, { t: "play", card: cardUid(4), target: null }).state, 3)).toBe("Fill 1 (1 for each card you played this turn). Exhaust.");
     expect(words(act(quiet, s, spendAction([])).state, 6)).toBe("Deal 5 damage twice (once for each turn of this case).");
   });

@@ -138,7 +138,7 @@ function playYield(content: Content, face: CardFace, passives: readonly Trigger[
   return { energy, cards, drink: own.drink, setsDrunk: own.setsDrunk, scries: own.scries, statuses: own.statuses };
 }
 
-/** Every piece a loop can hold: each face of each card that does not Exhaust, Habits as passives, and every relic with a trigger. */
+/** Every piece a loop can hold: each face of each card that can be played again in its turn, Habits as passives, and every relic with a trigger. */
 function loopPieces(content: Content): LoopPiece[] {
   const out: LoopPiece[] = [];
   for (const card of Object.values(content.cards)) {
@@ -152,7 +152,7 @@ function loopPieces(content: Content): LoopPiece[] {
     }
     for (const upgraded of [false, true]) {
       const face = upgraded ? card.upgraded : card.base;
-      if (!face.keywords.includes("exhaust")) out.push({ piece: "card", card: card.id, upgraded, face });
+      if (!face.keywords.some((k) => k === "exhaust" || k === "onceATurn")) out.push({ piece: "card", card: card.id, upgraded, face });
     }
   }
   for (const r of Object.values(content.relics)) {

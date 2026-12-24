@@ -31,5 +31,5 @@ export const oneBlowRule: RoomRule<Hit | null> = {
       return [spent(es, s) ? { id: "numb", name: "Rolling with it", says: `You have hit him this turn. Every other hit does ${after}.` } : { id: "first_blow", name: "One at a time", says: `Your next hit lands whole. Every other hit this turn does ${after}.` }];
     },
   },
-  observe: (es) => (told(es) ? { short: "He feels every hit now" } : null),
+  observe: (es) => (told(es) ? { short: "He feels every hit now", sign: { off: true } } : null),
 };
