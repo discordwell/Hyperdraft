@@ -139,7 +139,7 @@ describe("the pictures of a place's sign", () => {
 
 describe("a place's rule", () => {
   it("is broken in two lines of about one length", () => {
-    expect(linesOf("Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: bell 1, 2 or", "3 falls on whoever's under it for 18."]);
+    expect(linesOf("Land 1, 2 or 3 tricks: the bell with that number hits the one below for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: the bell with", "that number hits the one below for 18."]);
     for (const key of spotKeys()) {
       const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says, { lines } = sentenceIn(key, 1728, false);
       const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];
@@ -166,6 +166,26 @@ describe("a place's rule", () => {
         expect([opens.includes('data-sentence="stands"'), words(opens)]).toEqual([true, says]);
         expect([later.includes('data-sentence="stands"'), later.includes('data-sentence="folded"')]).toEqual([false, true]);
       }
+  });
+});
+
+// Regression (2026-12-23, a stranger's first runs): with "exactly one trick" done and with it lost the sign was one and the same, and
+// pointed at it only said the rule again.
+describe("the sign of a place whose trick is over", () => {
+  it("looks different done and lost, and says which", () => {
+    const open = unhurt(tricksFor(spotFight("a1-pilgrims"), [[4, "flip"]]));
+    const first = open.screen.screen === "encounter" ? (open.screen.enc.enemies[0]!.uid as number) : -1;
+    const done = endTurn(game, open, `land:${first}`).state;
+    const lost = endTurn(game, tricksFor(open, [[10, "flip"], [14, "spin"]]), `land:${first}`).state;
+    for (const at of PAGES) {
+      const [was, did, no] = [open, done, lost].map((s) => {
+        const m = drawn(s, at).split('data-region="place-sign"')[1]!;
+        return { face: /data-sign-over="(\w+)"/.exec(m)?.[1] ?? null, line: /data-tip-line="([^"]*)"/.exec(m)![1]!.replace(/&#x27;/g, "'") };
+      });
+      expect([was!.face, did!.face, no!.face]).toEqual([null, "done", "lost"]);
+      expect(did!.line).toMatch(/You did it\.$/);
+      expect(no!.line).toMatch(/It can't be done any more\.$/);
+    }
   });
 });
 

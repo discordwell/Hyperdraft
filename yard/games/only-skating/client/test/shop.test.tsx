@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
-import { CLOSER } from "../closer.tsx";
+import { CLOSER } from "../closer-names.ts";
 import { shopCard } from "../views.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
