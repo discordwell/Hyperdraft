@@ -684,11 +684,11 @@ export type FoeSign = {
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /**
-     * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it and the
-     * house falls over (`by`: the wall; none for the shield she carries), and a piece falls off it onto a block and stands
+     * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
+     * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
      * there as a wall (`n`: its health).
      */
-    | "stomps" | "trips" | "sheds"
+    | "stomps" | "trips" | "falls" | "sheds"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
