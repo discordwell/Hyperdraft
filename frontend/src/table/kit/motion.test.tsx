@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('the first hand', () => {
   const HAND = ['a', 'b', 'c', 'd', 'e'];
   /** A table with a hand and a deck at 900; `ways`: what was set moving, `said`: what was heard. */
-  function table({ first = HAND, itself = false, begins = true } = {}) {
+  function table({ first = HAND, itself = false, begins = true, opening = undefined as number | undefined } = {}) {
     const things = new Map<string, HTMLElement>(), ways: { id: string; from: unknown; delay: number; ends: number; finish: () => void }[] = [], deals: boolean[] = [];
     const board = (hand: string[]) => ({ turn: 0, you: { hand, deck: 9 }, foe: {}, cards: Object.fromEntries(HAND.concat('f', 'g', 'h', 'i', 'j').map((id) => [id, { name: id }])) }) as unknown as Board;
     const place = (key: string, left: number) => (el: HTMLElement | null) => {
@@ -31,7 +31,7 @@ describe('the first hand', () => {
     const steps = [{ n: begins ? 0 : 6, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board: board(first) }] as unknown as Step[];
     const page = (covered: boolean, { hand = first, hold = null as string | null } = {}) => {
       const n = hand === first ? 0 : 1, now = n ? board(hand) : steps[0].board, step = { ...steps[0], n: steps[0].n + n, board: now } as Step;
-      const play = { game: { Face: () => null, dealsItself: itself }, table: { step, steps, beat: null }, board: now, hold: hold && { source: hold }, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+      const play = { game: { Face: () => null, dealsItself: itself, opening }, table: { step, steps, beat: null }, board: now, hold: hold && { source: hold }, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
       return (
         <Here.Provider value={play}>
           <div className="t-play"><i ref={place('zone:board', 0)} /><i ref={place('zone:you.deck', 900)} />{hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}</div>
@@ -77,6 +77,22 @@ describe('the first hand', () => {
     expect(ways[1].finish).toHaveBeenCalled();
     expect(ways[2].finish).not.toHaveBeenCalled();
     expect(deals).toEqual([true, false]);
+  });
+
+  it('comes after what its game begins with, or as soon as somebody presses', () => {
+    for (const press of [false, true]) {
+      const { view, page, ways, deals, waits } = table({ opening: 1000 });
+      view.rerender(page(false));
+      vi.advanceTimersByTime(900);
+      expect([waits(), ways.length, deals]).toEqual([true, 0, [true]]);
+      if (press) window.dispatchEvent(new Event('pointerdown'));
+      vi.advanceTimersByTime(press ? 20 : 120);
+      expect([waits(), ways.length]).toEqual([false, HAND.length]);
+      vi.advanceTimersByTime(1100);
+      expect(deals).toEqual([true, false]);
+      expect(ways).toHaveLength(HAND.length); // once
+      view.unmount();
+    }
   });
 
   it('lies there in a match gone on with, and where its game deals it itself', () => {
