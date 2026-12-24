@@ -1,5 +1,5 @@
-// act1.js: the ships of the eight captains of the first act. Each does one thing, and that is the largest thing on him.
-import { barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
+// act1.js: the ships of the nine captains of the first act. Each does one thing, and that is the largest thing on him.
+import { bake, barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine, stern } from './his.js'
 import { cools, slides } from './last.js'
@@ -103,5 +103,20 @@ function coldstart(g) {
   hue(g, O.slab).prism(mirror([[-60, 9], [40, 9], [54, 3]]), 16, 22, { bev: 1, taper: 2 })
 }
 
+/** THE RAKE, who holds the end of the act as well: a harvester. His hull is a plain long block with a hopper on it and a blunt mouth; what he is are his two arms (`arm`), each longer than he is wide */
+function rake(g) {
+  spine(g, 112); frame(g); beak(g, [[170, 0], [170, 44], [150, 60], [109, 60]], { h: 18, thick: 20, low: -20 })
+  for (const [a, b] of GAPS) { hue(g, O.side).prism(rect(a - 3, b + 3, -58, 58), -14, 14, { bev: 0.8 }); hue(g, O.slab).prism(rect(a, b, -52, 52), 14, 34, { bev: 1.2, taper: 6 }); hue(g, O.deep).prism(rect(a + 9, b - 9, -40, 40), 33, 35, { bev: 0.4 }) } // the hoppers, full of ice once
+  both(g, (o) => { for (const z of [10, 26, 42]) { hue(g, O.red).prism(o([[166, z - 5], [186, z - 3], [186, z + 3], [166, z + 5]]), -14, 4, { bev: 0.8 }) } }); bridge(g); stern(g)
+}
+/** One arm, s to its side: a boom out of his middle, and on it a frame as long as two bays with a toothed drum before it. It lies over all that is told as under it (../shadow/ends/rake.mjs): two bays from his bow on and three spaces out */
+const arm = (s) => (g) => {
+  const o = (l) => l.map(([x, z]) => [x, z * s]), bar = (a, b, z0, z1, y0, y1, c, q = { bev: 0.8 }) => hue(g, c).prism(o(rect(a, b, z0, z1)), y0, y1, q)
+  bar(13, 30, 40, 196, 40, 54, O.slab, { bev: 1.6 }); bar(17, 26, 48, 192, 54, 60, O.deck); bar(4, 40, 34, 62, 26, 50, O.side, { bev: 1.6 }) // the boom and its shoulder. Every bar lies between two rows of spaces, so that one sees who is under it
+  for (const z of [66, 194]) bar(-68, 150, z - 4, z + 4, 34, 46, O.deck); bar(-70, -61, 62, 198, 34, 46, O.deck); for (const z of [108, 152]) bar(-64, 146, z - 2, z + 2, 32, 40, O.slab)
+  g.at(153, 30, 0, 0, () => { hue(g, O.side).prism(o(rect(-8, 8, 62, 198)), -10, 10, { bev: 2.4 }); for (let z = 70; z < 198; z += 14) hue(g, O.red).prism(o([[6, z - 5], [24, z - 1.6], [24, z + 1.6], [6, z + 5]]), -5, 5, { bev: 0.6 }) }) // the drum and its teeth
+  rim(g, o([[-68, 198], [152, 198], [152, 202], [-68, 202]]), () => 44)
+}
+
 /** by the ids of ../shadow/captains.mjs */
-export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }), coldstart: built(coldstart, [], { line: [[190, 0], [184, 30], [160, 60]], dim: true }, cools) }
+export const ACT1 = { rake: { ...built(rake, undefined, { line: [[171, 0], [171, 45], [150, 62]] }, cools), arms: () => [-1, 1].map((s) => bake(arm(s), 13, 1.3)) }, headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }), coldstart: built(coldstart, [], { line: [[190, 0], [184, 30], [160, 60]], dim: true }, cools) }

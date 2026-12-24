@@ -152,3 +152,9 @@ CAPTAINS[2].push({ id: 'fall', name: 'The Other One', way: 'Free Fall', hull: HU
   does: 'He holds on at the very edge and does not move. Everything else falls one space toward him each turn: your ship, your fighters, every torpedo, his too.',
   asks: 'He holds on at the very edge and does not move. Everything else falls one space toward him each turn: your ship, your fighters, every torpedo, his too. Your Fighters hardly come home from there; torpedoes and your bow are there sooner.',
   deck: [...n(3, 'gun2', 'corvette2'), ...n(2, 'long2', 'frigate2', 'bombers2'), ...n(1, 'destroyer', 'grapple2', 'lead2', 'fighters2', 'hold2')] })
+/** The Rake, who can hold the end of act 1 (ends/rake.mjs). What `does` says are the brief's words, which the owner has read: change them only when he asks. (24 December 2026.)
+ *  2.1 of 12 on forty real decks, The Carrier 2.5; from two spaces nearer he rams more and costs 3.5. The two are each other's opposite: finished decks of torpedoes lose nothing to him and 8.5 to The Carrier, many flights 4.8 and 0.5, escorts 3.6 and 0.5. */
+CAPTAINS[0].push({ id: 'rake', name: 'The Rake', hull: HULL.rake, parts: ['deck2'], temper: like('wall', { near: 5, pull: 3, guns: 2.5, ships: 2, care: 8, wish: { along: 16 } }), far: 2, at: [15, -8, 2], stays: 1, last: LAST, end: 'rake',
+  does: 'An ice harvester with a huge arm on each side that crushes whatever it flies over. Break one arm off in a single turn, and it can only turn to that side.',
+  asks: 'An ice harvester with a huge arm on each side that crushes whatever it flies over. Break one arm off in a single turn, and it can only turn to that side. A small ship under an arm strikes once and is gone: keep yours at his bow and behind the arms, and let your torpedoes reach one side of him together.',
+  deck: [...n(4, 'gun'), ...n(3, 'corvette'), ...n(2, 'close', 'slow', 'mine'), 'torpedo'] })

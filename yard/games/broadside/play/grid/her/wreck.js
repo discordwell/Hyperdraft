@@ -68,7 +68,7 @@ export function ends(p, at, t0, way = [0, 0]) {
 }
 /** it is whole again: somebody looks back */
 export function mends(p) { const e = p.end; if (!e) return; e.all.removeFromParent(); p.hull.geometry = e.was; for (const m of e.cargo) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.dispose() } for (const g of e.pieces) { g.children[0].children[0].geometry.dispose(); g.parts.forEach((q) => q.dispose()) } e.bits.geometry.dispose(); e.bits.dispose(); e.stuff.dispose(); e.part.dispose(); p.end = null; p.uni.uEnd.value.set(0, 0); p.uni.uBreak.value.set(1e5, 1e5, 0); whole(p, true) }
-const whole = (p, on) => { p.hull.visible = on; for (const m of Object.values(p.moves)) m.visible = on; for (const b of [...p.bays, p.tube]) if (b.what) b.what.visible &&= on }
+const whole = (p, on) => { p.hull.visible = on; for (const m of p.arms) m.visible &&= on; for (const m of Object.values(p.moves)) m.visible = on; for (const b of [...p.bays, p.tube]) if (b.what) b.what.visible &&= on }
 const ALONG = V(1, 0, 0), O = new T.Object3D(), M = new T.Matrix4(), NIL = new T.Matrix4().makeScale(0, 0, 0)
 /** what goes before the break, on a captain who has an end of his own (last.js): he heels to where he is looked at from, his engines fail, and what lies loose on him leaves */
 function first(p, e, t, light, eye) {

@@ -218,7 +218,7 @@ export function hitHer(s, x, y, way, n, by, through = false) {
   if (s.lights <= 0 && !s.him) s.over = 'lost'
 }
 /** The rule of an end hears what has reached a side of him this turn, in all. */
-const reached = (s, side) => { if (s.chair && rule(s).struck) them(s, () => rule(s).struck(s, side, s.him.took[side])) }
+export const reached = (s, side, n = s.took[side]) => { if (s.chair && rule(s).struck) them(s, () => rule(s).struck(s, side, n)) }
 
 // ---------------------------------------------------------------- her orders
 /** Where a ship of a bay comes to lie, and a torpedo starts from: beside the bay's foremost gun but one. far: a mine lies so many spaces out. */

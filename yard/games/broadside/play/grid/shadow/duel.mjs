@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, follow, gripped, gunsOf, her, inMass, lasting, loses, lying, moved, pace, quick, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, follow, gripped, gunsOf, her, inMass, lasting, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
@@ -110,6 +110,7 @@ function go(s) {
   const fire = () => { const all = chairs((_, i) => shoots(s, guns[i])); chairs((_, i) => { for (const shot of all[i]) shot() }) }
   const hit = (i, fn) => (i ? them(s, fn) : fn(s))
   fire()
+  chairs((_, i) => { if (by[i] && !s.helm) { by[i] = 0; far[i] = pace(s); dark[i] = course(s, 0).swept } }) // an arm that these guns broke off took the swing with it (ends/rake.mjs)
   const burns = chairs((_, i) => drives(s) && !by[i]); let pushes = 0
   for (let k = 0; k < Math.max(...far); k++) {
     const w = chairs((_, i) => wants(s, k ? 0 : by[i], k < far[i] && !stands[i])); let ram = null, on = -1 // on: whose bow drives on
@@ -143,7 +144,7 @@ const costs = (h) => (h.parts.includes('ram') ? 0 : RULES.ramCost)
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
 function rammed(s, way, by) {
   const n = loses(s, s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = them(s, () => loses(s, costs(s)))
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.him.still = 2
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.him.still = 2; reached(s, sideOf(s, way), Infinity)
   budge(s, D[way], 'him')
 }
 
@@ -151,7 +152,7 @@ function rammed(s, way, by) {
  *  (The lead, 23 December 2026: "where a deck has no turn that makes one laugh, change ONE card so that it has". The deck of the ram had its bow in him once in four matches and won 21 of 100.) */
 function pushed(s, way, bow, had) {
   const first = !bow && !had, n = loses(s, !first ? CARDS.ahead2.pushes : s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = first ? them(s, () => loses(s, costs(s))) : 0
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); if (bow && !s.still) s.still = 2
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); reached(s, sideOf(s, way), Infinity); if (bow && !s.still) s.still = 2
   s.him.still = 2; return budge(s, D[way], 'him')
 }
 
@@ -160,7 +161,7 @@ function pushed(s, way, bow, had) {
  *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
 export function cone(s, at, mine = false) {
   if (gripped(at)) { const [dx, dy] = at.drawn ?? [0, 0], then = { ...(mine ? s : s.him), ...at, x: at.x + dx, y: at.y + dy, dash: 0, mass: s.mass }, cells = footprint(s, then, !mine, 0); return [{ by: 0, cells, sweeps: cells }] } // held: it lies where it lies, or where a refitted Grapple draws it, unless it breaks the Grapple (also)
-  const own = mine ? s : s.him, waits = gripped(own) /* a swing half done waits as long as a Grapple holds it, and comes in the first turn in which it is free */, h = !!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [(waits ? s.helm.in === 1 : s.helm.in > 1) ? s.helm.by : 0] : s.orders <= 0 ? [0] : any(h)) : h.helm && !sealed(s) ? [waits ? h.helm.by : 0] : (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : any(h).filter((by) => !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }
+  const own = mine ? s : s.him, waits = gripped(own) /* a swing half done waits as long as a Grapple holds it, and comes in the first turn in which it is free */, h = bounded(!!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, at), can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [(waits ? s.helm.in === 1 : s.helm.in > 1) ? s.helm.by : 0] : s.orders <= 0 ? [0] : any(h)) : h.helm && !sealed(s) ? [waits && swings(h, h.helm.by) ? h.helm.by : 0] : (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : any(h).filter((by) => !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }
   return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
 }
 /** What a great ship does with each of these swings of its own when the rule of an end can drag it: with none of its own it goes ahead, or swings as the other one does. `drag` marks those. Of hers that is known, for it is open; of his every swing he can have ordered. */
@@ -169,6 +170,8 @@ const ways = (s, can, mine) => {
   const other = !mine || s.chair ? [dragged(s, !mine, 2)] : sealed(s) || !s.him.helm ? ((sealed(s) ? s.him.orders + 1 : s.him.orders) <= 0 || !dragged({ ...s, him: { ...s.him, helm: { by: 1, in: 2 } } }, false, 2) ? [0] : [-1, 0, 1]) : [dragged(s, false, 2)]
   return [...own.filter((w) => w.by || other.includes(0)), ...other.filter((by) => by && !can.includes(by)).map((by) => ({ by, drag: 1 }))]
 }
+/** What the rule of an end leaves this great ship once this turn is over, where `at` says it: an arm that breaks off now is gone in the turn after (ends/rake.mjs). */
+const bounded = (h, at) => (at.bound === undefined ? h : { ...h, bound: at.bound })
 const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
 const any = (h) => [-1, 0, 1].filter((by) => !by || swings(h, by))
 /** The cells of a great ship when a turn has ended in which it made a swing, or `go` spaces, and the rule of an end has moved it. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
@@ -179,7 +182,7 @@ const footprint = (s, p, his, by, go = pace(p)) => {
 }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
-  const h = s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
+  const h = bounded(s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, at), then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
   for (const { cells } of sure) had.add(key(cells))
   const pull = dragged(s, true, 2), add = (by, go, needs) => { by ||= pull; if (by && !swings(then, by)) return; const cells = footprint(s, then, true, by, go), k = key(cells); if (!had.has(k)) { had.add(k); out.push({ by, go, needs, cells }) } }
   if (gripped(at)) { then.grip = 0; const { slow, fast } = PARTS.telegraph; if (!at.still) for (const go of h.parts.includes('telegraph') ? [h.speed, h.speed - 1, h.speed + 1] : [h.speed]) if (go === h.speed || (go >= slow && go <= fast)) add(0, go, go === h.speed ? ['free'] : ['free', 'telegraph']); return out } // one hit breaks the Grapple, and then it goes on this very turn; what it has ordered beside that waits

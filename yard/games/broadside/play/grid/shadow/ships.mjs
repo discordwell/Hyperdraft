@@ -136,12 +136,12 @@ export function nearest(p, good, to, worse) {
   const all = here ? [[p.x, p.y, 0]] : []; for (const [n, d] of to) { const x = n % W, y = (n - x) / W; if (good(x, y)) all.push([x, y, d]) }
   let best = null, far = 999; for (const [x, y, d] of all) { const k = d + (worse && all.length > 1 ? worse(x, y) : 0); if (k < far) { far = k; best = [x, y] } } return best
 }
-/** What speaks against a place when the game chooses it for ship p: a torpedo of hers runs through it this turn, his great ship comes over it, a loaded gun of hers fires over it, or it is the only one from which another ship of hers that has no order yet could work on the same one. (The lead, 23 December, of a fresh player.) */
+/** What speaks against a place when the game chooses it for ship p: a torpedo of hers runs through it this turn, his great ship comes over it, the rule of an end takes whoever lies there, a loaded gun of hers fires over it, or it is the only one from which another ship of hers that has no order yet could work on the same one. (The lead, 23 December, of a fresh player.) */
 function against(s, p, good, f) {
-  const lanes = new Set(), fly = CARDS[p.card].fly, guns = fly ? null : before(s), under = !s.him || fly || f?.id === 'him' ? null : course(s.him).swept; let only = null // whoever is with him goes where he goes
+  const lanes = new Set(), fly = CARDS[p.card].fly, guns = fly ? null : before(s), under = !s.him || fly || f?.id === 'him' ? null : course(s.him).swept, shuns = f?.id === 'him' && !s.chair ? rule(s).shuns?.(s) : null; let only = null // whoever is with him goes where he goes
   for (const t of s.torps) if (t.mine && t.kind === 'torpedo') { const [dx, dy] = D[t.face]; for (let i = 1, x = t.x + dx, y = t.y + dy; i <= t.run * (1 + s.rerun) && IN(x, y) && !blocked(s, x, y); i++, x += dx, y += dy) lanes.add(y * W + x) }
   const narrow = () => { const out = new Set(); for (const q of s.ships) { const K = CARDS[q.card]; if (q === p || q.sent || q.held || good(q.x, q.y) || !((K.hits && (!K.loads || q.load > 0)) || K.boards || K.shoves)) continue; const all = [...ways(s, q).keys()].filter((n) => good(n % W, Math.floor(n / W))); if (all.length === 1) out.add(all[0]) } return out }
-  return (x, y) => { const n = y * W + x; return (lanes.has(n) ? 200 : 0) + (under?.[n] ? 100 : 0) + (guns?.(x, y) ? 50 : 0) + ((only ??= narrow()).has(n) ? 25 : 0) }
+  return (x, y) => { const n = y * W + x; return (lanes.has(n) ? 200 : 0) + (under?.[n] || shuns?.(x, y) ? 100 : 0) + (guns?.(x, y) ? 50 : 0) + ((only ??= narrow()).has(n) ? 25 : 0) }
 }
 const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
