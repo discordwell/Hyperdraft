@@ -46,6 +46,9 @@ export function Plate(props: {
    * does. False: the plate is one row high until a status comes, and the row opens under the bar, which stays where it is.
    */
   readonly emptyRow?: boolean | undefined;
+  /** What stands under its words: the signs that lie on it and take no press of their own (a phone's plate), each with its words. */
+  readonly extra?: TipWords["extra"];
+  readonly attrs?: Readonly<Record<string, string>> | undefined;
   /**
    * The plate is one row, what the turn leaves at its end, and its statuses hang under it from its left, chips of their
    * own: a chip that comes or goes moves nothing, and where there is none the ground is seen. `rect` is the row's.
@@ -62,7 +65,7 @@ export function Plate(props: {
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.`, ...(props.extra === undefined ? {} : { extra: props.extra }) }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const hung = props.hung === true;
@@ -124,7 +127,7 @@ export function Plate(props: {
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, hung ? {} : { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(hung ? { boxSizing: "border-box", alignItems: "center", padding: `0 ${7 * u}px 0 ${4 * u}px` } : phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived), ...(props.over === true ? OVER : {}) }}>
+    <div {...(props.actionKey == null ? tip : {})} {...props.attrs} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(hung ? { boxSizing: "border-box", alignItems: "center", padding: `0 ${7 * u}px 0 ${4 * u}px` } : phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived), ...(props.over === true ? OVER : {}) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone && !hung ? PHONE.tap : 0, ...(hung ? { padding: 0 } : {}) }}>
           {hung ? oneRow : body}

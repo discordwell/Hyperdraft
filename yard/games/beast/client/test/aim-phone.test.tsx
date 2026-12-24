@@ -18,11 +18,13 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { frightLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
-import type { BeastState, Shape } from "../shape.tsx";
+import type { BeastState, CageThing, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import { tutorial } from "../wiki.tsx";
 
 /** The drain's room with `kind` alone in the hand and picked, and the phone's page as it then draws. */
 function picked(kind: KindKey, upgraded: boolean) {
@@ -44,7 +46,7 @@ function picked(kind: KindKey, upgraded: boolean) {
   return { s, uid, page };
 }
 
-const plate = (page: string, uid: number): string => page.split(`data-thing-line="${thingFigure(uid)}"`)[1]!.split("data-line-chips")[0]!.split("data-thing-line")[0]!;
+const plate = (page: string, uid: number): string => page.split(`data-thing-line="${thingFigure(uid)}"`)[1]!.split("data-line-chips")[0]!.split("data-lands-on")[0]!;
 
 it("shows on each thing it can go to the Fright a tap there leaves on it, and rings it, for every aimed card", () => {
   let shown = 0;
@@ -75,4 +77,49 @@ it("keeps a thing's push out of its line where the numbers of the card held take
   const x = { fright: 19, nerve: 34, push: 13 };
   expect([pushInLine(98, x, null), pushInLine(98, x, 28), pushInLine(150, x, 28)]).toEqual([true, false, true]);
   expect(pushInLine(98, { fright: 1, nerve: 8, push: 4 }, 7)).toBe(true);
+});
+
+// Regressions (a run on Hard played by finger, 2026-12-23).
+const columns = (page: string): readonly string[] => page.match(/<[^>]*data-column-of="[^"]*"[^>]*>/g) ?? [];
+
+it("plays the card on the thing it is aimed at though an explanation is open, and one for no thing not by such a tap", () => {
+  const aimed = columns(picked("surprise", false).page);
+  const lit = aimed.filter((c) => c.includes('data-action-key="play:'));
+  expect(lit.length).toBeGreaterThan(0);
+  expect(aimed.filter((c) => c.includes("data-tip-through"))).toEqual(lit);
+  const free = columns(picked("put_up_bars", false).page);
+  expect(free.filter((c) => c.includes('data-action-key="play:')).length).toBeGreaterThan(1);
+  expect(free.filter((c) => c.includes("data-tip-through"))).toEqual([]);
+});
+
+it("keeps the first fight's words off the card picked up", () => {
+  expect(picked("surprise", false).page).toContain('data-card-read="picked"');
+  for (const step of tutorial) expect(step.clear, step.id).toContain("[data-card-read]");
+});
+
+// As asked (2026-12-23): a card picked stands once, over his side, and the corners, the captions and the stage stay in
+// sight; a strip over the whole top told it a second time.
+it("tells a card picked once, on its own face", () => {
+  for (const kind of ["surprise", "put_up_bars"] as const) {
+    const { s, uid, page } = picked(kind, false);
+    const name = game.content.cards[s.run.deck[uid]!.card]!.name;
+    expect(page.match(/data-card-read="/g), kind).toHaveLength(1);
+    expect(page.split('data-card-read="picked"')[1]!.split("data-card-name")[1]!.slice(0, 260), kind).toContain(`>${name}<`);
+    expect(page.match(new RegExp(`data-region="(?:held-face|sheet|read-band)"`, "g")), kind).toEqual(['data-region="held-face"']);
+  }
+});
+
+it("says a thing's Fright on its line, and never its name and its rule again", () => {
+  const { s, page } = picked("surprise", false);
+  const things = engine.observe(s).turn!.cage.things;
+  expect(things.length).toBeGreaterThan(1);
+  for (const t of things) {
+    expect(plate(page, t.uid), t.name).toContain('data-tip="Fright"');
+    expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
+  }
+  const { waits: _, ...first } = things[0]!;
+  const loose: CageThing = { ...first, name: "Night Guard", fright: 3, nerve: 14, panic: 0, inCage: false };
+  expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
+  expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at, so he pushes 2 harder\.$/);
+  expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
 });

@@ -28,13 +28,14 @@ const SETS = "Set the Shield";
 const BASH = "Bash";
 
 export const bearer: Foe = {
-  says: (hard) => `${SETS} covers the half of your course that hurt more, until ${hard ? "his Shove" : "he moves again"}. Cards under it only dig.`,
+  says: (hard) => `${SETS} covers the half of your blocks that hurt more, until ${hard ? "his Shove" : "he moves again"}. Cards under it only dig.`,
+  brief: (hard) => `${SETS} covers the half of your blocks that hurt more: cards under it only dig, until ${hard ? "his Shove" : "he moves again"}.`,
   more: [
-    "He comes in without his shield up, so your first Work has the whole course. After that one Work in three is under it, the one before his Bash; on Hard two in three, since he keeps it up through his Bash and lowers it with his Shove. If neither half did more harm, he covers the right one.",
+    "He comes in without his shield up, so your first Work has every block. After that one Work in three is under it, the one before his Bash; on Hard two in three, since he keeps it up through his Bash and lowers it with his Shove. If neither half did more harm, he covers the right one.",
     "What counts is the harm the two halves did in the Work before he sets it, to any foe, by hits or by the Cracks they laid.",
     "A card laid under it does not activate, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
-    "What stands there already stays, and does nothing while the shield is over it: it neither activates nor counts, a wall there takes no hit, and a light there is not lit. It works again once he lowers the shield. Things beside the course are not covered.",
-    "A card partly under the shield is under it. On a course of an odd length the middle block is under it on either side.",
+    "What stands there already stays, and does nothing while the shield is over it: it neither activates nor counts, a wall there takes no hit, and a light there is not lit. It works again once he lowers the shield. Things beside the blocks are not covered.",
+    "A card partly under the shield is under it. With an odd number of blocks the middle one is under it on either side.",
     "If he loses his move, the shield stays as it is, up or down. It is gone when he falls.",
   ],
   has: ({ from, to }) => (from === undefined || to === undefined ? null : `His shield is over blocks ${from + 1} to ${to + 1}.`),

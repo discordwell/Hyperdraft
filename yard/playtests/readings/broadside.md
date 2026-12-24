@@ -1,9 +1,10 @@
-# PONDEROUS: the build of the evening of 23 December 2026 (84a17978b), read by 22:25 UTC; the one that is out (c4fdf1db8) has two small rules more
+# PONDEROUS: the build that is out since the morning of 24 December 2026 (2852d8a7e), read by 06:45 UTC
 
-- **A strong human should win a bit under half the runs on Hard.** Our strongest test player won 31 of 70, so 33 to 56 in 100. On the build before it won 25 of the same 70.
-- **A run ends in one bad match and not by wear.** Captains are met with 10 of 12 hull in Act 1 and with nearly all of it later. Of the 39 lost runs 18 end in Act 1, 10 in Act 2 and 11 in Act 3.
-- **The Other One, at the end of Act 3, is the hardest:** 6.2 hull a match, and he ended 7 of 38 runs that came to him with a whole hull. In Act 1 The Carrier ended 6 of 58 and Headlong 5 of 36.
-- **Long Range in Act 2 struck down more than he should,** 5 of 17. In the build that is out he brings a second Guard Flight in place of a stronger shot, so three guns no longer take a whole hull in one turn. He was not counted again.
-- **The steel is spent:** a run buys about three cards and two hull. It buys a part one time in four runs, though most on show could be paid.
-- **What to change first:** nothing in the numbers. Watch what a player does with a part in a yard of Act 1: the test player took one in 54 visits.
-- How: 70 whole runs on Hard by the game's own strongest test player, from the same starts as the build before. Regular was not played.
+- **A strong human should win a bit over half the runs on Hard.** Our strongest test player won 24 of 40, and 18 of the same 40 on the build before.
+- **Act 2 hardly ends a run.** Of the 16 lost runs nine end in Act 1, two in Act 2 and five in Act 3.
+- **Mending pays for everything Act 2 does.** A ship loses about 10 hull there and mends about 10, so it stands before three matches in four with 11 or 12 of 12.
+- **The Rake is far too light for the end of Act 1.** Before the same ships he takes half a hull; The Carrier and Cold Start take 2 to 3.
+- **The Halves is the heaviest end of Act 2,** with 4.6 hull. One Cable takes 3.1 and The Salvo 2.6.
+- **The Other One is still the hardest fight.** Before the same ships he takes 8 hull in a ship like yours, 6 behind his Ice Wall, and 4 in Free Fall or in the last ship you lost.
+- **What to change first:** The Rake heavier, then One Cable and The Salvo.
+- How: 40 whole runs on Hard by the game's own strongest test player; then every captain that can stand at the end of an act before the same 17, 14 and 14 ships of those runs. Regular was not played.
