@@ -314,7 +314,8 @@ export const heaveHo = part({
         c.memo(a, "ours", throwing(a) ? l.id : "");
         c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${a.id}`);
       },
-      otherLetGo: (c, a, _n, b, l) => { if (l.why === "throw") c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${b.id}`); },
+      // A hand that has it back is not free to hold a ship.
+      otherLetGo: (c, a, _n, b, l) => { if (l.why === "throw" && !c.held(b).includes(l.id)) c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${b.id}`); },
       anyBroke: (c, a, _n, what) => noted(c, a, what),
       threw: (c, a, _n, t) => {
         const line = String(a.memo[`line.${t.id}`] ?? "").split(" ").flatMap((id) => c.hand(id) ?? []);

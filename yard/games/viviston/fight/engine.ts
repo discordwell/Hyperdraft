@@ -592,11 +592,7 @@ export class Fight implements C {
   /** A hand lets go of some of what it holds. Of all of it, and it is limp. */
   private release(a: Arm, ids: readonly string[], why: Why): void {
     const { s } = this;
-    const lets = ids.filter((id) => holds(a, id)).map((id) => {
-      const f = this.foe(id);
-      const rib = f?.rib ?? this.thing(id)?.rib ?? (id.charCodeAt(0) === 119 ? ribOf(id) : null);
-      return { id, why, grip: why === "slip" ? 0 : this.power(a, id), rib, caught: f !== undefined && (this.were?.has(f.id) === true || this.caught(f)), tame: f?.tame ?? false, last: false };
-    });
+    const lets = ids.filter((id) => holds(a, id)).map((id) => this.letting(a, id, why));
     if (lets.length === 0) return;
     for (const l of lets) this.detach(a, l.id);
     if (a.on === null) {
@@ -609,17 +605,35 @@ export class Fight implements C {
     for (const l of lets) this.ev.push({ t: "letgo", arm: a.id, from: l.id, why });
     if (a.on === null) for (const b of s.arms.slice()) if (holds(b, a.id)) this.release(b, [a.id], "gone");
     for (const l of lets) l.last = this.settle(l.id, why === "drop" ? a : undefined);
-    if (a.on === null && !s.letBy.includes(a.id)) {
-      s.letBy = [...s.letBy, a.id];
-      s.now.let++;
-      s.lets = (s.lets ?? 0) + 1;
-    }
+    if (a.on === null) this.letOnce(a);
     for (const l of lets) {
       this.moment("letGo", a, l, undefined, "otherLetGo");
       const f = this.foe(l.id);
       if (f) this.foeCall(f, "letGo", a, l);
       this.stir({ t: "letGo", hand: a, l });
     }
+  }
+  /** What a hand lets go of, as it is before it does. */
+  private letting(a: Arm, id: string, why: Why): { -readonly [P in keyof Let]: Let[P] } {
+    const f = this.foe(id);
+    const rib = f?.rib ?? this.thing(id)?.rib ?? (id.charCodeAt(0) === 119 ? ribOf(id) : null);
+    return { id, why, grip: why === "slip" ? 0 : this.power(a, id), rib, caught: f !== undefined && (this.were?.has(f.id) === true || this.caught(f)), tame: f?.tame ?? false, last: false };
+  }
+  /** One more hand that has let go, or thrown: each is one in a turn. */
+  private letOnce(a: Arm): void {
+    const { s } = this;
+    if (s.letBy.includes(a.id)) return;
+    s.letBy = [...s.letBy, a.id];
+    s.now.let++;
+    s.lets = (s.lets ?? 0) + 1;
+  }
+  /** A hand that has thrown and has let go of nothing, for what it threw is back in it, or was a hand that nobody held. To all the others it is a throw like any (asked for so, 2026-12-24). */
+  private threwOnly(a: Arm, id: string): void {
+    a.acted = a.threw = true;
+    this.letOnce(a);
+    const l = this.letting(a, id, "throw");
+    for (const b of this.s.arms.slice()) if (b !== a && this.s.arms.includes(b)) for (const d of this.defs(b)) this.call(d, "otherLetGo", b, null, a, l);
+    this.stir({ t: "letGo", hand: a, l });
   }
   private adrifts(x: Thing, opened?: Arm): void {
     if (x.id === this.going || x.left === null || x.stands || this.isHeld(x.id)) return;
@@ -1183,8 +1197,8 @@ export class Fight implements C {
   hurl(id: string, to: string, times = 1): void {
     this.toss(id, to, times, null);
   }
-  /** `via`: the hand whose words or act throw it, when she does. */
-  private toss(id: string, to: string, times: number, via: Arm | null): void {
+  /** `via`: the hand whose words or act throw it, when she does. `by`: the hand that does it, where the words are another's. */
+  private toss(id: string, to: string, times: number, via: Arm | null, by = via): void {
     const { s } = this;
     const x = this.thing(id);
     const live = this.foe(id);
@@ -1284,7 +1298,9 @@ export class Fight implements C {
     // A wound that stays has not moved, and neither has what is on it: only the hand that threw lets go.
     const stays = wound !== undefined && there && via !== null;
     for (const a of hs) if (a !== back && (!stays || a === via)) this.release(a, [id], "throw");
-    if (back) back.acted = back.threw = true;
+    // Last, so that whoever let go of it with this hand holds nothing by now.
+    const again = held.length === 0 ? by : back;
+    if (again) this.threwOnly(again, id);
     if (live) this.hurt(live, did, at);
     else if (x) {
       if (back || (there && left > 0)) {
@@ -1885,7 +1901,7 @@ export class Fight implements C {
         const hand = by as Arm;
         const via = this.tosser(who, from)?.via ?? hand;
         hand.acted = hand.threw = true;
-        this.toss(who, to, 1, via);
+        this.toss(who, to, 1, via, hand);
         if (via !== hand && hand.on === null) hand.limp = true;
         else if (hand.on === null) hand.limp ||= !holds(hand, who) && who[0] === "a";
         return;
