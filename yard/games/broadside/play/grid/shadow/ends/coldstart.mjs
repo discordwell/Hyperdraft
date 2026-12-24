@@ -1,16 +1,18 @@
-// COLD START, who holds the end of act 1: "He starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake." (The owner's side, 24 December 2026, in these words.)
-// In `shut` of a great ship (../core.mjs) a number is a bay that sleeps, and the turns until it wakes. Nothing goes in and nothing comes out, and a gun in it is silent. As long as one bay sleeps the ship lies still, does not swing, and every side of it has so much more armor.
-// What sleeps in a bay lies there from the start and is seen: captains.mjs, `sleeps`, [bay, card] in the order in which they wake.
-import { CARDS } from '../cards.mjs'
+// COLD START: he starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake. (The owner's side, 24 December 2026, in these words.)
+// While one bay sleeps he lies still, does not swing, and every side of him has so much more armor. Out of a bay that sleeps nothing comes, nothing goes in, and a gun in it is silent (core.mjs, `sleeps`).
+import { CARDS } from '../core.mjs'
+import { rel } from '../ships.mjs'
 
-export const RULE = { armor: 2 }
-export const sleeps = (q, b) => typeof q.shut[b] === 'number'
-export const asleep = (q) => q.shut.some((n) => typeof n === 'number')
-/** So much more armor on every side of this ship. */
-export const cover = (q) => (asleep(q) ? RULE.armor : 0)
-/** He takes his place with his bays asleep. q: his side of the match. m: -1 where the seed has turned port and starboard about: what sleeps on the side he shows her lies on that side all the same. */
-export function rests(q, list, m = 1) { q.speed = 0; list.forEach(([bay, card], i) => { const b = m < 0 ? (bay + 3) % 6 : bay; q.shut[b] = i + 1; if (card) { const K = CARDS[card]; q.bays[b] = { card, what: K.ship ? 'out' : K.gun ? 'gun' : 'torpedo', hull: K.ship ? K.hull : 1, part: 1 } } }) }
-/** The doors of the turn that begins: what is shut for one turn opens, and who sleeps is a turn nearer to waking. Whether he has woken with this turn, all of him. */
-export function wakes(q) { const slept = q.shut, was = asleep(q); q.shut = q.shuts.map((why, b) => (typeof slept[b] === 'number' && why !== 'taken' ? slept[b] - 1 || why : why)); q.shuts = q.shut.map((why) => (why === 'taken' ? why : null)); return was && !asleep(q) }
-/** All of him is awake next turn: then he goes. */
-export const soon = (q) => asleep(q) && q.shut.every((n) => typeof n !== 'number' || n === 1)
+/** armor: so much more on every side while he sleeps. bays: [bay, card], what lies in his bays from the start, in the order in which they wake: 0 to 2 are the side on which she lies when the match begins, 3 to 5 the other. */
+export const RULE = { armor: 3, bays: [[4, 'corvette'], [3, 'fighters'], [5, 'corvette'], [1, 'gun'], [0, 'gun'], [2, 'gun']] }
+/** The number of a bay that sleeps is so many turns until it is awake. wakes: the turn in which each bay is. */
+const lids = (h, turn) => { h.bound.wakes.forEach((t, b) => { if (t > turn && h.shut[b] !== 'taken') h.shut[b] = t - turn }) }
+export const coldstart = {
+  begins(s) {
+    const h = s.him, near = rel(h, s.x, s.y)[1] < 0 ? 0 : 3, wakes = Array(6).fill(0)
+    RULE.bays.forEach(([at, card], i) => { const K = CARDS[card], b = (at + near) % 6; wakes[b] = i + 2; h.bays[b] = { card, what: K.ship ? 'out' : K.gun ? 'gun' : 'torpedo', hull: K.ship ? K.hull : 1 } })
+    h.bound = { go: 0, by: [], armor: RULE.armor, wakes, until: Math.max(...wakes) }; lids(h, s.turn)
+  },
+  turns(s) { const h = s.him; if (h.bound) { lids(h, s.turn); if (s.turn >= h.bound.until) h.bound = null } },
+  tells: (s) => ({ wakes: Math.max(0, (s.him.bound?.until ?? 0) - s.turn) }),
+}

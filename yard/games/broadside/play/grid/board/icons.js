@@ -28,6 +28,7 @@ export const ICONS = {
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
   blocked: { name: 'Way blocked', says: 'Somebody lies right before this bay. What is in it stays there until the way is free.' },
   shut: { name: 'Held shut', says: 'A small ship of his lies at this bay. Nothing goes in and nothing comes out.' },
+  sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },

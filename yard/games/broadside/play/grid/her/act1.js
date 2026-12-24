@@ -91,7 +91,7 @@ function ambush(g) {
 
 /** ARMOR ALL AROUND, who holds the end of the act as well: a belt of it closes round all of him, over his bow and over his engines, as thick behind as before, and nothing stands on it. Asleep, with his six lids shut, he is one dark block */
 function coldstart(g) {
-  g.paint = { [O.deck]: O.slab, [O.edge]: O.slab }; spine(g, 112); frame(g)
+  g.paint = { [O.deck]: O.slab, [O.slab]: O.deep, [O.edge]: O.slab }; spine(g, 112); frame(g)
   const belt = [[190, 0], [184, 30], [160, 60], [118, 77], [-142, 77], [-178, 58], [-194, 28], [-194, 0]], down = (x, z) => 11 - 0.05 * Math.abs(z)
   both(g, (o) => {
     hue(g, O.side).prism(o(belt), -21, -11, { bev: 1 })
