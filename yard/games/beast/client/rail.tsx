@@ -1,11 +1,15 @@
-// The rail his hand hangs on and the pegs that hold it there (hang.ts says how it hangs, and why).
+// The rail his hand hangs on and the pegs that hold it there, until the fight is over (hang.ts says how it hangs, and why).
 
-import type { CSSProperties, RefObject } from "react";
-import { useEffect } from "react";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Clock, Send } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { run, useMoves } from "./door.tsx";
-import { SWING, onKnock, swingAt, tiltOf } from "./hang.ts";
+import { DESK, LETS_GO, SWING, onKnock, swingAt, tiltOf } from "./hang.ts";
+import type { Shape } from "./shape.tsx";
+import { FLOOR_AFTER } from "./skin/acts.ts";
 import { PALETTE } from "./skin.tsx";
 
 /** On what hangs at rest: a card pointed at or picked stands straight, in front, and does not swing. */
@@ -18,7 +22,7 @@ export const HUNG_CSS = `[${HANGS}] [data-rarity-mark] { visibility: hidden; }`;
 export function Rail(props: { readonly w: number; readonly h: number }) {
   const { w, h } = props;
   return (
-    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})` }}>
+    <span {...{ [ATTR.dress]: "item" }} data-rail="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})` }}>
     </span>
   );
 }
@@ -73,4 +77,105 @@ export function useSwings(on: RefObject<HTMLElement | null>): void {
       stop();
     };
   }, [store, moves, on]);
+}
+
+/** One piece of the page on its way out of the picture: how far that is, from when, and how long it falls. */
+type Drop = { readonly el: HTMLElement; readonly far: number; readonly from: number; readonly ms: number };
+
+/** A piece's fall, added to where it is put by its own style and by the stage, which takes a plate along with its figure. */
+const drops = ({ el, far, from, ms }: Drop): Animation =>
+  el.animate([{ transform: "translateY(0)" }, { transform: `translateY(${far}px)` }], { delay: from, duration: ms, easing: "cubic-bezier(.33, 0, .67, .33)", fill: "forwards", composite: "add" });
+
+/** Plays them by the page's clock, a ms at Normal in `pace`. Answers how to put everything back. */
+function plays(moves: readonly Animation[], clock: Clock, pace: number): () => void {
+  const over = Math.max(0, ...moves.map((m) => Number(m.effect?.getComputedTiming().endTime ?? 0)));
+  for (const move of moves) move.pause();
+  const stop = run(clock, (since) => {
+    const ms = Math.min(over, since / pace);
+    for (const move of moves) move.currentTime = ms;
+    return ms < over;
+  });
+  return () => {
+    stop();
+    for (const move of moves) move.cancel();
+  };
+}
+
+/** What `page` has of these pieces, from the left, none of them in another; each with how far it is from there out of the picture. */
+function piecesOf(page: HTMLElement, pieces: string): readonly Pick<Drop, "el" | "far">[] {
+  const app = page.closest<HTMLElement>('[data-region="app"]');
+  if (app === null) return [];
+  const foot = app.getBoundingClientRect(), scale = foot.width / app.offsetWidth;
+  return [...page.querySelectorAll<HTMLElement>(pieces)]
+    .filter((el) => el.parentElement?.closest(pieces) == null)
+    .map((el) => ({ el, at: el.getBoundingClientRect() }))
+    .sort((a, b) => a.at.left - b.at.left)
+    .map(({ el, at }) => ({ el, far: (foot.bottom - at.top) / scale + 10 }));
+}
+
+/** The rail and all that hangs on it or lies under it, and what stands on the picture for the fight alone: each thing's plate and sign, and his counts. */
+const DESK_PIECES = `[data-region="band"], [data-rail], [${HANGS}], [data-next-card], [data-zone], [data-control="undo"], [data-region="ends"]`;
+const PLATES = '.plate, [data-plate-of], [data-intent-of], [data-region="cage-counts"], [data-region="dares"], [data-step], [data-one-hand], [data-offer-fan]';
+/** What the page a lost run comes to has too: his health. */
+const STAYS = '[data-battery], [data-region="run-bar"]';
+
+/** He hits the floor, and the whole of his desk comes down with him. */
+function comesDown(page: HTMLElement, clock: Clock, pace: number): () => void {
+  const from = FLOOR_AFTER + DESK.after, desk = piecesOf(page, DESK_PIECES);
+  // The rail falls with what hangs on it, so they go one way in one time.
+  const far = Math.max(0, ...desk.map((d) => d.far));
+  const plates = piecesOf(page, PLATES).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
+  return plays([...desk.map((d) => drops({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => drops({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
+}
+
+/** The pegs open, and what hung there falls out of the picture one after the other, and the ends of the turn after it. */
+function letsGo(page: HTMLElement, clock: Clock, pace: number): () => void {
+  const pegs = [...page.querySelectorAll<SVGElement>('[data-zone="hand"] [data-peg]')];
+  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, `[${HANGS}], [data-next-card], [data-region="ends"]`).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
+}
+
+/** How a fight is over while its page still stands: he has `fell`, or the door that wins it has slammed. */
+type Over = "fell" | "won";
+
+/**
+ * A fight's page. Under the blow that ends the run his desk comes down as he hits the floor, so that the picture stands
+ * there bare when it stops (rewind.tsx). A press from that blow on ends the film: its tape does not run back. Regression
+ * (filmed on a Mac, 2026-12-23): the hand and the desk were gone in one cut, under the sound of something falling with
+ * nothing falling.
+ *
+ * From the slam of the door that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
+ * off the bar hurries his win on (as asked, 2026-12-23). Regression (filmed, 2026-12-23): they hung there dead for the two
+ * seconds of his win, and a second press on END TURN did nothing.
+ */
+export function FightPage(props: { readonly over: Over | null; readonly send: Send<Shape>; readonly children: ReactNode }) {
+  const { over, send } = props;
+  const store = useStore();
+  const moves = useMoves(), { speed } = useSnap().shell.settings;
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (over !== "fell") return;
+    const ends = (): void => void send({ kind: "local", msg: { t: "tape", at: "first" } });
+    for (const e of ["pointerdown", "keydown"] as const) window.addEventListener(e, ends, true);
+    return () => {
+      for (const e of ["pointerdown", "keydown"] as const) window.removeEventListener(e, ends, true);
+    };
+  }, [over]);
+  useLayoutEffect(() => {
+    if (over === null || page.current === null) return;
+    const dead = over === "won" ? [...page.current.querySelectorAll<HTMLElement>('[data-zone="hand"], [data-region="ends"]')] : [];
+    for (const el of dead) el.inert = true;
+    const back = moves ? (over === "won" ? letsGo : comesDown)(page.current, store.clock, speedFactor[speed]) : () => {};
+    return () => {
+      back();
+      for (const el of dead) el.inert = false;
+    };
+  }, [over]);
+  const hurries = (e: { readonly target: EventTarget }): void => {
+    if ((e.target as Element).closest('[data-region="run-bar"]') === null) send({ kind: "skip" });
+  };
+  return (
+    <div ref={page} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
+      {props.children}
+    </div>
+  );
 }

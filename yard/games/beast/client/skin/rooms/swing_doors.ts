@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { door, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -17,7 +17,7 @@ const BACK = 520, DESK = 446;
 const TRACKS = [[-660, -716], [-436, -392]] as const;
 
 /** One leaf, flat, its hinges at its left. */
-const LEAF = { w: WAY.w / 2, h: FLOOR - WAY.y } as const;
+const LEAF = { w: WAY.w / 2, h: FLOOR - WAY.y } as const, OPEN = [1.16, 0.92] as const;
 function leaf(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.swing_doors), { w, h } = LEAF;
   b.rect(0, 0, w, h, b.across(0, w, "#5a2b56", "#7d3f70", "#94507c"));
@@ -124,7 +124,7 @@ export const swing_doors: Room = {
     color *= .9 + .12*sin(pos.x*2.1+sin(pos.y*1.7))*sin(pos.y*1.3);
     color = mix(color, joint*.3, .7*line(fract(pos.x/2.4+.2)-.5,.004));
     float down = pos.y + 6., across = (pos.x + ${(-MID / 100).toFixed(2)}) / (2.5 + .62*down);
-    float swing = .06*sin(clock*2.1);
+    float swing = .06*sin(clock*1.366);
     float way = (1. - smoothstep(.84 + swing, 1.02 + swing, abs(across))) * exp(-.24*down);
     float fold = 1. - .35*smoothstep(.02,.0,abs(abs(across)-.5));
     float tracks = 0.;
@@ -137,19 +137,10 @@ export const swing_doors: Room = {
     color += shine(pos, vec2(.006,.035)) * (.12 + .16*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const { w, h } = LEAF, map = picture(w, h, leaf), half = w / 200;
-    const leaves = [-1, 1].map((side) => ({ side, mesh: patch({ x: side < 0 ? WAY.x : WAY.x + WAY.w - w, y: WAY.y, w, h }, 1, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })) }));
-    const glow = patch({ x: MID - 560, y: -130, w: 1120, h: 860 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      for (const { side, mesh } of leaves) {
-        // Thrown open toward us, past the way itself so that one sees in; each swings at its own pace and never quite stops.
-        const open = 1.98 + 0.16 * Math.sin(time * (side < 0 ? 2.1 : 1.8) + (side < 0 ? 0 : 0.9)), hinge = side < 0 ? WAY.x : WAY.x + WAY.w;
-        mesh.rotation.y = side < 0 ? -open : Math.PI + open;
-        mesh.position.x = hinge / 100 - side * half * Math.cos(open);
-        mesh.position.z = -5.77 + half * Math.sin(open);
-      }
-      glow.material.opacity = 0.13 + 0.015 * Math.sin(time * 2.1);
-    };
-  },
+  moves: [
+    // Thrown open toward us, past the way itself so that one sees in; each swings at its own pace and never quite stops. The right one less far: seen from where one stands it would be a line.
+    { w: LEAF.w, h: LEAF.h, at: [WAY.x, WAY.y], hold: [LEAF.w, 0], does: door({ open: OPEN[0], by: 0.1, every: 4.6 }), paint(pen) { pen.translate(LEAF.w, 0); pen.scale(-1, 1); leaf(pen); } },
+    { w: LEAF.w, h: LEAF.h, at: [WAY.x + WAY.w, WAY.y], hold: [0, 0], does: door({ open: OPEN[1], by: 0.1, every: 5.3, late: 0.14 }), paint: leaf },
+    { w: 1120, h: 860, at: [MID, 300], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.015, every: 4.6 }) },
+  ],
 };

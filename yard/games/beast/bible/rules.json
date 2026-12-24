@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past what a thing breaks at is extra push: in the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its extra push, rounded down, and any other calm leaves none on what it calms.",
+      "text": "Fright past what a thing breaks at is extra push: in the cage every point of it pushes the bars one harder. A thing with none is calm. Calming the cage takes it off: Duck leaves each thing half its extra push, rounded down, and any other calm leaves none on what it calms.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -75,10 +75,12 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card makes no noise. A noise that makes no extra push frightens a thing until it breaks, and no further.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card makes no noise. Where a card says its noise is never more than a thing needs, it frightens the thing until it breaks, and no further. Cards that count this turn's Loud add up the Loud numbers of the cards you played this turn, each once however often it lands.",
       "kind": "behaviour",
       "examples": [
-        "loud-everything"
+        "loud-everything",
+        "loud-adds",
+        "loud-adds-twice"
       ]
     },
     {
@@ -168,17 +170,6 @@
         "reveal-spends",
         "unboxing-floor"
       ]
-    },
-    {
-      "id": "cage.big-noise",
-      "by": "cage",
-      "text": "The big noise is the Loud of every card of Loud 3 or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.",
-      "kind": "stacks",
-      "examples": [
-        "big-noise",
-        "big-noise-twice"
-      ],
-      "twice": "big-noise-twice"
     },
     {
       "id": "cage.winds",
@@ -275,7 +266,7 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage as it shuts. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm as it shuts: no extra push in it. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
@@ -310,7 +301,7 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on no extra push. Some also put 14 bars up as your next fight starts.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on a calm cage. Some also put 14 bars up as your next fight starts.",
       "kind": "exact",
       "examples": [
         "dare-met",

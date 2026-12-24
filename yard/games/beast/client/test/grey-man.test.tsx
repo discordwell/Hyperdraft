@@ -18,6 +18,7 @@ import client from "../index.tsx";
 import { takenAt } from "../palm.tsx";
 import type { BeastEvent, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { ZONE, thingFigure } from "../shape.tsx";
+import { unstanced } from "../skin/foe-acts.ts";
 import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS, WIPES } from "../skin/room-acts.ts";
 import { hisDark } from "../his-lights.tsx";
 import { toldAfter } from "../slice.tsx";
@@ -58,6 +59,12 @@ const isField = (x: Told) => x.event?.e === "mech" && x.event.ev === "field";
 const beatsIn = <K extends Beat["beat"]>(x: Told, kind: K) => x.beats.filter((b): b is Extract<Beat, { readonly beat: K }> => b.beat === kind);
 const NORMAL = { settings: { speed: "normal", motion: "lively" } };
 const hushed = (told: CageTold | null) => audioOf({}).hush!("fight", null, { told, obs: null, shown: null, view: null, shell: NORMAL } as unknown as Model);
+
+const box = boxFor({ w: 1728, h: 934 });
+if (!box.ok) throw new Error("no box");
+const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: NORMAL }) as unknown as Model;
+const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box)!;
+const his = (scene: ReturnType<typeof look>) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
 
 describe("the Grey Man's field takes a card", () => {
   const second = (level: MotionLevel) => {
@@ -104,12 +111,22 @@ describe("the Grey Man's field takes a card", () => {
     expect(hushed(null)).toBe(0);
   });
 
-  // It is wiped out in his palm and not lost: his sign says where it is.
-  it("says over his head, on being pointed at, that the card goes to the discard pile", () => {
-    const f = new Fight("grey", ["duck", "duck", "duck"]);
+  // Regression (a player, 2026-12-24): "Nothing on the table says that the next card will cost one; I had to count."
+  it("shows before each card whether it costs one of the hand: his arm half up and a card in the sign's palm, or neither", () => {
+    const f = new Fight("grey", ["duck", "duck", "duck", "duck"]);
+    const shows = () => ({
+      asks: unstanced(his(look(f.s)).art)[1].includes("asks"),
+      sign: withTaken(null, e.observe(f.s).turn, f.him, null)?.chips.map((c) => [c.glyph, c.n, c.tip]),
+      held: [0, 1].map((takes) => withTaken(null, e.observe(f.s).turn, f.him, { takes })?.chips.map((c) => [c.glyph, c.tip]).flat()),
+    });
+    const held = [["takesNone", "This card costs you no other card."], ["takes", "This card costs you a card from your hand."]];
+    const free = { asks: false, sign: [["takesNone", null, "The next card you play costs you no other card."]], held };
+    const costs = { asks: true, sign: [["takes", 1, "The next card you play costs you a card from your hand."]], held };
+    expect(shows()).toEqual(free);
     f.step("play:");
-    const { turn } = e.observe(f.s);
-    for (const pv of [null, { takes: 1 }]) expect(withTaken(null, turn, f.him, pv)?.chips.map((c) => [c.glyph, c.n, /in your discard pile\.$/.test(c.tip)])).toEqual([["discard", 1, true]]);
+    expect(shows()).toEqual(costs);
+    f.step("play:");
+    expect(shows()).toEqual(free);
   });
 
   it("only empties his hand with motion off", () => {
@@ -196,11 +213,6 @@ describe("his first blow", () => {
 });
 
 describe("Wipe It Clean", () => {
-  const box = boxFor({ w: 1728, h: 934 });
-  if (!box.ok) throw new Error("no box");
-  const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: NORMAL }) as unknown as Model;
-  const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box)!;
-  const his = (scene: ReturnType<typeof look>) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
   const hush = (s: BeastState, told: CageTold | null = null) => audioOf({}).hush!("fight", null, model(s, told));
 
   it("has the lamps down, the hum gone and him nearer from the start of the turn it comes in, and only while he is loose", () => {

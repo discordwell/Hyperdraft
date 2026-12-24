@@ -139,10 +139,10 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(STATUS_LIST.length);
   });
 
-  // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, On Camera or a Special
+  // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, giving Hype or a Special
   // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
   it("TT-0.4: the families' marks join the list and the count", () => {
-    expect(statusNames()).toEqual(["harder hits", "Spooked", "Starstruck", "a prize", "more Fright when aimed at", "On Camera", "Chills", "counting as 2 in the cage"]);
+    expect(statusNames()).toEqual(["harder hits", "Spooked", "Starstruck", "a prize", "more Fright when aimed at", "Gives Hype", "Chills", "counting as 2 in the cage"]);
     const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
     for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);
@@ -156,7 +156,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     for (const k of ["deluxe_cage", "speaker_stack", "live_stream", "measure", "eleven"] as const) playKind(r, k);
     const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
     expect(v.fight.join(" | ")).toMatch(/cards put up half again as many bars/);
-    expect(v.fight.join(" | ")).toMatch(/each loose thing On Camera/);
+    expect(v.fight.join(" | ")).toMatch(/each loose thing gives 1 Hype a turn/);
     expect(v.fight.length).toBe(3);
     expect(v.turn.join(" | ")).toMatch(/bars a door does not need stay up/);
     expect(v.turn.length).toBe(2);

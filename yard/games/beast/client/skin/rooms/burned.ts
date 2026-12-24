@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { drip, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk } from "./strokes.ts";
 
@@ -111,22 +111,15 @@ export const burned: Room = {
     color += lamp * wet * (.17 + .015*sin(clock*2.1));
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const heat = patch({ x: OPEN.x - 330, y: OPEN.y - 320, w: 660, h: 640 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 660, h: 640, at: [OPEN.x, OPEN.y], color: signal, lit: true, does: shines({ seen: 0.2, by: 0.045, every: 3 }) },
     // Drop after drop off the bars over the hole, each its own while in letting go.
-    const drop = picture(24, 40, (pen) => brush(pen, ROOM_INKS.burned).form("#fff0b8", "M0 -18C2 -6 8 0 8 8C8 14 4 18 0 18C-4 18 -8 14 -8 8C-8 0 -2 -6 0 -18Z", 12, 20, 1, ["#ff7a2a", 4]));
-    const drops = [[-606, 3.1, 0], [-550, 4.3, 0.4], [-478, 3.7, 0.75]].map(([x, every, late]) => {
-      const left = OPEN.x - EVERY / 2 + 14, w = EVERY - 28, first = left + (w % BAR) / 2 - BAR / 2, bar = first + Math.round((x! - first) / BAR) * BAR;
-      return { every: every!, late: late!, from: (ends(bar) ?? [OPEN.y])[0]! + 20, mesh: patch({ x: bar - 7, y: 0, w: 14, h: 24 }, 2, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) };
-    });
-    return (time) => {
-      heat.material.opacity = 0.2 + 0.045 * Math.sin(time * 2.1) + 0.02 * Math.sin(time * 5.7);
-      for (const { every, late, from, mesh } of drops) {
-        const t = ((time / every + late) % 1) * every, hang = 1.1, fall = Math.max(0, t - hang), y = from + 980 * fall * fall;
-        mesh.material.opacity = time > 0 && y < FOOT + 10 ? Math.min(1, t / 0.5) : 0;
-        mesh.scale.y = (24 * Math.min(1.5, 0.5 + t / 1.6 + fall * 2)) / 100;
-        mesh.position.y = (540 - Math.min(y, FOOT + 10)) / 100;
-      }
-    };
-  },
+    ...[[-606, 5.1, 0], [-550, 6.9, 0.4], [-478, 6.1, 0.75]].map(([x, every, late]): Part => {
+      const left = OPEN.x - EVERY / 2 + 14, first = left + ((EVERY - 28) % BAR) / 2 - BAR / 2, bar = first + Math.round((x! - first) / BAR) * BAR, from = (ends(bar) ?? [OPEN.y])[0]! + 8;
+      return {
+        w: 14, h: 24, at: [bar, from], hold: [7, 1], fine: 2, does: drip({ falls: FOOT - from, every: every!, late: late! }),
+        paint(pen) { pen.scale(14 / 24, 0.6); brush(pen, ROOM_INKS.burned).form("#fff0b8", "M0 -18C2 -6 8 0 8 8C8 14 4 18 0 18C-4 18 -8 14 -8 8C-8 0 -2 -6 0 -18Z", 12, 20, 1, ["#ff7a2a", 4]); },
+      };
+    }),
+  ],
 };

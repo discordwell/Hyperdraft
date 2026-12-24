@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { glimpse, light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -89,27 +89,13 @@ export const nine: Room = {
     color += shine(pos, vec2(.02,.1)) * .07;
     return color * (.93+.14*grit) * (1. - .62*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const w = 80, h = 190;
-    const hangs = patch({ x: BULB.x - w / 2, y: 0, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, 0); bulb(pen); }) }));
-    const glow = patch({ x: BULB.x - 520, y: -360, w: 1040, h: 1000 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // As the light comes back from its second dip he is there, a step to the side, and is not.
-    const there = { x: HIM.x + 74, y: FLOOR - HIM.h, w: 190, h: HIM.h };
-    const him = patch(there, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(there.w, there.h, (pen) => {
-      pen.translate(there.w / 2, there.h);
-      pen.scale(HIM.h / 100, HIM.h / 100);
-      pen.fillStyle = "#08080a";
-      pen.fill(new Path2D(SHAPE));
-    }) }));
-    return (time) => {
-      const a = 0.035 * Math.sin(time * 1.6), t = time % 9.3;
-      hangs.rotation.z = a;
-      hangs.position.set((BULB.x + (h / 2) * Math.sin(a)) / 100, (540 - (h / 2) * Math.cos(a)) / 100, hangs.position.z);
-      // It dips, twice, and thinks better of it.
-      const dips = (t > 5 && t < 5.09) || (t > 5.22 && t < 5.36);
-      glow.material.opacity = dips ? 0.05 : 0.22 + 0.015 * Math.sin(time * 11);
-      hangs.material.color.setScalar(dips ? 0.55 : 1);
-      him.visible = t > 5.22 && t < 5.42;
-    };
-  },
+  moves: [
+    { w: 1040, h: 1000, at: [BULB.x, 140], color: light, lit: true, does: shines({ seen: 0.22, by: 0.012, every: 3.9, dips: 9.3 }) },
+    // While the light is down he is there, a step to the side, and then he is not.
+    {
+      w: 190, h: HIM.h, at: [HIM.x + 169, FLOOR], hold: [95, HIM.h], does: glimpse({ seen: 0.9, dips: 9.3 }),
+      paint(pen) { pen.translate(95, HIM.h); pen.scale(HIM.h / 100, HIM.h / 100); pen.fillStyle = "#08080a"; pen.fill(new Path2D(SHAPE)); },
+    },
+    { w: 80, h: 190, at: [BULB.x, 0], hold: [40, 0], does: swing({ by: 0.035, every: 3.9 }), paint(pen) { pen.translate(40, 0); bulb(pen); } },
+  ],
 };

@@ -1,8 +1,8 @@
 // The cards' examples (unit examples-cards, A1): the hand and its piles, the kept cards, the first hand, the put-back,
-// Hype, the big noise, the cards that pick their own thing, the hider, the count, and the mechanic's worked example.
+// Hype, the turn's Loud, the cards that pick their own thing, the hider, the count, and the mechanic's worked example.
 // Owed, by id: hand-five, played-stays-out (the draw across a shuffle), kept-alone, first-hand, first-hand-shuffle (the
 // first hand's rule across the fight's next shuffle), put-back, put-back-twice (played twice: the second put-back on top
-// of the first, L26), hype-holds, megaphone-turn, reveal-spends, unboxing-floor, big-noise, big-noise-twice (played
+// of the first, L26), hype-holds, megaphone-turn, reveal-spends, unboxing-floor, loud-adds, loud-adds-twice (played
 // twice: a second big card beside the first), hundred-days, hundred-empty, last-one-in, hider-found, count-prize,
 // worked-example (synthesis 11's fight as the pack plays it now; ask T7-example-stale). Which rule each plays and which
 // promise each shows is bible/rules.json's.
@@ -11,7 +11,7 @@
 // (content/things.ts: a hall moth's nerve and push are 8 and 4, a night guard's 14 and 5, a drain hands' 10 and 4).
 // A deck is dealt in the order it is listed unless the example states its shuffle; a later shuffle is stated where the
 // example reaches one. A thing's Fright is its nerve less the nerve it has left (`enemyHp`), so "G1 at 7" is nerve left 7
-// of 14. Hype is the cage's to show once a card in the deck reads it, and the big noise while a card in hand reads it
+// of 14. Hype is the cage's to show once a card in the deck reads it, and the turn's Loud while a card in hand reads it
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
@@ -287,13 +287,13 @@ const hypeHolds: ModuleExample = {
     expect(left("G1", 8), left("G2", 13), shown("hype", 2 * SHOT)),
     play("Duck1"),
     play("Bars1"),
-    // Both guards wind up.
+    // Both guards wind up, the second for two turns.
     end(),
     expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * SHOT)),
     play("Duck2"),
-    // Two blows of 15, 30 into 5 Block. Nothing has run in, so nobody cuts a bar.
+    // The first one's blow, 15 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 45 }, shown("bars", 6), shown("hype", 2 * SHOT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 60 }, shown("bars", 6), shown("hype", 2 * SHOT)),
   ],
 };
 
@@ -371,39 +371,41 @@ const unboxingFloor: ModuleExample = {
   ],
 };
 
-// ---- cage.big-noise: the Loud of the turn's big cards ------------------------------------------------------------
+// ---- cage.loud: the numbers on the cards of a turn, added up -------------------------------------------------------
 
 /** Jump Scare on a thing (its Fright, splash and Loud), beside it (its splash and Loud); Wall of Sound after it. */
 const JUMP_BESIDE = n("jump_scare", "scareLoose") + loudOf("jump_scare");
 const JUMP = n("jump_scare", "scare") + JUMP_BESIDE;
-const WALL = n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * loudOf("jump_scare");
+/** Wall of Sound's bars after so much Loud. */
+const wall = (loud: number): number => n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * loud;
+const SOFT = loudOf("surprise");
 
-const bigNoise: ModuleExample = {
-  id: "big-noise",
-  title: `Surprise! (Loud 1) makes no big noise; Jump Scare (Loud ${loudOf("jump_scare")}) makes ${loudOf("jump_scare")}, and Wall of Sound puts up ${n("wall_of_sound", "bars")} bars and ${n("wall_of_sound", "barsByNoise")} for each point, ${WALL}; next turn the big noise is 0`,
+const loudAdds: ModuleExample = {
+  id: "loud-adds",
+  title: `Surprise! (Loud ${SOFT}) and Jump Scare (Loud ${loudOf("jump_scare")}) make this turn's Loud ${SOFT + loudOf("jump_scare")}, and Wall of Sound puts up ${n("wall_of_sound", "bars")} bars and ${n("wall_of_sound", "barsByNoise")} for each, ${wall(SOFT + loudOf("jump_scare"))}; the next turn starts at 0`,
   teaches: [],
   setup: room("room_1048", [S(1), card("Jump", "jump_scare"), card("Wall1", "wall_of_sound"), B(1), D(1), card("Wall2", "wall_of_sound"), S(2), D(2), B(2), S(3)], { Builder: 1, Bear: 2 }),
   script: [
     expect(shown("noise", 0)),
     play("Surprise1", "Builder"),
-    expect(shown("noise", 0), left("Builder", BUILDER - 6), left("Bear", LITTLE - 1)),
+    expect(shown("noise", SOFT), left("Builder", BUILDER - 6), left("Bear", LITTLE - 1)),
     play("Jump", "Builder"),
-    expect(shown("noise", loudOf("jump_scare")), left("Builder", BUILDER - 6 - JUMP), left("Bear", LITTLE - 1 - JUMP_BESIDE)),
+    expect(shown("noise", SOFT + loudOf("jump_scare")), left("Builder", BUILDER - 6 - JUMP), left("Bear", LITTLE - 1 - JUMP_BESIDE)),
     play("Wall1"),
-    expect(shown("bars", WALL)),
+    expect(shown("bars", wall(SOFT + loudOf("jump_scare")))),
     play("Duck1"),
     // SCP-1048 builds another bear, and the first one's Squeeze 3 stops at 5 Block; the empty cage keeps its bars.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("noise", 0), shown("bars", WALL)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("noise", 0), shown("bars", wall(SOFT + loudOf("jump_scare")))),
   ],
 };
 
 /** A Floodlight Moth's nerve (content/act3/things.ts): the three at the Yard's floodlights. */
 const BIG_MOTH = ACT_THREE_THINGS.big_moth.nerve;
 
-const bigNoiseTwice: ModuleExample = {
-  id: "big-noise-twice",
-  title: `A second big card beside the first: Jump Scare makes the big noise ${loudOf("jump_scare")}, and Wall of Sound reads it for ${n("wall_of_sound", "barsByNoise") * loudOf("jump_scare")} more bars; Hype Man makes it ${loudOf("jump_scare") + loudOf("hype_man")}, and the next Wall of Sound reads it for ${n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man"))}`,
+const loudAddsTwice: ModuleExample = {
+  id: "loud-adds-twice",
+  title: `Two loud cards add up: after Jump Scare's ${loudOf("jump_scare")} a Wall of Sound puts up ${wall(loudOf("jump_scare"))} bars, and after Hype Man's ${loudOf("hype_man")} more the next one puts up ${wall(loudOf("jump_scare") + loudOf("hype_man"))}`,
   teaches: [],
   // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
   // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
@@ -413,11 +415,11 @@ const bigNoiseTwice: ModuleExample = {
     play("Jump", "Moth1"),
     expect(shown("noise", loudOf("jump_scare")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE), left("Moth2", BIG_MOTH - JUMP_BESIDE)),
     play("Wall1"),
-    expect(shown("bars", WALL)),
+    expect(shown("bars", wall(loudOf("jump_scare")))),
     play("HypeMan"),
     expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Moth2", BIG_MOTH - JUMP_BESIDE - loudOf("hype_man"))),
     play("Wall2"),
-    expect(shown("bars", WALL + n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man")))),
+    expect(shown("bars", wall(loudOf("jump_scare")) + wall(loudOf("jump_scare") + loudOf("hype_man")))),
   ],
 };
 
@@ -760,8 +762,8 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   megaphoneTurn,
   revealSpends,
   unboxingFloor,
-  bigNoise,
-  bigNoiseTwice,
+  loudAdds,
+  loudAddsTwice,
   hundredDays,
   hundredEmpty,
   lastOneIn,

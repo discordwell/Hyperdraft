@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -97,14 +97,9 @@ export const brass_lift: Room = {
     color += shine(pos, vec2(.004,.016)) * .26;
     return color * (.97+.06*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
+  moves: [
     // It has been told to wait: its light dips, and comes up again.
-    const { x, top } = LIFT, glow = patch({ x: x - 400, y: 100, w: 800, h: 680 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const lamp = patch({ x: x - 170, y: top - 50, w: 340, h: 150 }, 2.2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const dip = Math.max(0, Math.sin(time * 0.8 - 1)) ** 12;
-      glow.material.opacity = 0.13 - 0.07 * dip;
-      lamp.material.opacity = 0.34 - 0.2 * dip;
-    };
-  },
+    { w: 800, h: 680, at: [LIFT.x, 440], color: signal, lit: true, does: shines({ seen: 0.125, by: 0.008, every: 4, dips: 9 }) },
+    { w: 340, h: 150, at: [LIFT.x, LIFT.top + 25], color: light, lit: true, does: shines({ seen: 0.33, by: 0.02, every: 4, dips: 9 }) },
+  ],
 };

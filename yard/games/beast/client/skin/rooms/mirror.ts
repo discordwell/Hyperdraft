@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, steam } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -86,15 +86,9 @@ export const mirror: Room = {
     color += shine(pos, vec2(.008,.03)) * .16;
     return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
+  moves: [
     // A gleam that goes over the glass, slowly.
-    const gleam = patch({ x: GLASS.x - 60, y: 210, w: 120, h: 400 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: "#ffffff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const glow = patch({ x: GLASS.x - 380, y: 80, w: 760, h: 640 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = (time * 0.1 + 0.1) % 1;
-      gleam.position.x = (GLASS.x - 90 + 180 * t) / 100;
-      gleam.material.opacity = 0.22 * Math.sin(t * Math.PI);
-      glow.material.opacity = 0.1 + 0.015 * Math.sin(time * 0.9);
-    };
-  },
+    { w: 120, h: 400, at: [GLASS.x - 90, 410], color: "#ffffff", lit: true, does: steam({ up: 0, right: 180, sways: 0, every: 10, late: 0.1, seen: 0.22, grows: 0 }) },
+    { w: 760, h: 640, at: [GLASS.x, 400], color: light, lit: true, does: shines({ seen: 0.1, by: 0.015, every: 7 }) },
+  ],
 };

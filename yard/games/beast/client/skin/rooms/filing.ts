@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -88,17 +88,13 @@ export const filing: Room = {
     color += shine(pos, vec2(.012,.05)) * .12;
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const { w, h } = DRAWER, x = colAt(PEEPS.col), y = rowAt(PEEPS.row);
-    const dark = patch({ x: x + 2, y: y + 2, w: w - 4, h: 26 }, 1, new THREE.MeshBasicMaterial({ color: "#02060a", transparent: true, depthWrite: false }));
-    const peeps = patch({ x, y, w: w + 8, h: h + 4 }, 1.1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w + 8, h + 4, (pen) => { const b = brush(pen, ROOM_INKS.filing); front(b, 4, 2, w, h, "#e8e0c4"); b.round(4, 2, w, h, 5, "#060e189c"); }) }));
-    const glow = patch({ x: BED.x - 330, y: 90, w: 660, h: 520 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = (time * 0.13) % 1, open = Math.max(0, Math.min(1, (t - 0.55) * 14)) * Math.max(0, Math.min(1, (0.9 - t) * 30));
-      peeps.scale.set(((w + 8) / 100) * (1 + 0.05 * open), ((h + 4) / 100) * (1 + 0.05 * open), 1);
-      peeps.position.y = (540 - y - h / 2 - 15 * open) / 100;
-      dark.material.opacity = open;
-      glow.material.opacity = 0.1 + 0.012 * Math.sin(time * 1.7);
-    };
-  },
+  moves: [
+    // One drawer opens a little, and shuts.
+    { w: DRAWER.w - 4, h: 26, at: [colAt(PEEPS.col) + DRAWER.w / 2, rowAt(PEEPS.row) + 15], fine: 0.2, paint(pen) { pen.fillStyle = "#02060a"; pen.fillRect(0, 0, DRAWER.w, 26); } },
+    {
+      w: DRAWER.w + 8, h: DRAWER.h + 4, at: [colAt(PEEPS.col) + DRAWER.w / 2 + 4, rowAt(PEEPS.row) + DRAWER.h / 2 + 2], does: creep({ down: 17, wide: 0.05, tall: 0.05, every: 12, pushes: 1 }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.filing); front(b, 4, 2, DRAWER.w, DRAWER.h, "#e8e0c4"); b.round(4, 2, DRAWER.w, DRAWER.h, 5, "#060e189c"); },
+    },
+    { w: 660, h: 520, at: [BED.x, 350], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.012, every: 3.9 }) },
+  ],
 };
