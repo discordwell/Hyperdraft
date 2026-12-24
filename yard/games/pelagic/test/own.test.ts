@@ -7,6 +7,7 @@ import { narrate, renderObservation } from "../../../packages/protocol/src/index
 import { game } from "../content/index.ts";
 import type { Turn } from "../content/foes.ts";
 import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
+import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
@@ -1098,8 +1099,19 @@ describe("The Fire Body", () => {
     expect(w.state.screen.screen).not.toBe("encounter");
   });
 
+  // The class of the Flasher's fault with Blot: her plate says that it breaks at so much health, whatever hangs on her cord.
+  it("breaks as its plate says whichever keepsake she holds, on a turn she inks too", () => {
+    // The Fishing Float asks its question before the first turn, and does nothing after it.
+    const whole = Object.keys(SLICE_KEEPSAKES).filter((k) => k !== "fishing-float").filter((k) => {
+      const w = open(1, { keepsakes: [k], hand: ["krill"] }).ink("krill");
+      return own(w.end([["sperm-whale", "s"]])).turned === null;
+    });
+    expect(whole).toEqual([]);
+  });
+
   it("in the turn it breaks strikes as the page showed it before, and the half that is new from the next one on", () => {
     const w = open(1).end();
+    w.es.run.hp = 200;
     const shown = strikesOn(w.es, w.s, [{ follower: w.follower("sperm-whale").id, kind: "s" }]).map((x) => x.amount);
     const before = w.state.run.hp;
     w.end([["sperm-whale", "s"]]);
