@@ -21,8 +21,14 @@ import { skin } from "../theme/skin.ts";
 
 /** The phone's encounter sizes, in design (= CSS) pixels. */
 export const PHONE_ENC = {
-  /** A hand tab's height and the bottom row's: a finger's press and a name in two lines. */
+  /** The bottom row's height, and a hand tab's under its picture: a finger's press and a name in two lines. */
   row: 48,
+  /**
+   * How much of its picture a hand tab shows over its name: of a screen's height over `from` its half, which the figures
+   * give up, at most `most`, and none where it is less than `least`. Asked for by the owner of every game, 2026-12-23:
+   * what stays in sight of each card is "cost, name, picture".
+   */
+  picture: { from: 340, least: 10, most: 24 },
   /** The room under the bottom row and round the screen's edge. */
   edge: 6,
   /** END TURN's width: the biggest press on the screen, under the right thumb. */
@@ -152,8 +158,10 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   // One row of tabs while each is a press wide; a bigger hand takes a second row over the first, each a press tall.
   const perRow = Math.max(1, Math.floor((handW + TAB_GAP) / (PHONE.tap + TAB_GAP)));
   const rows = c.hand > perRow ? 2 : 1;
-  const tabH = rows === 1 ? E.row : PHONE.tap;
-  const handY = rows === 1 ? rowY : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
+  const spare = Math.min(E.picture.most, Math.floor((H_ - E.picture.from) / 2));
+  const shown = rows === 1 && spare >= E.picture.least ? spare : 0;
+  const tabH = rows === 1 ? E.row + shown : PHONE.tap;
+  const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];

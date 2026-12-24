@@ -38,8 +38,8 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
 
 /** A drawer of cards: room for three or four of them and the large one beside them, and the page behind it still in sight. */
 const OF_CARDS = "min(1180px, 82%)";
-/** The same on a phone, which has no room for a large one: four of them. Regression (played, 2026-12-24): two of a deck of thirty were in sight at once. */
-const OF_CARDS_PHONE = "min(700px, 84%)";
+/** The same on a phone, which has no room for a large one: three of them, whole and their words at a size to be read. Regression (played, 2026-12-24): two of a deck of thirty were in sight at once. */
+const OF_CARDS_PHONE = "min(700px, 88%)";
 
 /** `wide`: a drawer of two pages; `cards`: of cards, whose list scrolls by itself (run/CardRoom.tsx). `behind`: the way to the page behind it, beside its title. */
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly cards?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {
@@ -57,7 +57,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
     <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: cards ? OF_CARDS : props.cards === true ? OF_CARDS_PHONE : `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingRight: signs, paddingBottom: 6, flex: "none" }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: phone && props.cards === true ? "4px 12px" : 12, paddingRight: signs, paddingBottom: phone && props.cards === true ? 4 : 6, flex: "none" }}>
         <h2>{props.title}</h2>
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           {props.behind}
