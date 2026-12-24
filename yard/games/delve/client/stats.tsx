@@ -137,7 +137,7 @@ function StatLine(props: { readonly line: Line }) {
   const { line } = props;
   const tip = useTip(line.words, { page: line.page ?? null });
   // Where the player has the words larger, what is said stands under its label if the two have no room side by side: the label broke into three lines beside the King's name.
-  const under = line.said !== undefined && useTextFactor() > 1;
+  const under = useTextFactor() > 1 && line.said !== undefined;
   return (
     <div {...tip} role="group" data-stat={line.id} style={{ ...(line.id === "king" ? { gridColumn: "1 / -1" } : {}), display: "flex", alignItems: "center", gap: 12, lineHeight: 1, ...(under ? { flexWrap: "wrap", justifyContent: "flex-end", rowGap: 4 } : {}) }}>
       <Glyph name={line.glyph} size={28} />
