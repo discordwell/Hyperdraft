@@ -234,8 +234,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `put up as many bars as ${shareOf(k, "the push calmed")}`;
     case "drawByCalm":
       return `draw a card for every ${num} push calmed`;
-    case "prizeAll":
-      return `give every loose thing a prize: ${PRIZE_DOES}`;
     case "scaffold":
       // B5: a second copy puts up bars at each such door, which the powers' line says (`fight`, below; 2026-12-23, fewer words on a face).
       return "this fight, bars a door does not need stay up";

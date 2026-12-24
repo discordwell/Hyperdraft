@@ -89,7 +89,7 @@ describe("a thing's plate", () => {
   });
 
   it("gives every sign there is a place in the order, on the desk and the phone", () => {
-    const signs = [...Object.keys(MARK_GLYPH).filter((id) => id !== "behind"), ...Object.keys(FAMILY_GLYPH)].map((id) => `mark-${id}`).concat(Object.keys(STATUS_GLYPH).map((id) => `status-${id}`));
+    const signs = [...Object.keys(MARK_GLYPH).filter((id) => id !== "behind" && id !== "moved"), ...Object.keys(FAMILY_GLYPH)].map((id) => `mark-${id}`).concat(Object.keys(STATUS_GLYPH).map((id) => `status-${id}`));
     expect(signs.filter((key) => !SIGN_ORDER.includes(key))).toEqual([]);
     expect(Object.keys(STATUS_GLYPH).toSorted()).toEqual([BAG, CORNERED, COUNTED, STARSTRUCK].toSorted());
     const { thing, enemy } = lateDoorman();

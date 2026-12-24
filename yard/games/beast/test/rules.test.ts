@@ -792,10 +792,11 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.fright(1)).toBe(2 * b + 2);
   });
 
-  it("You Won a House! gives every loose thing a prize, and a thing with no move to lose is not marked", () => {
-    const r = fakeRoom([BIG, BIG, at(MOTH)], { inside: [3] });
+  it("a prize marks a thing for the move it loses, and one with no move to lose not at all", () => {
+    const r = fakeRoom([BIG, BIG]);
     r.thing(2).hesitating = true;
-    playFace(r, { usedUp: true, ops: [["prizeAll", 0]], loud: 4 });
+    playFace(r, F.prize, 1);
+    playFace(r, F.prize, 2);
     expect(r.s.prized).toEqual([1]);
   });
 });

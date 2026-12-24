@@ -277,7 +277,6 @@ export type CardData = {
  *   calm that lands after the run-in (`calmAfter`) pays for all of it: `barsByCalm` (n percent of it as bars, rounded
  *   down), `drawByCalm` (a card for every n of it). Each is worth under a bar a point, so a thing broken with no panic
  *   costs less than one frightened too far and calmed.
- * - `prizeAll` (n 0): every loose thing holds a prize (You Won a House!).
  * - Powers, each used up and down for the fight, every copy adding (F4): `scaffold` (n 0: a shut door takes only the
  *   bars it needs, and each copy past the first puts up bars as it shuts; B5), `echo` (n percent: each thing that runs
  *   in frightens every loose thing by n percent of its own nerve, 33 a third exactly; Everybody Back In 33, B12), `wild`
@@ -308,7 +307,7 @@ export type CardData = {
  */
 export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
-  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
+  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
@@ -318,7 +317,7 @@ export type BuiltCardEv =
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
 export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
-  "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
+  "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
@@ -407,7 +406,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
- *   `prizeBack` and `prizeAllBack` (a prize, and as Fright all the move it takes would have hit him for),
+ *   `prizeBack` (a prize, and as Fright all the move it takes would have hit him for),
  *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off).
  * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
  *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
@@ -423,7 +422,7 @@ export const POOL_WORDS = {
   build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast"],
   giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "takeBack", "takeBetter"],
-  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose"],
+  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars", "unstarLoose"],
   picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */

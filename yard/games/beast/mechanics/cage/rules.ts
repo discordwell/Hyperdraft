@@ -1161,9 +1161,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "drawByCalm":
       calming(s).pays.push({ ev, n });
       return;
-    case "prizeAll":
-      for (const { uid } of reached(s, port)) prize(s, port, ctx, uid);
-      return;
     case "scaffold":
       // B5, the fixer's F4: a count of the copies down.
       s.powers.scaffold += 1;

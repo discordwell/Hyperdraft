@@ -523,8 +523,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return cards(n * k.caged);
     case "prize":
       return f.hit;
-    case "prizeAll":
-      return f.hit * f.loose;
     case "hype":
       return hype(n);
     case "doubleHype":

@@ -126,7 +126,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // What a calm pays, by the panic it took off.
   barsByCalm: { makes: [T.bars], reads: [T.panic] },
   drawByCalm: { reads: [T.panic] },
-  prizeAll: { makes: [T.prize] },
   scaffold: { later: [T.bars], reads: [T.bars] },
   echo: { later: [T.fright] },
   wild: { later: [T.hype] },
@@ -286,7 +285,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hypeByMarks: { makes: [T.hype], reads: MARKS },
   scareByLost: scare(T.cornered, T.counted),
   prizeBack: { makes: [...SCARE.makes!, T.prize], reads: [T.intent] },
-  prizeAllBack: { makes: [...SCARE.makes!, T.prize], reads: [T.intent] },
   scareByStars: scare(T.starstruck),
   unstarLoose: { reads: [T.starstruck] },
   pickDraw: { reads: [T.hype] },

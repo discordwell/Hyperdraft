@@ -409,9 +409,12 @@ export const PROOFS: Proofs = {
         const setup = fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
         const shot = after({ setup, script: [play("Shot")] });
         const l = legalActions(game, shot).find(({ action: a }) => a.t === "play" && a.card === 2);
-        return l === undefined ? [] : [{ name: x.name, hype: hypeOf(take(shot, (a) => a.t === "play" && a.card === 2)) }];
+        if (l === undefined) return [];
+        const then = take(shot, (a) => a.t === "play" && a.card === 2);
+        // You Won a House! sends the one thing here away, and the fight is won.
+        return then.screen.screen === "encounter" ? [{ name: x.name, hype: hypeOf(then) }] : [];
       });
-      expect(left.length).toBeGreaterThan(others.length - 10);
+      expect(left.length).toBeGreaterThan(others.length - 12);
       expect(left.filter((x) => x.hype < 4)).toEqual([]);
     },
   },

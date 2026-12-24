@@ -142,7 +142,7 @@ function does(card: string): readonly string[] {
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
     chills: has(/creep|haunt|contagion|doubleTick/i),
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
-    "stops a move": has(/^(prize|prizeAll|edge|moveOut|moveIn)$/),
+    "stops a move": has(/^(prize|edge|moveOut|moveIn)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
     "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn|stepBack|stepBackHalf)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),

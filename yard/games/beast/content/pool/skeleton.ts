@@ -324,7 +324,7 @@ export const MARKS = {
   starstruck: { name: "Starstruck", kind: "status", part: "P-marks", words: ["star"], byRule: null, numbered: true },
   counted: { name: "Counted", kind: "status", part: "P-marks", words: [], byRule: "the cage, at each turn's start, for a boss that counts (rules.ts `turnStartRules`)", numbered: true },
   spooked: { name: "Jumpy", kind: "mark", part: "P-rules", words: ["spook", "spookLoose"], byRule: null, numbered: true },
-  prize: { name: "A prize", kind: "mark", part: "P-rules", words: ["prize", "prizeAll", "prizeBack", "prizeAllBack"], byRule: null, numbered: false },
+  prize: { name: "A prize", kind: "mark", part: "P-rules", words: ["prize", "prizeBack"], byRule: null, numbered: false },
   hiding: { name: "Hiding", kind: "mark", part: "P-rules", words: [], byRule: "a thing's or its case's data (data.ts `hidersIn`)", numbered: false },
   creeped: { name: "Creeped Out", kind: "mark", part: "P-dread", words: ["creep", "creepLoose", "creepByFright", "copyCreep", "creepGrows", "creepGrowsNow", "creepLooseByNoise", "haunt", "hauntTwo"], byRule: null, numbered: true },
   guest: { name: "Special Guest", kind: "mark", part: "P-crowd", words: ["guest"], byRule: null, numbered: true },

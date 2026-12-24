@@ -167,7 +167,7 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 }
 
 /** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
-const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
+const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack"]);
 
 /** A card's face at its tier, or null for one never played. */
 function faceIn(game: Game, state: GameState, card: number): CardFace | null {
