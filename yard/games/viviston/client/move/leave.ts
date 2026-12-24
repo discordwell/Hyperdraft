@@ -14,7 +14,7 @@ const GOES = { sheet: 380, water: 700 } as const;
 /** What React has taken away is put back by its picture alone, and fades. */
 function fade(el: HTMLElement, into: HTMLElement, ms: number): void {
   el.dataset["leaves"] = "";
-  into.append(el);
+  if (el.parentNode !== into) into.append(el);
   el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 function layer(): HTMLElement {
@@ -24,6 +24,37 @@ function layer(): HTMLElement {
   el.setAttribute("aria-hidden", "true");
   document.body.append(el);
   return el;
+}
+/** Her arms and what they hold are taken out of her layers with their page: a picture of them goes with her, and is gone as its words are (asked for so, 2026-12-24). */
+function armsGo(ms: number): void {
+  const { hold, front } = under();
+  for (const host of [hold, front]) for (const el of host.querySelectorAll<HTMLElement>(":scope > .hf-hold-layer:not([data-leaves])")) {
+    if (el.childElementCount === 0) continue;
+    const copy = el.cloneNode(true) as HTMLElement, sheets = el.querySelectorAll("canvas");
+    copy.querySelectorAll("canvas").forEach((c, i) => { const of = sheets[i]; if (of !== undefined && of.width > 0) c.getContext("2d")?.drawImage(of, 0, 0); });
+    for (const x of copy.querySelectorAll("[data-find]")) x.removeAttribute("data-find");
+    fade(copy, host, ms);
+  }
+}
+/** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. It is dark where she died. */
+export function boardGoes(host: HTMLElement): void {
+  const k = opening(), all = [...host.querySelectorAll("canvas")].filter((c) => c.width > 0), first = all[0];
+  if (k === 0 || document.hidden || first === undefined || host.dataset["over"] === "lost" || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
+  const it = Object.assign(document.createElement("canvas"), { width: first.width, height: first.height }), g = it.getContext("2d");
+  for (const c of all) if (g !== null) { g.globalAlpha = Number(getComputedStyle(c).opacity); g.drawImage(c, 0, 0, it.width, it.height); }
+  it.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+  fade(it, under().front, TURN.goes * k);
+}
+/** The scenery of a place, behind all that is in its layer, goes as softly as its page does. Where the next page is at the same place it has put in its own, and nothing goes. */
+export function sceneryGoes(all: readonly (readonly [HTMLElement, HTMLElement])[], stays: () => boolean): void {
+  queueMicrotask(() => {
+    const k = opening(); if (k === 0 || document.hidden || stays()) return;
+    for (const [el, host] of all) {
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:absolute;inset:0"; holder.append(el);
+      drift(el); host.prepend(holder); fade(holder, host, TURN.goes * k);
+    }
+  });
 }
 /** Where a page lies in the window. Read at the press, while nothing has changed yet and it costs nothing. */
 const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.page?.el === page ? p.page.at : page.getBoundingClientRect(); };
@@ -44,6 +75,7 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
     // What stood on the board of a fight goes with the board.
     if (k === 0 || from === "fight" || document.hidden) return;
     const { left, top, width } = lies(page), scale = width / page.offsetWidth;
+    armsGo(TURN.goes * k);
     queueMicrotask(() => {
       if (page.isConnected) return;
       for (const el of page.querySelectorAll(".hf-bar, .hf-undo, .hf-tendon, .hf-onher, .hf-further")) el.remove();
@@ -60,7 +92,7 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
 
 /** What drifts goes on from where it is, though it is put in anew: its time is that of the window. */
 function drift(el: HTMLElement): void {
-  for (const x of [el, ...el.querySelectorAll<HTMLElement>(".hf-fog")]) if (x.matches(".hf-sky, .hf-fog")) x.style.animationDelay = `${-Math.round(performance.now())}ms`;
+  for (const x of [el, ...el.querySelectorAll<HTMLElement>(".hf-fog")]) if (x.matches(".hf-sky, .hf-fog, .lk-dust")) x.style.animationDelay = `${-Math.round(performance.now())}ms`;
 }
 /** The layers behind the pages: what is taken out of them goes softly, and what is put into them comes so. */
 export function softly(): void {

@@ -18,7 +18,7 @@ function el(): HTMLElement {
   let kids: unknown[] | null = null;
   const own: Record<string | symbol, unknown> = {
     dataset: {}, offsetWidth: 100, offsetHeight: 100, clientWidth: 100, width: 100, height: 100, naturalWidth: 100, naturalHeight: 100, textContent: "", innerHTML: "", isConnected: false,
-    style: new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => t[k] ?? (k === "transform" ? "" : () => undefined), set: (t, k, v) => { t[k] = v; return true; } }),
+    style: new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => t[k] ?? (k === "transform" || k === "translate" ? "" : () => undefined), set: (t, k, v) => { t[k] = v; return true; } }),
     animate: (_: unknown, o: number | { readonly duration?: number }) => { if ((typeof o === "number" ? o : (o.duration ?? 0)) > 0) played.add("something of it moves"); return { finished: new Promise(() => undefined), finish: () => undefined, cancel: () => undefined, play: () => undefined }; },
     getContext: () => nothing, getAnimations: () => [], closest: () => null, querySelector: () => el(), querySelectorAll: () => [el()], decode: async () => undefined, cloneNode: el, getAttribute: () => "it", complete: true, toBlob: (done: (it: null) => void) => done(null),
     getBoundingClientRect: () => ({ left: 0, top: 0, x: 0, y: 0, width: 100, height: 100, right: 100, bottom: 100 }),

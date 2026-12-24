@@ -29,7 +29,7 @@ export const TABLES = { PAGE, FLESH, STRIKES, TAKING, THEM, BITES, HARROW, MUSTE
 const DRAWN = Object.assign({}, ...Object.values(TABLES)) as Readonly<Record<string, Drawn>>;
 
 const BEDS = {
-  title: { secs: B.TITLE, play: B.title },
+  title: { secs: B.TITLE_FIRST, play: B.title },
   "chart.1": { secs: B.LANES, play: B.lanes },
   "chart.2": { secs: B.RING, play: B.theRing },
   "chart.3": { secs: B.ROADS, play: B.roads },

@@ -74,7 +74,7 @@ export class Calling {
   dispose(): void {
     cancelAnimationFrame(this.frame); this.quiet(); if (this.call.wound !== undefined) bear({ wounds: { [this.call.wound[0]]: 0 } });
     // What is seen of it goes with its page, as one picture.
-    const goes = this.from >= 0 && !this.how.calm && opening() > 0, fades = (c: HTMLCanvasElement): void => { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
+    const goes = this.from >= 0 && !this.how.calm && opening() > 0, fades = (c: HTMLCanvasElement): void => { /* it goes with her, if she goes (`client/move/travels.ts`) */ c.dataset['leaves'] = ''; c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
     if (goes) {
       const all = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), g = all.getContext('2d') as CanvasRenderingContext2D; for (const c of this.host.querySelectorAll('canvas')) if (c.width > 0) g.drawImage(c, 0, 0, all.width, all.height);
       all.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; under().front.append(all); fades(all); fades(this.back);

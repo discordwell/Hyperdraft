@@ -250,7 +250,7 @@ export const SOUNDS = {
 } as const satisfies { readonly [T in keyof typeof TABLES]: { readonly [id in keyof (typeof TABLES)[T]]: Told } };
 /** How long each is, s. */
 export const LENGTHS = {
-  title: 188,
+  title: 44,
   "chart.1": 192,
   "chart.2": 192,
   "chart.3": 192,

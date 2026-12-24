@@ -14,7 +14,7 @@ import { type Crane, holdOf, inPainting, stoodIn, Works } from "../look/work.ts"
 import { belongs, pictured, workEnds } from "./first/stands.ts";
 import { bear, calm, her, under } from "./her-layer.tsx";
 import { type Body, partsOf } from "./her.ts";
-import { pace } from "./move/pace.ts";
+import { opening, pace } from "./move/pace.ts";
 import { boxPaint, paintNumber } from "./racks.ts";
 import { dealt } from "./shapes.ts";
 import { sound } from "./sound/mouth.ts";
@@ -90,7 +90,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
   // As her doors begin to fall she would have every container in its own cubicle again: here they stay where they stand.
   useLayoutEffect(() => { if (leaves !== null) { again.current?.(); taken.current = takes.current?.(leaves) ?? null; } }, [leaves]);
   // Before the next page says how she is there: her doors do not rise again for it, and her containers are where they belong.
-  useLayoutEffect(() => () => { taken.current?.(); workEnds(); void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
+  useLayoutEffect(() => () => { taken.current?.(); workEnds(); void her()?.tell({ stands: {} }); /* she goes off to the page that comes, and her doors rise on the way (asked for so, 2026-12-24) */ bear({ open: true, swings: opening() > 0 ? "unheard" : false }); }, []);
   return null;
 }
 
