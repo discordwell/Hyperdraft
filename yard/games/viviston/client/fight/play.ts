@@ -326,8 +326,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, wreck);
       }
-      let first = true;
-      for (const a of v.arms) if (a.on === id) { setHand(v, a.id, { on: first ? wreck : null }); first = false; }
+      for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: a.id === e.arm ? wreck : null });
       break;
     }
     case "make": {
