@@ -111,6 +111,13 @@ async function oneWayOn(page: Page): Promise<boolean> {
 
 /** A card spent by two presses: one on its symbols lifts it, and lights the slot that takes the other. */
 export async function spendCard(page: Page, uid: number): Promise<void> {
+  // Who owes him one: a press raises his card, and SPEND stands under it.
+  const favor = page.locator(`[data-favor][data-select="${uid}"]`);
+  if ((await favor.count()) > 0) {
+    if ((await page.locator(`[data-raised="${uid}"]`).count()) === 0) await press(page, favor);
+    await press(page, page.locator(`[data-spend-selected="${uid}"]`));
+    return;
+  }
   // A person points at the left of its symbols, clear of the chain that lies over the edge of two paired cards (Hand.tsx `TIE`).
   const band = page.locator(`[data-select="${uid}"] .enc-band, [data-spend="${uid}"]`).first();
   const box = await band.boundingBox();

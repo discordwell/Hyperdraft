@@ -61,9 +61,17 @@ export function stacks(o: Observation): ReadonlyMap<string, string> {
 
 /** Reads the page once React has drawn the settled state; `o`, the observation it is read beside: a button for equal cards then counts as the first one's. */
 export async function shown(page: Page, o?: Observation): Promise<Shown> {
-  const read = await readPage(page);
+  const read = passing(await readPage(page), o);
   const as = o === undefined ? null : stacks(o);
   return as === null || read.keys === undefined ? read : { ...read, keys: read.keys.map((k) => as.get(k) ?? k).sort() };
+}
+
+/** A pause over somebody whose move only passes the time says no number, and the observation gives him none: it is left out. */
+function passing(read: Shown, o: Observation | undefined): Shown {
+  const s = o?.screen;
+  if (s?.view !== "encounter" || read.encounter === undefined) return read;
+  const idle = new Set<number>(s.enemies.filter((e) => e.intent === null).map((e) => e.uid));
+  return { ...read, encounter: { ...read.encounter, intents: read.encounter.intents.filter((r) => !(idle.has(r.uid) && r.chips.join() === "hesitate::")) } };
 }
 
 function readPage(page: Page): Promise<Shown> {
@@ -136,13 +144,17 @@ export function expected(o: Observation, room9: boolean): Shown {
         hp: [o.run.hp],
         encounter: {
           hand: s.hand.map((h) => h.uid),
-          enemies: s.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block })),
+          // Those who are not yours to hit show no health.
+          enemies: s.enemies.filter((e) => e.untouchable !== true).map((e) => ({ uid: e.uid, hp: e.hp, block: e.block })),
           energy: s.energy,
           drunk: s.drunk,
           block: s.block,
           heart: s.incoming.total === 0 && s.incoming.early === undefined && s.incoming.lost <= 0 && s.incoming.unknown.length === 0 ? null : Math.max(0, s.incoming.lost),
           intents: s.enemies.flatMap((e) => {
-            const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
+            const ctx = { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) };
+            // What he does instead if you make him stands beside his move (SecondMove.tsx), of one who acts this turn.
+            const second = e.intent?.second === undefined || e.justIn ? [] : intentChips({ action: "second" as never, name: e.intent.second.name, text: e.intent.second.text, hesitate: false, nothing: null, parts: e.intent.second.parts }, ctx);
+            const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : [...intentChips(e.intent, ctx), ...second];
             return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
           }),
           spendLimit: s.spendLimit,
@@ -172,6 +184,7 @@ export function expected(o: Observation, room9: boolean): Shown {
     case "study":
       return { screen, ...run, keys };
     case "over":
-      return { ...base, screen, ...(screen === "over" ? run : {}), keys: [] };
+      // A won run ends on its pictures and then on a page without the run's numbers.
+      return { ...base, screen, ...(screen === "over" && s.result === "lost" ? run : {}), keys: [] };
   }
 }
