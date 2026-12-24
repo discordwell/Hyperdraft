@@ -84,7 +84,7 @@ class Bot:
         if known == self.sought:
             return None
         self.sought = known
-        line = win.winning(game, self.me, self.budget.win)
+        line = win.winning(game, self.me, self.budget.win, self.budget.most)
         return line if line is not None and len(line) <= self.budget.most else None
 
     def spared(self, game: Game, tried: list[Tried]) -> Move:
