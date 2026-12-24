@@ -31,6 +31,8 @@ export type LitThing = {
   readonly face?: CardFace;
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
+  /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`). */
+  readonly who?: string;
 };
 
 const ANCHOR = "[data-tip], [data-card-uid], [data-thing], [data-term]";
@@ -113,6 +115,8 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
     const card = main.card ?? parts.find((p) => p.card !== null)?.card ?? null;
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
+    const plate = parts.map((p) => p.el.closest(`[${ATTR.plateOf}]`) ?? p.el.querySelector(`[${ATTR.plateOf}]`)).find((el) => el !== null);
+    const who = plate?.getAttribute(ATTR.plateOf) ?? null;
     return {
       to: main.to,
       kind: card !== null && main.r.height > 1.1 * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",
@@ -123,6 +127,7 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
       wears: (main.el.textContent ?? "").trim().slice(0, 200),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
+      ...(who === null ? {} : { who }),
     };
   });
 }

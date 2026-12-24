@@ -259,9 +259,10 @@ export const ENDING_NAME_PX = 12;
  * The run's end on a phone: at the left its picture (a won run's 2 by 1, a lost run's the Devil on foot), the story's two
  * lines said under it; in the column at the right what the run was (its heading, or what beat her, and what it did to
  * his wins in a row), over the control that starts the next one, the ways to the other difficulty and to the title at
- * its foot (2026-12-22).
+ * its foot (2026-12-22). `asks`: "Why did I lose?" (the owner, 2026-12-24) stands at the left one's foot, and what it says
+ * takes that column whole (`room`).
  */
-export function phoneEndingLayout(size: Size, need: { readonly won: boolean; readonly lines: readonly Said[] }): Page & { readonly frame: PhoneFrame; readonly picture: Rect; readonly lines: Rect; readonly run: Rect; readonly again: Rect; readonly choose: Rect; readonly title: Rect } {
+export function phoneEndingLayout(size: Size, need: { readonly won: boolean; readonly lines: readonly Said[]; readonly asks?: boolean }): Page & { readonly frame: PhoneFrame; readonly room: Rect; readonly why: Rect; readonly picture: Rect; readonly lines: Rect; readonly run: Rect; readonly again: Rect; readonly choose: Rect; readonly title: Rect } {
   const frame = phoneFrame(size);
   const COLUMN = Math.min(Math.round(size.w * 0.42), 380);
   const column: Rect = { x: size.w - SIDE - COLUMN, y: frame.content.y, w: COLUMN, h: frame.content.h };
@@ -272,8 +273,10 @@ export function phoneEndingLayout(size: Size, need: { readonly won: boolean; rea
   const run: Rect = { x: column.x, y: column.y, w: column.w, h: top - column.y };
   const room: Rect = { x: SIDE, y: frame.content.y, w: column.x - GAP - SIDE, h: frame.content.h };
   const lh = captionNeed(need.lines, room.w, ENDING_LINE_PX, ENDING_NAME_PX);
-  const lines: Rect = { x: room.x, y: room.y + room.h - lh, w: room.w, h: lh };
-  const over = room.h - lh - GAP;
+  const why: Rect = { x: room.x, y: room.y + room.h - TAP, w: room.w, h: TAP };
+  const bottom = need.asks === true ? why.y - GAP : room.y + room.h;
+  const lines: Rect = { x: room.x, y: bottom - lh, w: room.w, h: lh };
+  const over = lines.y - GAP - room.y;
   const ph = Math.min(over, need.won ? room.w / 2 : over);
   const pw = need.won ? ph * 2 : Math.round(ph * 0.7);
   const picture: Rect = { x: room.x + (room.w - pw) / 2, y: room.y + (over - ph) / 2, w: pw, h: ph };
@@ -285,8 +288,9 @@ export function phoneEndingLayout(size: Size, need: { readonly won: boolean; rea
     part("again", "control", again, { px: WAY_PX }),
     part("choose", "control", choose, { px: WAY_PX }),
     part("title", "control", title, { px: WAY_PX }),
+    ...(need.asks === true ? [part("why", "control", why, { px: WAY_PX })] : []),
   ];
-  return { size, parts, frame: { ...frame, column }, picture, lines, run, again, choose, title };
+  return { size, parts, frame: { ...frame, column }, room, why, picture, lines, run, again, choose, title };
 }
 
 // ---- notes over a page ---------------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 // difficulty is the run's again each time.
 
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { Address, Reached } from "../../../../wiki/src/entries.ts";
+import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit.ts";
 import type { Draw } from "./draw.ts";
@@ -65,6 +65,8 @@ export type LitPage = {
   readonly at: { readonly x: number; readonly y: number; readonly k: number };
   /** The turn the fight on it has come to, and which fight it is. */
   readonly fight: { readonly id: string; readonly turn: number } | null;
+  /** The signs that stand over this foe now (`LitThing.who`), with the numbers as they are now; null where the game says none. */
+  readonly over: (who: string) => readonly TurnSign[] | null;
 };
 
 /** All a part of the frame is drawn from. */

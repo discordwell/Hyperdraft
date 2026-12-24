@@ -192,6 +192,8 @@ export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** The names of what a text leads to, for what cannot hold a link. */
 export const leadsOf = (w: Wiki, text: string): readonly string[] => linksOf(text).map((to) => w.at.get(to)?.it.name ?? "").filter((n) => n !== "");
 export const wordsOfCard = (w: Wiki, ids: readonly string[] | undefined): readonly WordEntry[] => (ids ?? []).flatMap((id) => entry(w, "t", id) ?? []);
+/** Whether so many cards use a word that it tells none from another: what one plays, where it lies. */
+export const everywhere = (w: Wiki, word: string): boolean => w.speaking(word).cards.length > w.e.cards.length * 0.4;
 export const stopOf = (w: Wiki, id: string | undefined): StopEntry | null => (id === undefined ? null : entry(w, "s", id));
 /** A share as it is said: "<1", "38". */
 export const pct = (x: number): string => (x === 0 ? "0" : x < 0.01 ? "<1" : x > 0.99 && x < 1 ? ">99" : String(Math.round(x * 100)));

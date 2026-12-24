@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, pct, picOf, shutBy, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -358,7 +358,8 @@ export const Exact = (props: { readonly lines: readonly Marked[] | undefined; re
 /** The words a card or a relic uses, each in a plain sentence. */
 export function WordList(props: { readonly ids: readonly string[] | undefined; readonly most?: number }) {
   const { w } = useFrame();
-  const words = wordsOfCard(w, props.ids).slice(0, props.most ?? 6);
+  // What nearly every card says stands last.
+  const words = [...wordsOfCard(w, props.ids)].sort((a, b) => Number(everywhere(w, a.id)) - Number(everywhere(w, b.id))).slice(0, props.most ?? 6);
   return words.length === 0 ? null : (
     <dl className="wk-wd">
       {words.map((x) => (

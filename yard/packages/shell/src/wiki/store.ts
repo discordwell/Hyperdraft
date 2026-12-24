@@ -5,7 +5,7 @@
 
 import { cancelDrags } from "../ui/drag.ts";
 import { focusQuietly, tips } from "../ui/Tip.tsx";
-import { QUESTION } from "./places.ts";
+import { QUESTION, WHY_PAGE } from "./places.ts";
 
 export { PLAN_PAGE, WHY_PAGE, questionOf } from "./places.ts";
 
