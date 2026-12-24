@@ -358,8 +358,8 @@ export type ShellState = {
   readonly told?: ReadonlySet<string>;
 };
 
-/** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
-export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number };
+/** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. `done`: what the step asks for has been seen done, and its mark is full until the next board opens. */
+export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number; readonly done?: true };
 
 /** Where the lesson on the page is: its step, from 0 (past the last while its `end` stands), and his wrong tries at it. */
 export type CoachedAt = { readonly at: number; readonly wrong: number };
@@ -2576,13 +2576,16 @@ export type BoardSeen<G extends GameShape = GameShape> = {
  * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
  * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
- * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
+ * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid). `done`: as the
+ * replay of a right try is told, how long (ms at Normal) after this cue that is seen, and null for a cue that does not show
+ * it: the step's mark fills then, and the next board opens on that, with nothing left to wait for. Absent: at the replay's end.
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
   says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
+  done?(cue: Delivered<EventOf<G>>): number | null;
 };
 
 /**
