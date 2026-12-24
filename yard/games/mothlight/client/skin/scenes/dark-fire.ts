@@ -81,7 +81,7 @@ const HOLDS: Pose = { ...WARMS, arm: [0.12, -0.18, 0.95], hand: [-0.12, -0.18, 0
 const COOKS: Pose = { ...WARMS, arm: [0.66, 0.1, 0.7], hand: [-0.72, 0.06, 0.66] };
 
 export const fire = (): Scene => ({
-  eye: { at: [0, 0.98, 3.05], to: [0, 0.97, 0], up: 0.1, near: 1.52, upright: true }, low: { near: 1.42 },
+  eye: { at: [0, 0.98, 3.05], to: [0, 0.97, 0], up: 0.1, near: 1.52, upright: true }, low: { near: 1.42 }, tight: { near: 1.32 },
   moon: { way: [-0.5, 0.62, -0.6], color: "#a9cfea", shine: 1.5 },
   over: "#31507f", under: "#1a1016", dim: 0.4, bounce: 0.35,
   skies: { stars: 0 }, sea: false,

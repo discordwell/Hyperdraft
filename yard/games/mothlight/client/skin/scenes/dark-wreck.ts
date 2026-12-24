@@ -49,7 +49,7 @@ function strake(heap: Heap, k: number, x0: number, x1: number, broke: readonly [
   for (const e of [0, 1] as const) if (broke[e]) heap.sheet(pale, 4, 1, (u, v) => out(e, u, thick * (1 - v)), (px, py) => [px, py, 0]);
 }
 function hull(low: number, high: number) {
-  return ({ far, stuff }: Making): void => {
+  return ({ far, near, stuff }: Making): void => {
     const heap = new Heap();
     heap.place.copy(LIES);
     for (let k = low; k < high; k++) {
@@ -59,27 +59,35 @@ function hull(low: number, high: number) {
       strake(heap, k, TO[k]!, LONG, [true, false], 14);
     }
     if (low === 0) {
+      // Her shadow is a plain shape's: the same side with the same hole, and the ribs in it.
+      const shade = new Heap();
+      shade.place.copy(LIES);
+      for (const [a, b] of [[-LONG, 0.36], [2.0, LONG]] as const) shade.sheet({ color: "#000" }, 8, 5, (u, v) => side(mix(a, b, u), 1.03 - v, 1, 0.02));
+      for (const [x, s0, s1] of STAND) rib(shade, x, s0, s1, 1, 0.085, 0.1, "#000", false, 5);
+      near.add(shade.mesh(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })));
       // Behind the planks it is dark; and the beam they are all made fast to at her bow.
       heap.sheet({ color: "#0d0a0d", rough: 1 }, 20, 8, (u, v) => side(mix(-LONG, 0.2, u), 1 - v, 1, -0.05));
       heap.sheet({ ...old, color: "#4a363a" }, 8, 14, (u, v) => { const [x, y] = side(-LONG, 1.06 - v * 1.02), a = u * PI * 2; return [x + 0.03 + 0.075 * cos(a), y, 0.075 * sin(a)]; }, (_x, y, _z, u) => [y, u * 0.3, 0], true);
     }
-    far.add(heap.mesh(stuff({ bounce: 0.03, rim: 0.3 })));
+    far.add(heap.mesh(stuff({ bounce: 0.03, rim: 0.3 }), false));
   };
 }
 
 /** A frame of her: a beam along her side from `s0` up to `s1`, square, with its outer face against the planks. */
-function rib(heap: Heap, x: number, s0: number, s1: number, way: 1 | -1, w: number, d: number, color: string, broke = false): void {
-  const s = { color, under: "#4d2d1a", of: "wood", rough: 0.74 } as const, N = 14;
+function rib(heap: Heap, x: number, s0: number, s1: number, way: 1 | -1, w: number, d: number, color: string, broke = false, N = 14): void {
+  const s = { color, under: "#4d2d1a", of: "wood", rough: 0.74 } as const;
   const at = (v: number, across: number, deep: number): V3 => { const u = mix(s0, s1, v) + (broke ? 0.05 * sin(across * 60 + deep * 80) * ramp(v, 0.8, 1) : 0), [px, y, z] = side(x, u, way, -0.012 - deep); return [px + across + 0.012 * sin(v * 9 + x * 7), y, z]; };
   const corners = [[-w / 2, 0], [w / 2, 0], [w / 2, d], [-w / 2, d]] as const;
   times(4, (i) => { const a = corners[i]!, b = corners[(i + 1) % 4]!; heap.sheet(s, 2, N, (u, v) => at(1 - v, mix(a[0], b[0], u), mix(a[1], b[1], u)), (_x, _y, _z, u, v) => [v * 1.6 + x * 5, u * 0.08 + i, 0.2]); });
   heap.sheet({ ...s, color: "#d3a874" }, 2, 2, (u, v) => at(1, mix(-w / 2, w / 2, u), d * v));
 }
+/** Those that stand in the hole, and from where up to where. */
+const STAND = [[0.3, 0.05, 1.0], [0.6, 0.05, 1.03], [0.91, 0.05, 0.97], [1.22, 0.05, 0.36], [1.52, 0.05, 1.04], [1.82, 0.05, 0.98], [2.1, 0.05, 1.0]] as const;
 /** What is seen of her through the hole: ribs, the inside of her other side, a bulkhead at each end, sand she has shipped, her deck over it. */
 function hold({ far, stuff, roll }: Making): void {
   const heap = new Heap();
   heap.place.copy(LIES);
-  for (const [x, s0, s1] of [[0.3, 0.05, 1.0], [0.6, 0.05, 1.03], [0.91, 0.05, 0.97], [1.22, 0.05, 0.36], [1.52, 0.05, 1.04], [1.82, 0.05, 0.98], [2.1, 0.05, 1.0]] as const) rib(heap, x, s0, s1, 1, 0.085, 0.1, "#86603f", s1 < 0.9);
+  for (const [x, s0, s1] of STAND) rib(heap, x, s0, s1, 1, 0.085, 0.1, "#86603f", s1 < 0.9);
   // One hangs by its head, broken off below.
   rib(heap, 1.21, 0.76, 1.02, 1, 0.08, 0.1, "#86603f");
   for (let x = 0.3; x < 2.3; x += 0.27) rib(heap, x, 0.1, 0.99, -1, 0.07, 0.08, "#7a5334");
@@ -87,11 +95,11 @@ function hold({ far, stuff, roll }: Making): void {
   for (const x of [0.12, 2.26]) times(5, (i) => heap.sheet({ color: "#5a3c29", under: "#26140d", of: "wood", rough: 0.9 }, 4, 6, (u, v): V3 => { const s = 1 - v, [, y, z] = side(x, s); return [x + 0.02 * (i % 2), y, mix(-z, z, (i + 0.03 + u * 0.94) / 5)]; }, (_x, y, _z, u) => [y, u * 0.2 + i, x]));
   heap.sheet({ color: "#4a3226", under: "#1c100b", of: "wood", rough: 0.9 }, 6, 6, (u, v): V3 => { const x = mix(0.1, 2.3, u), [, y, z] = side(x, 0.86); return [x, y, mix(-z, z, v)]; }, (x, _y, z) => [x, z, 0]);
   heap.sheet({ color: "#77624a", under: "#3d2f24", of: "stone", rough: 1 }, 18, 12, (u, v): V3 => { const x = mix(0.2, 2.2, u), z = mix(-0.8, 0.98, v); return [x, 0.12 + 0.09 * sin(x * 4 + z * 3) * sin(z * 5 + 1) + 0.03 * sin(x * 11 + z * 7) - 0.32 * ramp(z, 0.45, 1), z]; }, (x, _y, z) => [x * 2, z * 2, 1]);
-  far.add(heap.mesh(stuff({ rim: 0.15, bounce: 0.14 }), true));
+  far.add(heap.mesh(stuff({ rim: 0.15, bounce: 0.14 }), false));
   // What came off her lies about, and leans on her.
   const loose = new Heap();
   for (const [at, turn, long] of [[[0.3, 0.1, 0.9], [0.5, 0.25, 1.15], 0.95], [[1.98, 0.12, 0.62], [-0.3, -0.3, 1.9], 0.9], [[1.32, 0.02, 1.05], [PI / 2 - 0.1, 0.5, 0.2], 0.8], [[-1.55, 0.02, 1.0], [PI / 2, 0.3, -0.3], 0.7]] as const) loose.within(at, turn).board({ color: TAR[Math.floor(roll() * 5)]!, under: "#20151a", of: "wood", rough: 0.75 }, long, 0.13, 0.035, long * 9);
-  far.add(loose.mesh(stuff({ rim: 0.12 })));
+  far.add(loose.mesh(stuff({ rim: 0.12 }), false));
 }
 
 /** Where the chest is, in her own measure, and in the place; and where the light of it is. */
@@ -102,15 +110,15 @@ function riches({ far, near, light, stuff, roll, onFrame }: Making): void {
   heap.within(CHEST, [0.05, -0.16, 0.02]);
   heap.place.premultiply(LIES);
   chest(heap, 0.78, 0.33, 0.42);
-  buttons(gold, [0, 0, 0], 0.34, 0.17, 0.13, 0.066, 40, roll, 12, 0.5);
-  const heaped = gold.mesh(stuff({ rim: 0 })), spilt = new Heap();
+  buttons(gold, [0, 0, 0], 0.34, 0.17, 0.13, 0.066, 40, roll, 10, 0.5);
+  const heaped = gold.mesh(stuff({ rim: 0 }), false), spilt = new Heap();
   spilt.place.copy(LIES);
-  buttons(spilt, [1.1, 0.13, 0.78], 0.42, 0.1, 0.02, 0.055, 15, roll, 12, 0.3);
+  buttons(spilt, [1.1, 0.13, 0.78], 0.42, 0.1, 0.02, 0.055, 15, roll, 10, 0.3);
   heaped.position.set(CHEST[0], CHEST[1] + 0.27, CHEST[2]);
   heaped.rotation.set(0.05, -0.16, 0.02, "YXZ");
-  const left = spilt.mesh(stuff({ rim: 0 }));
+  const left = spilt.mesh(stuff({ rim: 0 }), false);
   all.add(heaped);
-  far.add(heap.mesh(stuff({ rim: 0 })));
+  far.add(heap.mesh(stuff({ rim: 0 }), false));
   // The gold itself is not in the water: broken up by its ripples it was red.
   near.add(all, left);
   // They glint, one and another.
@@ -147,7 +155,7 @@ function masts({ far, stuff }: Making): void {
   heap.limb(spar, [[2.16, 2.42, 0.06], [2.62, 1.92, 0.35], [3.1, 1.36, 0.62]], (t) => mix(0.078, 0.045, t), 10, 9, 0.03);
   // The rail stands a little off her side, on its posts.
   for (const [x0, x1] of [[-2.8, 0.4], [1.7, 2.95]] as const) { const N = Math.round((x1 - x0) / 0.24); times(N + 1, (i) => { const x = mix(x0, x1, i / N), [a, y, z] = side(x, 1, 1, -0.03); if ((i * 7) % 11 !== 3) heap.limb(old, [[a, y - 0.05, z], [a, y + 0.2, z - 0.02]], 0.024, 3, 6); }); heap.limb({ ...old, color: "#6b4c49" }, Array.from({ length: 9 }, (_, i): V3 => { const [a, y, z] = side(mix(x0, x1, i / 8), 1, 1, -0.03); return [a, y + 0.22, z - 0.02]; }), 0.034, 20, 7); }
-  far.add(heap.mesh(stuff()));
+  far.add(heap.mesh(stuff(), false));
 }
 
 /** What holds the mast yet: shrouds with their ratlines, stays, and an end or two that hang. */
@@ -206,8 +214,8 @@ const ROCK: V3 = [-0.45, 0.0, 1.98];
 const ROCKS: readonly (readonly [at: V3, size: V3, seed: number])[] = [[ROCK, [0.86, 0.36, 0.5], 4], [[-1.3, -0.05, 2.0], [0.42, 0.24, 0.34], 7], [[0.44, -0.08, 2.15], [0.36, 0.2, 0.3], 11], [[-3.15, 0.1, 0.35], [0.85, 0.72, 0.6], 2], [[-2.4, -0.02, 0.7], [0.62, 0.4, 0.45], 5], [[-3.8, 0.0, 1.0], [0.66, 0.46, 0.5], 9], [[-1.6, -0.08, 0.66], [0.46, 0.27, 0.34], 13], [[2.45, -0.02, 0.5], [0.55, 0.34, 0.4], 6], [[3.2, 0.02, 0.35], [0.7, 0.5, 0.5], 8], [[0.02, -0.1, 0.72], [0.32, 0.23, 0.26], 17]];
 function rocks({ put, near, light, stuff, roll }: Making): void {
   const heap = new Heap(), wet = new Heap(), hung = new Heap();
-  ROCKS.forEach(([at, size, seed], i) => { const low = rock(heap, at, size, seed, i === 0 ? 11 : 7).filter(([p, out]) => p[2] > at[2] - 0.1 || out[2] > 0); shells(wet, low, i < 3 ? 46 : 18, roll); weed(hung, low, i < 3 ? 6 : 4, 0.13, roll); });
-  put(heap, { of: stuff({ bounce: 0.12, rim: 0.4 }) });
+  ROCKS.forEach(([at, size, seed], i) => { const low = rock(heap, at, size, seed, i === 0 ? 11 : 5).filter(([p, out]) => p[2] > at[2] - 0.1 || out[2] > 0); shells(wet, low, i < 3 ? 32 : 10, roll); weed(hung, low, i < 3 ? 6 : 4, 0.13, roll); });
+  put(heap, { of: stuff({ bounce: 0.12, rim: 0.4 }), casts: false });
   near.add(wet.mesh(stuff({ rim: 0.4 }), false), hung.mesh(stuff({ sways: true, rim: 0.3 }), false));
   near.add(wash(light, [...ROCKS.map(([at, size]) => ({ at: [at[0], at[2]] as const, wide: size[0] * 0.95, deep: size[2] * 0.95 })), { at: [-0.4, -0.3], wide: 2.9, deep: 0.72, turn: 0.2, much: 0.7 }]));
 }

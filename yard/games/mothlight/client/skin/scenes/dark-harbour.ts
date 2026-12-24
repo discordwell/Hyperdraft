@@ -21,7 +21,8 @@ export function quay({ put, near, stuff, roll }: Making, q: Quay): void {
     if (x > -3.4 && x < 2.6) for (const z of [q.front - 0.13, q.back + 0.13]) for (const s of [0.3, 0.7]) heap.ball({ color: "#4a3f3e", rough: 0.5, metal: 0.7 }, [x + s * w, q.top + 0.004, z], 0.011, 0.006, 0.011, 6);
     x += w;
   }
-  put(heap, { of: stuff({ rim: 0.12 }) });
+  // What it would throw its shadow on is under it.
+  put(heap, { of: stuff({ rim: 0.12 }), casts: false });
   const under = new Heap(), beam: Stuff = { color: "#4a382d", under: "#1c1311", of: "wood", rough: 0.78 };
   for (const z of [q.front - 0.12, q.back + 0.12]) for (let x = q.from; x < q.to; x += 2.1) { const long = min(2.1, q.to - x + 0.04); under.within([x + long / 2, q.top - 0.14, z]).board(beam, long - 0.01, 0.15, 0.12, x + z); }
   under.within([0, 0, 0]);

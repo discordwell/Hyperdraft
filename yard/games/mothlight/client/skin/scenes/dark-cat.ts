@@ -103,17 +103,17 @@ const herself = () => slowly(function* (it: Making) {
   all.rotation.y = TURNED;
   all.visible = false;
   far.add(all);
-  const trunk = yield* sculpt(sits, [-0.72, -0.03, -0.86], [0.72, 1.9, 0.8], 0.046);
+  const trunk = yield* sculpt(sits, [-0.72, -0.03, -0.86], [0.72, 1.9, 0.8], 0.053);
   const trunkOf = new THREE.Group();
   body.add(trunkOf);
-  trunkOf.add(furry(trunk, 9000, 0.085, [0, -1, 0.1], (_x, y, z) => (y < 0.12 || (z > 0.4 && y < 0.8) ? 0.12 : y > 1.6 ? 0 : 0.8)));
+  trunkOf.add(furry(trunk, 6600, 0.085, [0, -1, 0.1], (_x, y, z) => (y < 0.12 || (z > 0.4 && y < 0.8) ? 0.12 : y > 1.6 ? 0 : 0.8)));
   yield;
   const limb = yield* sculpt(leg, [-0.22, -1.03, -0.2], [0.22, 0.13, 0.6], 0.036);
   arm.add(furry(limb, 900, 0.05, [0, -1, 0.1], (_x, y) => (y < -0.8 ? 0.1 : 0.7)));
   arm.position.set(...SHOULDER);
   yield;
-  const face = yield* sculpt(skull, [-0.46, -0.3, -0.38], [0.46, 0.6, 0.42], 0.0235);
-  head.add(furry(face, 3600, 0.05, [0, -0.5, -0.75], (x, y, z) => (z > 0.24 ? 0 : y > 0.26 ? 0.55 : z > 0.1 && abs(x) < 0.2 ? 0.1 : 1)));
+  const face = yield* sculpt(skull, [-0.46, -0.3, -0.38], [0.46, 0.6, 0.42], 0.0268);
+  head.add(furry(face, 2800, 0.05, [0, -0.5, -0.75], (x, y, z) => (z > 0.24 ? 0 : y > 0.26 ? 0.55 : z > 0.1 && abs(x) < 0.2 ? 0.1 : 1)));
   yield;
   const bits = new Heap(), nose: Stuff = { color: "#b0646c", rough: 0.35 }, line: Stuff = { color: "#07060b", rough: 0.6 };
   bits.ball(nose, [0, -0.066, 0.352], 0.037, 0.024, 0.022, 14).ball(nose, [0, -0.082, 0.349], 0.016, 0.02, 0.018, 10);
@@ -234,7 +234,7 @@ export const cat = (): Scene => ({
     follow: [{ from: 120, ms: 900, to: { at: [-0.1, 1.5, 0.75], as: "sails", look: [70, 8], beats: 1 } }, { from: 1020, ms: 1700, to: { at: [2.7, 1.6, 0.8] } }],
   },
   pieces: [
-    (it) => quay(it, { top: TOP, from: -5.4, to: 9.6, front: 0.8, back: -0.95 }), (it) => bollard(it, [2.12, TOP, 0.12], 0.95), herself(), bones,
+    (it) => quay(it, { top: TOP, from: -4.2, to: 8.2, front: 0.8, back: -0.95 }), (it) => bollard(it, [2.12, TOP, 0.12], 0.95), herself(), bones,
     (it) => town(it, -26, [[-21, -14.6, 2.1], [-14.2, -7.5, 1.5]], "#1d4254"), (it) => ridges(it, [[-60, 3.4, "#24505f", -46, 44], [-74, 5.4, "#224a5c", -30, 74]]),
     ({ mist }) => { mist([-2, 0.5, -9], 16, 1.5, "#4a8794", 0.3); },
   ],

@@ -82,7 +82,7 @@ function crag({ far, stuff }: Making): void {
   // Stones along its edge have the most of the fire.
   times(17, (i) => { const a = PI * (0.42 + 1.2 * ((i * 0.618) % 1)) + PI, r = R(a - PI, 1) * (0.86 + 0.1 * ((i * 0.37) % 1)), k = 0.09 + 0.1 * ((i * 0.754) % 1); heap.stone({ color: "#77716c", under: "#3a3a42", of: "stone", rough: 0.95 }, [ROCK.x - r * sin(a), ROCK.high + 0.02, ROCK.z - 0.8 * r * cos(a)], k * 1.3, k * 0.8, k, i + 2, 2); });
   heap.sheet({ color: "#6a6764", under: "#33343d", of: "stone", rough: 1 }, 44, 9, (u, v): V3 => { const a = u * TAU + PI, r = R(a, 1) * (1 - v); return [ROCK.x + r * sin(a), ROCK.high + 0.07 * sin(r * 7 + a * 3) * sin(v * PI) + 0.03 * v, ROCK.z + 0.8 * r * cos(a)]; }, (x, _y, z) => [x, z, 0], true);
-  far.add(heap.mesh(stuff({ bounce: 0.3, rim: 0.7 })));
+  far.add(heap.mesh(stuff({ bounce: 0.3, rim: 0.7 }), false));
 }
 
 /** The basket of iron the fire burns in, on its pole; and the camp of whoever lit it. */

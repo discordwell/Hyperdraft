@@ -20,8 +20,8 @@ import type { Stand, Step } from "./scene-pip.ts";
 import { makeActor } from "./scene-pip.ts";
 
 export type Scene = {
-  /** From where it is seen; and on a phone, what is otherwise there. */
-  readonly eye: View; readonly low?: Partial<View>;
+  /** From where it is seen; and what is otherwise there on a phone, and on a narrower desk (a glass as 1440 by 900), where the boards leave less free. */
+  readonly eye: View; readonly low?: Partial<View>; readonly tight?: Partial<View>;
   /** Where the moon is seen: across from the middle of what the boards leave free, up the glass, and its size, all in the glass's units (five high). Its light comes from there, or from `way`. */
   readonly moon: { readonly at?: V3; readonly way?: V3; readonly color?: string; readonly shine: number };
   /** What the sky gives from above, what comes back from below, and how much. */
@@ -135,7 +135,7 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
   const pieces: ((it: Making) => void | boolean)[] = [...scene.pieces, () => pip.grow(), () => { near.add(pip.root); if (scene.bare !== true) near.add(halo(light), motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3)); }];
   /** The eye draws in as he comes, and rides a little. */
   const eyeOf = (half: number, time: number, comes: number): Eye => {
-    const view = half > 5 ? { ...scene.eye, ...scene.low } : scene.eye, [x, y, z] = view.at, back = 1 + 0.09 * (1 - ramp(comes, 0, 1));
+    const view = { ...scene.eye, ...(half > 5 ? scene.low : half < 4.3 ? scene.tight : undefined) }, [x, y, z] = view.at, back = 1 + 0.09 * (1 - ramp(comes, 0, 1));
     return look(eye, { ...view, at: [view.to[0] + (x - view.to[0]) * back + 0.05 * sin(time * 0.21), view.to[1] + (y - view.to[1]) * back + 0.03 * sin(time * 0.33 + 1), view.to[2] + (z - view.to[2]) * back] }, half);
   };
 

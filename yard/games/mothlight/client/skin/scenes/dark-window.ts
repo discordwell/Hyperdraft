@@ -84,7 +84,7 @@ function shell({ far, stuff }: Making): void {
   heap.within([0.46, r - 0.28, -0.7], [0, 0, -0.045]);
   for (let c = 0; c < 9; c++) for (const [x, z, a] of [[-0.075, 0.13, 0], [0.075, 0.13, 0], [0, -0.13, 0], [-0.15, 0, 1], [0.15, 0, 1]] as const) heap.add(new THREE.BoxGeometry(0.142, 0.066, 0.075).rotateY(a * PI / 2).translate(x + (c % 2) * 0.012, c * 0.075, z), { color: ["#5e4a48", "#6a514b", "#534345"][(c * 5 + (a ? 1 : 0)) % 3]!, under: "#2a2024", of: "stone", rough: 0.95 });
   heap.add(new THREE.BoxGeometry(0.4, 0.05, 0.36).translate(0, 0.68, 0), { color: "#6b6265", of: "stone", rough: 0.9 });
-  room(far).add(heap.mesh(stuff()), inner.mesh(shaded(stuff, 0.42)));
+  room(far).add(heap.mesh(stuff()), inner.mesh(shaded(stuff, 0.42), false));
 }
 
 /** The window: its frame, a shelf of a sill, one side of it shut and the other open to the night. */
@@ -153,7 +153,7 @@ function door({ far, stuff }: Making): void {
   frame.within([(l + r) / 2, t + 0.035, 0.035]).board(pale, w + 0.18, 0.09, 0.06, 3);
   // A step up to it.
   frame.within([(l + r) / 2, 0.035, 0.19], [PI / 2, 0, 0]).board({ color: "#6a5749", under: "#2b211d", of: "wood", rough: 0.8 }, w + 0.2, 0.26, 0.07, 8);
-  all.add(frame.mesh(stuff()));
+  all.add(frame.mesh(stuff(), false));
 }
 
 /** The room: a made bed under the far wall, and what somebody left on the shelf over it. */
@@ -172,7 +172,7 @@ function within({ far, stuff }: Making): void {
   times(6, (i) => heap.within([0.08 + i * 0.05, 1.735, -deep + 0.1], [0, 0, i === 5 ? 0.3 : 0.02 * sin(i * 4)]).add(new THREE.BoxGeometry(0.038, 0.17 + 0.03 * sin(i * 3), 0.11), { color: ["#7c2f2a", "#35586a", "#b98a3e", "#5a3a55", "#8c4a2a", "#39604c"][i]!, rough: 0.7 }));
   heap.within([0.2, 1.27, -deep + 0.03]).board(pine, 0.44, 0.32, 0.03, 9);
   heap.within([0.2, 1.27, -deep + 0.05]).add(new THREE.PlaneGeometry(0.36, 0.24), { color: "#33617a", rough: 0.9 }).add(new THREE.PlaneGeometry(0.36, 0.09).translate(0, -0.075, 0.004), { color: "#1c3a50", rough: 0.9 }).add(new THREE.ShapeGeometry(new THREE.Shape([[-0.1, -0.03], [0.09, -0.03], [0.06, -0.065], [-0.07, -0.065]].map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, 0.008), { color: "#d6b26a", rough: 0.9 }).add(new THREE.ShapeGeometry(new THREE.Shape([[-0.005, -0.025], [-0.005, 0.09], [0.075, -0.02]].map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, 0.008), { color: "#f0e2c0", rough: 0.9 });
-  room(far).add(heap.mesh(shaded(stuff, 0.4)));
+  room(far).add(heap.mesh(shaded(stuff, 0.4), false));
 }
 
 /** Curtains of thin red stuff, tied back, that the candle shines through. */
@@ -204,7 +204,7 @@ function book({ far, stuff, onFrame }: Making): void {
   const shut = new Heap(), open = new Heap(), all = new THREE.Group(), cover: Stuff = { color: "#2f5c74", under: "#16303e", of: "cloth", rough: 0.8 }, page: Stuff = { color: "#f7ead0", under: "#d6c19a", rough: 0.9, thin: 0.2 };
   shut.within([0, 0.02, 0]).add(new THREE.BoxGeometry(0.16, 0.034, 0.12), page).add(new THREE.BoxGeometry(0.17, 0.006, 0.128).translate(0, 0.02, 0), cover).add(new THREE.BoxGeometry(0.17, 0.006, 0.128).translate(0, -0.02, 0), cover).add(new THREE.BoxGeometry(0.008, 0.045, 0.128).translate(-0.083, 0, 0), cover);
   for (const s of [-1, 1]) { open.sheet(page, 12, 2, (u, v): V3 => [s * u * 0.15, 0.028 * sin(u * PI * 0.75) + 0.004, (v - 0.5) * 0.19]); open.sheet(cover, 6, 2, (u, v): V3 => [s * u * 0.158, 0.012 * u - 0.006, (v - 0.5) * 0.202]); times(7, (i) => open.add(new THREE.PlaneGeometry(0.1, 0.004).rotateX(-PI / 2).translate(s * 0.075, 0.034, -0.065 + i * 0.021), { color: "#6d5b48" })); }
-  const a = shut.mesh(stuff()), b = open.mesh(stuff());
+  const a = shut.mesh(stuff(), false), b = open.mesh(stuff(), false);
   all.add(a, b);
   far.add(all);
   const rests = placed(BOOK), lap = placed([0.2, SILL + 0.27, 0.26]);
@@ -222,7 +222,7 @@ function clutter({ put }: Making): void {
   for (const k of [-0.24, 0, 0.24]) heap.limb(wicker, Array.from({ length: 11 }, (_, i): V3 => { const a = (i / 10) * PI; return [0.19 * cos(a), 0.27 * sin(a), k]; }), 0.013, 18, 6);
   times(9, (i) => { const a = (i / 8) * PI; heap.limb(wicker, [[0.195 * cos(a), 0.275 * sin(a) + 0.005, -0.27], [0.195 * cos(a), 0.275 * sin(a) + 0.005, 0.27]], 0.009, 2, 5); });
   times(3, (i) => heap.limb(wicker, [[-0.19 + i * 0.19, 0.015, -0.27], [-0.19 + i * 0.19, 0.015, 0.27]], 0.014, 2, 5));
-  put(heap);
+  put(heap, { casts: false });
 }
 
 /** On the sill with his back to the frame and the book on his knees. */
@@ -231,7 +231,7 @@ const at = (x: number, y: number, z: number): V3 => placed([x, y, z]);
 
 export const window = (): Scene => ({
   eye: { at: [0.35, 1.62, 5], to: [0, 1.98, 0], up: 0, upright: true },
-  moon: { at: [1.78, 1.72, 0.29], way: [0.5, 0.6, -0.55], shine: 1 },
+  moon: { at: [1.42, 1.72, 0.29], way: [0.5, 0.6, -0.55], shine: 1 },
   over: "#5a86c8", under: "#0f1a2d", dim: 0.6, bounce: 0.5,
   skies: { cloud: [0.5, 0.9], swell: 0.04, shine: 0.8 },
   fire: { at: placed(SHINES), power: 2.1, burns: (did) => (1 - did("candle", 420, 620)) * (1 - 0.94 * did("sleep", 560, 900)) },

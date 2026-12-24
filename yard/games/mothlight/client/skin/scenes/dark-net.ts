@@ -33,7 +33,7 @@ function cord(heap: Heap, at: (t: number) => V3, long: number, r: number, fine: 
   const rows = max(3, Math.round(long / fine)), up = new THREE.Vector3(), way = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), here = new THREE.Vector3(), light = new THREE.Color(s.color), dark = new THREE.Color("#2e2b28");
   const rings = Array.from({ length: rows + 1 }, (_, j) => { const t = j / rows; here.set(...at(t)); way.set(...at(Math.min(1, t + 0.01))).sub(up.set(...at(max(0, t - 0.01)))).normalize(); a.set(0.2, 0.1, 1).addScaledVector(way, -a.dot(way)).normalize(); b.crossVectors(way, a); return [here.clone(), a.clone(), b.clone()] as const; });
   const turn = (v: number) => (v * long) / (r * 7);
-  heap.sheet(s, 8, rows, (u, v) => { const [p, c, d] = rings[Math.round(v * rows)]!, w = u * TAU, k = r * (1 + 0.24 * cos(2 * (w - turn(v)))), x = k * cos(w), y = k * sin(w); return [p.x + x * c.x + y * d.x, p.y + x * c.y + y * d.y, p.z + x * c.z + y * d.z]; }, (_x, _y, _z, u, v) => [v * long * 3, u * 0.2, 0.2], true, (u, v) => light.clone().lerp(dark, 0.5 - 0.5 * cos(2 * (u * TAU - turn(v)))));
+  heap.sheet(s, 6, rows, (u, v) => { const [p, c, d] = rings[Math.round(v * rows)]!, w = u * TAU, k = r * (1 + 0.24 * cos(2 * (w - turn(v)))), x = k * cos(w), y = k * sin(w); return [p.x + x * c.x + y * d.x, p.y + x * c.y + y * d.y, p.z + x * c.z + y * d.z]; }, (_x, _y, _z, u, v) => [v * long * 3, u * 0.2, 0.2], true, (u, v) => light.clone().lerp(dark, 0.5 - 0.5 * cos(2 * (u * TAU - turn(v)))));
 }
 
 /** The knot that parts when one is cut loose. */
@@ -49,7 +49,7 @@ const mesh = (swings: THREE.Group) => ({ stuff, onFrame, near }: Making): void =
     let run: (readonly [number, number])[] = [];
     const lay = (): void => {
       const its = run, N = its.length - 1;
-      if (N > 0) cord(heap, (t) => { const k = min(N - 1, Math.floor(t * N)), f = t * N - k, a = its[k]!, b = its[k + 1]!; return on(mix(a[0], b[0], f), mix(a[1], b[1], f)); }, N * 0.206, 0.0105, its[0]![0] > 8 && its[N]![0] > 8 ? 0.1 : 0.028);
+      if (N > 0) cord(heap, (t) => { const k = min(N - 1, Math.floor(t * N)), f = t * N - k, a = its[k]!, b = its[k + 1]!; return on(mix(a[0], b[0], f), mix(a[1], b[1], f)); }, N * 0.206, 0.0105, its[0]![0] > 8 && its[N]![0] > 8 ? 0.13 : 0.05);
       run = [];
     };
     for (let n = LOW; n <= HIGH; n++) { const m = way * n + start; if (m < LEFT || m > RIGHT || is(m, n)) lay(); else run.push([m, n]); }
@@ -108,7 +108,7 @@ const crowd = (swings: THREE.Group) => ({ light, onFrame }: Making): void => {
 /** What lies at the bottom, under them: more of it than he can hold. */
 const gold = (swings: THREE.Group) => ({ stuff, roll, onFrame, near }: Making): void => {
   const heap = new Heap(), [x, y, z] = seen(0.05, -2.08, 1.02);
-  times(52, (i) => { const k = Math.sqrt((i + 0.4) / 52), a = i * 2.39996 + 0.4, dx = 0.52 * k * cos(a), dz = 0.24 * k * sin(a); button(heap, [x + dx, y + 0.16 * (1 - k * k) + 0.014 * roll(), z + dz], [0.8 + 0.8 * (roll() - 0.5) + dz * 1.2, 0, -dx * 0.7 + 0.5 * (roll() - 0.5)], 0.07 + 0.016 * roll(), i, 24, 0.24, 0.42); });
+  times(46, (i) => { const k = Math.sqrt((i + 0.4) / 46), a = i * 2.39996 + 0.4, dx = 0.52 * k * cos(a), dz = 0.24 * k * sin(a); button(heap, [x + dx, y + 0.16 * (1 - k * k) + 0.014 * roll(), z + dz], [0.8 + 0.8 * (roll() - 0.5) + dz * 1.2, 0, -dx * 0.7 + 0.5 * (roll() - 0.5)], 0.07 + 0.016 * roll(), i, 16, 0.24, 0.42); });
   const m = heap.mesh(stuff({ rim: 0.2 }), false), much = { value: 1 };
   swings.add(m);
   near.add(hotness([x, y + 0.05, z - 0.12], 1.3, much));
@@ -119,7 +119,7 @@ const gold = (swings: THREE.Group) => ({ stuff, roll, onFrame, near }: Making): 
 function deck({ put, stuff, roll }: Making): void {
   const heap = new Heap();
   for (let x = -2.2, i = 0; x < 3.4; i++) { const w = 0.2 + 0.06 * roll(); heap.within([x + w / 2, -0.03 + 0.008 * roll(), -1.6], [PI / 2, 0, PI / 2]).board({ color: ["#6a5342", "#5c4839", "#765c49"][i % 3]!, under: "#2a1d18", of: "wood", rough: 0.8 }, 4.2, w - 0.012, 0.055, i * 1.7); x += w; }
-  put(heap, { of: stuff({ rim: 0.1 }) });
+  put(heap, { of: stuff({ rim: 0.1 }), casts: false });
 }
 
 /** The light the jellyfish give. */
@@ -138,7 +138,7 @@ const CUTS: Pose = { ...GROPES, arm: [0.86, 0.4, 0.5], hand: [0.35, 0.3, 0.88], 
 export function net(): Scene {
   const swings = new THREE.Group();
   return {
-    eye: { at: EYE, to: [EYE[0], EYE[1], 0], up: 0, near: NEAR, upright: true },
+    eye: { at: EYE, to: [EYE[0], EYE[1], 0], up: 0, near: NEAR, upright: true }, tight: { near: 1.27, up: -0.2 },
     moon: { way: [-0.55, 0.6, -0.55], color: "#a9d8ee", shine: 1.4 },
     over: "#2f6a9c", under: "#141523", dim: 0.34, bounce: 0.3,
     skies: { stars: 0 }, sea: false, bare: true,

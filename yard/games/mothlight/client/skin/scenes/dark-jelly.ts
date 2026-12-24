@@ -15,14 +15,14 @@ const BELL = `
     float r = sin(min(t, 1.66)) * (1. - .20 * p * smoothstep(.2, 1., s)) * (1. - .06 * k) + m * .030 * f, y = cos(t) * .80 + .10 * p * smoothstep(.0, .9, s) - .05 * k - m * (.03 + .035 * f);
     return vec3(r * cos(a), y, r * sin(a)); }`;
 
-let shapes: { readonly dome: THREE.BufferGeometry; readonly arms: THREE.BufferGeometry; readonly threads: THREE.BufferGeometry } | null = null;
+let shapes: { readonly dome: THREE.BufferGeometry; /** Its outer skin alone. */ readonly back: THREE.BufferGeometry; readonly arms: THREE.BufferGeometry; readonly threads: THREE.BufferGeometry } | null = null;
 function shaped() {
   if (shapes !== null) return shapes;
   const grid = (all: readonly number[], index: readonly number[], n: number) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((all.length / n) * 3), 3)); g.setAttribute("of", new THREE.Float32BufferAttribute(all, n)); g.setIndex([...index]); return g; };
-  const dome: number[] = [], di: number[] = [], A = 64, S = 20;
+  const dome: number[] = [], di: number[] = [], A = 64, S = 12;
   for (const k of [0, 1]) { const from = dome.length / 3; times(S + 1, (j) => times(A + 1, (i) => dome.push((i / A) * TAU, (j / S) ** 0.9, k))); times(S, (j) => times(A, (i) => { const a = from + j * (A + 1) + i, b = a + A + 1; if (k === 0) di.push(a, a + 1, b, a + 1, b + 1, b); else di.push(a, b, a + 1, a + 1, b, b + 1); })); }
   const strips = (n: number, rows: number, wide: (i: number) => number) => { const v: number[] = [], ix: number[] = []; times(n, (i) => { const from = v.length / 4; times(rows + 1, (j) => { for (const s of [-1, 1]) v.push(((i + 0.5) / n) * TAU, j / rows, s, wide(i)); }); times(rows, (j) => { const a = from + j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }); }); return grid(v, ix, 4); };
-  return (shapes = { dome: grid(dome, di, 3), arms: strips(4, 22, () => 1), threads: strips(15, 18, (i) => 0.4 + ((i * 0.618) % 1) * 0.6) });
+  return (shapes = { dome: grid(dome, di, 3), back: grid(dome.slice(0, dome.length / 2), di.slice(0, di.length / 2), 3), arms: strips(4, 22, () => 1), threads: strips(15, 18, (i) => 0.4 + ((i * 0.618) % 1) * 0.6) });
 }
 
 /** One as large as 1 from its middle to its margin, the crown up. `order`: which of them is drawn first. `long`: how far its threads hang. */
@@ -74,7 +74,7 @@ export function jelly(l: Light, id: number, order: number, long = 2.2, tint = "#
         gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * .8);
       }`,
   });
-  const all = [new THREE.Mesh(g.dome, skin(THREE.BackSide)), new THREE.Mesh(g.arms, trails(true)), new THREE.Mesh(g.threads, trails(false)), new THREE.Mesh(g.dome, skin(THREE.FrontSide))];
+  const all = [new THREE.Mesh(g.back, skin(THREE.BackSide)), new THREE.Mesh(g.arms, trails(true)), new THREE.Mesh(g.threads, trails(false)), new THREE.Mesh(g.dome, skin(THREE.FrontSide))];
   all.forEach((m, i) => { m.frustumCulled = false; m.renderOrder = order + i * 0.1; root.add(m); });
   return { root, flash, much, dispose() { for (const m of all) m.material.dispose(); } };
 }

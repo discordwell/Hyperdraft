@@ -12,7 +12,8 @@ export function button(heap: Heap, at: V3, turn: V3, r: number, i = 0, fine = 26
   heap.place = was.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn, "YXZ")), new THREE.Vector3(r, r, r)));
   heap.turned(gilt, [[0, 0.02], [0.58, 0.02], [0.7, 0.05], [0.78, 0.115], [0.86, 0.14], [0.95, 0.12], [1, 0.05], [1, -0.05], [0.94, -0.1], [0, -0.1]], 0, 0, 0, fine);
   // The holes lie on it as four dark rounds: nobody sees through them.
-  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) heap.turned({ color: "#3a1c0a", rough: 0.9 }, [[0, 0.028], [0.105, 0.028]], x * 0.24, 0, z * 0.24, 9).turned({ ...gilt, glow: glow * 0.5 }, [[0.105, 0.024], [0.125, 0.045], [0.15, 0.022]], x * 0.24, 0, z * 0.24, 9);
+  const near = fine > 15;
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { heap.turned({ color: "#3a1c0a", rough: 0.9 }, [[0, 0.028], [0.115, 0.028]], x * 0.24, 0, z * 0.24, near ? 9 : 5); if (near) heap.turned({ ...gilt, glow: glow * 0.5 }, [[0.105, 0.024], [0.125, 0.045], [0.15, 0.022]], x * 0.24, 0, z * 0.24, 9); }
   heap.place = was;
 }
 
