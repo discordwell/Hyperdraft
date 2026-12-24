@@ -246,7 +246,9 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
     await tap(by.finger, p);
     if (reads) {
       if (!(await until(page, async () => (await control.getAttribute(ACTS)) !== "false", ACT_MS))) throw new Error(`${what} ${s} was tapped and still says that a tap does nothing`);
-      await tap(by.finger, (await seenPoint(page, s, nth)) ?? p);
+      const again = await seenPoint(page, s, nth);
+      if (again === null) throw new Error(`${what} ${s} was tapped, and what that opened lies all over it: no second tap can come to it`);
+      await tap(by.finger, again);
     }
   } else await control.click({ position: { x: p.dx, y: p.dy } });
   return { x: p.x, y: p.y };
