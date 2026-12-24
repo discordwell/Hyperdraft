@@ -4,21 +4,22 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
+import { LISTED, STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
-import { useSaid } from "./phone/words.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
-import { HAND_WIDEST, faceFor, faceOf, playedGame } from "./table.tsx";
-import { SmallCard, SMALL_LAYOUT } from "./views.tsx";
+import { faceOf, playedGame } from "./table.tsx";
+import { SmallCard } from "./views.tsx";
 
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
@@ -44,8 +45,11 @@ const uidOf = (c: CardView): number => c.uid as unknown as number;
 export function eachForFire(o: DelveObs, out: readonly (Going & { readonly key: ActionKey })[]): readonly Going[] {
   const kind = (c: CardView) => `${c.card}:${c.tier}`;
   const listed = new Set(out.map((g) => kind(g.card)));
-  return [...out, ...o.inner.run.deck.flatMap((card) => (listed.has(kind(card)) ? [] : (listed.add(kind(card)), [{ card, key: null }])))];
+  return [...out, ...eachOnce(o.inner.run.deck.filter((c) => !listed.has(kind(c))), o.inner).map(({ card, uids }) => ({ card, key: null, alike: uids.length }))];
 }
+
+/** How the opened deck lies on a desk (the shell's `listLay`): no card smaller than a list's (listed.tsx `LISTED`), the count of a kind hung over its top, and the one pointed at as large as there is room for beside them. */
+const DECK_LIST: ListSizes = { listed: { least: LISTED.w, most: 200 }, large: { least: 200, most: 264 }, tall: LISTED.h / LISTED.w, apart: { x: 16, y: ALIKE_H + 4 }, ends: 14, between: 0, aside: 32 };
 
 /** The gold a removal costs, as the wares' prices are drawn. */
 export const GoldPrice = (props: { readonly n: number }) => (
@@ -74,42 +78,54 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
         top={props.top}
         first={props.first ?? null}
         onBack={props.onBack}
+        list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
         draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
       />
     </div>
   );
 }
 
-/** A card of the opened deck: its words when pointed at, as in the deck's drawer, where its own way out is not in question. */
+/** What a card of the opened deck answers with: which cards go with it, and that its button takes it. */
+const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} : { ...changes({ drops: goes ?? [uidOf(card)] }, large), ...(large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] })) });
+
+/** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
-  const { at } = props;
-  const { card, key, alike = 1 } = props.going;
-  const names = useSnap().shell.settings.labels;
-  const f = faceOf(card, uidOf(card), props.o.inner);
-  const tip = useSaid(f.said);
-  // With Names on, a face is laid out no narrower than the hand's widest and drawn smaller, as every small card is.
-  const layout = names && at.w < HAND_WIDEST ? SMALL_LAYOUT : at;
-  const leaves = key === null || at.large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] });
+  const { at, going } = props, { card, alike = 1 } = going;
+  const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
+  const tip = useListed(f.said, cardPage(f.face));
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
-    <span {...(key === null ? {} : { ...tip, ...changes({ drops: props.going.goes ?? [uidOf(card)] }, at.large) })} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
+    <span {...tip} {...goes(going, at.large)} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }}>
       <SmallCard layout={layout} size={at}>
-        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
+        <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
-      <Alike n={alike} />
+      <Alike n={alike} hangs="over" />
+    </span>
+  );
+}
+
+/** The same on a phone, a strip; one that stays in says why. */
+function OutStrip(props: { readonly going: Going; readonly selected: boolean; readonly o: DelveObs }) {
+  const { going, o } = props, { card, key, alike = 1 } = going;
+  return (
+    <span {...goes(going, false)} style={{ display: "block", height: "100%", borderRadius: 8, ...(props.selected ? { outline: "3px solid var(--focus)" } : {}) }}>
+      <Strip card={card} o={o.inner} alike={alike}>
+        {key === null && <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{staysWhy(card, playedGame(o.inner))}</span>}
+      </Strip>
     </span>
   );
 }
 
 /**
- * How many just like it the deck holds, at a listed card's edge over its picture, clear of every number under it (2026-12-23: on a
- * phone it lay over the last of Brace); a card there is one of says nothing. `hangs`: on a tag
- * hung from its frame, over none of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`).
+ * How many just like it the deck holds, at a card's edge over its picture, clear of every number under it (2026-12-23: on a
+ * phone it lay over the last of Brace); a card there is one of says nothing. `hangs`: on a tag hung from its frame, over none
+ * of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`) or over it (`DECK_LIST`).
  * `says`: what the count is of, where not of the deck.
  */
-export function Alike(props: { readonly n: number; readonly hangs?: boolean; readonly says?: string }) {
+export function Alike(props: { readonly n: number; readonly hangs?: "under" | "over"; readonly says?: string }) {
   if (props.n < 2) return null;
-  const at: CSSProperties = props.hangs === true ? { left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px" } : { right: -5, bottom: "44%", padding: "1px 7px", borderRadius: 999 };
+  const tag: CSSProperties = { left: "50%", transform: "translateX(-50%)", boxSizing: "border-box", height: ALIKE_H - 1 };
+  const at: CSSProperties = props.hangs === "under" ? { ...tag, top: "calc(100% - 1px)", padding: "3px 9px 1px", borderRadius: "0 0 9px 9px" } : props.hangs === "over" ? { ...tag, bottom: "calc(100% - 1px)", padding: "1px 9px 3px", borderRadius: "9px 9px 0 0" } : { right: -5, bottom: "44%", padding: "1px 7px", borderRadius: 999 };
   return (
     <span className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
       ×{props.n}

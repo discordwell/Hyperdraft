@@ -1,7 +1,7 @@
 // The module's own texts for what a play and an act name (types.ts `How`, `FallAct`): one grammar, read and written here
 // and nowhere else. A play's `how` is core's opaque text (actions.ts `play.how`); an act's is a `mech` payload.
 //
-//   play.how   [WAY;]THING.THING…     WAY: `young`, or `on=f3`; "" for a plain play
+//   play.how   [WAY;][in=f3;]THING.THING…     WAY: `young`, or `on=f3`; `in`: whose place it takes on a full floor; "" for a plain play
 //   act        act:f4[>e2][:THING.THING…]
 //   ink        ink:c12.c15h…          a card of no colour is followed by the colour she picks: g, d or h
 //   stones     stones:glow.heat
@@ -32,16 +32,15 @@ export const PLAIN: How = { way: { way: "whole" }, things: [] };
 
 export function howText(h: How): string {
   const way = h.way.way === "whole" ? "" : h.way.way === "young" ? "young" : `on=f${h.way.host}`;
-  const named = h.things.map(thingText).join(".");
-  return way === "" ? named : named === "" ? way : `${way};${named}`;
+  return [way, h.place === undefined ? "" : `in=f${h.place}`, h.things.map(thingText).join(".")].filter((x) => x !== "").join(";");
 }
 
 export function parseHow(s: string): How | Refused {
-  const m = /^(?:(young|on=f[1-9]\d*)(?:;|$))?(.*)$/.exec(s)!;
-  const named = things(m[2] ?? "");
+  const m = /^(?:(young|on=f[1-9]\d*)(?:;|$))?(?:in=f([1-9]\d*)(?:;|$))?(.*)$/.exec(s)!;
+  const named = things(m[3] ?? "");
   if (isRefused(named)) return named;
   const way = m[1] === undefined ? ({ way: "whole" } as const) : m[1] === "young" ? ({ way: "young" } as const) : ({ way: "guest", host: Number(m[1].slice(4)) } as const);
-  return { way, things: named };
+  return { way, things: named, ...(m[2] === undefined ? {} : { place: Number(m[2]) }) };
 }
 
 export function actText(a: FallAct): string {

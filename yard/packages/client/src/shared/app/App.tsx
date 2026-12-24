@@ -17,7 +17,7 @@ import { useReady } from "../assets/ready.ts";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
-import { pageHeld, setPace } from "./pace.ts";
+import { paced, pageHeld, setPace } from "./pace.ts";
 import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
@@ -72,16 +72,51 @@ export function Screen(props: { readonly frame: Frame }) {
   const fought = useRef(false);
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
+  const lies = useLiesUnder(onFight, snap.screen === "reward");
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
-  if (onFight) return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (onFight && (fight === null || unknown)) return <ComingFight frame={frame} onHere={() => setPlaceHere(true)} />;
+  return (
+    <>
+      {(onFight || lies) && fight !== null && (
+        <div key="fight" className="fight" data-under={onFight ? undefined : "true"} aria-hidden={onFight ? undefined : true} inert={!onFight}>
+          <fight.EncounterScreen frame={frame} />
+        </div>
+      )}
+      {!onFight && <Page frame={frame} run={run} />}
+    </>
+  );
+}
+
+/** How long a page takes to come over the one before it, ms (run/style.ts `file-opens`, `from-below`). */
+const COMES_OVER = 240;
+
+/** Whether the fight just won still lies under the page of what it pays: until that page has come over it. */
+function useLiesUnder(onFight: boolean, paid: boolean): boolean {
+  const [was, setWas] = useState({ onFight, lies: false });
+  const now = was.onFight === onFight ? was : { onFight, lies: !onFight && paid && paced(1) > 0 };
+  if (now !== was) setWas(now);
+  useEffect(() => {
+    if (!now.lies) return;
+    const t = setTimeout(() => setWas((w) => ({ ...w, lies: false })), paced(COMES_OVER));
+    return () => clearTimeout(t);
+  }, [now.lies]);
+  return now.lies && paid;
+}
+
+/** Every page but the fight's own. */
+function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
+  const snap = useSnap();
+  const { frame, run } = props;
   if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
+    case "encounter":
+      return null;
     case "board":
       return <run.Hub frame={frame} />;
     case "reward":
@@ -263,10 +298,13 @@ export function App() {
   const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   useEffect(() => (box.current === null ? undefined : aim.watch(box.current)), [framed === null]);
   // One page after another, though what is under a picture or a drawer stood there all along: it has only now come.
-  const turned = JSON.stringify([snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null, snap.drawer, wikiOpen]);
+  const page = JSON.stringify([snap.session, snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null]);
+  useLayoutEffect(() => {
+    if (box.current !== null) aim.turned(box.current);
+  }, [page]);
   useLayoutEffect(() => {
     if (box.current !== null) aim.arrives(box.current);
-  }, [turned]);
+  }, [snap.drawer, wikiOpen]);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
@@ -275,13 +313,13 @@ export function App() {
       swallowClick.current = false;
       if (!store.interceptsInput()) {
         // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
-        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY })) return;
+        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch")) return;
         e.preventDefault();
         e.stopPropagation();
         swallowClick.current = true;
         return;
       }
-      aim.went({ x: e.clientX, y: e.clientY });
+      aim.went({ x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch");
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
@@ -304,7 +342,7 @@ export function App() {
       replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
     },
     onPointerMoveCapture: (e) => {
-      aim.moved({ x: e.clientX, y: e.clientY });
+      aim.moved({ x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch");
       const p = replayPress.current;
       if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
     },

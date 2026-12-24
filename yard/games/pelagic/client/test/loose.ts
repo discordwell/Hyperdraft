@@ -15,8 +15,9 @@ import { COLOURS, FALL } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { engine } from "../engine.tsx";
+import { spendKey } from "../facts.tsx";
 import type { FallView, PgObs, PgState } from "../shape.tsx";
-import { mechOf } from "../shape.tsx";
+import { KEY, mechOf } from "../shape.tsx";
 import { quiet } from "../turn.tsx";
 
 export type Rand = (n: number) => number;
@@ -125,9 +126,7 @@ export function* loose(seed: number, turns: number): Generator<PgState> {
       else {
         s = looseOrders(r, s);
         yield s;
-        const open = engine.observe(s).turn!.end.key;
-        const at = open === "spend:open" ? engine.step(s, open) : null;
-        const q = at !== null && at.ok ? at.state : s;
+        const q = ending(s, () => undefined);
         next = engine.step(q, engine.observe(q).turn!.end.key);
         turn++;
       }
@@ -135,6 +134,18 @@ export function* loose(seed: number, turns: number): Generator<PgState> {
     if (!next.ok) return;
     s = next.state.inner.screen.screen === "encounter" && s.inner.screen.screen === "encounter" && next.state.inner.screen.enc.turn !== s.inner.screen.enc.turn ? rich(seed, next.state) : next.state;
   }
+}
+
+/** The turn with its end open to a press: the spend step opened where the hand is over its limit, and as many cards named as must go. */
+function ending(s: PgState, sent: (k: ActionKey) => void): PgState {
+  let q = s;
+  for (let k: ActionKey | null = KEY.spendOpen; k !== null && !k.startsWith("endTurn:"); k = spendKey(engine.observe(q))) {
+    const next = engine.step(q, k);
+    if (!next.ok) break;
+    q = next.state;
+    sent(k);
+  }
+  return q;
 }
 
 /**
@@ -167,7 +178,7 @@ export function anyhow(seed: number): (s: PgState) => readonly ActionKey[] {
       const ways = (engine.observe(q).turn?.choices[Number(id)] ?? []).flatMap((w) => (w.key === null ? [] : [w.key]));
       if (ways.length > 0) send(ways[r(ways.length)]!);
     }
-    if (engine.observe(q).turn!.end.key === "spend:open") send("spend:open" as ActionKey);
+    q = ending(q, (k) => keys.push(k));
     return [...keys, engine.observe(q).turn!.end.key];
   };
 }

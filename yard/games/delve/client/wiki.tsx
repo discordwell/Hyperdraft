@@ -6,10 +6,11 @@
 import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { cardData, cardWidth } from "../mechanics/course/data.ts";
+import { cardData } from "../mechanics/course/data.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { faceTiers } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import { keptData } from "../mechanics/course/keepsakes.ts";
 import { look } from "./art.tsx";
 import { hintNow, hintsAfter } from "./hints.tsx";
@@ -17,7 +18,8 @@ import { sayFor } from "./phone/words.tsx";
 import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { pinnedOf } from "./skin.tsx";
-import { encounterOf, faceLine, pageObs, playedGame, signSize, windowGlyph } from "./table.tsx";
+import { wordsNow } from "./face-words.ts";
+import { encounterOf, pageObs, playedGame, windowGlyph } from "./table.tsx";
 
 type Game = typeof game;
 const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[id];
@@ -30,10 +32,9 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const printed = cardData(g, def.id);
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
-  const w = cardWidth(def, data, t);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  const line = faceLine(data, shown, w, t, undefined, undefined, tier);
-  return { uid: 0, id: def.id, tier, title: def.name, text: line, kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown, signSize(line)) }) };
+  const words = data === null ? null : wordsNow({ data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined });
+  return { uid: 0, id: def.id, tier, title: def.name, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */
@@ -84,10 +85,19 @@ const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', wo
 
 /**
  * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the
- * field, the course, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
+ * field, the course, who sleeps in the rock at its end, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
  * over her line.
  */
-const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-work-lamp]";
+const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-den], [data-work-lamp]";
+
+/**
+ * The guide waits for the table: while a step plays it is unseen, and it comes half a second after, once its box has its
+ * place. Regression (played by finger on a phone, 2026-12-23): as the first fight opened it stood under the fight's name,
+ * lay on the first foe's plate as he came in, and jumped to its place a second or two later.
+ */
+export const GUIDE_CSS = `[data-region="guide"], [data-guide-ring] { transition: visibility 0s .5s; }
+body[data-busy="true"] :is([data-region="guide"], [data-guide-ring]) { visibility: hidden !important; transition: none; }
+`;
 
 /**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press

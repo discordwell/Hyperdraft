@@ -51,9 +51,10 @@ const MAX_HP = 70;
 /**
  * What a won fight gives back on Hard, act by act; Regular gives a quarter of her health in every act. 2026-12-23: it was
  * 12 in each. The measuring player came to every boss whole, so what a room of Acts 2 and 3 cost it was nothing by the
- * next door. With less given back a hard room is paid for on the way on, and Act 1 stays as it was.
+ * next door. With less given back a hard room is paid for on the way on. Later that day 6 in each: a stranger's run was whole
+ * again after every win of Act 1 at 12, "so Sleep at the rest was useless", and nothing was at stake.
  */
-const HARD_HEALS = { 1: 12, 2: 8, 3: 6 } as const;
+const HARD_HEALS = { 1: 6, 2: 6, 3: 6 } as const;
 const REGULAR_HEALS = Math.round(MAX_HP / 4);
 
 const economy: Economy = {

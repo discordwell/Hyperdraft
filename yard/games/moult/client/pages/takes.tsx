@@ -1,6 +1,7 @@
 // What a won fight leaves to choose from, where it is cards: her own entry lies open, and beside it, under one another,
-// the entries that could be written into it. Pointed at, one has its place opened in hers; taken, the pen
-// writes it there, and the leaf turns.
+// the entries that could be written into it. Pointed at, one has its place opened in hers, and stands over them all with
+// what it is made better and what its words mean (place.tsx), as any of hers does; taken, the pen writes it there, and the
+// leaf turns.
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useState } from "react";
@@ -8,17 +9,18 @@ import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { upgradesOf } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
-import { EntryFace, INITIAL, Initial, LINE, TITLE, nameOf } from "./entry.tsx";
+import { EntryFace, INITIAL, LINE, TITLE, nameOf } from "./entry.tsx";
 import type { Laid } from "./hers.tsx";
-import { Hers, MARGIN, linesOf, saidHere } from "./hers.tsx";
+import { Hers, MARGIN, linesOf } from "./hers.tsx";
 import { INK } from "../inks.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { FRIEZE, onPhone, roomOf, unitOf } from "./page.tsx";
+import { Place } from "./place.tsx";
+import { Becomes } from "./said.tsx";
+import { changed } from "./whole.tsx";
 
 type Offered = CardFaceView & { readonly card: string };
 /** All of it, px: where it begins, her lines, the line over the entries, how high one is, how large its words, its name in those, and its miniature are, and the line under them. */
@@ -42,45 +44,51 @@ function sizeFor(longest: Longest, w: number, h: number, name: number, most: num
 }
 
 /** `lines`: how many her entry comes to with one more in it. */
-export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number, strip: boolean): Look {
+export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number): Look {
   const room = roomOf(box);
   if (onPhone(box)) {
     const top = 4, h = room.h - top - 4, side = 12, between = 14, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 212;
     const each = (h - head - foot - n * apart) / n, wide = room.w - 2 * side - MARGIN * k - colW - between;
     return { top, h, side, between, k, head, hers: { pitch, letters: 16, rows, fill: rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 62], LONG) };
   }
-  const u = unitOf(box), top = (strip ? FRIEZE + 24 : 44) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
+  const u = unitOf(box), top = (FRIEZE + 24) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
   // One column for as long as it can be read, and only a longer list takes a second.
   const least = Math.max(23.5 * u, 20.5), one = lines <= Math.floor(h / least), pitch = Math.max(least, Math.min((one ? 48 : 30) * u, h / Math.ceil(one ? lines : lines / 2))), rows = Math.floor(h / pitch + 0.01);
-  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.66 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
+  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.67 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
   const each = Math.min(230 * u, (h - head - foot - n * apart) / n), wide = room.w - 2 * side - MARGIN * u - hers.cols * hers.colW - (hers.cols - 1) * hers.gap - between;
   return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 28 * u, [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
 
-export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly strip: boolean; readonly none: ReactNode; readonly paid: ReactNode }) {
+export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly relics: readonly string[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly none: ReactNode; readonly paid: ReactNode }) {
   const { box, deck, cards, took } = props, phone = onPhone(box), [aim, setAim] = useState<string | null>(null), [told, setTold] = useState<string | null>(null);
   const could = cards.find((c) => c.of.card === (took ?? told ?? aim)) ?? null, one = (id: string, on: boolean) => (was: string | null): string | null => (on ? id : was === id ? null : was), as = (of: Offered): Owned => ({ ...of, uid: -1 }) as unknown as Owned;
   const lines = Math.max(...cards.map((c) => linesOf(deck, as(c.of)).length));
-  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines, props.strip);
-  return (
-    <div className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name, ["--title" as string]: look.title }}>
-      <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} narrow={phone} says={phone && told !== null && took === null} />
+  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines), u = unitOf(box), [near, setNear] = useState<CardFace | null>(null);
+  return (<>
+    {!phone && near !== null && took === null && (
+      <div className="m-over" style={{ left: 20 * u, top: 2 * u }}>
+        <Place face={near} n={1} relics={props.relics} next="better" size={{ w: roomOf(box).w - 40 * u, h: (FRIEZE - 4) * u }} form="over" u={u} zone="reward" />
+      </div>
+    )}
+    <div onPointerLeave={() => setNear(null)} className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name, ["--title" as string]: look.title }}>
+      <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} narrow={phone} onNear={(f) => setNear(changed(f, props.relics))} says={phone && told !== null && took === null} />
       <div className="m-could" data-zone="reward">
         <header style={{ height: look.head }}><h1 className="m-rubric">Take a card</h1>{props.paid}</header>
-        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} on={could === c} onAim={(on) => setAim(one(c.of.card, on))} onTold={(on) => { if (phone) setTold(one(c.of.card, on)); }} />)}
+        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} relics={props.relics} phone={phone} on={could === c} onAim={(on) => { setAim(one(c.of.card, on)); if (on) setNear(changed(faceOf(c.of, 0), props.relics)); }} onTold={(on) => setTold(one(c.of.card, on))} />)}
         <div className="m-foot" style={{ height: look.foot }}>{props.none}</div>
       </div>
     </div>
-  );
+  </>);
 }
 
 /** A finger is off it before its press is one: so long the place stays open for that, ms. */
 const TAPS_MS = 120;
 
 /** One that could be written in. What points at it opens its place, a finger as it comes down; its press takes it. */
-function Could(props: { readonly card: Offered; readonly uid: number; readonly k: ActionKey | null; readonly look: Look; readonly on: boolean; readonly onAim: (on: boolean) => void; readonly onTold: (on: boolean) => void }) {
-  const { k, look, onAim, onTold } = props, face = faceOf(props.card, props.uid), store = useStore(), up = (upgradesOf(face) ?? [])[0];
-  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} up={up} /> } }, face.text), told = tip["aria-describedby"] !== undefined;
+function Could(props: { readonly card: Offered; readonly uid: number; readonly k: ActionKey | null; readonly look: Look; readonly relics: readonly string[]; readonly phone: boolean; readonly on: boolean; readonly onAim: (on: boolean) => void; readonly onTold: (on: boolean) => void }) {
+  const { k, look, onAim, onTold, phone } = props, face = faceOf(props.card, props.uid), store = useStore();
+  // On a desk the strip over them says it of the one pointed at, so only a right click opens it here.
+  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text, { hovers: phone }), told = tip["aria-describedby"] !== undefined;
   useLayoutEffect(() => { onTold(told); }, [told]);
   return (
     <div data-tip-clear="others"
@@ -92,24 +100,10 @@ function Could(props: { readonly card: Offered; readonly uid: number; readonly k
   );
 }
 
-/** What is said of one first: what it becomes, written as an entry, with its new words marked. */
-const Becomes = (props: { readonly face: CardFace; readonly up: CardFace | undefined }): ReactNode => (
-  <>
-    <span className="m-becomes-head">{props.up === undefined ? "No further upgrade." : "Upgraded"}</span>
-    {props.up !== undefined && (
-      <span className="m-entry m-becomes" data-kind={props.up.kind} data-rarity={props.up.rarity}>
-        <Initial cost={props.up.cost} />
-        <b className="m-entry-name">{nameOf(props.up)}</b>
-        <span className="m-entry-says" data-words="rules"><RulesText text={props.up.text} was={props.face.text} size={15} tips={false} /></span>
-      </span>
-    )}
-  </>
-);
-
 export const TAKES_CSS = `
-.m-takes { position: absolute; display: flex; }
+.m-takes { position: absolute; display: flex; } .m-over { position: absolute; z-index: 2; }
 .m-could { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.m-could > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(28 * var(--u)); padding-bottom: calc(6 * var(--u)); box-sizing: border-box; }
+.m-could > header { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: calc(44 * var(--u)); padding-bottom: calc(6 * var(--u)); box-sizing: border-box; }
 /* A rubric: what is to be done here, in red. */
 .m-page .m-rubric { font-size: calc(58 * var(--u)); color: ${INK.hornDark}; white-space: nowrap; } .m-page .m-rubric::first-letter { background: none; color: inherit; padding: 0; margin: 0; box-shadow: none; }
 .m-one { flex: none; margin-bottom: var(--apart); }
@@ -123,13 +117,5 @@ export const TAKES_CSS = `
 .m-could .m-rubric { flex: none; }
 /* The name of a jar goes on two lines where there is no room for one. */
 .m-could .m-paid { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.05; gap: calc(26 * var(--u)); } .m-could .m-paid > span { text-wrap: balance; gap: max(6px, calc(9 * var(--u))); } .m-could .m-paid > span:first-child { flex: none; } .m-could .m-foot .m-way { padding-left: calc(.62 * var(--e)); }
-/* What is said of one lies on her list, at the line it would have there. Its name stands on the page twice already. */
-${saidHere(".m-becomes-head")}
-.tip:has(.m-becomes-head) > .display, .tip:has(.m-becomes-head) > [data-tip-head] > .display { position: absolute; width: 1px !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tip:has(.m-becomes-head) > [data-tip-head] { position: relative !important; margin-bottom: -44px !important; background: none !important; }
-.tip:has(.m-becomes-head) :is([data-tip-wiki], [data-tip-close]) { margin-top: 2px !important; } .tip:has(.m-becomes-head) > [data-tip-head] > [data-tip-close] { margin-left: auto !important; }
-.tip:has(.m-becomes-head) [data-tip-terms] { display: none !important; }
-.m-becomes-head { display: flex; align-items: center; line-height: 1.1; font-size: var(--said-e); font-style: italic; } .tip > [data-tip-head] ~ * .m-becomes-head { min-height: 48px; max-width: 120px; }
-.m-becomes { --e: var(--said-e); --name: 1.85; margin: 4px 0 8px; } .m-becomes .m-entry-name { height: auto; min-height: calc(var(--name) * var(--e)); }
 [data-form="phone"] .m-rubric { font-size: 24px; } [data-form="phone"] .m-could > header { padding: 0; gap: 14px; } [data-form="phone"] .m-could .m-paid [data-glyph="gold"] { width: 25px; height: 25px; }
 `;

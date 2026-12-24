@@ -23,8 +23,9 @@ export type PhoneFight = Omit<Layout, "inPlay" | "ground"> & {
   readonly end: Rect;
   /** Where the card held is shown large: over Pip, his plate left in sight. */
   readonly sheet: Rect;
-  /** Beside it, over the boat: the arrow that turns it, and under that what the held card waits for. */
+  /** Beside it, over the boat: the arrow that turns it, left of that the book with its page, and under them what the held card waits for. */
   readonly turns: Rect;
+  readonly book: Rect;
   readonly asks: Rect;
   /** Everything of a figure, from its intent to its plate: one press. */
   readonly columns: readonly { readonly id: FigureId; readonly r: Rect }[];
@@ -77,6 +78,7 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
     end: { x: rx, y: H - FOOT - end.h, w: right, h: end.h },
     sheet: { x: pipFrom, y: TOP + 2, w: Math.min(214, heroW), h: plateY - TOP - 8 },
     turns: { x: pipFrom - 6 - TAP, y: TOP + 2, w: TAP, h: TAP },
+    book: { x: pipFrom - 6 - 2 * TAP - 1, y: TOP + 2, w: TAP, h: TAP },
     asks: { x: 4, y: TOP + TAP + 8, w: pipFrom - 8, h: 52 },
     columns: figures.map((f, i) => {
       const w = i === 0 ? heroW : each - 4;

@@ -1,13 +1,14 @@
 // What a card reward offers. The rarity is rolled first (core); among the cards of it, one in the colours of the cards she
 // has taken comes likelier. In Act 1 one place of a page holds a card a build starts with, and once she owns enough cards
 // of one build, every other page keeps a place for another of it. Which place that is, is rolled, so nothing on the page
-// says so.
+// says so. The other half of a pair she holds one half of comes likelier too (pairs.ts).
 
 import type { CardId, Game, OfferPlace, RunState } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
 import type { Build, Colour, FallCard } from "../types.ts";
 import { COLOURS } from "../types.ts";
 import { cardOf, idOf } from "./data.ts";
+import { pairWeight } from "./pairs.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** How likely a card is by its colours: the cards she has taken are of all of them, of some of them or it has none, of none. */
@@ -39,7 +40,7 @@ export function cardWeight(game: Game, run: RunState, card: CardId, colours: Rea
   const data = cardOf(game, card);
   if (data === null) return 1;
   const owns = card === BRISTLEMOUTH && deckCards(run).some((c) => c.card === BRISTLEMOUTH);
-  return lean(data, colours) * (owns ? fallTuning(game).offers.bristlemouth : 1);
+  return lean(data, colours) * (owns ? fallTuning(game).offers.bristlemouth : 1) * pairWeight(game, run, card);
 }
 
 const starts = new WeakMap<Game, ReadonlySet<Build>>();

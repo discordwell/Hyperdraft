@@ -3,6 +3,8 @@
 
 import { useState } from "react";
 import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
+import { game } from "../../content/index.ts";
+import { usePainting } from "../book/Painting.tsx";
 import { INK } from "../inks.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
@@ -51,9 +53,13 @@ function penned(key: string, cut: HTMLCanvasElement): string {
   return url;
 }
 
+const restOf = (foe: string): string => `foe/${foe.replaceAll("_", "-")}/rest`;
+/** The bosses of an act that are painted, one of whom a run meets. */
+export const bossesOf = (act: number): readonly Stands[] => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss").flatMap((c) => painted("foe", restOf(c.enemies[0]!.enemy)));
+
 /** A beast, painted or in outline. */
 export function beast(foe: string): Stands {
-  const key = `foe/${foe.replaceAll("_", "-")}/rest`, [pic] = painted("foe", key);
+  const key = restOf(foe), [pic] = painted("foe", key);
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
   return { of: "foe", url: penned(key, canvas), tall: tallOf(foe), wide: w / h, drawn: true };
@@ -82,21 +88,31 @@ export function Before(props: { readonly front: Stands; readonly behind: Stands;
   );
 }
 
+/** When a chest first rose on this page. Two pages that show her keep one breath: it goes by the clock, not by when a page came. */
+let breathes = 0;
+function Chest({ url }: { readonly url: string }) {
+  const [since] = useState(() => performance.now() - (breathes ||= performance.now()));
+  return <img className="m-chest" src={url} decoding="sync" alt="" draggable={false} style={{ animationDelay: `${-since}ms` }} />;
+}
+/** One of them, `tall` px high. As wide as its picture will be while that is on its way; it breathes once it is here. */
+function Figure({ of: f, tall, alive }: { readonly of: Stands; readonly tall: number; readonly alive: boolean }) {
+  const here = usePainting(f.url, { fit: "fill" });
+  return (
+    <span className="m-figure" data-of={f.of} style={{ height: tall }}>
+      <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.coming ? { ...here.style, aspectRatio: f.wide } : undefined} />
+      {alive && !here.coming && <Chest url={f.url} />}
+    </span>
+  );
+}
+
 /** They stand side by side, as large as the room takes them. */
 export function Figures(props: { readonly of: readonly Stands[]; readonly room: Room; readonly className?: string; readonly breathes?: boolean }) {
   const { of, room } = props, alive = usePace() > 0 && props.breathes === true;
-  // Two pages that show her keep one breath: it goes by the clock, not by when a page came.
-  const [since] = useState(() => performance.now());
   if (of.length === 0) return null;
   const one = Math.min(room.w / of.reduce((w, f) => w + f.tall * f.wide * 0.94, 0), room.h / Math.max(...of.map((f) => f.tall)));
   return (
     <div className={`m-standing ${props.className ?? ""}`} aria-hidden="true" style={{ width: room.w, height: room.h }}>
-      {of.map((f) => (
-        <span key={f.of} className="m-figure" data-of={f.of} style={{ height: f.tall * one }}>
-          <img src={f.url} alt="" draggable={false} />
-          {alive && <img className="m-chest" src={f.url} alt="" draggable={false} style={{ animationDelay: `${-since}ms` }} />}
-        </span>
-      ))}
+      {of.map((f) => <Figure key={f.of} of={f} tall={f.tall * one} alive={alive} />)}
     </div>
   );
 }

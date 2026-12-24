@@ -1,7 +1,7 @@
 // What the wiki tells beside its cards, relics and foes (packages/wiki/src/own.ts `runParts`): the road, the jars, the
 // three places and what happens in each, and last, behind a line that says so, how it ends. Every number is the pack's.
 
-import type { Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
 import { RACK, cardTextAt, newRun, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { describeEnemy, foeHealth, plainSentence, traitLines } from "../../../packages/wiki/src/behaviour.ts";
@@ -9,7 +9,11 @@ import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
-import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import type { Begins, RoomData } from "../mechanics/beasts.ts";
+import { moreOf } from "../mechanics/beasts.ts";
+import { CAST, LOYS, MAN, OPEN, SHELLS, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
+import { counted } from "../mechanics/beasts/own.ts";
+import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
@@ -21,8 +25,8 @@ const list = (xs: readonly string[], and = "and"): string => (xs.length < 2 ? (x
 const range = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? `${g}` : `${g.min} to ${g.max}`);
 const percent = (n: number): string => `${n / 100}%`;
 
-/** Who waits only at the end: the last fight, and every shape he has in it. */
-export const LAST = { fight: "a3_loy", is: (foe: string): boolean => foe === "loy" || foe.startsWith("loy_") } as const;
+/** What waits only at the end: the ways the last fight goes, and every shape Loy has in them. */
+export const LAST = { fight: (id: string): boolean => (LOYS as readonly string[]).includes(id), is: isLoy } as const;
 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
@@ -67,12 +71,20 @@ const eventLines = (e: EventDef): string[] => [
 ];
 
 const PLACE_IDS = ["wood", "hasp", "king"] as const;
-const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && (c.id as string) !== LAST.fight).map((c) => c.name))];
+const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && !LAST.fight(c.id as string)).map((c) => c.name))];
+/** Into which of its rooms somebody more comes, on Hard, and from which stop on (content/foes/kit.ts `late`). */
+function laterIn(act: number): readonly string[] {
+  const rooms = Object.values(content.cases).filter((c) => c.act === act && c.hardWaves !== undefined);
+  if (rooms.length === 0) return [];
+  const from = (rooms[0]!.mech?.[MOULT] as unknown as RoomData).late!.from;
+  const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => ((n) => (n === 1 ? `a ${name}` : `${n} ${name}s`))(all.filter((x) => x === name).length))); };
+  return [`On Hard, from stop ${from} on, more come into these fights when turn 2 ends, even if everything else is dead by then: ${rooms.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
+}
 const placeOf = (act: 1 | 2 | 3): OwnPart => {
   const fights = namesOf(act, "normal"), hard = namesOf(act, "elite"), bosses = namesOf(act, "boss");
   return {
     title: content.acts[act - 1]!.name, act,
-    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
+    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, ...laterIn(act), `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
   };
 };
 const eventsOf = (act: 1 | 2 | 3): OwnPart => ({ title: `Events in ${act === 3 ? "the King" : content.acts[act - 1]!.name}`, act, lines: ["You can always walk on, and it costs nothing.", ...EVENTS.filter((e) => e.act === act).flatMap(eventLines)] });
@@ -86,29 +98,51 @@ function shell(whole: Game, id: string): string[] {
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
     describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
-    ...traitLines(d), ...marksOf(id),
+    ...traitLines(d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
 const end = (): OwnPart => ({
   title: "The last fight, which tells the end", act: 3,
   lines: [
-    "At the end of the third act stands Perkin Loy, in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.",
+    `At the end of the third act stands Perkin Loy. Loy fights in one of ${counted(LOYS.length, "way")}, and the map says which from the act’s first step: ${list(LOYS.map((id) => `“${content.cases[id as never]!.name}”`), "or")}.`,
     ...LEAVES[MAN]!,
+    `**${content.cases[LOYS[0] as never]!.name}.** Loy is in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.`,
     ...shell(game, SHELLS.king),
-    "**Then the boss of your second act:** one of the next three.", ...SHELLS.second.flatMap((id) => shell(game, `loy_${id}`)),
-    "**Then the boss of your first act:** one of the next three.", ...SHELLS.first.flatMap((id) => shell(game, `loy_${id}`)),
+    "**Then the boss of your second act:** one of the next.", ...shellsOf(content, 2).flatMap((id) => shell(game, id)),
+    "**Then the boss of your first act:** one of the next.", ...shellsOf(content, 1).flatMap((id) => shell(game, id)),
     "**Then yours.**", ...shell(game, SHELLS.hers),
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
     "**If you have left a cast** he takes that first.", ...shell(game, CAST),
+    `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
   ],
 });
 
 export const runParts = (): readonly OwnPart[] => [ROAD, JAR_PART, placeOf(1), eventsOf(1), placeOf(2), eventsOf(2), placeOf(3), eventsOf(3), end()];
 
-/** What the site adds to a foe's page: its leaf at the head, and the marks it can wear at the foot. */
+/** The fights that open in one of two ways, and what a foe begins with in each. */
+function opensPart(id: string): readonly OwnPart[] {
+  const foe = content.enemies[id as never] as EnemyDef | undefined;
+  if (foe === undefined || foe.pattern.then.kind !== "cycle") return [];
+  const { actions, opener, then } = foe.pattern, first = opener[0] ?? then.order[0]!;
+  const begins = (b: Begins): string => `“${actions.find((a) => a.id === (b === 0 || b === null ? first : b))!.name}”${b === 0 ? " with nothing in the claw" : ""}`;
+  const lines = Object.values(content.cases).flatMap((c) => {
+    const or = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.or;
+    if (or === undefined) return [];
+    const its = c.enemies.flatMap((e, i) => (e.enemy === foe.id ? [[begins(e.opensOn ?? null), begins(or[i]!)] as const] : []));
+    const [one, other] = [0, 1].map((k) => list(its.map((x) => x[k]!)));
+    return one === other ? [] : [`**${c.name}**: ${one}, or ${other}.`];
+  });
+  const late = Object.values(content.cases).flatMap((c) => {
+    const l = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
+    return Object.entries(l?.opens ?? {}).flatMap(([i, b]) => (c.enemies[Number(i)]!.enemy === foe.id ? [`On Hard, from stop ${l!.from} on, ${c.enemies.filter((e) => e.enemy === foe.id).length === 1 ? "it" : "one of them"} begins the fight with ${begins(b)} in **${c.name}**.`] : []));
+  });
+  return lines.length + late.length === 0 ? [] : [{ title: "How it opens", lines: [...(lines.length === 0 ? [] : ["These fights open in one of two ways, by chance."]), ...lines, ...late] }];
+}
+
+/** What the site adds to a foe's page: its leaf at the head, how it opens where that is chance, and the marks it can wear at the foot. */
 export function foeParts(id: string): readonly OwnPart[] {
-  const marks = marksOf(id);
-  return [...leafPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  const marks = marksOf(id), foe = content.enemies[id as never] as EnemyDef | undefined, more = foe === undefined ? [] : moreOf(foe);
+  return [...leafPart(id), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);

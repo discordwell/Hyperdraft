@@ -67,7 +67,7 @@ async function check(page: Page, mirror: Mirror, errors: string[], at: string, r
   const obs = mirror.obs();
   expect(await hooks(page, (y) => y.observation()), `observation ${at}`).toEqual(obs);
   expect(await hooks(page, (y) => y.foldOk()), `fold ${at}`).toBe(true);
-  expect(await shown(page), `what the page shows ${at}`).toEqual(expected(obs, room9));
+  expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9));
   expect(errors, `console ${at}`).toEqual([]);
   expect(await hooks(page, (y) => y.errors()), `hook errors ${at}`).toEqual([]);
   await drainSounds(page);

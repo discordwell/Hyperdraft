@@ -21,7 +21,7 @@ function asks(part: Part, spots: typeof PLAIN): Ask[] {
     case "burn": return [{ sound: "card.draw", after: Math.max(0, at - 400) }, into === "water" ? { sound: "card.gulp", after: at - 170 } : goes, ...(into === "water" ? [{ ...goes, gain: -3 }] : [])];
     case "soot": return [{ sound: "card.shadow", gain: 2, after: at - 260 }];
     case "card": return [{ sound: "card.draw", after: at - 440 }, { sound: "card.gain", after: at - 40 }];
-    case "relic": return [{ sound: "relic", after: at - 260 }];
+    case "relic": return [{ sound: "take.up", after: at - 440 }, { sound: "relic", after: at - 10 }];
     case "better": return [{ sound: "card.better", after: at - 480 }];
     case "sail": return [{ sound: "oar", gain: 3, after: at - 400 }];
     case "ahead": return [{ sound: "deed.ahead", rate: part.gives ? 0.749 : 1, after: at - 380 }];

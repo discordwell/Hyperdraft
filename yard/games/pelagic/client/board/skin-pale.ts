@@ -7,12 +7,13 @@ import { p as C } from "../../skin/palette.ts";
 import type { Board, Coming, Ghost } from "./board.ts";
 import { drawFlat } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { TAU, letter } from "./measure.ts";
+import { TAU, letter, smooth } from "./measure.ts";
 import type { Far, Scene } from "./scene.ts";
 import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
-import { WATER, bubble, dots, shut } from "./skin-paint.ts";
+import { ghost } from "./skin-cloud.ts";
+import { WATER, bubble, crossed, dots, shut } from "./skin-paint.ts";
 import { atTheTop, bites, fishSize, ghostsAt, guardSpot, ruleFoot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
@@ -183,6 +184,22 @@ const pales = new WeakMap<Scene, Map<string, Pale>>();
 /** How long one takes to be seen and to be gone, in seconds. */
 const SEEN = 0.12;
 
+/**
+ * One that would come and go with the card, since the floor is full and it is the smallest: as plain as one of hers that is
+ * pushed out, tipped over and its eye crossed. Regression (a stranger's whole run, 2026-12-23): it was a breath of a shape on
+ * the sand, the ink was given for a ghost, and none was there.
+ */
+function doomed(g: G, art: string, at: Pt, size: { readonly w: number; readonly h: number }, act: Act, clock: number): void {
+  const rot = -0.3;
+  // A ghost of the ink is her own shape in ink, here as in the water.
+  if (art === "maren") return ghost(g, act, { ...at, ...size, rot, f: 1 }, clock, 1, 1, 0.7);
+  pale(g, { art, at, h: size.h, f: 1, rot }, act, 0.8);
+  const e = eyeAt(art);
+  if (e === null) return;
+  const [ex, ey] = [e.x * size.w, e.y * size.h];
+  crossed(g, at.x + ex * Math.cos(rot) - ey * Math.sin(rot), at.y + ex * Math.sin(rot) + ey * Math.cos(rot), Math.max(e.r * size.h * 1.12, 7.5), 1);
+}
+
 /** One of them, where it is by now: `k` of it to be seen. */
 function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   const { m, clock } = s;
@@ -192,15 +209,18 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   const left = (1 - t) ** 2.6;
   const p = from === undefined ? w.p : { x: w.p.x + (from.x - w.p.x) * left, y: w.p.y + (from.y - w.p.y) * left };
   const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + (x.late ? x.id : 0));
-  const sleeps = x.sleeps && !x.goes;
   g.save();
   g.globalAlpha *= k;
-  if (!x.goes && !sleeps) nest(g, w.p, clock);
+  if (!x.goes && !x.sleeps) nest(g, w.p, clock);
   const size = fishSize(x);
-  pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
-  if (sleeps) {
+  if (x.goes) {
+    doomed(g, x.art, { x: p.x, y: p.y + bob }, { w: size.w * 0.92, h: size.h * 0.92 }, act, clock);
+    return g.restore();
+  }
+  pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1 }, act, x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
+  if (x.sleeps) {
     // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.col)), clock, 1);
+    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.left - m.col)), clock, 1);
     const e = eyeAt(x.art);
     if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
   }
@@ -231,7 +251,10 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     else paintOne(g, s, act, w, s.calm ? 1 : Math.min(1, (clock - w.since) / SEEN) * (1 - gone));
   }
   lights(g, s);
-  for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  // Nobody comes any more once their hunter is beaten.
+  const end = b.hunter === null ? null : (s.actor(b.hunter.fig)?.end ?? null);
+  const come = end === null ? 1 : 1 - smooth(end.hold, end.hold + 0.4, clock - end.at);
+  if (come > 0.02) for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55 * come);
 }
 
 /** A guest in the hand on the back it would ride: over the one that carries it, which is in the water already. */

@@ -123,7 +123,7 @@ describe("a keeper's name", () => {
   const foes = (...ids: string[]) => ids.map((enemy, uid) => ({ uid, enemy, name: game.content.enemies[enemy as keyof typeof game.content.enemies]!.name }) as unknown as Parameters<typeof namesOf>[0][number]);
   it("stands over the one who bears it alone: the Heart and not its Ribs, each of two brothers, no foe of the road", () => {
     const named = (...ids: string[]) => namesOf(foes(...ids)).map((e) => e.name);
-    expect(named("moth_3_rib", "moth_3_rib", "moth_3_heart")).toEqual(["The Heart"]);
+    expect(named("moth_3_rib", "moth_3_rib", "moth_3_heart")).toEqual(["The Swallowed Eclipse"]);
     expect(named(...foesIn("moth_2_choirs"))).toEqual(["Brother Ebb", "Brother Flow"]);
     expect(named(...foesIn("moth_1_shore"))).toEqual([]);
   });

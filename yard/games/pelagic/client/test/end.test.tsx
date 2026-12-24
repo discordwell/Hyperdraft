@@ -10,6 +10,7 @@ import { payloadText } from "../../mechanics/types.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import { boardOf } from "../board/board.ts";
+import { figureOfActor } from "../board/draw.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
@@ -50,8 +51,9 @@ describe("a beaten hunter", () => {
     for (const q of [beaten(hunt, 0.4, false), beaten(hunt, 0.3, true)]) expect(Math.hypot(q.a.x - slow.a.x, q.a.y - slow.a.y)).toBeLessThan(20);
   });
 
-  it("begins its end with the blow that fells it, and the page waits for it once", () => {
-    const before = hunted("a1-first-stragglers", ["grouper", "rockfish"]);
+  // Regression (2026-12-23): each of its kin made off after its end, one after another, and Gloves' page came 1.2 s late.
+  it.each(["a1-first-stragglers", "boss-1b"])("begins its end with the blow that fells it, and the page waits for that alone: %s", (hunt) => {
+    const before = hunted(hunt, ["grouper", "grouper", "rockfish"]);
     const fall = mechOf(engine.observe(before))!.fall;
     const draft = { orders: fall.followers.filter((f) => f.ready).map((f) => ({ follower: f.id, kind: "s" as const })), spend: [] };
     const at: PgState = { ...before, draft };
@@ -59,11 +61,30 @@ describe("a beaten hunter", () => {
     if (!r.ok) throw new Error(r.reason);
     const [was, now] = [engine.observe(at), engine.observe(r.state)];
     expect(now.screen.view).not.toBe("encounter");
-    const { cues: laid } = layoutReplay<Shape>(engine.present(at), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "light", reach: () => 0 } }, "normal");
+    const { cues: laid, total } = layoutReplay<Shape>(engine.present(at), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "light", reach: () => 0 } }, "normal");
     const all = laid.flatMap((c) => c.beats.map((b) => ({ b, at: c.at })));
     const falls = all.filter(({ b }) => b.beat === "own" && b.move === "fell");
     expect(falls).toHaveLength(1);
     const blow = all.filter(({ b, at: t }) => b.beat === "own" && b.move === "land" && t <= falls[0]!.at).at(-1)!;
     expect(falls[0]!.at - blow.at).toBeLessThanOrEqual(1);
+    expect(all.filter(({ b, at: t }) => t > falls[0]!.at && b.beat === "defeat")).toEqual([]);
+    // Regression (filmed 2026-12-23, all of seven hunts): it lay there for a quarter of a second, and nothing moved till the page came.
+    const { b: fell } = falls[0]!, { s, a } = beaten(hunt, (fell as { readonly ms: number }).ms / 1000, false);
+    expect(total - falls[0]!.at).toBeLessThanOrEqual(1000 * (a.end!.secs + a.end!.rest) + 1);
+    expect(s.board.hunter!.fig).toBe((fell as { readonly who: string }).who);
+  });
+});
+
+describe("one that will die", () => {
+  it("has its cross where its body has the eye now, and one that will live asks for none", () => {
+    const m = modelOf(hunted("boss-1", ["rockfish"]));
+    const b = boardOf(m)!;
+    const s = new Scene(b, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+    s.settle();
+    const him = s.actor(b.hunter!.fig)!;
+    him.dead = 0;
+    expect(figureOfActor(him, s).eye).toBeUndefined();
+    him.dead = 1;
+    expect(figureOfActor(him, s).eye).toBe(true);
   });
 });

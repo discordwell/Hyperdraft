@@ -39,7 +39,7 @@ const numbersMan: EnemyDef = {
 /** Everybody is here when you walk in, and the one worth hitting is the one who does you no harm. */
 export const policyWriter: CaseDef = {
   id: POLICY_WRITER, name: "The Numbers Man", act: 2, tier: "normal", street: false,
-  mech: says(`He's full of nickels: ${NICKELS.pays} gold for each ${NICKELS.every} damage you do him, up to ${NICKELS.most}. He leaves on turn ${NICKELS.on}.`, "Nickels fall out of him", { rule: { id: "nickels", who: NUMBERS_MAN, out: outTheDoor.id, ...NICKELS } }),
+  mech: says(`He's full of nickels: $${NICKELS.pays} for each ${NICKELS.every} damage you do him, up to $${NICKELS.most}. He leaves on turn ${NICKELS.on}.`, "Nickels fall out of him", { pic: "coin" }, { rule: { id: "nickels", who: NUMBERS_MAN, out: outTheDoor.id, ...NICKELS } }),
   place: lanternRowMirrored,
   opening: null,
   people: [],
@@ -155,7 +155,7 @@ const withTheMoney = [{ cond: "compare", of: { count: "mech", id: "case", of: "b
 /** Three men, and you do not know which to hit. The first step tells you, and brings the one who minds them. */
 export const bagMan: CaseDef = {
   id: BAG_MAN, name: "The Bag Man", act: 2, tier: "normal", street: false,
-  mech: says("Three men, three bags, and one has the money. Put the wrong man down, and the right one walks off.", "One of them has the money", { rule: { id: "bags", who: CARRIER, out: walksOff.id, tells: WHICH, takes: TAKE } }),
+  mech: says("Three men, three bags, and one has the money. Put the wrong man down, and the right one walks off.", "One of them has the money", { pic: "his_sack" }, { rule: { id: "bags", who: CARRIER, out: walksOff.id, tells: WHICH, takes: TAKE } }),
   place: { plate: "bg/case/the_bag_man_act2", mirror: false, ways: [] },
   opening: null,
   people: [],
@@ -192,7 +192,7 @@ const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", arc
  */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: false,
-  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
+  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { pic: "cup" }, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
   place: picketLine,
   opening: null,
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],

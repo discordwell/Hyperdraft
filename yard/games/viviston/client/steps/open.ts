@@ -191,7 +191,8 @@ export function listen(): void {
   });
   on("focusin", (e) => {
     const el = e.target;
-    if (!(el instanceof HTMLElement) || !el.matches(":focus-visible")) return;
+    // What is opened over the page has the focus as a whole, by the key that opened it: it is no card, and nobody asked for all its words at once.
+    if (!(el instanceof HTMLElement) || !el.matches(":focus-visible") || el.matches("[role=dialog]")) return;
     // The page may still be being drawn as it gives something the focus.
     if (el.dataset["word"] !== undefined) word.later(0, () => openWord(el)); else card.later(0, () => openCard(el, true));
   });

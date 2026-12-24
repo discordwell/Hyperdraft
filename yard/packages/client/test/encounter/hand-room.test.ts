@@ -1,0 +1,147 @@
+// The hand under the pointer, measured in boxes (asked for by the owner of every game, 2026-12-23): one card stands up
+// whole and nobody loses more of itself than it had covered before; and as a card comes in, the one under the pointer
+// stays under it.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid } from "@yard/core";
+import { HandPlaces } from "../../src/encounter/hand-places.ts";
+import type { EncounterModel } from "../../src/encounter/model.ts";
+import type { EncounterLayout } from "../../src/shared/layout/encounter.ts";
+import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
+import type { Rect } from "../../src/shared/layout/screens.ts";
+import { frameAt } from "./helpers.ts";
+
+const uid = (n: number): CardUid => n as unknown as CardUid;
+const WINDOWS = [
+  [1728, 934],
+  [1440, 900],
+  [1280, 720],
+  [1024, 768],
+] as const;
+
+const layoutOf = (w: number, h: number, hand: number): EncounterLayout => encounterLayout(frameAt(w, h), { heights: [1, 1], tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
+/** What the row asks of the fight's model: who is in the hand, and its layout. */
+const model = (w: number, h: number, uids: readonly number[]): EncounterModel => ({ hand: uids.map((n) => ({ uid: uid(n) })), layout: layoutOf(w, h, uids.length) }) as unknown as EncounterModel;
+const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
+
+/** Each card's box as it is drawn, in the row's order, and which is up. */
+function drawn(p: HandPlaces, m: EncounterModel): { readonly boxes: readonly Rect[]; readonly up: number } {
+  const row = [...p.of(m).keys()];
+  return { boxes: [...p.drawn(p.pointed()).values()], up: row.indexOf(p.pointed()!) };
+}
+
+/** How many pixels of a card's width lie open: the one that is up lies over all, else each over the one before it. */
+function open(d: { readonly boxes: readonly Rect[]; readonly up: number }, i: number): number {
+  const r = d.boxes[i]!;
+  const over = d.boxes.filter((_, j) => j !== i && (j === d.up || (i !== d.up && j > i)));
+  const left = Math.max(r.x, ...over.filter((o) => o.x <= r.x).map((o) => o.x + o.w));
+  const right = Math.min(r.x + r.w, ...over.filter((o) => o.x > r.x).map((o) => o.x));
+  return Math.max(0, right - left);
+}
+
+describe("the hand's room", () => {
+  it("goes card by card under the pointer, there and back, with one whole and up, and nobody covered more than before", () => {
+    const problems: string[] = [];
+    for (const [w, h] of WINDOWS)
+      for (const n of [1, 5, 6, 8, 10, 12]) {
+        const m = model(w, h, upTo(n));
+        const { hand, handCards } = m.layout;
+        const p = new HandPlaces();
+        const rest = drawn(p, m);
+        const at = `${w}x${h}, ${n} cards`;
+        const xs: number[] = [];
+        for (let x = handCards[0]!.x + 1; x < handCards.at(-1)!.x + handCards.at(-1)!.w; x += 4) xs.push(x);
+        for (const y of [handCards[0]!.y - 8, handCards[0]!.y + 60, handCards[0]!.y + handCards[0]!.h + 6]) {
+          const walk = (way: readonly number[]): readonly number[] =>
+            way.map((x) => {
+              p.move(true, { x, y });
+              const d = drawn(p, m);
+              const big = d.boxes[d.up];
+              if (big === undefined) problems.push(`${at}: none is up at ${x}, ${y}`);
+              else if (x < big.x || x > big.x + big.w) problems.push(`${at}: at ${x} the card that is up is not under the pointer`);
+              d.boxes.forEach((r, i) => {
+                if (r.x < hand.x - 0.5 || r.x + r.w > hand.x + hand.w + 0.5) problems.push(`${at}: card ${i + 1} leaves the row with ${d.up + 1} up`);
+                if (open(d, i) < open(rest, i) - 0.5) problems.push(`${at}: card ${i + 1} shows ${open(d, i)} of ${open(rest, i)} px with ${d.up + 1} up`);
+              });
+              return d.up;
+            });
+          const there = walk(xs);
+          expect([...new Set(there)], at).toEqual(upTo(n));
+          expect(there, at).toEqual([...there].sort((a, b) => a - b));
+          expect([...walk([...xs].reverse())].reverse(), at).toEqual(there);
+        }
+      }
+    expect([...new Set(problems)]).toEqual([]);
+  });
+
+  // Regression (the owner, 2026-12-23): a card that came in laid the whole row anew under a pointer at rest, so another
+  // card stood up than the one being read.
+  it("keeps the card under the pointer there as cards come in, wherever it rests, with the new ones at the row's end", () => {
+    const problems: string[] = [];
+    for (const [w, h] of WINDOWS)
+      for (const [had, has] of [
+        [4, 5],
+        [5, 6],
+        [5, 8],
+        [7, 8],
+        [9, 10],
+      ] as const)
+        for (let i = 0; i < had; i++)
+          for (const share of [0.05, 0.5, 0.95]) {
+            const [before, after] = [model(w, h, upTo(had)), model(w, h, upTo(has))];
+            const p = new HandPlaces();
+            const r = p.of(before).get(uid(i))!;
+            const x = r.x + share * r.w;
+            const y = r.y + 100;
+            p.move(true, { x, y });
+            const at = `${w}x${h}, ${had} to ${has} cards, on card ${i + 1} at ${share}`;
+            if (p.pointed() !== uid(i)) problems.push(`${at}: the pointer was not on it`);
+            const d = drawn(p, after);
+            const big = d.boxes[i]!;
+            if (p.pointed() !== uid(i)) problems.push(`${at}: card ${d.up + 1} is up`);
+            if (x < big.x || x > big.x + big.w) problems.push(`${at}: it stands beside the pointer`);
+            if ([...p.of(after).keys()].some((id, j) => id !== uid(j))) problems.push(`${at}: the row's order changed`);
+            // It is there to be seen, whatever the pointer rests on, in a window with room for a hand.
+            if (w >= 1280) for (let j = had; j < has; j++) if (open(d, j) < 20) problems.push(`${at}: new card ${j + 1} shows ${open(d, j)} px`);
+            for (const b of d.boxes) if (b.x < after.layout.hand.x - 0.5 || b.x + b.w > after.layout.hand.x + after.layout.hand.w + 0.5) problems.push(`${at}: a card leaves the row`);
+            // A hand's tremor leaves it up; let go, the row is the layout's.
+            p.move(true, { x: x + 4, y });
+            p.move(true, { x: x - 4, y });
+            if (p.pointed() !== uid(i)) problems.push(`${at}: 4 px on, another is up`);
+            p.move(false, null);
+            expect([...p.of(after).values()], at).toEqual(after.layout.handCards);
+          }
+    expect(problems.slice(0, 20)).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-23): three cards drawn with the pointer on the last one lay as slivers beside it until the
+  // pointer left the hand, and going left it met the first cards twice.
+  it("lets the row home as the pointer goes on after cards came in, and meets each card once", () => {
+    for (const [w, h] of WINDOWS)
+      for (const [had, has] of [
+        [4, 5],
+        [5, 8],
+        [6, 9],
+        [9, 10],
+      ] as const)
+        for (const i of [0, had >> 1, had - 1])
+          for (const way of [-4, 4]) {
+            const [before, after] = [model(w, h, upTo(had)), model(w, h, upTo(has))];
+            const p = new HandPlaces();
+            const r = p.of(before).get(uid(i))!;
+            const y = r.y + 100;
+            let x = r.x + r.w / 2;
+            p.move(true, { x, y });
+            p.of(after);
+            const met: (CardUid | null)[] = [p.pointed()];
+            for (; met.at(-1) !== null; x += way) {
+              p.move(true, { x, y });
+              if (p.pointed() !== met.at(-1)) met.push(p.pointed());
+              // By the time the pointer is on the next card to the left, every card has its whole place.
+              if (way < 0 && met.length === 2 && met[1] !== null) expect([...p.of(after).values()].map((b) => Math.round(b.w))).toEqual(after.layout.handCards.map((b) => Math.round(b.w)));
+              else p.of(after);
+            }
+            expect(met.slice(0, -1), `${w}x${h}, ${had} to ${has} cards, on card ${i + 1}`).toEqual(way < 0 ? upTo(i + 1).reverse() : upTo(has).slice(i));
+          }
+  });
+});

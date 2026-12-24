@@ -13,10 +13,13 @@ import { live } from "../board/live.ts";
 import { heardNow } from "../board/looms.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
+import { sureIn } from "../board/stage.tsx";
 import { engine } from "../engine.tsx";
 import { comingOf } from "../looms.ts";
+import { dives } from "../turns.ts";
 import type { PgState } from "../shape.tsx";
-import { layoutFor } from "../table.tsx";
+import { ART } from "../shape.tsx";
+import { backdropOf, encounterOf, layoutFor, nextWater } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf } from "./told.ts";
 
@@ -42,20 +45,38 @@ function begins(hunt: string, level: MotionLevel): readonly Beat[] {
 }
 
 describe("a boss", () => {
+  // Regression (the mix, 2026-12-23): the splash of one that arrives and the deck's shuffle were heard in the dark before it, louder than its own shape going by.
+  it.each(BOSSES)("is come before in silence: %s", (hunt) => {
+    const st = hunted(hunt);
+    const obs = engine.observe(st);
+    const foe = obs.screen.view === "encounter" ? obs.screen.enemies[0]! : null;
+    const events = [{ e: "arrived", enemy: foe!.uid, def: foe!.enemy }, { e: "shuffled" }] as unknown as GameEvent[];
+    const block = { block: "encounterStart", detail: "", children: events } as unknown as Block<GameEvent>;
+    for (const event of events) {
+      const heard = cues.beats({ t: "event", event, within: [block] }, { view: engine.present(st), obs, before: null, level: "light" }).filter((b) => b.beat === "sound");
+      expect(heard).toEqual([{ beat: "sound", sound: "boss.hush", instead: true }]);
+    }
+  });
+
   it.each(BOSSES)("comes in out of the dark to its place, and is let go there without a jerk: %s", (hunt) => {
     const { s, a, how } = opened(hunt);
     let far = 0;
     let dark = 0;
+    let fell = Number.POSITIVE_INFINITY;
     const heard: [string, number][] = [];
     for (let t = 0; t < 4; t += 0.016) {
       const was = { x: a.x, y: a.y };
       s.step(0.016);
       for (const sound of s.looms === null ? [] : heardNow(s.looms, s.clock)) heard.push([sound, t]);
       dark = Math.max(dark, s.gloom);
+      if (s.gloom > 0.95) fell = Math.min(fell, t);
       if (t > how.comes + 0.9 * how.secs) far = Math.max(far, Math.hypot(a.x - was.x, a.y - was.y));
       if (t < how.comes) expect(a.shape).toBe(1);
     }
     expect(dark).toBe(1);
+    // Its shadow falls at once, and nothing is empty: the water it pushes is heard from the first of it.
+    expect(heard.find(([sound]) => sound === "boss.nears")![1]).toBeLessThan(0.05);
+    expect(fell).toBeLessThan(0.3);
     expect(heard.filter(([sound]) => sound !== "boss.hush" && !sound.endsWith("@ready")).map(([sound]) => sound)).toEqual(["boss.nears", `boss.${how.way}`]);
     expect(Math.abs(heard.at(-1)![1] - how.comes)).toBeLessThan(0.02);
     expect(far).toBeLessThan(12);
@@ -93,6 +114,27 @@ describe("a boss", () => {
     expect(shown({ beats: beats("off"), snap: false })).toBe(false);
   });
 
+  // Regression (the bar and the ends, 2026-12-23): every hunter comes into the page after she has, and was taken for another hunt, so she leapt back up and came down a second time; and before a boss's dark the bright water stood there empty.
+  it.each([...BOSSES, "a1-first-stragglers"])("finds her on her way down, and a boss in the dark already: %s", (hunt) => {
+    const m = modelOf(hunted(hunt));
+    const u = measureOf(layoutFor(m, DESK)!.stage, false);
+    const alone = boardOf({ ...m, view: { ...m.view!, encounter: { ...m.view!.encounter!, enemies: [] } } })!;
+    dives();
+    live.show(alone, u, () => false, (_, place) => place);
+    const s = live.scene!;
+    const her = s.actor("hero")!;
+    for (let t = 0; t < 0.35; t += 0.016) s.step(0.016);
+    const { x, y } = her;
+    const dark = s.gloom;
+    live.cued({ beats: begins(hunt, "light"), snap: false });
+    live.show(boardOf(m)!, u, () => false, (_, place) => place);
+    const now = live.scene!.actor("hero")!;
+    const seen = { hunter: alone.hunter, x: now.x, y: now.y, dark, then: live.scene!.gloom };
+    live.leave();
+    const boss = BOSSES.includes(hunt) ? 1 : 0;
+    expect(seen).toEqual({ hunter: null, x, y, dark: boss, then: boss });
+  });
+
   it("is waited for where it is seen to come, and with motion off, or for any other hunter, nothing is", () => {
     const waits = (hunt: string, level: MotionLevel): number => begins(hunt, level).reduce((ms, b) => ms + (b.beat === "own" ? b.ms : 0), 0);
     for (const hunt of BOSSES) {
@@ -101,5 +143,16 @@ describe("a boss", () => {
       expect(waits(hunt, "off")).toBe(0);
     }
     expect(waits("a1-first-stragglers", "light")).toBe(0);
+  });
+});
+
+// Regression (2026-12-23): his figure was made as his shadow came in, and it stood still for half a second.
+describe("what is made for a boss's hunt while the slope is at rest", () => {
+  it.each(BOSSES)("%s: his own water, and him as he is drawn in it", (hunt) => {
+    const m = modelOf(hunted(hunt)), o = m.obs!, b = boardOf(m)!;
+    const water = nextWater({ ...o, foot: hunt }, true);
+    expect(water).toBe(backdropOf(o, encounterOf(o)!.enemies));
+    expect(sureIn(water)).toEqual([ART.hero, b.hunter!.art]);
+    expect(sureIn(nextWater({ ...o, foot: hunt }, false))).toEqual([ART.hero]);
   });
 });

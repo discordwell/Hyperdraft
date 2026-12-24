@@ -15,6 +15,22 @@ export const takeBeds = (given: BedHand): void => void (hand = given);
 export const endMusic = (): void => hand?.end(GOES);
 /** The page after a fight asks for its act's music as the fight did, and what is over stays over while it is asked for: it begins again as that page has come. */
 export const nextMusic = (): void => queueMicrotask(() => hand?.again());
+/** And as a page comes that has nothing to play yet. */
+const noMusic = (): void => queueMicrotask(() => hand?.end(0));
+let climb: "under" | "up" | null = null;
+/**
+ * Where a lost run's page is that climbs out of her dig (climb.tsx): "under" the grass, "up", or gone (null). 2026-12-23, as
+ * asked: "The climb is heard: her steps on the ladders …, with the wind of the meadow coming as the grass comes. Nothing sad
+ * on top." So its music begins once she is up, and the loss has no sound of its own there.
+ */
+export function climbs(at: typeof climb): void {
+  const was = climb;
+  climb = at;
+  if (was === "under" && at !== "under") nextMusic();
+}
+export const climbing = (): typeof climb => climb;
+/** The music of the page after a fight. */
+export const musicAfter = (): void => (climb === "under" ? noMusic() : nextMusic());
 let hush: { readonly act: number; readonly from: number; readonly ends: ReturnType<typeof setTimeout> } | null = null;
 /**
  * The quiet before the boss of `act` (foe-looks.ts `NEARS`), as the page of his fight comes: whatever plays goes, and his music
@@ -37,6 +53,8 @@ export function bossComes(): void {
 }
 /** One of the sounds of Wren near death (skin/hurt.ts `heardAt`). */
 export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
+/** What lives at the stall, as it is seen to stir (stall-life.tsx). */
+export const stirs = (ask: { readonly sound: DelveSound; readonly rate?: number; readonly gain?: number }): void => hand?.play(ask);
 /** The time (ms) of the fight's stage, by which she is seen to breathe (skin/theatre.tsx gives it). */
 let time = (): number => performance.now();
 export const keepsTime = (now: () => number): void => void (time = now);

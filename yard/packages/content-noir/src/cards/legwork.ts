@@ -49,8 +49,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("peephole"), name: "Peephole", rarity: "common", archetype: "legwork", type: "skill", symbols: ["wild"],
-    base: { ...face(0, [scry(2)]), spent: [block(perAttacker(3))] },
-    upgraded: { ...face(0, [scry(2)], ["both"]), spent: [block(perAttacker(3))] },
+    base: { ...face(0, [scry(2)], ["onceATurn"]), spent: [block(perAttacker(3))] },
+    upgraded: { ...face(0, [scry(2)], ["both", "onceATurn"]), spent: [block(perAttacker(3))] },
   },
   {
     id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -71,8 +71,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tip_off"), name: "Tip-Off", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw(perAttacker(1))]),
-    upgraded: face(0, [draw(perAttacker(1, 1))]),
+    base: face(0, [draw(perAttacker(1))], ["onceATurn"]),
+    upgraded: face(0, [draw(perAttacker(1, 1))], ["onceATurn"]),
   },
   {
     id: cardId("dragnet"), name: "Dragnet", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens"],

@@ -71,10 +71,11 @@ const hitsOf = (parts: readonly PartView[]): number[] => parts.flatMap((p) => (p
 const shownHits = (plan: EndTurnPlan): number[] => plan.actors.flatMap((a) => (a.acts && a.intent !== null ? hitsOf(a.intent.parts) : []));
 
 describe("the plan after a staged spend is what ending the turn with it does", () => {
-  it("over random encounters, at every legal spend: each acting actor's hits are its chips', what gets past your Block is the HP they take, and a closing spend shows nothing landing", () => {
+  it("over random encounters, at every legal spend: each acting actor's hits are its chips', what gets past your Block is the HP they take, and a closing spend shows nothing landing but a last blow", () => {
     let checked = 0;
     let arrivals = 0;
     let closing = 0;
+    let lastBlows = 0;
     let floors = 0;
     let lethal = 0;
     const bad: string[] = [];
@@ -97,9 +98,13 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
           if (plan.closes) {
             closing++;
-            if (plan.actors.some((a) => a.acts)) bad.push(`${at}: the case closes, and an actor still acts`);
-            if (got.hits.length > 0) bad.push(`${at}: the case closes, and ${got.hits.length} hits landed`);
-            continue;
+            if (real.state.screen.screen === "encounter") bad.push(`${at}: the case was to close, and it goes on`);
+            // Nobody acts after it, but for whoever lands a last blow on Hard (content CaseDef `lastBlows`): his hits are counted below as any other's.
+            if (!plan.actors.some((a) => a.acts)) {
+              if (got.hits.length > 0) bad.push(`${at}: the case closes, and ${got.hits.length} hits landed`);
+              continue;
+            }
+            lastBlows++;
           }
           arrivals += plan.actors.filter((a) => a.arrival !== null).length;
           // You fall in the enemy turn (initialRun holds HP to the max, so a long fight can kill even here): no hit after
@@ -136,6 +141,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     expect(bad.slice(0, 10)).toEqual([]);
     expect(checked).toBeGreaterThan(1500);
     expect(closing).toBeGreaterThan(20);
+    expect(lastBlows).toBeGreaterThan(0);
     // A step's call or a cleared room at the end of the turn brings someone in (just in since rule 54: the plan shows them
     // landing nothing): the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
