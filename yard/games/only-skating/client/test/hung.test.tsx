@@ -23,7 +23,7 @@ import { plantHand } from "../../test/helpers/fixture.ts";
 import { stampOf } from "../fight.tsx";
 import { looseEnd } from "../hung.tsx";
 import client from "../index.tsx";
-import { popTop, popsAt } from "../pops.tsx";
+import { popAt, popsAt } from "../pops.tsx";
 import type { Shape } from "../shape.tsx";
 import { signFoot } from "../spot-sign.tsx";
 import { mechOf } from "../shape.tsx";
@@ -111,9 +111,9 @@ describe.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [932, 430]] as
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), JSON.stringify([a, b])).toBe(true)));
     // Between the sign and her head.
     const { hero } = layoutFor(box, encounterOf(model.obs)!), head = hero.feet.y - hero.height * 1.05;
-    for (const a of all) { expect(a.y + a.h).toBeLessThanOrEqual(head + 1); expect(a.y).toBeGreaterThan(signFoot(box)); }
+    for (const a of all) { expect(a.y + a.h).toBeLessThanOrEqual(head + 1); expect(a.y).toBeGreaterThan(signFoot(mechOf(model.obs)!.line, box)); }
     // What her parts did, three at once, the widest of them.
-    const low = popsAt(hero, phone, looseEnd(mechOf(model.obs)!.line.spot.trick, layoutFor(box, encounterOf(model.obs)!).stage)), top = popTop(low.y, 2, phone);
+    const low = popsAt(hero, phone, looseEnd(mechOf(model.obs)!.line.spot.trick, layoutFor(box, encounterOf(model.obs)!).stage)), top = popAt(low, 2, phone).y;
     for (const a of all) expect(apart(a, { x: low.x, y: top, w: 170, h: low.y - top + 44 }), JSON.stringify([a, low, top])).toBe(true);
   });
   it("the Styles in play and what stands in the pool", async () => {
