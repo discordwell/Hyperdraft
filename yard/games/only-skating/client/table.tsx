@@ -725,6 +725,8 @@ export const sceneOf: SceneOf = (m, box) => {
   const foes = standing(enc, m.view);
   const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
+  // What lies on her bar would end the fight, and LAND says so (land.tsx).
+  const ending = o.turn?.ends.some((e) => e.wins) === true;
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
@@ -741,7 +743,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
         const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc) : {}) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
@@ -1302,11 +1304,21 @@ const bare = (e: EnemyView, enc: Pick<EncounterView, "mech">, hard: boolean): bo
   const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick;
   return e.enemy === "cook" && trick?.key === "a2-boss" && trick.n === 0 && trick.on[0]! >= POT.pots[+hard]!;
 };
-/** What the Critic makes of her first landing at First Night, which he gives stars to (the shell's cinema/figure/idles.ts `MANNERS`): he weighs a line that has one; none for what it was, and he has seen enough; all there are, and he is pleased, as nobody has seen him in thirty years. */
-const writes = (enc: Pick<EncounterView, "mech">): Readonly<Partial<Record<Manners, 1>>> => {
-  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, stars = trick?.key === "a3-review" ? (trick.things["stars"] ?? 0) : null;
-  if (stars === null) return {};
-  if (trick!.state !== "gone") return stars > 0 ? { weighs: 1 } : {};
+/** Her landing has met whoever it is on, as the page shows him by now. */
+const metBy = (enc: EncounterView, m: Pick<Parameters<SceneOf>[0], "landed" | "view">): boolean => {
+  const on = m.landed?.foe ?? null, was = enc.enemies.find((e) => (e.uid as number) === on), now = m.view?.encounter?.enemies.find((e) => (e.uid as number) === on);
+  return was !== undefined && (now === undefined || now.hp < was.hp || now.block < was.block);
+};
+/**
+ * What the Critic makes of her first landing at First Night, which he gives stars to (the shell's cinema/figure/idles.ts `MANNERS`): he
+ * weighs a line that has one; none for what it was, and he has seen enough; all there are, and he is pleased, as nobody has seen him in
+ * thirty years. He knows as she lands, and not once the turn is over.
+ */
+export const writes = (enc: EncounterView, m: Pick<Parameters<SceneOf>[0], "landed" | "view" | "obs">): Readonly<Partial<Record<Manners, 1>>> => {
+  const has = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, trick = (metBy(enc, m) ? mechOf(m.obs)?.line.spot.trick : undefined) ?? has;
+  if (has?.key !== "a3-review" || trick?.key !== has.key) return {};
+  const stars = trick.things["stars"] ?? 0;
+  if (trick.state === "open") return stars > 0 ? { weighs: 1 } : {};
   return stars >= 1 ? { praises: 1 } : stars === 0 ? { enough: 1 } : {};
 };
 /** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
