@@ -187,7 +187,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   net: { svg: cut("M1 2h22l-3.8 20.5H4.8ZM4 4.8l.7 3.7h3.8V4.8ZM11 4.8v3.7h2.3V4.8ZM15.8 4.8v3.7h3.5l.7-3.7ZM5.2 11l.7 3.7h2.6V11ZM11 11v3.7h2.3V11ZM15.8 11v3.7h2.5l.6-3.7ZM6.4 17.2l.5 2.7h1.6v-2.7ZM11 17.2v2.7h2.3v-2.7ZM15.8 17.2v2.7h1.5l.5-2.7Z"), title: "Net" },
   sign: { svg: cut("M16.5.8l5.3 3.7-8.5 12.7L7 19.5l.8-6.5ZM1.5 20h15v3h-15Z"), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
-  wet: { svg: cut("M12 .5c3.7 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 8.1 8.3 5 12 .5Z") + strip("M1 21q3-3.5 5.5-1.3t5.5 0 5.5 0T23 21", 3.4), title: "Wet" },
   first: { svg: cut("M6.5 5.5L12.5 1H16v15h-5V7.5l-2.5 1.8ZM3 18.5h18V22.5H3Z"), title: "At the front" },
   letter: { svg: THINGS.letter!, title: "Bad news" },
   // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
