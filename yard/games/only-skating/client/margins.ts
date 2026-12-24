@@ -14,9 +14,8 @@ export const DESK_EDGE = `clamp(${MARGIN.narrow}px, calc((100% - ${NARROW}px) * 
 
 /** What hangs from a desk's top begins here. */
 export const TOP_LINE = 10;
-/** How high the place's sign is there (spot-sign.tsx), and where what comes under it begins. */
-export const SIGN_H = 44;
-export const UNDER_SIGN = TOP_LINE + SIGN_H + 6;
+/** Where what comes under the place's sign begins there (spot-sign.tsx `signFoot`). */
+export const UNDER_SIGN = 78;
 
 /**
  * The four signs at the top right of every page of a run (corner.tsx), in design px: `sign` the size its pictures go by, the
@@ -34,6 +33,3 @@ export function cornerSizes(wide: number, phone: boolean): CornerSizes {
 
 /** Where what stands under the four signs begins. */
 export const underCorner = (wide: number, phone: boolean): number => cornerSizes(wide, phone).foot;
-
-/** The wall's lower edge on a desk, over the page's foot: under it lies her hand. */
-export const WALL_FOOT = 240;
