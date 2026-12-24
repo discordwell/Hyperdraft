@@ -40,7 +40,7 @@ export const SHIPS = {
   tagalong: {
     name: "Lurker", act: 1,
     looks: "A small hull under one missile, and the missile is the longer.",
-    does: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
+    does: "Out of reach until the other ship with the most hull is caught, and again if that one comes loose, unless a hand is holding the Lurker.",
     asks: "What hides behind another?",
     parts: ["bigLoudOne", "wrongWayUp", "doorstop"],
   },

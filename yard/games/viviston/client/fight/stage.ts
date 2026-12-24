@@ -377,7 +377,7 @@ export class Stage {
   /** Her hands and the ships are painted: the fight opens with everybody there. */
   private open = false;
   private dots = 0; private frame = 0; private last = 0; now = 0; private quake = 0;
-  private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
+  private outlook: { readonly see: Fight; readonly key: string | null; /** What is shown: the act in the air, or that the hand is off its ship. */ readonly as: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
   /** When somebody last did anything, and the movement being shown to one who has not. */
   private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. Nobody sits while a turn plays: what is shown to one who does began at a hand that had no place yet (2026-12-23). */ private sat = 0; /** The movement that is shown, since when, and the line it belongs to (null: to none). */ private lesson: { readonly move: Move; readonly from: number; readonly of: string | null } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
@@ -1639,11 +1639,15 @@ export class Stage {
   }
   /** What letting go of it comes to. One that was free as the turn began and has only been put there since is free again. */
   private letsGo(id: string): Move | null { const back = this.backFor(id); return back !== null && handOf(back.state, back.hand)?.on === null && handOf(this.asSeen, id)?.on !== null ? back.alone : (this.legalFor(id).find((m) => m.verb === "drop") ?? null); }
-  /** Whether the hand that is pulled has been pulled off what it held: it is outside the ring round that ship, or as far from her wound, and near no other ship, which would be meant and says why it cannot be had. There is nothing else there, and it lets go (asked for so, 2026-12-24: a stranger wanted one to let go, "and found no way"). */
-  private pulledOff(): boolean {
-    const { grab, mouse } = this, v = this.asSeen, on = grab === null || grab.id !== grab.hand || !grab.moved ? null : (handOf(v, grab.hand)?.on ?? null); if (on === null || thingOf(v, on) !== undefined || this.hullAt(mouse, ASIDE_OF * this.k, (f) => f.id !== on) !== null) return false;
-    const p = this.p(on); return Math.hypot(p.x - mouse.x, p.y - mouse.y) > (isWound(on) ? WOUND * this.z : this.radius(on) + 26 * this.z);
+  /** What the hand that is pulled is off: it is outside the ring round that ship, or as far from her wound. Null: it is off nothing, or back at it. */
+  private offWhat(): string | null {
+    const { grab, mouse } = this, v = this.asSeen, on = grab === null || grab.id !== grab.hand || !grab.moved ? null : (handOf(v, grab.hand)?.on ?? null); if (on === null || thingOf(v, on) !== undefined) return null;
+    const p = this.p(on); return Math.hypot(p.x - mouse.x, p.y - mouse.y) > (isWound(on) ? WOUND * this.z : this.radius(on) + 26 * this.z) ? on : null;
   }
+  /** Whether it is near no other ship, which would be meant and says why it cannot be had. There is nothing else there, and it lets go (asked for so, 2026-12-24: a stranger wanted one to let go, "and found no way"). */
+  private pulledOff(): boolean { const on = this.offWhat(); return on !== null && this.hullAt(this.mouse, ASIDE_OF * this.k, (f) => f.id !== on) === null; }
+  /** Over what will not have it the hand is off its ship all the same: the board shows that ship without it, or nothing says that it comes loose (asked for so, 2026-12-24). */
+  private without(): Move | null { const { grab } = this; return grab === null || this.nevermind() || foeOf(this.view as Fight, this.offWhat()) === undefined ? null : this.letsGo(grab.by); }
   /** Which hand takes the container that the pointer has out of its place: the one it is brought to, or else the nearest that is free (asked for so, 2026-12-23). */
   private whoTakes(id: string): Move | null {
     const far = (m: Move): number => { const p = this.p(m.to as string); return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y); }, all = this.legalFor(id).toSorted((a, b) => far(a) - far(b)), [first] = all;
@@ -1877,10 +1881,10 @@ export class Stage {
 
   // ---- what would come of it ----
   private look(): NonNullable<Stage["outlook"]> {
-    const { see, since } = this.shown as Shown, key = (this.over() ?? this.pressed())?.key ?? null;
-    if (this.outlook === null || this.outlook.see !== see || this.outlook.key !== key) {
-      const { rules } = this.o, tried = key === null ? null : tries(rules, see, since, key), then = tried?.state ?? see;
-      this.outlook = { see, key, then, tried: tried?.events ?? [], end: then.over === null ? rules.ends(then) : null };
+    const { see, since } = this.shown as Shown, key = (this.over() ?? this.pressed())?.key ?? null, as = key ?? this.without()?.key ?? null;
+    if (this.outlook === null || this.outlook.see !== see || this.outlook.key !== key || this.outlook.as !== as) {
+      const { rules } = this.o, tried = as === null ? null : tries(rules, see, since, as), then = tried?.state ?? see;
+      this.outlook = { see, key, as, then, tried: tried?.events ?? [], end: then.over === null ? rules.ends(then) : null };
     }
     return this.outlook;
   }
@@ -2615,7 +2619,7 @@ export class Stage {
     const { g, t, rules, z, k } = { g: this.g, t: this.t, rules: this.o.rules, z: this.z, k: this.k }, busy = this.busy;
     const o = busy || (this.shown as Shown).see.over !== null ? null : this.look(), then = o?.then ?? v, end = o?.end ?? null;
     this.fate = end === null ? null : { end, held: caughtIn(rules, then) };
-    this.rest = this.grab === null || o?.key == null || v.over !== null ? null : rules.ends(this.asIs);
+    this.rest = this.grab === null || o?.as == null || v.over !== null ? null : rules.ends(this.asIs);
     this.hot = this.grab !== null || busy || this.rested !== null ? null : this.onNote && this.said !== null && foeOf(v, this.said.at) !== undefined ? this.said.at : this.pointedAt(v, this.mouse);
     this.onto = this.pointed(); const near = handOf(v, this.onto)?.on ?? this.onto; if (near !== this.about_.on) this.about_ = { on: near, since: this.now };
     this.sidestep(v);
@@ -2997,7 +3001,7 @@ export class Stage {
     // Its ring and its hull are not told while it strikes: there is a weapon to be seen, and a wound.
     t.save(); t.globalAlpha = alpha * this.read(f.id);
     // Out of reach: its ring is broken and says no number, for no hand can fill it now.
-    const far = pull !== null && !this.busy && rules.reach(v, f) !== null;
+    /* one that lay out of reach until another is caught does so again as the hand that caught it is pulled off, and no more as one is brought to it (asked for so, 2026-12-24) */ const as = then === undefined || after === undefined ? v : then, far = pull !== null && !this.busy && rules.reach(as, after ?? f) !== null;
     if (far) { t.save(); t.strokeStyle = "rgba(174,188,203,.5)"; t.lineWidth = 3 * z; t.setLineDash([4 * z, 15 * z]); t.beginPath(); t.arc(p.x, p.y, r + 15 * z, 0, 7); t.stroke(); t.restore(); }
     else if (pull !== null && !this.onlyShip(f, freed)) {
       // It shuts once as the ship is caught, and fills notch by notch as a hand closes.
@@ -3013,7 +3017,7 @@ export class Stage {
     barred(t, p, r + 15 * z, z, need ?? 1, shut && need !== null ? Math.max(0.3, bar) : bar, () => this.openRing(t, f, end));
     // What it takes to catch it stands on its ring (asked for so by the lead, 2026-12-22), and says what it is a number of: grip that
     // catches and grip that hurts were taken for one (asked for so, 2026-12-23). One that was caught by other means than grip has no count.
-    if (this.iconic) this.holdsAt(t, f, { caught: then !== undefined && after !== undefined ? rules.caught(then, after) : caught, far, need, grip, will, warns: freed || will < grip, loosens: freed ? null : this.loosens(f, this.busy ? null : rules.next(this.outlook?.then ?? v), this.outlook?.end?.events), rises: freed || this.busy ? null : this.rising(f, rules.next(this.outlook?.then ?? v)), only: this.onlyShip(f, freed) }); else {
+    if (this.iconic) this.holdsAt(t, f, { caught: then !== undefined && after !== undefined ? rules.caught(then, after) : caught, far, as, need, grip, will, warns: freed || will < grip, loosens: freed ? null : this.loosens(f, this.busy ? null : rules.next(this.outlook?.then ?? v), this.outlook?.end?.events), rises: freed || this.busy ? null : this.rising(f, rules.next(this.outlook?.then ?? v)), only: this.onlyShip(f, freed) }); else {
     const holds = then !== undefined && after !== undefined ? rules.caught(then, after) : caught, never = this.uncatchable(f), said = never ? "" : far || pull === null || (caught && grip < pull) ? "" : will !== grip ? `${grip}→${will} of ${after === undefined || then === undefined ? pull : (rules.pull(then, after) ?? pull)}` : grip > 0 ? `${grip} of ${pull}` : `${pull}`;
     if ((said !== "" || (holds && !far) || never) && !this.onlyShip(f, freed) && /* on its way to another hand it hangs low, and what comes to her is not covered by what it takes to catch it (2026-12-23) */ !(this.drags(f.id) && ((c) => [...this.incoming.values()].some((q) => Math.abs(q.y - c.y) < 34 * z && Math.abs(q.x - c.x) < 120 * z))(this.catchAt(f)))) {
       const at = this.catchAt(f), px = this.phone ? 12 : fine(false, z, 19), small = this.phone ? px : fine(false, z), word = never ? /* a newcomer waited for its ring (asked for so, 2026-12-23) */ "can't be caught" : holds ? "caught" : "to catch";
@@ -3064,9 +3068,9 @@ export class Stage {
     return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.tows(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))].filter((q) => this.pos.has(q.from) && this.pos.has(q.to));
   }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
-  private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {
+  private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; /** The board it is said of: with what is in the air let go of. */ readonly as: Fight; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {
     const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f) && need === null, at = this.catchAt(f), m = this.mark(f), z = this.z, had = rules.pull(v, f), eased = !caught && had !== null && need !== null && need < had;
-    const is: (Token & { readonly says: string }) | null = never && rules.haulers(f.kind) !== null ? /* a hand struck out stood at the Barrier, which asks for hands (2026-12-24) */ ((on) => ({ icon: "draws" as const, n: on > 0 ? `${on}/${rules.haulers(f.kind)}` : `${rules.haulers(f.kind)}`, says: rules.means(v, f, "hands") }))(handsOn(v, f.id).length) : never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, /* what her hands have on it together, and what it takes: nobody could see which hand it can spare (asked for so, 2026-12-24). What it falls to stands behind that, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(grip === 0 || need === null ? {} : { n: will !== grip ? `${grip}→${will}/${need}` : `${grip}/${need}` }), says: `${rules.means(v, f, "caught")}${grip === 0 || need === null ? "" : ` Your hands have ${grip} on it, and grip ${need} holds it.`}` } : need === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ /* what it comes to next turn stands in its place, not beside it (asked for so, 2026-12-24) */ { ...(how.rises !== null && will === grip ? { dots: 1 } : {}), n: will !== grip ? `${grip}→${will}/${need}` : /* what is in the hand would make it easier to catch (Convoy Line: asked for so, 2026-12-24) */ eased ? `${had}→${need}` : how.rises !== null ? `${grip > 0 ? grip : ""}→${how.rises.grip}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : eased ? { color: C.good } : {}), says: how.rises !== null && will === grip ? how.rises.says : rules.means(v, f, "catch") };
+    const is: (Token & { readonly says: string }) | null = never && rules.haulers(f.kind) !== null ? /* a hand struck out stood at the Barrier, which asks for hands (2026-12-24) */ ((on) => ({ icon: "draws" as const, n: on > 0 ? `${on}/${rules.haulers(f.kind)}` : `${rules.haulers(f.kind)}`, says: rules.means(v, f, "hands") }))(handsOn(v, f.id).length) : never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(how.as, f)?.by == null ? 1 : 0, says: rules.means(how.as, f, "far") } : caught ? { icon: "caught", color: HERS, /* what her hands have on it together, and what it takes: nobody could see which hand it can spare (asked for so, 2026-12-24). What it falls to stands behind that, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(grip === 0 || need === null ? {} : { n: will !== grip ? `${grip}→${will}/${need}` : `${grip}/${need}` }), says: `${rules.means(v, f, "caught")}${grip === 0 || need === null ? "" : ` Your hands have ${grip} on it, and grip ${need} holds it.`}` } : need === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ /* what it comes to next turn stands in its place, not beside it (asked for so, 2026-12-24) */ { ...(how.rises !== null && will === grip ? { dots: 1 } : {}), n: will !== grip ? `${grip}→${will}/${need}` : /* what is in the hand would make it easier to catch (Convoy Line: asked for so, 2026-12-24) */ eased ? `${had}→${need}` : how.rises !== null ? `${grip > 0 ? grip : ""}→${how.rises.grip}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : eased ? { color: C.good } : {}), says: how.rises !== null && will === grip ? how.rises.says : rules.means(v, f, "catch") };
     const more = this.drags(f.id) ? [] : [...(how.loosens === null ? [] : [how.loosens]), /* it cannot be caught yet, and can then */ ...(how.rises !== null && need === null ? [{ n: `→${how.rises.grip}/${how.rises.pull}`, dots: 1, says: how.rises.says }] : []), ...(this.besides_.get(f.id) ?? [])];
     // One that blocks for her has nothing on it: what is said of it stands before its number.
     // No ring stands round it, so that it is free next turn is said by an icon and not by a number of the ring.
