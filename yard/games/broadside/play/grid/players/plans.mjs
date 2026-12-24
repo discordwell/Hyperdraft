@@ -31,10 +31,11 @@ export const VALUES = {
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['side'], patrol: ['swarm'], escort: ['swarm', 'escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
-/** What each part saved her in a match, by `count.mjs wear` against the same deck without any part: [cards for it in the deck, hull], the fewest cards first. 52 to 104 matches a deck on 23 December 2026 (COUNTS.md), pooled where the decks hold about as many, and drawn toward the mean of all by how far off each may be (0.2 to 0.7). One number: the same in every deck. */
+/** What each part saved her in a match, by `count.mjs wear` against the same deck without any part: [cards for it in the deck, hull], the fewest cards first. 52 to 104 matches a deck on 23 December 2026 (COUNTS.md), pooled where the decks hold about as many, and drawn toward the mean of all by how far off each may be (0.2 to 0.7). One number: the same in every deck.
+ *  The first number of Repair Crew, Deck Guard, Long Tanks, Patrol, Throttle, Launch Rail, Mine Rack and Bow Thrusters is of the night of 23 December: decks as real runs had them in act 1 and early in act 2 (15 to 21 cards), with the part and without, 96 to 120 matches each, 0.4 either way. The lead put them in (letter 44): decks of acts 2 and 3 alone had said 0 or less, and one part was bought in 54 foundries. */
 export const IN = {
-  bulkheads: [[0, 1.4]], crew: [[0, 0]], rail: [[0, -0.2]], magazine: [[5, 0.9], [14, 1.3]], deck2: [[6, -0.1], [14, 0.7]], bunkers: [[6, 0], [14, 0.3]], escort: [[6, 0.7], [14, -0.2]], patrol: [[7, 0.2], [12, 0]],
-  telegraph: [[5, 0.3], [15, 0.8]], gundeck: [[5, 0.2], [16, 0.6]], plates: [[6, 0.1], [16, 0.6]], catapult: [[3, 0], [16, 0.7]], rack: [[5, -0.1], [14, 0.4]], ram: [[2, 0.1], [12, 0.4]], bowTugs: [[1, 0], [12, 0.5]],
+  bulkheads: [[0, 1.4]], crew: [[0, 0.85]], rail: [[0, 0.6]], magazine: [[5, 0.9], [14, 1.3]], deck2: [[6, -0.1], [14, 0.7]], bunkers: [[9, 0.7], [14, 0.3]], escort: [[6, 0.7], [14, -0.2]], patrol: [[4, 0.85], [12, 0]],
+  telegraph: [[4, 0], [15, 0.8]], gundeck: [[5, 0.2], [16, 0.6]], plates: [[6, 0.1], [16, 0.6]], catapult: [[4, 0.6], [16, 0.7]], rack: [[4, 0.5], [14, 0.4]], ram: [[2, 0.1], [12, 0.4]], bowTugs: [[1, 0.5], [12, 0.5]],
 }
 /** How many cards of these plans lie in the deck. */
 export const kin = (plans, deck) => deck.filter((c) => plans.some((p) => of(p, c.replace(/2$/, '')) !== undefined)).length

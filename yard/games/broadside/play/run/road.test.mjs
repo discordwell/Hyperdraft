@@ -52,6 +52,14 @@ for (const { id, rules, words } of toys) {
     }
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
   })
+  test(`${id}: an act may have several who hold its end: one is drawn for each run, it is known from the first step, and it is whom she meets`, () => { // the owner, 2026-12-23: "multiple act bosses to give players some variety"
+    const lasts = [...new Set(T.acts.flatMap((a) => a.end))], R = road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }), met = new Set()
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = R.start(seed, 'hard'), end = s.chart.end; met.add(end); assert.ok(lasts.includes(end)); assert.equal(road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }).start(seed, 'hard').chart.end, end, 'the same run has the same one')
+      if (seed < 4) { const there = goes(R, s, (v) => v.stop.kind === 'end', dice(seed, 'end')); if (there) { assert.equal(there.chart.end, end); assert.equal(R.stopAt(there).id, end) } }
+    }
+    assert.equal(met.size, lasts.length, 'each of them comes up')
+  })
   test(`${id}: what a fight took from her hull is kept with it, and a run without it still opens`, () => {
     let hurt = 0
     for (let seed = 1; seed < 9; seed++) {

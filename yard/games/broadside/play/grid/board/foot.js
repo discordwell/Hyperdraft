@@ -2,7 +2,7 @@
 import { icon } from './icons.js'
 
 /** Where a card is laid: [the sign, what its box says, what it is called]. The words of a card say which (`lies`, ../shadow/words.mjs), and a number where there is one. */
-const LIES = {
+export const LIES = {
   bay: ['On an open bay', () => 'She has three on each side, and each holds one thing.'],
   bow: ['On an open bay, or at her bow', () => 'From a bay it runs straight out, from her bow straight ahead.'],
   lay: ['On an open bay, or out in space', (n) => `Up to ${n} spaces straight out from the bay.`],
@@ -15,5 +15,6 @@ const LIES = {
 /** w: the words of the card. far: how many spaces it goes in a turn, as things stand now, where that is not what the card alone says. kind, more: html, for the other end. */
 export function foot(w, { far = w.far, kind = '', more = '' } = {}) {
   const [id, n = null] = w.lies ?? [], [name, says] = LIES[id] ?? []
-  return `<span>${name ? icon(id, n, { name, says: says(n) }) : ''}${far ? icon('go', far) : ''}</span>${kind || more ? `<span>${kind}${more}</span>` : ''}`
+  const at = `${name ? icon(id, n, { name, says: says(n) }) : ''}${far ? icon('go', far) : ''}`, end = `${kind}${more}`
+  return at || end ? `<span>${at}</span>${end && `<span>${end}</span>`}` : ''
 }
