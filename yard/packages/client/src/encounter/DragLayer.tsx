@@ -61,7 +61,12 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
     const tall = l.enemyDrawn[i] ?? l.figureH;
     return { x: feet.x, y: feet.y - tall * 0.5, k: Math.max(LIES.least, Math.min(LIES.most, (tall * LIES.onHim) / high)) };
   }
-  if (stopsHim(h.zone)) return under(drawnAt(`[data-answer-of="${h.target}"]${h.zone === "ahead" ? "[data-answer-later]" : ":not([data-answer-later])"}`));
+  if (stopsHim(h.zone)) {
+    const his = `[data-answer-of="${h.target}"]${h.zone === "ahead" ? "[data-answer-later]" : ":not([data-answer-later])"}`;
+    // Clear of the move it stops, which is seen struck out, though the box stands over it.
+    const [box, move] = [drawnAt(his), drawnAt(`[data-intent-of]:has(${his})`)];
+    return under(box === null || move === null ? box : { ...box, h: Math.max(box.h, move.y + move.h - box.y) });
+  }
   if (h.zone === "optional") return under(drawnAt("[data-control=optional-first]"), TAG);
   if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`), TAG);
   const r = l.clipSlots[slot];
