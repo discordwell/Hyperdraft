@@ -392,8 +392,12 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
 
 /** How far foes step after their healths, and, where more than four stand, how much of the narrower's room may come before the other by it. */
 const FOLLOWS = 0.7, BEFORE = 0.4;
-/** What the last of them keeps before the page's edge, px, so that what he carries is on the page as he sways. */
-const EDGE = 8;
+/**
+ * What the last of them keeps before the page's edge, px, so that what he carries is on the page as he sways: he reaches further
+ * then than as his body was read (reaches.ts). One drawn in code keeps none. Regression (2026-12-24, two owed for in the
+ * first fight): the flask on the last Bailiff's crook was cut in half.
+ */
+const EDGE = 20;
 /** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
 const ROUNDED = 2;
 /**
@@ -577,7 +581,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const theirs = theirsFrom(W, u, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
   const covers = foes.map(coversOf);
-  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => Math.min(x, W - EDGE - heights[i]! * covers[i]!.right));
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => (placed.pins.some((p) => p.i === i) ? x : Math.min(x, W - (topOf(look.figureArt(foes[i]!.enemy)) === null ? 0 : EDGE) - heights[i]! * covers[i]!.right)));
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const heroDrawn = unit * k, stands = Math.round(LINES.stands * u);
