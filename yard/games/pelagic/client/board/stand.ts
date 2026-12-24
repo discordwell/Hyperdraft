@@ -87,7 +87,9 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
   // Where the hunter lies lower than the water would have him (measure.ts), those at the front do too, the last of them where it was.
   // On a phone a little less, so that their numbers and the marks beside them keep clear of who waits behind.
-  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? m.low / 2 : m.low * (1 - i / (n - 1)));
+  // Never by so much that the numbers of a crowd of them come over one another.
+  const lower = Math.min(m.low, 64);
+  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? lower / 2 : lower * (1 - i / (n - 1)));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
