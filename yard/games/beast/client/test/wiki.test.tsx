@@ -484,7 +484,7 @@ describe("the first fight's guide", () => {
     const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
     expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then what lights up.");
     g.pick(0);
-    expect(g.says()).toBe("noise: Loud 1: the noise frightens everything by 1, in the cage too.");
+    expect(g.says()).toBe("noise: Loud 1: the noise frightens everything else by 1, in the cage too.");
     g.play(0);
     expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
     g.play(1);
@@ -523,7 +523,7 @@ describe("the first fight's guide", () => {
     g.play(1);
     expect(g.says()).toBeNull();
     g.play(2);
-    expect(g.says()).toBe("noise: Loud 2: the noise frightens everything by 2, in the cage too.");
+    expect(g.says()).toBe("noise: Loud 2: the noise frightens everything else by 2, in the cage too.");
   });
 
   // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they

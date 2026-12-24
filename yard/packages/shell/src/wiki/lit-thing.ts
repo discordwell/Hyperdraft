@@ -20,9 +20,10 @@ export type LitThing = {
   readonly face?: { readonly upgraded: boolean; readonly tier?: number };
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
-  /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`): "e2". */
+  /** Whose it is in the fight, a figure's id: "e2". */
   readonly who?: string;
 };
 
-/** Where a thing stands, in the page's own px, and `seam`: where the plate under a figure begins, which is a place for its name. */
-export type Stands = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly seam?: number };
+type Flat = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** Where a thing stands, in the page's own px. `seam`: where the plate under a figure begins, which is a place for its name; `signs`: its smaller parts, its plate and the signs on it, which no name may cover. */
+export type Stands = Flat & { readonly seam?: number; readonly signs?: readonly Flat[] };

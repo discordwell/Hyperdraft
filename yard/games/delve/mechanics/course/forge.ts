@@ -17,28 +17,28 @@ import { cardText, raiseName, raiseTells, raiseTold, tierName } from "./words.ts
 /**
  * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
  * run player that takes the first offer raises in this order, so the starter's lifters stand in it (2026-12-22): a raised
- * Cairn or Swing Through lifts the card beside it at every Work it is laid.
+ * Cairn or Once More lifts the card beside it at every Work it is laid.
  */
 const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "cairn", "swing", "chisel", "dazzle", "wall", "fold", "brace"];
 const RANK: ReadonlyMap<string, number> = new Map(FORGE_ORDER.map((k, i) => [kindId(k), i]));
 
-/** A spike that reads a count (Raise the Fold, Temper), of which two do not add up: the larger counts. */
+/** A spike that reads a count (Ring Wall, Temper), of which two do not add up: the larger counts. */
 export const countsOne = (game: Game, card: string): boolean => cardData(game, card)?.kind === "spike" && (cardData(game, card)?.ops.some((o) => o.op === "foldMend" || o.op === "edgeTier") ?? false);
 
 /**
  * The run state the forge reads (`run.mech.course`): the pack's ore by metal, and the raises the forge owes for nothing
- * (A3 r1 S45, Keld's Commission's `forgeFree`). The course's close carries `free` through as it stands.
+ * (A3 r1 S45, Keld's Favour's `forgeFree`). The course's close carries `free` through as it stands.
  */
 export type ForgeRun = CourseRun & { readonly free?: number };
 
 /** The pack's ore by metal (`run.mech.course`). */
 export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
 
-/** The raises the forge owes for nothing (Keld's Commission). */
+/** The raises the forge owes for nothing (Keld's Favour). */
 export const freeOf = (r: Json | null): number => (r as ForgeRun | null)?.free ?? 0;
 
 /**
- * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Keld's Commission
+ * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Keld's Favour
  * fired (S45 `forgeFree`; types.ts `CourseState.freeRaise`).
  */
 export const withFree = (r: Json | null, n: number): ForgeRun => ({ ...((r ?? {}) as object), ore: oreOf(r), free: freeOf(r) + n });
@@ -137,7 +137,7 @@ export function raisesFrom(game: Game, card: string, tier: number): readonly num
 }
 
 /**
- * The highest metal a raise for nothing reaches (Keld's Commission): the seam's metal of the place the run is in, so a
+ * The highest metal a raise for nothing reaches (Keld's Favour): the seam's metal of the place the run is in, so a
  * free raise is one the act's own ore could pay for.
  */
 function freeMetal(game: Game, run: RunState): number {
@@ -197,7 +197,7 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
     // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
     const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
-    // A raise owed for nothing (Keld's Commission) is said so in place of its ore.
+    // A raise owed for nothing (Keld's Favour) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({
       offer: { payload: `raise:${inst.uid}`, name: raiseName(name, raise.to), price, ...(gives === null ? {} : { gives }) },

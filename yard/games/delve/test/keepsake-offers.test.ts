@@ -49,11 +49,11 @@ const lastRow = (s: MapStop): boolean => s.row === 4;
 describe("a keepsake is offered while what it does can still come", () => {
   it("at the Foreman's stop, Act 2's hard fight: one that acts on the meadow is not, and the Hard Hat as it works now is", () => {
     for (const run of runsAt(2, hard)) {
-      expect(canAct(game, run, "On the meadow, hits from foes in the dark meet your Guard.")).toBe(false);
+      expect(canAct(game, run, "On the meadow, every foe's move shows.")).toBe(false);
       expect(canAct(game, run, "In the Old Country, every foe's move shows.")).toBe(true);
       expect(offered(run, keepsakeId("hardhat"))).toBe(true);
     }
-    for (const run of runsAt(1, hard)) expect(canAct(game, run, "On the meadow, hits from foes in the dark meet your Guard.")).toBe(true);
+    for (const run of runsAt(1, hard)) expect(canAct(game, run, "On the meadow, every foe's move shows.")).toBe(true);
   });
 
   it("with only the run's last boss left to fight, which pays nothing: none that pays for a fight won, and none for later fights", () => {
@@ -100,7 +100,7 @@ describe("a keepsake is offered while what it does can still come", () => {
   });
 });
 
-// Regression (a first-time player, 2026-12-22): the second boss offered the Mason's Plumb he had passed over at the first.
+// Regression (a first-time player, 2026-12-22): the second boss offered the Mason's Ladder he had passed over at the first.
 describe("a boss's keepsake passed over", () => {
   /** What the second boss shows of the first's three, the first of them taken. */
   function again(g: typeof game, n: number): readonly string[] {
