@@ -20,7 +20,7 @@ export const fairExchange: Call = {
     const q = comes(0, 1000, t), k = SHE.k * unit, turn = 0.035 + 0.01 * Math.sin(now * 0.19), at = { x: mid.x + 420 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.27) - 40 * (1 - q)) * unit }, on = placed(at, turn, k, SHE.brow as P);
     const gives = moved?.id === 'pump' ? soft(0, 500, moved.done) : 0, off = moved?.id === 'lend' ? moved : null, met = moved?.id === 'sixty' ? moved : null, near_ = soft(300, AT.there + 300, t);
     // Hers comes down to the other as far as it can, and trembles there.
-    const foot = on(...SHE.foot), rests = { x: foot.x - 30 * unit, y: foot.y + 120 * unit }, there = { x: side.x + 112 * unit, y: side.y - 4 * unit + 3 * Math.sin(now * 1.3) * unit }, hers = bowed(rests, there, near_, -20 * unit), palm = met !== null ? { x: mix(hers.x, side.x + 40 * unit, met.came), y: mix(hers.y, side.y - 14 * unit, met.came) } : off !== null ? { x: off.at.x - 72 * unit, y: off.at.y + 44 * unit } : hers;
+    const foot = on(...SHE.foot), rests = { x: foot.x - 70 * unit, y: foot.y + 44 * unit }, there = { x: side.x + 112 * unit, y: side.y - 4 * unit + 3 * Math.sin(now * 1.3) * unit }, hers = bowed(rests, there, near_, 0), palm = met !== null ? { x: mix(hers.x, side.x + 40 * unit, met.came), y: mix(hers.y, side.y - 14 * unit, met.came) } : off !== null ? { x: off.at.x - 72 * unit, y: off.at.y + 44 * unit } : hers;
     const wrist = { x: hers.x + 72 * unit, y: hers.y - 44 * unit }, cheek = on(...SHE.cheek);
     return {
       // The hand that is held out does what is done about the other's: it takes that, or has it by the wrist and pulls.
@@ -34,9 +34,9 @@ export const fairExchange: Call = {
         lend: { takes: 'thing', by: 0, from: wrist, r: 12 * unit, to: { x: wrist.x - 120 * unit, y: wrist.y + 34 * unit }, ms: 820, rests: 420, heavy: 150, heard: 'flesh' },
       },
       behind(g, art, near) {
-        const seen = soft(0, 700, t), body = art('whale-2'), beat = (now / mix(BEATS, 1.1, gives)) % 1, pulse = Math.max(Math.exp(-((beat - 0.1) ** 2) / 0.003), 0.6 * Math.exp(-((beat - 0.26) ** 2) / 0.004)), [x, y, w, h] = SHE.open;
-        // Its foot is behind the line of her belly.
-        shines(g, 1 + 0.16 * near('lend')); g.globalAlpha = seen; limb(g, art, { foot: { x: foot.x, y: foot.y - 40 * unit }, out: { x: -0.1, y: 0.99 }, palm, aim: 2.72 - 0.3 * (1 - near_) - 0.5 * (off?.go ?? 0), turned: true, knuckles: 50 * unit, last: 2 }); g.filter = 'none'; g.globalAlpha = 1;
+        const seen = soft(0, 560, t), body = art('whale-2'), beat = (now / mix(BEATS, 1.1, gives)) % 1, pulse = Math.max(Math.exp(-((beat - 0.1) ** 2) / 0.003), 0.6 * Math.exp(-((beat - 0.26) ** 2) / 0.004)), [x, y, w, h] = SHE.open;
+        // Its foot is behind the line of her belly, and nothing of it is there before she is: it was seen through her.
+        shines(g, 1 + 0.16 * near('lend')); g.globalAlpha = soft(560, 760, t); limb(g, art, { foot: { x: foot.x, y: foot.y - 40 * unit }, out: { x: -0.1, y: 0.99 }, palm, aim: 2.72 - 0.3 * (1 - near_) - 0.5 * (off?.go ?? 0), turned: true, knuckles: 50 * unit, last: 2 }); g.filter = 'none'; g.globalAlpha = 1;
         hung(g, at, turn, k, SHE.brow as P, () => {
           // What beats in there is seen through all her openings, brightest where her heart is.
           const much = mix(0.3, mix(0.8, 1, gives), pulse) * q, red = g.createRadialGradient(x + 0.3 * w, y + 0.6 * h, 10, x + 0.3 * w, y + 0.6 * h, 0.72 * w); red.addColorStop(0, `rgba(255,86,74,${much.toFixed(3)})`); red.addColorStop(0.35, `rgba(196,34,52,${(0.7 * much).toFixed(3)})`); red.addColorStop(1, 'rgba(90,10,34,0)');

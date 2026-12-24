@@ -19,7 +19,7 @@ export const pilot: Call = {
     const folds = moved?.id === 'fold' ? moved : null, all = folds === null ? 0 : Math.max(folds.came, folds.done > 0 ? 1 : 0), pushed = moved?.id === 'shout' ? moved : null, trusts = folds !== null && folds.done > 0 ? soft(60, 900, folds.done) : 0;
     const stirs = soft(AT.stirs, AT.stirs + 130, t) * (1 - soft(AT.keeps, AT.keeps + 300, t)), shies = soft(AT.shies, AT.shies + 170, t) - 0.35 * soft(AT.keeps, AT.keeps + 500, t), far = mix(1, 1.55, trusts);
     const boat = { x: mid.x + (-190 * (1 - soft(0, 560, t)) - 60 * (1 - shies) - 190 * trusts + 4 * Math.sin(now * 0.8)) * unit, y: mid.y + (22 * (1 - shies) + 62 * trusts + 5 * Math.sin(now * 1.1)) * unit }, tilt = 0.16 * rings(AT.shies, 700, t, 1.5) + 0.04 * Math.sin(now * 0.9);
-    const wreck = pushed?.at ?? side, slab = { x: wreck.x, y: wreck.y };
+    const wreck = pushed?.at ?? side;
     const hands = UP.map(([over, high], i): Doing => ({ near: of(`arm:${i}/5`)?.x ?? side.x - (1000 - 175 * i) * unit, does: (own, rest) => {
       const go = soft(40 * i, 460 + 40 * i, t), back = clamp(1.7 * all - 0.17 * (UP.length - 1 - i)), last = i === UP.length - 1 ? stirs : 0, up = { x: rest.root.x + (over + 5 * Math.sin(now * 0.8 + i * 1.9) + 46 * last) * unit, y: rest.root.y - (high + 4 * Math.sin(now * 0.9 + i) + 20 * last) * unit };
       // All of them are up, so the one nearest to the wreck lets go of the sky and does it.
@@ -45,7 +45,7 @@ export const pilot: Call = {
       draw(g, art, _web, near) {
         const seen = soft(0, 500, t), ship = art('corvette-broken'), [edge, side_] = [dyed(ship, 'brightness(.72)'), dyed(ship, 'brightness(.16)')], slides = 60 * (1 - comes(0, 900, t)); g.globalAlpha = seen;
         // These are before her, so near that no light falls on the side we see: only their upper edge has some.
-        for (const [at, turn, k, more] of [[{ x: slab.x + slides * unit, y: slab.y }, NEAR.turn + 0.3 * (pushed?.go ?? 0), NEAR.k, near('shout')], [{ x: side.x - (1310 + slides) * unit, y: side.y + 176 * unit }, 0.36, 0.7, 0]] as const) {
+        for (const [at, turn, k, more] of [[{ x: wreck.x + slides * unit, y: wreck.y }, NEAR.turn + 0.3 * (pushed?.go ?? 0), NEAR.k, near('shout')], [{ x: side.x - (1310 + slides) * unit, y: side.y + 176 * unit }, 0.36, 0.7, 0]] as const) {
           hung(g, { x: at.x, y: at.y - 3 * unit }, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => g.drawImage(edge, 0, 0)); hung(g, at, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => { g.drawImage(side_, 0, 0); if (more > 0.01) { g.globalAlpha = seen * 0.2 * more; g.drawImage(ship, 0, 0); g.globalAlpha = seen; } });
         }
         g.globalAlpha = 1;
