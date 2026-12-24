@@ -486,8 +486,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     // Each point of panic it takes off is a bar he does not need; Duck's takes the share it does not leave.
     case "calm":
       return BAR * k.panic * (1 - n / 100);
-    case "hypeByPanic":
-      return BAR * k.panic + hype(share(k.panic));
     // What the card pays for that panic. Every card that carries one calms whole, so it is read on all of it.
     case "barsByCalm":
       return bars(share(k.panic));

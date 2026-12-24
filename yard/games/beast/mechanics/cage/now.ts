@@ -30,7 +30,6 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   reveal: (n, f) => n * wouldSpend(f),
   cooldown: (n, f) => n * wouldSpend(f),
   doubleHype: (_n, { s }) => s.hype,
-  hypeByPanic: (n, { s }) => pct(panicIn(s), n),
   barsByNoise: (n, { s }) => n * s.noise,
   double: (_n, { s }) => s.bars,
   blockByBars: (n, { s }) => Math.floor(s.bars / n),

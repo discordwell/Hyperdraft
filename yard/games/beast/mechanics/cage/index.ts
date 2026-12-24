@@ -31,6 +31,7 @@ import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, Step
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
+import { filmed } from "./ops/show.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
@@ -740,6 +741,10 @@ export const cage: Mechanic = {
     const pass = breakBars(st, cagePort(es, null), by, hit.amount);
     if (pass > es.enc.player.block && swings(es, by)) st.through = [...new Set([...(st.through ?? []), by as number])];
     return { pass, block: true };
+  },
+  // Reaction Shot: a hit that has reached him, stopped by his Block or not; one the bars took whole has not (2026-12-24).
+  afterHit: (es: EncSim, s: Json, hit) => {
+    if (s !== null && hit.source.src === "enemy" && (hit.absorbed ?? 0) + (hit.lost ?? 0) > 0) filmed(pointOf(es, cageOf(s)), hit.source.enemy);
   },
   // 10, promise 15: a hider's intent is hidden until a card is aimed at it this fight.
   intentHidden: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {

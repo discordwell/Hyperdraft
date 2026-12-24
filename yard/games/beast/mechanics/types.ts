@@ -947,7 +947,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
 
 /**
  * Why a card word did nothing (the `idle` event's `n` is its place here; T5 r7, looker-screen S9: Check the Locks, Head
- * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
+ * Count and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
 export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype", "shutStays"] as const;

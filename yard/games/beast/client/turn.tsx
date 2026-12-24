@@ -132,6 +132,26 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   };
 }
 
+/** What an end does to his Hype by the cards that lie there for it (`EndOffer.hype`), heard on the forecast's own copy. */
+function hypeAt(game: Game, state: GameState, payload: EndPayload): EndOffer["hype"] {
+  const show = cageStateOf(state)?.fam?.show;
+  if (show?.shots === undefined && show?.holds === undefined) return { pays: 0, gets: 0 };
+  const es = encSim({ game, state, log: createLog(false) });
+  const by = new Map<number, number>();
+  let pays = 0;
+  const turn = forecastTurn(es, {
+    payload,
+    listen: (e) => {
+      if (e.e !== "mech" || e.by !== CAGE) return;
+      if (e.ev === "hypeSpent") pays += e.n;
+      const foe = e.ev === FILMED ? e.about?.foe : undefined;
+      if (typeof foe === "number") by.set(foe, (by.get(foe) ?? 0) + e.n);
+    },
+  });
+  for (const a of planOf(es, turn).actors) if (a.unknown && a.uid !== null) by.delete(a.uid as unknown as number);
+  return { pays, gets: [...by.values()].reduce((n, x) => n + x, 0) };
+}
+
 /** The card SCP-106 takes with him in an end's plan: the one he is behind now. */
 function sinksIn(mech: readonly MechEvent[], cage: CageView): Pick<EndOffer, "sinks"> {
   const on = mech.flatMap((e) => signIn(e) ?? []).find((s) => s.kind === "sinks")?.on;

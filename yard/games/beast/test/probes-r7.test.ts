@@ -174,12 +174,11 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(loose.marks.map((m) => m.tip)).toEqual(["Its intent shows once you aim a card at it."]);
   });
 
-  // S9: Cage Match, Head Count, Reaction Shot and Mixed Company played where they do nothing said nothing.
+  // S9: Cage Match, Head Count and Mixed Company played where they do nothing said nothing.
   it("S9: a card played where it does nothing says why", () => {
     const at = (k: KindKey, bars = 0) => playKind(ed(handOf(packFight([...STARTER, k]), [k]), (_es, c) => void (c.bars = bars)), k).lines;
     expect(at("cage_match")).toContain("The cage is empty, so nobody fights.");
     expect(at("head_count")).toContain("The cage is empty: there is nothing in it to read.");
-    expect(at("reaction_shot")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("mixed_company")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("rattle")).toContain("No bars are up: there are none to take down or double.");
   });

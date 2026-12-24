@@ -141,7 +141,7 @@ function does(card: string): readonly string[] {
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
     chills: has(/creep|haunt|contagion|doubleTick/i),
-    calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
+    calm: has(/^(calm\w*|soothe|mosh)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|shutFit|lockOne)$/),
     "brings them in": has(/^(runNow|swap|swapNear|payIn|runAgain)$/),

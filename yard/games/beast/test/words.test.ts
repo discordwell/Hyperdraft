@@ -535,7 +535,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
   // T5 r5 triage F8: Hype stood on the screen of decks where nothing read it (a maker's, a trophy's), doing nothing.
   it("Hype is shown once a card in the deck reads it, this turn's Loud while one in his hand reads it (2.9; T3-noise-count)", () => {
     const s = cageWith({ hype: 0, noise: 4 });
-    const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByPanic"]));
+    const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByHits"]));
     expect([none.hype, none.noise]).toEqual([null, null]);
     const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]));
     expect([both.hype, both.noise]).toEqual([0, 4]);

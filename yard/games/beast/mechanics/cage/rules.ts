@@ -1152,12 +1152,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.hype === 0) idle(port, "noHype");
       addHype(s, port, ctx, s.hype);
       return;
-    case "hypeByPanic": {
-      const panic = calm(s, port, ctx);
-      if (panic === 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPanic");
-      addHype(s, port, ctx, pct(panic, n));
-      return;
-    }
     case "scareByNoise":
       frightenLoose(s, port, ctx, n * s.noise);
       return;

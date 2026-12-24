@@ -32,12 +32,8 @@ export const SHOW_KINDS = {
   crowd_barrier: { name: "Crowd Barrier", group: "show", route: "show", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("hypeHolds", 1)), upgraded: face(0, c("hypeHolds", 2)) },
   // A3 r1 (synthesis 5.4, d2 193; the fixer's F2): a converter with a floor of Block, so drawn with no Hype it still guards.
   cool_down: { name: "Cool Down", group: "show", route: "show", role: "converter", aimed: false, rarity: "uncommon", base: face(0, block(5), c("cooldown", 3)), upgraded: face(0, block(5), c("cooldown", 4)) },
-  // A3 r1 (synthesis 5.4, d1 121): a floor of Hype, then the cage's panic as Hype.
-  // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its floor doubled, so the calm
-  // it spends a card on pays in Hype with the cage near empty too.
-  // 2026-12-24: it guarded with 5 Block too, a third thing; its Hype is 2 more for it.
-  // 2026-12-22 (the cards round): its better face reads the panic half again; in bars it paid as Shake It Off and Hold Still do.
-  reaction_shot: { name: "Reaction Shot", group: "show", route: "show", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("hype", 4), c("hypeByPanic", 100)), upgraded: face(0, c("hype", 4), c("hypeByPanic", 150)) },
+  // 2026-12-24: it calmed the cage and gave Hype for that. It pays for being hit, so a room of many small hits is worth leaving loose.
+  reaction_shot: { name: "Reaction Shot", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("hypeByHits", 3)), upgraded: face(0, c("hypeByHits", 5)) },
   // A3 r1 (synthesis 5.4, re-made per judge-bold 5; the fixer's F1): On Camera on every loose thing; its own Loud reaches them.
   like_sub: { name: "Like and Subscribe", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(2, c("onCameraLoose", 1)), upgraded: face(2, c("onCameraLoose", 1), c("hypeByLoose", 1)) },
   // A3 r1 (synthesis 5.4, d2 197): the bridge from the Volume, this turn's Loud as Hype. A3 r2 (judge-bold B18;

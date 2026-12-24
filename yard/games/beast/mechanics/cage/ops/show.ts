@@ -43,9 +43,10 @@ import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
+import { CAGE_TUNING } from "../tuning.ts";
 import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, WordAct, WordNow } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.show`). */
@@ -152,8 +153,8 @@ const trending = (s: CageState, n: number): number => Math.max(n, 2 * (peek(s)?.
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** Adds a better face's n to what its copies before it have down. */
-function add(st: ShowState, k: "turn" | "frontMore" | "more", n: number): void {
+/** Adds n to what the copies before it have down. */
+function add(st: ShowState, k: "turn" | "frontMore" | "more" | "shots", n: number): void {
   if (n > 0) st[k] = (st[k] ?? 0) + n;
 }
 
@@ -275,6 +276,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it} gives you ${n} Hype each time a card frightens it.`;
     case "show:camera":
       return `${it} gives you ${n} Hype.`;
+    case FILMED:
+      return `${SHOW_KINDS.reaction_shot.name}: the hit gives you ${n} Hype.`;
+    case "show:shooting":
+      return `Until your next turn, each hit on you gives ${n} Hype.`;
+    case "show:holds":
+      return `This turn, ${n === 1 ? "each bar" : `every ${n} bars`} your door is short ${n === 1 ? "costs" : "cost"} 1 Hype, not health.`;
     case "show:stream":
       return `${SHOW_KINDS.live_stream.name}: you gain ${n} Hype.`;
     case "show:front":
@@ -390,6 +397,8 @@ const at: Points = {
   turnStart: ({ s, port, kit }) => {
     const st = peek(s);
     if (st === undefined) return;
+    delete st.shots;
+    delete st.holds;
     kit.addHype((st.turn ?? 0) + st.stream * kit.loose().length, "show:stream");
     nextCard(st, s);
   },

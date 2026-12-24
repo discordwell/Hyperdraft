@@ -410,10 +410,10 @@ export const PROOFS: Proofs = {
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS)].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
-        const setup = fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
-        const shot = after({ setup, script: [play("Shot")] });
-        const l = legalActions(game, shot).find(({ action: a }) => a.t === "play" && a.card === 2);
-        return l === undefined ? [] : [{ name: x.name, hype: hypeOf(take(shot, (a) => a.t === "play" && a.card === 2)) }];
+        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
+        const at4 = after({ setup, script: [play("Man")] });
+        const l = legalActions(game, at4).find(({ action: a }) => a.t === "play" && a.card === 2);
+        return l === undefined ? [] : [{ name: x.name, hype: hypeOf(take(at4, (a) => a.t === "play" && a.card === 2)) }];
       });
       expect(left.length).toBeGreaterThan(others.length - 10);
       expect(left.filter((x) => x.hype < 4)).toEqual([]);

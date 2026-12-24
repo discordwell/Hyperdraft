@@ -38,7 +38,7 @@ const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | 
   "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
   "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1],
   "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
-  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], hypeSpent: ["hype", -1],
+  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], "show:filmed": ["hype", 1], hypeSpent: ["hype", -1],
 };
 
 /**

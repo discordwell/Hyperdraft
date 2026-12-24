@@ -424,7 +424,6 @@ describe("the Show's words, as the cage renders them", () => {
     expect(text("like_sub", 1)).toBe("Every loose thing gives 1 Hype each time a card frightens it, and 1 at once. Loud 2.");
     expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype a turn, +1 for each loose thing. Gain 2 Hype. Used up. Loud 1.");
     expect(text("superfan", 1)).toBe("This fight, cards that give Hype give 1 more and are 1 louder for each. Gain 2 Hype. Used up. Loud 2.");
-    expect(text("reaction_shot", 1)).toBe("Calm the cage. Gain 4 Hype, plus 1½ times the push calmed. Quiet.");
     expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each. Loud 3.");
   });
 

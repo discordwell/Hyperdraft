@@ -286,16 +286,16 @@ const hypeHolds: ModuleExample = {
     play("Up2"),
     expect(shown("hype", 3 * UP)),
     play("Surprise1", "G1"),
-    expect(left("G1", 8), left("G2", 13), shown("hype", 2 * SHOT)),
+    expect(left("G1", 8 - 2 * UPS), left("G2", 13 - 2 * UPS), shown("hype", 3 * UP)),
     play("Duck1"),
     play("Bars1"),
     // Both guards wind up, the second for two turns.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * SHOT)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 3 * UP)),
     play("Duck2"),
     // The first one's blow, 15 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 60 }, shown("bars", 6), shown("hype", 2 * SHOT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 60 }, shown("bars", 6), shown("hype", 3 * UP)),
   ],
 };
 
@@ -315,14 +315,14 @@ const megaphoneTurn: ModuleExample = {
     expect(shown("turn", ["cards you aim frighten 1 more for each Hype"]), left("G1", 14 - UPS - loudOf("megaphone")), left("G2", 14 - UPS - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
-    expect(left("G1", 14 - loudOf("megaphone") - SHOT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${SHOT}/Surprise1`)),
+    expect(left("G1", 14 - UPS - loudOf("megaphone") - UP - 6), left("G2", 13 - UPS - loudOf("megaphone")), said(`megaphoneHit:${UP}/Surprise1`)),
     play("Bars1"),
-    expect(left("G1", 14 - loudOf("megaphone") - SHOT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
+    expect(left("G1", 14 - UPS - loudOf("megaphone") - UP - 6), left("G2", 13 - UPS - loudOf("megaphone")), shown("bars", 6)),
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", SHOT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", UP), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Star Power this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
-    expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - SHOT - 6 - 1))),
+    expect(left("G2", 13 - UPS - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - UPS - loudOf("megaphone") - UP - 6 - 1))),
   ],
 };
 
@@ -331,7 +331,7 @@ const BIG_MOTH = ACT_THREE_THINGS.big_moth.nerve;
 
 const revealSpends: ModuleExample = {
   id: "reveal-spends",
-  title: `The Big Reveal at Hype ${SHOT} spends all ${SHOT} and frightens each Floodlight Moth ${n("big_reveal", "scareLoose") + SHOT * n("big_reveal", "reveal")}; the Hype is 0, and stays 0`,
+  title: `The Big Reveal at Hype ${UP} spends all ${UP} and frightens each Floodlight Moth ${n("big_reveal", "scareLoose") + UP * n("big_reveal", "reveal")}; the Hype is 0, and stays 0`,
   teaches: [],
   // A3 r1: one maker of Hype. The Yard's moths, since its floor and its read would run two guards in (2026-12-24).
   setup: room("a3_floodlights", [R(1), card("Reveal", "big_reveal"), B(1), D(1), S(1), R(2), S(2), B(2), D(2), S(3)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
@@ -341,9 +341,9 @@ const revealSpends: ModuleExample = {
     play("Reveal"),
     expect(
       shown("hype", 0),
-      left("Moth1", BIG_MOTH - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      left("Moth2", BIG_MOTH - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      said(`hypeSpent:${SHOT}/Reveal`),
+      left("Moth1", BIG_MOTH - UPS - n("big_reveal", "scareLoose") - UP * n("big_reveal", "reveal") - loudOf("big_reveal")),
+      left("Moth2", BIG_MOTH - UPS - n("big_reveal", "scareLoose") - UP * n("big_reveal", "reveal") - loudOf("big_reveal")),
+      said(`hypeSpent:${UP}/Reveal`),
     ),
     play("Duck1"),
     play("Bars1"),
@@ -372,7 +372,7 @@ const unboxingFloor: ModuleExample = {
     play("Up1"),
     // Its floor, and its read for each Hype, then its Loud.
     play("Unboxing2", "Builder"),
-    expect(left("Builder", BUILDER - 2 * n("unboxing", "scare") - SHOT * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("Bear", LITTLE - 2 * loudOf("unboxing")), shown("hype", SHOT)),
+    expect(left("Builder", BUILDER - UPS - 2 * n("unboxing", "scare") - UP * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("Bear", LITTLE - UPS - 2 * loudOf("unboxing")), shown("hype", UP)),
   ],
 };
 

@@ -116,7 +116,7 @@ describe("a card's preview (LN675)", () => {
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
   it("shows what each calm takes off, what it leaves and what it pays, at no panic, at a little and at a lot", () => {
-    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
+    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop"];
     for (const k of calms)
       for (const upgraded of [false, true])
         for (const panic of [0, 1, 3, 40]) {

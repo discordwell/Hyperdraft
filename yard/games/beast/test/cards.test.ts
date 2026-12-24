@@ -365,9 +365,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   // What they do as the turn ends is test/pool/new-cards-3.test.ts's.
   reaction_shot: (t) => {
-    const { s, uid } = one("eyes", "reaction_shot", t, inCage([1, 3]));
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([Math.floor((3 * num("reaction_shot", t, "hypeByPanic")) / 100) + num("reaction_shot", t, "hype"), {}]);
+    const { s, uid } = one("eyes", "reaction_shot", t);
+    expect([cageIn(play(s, uid).state).hype, cageIn(endTurn(play(s, uid).state, "press").state).hype]).toEqual([0, 2 * num("reaction_shot", t, "hypeByHits")]);
   },
   unboxing: (t) => {
     const { s, uid } = one("eyes", "unboxing", t, (_es, c) => void (c.hype = 2));

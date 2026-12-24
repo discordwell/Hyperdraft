@@ -259,8 +259,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `${spendWords(said)}: gain ${num} ${said.block} for each`;
     case "doubleHype":
       return "double your Hype";
-    case "hypeByPanic":
-      return `calm the cage. Gain Hype equal to ${shareOf(k, "the push calmed")}`;
     case "scareByNoise":
       return `frighten every loose thing ${num} for each Loud this turn`;
     case "barsByNoise":
@@ -630,13 +628,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // the hand does not open "Gain # Hype." as Hype Man, Wait For It and the rest do, which do not stay.
     if (op.ev === "hypeByNoise" && last !== undefined && last.ev === "hype") {
       last.text = `${last.text}, plus ${shareOf(k, "this turn's Loud")}`;
-      last.ev = op.ev;
-      [last.floor, last.op] = [last.op, i];
-      continue;
-    }
-    // Reaction Shot's better face, the same.
-    if (op.ev === "hypeByPanic" && last !== undefined && last.ev === "hype") {
-      last.text = `calm the cage. ${cap(last.text)}, plus ${shareOf(k, "the push calmed")}`;
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;
@@ -1188,7 +1179,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
 /** The events that tell a gain of Hype. */
 // A3 r2 (judge-true-text, minor): the families' and the trophies' gains of Hype too, so each says its new total, and a deck
 // with no reader says so.
-const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience", "plain:mixed_bag"]);
+const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "show:filmed", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience", "plain:mixed_bag"]);
 
 // ---- the end-turn control ------------------------------------------------------------------------------------------
 

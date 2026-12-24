@@ -136,7 +136,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   reveal: scare(T.hype),
   cooldown: { makes: [T.block], reads: [T.hype] },
   doubleHype: { makes: [T.hype], reads: [T.hype] },
-  hypeByPanic: { makes: [T.hype], reads: [T.panic] },
   scareByNoise: scare(T.loud),
   barsByNoise: { makes: [T.bars], reads: [T.loud] },
   double: { makes: [T.bars], reads: [T.bars] },

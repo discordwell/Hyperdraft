@@ -1641,7 +1641,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByHits: { glyph: "hype", per: "hit" },
   hypeHolds: { glyph: "hold", bare: true },
   doubleHype: { glyph: "hype", bare: true },
-  hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
   drawByHeads: { glyph: "draw", per: "cage" },
   // The answer the owner asked to see (LN153): its own glyph, alone where it takes all the panic (its number is 0). Duck
