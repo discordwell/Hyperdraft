@@ -12,6 +12,7 @@ import { overThePage } from "../shared/ui/Beside.tsx";
 import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
+import { behindPictures } from "../shared/app/store.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { bottom, overlaps } from "../shared/layout/screens.ts";
@@ -147,12 +148,15 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
   const spoke = useRef(said);
   if (out) spoke.current = said;
   const line = out ? said : (spoke.current ?? said);
+  // Black, a picture or an act's card before the fight waits for a press of its own, and he has not seen the slip yet.
+  // Regression (2026-12-24, by finger from the title): the press that took the hook's black page away folded the rule under it.
+  const seen = m.live && !behindPictures(snap);
   useEffect(() => {
-    if (!out || !m.live) return;
+    if (!out || !seen) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
-      if ("key" in e ? NO_PRESS.has(e.key) : e.button !== 0) return;
+      if ("key" in e ? e.repeat || NO_PRESS.has(e.key) : e.button !== 0) return;
       opens.fold();
       if (first) setFolded(m.enc.case.id);
     };
@@ -162,7 +166,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
       window.removeEventListener("pointerdown", press, { capture: true });
       window.removeEventListener("keydown", press, { capture: true });
     };
-  }, [out, m.live, m.enc.case.id]);
+  }, [out, seen, m.enc.case.id]);
   // Gone back, it is no longer there.
   const waits = first && !dealt;
   const [back, setBack] = useState(!out && !waits);

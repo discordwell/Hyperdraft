@@ -103,7 +103,7 @@ export type EncounterModel = {
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
    */
-  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing; /** His head where the stage draws it at rest (LineBubble.tsx), once it does: the middle of it and its top. */ readonly head?: { readonly x: number; readonly top: number } };
   /** The bystanders and the waiting figures as presented, where the stage stands them. */
   readonly extras: readonly Extra[];
 };
