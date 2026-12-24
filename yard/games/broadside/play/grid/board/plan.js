@@ -2,7 +2,7 @@
 // Everything is read from `see` and from END played on a copy (future.js). Numbers and names, no sentences: ../shadow/README.md has the door. Her black is drawn by the page, after this, and stays the loudest.
 import { bodies } from './future.js'
 
-import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, THEIRS } from './tones.js'
+import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, IDLE, PALE, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 
@@ -19,6 +19,13 @@ export const ghosted = (sc, kind, c, face, color, k, big) => { const [x, z] = sc
 
 /** What each of his takes of her hull when this turn ends, by its id: that burns, and what comes to nothing is thin. (The lead, 2026-12-23: on a full board it is what one must see first.) */
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
+/** Who takes something from her at the END after this one, as things stand, by its id, and where on her: [along, abeam], as she lies now. She has gone on by then, and it is another bay than the one beside which his mark lies now.
+ *  (The lead's letter 53, 2026-12-24: "Red squares are places in space, and my ship leaves two columns a turn." "What will hit her should be seen on HER … and what she leaves behind her should look like what it is: nothing to fear (thin, without red).") */
+export function hitsNext(turn) {
+  const out = new Map(), g = turn?.before.me
+  for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && (e.dmg > 0 || e.lost) && e.cell && /^[sf]\d/.test(e.by)) { const [x, y] = [e.cell[0] - g.at[0], e.cell[1] - g.at[1]], [a, b] = g.facing, all = out.get(e.by) ?? []; out.set(e.by, [...all, [x * a + y * b, y * a - x * b]]) }
+  return new Map([...out].map(([id, all]) => [id, [0, 1].map((i) => all.reduce((n, c) => n + c[i], 0) / all.length)]))
+}
 /** A way that burns: heavier than anything else on the board, with a glow round it. */
 const blaze = (low, way) => { const [a, b] = way.slice(-2), d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line(way, 22, HARM, 0.22, { y: 1.2 }); low.line(way, 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
 /** A flight without fuel lies there as a block of rubble from the end of this turn on: its outline is there before it. (The lead, 2026-12-23: "one must see beforehand that it will".) */
@@ -33,7 +40,13 @@ export function plan(t, f, idle = new Map()) {
   const arrow = (a, b, w, color, k, o = {}) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 8 + w * 2.6, e = [b[0] - Math.cos(d) * s * 0.4, b[1] - Math.sin(d) * s * 0.4]; low.line([a, e], w, color, k, o); low.tip(b, d, s, color, Math.min(1, k * 1.15), (o.y ?? 0.6) + 0.1) }
 
   // where the foes go
-  for (const q of v.foes) { const to = after.get(q.id); if (!to || same(q.at, to.at)) continue; low.line([at(q.at), at(to.at)], 1.8, THEIRS, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, THEIRS, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, THEIRS, 0.4, { w: 1.4 }) }
+  const next = hitsNext(f.turns[1]), falls = new Set((v.falls ?? []).map((c) => c.by)), [fore, side] = v.me.facing
+  for (const q of v.foes) {
+    const to = after.get(q.id), hit = next.get(q.id), tone = hit ? THEIRS : IDLE; if (!to) continue
+    if (!same(q.at, to.at)) { low.line([at(q.at), at(to.at)], 1.8, tone, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, tone, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, tone, hit ? 0.8 : 0.4, { w: hit ? 2 : 1.2 }) }
+    if (!hit || falls.has(q.id)) continue; const [k, o] = Math.abs(hit[0]) > 2.5 && Math.abs(hit[1]) < 1 ? [Math.sign(hit[0]) * 3.7, hit[1]] : [hit[0], Math.sign(hit[1]) * 1.7] // at her rail, or at her bow and her stern
+    arrow(...short(at(to.at), at([v.me.at[0] + fore * k - side * o, v.me.at[1] + side * k + fore * o]), 16), 1.6, HARM, 0.85, { y: 1.1, dash: 6 })
+  }
 
   // where hers will lie, and what goes out. Whoever is only carried along with a great ship goes where that one goes, and its way is drawn when one points at it or at that ship: five dashed lines and five shadows beside his hull were "tiny, dark and tangled" (the lead, 2026-12-23, letter 35)
   const looks = (id) => id != null && [t.focus, t.held, t.near].includes(id), carried = (id, mine) => { const by = turn.events.filter((e) => e.id === id && ['shove', 'go'].includes(e.t)); return by.length > 0 && by.every((e) => e.t === 'shove' && ['me', 'him'].includes(e.by)) && !looks(id) && id !== t.went && t.focus !== (mine ? 'me' : 'him') }
