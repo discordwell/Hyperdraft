@@ -596,7 +596,7 @@ export function App() {
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} strays={(who) => store.stageApi?.strays?.(who) ?? 0} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (
@@ -618,7 +618,7 @@ export function App() {
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
       {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
-      {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {taughtBy === "lesson" && <LessonLayer covered={inert.page || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}

@@ -18,7 +18,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
-import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
@@ -34,6 +34,7 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
+import { POT } from "../mechanics/line/spots-bosses.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { clearOfNext, nextKept } from "./line.tsx";
@@ -42,7 +43,7 @@ import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
-import { LIFTS, look } from "./art.tsx";
+import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
@@ -89,20 +90,19 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 172, h: 200 } as const;
 /** The dearest reaches up to the line and not under it. */
 export const HAND_TALLEST = 222;
-/** Room over the tallest head for its intent's row, whose foot stands `foot` of it off the head. */
-const INTENT_ROOM = 72;
-/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
-const ASKS_ROOM = 20;
 /**
  * How far along the page's top the place's sign may reach, in px of the page as drawn, with a gap after it: at the Last Park
  * it says what every kind does there, and Velvet stands under its end. How far down it hangs.
  */
 const SIGN = { to: 425, last: 551, foot: 76 } as const;
 const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
+/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Next in Line that stood half off the page. */
+const ROW = { high: 72, asks: 24 } as const;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
-/** The same for a foe who stands under the signs at the page's corner: his row, so high, is under them, and what a debt asks over it. */
-const ROW = { high: 72, asks: 24 } as const;
+/** Room over the tallest head for the whole of it: with less, `layoutOf` took a foe as high as the stage for one under the signs, and drew the fight a fifth smaller. */
+const INTENT_ROOM = ROW.high + OVER_HEAD;
+/** The same for a foe who stands under the signs at the page's corner. */
 const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(SIGN.foot * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
@@ -228,7 +228,7 @@ export function spanOf(art: string): Reach {
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
-  return top === null ? uprightOf(enemy) : top / DRAWN_SHARE;
+  return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
@@ -433,7 +433,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ASKS_ROOM : 0));
+  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ROW.asks : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
@@ -664,6 +664,13 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
 
+/** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
+function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {
+  const o = pageObs(m), now = m.framed?.[uid], card = now === undefined ? mechOf(o)?.line.cards.findLast((c) => c.framed === uid)?.uid : now;
+  const def = card == null ? undefined : o?.run.deck.find((c) => (c.uid as number) === card)?.card, key = def === undefined ? null : look.cardArt(def as string);
+  return key === null ? null : art.picture(key);
+}
+
 /** Whether more of them wait to come in, all through a fight where some did: nobody is laid out anew as the last ones do. */
 const calls = (enc: EncounterView): boolean => {
   const { waves, hardWaves } = game.content.cases[enc.case.id]!;
@@ -689,6 +696,14 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x:
 export const TRAVELS = { after: 120, under: 4 } as const;
 /** How far down the picture's lower edge is once the kerb has come down by `falls`, from the stage's top. */
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
+/** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
+const PERCH_HALF = 0.2;
+/** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
+export function groundOf(l: FightLayout, place: FightPlace): Ground {
+  const { w, h } = l.stage, { floor, perches, hero } = SET[place];
+  const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
+  return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
+}
 /** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
 export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
   const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
@@ -723,13 +738,15 @@ export const sceneOf: SceneOf = (m, box) => {
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
-        const art = look.figureArt(e.enemy as string);
-        const ready = readyWith(e, enc);
-        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...lifts(art) };
+        const figure = look.figureArt(e.enemy as string);
+        const ready = readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,
+    ground: groundOf(l, placeIn(enc, o.run.act)),
     travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
   };
 };
@@ -919,6 +936,12 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
  */
 const VIEW_OF = new WeakMap<CardFace, CardFaceView>();
 export const viewOfFace = (face: CardFace): CardFaceView | undefined => VIEW_OF.get(face);
+/** `face` drawn otherwise, still the face of the card it was. */
+export function redrawn(face: CardFace, now: CardFace): CardFace {
+  const view = VIEW_OF.get(face);
+  if (view !== undefined) VIEW_OF.set(now, view);
+  return now;
+}
 
 // ---- statuses and plates ------------------------------------------------------------------------------------------------
 
@@ -1212,9 +1235,15 @@ function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
 }
 
-/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+/** The Cook has no pot before him and none on its way: he knows it, and it is in his face (the shell's cinema/figure/features.ts). */
+const bare = (e: EnemyView, enc: Pick<EncounterView, "mech">, hard: boolean): boolean => {
+  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick;
+  return e.enemy === "cook" && trick?.key === "a2-boss" && trick.n === 0 && trick.on[0]! >= POT.pots[+hard]!;
+};
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
 function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
   if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  if (e.intent.parts.some((p) => p.part === "hit" && p.hits === 0)) return undefined;
   const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
   return act && withOf(act);
 }

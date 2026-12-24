@@ -128,7 +128,8 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close; one of it lies over whoever stands before it by its head and no more.
-          const over = Math.max(1, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
+          // Each stands on a whole px and is as many high: rooms that touch may lie 2 px over each other.
+          const over = Math.max(2, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
           if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - over);
         }
       }
@@ -159,6 +160,16 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       const l = layoutOf(boxes[2]!.box, [{ uid: 1, enemy: b }]);
       expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(scaleOf(b), 1);
     }
+  });
+
+  // Regression (2026-12-24): the row over a head as high as the stage ran 4 px off the page, which `layoutOf` took for a row
+  // under the signs at the corner: the Town Clock, the Prizefighter and five more stood a fifth smaller, 80 px of nothing over them.
+  it("draws whoever is as high as the stage as large as it gives, where no sign hangs over him", () => {
+    for (const { name, box } of boxes.slice(2))
+      for (const b of ["town_clock", "prizefighter"]) {
+        const [f] = layoutOf(box, [{ uid: 1, enemy: b }]).foes;
+        expect(f!.intent.y, `${b}'s row at ${name}`).toBeLessThan(80);
+      }
   });
 });
 

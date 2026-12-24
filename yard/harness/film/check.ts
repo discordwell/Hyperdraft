@@ -51,7 +51,10 @@ function watch(): void {
 export async function play(page: Page, seconds: number): Promise<Seen> {
   const end = Date.now() + seconds * 1000;
   await page.evaluate(watch);
-  for (const control of ["new-run", "start"]) {
+  await still(page, 10_000).catch(() => undefined);
+  // A title that has the difficulties itself begins a run at one press.
+  const direct = (await page.locator('[data-control="new-regular"]').count()) > 0;
+  for (const control of direct ? ["new-regular"] : ["new-run", "start"]) {
     await still(page, 10_000).catch(() => undefined);
     await page.locator(`[data-control="${control}"]`).first().click({ timeout: 5000 }).catch(() => undefined);
     await page.waitForTimeout(900);

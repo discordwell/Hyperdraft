@@ -24,7 +24,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { Reads } from "../grid.tsx";
-import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { ON_PHONE, ZineMap, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { offTo } from "../ways.ts";
 import { EndingPage } from "../end.tsx";
 import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
@@ -42,6 +42,8 @@ import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
+import type { Raised } from "../raise.tsx";
+import { Raise, raisedIn, useRaised } from "../raise.tsx";
 import { FirstParts, PrizeTray } from "../sellers.tsx";
 import { ThingPicture } from "../placed.tsx";
 import type { RestThing } from "../rest.tsx";
@@ -163,7 +165,7 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 }
 
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
-function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
+function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined; /** Taken for nothing: its first tap raises it (raise.tsx). */ readonly raised?: Raised | undefined; readonly up?: ReturnType<typeof raisedIn> | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: cardLabel(props.face), line });
   const shown = faceOf(props.face, props.uid);
@@ -173,31 +175,45 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
     return (
       <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
         <Sold style={{ width: props.size.w, height: props.size.h }} />
-        {props.price !== undefined && <span style={{ height: 20 }} />}
       </span>
     );
   return (
-    <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+    <span className="col" style={{ position: "relative", alignItems: "center", gap: 2, flex: "none" }}>
       {props.at !== undefined && props.onLook !== undefined ? (
         <LookAt at={props.at} label={cardLabel(props.face)} tip={{ title: cardLabel(props.face), line }} onLook={props.onLook} style={BARE}>
           {face}
         </LookAt>
+      ) : props.raised !== undefined ? (
+        <Raise k={props.k} raised={props.raised} name={cardLabel(props.face)} line={line} grows={props.up?.grows ?? RAISED} {...(props.up === undefined ? {} : { out: props.up.out })} about="50% 0%">
+          {face}
+        </Raise>
       ) : (
         <ActionButton actionKey={props.k} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
           {face}
         </ActionButton>
       )}
-      {props.price !== undefined && <Price n={props.price} on={props.k} full={props.full} px={16} />}
+      {props.price !== undefined && (
+        <span data-price-tag="" style={PRICE_TAG}>
+          <Price n={props.price} on={props.k} full={props.full} px={18} />
+        </span>
+      )}
     </span>
   );
 }
 
+/**
+ * What a card for sale costs, on the corner of its picture: whoever sees the card sees it. A tap on it is the card's.
+ * Regression (played by thumb at 844 by 390, 2026-12-24): it stood under a card as high as the screen's half, so the first
+ * row's cards were read on one screen and their prices on the next.
+ */
+const PRICE_TAG: CSSProperties = { position: "absolute", left: -5, top: 6, display: "flex", padding: "3px 7px 2px", background: "var(--ink)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 4, pointerEvents: "none", zIndex: 1 };
+
 /** A row of offered cards that wraps where the page scrolls. At a list's size each has its words whole (card-list.tsx). */
-function Offered(props: { readonly onLook?: (name: string) => void; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
+function Offered(props: { readonly onLook?: (name: string) => void; readonly raised?: Raised; /** How large one is once it is raised, and how far TAKE hangs out (raise.tsx `raisedIn`). */ readonly up?: ReturnType<typeof raisedIn>; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
       {props.cards.map((c) => (
-        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} at={c.at} onLook={props.onLook} />
+        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} at={c.at} onLook={props.onLook} raised={props.raised} up={props.up} />
       ))}
     </div>
   );
@@ -221,13 +237,17 @@ function columnRoom(props: Props): { readonly w: number; readonly h: number } {
 // ---- the run on the zine's page ---------------------------------------------------------------------------------------------
 
 /**
- * The least size the act's page is drawn at on a phone so that every stop on it is a tap across (grid.tsx `zineGeometry`),
- * and never smaller than its room: first as tall as that asks, then as wide. An act's page needs about 400 px of height
- * for its widest row, the sky over it and the key under it, and a phone's room under the bar is 230 to 360.
+ * The size the act's page is drawn at on a phone: its room's, whole, where every stop has a tap to itself there and a ring
+ * that shows who stands in it (grid.tsx `ON_PHONE`); else the least at which every ring is a tap across, first as tall as
+ * that asks, then as wide, in a box that scrolls. An act's page needs about 340 px of height to be whole, and a phone's
+ * room over the kerb is 230 to 360. (Played by thumb at 844 by 390, 2026-12-24: the top row was cut there and the
+ * undercity lay under the edge, on a page that was 80 px too tall.)
  */
 export function zineSize(map: MapFacts, room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   const w0 = Math.round(room.w);
   const h0 = Math.round(room.h);
+  const whole = zineGeometry(map, w0, h0, game, true);
+  if (whole.stop >= ON_PHONE.least && whole.press >= PHONE.tap) return { w: w0, h: h0 };
   const ok = (w: number, h: number): boolean => zineGeometry(map, w, h, game, true).stop >= PHONE.tap;
   for (let h = h0; h <= Math.max(h0, ZINE_MOST.h); h += 20) if (ok(w0, h)) return { w: w0, h };
   for (let w = w0 + 40; w <= Math.max(w0, ZINE_MOST.w); w += 40) for (let h = h0; h <= Math.max(h0, ZINE_MOST.h); h += 20) if (ok(w, h)) return { w, h };
@@ -240,7 +260,9 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
  * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
  * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop, and the
- * highest of them is whole, under the page's signs: the box says that it holds more below (`ScrollMore`), and says nothing of what is above it.
+ * highest of them is whole, whoever stands there with it, clear of the edge the page goes on past. Of the places that do so
+ * it is the nearest at which the box's edges go through the fewest marks (the lead's look at 932 by 430, 2026-12-24: the
+ * page opened with five of them cut through).
  */
 export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
   const g = zineGeometry(map, size.w, size.h, game, true);
@@ -250,8 +272,16 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const ps = spots(open.length > 0 && span(spots(all)) > box.h ? open : all);
   if (ps.length === 0) return { x: 0, y: 0 };
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
-  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.sizeOf(s, true) / 2 - PHONE.gap - g.skyH);
-  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: Math.max(0, Math.min(mid("y") - box.h / 2, ...heads)) };
+  const r = g.stop / 2, most = Math.max(0, size.h - box.h);
+  const within = (y: number): number => Math.max(0, Math.min(most, y));
+  const ways = spots(open), marks = spots(map.stops.map((s) => s.id));
+  const low = within(Math.max(0, ...ways.map((p) => p.y + r + GOES_ON - box.h))), high = within(Math.min(most, ...ways.map((p) => p.y - g.figure.tall - GOES_ON)));
+  /** How many marks an edge of the box goes through, more than a hair of their rim, with the page scrolled to `y`: none at an end of the page. */
+  const cuts = (y: number): number => marks.filter((p) => [...(y > 0 ? [y] : []), ...(y < most ? [y + box.h] : [])].some((edge) => Math.abs(p.y - edge) < r - 2)).length;
+  const want = Math.max(Math.min(low, high), Math.min(high, mid("y") - box.h / 2));
+  // The place nearest to that at which the fewest are cut.
+  const least = Array.from({ length: Math.max(0, Math.floor(high - low)) + 1 }, (_, i) => Math.round(low) + i).concat(want).reduce((a, b) => (cuts(b) - cuts(a) || Math.abs(b - want) - Math.abs(a - want)) < 0 ? b : a);
+  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: least };
 }
 
 /**
@@ -265,7 +295,11 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
   const open = props.looked === true ? (map.next ?? []) : Object.keys(props.open);
   const focus = [...open, ...(map.at === null || map.at === undefined ? [] : [map.at])];
   const focusKey = focus.join(" ");
-  const [right, setRight] = useState(false);
+  const [more, setMore] = useState<readonly Side[]>([]);
+  const read = (el: HTMLElement): void => {
+    const now = sidesMore(el);
+    setMore((was) => (was.join() === now.join() ? was : now));
+  };
   // The box is brought to its focus only when the focus or the sizes change, never on a draw for anything else: the map
   // is a new object each draw, and with it in the effect's keys a finger's scroll was put back whenever the page drew.
   const placed = useRef("");
@@ -279,27 +313,47 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
       el.scrollLeft = to.x;
       el.scrollTop = to.y;
     }
-    setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    read(el);
   });
   return (
-    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
-      <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-        <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
+      <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
+        {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
+        <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
+          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
+        </div>
       </div>
-      <ScrollMore list={ref} name="map-scroll" />
-      {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
-          said the box held more). A picture, never pressed: the page is swiped. */}
-      {right && <MoreRight />}
+      {more.map((side) => (
+        <PageGoesOn key={side} side={side} />
+      ))}
     </div>
   );
 }
 
-/** A chevron at the map box's right edge while the page goes on past it: a picture, never pressed. */
-function MoreRight() {
+type Side = "up" | "down" | "left" | "right";
+/** The sides a box that scrolls holds more at. */
+const sidesMore = (el: Pick<HTMLElement, "scrollLeft" | "scrollTop" | "scrollWidth" | "scrollHeight" | "clientWidth" | "clientHeight">): readonly Side[] => [
+  ...(el.scrollTop > 4 ? (["up"] as const) : []),
+  ...(el.scrollTop + el.clientHeight < el.scrollHeight - 4 ? (["down"] as const) : []),
+  ...(el.scrollLeft > 4 ? (["left"] as const) : []),
+  ...(el.scrollLeft + el.clientWidth < el.scrollWidth - 4 ? (["right"] as const) : []),
+];
+
+/** How deep the page goes into the dark at an edge it goes on past, and the way each chevron points. */
+const GOES_ON = 30;
+const POINTS: Readonly<Record<Side, number>> = { down: 0, left: 90, up: 180, right: 270 };
+
+/**
+ * An edge of the map's box that the page goes on past: it goes into the dark there, under a chevron. A picture, never
+ * pressed: the page is swiped. Regression (played by thumb, 2026-12-24): the box said that it held more below and to the
+ * right, by a strip that took 48 of its 330 px, and nothing of what was cut above it.
+ */
+function PageGoesOn(props: { readonly side: Side }) {
+  const { side } = props, flat = side === "up" || side === "down", at = { up: "top", down: "bottom", left: "left", right: "right" }[side];
   return (
-    <div data-more-right="" aria-hidden="true" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 28, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: "linear-gradient(to right, transparent, var(--ink))" }}>
-      <svg width={14} height={24} viewBox="0 0 14 24" aria-hidden="true">
-        <path d="M3 3l8 9-8 9" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    <div data-goes-on={side} aria-hidden="true" style={{ position: "absolute", ...(flat ? { left: 0, right: 0, height: GOES_ON } : { top: 0, bottom: 0, width: GOES_ON }), [at]: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: `linear-gradient(to ${at}, transparent, var(--ink) 85%)` }}>
+      <svg width={26} height={16} viewBox="0 0 26 16" aria-hidden="true" style={{ rotate: `${POINTS[side]}deg`, flex: "none" }}>
+        <path d="M3 3l10 9 10-9" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -403,8 +457,11 @@ function PhoneRest(props: Props) {
 /** A part that hangs on the wall has this much of the page across. */
 const PRIZE_W = 232;
 
+/** How much larger a card is once it is raised to be read. */
+const RAISED = 1.16;
+
 function PhoneReward(props: Props) {
-  const m = props.model;
+  const m = props.model, raised = useRaised();
   const o = pageObs(m);
   const legal = m.legal;
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
@@ -430,6 +487,8 @@ function PhoneReward(props: Props) {
   const board = boardIn(r.w, r.h - top - least), high = r.h - top - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
+  // Her board lies under the cards where there is room for it, and what is raised over that; else they stand in the middle of it.
+  const under = board > 0 ? board * BOARD_HIGH : (high - size.h) / 2 + PHONE.edge - 2;
   const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
   const partsW = Math.min(r.w, relics.length * PRIZE_W);
   const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
@@ -444,11 +503,11 @@ function PhoneReward(props: Props) {
     <Page {...props} region="reward" way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} />}>
       {!beside && coin}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
-      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} raised={raised} up={raisedIn(under, size.h, RAISED)} take={choice.own === true ? "You keep one. The others go." : "One of them goes into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {relics.length > 0 && (
         <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0, maxWidth: "100%" }}>
           {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
-          <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone />
+          <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone raised={raised} />
         </div>
       )}
       {o !== null && board > 0 && (

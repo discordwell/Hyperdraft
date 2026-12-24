@@ -386,19 +386,27 @@ const NO_CUT: readonly Kind[] = [];
 
 /** How large a beaten boss lies beside its name. */
 const FELLED = { desk: 240, phone: 84 } as const;
-/** How long one lies, as a share of that, where he is taller than most stand: the tower lay over the first letter of its name. */
-const LIES: Readonly<Record<string, number>> = { town_clock: 0.92 };
-
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
+/** One painted with all that is round it hangs on the wall as a print. On a desk it is larger, so high as a share of that, and hangs so much of itself up from the row its name is in, clear of what is offered under it. */
+const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
+const PRINT = { tall: 0.84, up: 0.13 } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
  * fetching here.
  */
-function Felled(props: { readonly enemy: string; readonly px: number }) {
-  const { px } = props, painted = useStore().game.art.picture(`felled/${props.enemy}`);
+function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
+  const px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${props.enemy}`);
+  if (painted !== null && PRINTS.has(props.enemy)) {
+    const tall = Math.round(px * (props.phone ? PAINTED : PRINT.tall)), over = (tall - px * 0.44) / 2, up = props.phone ? 0 : tall * PRINT.up;
+    return (
+      <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
+        <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.max(2, Math.round(px * 0.022))}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
+      </span>
+    );
+  }
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
@@ -406,7 +414,7 @@ function Felled(props: { readonly enemy: string; readonly px: number }) {
       </span>
     );
   return (
-    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * (LIES[props.enemy] ?? 0.62), height: px * 0.44, overflow: "visible" }}>
+    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
         <Art artKey={`char/${props.enemy}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
       </span>
@@ -429,7 +437,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
     );
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, color: "var(--game-brass)", rotate: "-5deg", ...props.at } : {}) }}>
-      {boss !== null && <Felled enemy={boss.enemy} px={props.phone === true ? FELLED.phone : FELLED.desk} />}
+      {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -651,6 +659,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
+    free: does !== "remove" && o.screen.costs === undefined,
     take: (
       <>
         <Glyph name={WORK[does].glyph} size={24} />

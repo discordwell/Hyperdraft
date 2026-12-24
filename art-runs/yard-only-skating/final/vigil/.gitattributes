@@ -52,7 +52,8 @@ char.bailiff.attack.webp -filter -diff -merge
 char.bailiff.hit.webp -filter -diff -merge
 char.oathless.attack.webp -filter -diff -merge
 char.oathless.hit.webp -filter -diff -merge
-char.town_clock.attack.webp -filter -diff -merge
-char.town_clock.hit.webp -filter -diff -merge
 *.prizefighter.webp -filter -diff -merge
 char.prizefighter.*.webp -filter -diff -merge
+*.town_clock.webp -filter -diff -merge
+char.town_clock.*.webp -filter -diff -merge
+pieces/*.webp -filter -diff -merge

@@ -304,8 +304,8 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
   return hit !== undefined && "e" in hit && base.beats({ ...cue, event: hit }, at).some((b) => b.beat === "defeat" && b.who === who);
 }
 
-/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
-const BODY = { falls: 245, last: 310, worn: 190 } as const;
+/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later; and when a lid that rolled off goes over in its own. */
+const BODY = { falls: 245, last: 310, worn: 190, lid: 380 } as const;
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -323,8 +323,9 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + fallsFor(foeAt(at, b.who) ?? "")) / slow - body)));
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
-  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
-  const worn = wornBy(foeAt(at, b.who) ?? "").lies, shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
+  const worn = wornBy(foeAt(at, b.who) ?? "").lies;
+  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: fallsFor(foeAt(at, b.who) ?? "") - BODY.lid } satisfies Ask])];
+  const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }
 

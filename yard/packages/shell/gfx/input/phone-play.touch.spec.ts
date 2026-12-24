@@ -21,6 +21,7 @@ import type { ShellHooks } from "../../src/page.ts";
 import { perform, still, tapOn } from "../drive.ts";
 import type { PhoneRead } from "../phone.ts";
 import { collectPhone } from "../phone.ts";
+import { NEW_RUN, isDirect, waysIn } from "./begin.ts";
 import type { Finger } from "./finger.ts";
 import { ACT_MS, finger } from "./finger.ts";
 import { proveBehind } from "./behind-proof.ts";
@@ -189,10 +190,13 @@ async function playRun(page: Page, f: Finger, info: TestInfo, run: Plan["runs"][
   const url = `${LIVE_PAGE}&seed=${run.seed}`;
   await open(page, url);
   expect(await saw()).toBe("title");
-  await tapOnward(page, f, '[data-control="new-run"]');
-  expect(await saw()).toBe("newRun");
-  await tapOn(page, f, '[data-setting="difficulty-regular"]');
-  await tapOnward(page, f, '[data-control="start"]');
+  if (await isDirect(page)) await tapOnward(page, f, (await waysIn(page))[0]!);
+  else {
+    await tapOnward(page, f, NEW_RUN);
+    expect(await saw()).toBe("newRun");
+    await tapOn(page, f, '[data-setting="difficulty-regular"]');
+    await tapOnward(page, f, '[data-control="start"]');
+  }
   const intro = () => stop(page, info, "intro", stops);
   await pastPanels(page, f, intro);
 
@@ -288,8 +292,7 @@ test("an action behind a click, by touch: opened, backed out of with nothing cha
 test("a play whose only gesture is a key fails the phone run, named", async ({ page, browserName }) => {
   await open(page, LIVE_PAGE);
   const f = await finger(page, browserName);
-  await tapOnward(page, f, '[data-control="new-run"]');
-  await tapOnward(page, f, '[data-control="start"]');
+  for (const way of (await waysIn(page)).filter((w) => !w.includes("data-setting"))) await tapOnward(page, f, way);
   const key = await page.evaluate(() => {
     const y = (window as unknown as Win).__yard;
     const first = y.legal()[0]?.key ?? null;
