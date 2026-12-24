@@ -29,6 +29,7 @@ import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import { givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
+import { Plus } from "../plus.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
@@ -101,7 +102,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
           <span className="display" data-tab-cost="" data-price={priceOf(no, rests)} aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, ...(face.cost === null ? { visibility: "hidden" } : {}) }}>
             {face.cost ?? ""}
           </span>
-          <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, ...(over ? { marginTop: -2 } : {}), fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
+          <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, ...(over ? { marginTop: -2 } : {}), fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}{face.upgraded && <Plus least={13} />}</span>
           <span className="display" aria-hidden="true" data-tab-gives="" style={{ gridArea: "gives", minWidth: 0, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
             {face.also !== undefined && (
               <span data-card-also="" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, lineHeight: 1 }}>
@@ -144,7 +145,6 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
           {[[1, 1, 45], [w - 1, 1, -45], [w - 1, h - 1, 45], [1, h - 1, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x!} y={y!} r={SLIP.bolt} turn={turn!} />)}
         </svg>
       )}
-      {face.upgraded && <span className="sr-only">+</span>}
       <CardOf face={face} />
     </span>
   );

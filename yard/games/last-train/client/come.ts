@@ -43,6 +43,10 @@ export function usePointerMoves(hear: (p: Point) => void): void {
   }, []);
 }
 
+/** Where the mouse is, as far as the page has been told; a finger is nowhere once it has lifted. */
+let mouse: Point | null = null;
+export const mouseAt = (): Point | null => mouse;
+
 /** Presses closer together than this, ms, are one row of them: whoever makes them hurries on, and chooses nothing. */
 const ROW = 500;
 /** How far apart, in the window's px, two of them are made for one place. */
@@ -57,6 +61,7 @@ export function rowWith(was: typeof row, t: number, at: Point | null): typeof ro
 }
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  for (const heard of ["pointermove", "pointerdown"] as const) window.addEventListener(heard, (e) => void (mouse = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null), true);
   window.addEventListener("pointerdown", (e) => void (row = rowWith(row, e.timeStamp, { x: e.clientX, y: e.clientY })), true);
   window.addEventListener("keydown", (e) => void (row = rowWith(row, e.timeStamp, null)), true);
 }

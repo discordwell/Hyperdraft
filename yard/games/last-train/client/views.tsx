@@ -62,8 +62,10 @@ function fightWaits(m: Model, at: Waiting): boolean {
   const v = m.view?.inner.encounter ?? null;
   const enc = encounterOf(pageObs(m));
   if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
-  const holds = comingIn(m, enc, pageObs(m)!.inner.run.day)?.holds ?? 0;
-  if (holds === 0 && Object.keys(m.view!.cars).length === 0) return false;
+  const coming = comingIn(m, enc, pageObs(m)!.inner.run.day);
+  const holds = coming?.holds ?? 0;
+  // An act's boss is drawn first even where he holds for nothing (the motion off): his name and his voice come with him.
+  if (holds === 0 && (coming === null || coming.how === "hard") && Object.keys(m.view!.cars).length === 0) return false;
   const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
   if (stood.some((ms) => ms === null)) return true;
   return !at.hurried && Math.min(...stood.map((ms) => ms!)) < holds;

@@ -16,7 +16,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, CaseDef, CaseId, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -472,7 +472,7 @@ export function RiderHeld(props: { readonly rider: Aboard }) {
 export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
   const held = r.relic === BERTH ? o?.berths?.[0] : undefined;
   const card = held === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === held.card);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${cardLabel(card)}`, text: card === undefined ? r.text : `${cardLabel(card)} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
@@ -673,6 +673,11 @@ export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonl
 }
 
 const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+/** Its name with its "+", or "it" where there is none. */
+const labelAt = (o: Observation, uid: number | null): string => {
+  const c = cardAt(o, uid);
+  return c === undefined ? "it" : cardLabel(c);
+};
 
 /** That nothing waits for it. Regression (a player's look, 2026-12-23): nothing said whether she could go on without a card in it. */
 const BERTH_LATER = "You can do this later.";
@@ -682,7 +687,7 @@ const BERTH_FIRST = `It takes one of your first ${numberWord(BERTH_CARRIAGES.len
 /** What the Berth asks now: a card, or the carriage of the one picked. */
 export function berthAsks(berth: readonly BerthItem[], o: Observation): string {
   const on = berth.find((b) => b.flatcar !== null);
-  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${cardAt(o, on.card)?.name ?? "it"} ride on?`;
+  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${labelAt(o, on.card)} ride on?`;
 }
 
 /** The same under the chart, where nothing else on the page names the Berth. */
@@ -695,7 +700,7 @@ export function BerthCards(props: { readonly berth: readonly BerthItem[]; readon
       {props.berth.map((b) => {
         const c = b.flatcar === null ? cardAt(props.o, b.card) : undefined;
         return c === undefined ? null : (
-          <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Pick ${c.name}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." }}>
+          <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Pick ${cardLabel(c)}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." }}>
             <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
           </BerthCard>
         );
@@ -725,7 +730,7 @@ export function BerthTrain(props: { readonly berth: readonly BerthItem[]; readon
   const phone = useForm() === "phone";
   const { w, h } = phone ? CARRIAGE.phone : CARRIAGE.desk;
   const on = props.berth.filter((b) => b.flatcar !== null);
-  const name = cardAt(props.o, on[0]?.card ?? null)?.name ?? "it";
+  const name = labelAt(props.o, on[0]?.card ?? null);
   return on.length === 0 ? null : (
     <span data-region="berth-train" style={{ display: "flex", flexWrap: props.wrap === true ? "wrap" : "nowrap", alignItems: "flex-end", alignSelf: "center", justifyContent: "center", flex: "none", maxWidth: "100%" }}>
       {props.wrap !== true && <TrainPiece w={w * 1.2} h={h} carriage={null} />}
