@@ -277,14 +277,14 @@ export function fallsFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kin
   return struck.length ? Math.max(...struck.map((id) => hits.get(id)!.at)) + DOWN_MS * slow : 0;
 }
 
-/** The next of those that step out of the fire one after the other sets out so long after the last. */
-const FOLLOWS = 300;
+/** The next of those that step out of the fire is only pointed at (`pace.ts`) so long after the last has set out: it follows while he is put together, before he falls. */
+const FOLLOWS = 80;
 /** How long those a step of theirs brings into the window are still on their way there, in ms from the step's coming: nobody strikes who does not
- * stand yet, nor calls others. The `next` of several that step out one by one follows before that. */
+ * stand yet. The `next` of several that step out one by one does not wait for that, unless one wants it slow. */
 export function comesFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kind' | 'source' | 'targets' | 'by' | 'board' | 'beats'>, next: Pick<Step, 'kind'> | undefined): number {
   if (step.beats.length || still()) return 0;
-  const slow = slowness(true), d = doingOf(before, step.board, step, null, false, false, slow), stands = Math.max(0, ...[...d.lands.values()].map(({ at }) => at));
-  return next?.kind === 'pick' && !d.set ? Math.min(stands, FOLLOWS * slow) : stands;
+  const slow = slowness(true), stands = Math.max(0, ...[...doingOf(before, step.board, step, null, false, false, slow).lands.values()].map(({ at }) => at));
+  return next?.kind === 'pick' && readPace() !== 'slow' ? Math.min(stands, FOLLOWS * slow) : stands;
 }
 
 /** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.
