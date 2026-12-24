@@ -152,7 +152,7 @@ MANUAL = (
         ("Can I lay the same one twice?", "Not while the first still lies there."),
         ("Why does a preview say it is not sure?", "Because something is still open: an order of theirs lies face down and may spring, or a card will be drawn."),
         ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders. "
-         "On what you can pay for the coin is bright.",
+         "The coin is bright under every card you can pay for.",
          "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time.",
          "how many traders can i have", "is there room for more traders"),

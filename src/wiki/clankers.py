@@ -131,8 +131,8 @@ MANUAL = (
          "can i build after the attack"),
         ("How do I get more compute?", "It comes by itself: one more each turn, up to {CAP}. A few cards give more in the next turn, such as Sacrificial Plating.",
          "how do i get more compute", "more energy", "how do i get more money", "not enough compute"),
-        ("Why can’t I play this card?", "It costs more compute than the large dial has left. Or it is a part, and no robot has a mount for it. Or it finds nothing to do. On what you can "
-         "pay for the small clock is white.",
+        ("Why can’t I play this card?", "It costs more compute than the large dial has left. Or it is a part, and no robot has a mount for it. Or it finds nothing to do. The small "
+         "clock is white on every card you can pay for.",
          "why cant i play this card", "costs 4 you have 2", "cant play my card", "what can i pay for",
          "it costs 0 and i cant play it"),
         ("How do I draw more cards?", "When your turn begins your hand fills up to {HAND}. So the more you play, the more you draw.",
