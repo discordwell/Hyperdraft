@@ -6,6 +6,8 @@ the pinned commit (the real one has tests/test_build_yard.py), so what is proved
 before, during and after, and that nothing half done, out of order or doubled is ever live.
 """
 
+import base64
+import hashlib
 import json
 import os
 import re
@@ -17,6 +19,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -60,7 +63,7 @@ class Main:
         git(self.repo, "remote", "add", "origin", str(self.origin))
         scripts = self.repo / "scripts" / "roguelike"
         scripts.mkdir(parents=True)
-        for f in ("publish.sh", "there.sh", "published.py", "picture.py", "check-art.sh"):
+        for f in ("publish.sh", "there.sh", "published.py", "differences.py", "picture.py", "check-art.sh"):
             shutil.copy(ROOT / "scripts" / "roguelike" / f, scripts / f)
         (scripts / "build-yard.sh").write_text(FAKE_BUILD)
         (scripts / "build-yard.sh").chmod(0o755)
@@ -162,6 +165,40 @@ def test_a_new_version_is_live_and_an_open_page_goes_on(main, shelf, site):
     now, before = published.live(shelf)[0], published.live(shelf)[0]["was"][0]
     same = [published.folder(shelf, v) / "build" / "assets" / "same.webp" for v in (now, before)]
     assert same[0].samefile(same[1])
+
+
+@pytest.mark.skipif(not shutil.which("zstd"), reason="the differences are made with the zstd command")
+def test_the_next_version_is_there_as_a_difference_and_a_publish_never_fails_for_it(main, shelf, site, tmp_path):
+    def pin(page: str, name: str) -> tuple[str, bytes]:
+        text = "\n".join(f"let v{hash(i) * 2654435761 % 2**32:x} = {i * 7919 % 10007}" for i in range(4000)) + page
+        main.pin("beast", page, files={name: text, f"{name}.br": zlib.compress(text.encode(), 9)})
+        return name, text.encode()
+
+    def coding(name: str, held: bytes) -> str:
+        said = f":{base64.b64encode(hashlib.sha256(held).digest()).decode()}:"
+        with urllib.request.urlopen(urllib.request.Request(f"{site.url}/roguelike/beast/{name}", headers={"Accept-Encoding": "br, dcb, dcz", "Available-Dictionary": said})) as r:
+            return r.headers["Content-Encoding"]
+
+    name, one = pin("page one", "assets/page-AAAAaaa1.js")
+    code, out = publish(main, shelf, site, "beast")
+    assert code == 0 and "0 differences for 2 files" in out, out
+    name, two = pin("page two", "assets/page-BBBBbbb2.js")
+    code, out = publish(main, shelf, site, "beast")
+    assert code == 0 and "2 differences for 2 files" in out, out
+    assert coding(name, one) == "dcz" and list((shelf / ".incoming").iterdir()) == []
+
+    name, three = pin("page three", "assets/page-CCCCccc3.js")
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "zstd").write_text("#!/bin/sh\nexit 1\n")
+    (tmp_path / "bin" / "zstd").chmod(0o755)
+    code, out = publish(main, shelf, site, "beast", PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}")
+    assert code == 0 and "WARNING: no differences" in out and "page three" in site.get("beast/")[1], out
+    assert coding(name, two) == "br" and list((shelf / ".incoming").iterdir()) == []
+    # Published again with a zstd that works, it gets them; switched off, none are made.
+    assert publish(main, shelf, site, "beast", HYPERDRAFT_YARD_DICTIONARIES="off")[0] == 0
+    assert coding(name, two) == "br"
+    assert publish(main, shelf, site, "beast")[0] == 0
+    assert coding(name, two) == "dcz"
 
 
 def test_publishing_what_is_live_changes_nothing(main, shelf, site):
