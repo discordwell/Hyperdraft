@@ -883,6 +883,7 @@ export class Fight implements C {
     for (const m of this.crew) if (m.d.on.closes !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.closes(this, null, m.d.n, y, rib, by);
     y = Math.floor(y);
     if (y <= 0) return;
+    this.s.now.knit = (this.s.now.knit ?? 0) + Math.min(w.n, y);
     w.n = Math.max(0, w.n - y);
     this.ev.push({ t: "knit", rib, n: y, left: w.n });
     if (w.n === 0) this.shut(rib);
@@ -1984,6 +1985,7 @@ export class Fight implements C {
     for (const a of s.arms.slice()) if (a.on === null && !a.fresh && a.stuck === null && a.out <= 0 && a.waits === null && this.inPlay(a)) this.moment("empty", a);
     this.all("after");
     this.foesAll("after");
+    if ((s.now.knit ?? 0) > 0) this.all("mended", s.now.knit);
     if (s.city > 0) {
       // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
       const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
