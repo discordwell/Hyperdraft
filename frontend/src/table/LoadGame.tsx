@@ -9,6 +9,7 @@ import { enter, leave, listen } from './audio';
 import { letters } from './dress';
 import { groundHere, keepGround } from './ground';
 import { gameHere, loadGame, type GameModule } from './module';
+import { tripped } from './trips';
 import './table.css';
 import './kit/kit.css';
 
@@ -86,9 +87,10 @@ class Whole extends Component<{ children: ReactNode }, { tripped: boolean; lies:
   componentDidCatch() {
     void anewIfOld(); // an older page may not know what a newer server tells it
     const now = Date.now();
+    clearTimeout(this.stands);
+    if (tripped()) return void (this.stands = setTimeout(() => this.setState({ tripped: false }))); // the board stood before that picture and stands without it
     this.trips = [...this.trips.filter((at) => now - at < A_WHILE_MS), now];
     if (this.trips.length > TRIPS) return this.setState({ lies: true });
-    clearTimeout(this.stands);
     this.stands = setTimeout(() => this.setState({ tripped: false }), 500 * this.trips.length);
   }
   componentWillUnmount() {

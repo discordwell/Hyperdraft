@@ -8,6 +8,8 @@ _ = maker("bulwark")
 chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
     "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
+WATER = 4  # attacks a Workshop Sprinkler lasts: without an end to it that one card decided every match against Mirth (2026-12-24)
+
 
 def _stand_guard(s, i, r, p):
     for o in s.seats[i].floor:
@@ -42,20 +44,11 @@ def _cradle(s, i, r, p):
     C.repair(s, r)
 
 
-def _give_back(s, i, target):
-    C.ask(s, i, "give back", "Repair Subroutine", C.repair(s, C.find(s, target)[1]))
-
-
-def _give_options(s, q):
-    return [(o.id, f"Repair Subroutine: hit their {C.named(s, o.id)} for {q.ctx[0]}") for o in s.seats[1 - q.seat].floor if not sealed(o)]
-
-
-def _give_do(s, q, pick):
-    j, r = C.find(s, pick)
-    C.strike(s, j, r, q.ctx[0])
-
-
-C.ASKS["give back"] = C.Asking("Which robot of theirs is hit?", _give_options, _give_do)
+def _rinse(s, i, target):
+    C.repair(s, C.find(s, target)[1])
+    for r in list(s.seats[1 - i].floor):
+        if not sealed(r):
+            C.strike(s, 1 - i, r, 1)
 
 
 def _recall(s, i, target):
@@ -111,13 +104,14 @@ CARDS = (
     gadget("Coolant Cradle", 2, 0, 4, "At the start of your turn, its robot is repaired completely.",
            on={"start": _cradle}),
     # programs and machines
-    program("Repair Subroutine", 2, "Repair a robot of yours completely, and hit a robot of theirs for as much.", _give_back,
+    # It hit one robot for as much: against a crowd that left Bulwark the Sprinkler and nothing else (2026-12-24).
+    program("Repair Subroutine", 2, "Repair a robot of yours completely, and hit every robot of theirs for 1.", _rinse,
             lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)], "No robot of yours is damaged"),
     program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
             in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
     machine("Containment Baffle", 2, "No attacking robot gets more than 5 through to your workshop.", cap=5),
-    machine("Workshop Sprinkler", 3, "Each robot that attacks you is hit for 1 first.", guards=1),
+    machine("Workshop Sprinkler", 3, f"Each robot that attacks you is hit for 1 first. After {WATER} attacks it is empty, and gone.", guards=1, water=WATER),
 )
 
 DECKS = (
@@ -125,7 +119,7 @@ DECKS = (
                "Vault Chassis", (
         *["Embankment"] * 3, *["Bastion Frame"] * 2, *["Containment Sergeant"] * 2, *["Mortar Lieutenant"] * 3,
         *["Vault Chassis"] * 3, *["Sentinel Crane"] * 2, *["Counterweight Walker"] * 2, *["Riot Baton"] * 3,
-        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, "Vault Bracer", *["Reactive Shielding"] * 3,
-        *["Containment Lining"] * 2, *["Bunker Cradle"] * 2, "Coolant Cradle", *["Repair Subroutine"] * 2,
+        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, "Vault Bracer", *["Reactive Shielding"] * 2,
+        *["Containment Lining"] * 2, *["Bunker Cradle"] * 2, "Coolant Cradle", *["Repair Subroutine"] * 3,
         "Containment Recall", "Burnout Protocol", "Containment Baffle", *["Workshop Sprinkler"] * 2)),
 )

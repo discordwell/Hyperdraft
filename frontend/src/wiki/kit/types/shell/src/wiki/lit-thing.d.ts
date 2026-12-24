@@ -12,11 +12,16 @@ export type LitThing = {
     };
     readonly zone?: string;
     readonly who?: string;
+    readonly meant?: true;
 };
-export type Stands = {
+type Flat = {
     readonly x: number;
     readonly y: number;
     readonly w: number;
     readonly h: number;
-    readonly seam?: number;
 };
+export type Stands = Flat & {
+    readonly seam?: number;
+    readonly signs?: readonly Flat[];
+};
+export {};

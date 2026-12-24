@@ -199,7 +199,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
     you["hand"] = [h[0] for h in st.sides[me].hand]
     turn = C.to_move(st)
     if turn == (me, "main"):  # nobody is told of the other side's hand
-        you["can_lay"] = any(m.kind == "lay" for m in C.moves(st))
+        you["can_lay"] = any(m.kind == "lay" for m in C.moves(st))  # the tutorial asks
     cards: dict[str, Any] = {}
     seen: list[Card] = []
     usable = {(m.source, m.n) for m in C.moves(st) if m.kind == "power"} if turn == (me, "main") else set()
@@ -218,6 +218,8 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
     for id, card in st.sides[me].hand:
         cards[id] = _in_hand(st, me, id, card)
         seen.append(card)
+    if you["front"] and (grows := cards[you["front"]].get("can_become")):
+        you["lacks"] = min(len(form["short_of"]) for form in grows)  # so many lights to the nearest of its forms, for the tutorial
     out = {
         "turn": (st.turn + 1) // 2, "whose": "over" if turn is None else "you" if turn[0] == me else "foe",
         "deciding": None if turn is None else turn[1], "no_attack_yet": st.turn == 1 and st.phase != "open", "you": you, "foe": foe,

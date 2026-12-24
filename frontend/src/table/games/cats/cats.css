@@ -66,6 +66,11 @@
 .t-held-card.cats-thing[data-where=hand] > .cats-act { opacity: 1; } /* until it is painted hanging, it comes as it sat */
 .t-held-card.cats-thing[data-where=hand]:has(> .cats-dangle .cats-whole[data-ready]) > .cats-act { display: none; }
 .t-held-card.cats-thing:has(> .cats-dangle .cats-whole[data-ready]) > .cats-dangle { display: block; }
+.cats-dangle > .cats-tag[data-at] { display: none; } /* over a place it says what it is there, and nothing of the others */
+.t-table:has(.cats-place[data-of=couch][data-over]) .t-held-card .cats-tag[data-at=couch] { display: grid; }
+.t-table:has(.cats-place[data-of=sunbeam][data-over]) .t-held-card .cats-tag[data-at=sunbeam] { display: grid; }
+.t-table:has(.cats-place[data-of=bowl][data-over]) .t-held-card .cats-tag[data-at=bowl] { display: grid; }
+.t-table:has(.cats-place[data-over]) .t-held-card .cats-tag:not([data-at]):has(~ .cats-tag[data-at]) { display: none; }
 .t-held-card .cats-whole[data-came] { animation: none; } /* it has come long ago: what is held is a copy, and would come once more */
 .t-held-card.cats-thing { scale: 1; background: none; }
 .t-held-card.cats-thing > .t-held-shadow { inset: auto; left: 50%; top: calc(50% + 118px * var(--k, 1)); width: calc(104px * var(--k, 1)); height: calc(30px * var(--k, 1)); margin-left: calc(-52px * var(--k, 1)); border-radius: 50%; background: radial-gradient(closest-side, rgb(35 15 60 / .5) 30%, transparent); box-shadow: none; } /* a cat's, on the floor under it */
@@ -225,8 +230,8 @@
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
 /* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), over the foot of the clock. */
-.cats-tools[data-picks] .t-end { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
-.cats-tools[data-picks] .t-end:hover { background: #d54d71; }
+.cats-tools :is(.t-yes, [data-picks] .t-end) { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
+.cats-tools :is(.t-yes, [data-picks] .t-end):hover { background: #d54d71; }
 @keyframes cats-sewn { from { scale: .6; opacity: 0; } }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
@@ -237,7 +242,7 @@
 .cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
-.cats[data-phone] .cats-tools[data-picks] .t-end { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
+.cats[data-phone] .cats-tools :is(.t-yes, [data-picks] .t-end) { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
 .cats-flat { opacity: 0; } /* only while a large one sits on it (`flat` of the bout) */
 

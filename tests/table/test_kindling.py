@@ -287,6 +287,15 @@ def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_an
     assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
 
 
+def test_the_last_candle_goes_before_the_empty_deck_that_wins_after_the_turn():
+    # Both win, and it ended its turn with the winning blow standing there (a critic saw Hard do so in Nine Fires, 2026-12-24).
+    st = scene("sizzle", "acornguard", hand=["deepbreath", "firecracker"])
+    st.sides[1].candles, st.sides[1].front.hurt, st.sides[1].deck = 1, 2, []
+    for move in winning(st, 2000):
+        C.do(st, move)
+    assert st.winner == 0 and st.cause != "the deck was empty"
+
+
 def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():
     # Hard stopped here (2026-12-23): it looked for its own win in what was their move, seven times in 4800 matches.
     st = scene("furnace", "sizzle", bench=["sizzle"], foe_bench=["furnace"])  # theirs has an attack more than ours

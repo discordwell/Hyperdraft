@@ -8,7 +8,7 @@ import { BLOW, burnsIn, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Beat, Step } from '../../types';
-import { arrived, type Hearthstone } from './types';
+import { arrived, dealt, type Hearthstone } from './types';
 
 const card = (id: string, attack: number, health: number, more: object = {}) => ({ id, name: id, kind: 'minion', class: 'Neutral', attack, health, max_health: health, keywords: [], ...more });
 const side = (who: string, minions: string[], more: object = {}) => ({ hero: `${who}-hero`, power: `${who}-power`, weapon: null, life: 30, armor: 0, damage_this_turn: 0, minions, hearth: [], face_down: [], graveyard: [], hand: [], hand_size: 0, stones: 1, dim_now: 0, dim_next: 0, mana: 2, ...more });
@@ -189,4 +189,48 @@ it('keeps light on who came this turn until you end it: they went out like a lam
   expect(arrived(now, 'you', of({ new: true, can_attack: true }))).toBe(false); // with Rush or Charge it has all of the light
   expect(arrived(now, 'you', of({ new: false, can_attack: false }))).toBe(false); // it has struck
   expect(arrived(later, 'you', of({ new: true, can_attack: false }))).toBe(false);
+});
+
+it('changes the picture of one that becomes another under what does it, and takes no wound from it: the frog stood there before the bolt, with "-4" (the critic, 2026-12-24)', () => {
+  const song = card('song', 0, 0, { kind: 'spell', class: 'Shaman' }), frog = { ...card('keeper', 0, 1, { keywords: ['Taunt'] }), name: 'Frog' };
+  const was = board(side('you', ['keeper', 'cat']), side('foe', []), [card('keeper', 3, 5), card('cat', 1, 1), song]), now = board(side('you', ['keeper', 'cat']), side('foe', []), [frog, card('cat', 1, 1), song]);
+  const d = doingOf(was, now, { kind: 'play', source: 'song', targets: ['keeper'], by: 'foe' }, null, false, false, 1), at = d.became.get('keeper')!;
+  expect([[...d.became.keys()], d.hits.size, d.grown.size]).toEqual([['keeper'], 0, 0]);
+  expect(at).toBeGreaterThan(200); // the coin, and the way there
+  expect(['as:keeper', 'keeper.attack', 'keeper.health'].map((key) => d.late.get(key))).toEqual([at, at, at]);
+  expect(cuesOf(d).filter((c) => c.voice === 'Shaman').map((c) => c.after)).toEqual([at / 1000]);
+  const giant = { ...card('keeper', 8, 8), name: 'Ember Mountain' }; // one that becomes something larger has not grown either
+  expect(doingOf(was, board(side('you', ['keeper', 'cat']), side('foe', []), [giant, card('cat', 1, 1), song]), { kind: 'pick', source: 'keeper', targets: ['cat'], by: 'foe' }, null, false, false, 1).grown.size).toBe(0);
+});
+
+it('throws his Armor and does not wound him, and a great blow stands for a moment (the critic, 2026-12-24)', () => {
+  const rush = card('rush', 0, 0, { kind: 'spell', class: 'Warrior' }), heroes = [card('you-hero', 0, 27, { kind: 'hero', max_health: 30 }), card('foe-hero', 0, 30, { kind: 'hero' })], cards = [rush, ...heroes];
+  const was = { ...board(side('you', [], { life: 27 }), side('foe', [], { life: 14, armor: 21 }), cards), active: 'foe' } as Hearthstone;
+  const after = (life: number) => ({ ...board(side('you', [], { life, damage_this_turn: 27 - life }), side('foe', [], { life: 14, armor: 27 - life === 21 ? 0 : 21 }), cards), active: 'foe' }) as Hearthstone;
+  const step = (life: number) => ({ kind: 'play', source: 'rush', targets: ['you-hero'], by: 'foe', beats: [], board: after(life) }) as unknown as Step<Hearthstone>;
+  const d = doingOf(was, after(6), step(6), null, false, false, 1);
+  expect([dealt(was, after(6), 'foe'), dealt(was, after(6), 'you')]).toEqual([0, 21]);
+  expect([...d.hits]).toEqual([['you-hero', { much: 21, at: d.flung!.at }]]);
+  expect(d.flung!.who).toBe('foe');
+  expect(d.late.get('foe.armor')).toBe(d.flung!.leaves);
+  expect(cuesOf(d).map((c) => c.voice)).toEqual(expect.arrayContaining(['flung', 'hurt']));
+  const wait = (life: number) => game.leaves!(step(life), was, { by: 'foe', kind: 'attack' } as Step<Hearthstone>) * PACES.normal;
+  expect(wait(6)).toBeGreaterThan(d.flung!.at * 0.92 + 550);
+  expect(wait(17)).toBeGreaterThan(550); // a third of thirty
+  expect(wait(18)).toBe(0);
+  // Armor that a blow takes is a wound, though his life stays.
+  const struck = { ...board(side('you', [], { life: 27 }), side('foe', [], { life: 14, armor: 16, damage_this_turn: 5 }), cards), active: 'foe' } as Hearthstone;
+  expect([dealt(was, struck, 'foe'), doingOf(was, struck, { kind: 'attack', source: 'you-hero', targets: ['foe-hero'], by: 'you' }, null, false, false, 1).flung]).toEqual([5, null]);
+});
+
+it('lights stones that shine again one after the other, each with its note, higher each time: five came at once and without a sound (the critic, 2026-12-24)', () => {
+  const stars = card('stars', 0, 0, { kind: 'spell', class: 'Shaman' }), hearth = ['a', 'b', 'c', 'd', 'e', 'f', 'g'], cards = [stars, ...hearth.map((id) => card(id, 1, 1))];
+  const lit = (mana: number) => board(side('you', [], { hearth, stones: 7, dim_now: 0, dim_next: 0, mana }), side('foe', [], { stones: 0, dim_next: 0 }), cards);
+  const d = doingOf(lit(3), lit(8), { kind: 'play', source: 'stars', targets: [], by: 'you' }, null, false, false, 1), notes = cuesOf(d).filter((c) => /^shines/.test(c.voice));
+  expect([d.kindles!.who, d.kindles!.from, d.kindles!.at.length]).toEqual(['you', 2, 5]);
+  expect(notes.map((c) => c.voice)).toEqual(['shines0', 'shines1', 'shines2', 'shines3', 'shines4']);
+  expect(notes.map((c) => c.after! * 1000)).toEqual(d.kindles!.at);
+  expect(d.late.get('you.mana')).toBe(d.kindles!.at[4]);
+  expect(notes.every((c) => c.voice in sound.voices)).toBe(true);
+  expect(doingOf(lit(8), lit(3), { kind: 'play', source: 'stars', targets: [], by: 'you' }, null, false, false, 1).kindles).toBeNull(); // paying is none
 });

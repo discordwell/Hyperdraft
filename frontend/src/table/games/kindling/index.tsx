@@ -3,7 +3,6 @@ import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { Ending } from './Ending';
-import { isNarrow } from './layout';
 import lesson from './lesson.json';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
@@ -42,7 +41,6 @@ export default defineGame<KinBoard>({
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
   // A phone's strip has room for whose turn it is; the rest stands in the question.
-  yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
@@ -50,7 +48,7 @@ export default defineGame<KinBoard>({
   about,
   beat,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
-  ends: () => 1000, // whoever lost falls first (kindling.css: a match ends)
+  ends: () => 950, // whoever lost falls first (kindling.css: a match ends)
   tell,
   Story,
   Ending,

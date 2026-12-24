@@ -1,5 +1,5 @@
 /** A match by Magic's rules in the page, in both of its dresses: the drafted one and the eight decks'. */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
@@ -73,6 +73,23 @@ describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => 
     fireEvent.keyDown(held, { key: 'Enter' });
     const ghost = () => document.querySelector(game === 'mtg' ? '.ty-plate[data-of=fright][data-ghost] .ty-pt' : '.mx-unit[data-thing=fright][data-ghost] .mx-pt')?.textContent;
     await waitFor(() => expect(ghost()).toBe('3/3'), { timeout: 8000 });
+  });
+});
+
+// The critic, 2026-12-24: Jadelight Ranger explores, so what it will be hangs on two hidden cards. Held over the table it emptied the whole page.
+describe.each(['draft', 'mtg'])('%s, a creature whose strength a hidden card decides, held over the table', (game) => {
+  it.each(['its options', 'all of it'])('stands there with a question mark for each number, and the page stays, whatever is open of the question that follows: %s', async (open) => {
+    const ranger = card('Jadelight Ranger', { power: 2, toughness: 1, base: [2, 1] }), cards = { ...board().cards, ranger }, unsure = { unsure: true }, tripped = vi.spyOn(console, 'error');
+    // All that any of the 387 cards of the cube and the decks leaves open.
+    ahead = board({ stack: [], ask: open === 'all of it' ? { kind: unsure, prompt: unsure, source: unsure, options: unsure, picked: [], least: 1, most: 1 } : { ...board().ask!, options: [{ id: unsure, label: unsure, card: unsure }] }, you: side('p1', { creatures: ['seer', 'ranger'], hand: [unsure], graveyard: [unsure], top: [unsure], exile: [unsure], hand_size: unsure, library: unsure, life: unsure } as unknown as Partial<Side>), cards: { ...cards, ranger: { ...ranger, power: unsure, toughness: unsure, counters: { '+1/+1': unsure }, keywords: unsure } } } as unknown as Partial<MagicBoard>);
+    await sit(game, board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['ranger'], hand_size: 1 }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Jadelight Ranger', kind: 'cast', source: 'ranger' }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=ranger]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    const numbers = (id: string) => document.querySelector(game === 'mtg' ? `.ty-plate[data-of=${id}] .ty-pt` : `.mx-unit[data-thing=${id}] .mx-pt`)?.textContent;
+    await waitFor(() => expect(numbers('ranger')).toBe('?/?'), { timeout: 8000 });
+    expect(numbers('seer')).toMatch(/^\d+\/\d+$/);
+    expect(tripped).not.toHaveBeenCalled();
   });
 });
 
@@ -420,5 +437,68 @@ describe('the draft', () => {
   it.each(['you', 'foe'] as const)('lights the lamp of whoever begins while the first hand is asked about: %s', async (active) => {
     await sit('draft', board({ active, step: 'mulligan', stack: [], ask: { kind: 'mulligan', prompt: '', source: null, options: [], picked: [] } }), [{ ...PASS, id: 'keep', kind: 'keep', label: 'Keep this hand' }]);
     expect([...document.querySelectorAll('.dr-lamp[data-lit]')].map((e) => e.closest<HTMLElement>('[data-who]')!.dataset.who)).toEqual([active]);
+  });
+});
+
+// "To combat" cost somebody the land that was still to be played, in their third turn, and beside it stood a hand without a word (2026-12-24).
+describe.each(['draft', 'mtg'])('%s, the buttons for whoever plays it for the tenth time', (game) => {
+  const own = board({ active: 'you', stack: [], ask: { kind: 'main', prompt: '', source: null, options: [], picked: [] } });
+  const kinds: [string, string][] = [['combat', 'Go to combat without attacking yet'], ['send_all', 'Attack with everything'], ['hold', 'Stop after your own spells too'], ['end', 'End turn']];
+  const moves = kinds.map(([kind, label]): Move => ({ ...PASS, id: kind, kind, label }));
+  const beside = () => [...document.querySelectorAll('.mx-beside [data-move], .ty-beside [data-move]')].map((e) => (e as HTMLElement).dataset.move);
+
+  it('stand beside the big one from when the menu is told so, and in the next match too', async () => {
+    await sit(game, own, moves);
+    expect(beside()).toEqual(['send_all']);
+    await new Promise((r) => setTimeout(r, 900)); // nor does the page ask for what has no button
+    expect(document.querySelector('.t-asked')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(await screen.findByRole('group', { name: /^More buttons: To combat/ })).getByRole('button', { name: 'On' }));
+    expect(beside()).toEqual(['combat', 'send_all', 'hold']);
+    cleanup();
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(beside()).toEqual(['combat', 'send_all', 'hold']));
+  });
+
+  it('stand there while the open hand is up, so that it can be put down', async () => {
+    await sit(game, { ...own, stops: { hold: true, you: [], foe: [] } }, moves);
+    expect(beside()).toEqual(['combat', 'send_all', 'hold']);
+  });
+});
+
+describe.each(['draft', 'mtg'])('%s, what you know lies on top of your library', (game) => {
+  const known = () => [...document.querySelectorAll('.mx-known[data-who=you] [data-look]')].map((e) => (e as HTMLElement).dataset.look), cards = { ...board().cards, bolt: card('Shock', { types: ['Instant'] }), wood: card('Forest', { types: ['Land'] }) };
+
+  // It stood there while the page asked and never again: whoever had left a card there had to remember it (2026-12-24).
+  it('lies on it, the next card in front, and says so by name', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], top: ['bolt', 'wood'] }), cards }));
+    expect(known()).toEqual(['bolt', 'wood']);
+    expect(screen.getByLabelText(/^Your library, next Shock, then Forest/)).toBeTruthy();
+    expect(document.querySelector('.mx-known[data-who=foe]')).toBeNull();
+  });
+
+  it('lies in the middle, and not there too, while you are asked about it', async () => {
+    const keep: Move = { ...PASS, id: 'choose:a', kind: 'choose', label: 'Keep it on top', targets: ['bolt'] };
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], top: ['bolt'] }), cards, stack: [], ask: { kind: 'choice', prompt: 'Scry', source: null, options: [], picked: [] } }), [keep]);
+    expect(known()).toEqual([]);
+  });
+});
+
+describe.each(['draft', 'mtg'])('%s, what lies in exile', (game) => {
+  const priest = card('Banisher Priest', { held: ['bear'] }), bear = card('Grizzly Bears', { held_by: 'Banisher Priest' });
+
+  // The card in exile said who held it, and who held it said nothing (2026-12-24).
+  it('looks out from under the card that keeps it there, and is read there', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer', 'priest'] }), foe: side('p2', { others: ['gun'], exile: ['bear'] }), cards: { ...board().cards, priest, bear } }));
+    const held = document.querySelector<HTMLElement>('[data-thing=priest] .mx-under [data-look=bear]')!;
+    expect(document.querySelectorAll('.mx-under')).toHaveLength(1);
+    fireEvent.click(held);
+    await waitFor(() => expect(document.querySelector('.t-read')).toHaveTextContent('Held by Banisher Priest'));
+  });
+
+  it('counts what lies there face down, and says that nobody knows it', async () => {
+    await sit(game, board({ foe: side('p2', { others: ['gun'], exile: ['bear'], exile_face_down: 14 }), you: side('p1', { creatures: ['seer'], exile_face_down: 1 }), cards: { ...board().cards, bear } }));
+    expect(screen.getByLabelText('Their exiled cards: 15')).toBeTruthy();
+    expect(screen.getByLabelText('Your exiled cards: 1').dataset.say).toContain('One lies face down');
   });
 });

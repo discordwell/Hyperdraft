@@ -36,18 +36,4 @@
 .wk-root .wk-ph .gw-plate h5 { font-size: 14px; }
 .wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
 .wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
-
-/* "How to play" is as wide as a phone's rail, and in half the games' letters wider. */
-.wk-root[data-form=phone] .wk-tab b { font-size: 12px; letter-spacing: -.025em; }
-[data-game=finance] .wk-root[data-form=phone] .wk-tab b { letter-spacing: -.06em; }
-
-/* The frame's form for a phone is one that lies on its side. Held upright, what stands beside each other there stands below each other, until the frame has a form for it. */
-@media (max-width: 560px) {
-  .wk-root :is(.wk-steps, .wk-firsts, .wk-hards, .wk-aboutc) { grid-template-columns: minmax(0, 1fr); }
-  .wk-root .wk-ph:has(> :nth-child(4)) > :not(em) { zoom: .8; } /* three cards beside each other */
-  .wk-root .wk-hits { columns: 1; }
-  .wk-root .wk-allw { columns: 2; }
-  .wk-root .wk-onetop { flex-wrap: wrap; }
-  .wk-root .wk-onetop > :first-child { zoom: 1.6; }
-  .wk-root .wk-onetop > * + * { flex: 1 1 100%; }
-}
+.wk-root[data-form=tall] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 146px !important; }

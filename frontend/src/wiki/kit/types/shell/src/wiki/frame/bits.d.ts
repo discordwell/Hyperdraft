@@ -57,6 +57,14 @@ export declare const CARD_W: {
         readonly tray: 120;
         readonly step: 96;
     };
+    readonly tall: {
+        readonly list: 150;
+        readonly page: 230;
+        readonly pair: 158;
+        readonly peek: 158;
+        readonly tray: 84;
+        readonly step: 104;
+    };
 };
 export type CardPlace = keyof (typeof CARD_W)["desk"];
 export declare function Face(props: {
@@ -72,10 +80,17 @@ export declare function CardBox(props: {
     readonly hold?: boolean;
     readonly still?: boolean;
 }): import("react/jsx-runtime").JSX.Element | null;
-export declare const Cards: (props: {
+export declare const APART: {
+    readonly cards: 14;
+    readonly pairs: 26;
+    readonly pair: 4;
+};
+export declare function listWide(leaf: number, list: number, pairs?: boolean): number;
+export declare const useListWide: (pairs?: boolean) => number;
+export declare function Cards(props: {
     readonly ids: readonly string[];
     readonly hold?: boolean;
-}) => import("react/jsx-runtime").JSX.Element;
+}): import("react/jsx-runtime").JSX.Element;
 export declare function rarityName(say: {
     readonly rarities?: Readonly<Record<string, string>>;
 }, id: string): string;
@@ -127,10 +142,11 @@ export declare function Friends(props: {
 export declare function Things(props: {
     readonly of: readonly string[];
 }): import("react/jsx-runtime").JSX.Element;
-export declare function lineOf(x: AnyEntry): string;
+export declare function few(text: string, most?: number): string;
 export declare function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | null;
 export declare function Row(props: {
     readonly to: string;
     readonly n?: number | undefined;
     readonly on?: boolean;
+    readonly apart?: string | undefined;
 }): import("react/jsx-runtime").JSX.Element | null;
