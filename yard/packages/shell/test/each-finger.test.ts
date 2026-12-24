@@ -74,7 +74,7 @@ function page() {
     },
     /** The browser's own click of a finger's tap; whether the page hears it. `more`: what it says of its pointer. */
     click: (id: number | undefined, x: number, more: object = {}): boolean => {
-      const e = tell("click", id as number, x, 5, id === undefined ? { pointerId: undefined } : more);
+      const e = tell("click", id as number, x, 5, id === undefined ? { pointerId: undefined, pointerType: undefined } : more);
       if (!e.defaultPrevented) under(x).dispatchEvent(new Event("click"));
       return !e.defaultPrevented;
     },
@@ -173,7 +173,7 @@ describe("a tap whose click is late", () => {
     expect([p.click(2, WORK), p.click(3, WORK + 5)]).toEqual([true, true]);
   });
 
-  it("in a browser whose clicks name no finger is told by its place, until the next press", () => {
+  it("in a browser whose clicks name no finger is told by its place", () => {
     const p = page();
     p.down(1, CARD);
     p.up(1, CARD);
@@ -192,6 +192,19 @@ describe("a tap whose click is late", () => {
 // run began. So did every tap: it was pressed again at the next touch elsewhere.
 describe("a tap that has been answered, or never will be", () => {
   const AS_WEBKIT = { pointerId: 1, pointerType: "mouse" };
+
+  it("is over with its click on an iPhone, where that calls itself a mouse's, and the second of two quick ones names the mouse", () => {
+    const p = page(), first = -1381032644, second = first + 1;
+    p.down(first, WORK);
+    p.up(first, WORK);
+    // Its place may be moved into the button a finger came down beside.
+    expect(p.click(first, WORK - 40, { pointerType: "mouse" })).toBe(true);
+    p.down(second, WORK);
+    p.up(second, WORK);
+    expect(p.click(1, WORK, AS_WEBKIT)).toBe(true);
+    p.down(second + 1, CARD, 900);
+    expect(p.heard).toEqual(["work", "work"]);
+  });
 
   it("is over with its click, whatever pointer that names", () => {
     const p = page();
