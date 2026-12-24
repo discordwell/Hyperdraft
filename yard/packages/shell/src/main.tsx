@@ -35,6 +35,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
+import { showText } from "./theme/text.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
@@ -174,6 +175,11 @@ const named = buildRead.then((there) => {
   store.nameCommit(mine.commit);
 });
 installSkin(store.skin);
+// Before the app reads the store, so what is measured as it is drawn anew is measured at the size it has.
+const sizeWords = () => showText(store.getSnapshot().shell.settings.text);
+sizeWords();
+// What was pressed stays in sight, where the rows over it have grown.
+store.subscribe(() => void (sizeWords() && requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }))));
 keepStills(leftStills());
 leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);

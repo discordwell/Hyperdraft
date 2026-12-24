@@ -141,13 +141,36 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 - `ways`, one for each way out: the rules, the Tutorial, the story on the title, the credits, the title. Each has its `go()`.
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
-`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
-the size of the words will, is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later
+is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
 come: a page that gives each a fixed place by its name shows none it does not know.
 
 FULL SCREEN is such a row, and it is there only where the browser can give a page the screen (an iPhone's cannot, and the game
 opened from a home screen has it already). It is not kept for the next visit: a browser opens every page in its window. The Escape that leaves it
 is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
+
+TEXT (normal, large, largest) is one too. It makes every size of the shell's larger, `--fs-2xs` to `--fs-num`: by 15 and by 30 in a
+hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki, the drawers and the
+lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting. So do the names on the wiki's
+shelf, which stand as large as it is wide for, and a title (`--fs-title`), which is a drawing.
+
+- A size the game writes itself follows where it says so: `asText(13)` in place of `13` or `13px`, in a style and in a sheet. A part
+  that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.
+- What finds no room at the largest wraps or scrolls. Look at a page so: `yard.<game>.settings` in the browser's storage with
+  `"text": "largest"`.
+- A page of settings the game draws from data of its own, and not from `rows`, has no such row until it draws one: three choices, each
+  `store.send({ kind: "settings", patch: { text: "largest" } })`.
+
+A page the shell does not draw, a canvas or a window of its own, is reached by no style of the shell's. It is told one factor: 1 at
+the normal size, 1.15 at large, 1.3 at largest. React asks `useTextFactor()` (`src/ui/text-px.ts`); anything else that has the settings
+asks `textFactor(settings.text)` (`src/theme/text.ts`). Such a page has to do four things:
+
+1. Take the factor in as it opens, and again each time the settings change, the way it takes in how loud it is. It is drawn anew at
+   once: the settings lie over it, and he looks at what his press does.
+2. Draw each word he reads by it, `px + Math.min(px, 16) * (factor - 1)`: that is the shell's own rule, so its words and the shell's
+   tips beside them grow alike. A title, and words fitted into a card, stay as they are.
+3. Lay itself out by those sizes. What finds no room wraps or scrolls, and nothing is cut.
+4. At 1, look as it does without.
 
 The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
 link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").

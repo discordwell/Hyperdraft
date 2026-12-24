@@ -12,6 +12,7 @@ import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
+import { sheetAsText } from "../../theme/text.ts";
 import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
 import { ROOM, holeOf, holeWide, wikiForm } from "../room.ts";
@@ -431,9 +432,10 @@ export function WikiRoot(props: WikiRootProps) {
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
   const { why, Plan } = props;
   const reads = useMemo(() => <PageAt key={page} place={place} lit={lit} why={why ?? null} Plan={Plan} />, [page, place, lit, why, Plan]);
+  const sheet = useMemo(() => sheetAsText(FRAME_CSS + (props.css ?? ""), AS_SHELF), [props.css]);
   return (
     <FrameContext.Provider value={frame}>
-      <style>{FRAME_CSS + (props.css ?? "")}</style>
+      <style>{sheet}</style>
       <div
         ref={root}
         className={cls("wk wk-root", props.ground === true && "wk-grounded", tray && "wk-tray-on")}
@@ -558,6 +560,9 @@ const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 },
 const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word. */
 const LEAST_PIC = 24;
+
+/** Whose letters are as large as the shelf is wide for, at every size of the text. */
+const AS_SHELF = /\.wk-tab b\b/;
 
 /** The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges. */
 function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
