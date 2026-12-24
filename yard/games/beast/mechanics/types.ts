@@ -393,7 +393,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   move and puts up n bars). 2026-12-24: `backIfCalm` (where its thing runs in with no panic, n cards drawn and the card is back in his hand).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
  *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `box`, `hypeByLeft`, `blockByLeft`, `leftBack`,
- *   `creepByQuiet`.
+ *   `creepByQuiet`. 2026-12-24: `takeBack` (every card played this turn that lies in his discard pile comes back to his hand, and for
+ *   this fight each is Loud n more), `takeBetter` (the same, each made better too until the fight closes).
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
@@ -410,7 +411,7 @@ export const POOL_WORDS = {
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "takeBack", "takeBetter"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
@@ -705,8 +706,8 @@ export type CageState = {
  * until then (`copy`), and one used up by the thing and not by him (`gone`).
  */
 export type MadeCard = { readonly halved?: number; readonly louder?: number; readonly was?: number; readonly copy?: true; readonly gone?: true };
-/** What may be made of one: a tier better, two of it each Loud `n` more, used up, or half its numbers. */
-export type Remade = "better" | "twice" | "gone" | "half";
+/** What may be made of one: a tier better, Loud `n` more, two of it each Loud `n` more, used up, or half its numbers. */
+export type Remade = "better" | "louder" | "twice" | "gone" | "half";
 
 /**
  * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
@@ -862,14 +863,16 @@ export type CagePort = {
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
   readonly take: (card: number) => void;
   /**
-   * A thing makes something else of a card of his for this fight (cage/made.ts), and it goes to his discard pile, or for
+   * A thing, or a card of his own (Just a Rehearsal), makes something else of a card of his for this fight (cage/made.ts), and it goes to his discard pile, or for
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
    */
   readonly remake: (card: number, to: Remade, n: number) => boolean;
   /** The biggest number on a card of his hand, as its words read now (cage/words.ts `biggestOn`). */
   readonly biggestOn: (card: number) => number;
-  /** Cards things took go back to his hand, or past a full hand to his discard pile. */
+  /** Cards things took go back to his hand, or past a full hand to his discard pile; and cards his own card takes back. */
   readonly give: (cards: readonly number[]) => void;
+  /** The cards he has played this turn that lie in his discard pile, in the order played: used-up cards, and one that came back to his hand, are not among them. */
+  readonly playedOut: () => readonly number[];
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */

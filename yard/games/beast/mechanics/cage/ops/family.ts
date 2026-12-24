@@ -94,6 +94,8 @@ export type RuleKit = {
   /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Tally Counter). */
   readonly headsOf: (th: ThingView) => number;
   readonly heads: () => number;
+  /** Cards have come to his hand in the middle of his turn that he did not draw: whatever reads his hand hears of them as of a draw (cage/foes `drew`). */
+  readonly gotCards: () => void;
   /** Put up n bars, told. */
   readonly addBars: (n: number) => void;
   /** Take n bars down as a thing's cut does, through the `cut` point and no lower than none: returns what it took, which the caller tells. */

@@ -51,7 +51,7 @@ const BUFFERING: JunkCardDef = {
 /** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose! and Tug of War came in their places. */
 const GONE: readonly KindKey[] = ["got_you", "lean_in_hard"];
 /** Cards that are built and offered nowhere yet. */
-const WAITING: readonly KindKey[] = ["hold_it_in"];
+const WAITING: readonly KindKey[] = ["hold_it_in", "just_a_rehearsal"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 

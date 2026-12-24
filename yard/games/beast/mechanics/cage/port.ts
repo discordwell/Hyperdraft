@@ -334,6 +334,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     remake: () => (touch(true), true),
     biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
+    playedOut: real.playedOut,
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
@@ -487,6 +488,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         toHandOrDiscard(es, uid as CardUid);
         inHandAnew(es, uid as CardUid);
       }
+    },
+    playedOut: () => {
+      const { discard } = es.enc.piles;
+      return [...new Set(es.enc.turnState.out ?? [])].filter((uid) => discard.includes(uid));
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {

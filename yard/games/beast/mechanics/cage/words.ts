@@ -18,7 +18,7 @@
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
+import { blockWord, faceNow, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
@@ -835,6 +835,14 @@ export function cageAmounts(es: EncSim, uid: CardUid, on: EnemyUid | null = null
   const inst = es.run.deck[uid];
   const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
   return inst === undefined || def === undefined ? [] : numbersNow(es.game, def, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid }, on);
+}
+
+/** What a hand card's horn says now, 0 for a quiet card, and what a hush keeps in of it (Hold It In). */
+export function hornNow(es: EncSim, uid: CardUid): { readonly n: number; readonly hushed?: number } {
+  const effect = faceNow(es, uid)?.effect ?? [];
+  const at = effect.findIndex((o) => o.op === "mech" && o.id === CAGE && o.ev === "loud"), op = effect[at];
+  const said = cageAmounts(es, uid).find((a) => a.op === at);
+  return { n: said?.n ?? (op?.op === "mech" && typeof op.n === "number" ? op.n : 0), ...(said?.hushed === undefined ? {} : { hushed: said.hushed }) };
 }
 
 /** The biggest number on a card of his hand, as its words read now, its Loud and what its counts make now among them; 0 where they say none, and on a copy a card is played on to read its words. */

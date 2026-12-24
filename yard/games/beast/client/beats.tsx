@@ -1119,8 +1119,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (to === ZONE.palm) {
     return [{ beat: "card", uid: e.card, from, to }, { beat: "pose", who: greyMan(at)!, pose: "palms", ms: ROOM_ACTS.palms.ms, quick: true, as: "attack" }, { beat: "sound", sound: "lamps.out", instead: true }, hold(PALM.wipes, at)];
   }
-  // One he played that comes back to him is laid back in its place, and not drawn (Got Your Nose!, 2026-12-24).
-  if (e.from === "resolving" && e.to === "hand") return [{ beat: "card", uid: e.card, from, to }, { beat: "sound", sound: "card.back", gain: 4, instead: true }];
+  // One he played that comes back to him is laid back in its place, and not drawn (Got Your Nose!, 2026-12-24). Those of
+  // this turn lie face up beside the piles, and come from there (Just a Rehearsal).
+  const lay = e.from === "discard" && e.to === "hand" && at.before?.turn?.played.includes(e.card as unknown as number) === true;
+  if (lay || (e.from === "resolving" && e.to === "hand")) return [{ beat: "card", uid: e.card, from: lay ? ZONE.played : from, to }, { beat: "sound", sound: "card.back", gain: 4, instead: true }];
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it. So does one that burns, and the fire is heard.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall || to === ZONE.furnace ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }

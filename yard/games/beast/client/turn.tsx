@@ -20,6 +20,7 @@ import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { READS_USED } from "../mechanics/cage/box.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
+import { hornNow } from "../mechanics/cage/words.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
@@ -301,6 +302,20 @@ function swapIn(es: EncSim, card: CardUid, target: EnemyUid | null): Pick<PlayPr
   const swaps = target === null || s === null || face === null || !lightsOf(face).swaps ? null : swapsAt(es, s, card, target);
   return swaps === null ? {} : { swaps };
 }
+/** The cards played this turn that a play brings back to his hand (`PlayPreview.comesBack`); a card it draws is not told. */
+function comesBackIn(game: Game, was: GameState, then: GameState): Pick<PlayPreview, "comesBack"> {
+  if (was.screen.screen !== "encounter" || then.screen.screen !== "encounter") return {};
+  const { turnState, piles } = was.screen.enc, hand = new Set(then.screen.enc.piles.hand.map((h) => h.uid));
+  const back = (turnState.out ?? []).filter((uid, i, all) => all.indexOf(uid) === i && piles.discard.includes(uid) && hand.has(uid));
+  if (back.length === 0) return {};
+  const es = encSim({ game, state: then, log: createLog(false) });
+  return {
+    comesBack: back.map((uid) => {
+      const { n, hushed } = hornNow(es, uid);
+      return { uid: uid as unknown as number, loud: n, ...(hushed === undefined ? {} : { hushed }), ...(then.run.deck[uid]!.tier > was.run.deck[uid]!.tier ? { better: true as const } : {}) };
+    }),
+  };
+}
 /** The steps a thing still has to go in a state (`ThingAfter.away`). */
 const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away"> => {
   const away = state === null ? undefined : cageStateOf(state)?.foes?.[uid as EnemyUid]?.away;
@@ -355,6 +370,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
+      ...comesBackIn(game, tried.state, r.state),
       does,
       takes: takenIn(r.events),
       things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, ...awayIn(end?.state ?? null, t.uid), marks: stacksOn(t), ...(t.family.length === 0 ? {} : { titles: Object.fromEntries(t.family.map((m) => [m.id, m.title])) }), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.pulls === undefined ? {} : { pulls: t.pulls }), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),

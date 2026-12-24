@@ -18,6 +18,10 @@
 //   held back, two copies that came round held O-5 off for ever (2026-12-22).
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
+// - `takeBack n`: every card played this turn that lies in his discard pile comes back to his hand, Loud
+//   n more for the rest of the fight; `takeBetter n`: the same, each made better too, which goes back as the
+//   fight closes (Just a Rehearsal; 2026-12-24). It is used up, and what is used up lies in no discard pile, so two copies
+//   give three rounds of a hand and then no more.
 
 import type { CardUid, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
 import { defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
@@ -145,6 +149,19 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "creepByQuiet":
       giveLoose(w, creepAt(t.quiet, n));
       return;
+    case "takeBack":
+    case "takeBetter": {
+      const back = port.playedOut();
+      // Made over where they lie, which sends a card to the discard pile, and taken up after.
+      for (const uid of back) {
+        port.remake(uid, "louder", n);
+        if (ev === "takeBetter") port.remake(uid, "better", 0);
+      }
+      port.emit("turn:back", back.length);
+      port.give(back);
+      if (back.length > 0) kit.gotCards();
+      return;
+    }
     default:
       throw new Error(`the Turn has no word ${String(ev)}`);
   }
@@ -306,6 +323,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "keep your hand for next turn";
     case "creepByQuiet":
       return `give every loose thing 1 Chill, +1 for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
+    case "takeBack":
+    case "takeBetter":
+      return `take back the cards you played this turn from your discard pile, ${ev === "takeBetter" ? "upgraded and " : ""}Loud +${num} this fight`;
     default:
       return ev;
   }
@@ -360,6 +380,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "A card goes in the box until your next turn.";
     case "turn:unboxed":
       return "A card comes back out of the box.";
+    case "turn:back":
+      return `${n === 1 ? "1 card comes" : `${n} cards come`} back from your discard pile, louder.`;
     default:
       return null;
   }
@@ -370,10 +392,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 /**
  * The probe's fight (value.ts `A_FIGHT`), as these words meet it: turns before the one a card is played on, over a fight
  * of three; the share of times Jump Scare can go first; cards drawn after the deal; what is left of Take
- * Cover's Block once the things have moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it. The
+ * Cover's Block once the things have moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it; cards played before one that takes them back. The
  * share of fights with a next turn, and with one after that.
  */
-const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4 } as const;
+const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4, back: 3 } as const;
 /** A card drawn, and a point of Hype, as value.ts prices them: the starter's Surprise!, and what a deck's best reader makes of it in the share of decks and hands that hold one. */
 const CARD = 5 * 0.6;
 const HYPE = 0.45;
@@ -421,6 +443,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return MET.over * MET.next * CARD * BOXED;
     case "creepByQuiet":
       return dread.worth("creepLoose", creepAt(MET.quiet, n), k);
+    // Each is a card drawn that he knows, and louder; made better it gains what a traded one does.
+    case "takeBack":
+      return MET.back * (CARD + fright(n));
+    case "takeBetter":
+      return MET.back * (CARD + fright(n) + SWAP);
     default:
       return 0;
   }
@@ -442,7 +469,12 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeByLeft: "cards left in your hand",
   blockByLeft: "cards left in your hand",
   creepByQuiet: "quiet cards this turn",
+  takeBack: "cards played this turn",
+  takeBetter: "cards played this turn",
 };
+
+/** Why Just a Rehearsal is refused: nothing he has played this turn lies where it takes from. */
+const NOTHING_BACK = "no card you played this turn is in your discard pile";
 
 export const turn: Family = {
   id: "turn",
@@ -456,6 +488,7 @@ export const turn: Family = {
   now,
   grows: GROWS,
   line,
+  refuse: (ev, { port }) => ((ev === "takeBack" || ev === "takeBetter") && port.playedOut().length === 0 ? NOTHING_BACK : null),
   counts: () => [],
   value: (es, s) => value(es, s),
   at,

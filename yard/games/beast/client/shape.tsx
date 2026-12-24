@@ -167,6 +167,9 @@ export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id ==
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `titles`: what the chips of its cards' own marks are then titled. `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
 export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; /** The steps it then still has to go (`FoeState.away`). */ readonly away?: number; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; /** What it then pulls for (`CageThing.pulls`). */ readonly pulls?: number; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
+/** A card he played this turn that a play gives back to him, as it is then: what its horn says, what Hold It In keeps in of that, and whether it is a tier better. */
+export type TakenBack = { readonly uid: number; readonly loud: number; readonly hushed?: number; readonly better?: true };
+
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
  * the screen before the play that pushes it past its nerve). The cage's numbers and his Block only: a card that draws
@@ -204,6 +207,8 @@ export type PlayPreview = {
   readonly swaps?: { readonly in: number; readonly out: number };
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
   readonly back?: true;
+  /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played. Absent where none does. */
+  readonly comesBack?: readonly TakenBack[];
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];

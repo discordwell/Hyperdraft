@@ -930,6 +930,9 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     draw: (n) => draw(s, port, ctx, n),
     dig: (n) => dig(s, port, ctx, n),
     deal: (n) => draw(s, port, ctx, n, true),
+    gotCards: () => {
+      if (s.foes !== undefined) foesDrew(pointCtx(s, port, ctx));
+    },
     calm: () => calm(s, port, ctx),
     calmHardest: () => {
       const uid = pickCalm(s, port, ctx);

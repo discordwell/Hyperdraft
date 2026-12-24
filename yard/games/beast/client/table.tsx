@@ -1708,6 +1708,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
+  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },
   stream: { glyph: "power", bare: true },

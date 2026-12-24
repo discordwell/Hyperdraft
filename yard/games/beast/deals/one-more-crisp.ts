@@ -15,7 +15,7 @@ export const ONE_MORE_CRISP: DealFile = {
   // anyway, a card draws nothing past it, and there are no others. Got Your Nose! is better upgraded by its draw alone,
   // and Hold It In has no other card to save up from.
   leaves: [
-    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "clear_shelves", "warehouse", "gift_card", "got_your_nose", "hold_it_in"] as const).map(kindId),
+    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "clear_shelves", "warehouse", "gift_card", "got_your_nose", "hold_it_in", "just_a_rehearsal"] as const).map(kindId),
     ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
   ],
 };

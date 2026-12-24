@@ -102,7 +102,7 @@ export function stagedShot(staged: Staged): Shot {
 }
 
 /** The cards that have no picture of their own yet, and whose they show until it comes. */
-export const BORROWED: Readonly<Record<string, string>> = { hold_it_in: "quiet_set" };
+export const BORROWED: Readonly<Record<string, string>> = { hold_it_in: "quiet_set", just_a_rehearsal: "night_shift" };
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {

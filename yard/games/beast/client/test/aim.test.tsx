@@ -49,7 +49,7 @@ import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
-import { fightLayout } from "../table.tsx";
+import { encounterOf, fightLayout, loudNow } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
 
@@ -448,13 +448,13 @@ describe("a card picked up, before it is over anything", () => {
 
   it("with no thing to go to, marks the cage where the card says so, and him for the Block it gives with that", () => {
     const then = (k: KindKey, block: number, hp = 50, things: readonly unknown[] = []) => goesOn(lightsOf((game.content.cards[kindId(k)] as ActionCardDef).base), { block, hp, things: {} } as unknown as PlayPreview, { things } as unknown as Parameters<typeof goesOn>[2], { block: 4, hp: 50 });
-    expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [] });
-    expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [] });
-    expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [] });
-    expect(then("duck", 9, 50, [{ uid: 1, inCage: true }]), "with somebody in the cage to calm").toEqual({ cage: true, him: true, things: [] });
+    expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [], cards: false });
+    expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [], cards: false });
+    expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [], cards: false });
+    expect(then("duck", 9, 50, [{ uid: 1, inCage: true }]), "with somebody in the cage to calm").toEqual({ cage: true, him: true, things: [], cards: false });
     // Its bars stay from the next door on: nothing is another number yet.
-    expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [] });
-    expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
+    expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [], cards: false });
+    expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [], cards: false });
   });
 
   /** How the ring on each thing of the row is drawn, by its place: "solid", "dashed", or nothing. */
@@ -528,6 +528,31 @@ describe("a card picked up, before it is over anything", () => {
     const done = engine.step(r.state, `play:${card}` as ActionKey);
     if (!done.ok) throw new Error("Hold It In is not played");
     expect(engine.observe(done.state).turn!.cage.things.map((x) => x.fright)).toEqual(was.map((x) => then[x.uid]!.fright));
+  });
+
+  it.each(FORMS)("Just a Rehearsal rings the cards of this turn that come back, each with the Loud it then has, and not him, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", "eyes"], ["just_a_rehearsal", "surprise", "duck", "prize"]);
+    const card = f.hand[0] as unknown as number;
+    const step1 = engine.step(f.s as BeastState, playOn(f.hand[1] as unknown as number, f.things[0]!));
+    if (!step1.ok) throw new Error("Surprise! is not played");
+    const step2 = engine.step(step1.state, `play:${f.hand[2]}` as ActionKey);
+    if (!step2.ok) throw new Error("Duck is not played");
+    // Prize Nobody Asked For is used up: it lies in no discard pile and does not come back.
+    const step3 = engine.step(step2.state, playOn(f.hand[3] as unknown as number, f.things[1]!));
+    if (!step3.ok) throw new Error("the prize is not given");
+    const now = engine.observe(step3.state).turn!.previews[`play:${card}`]!;
+    expect(now.comesBack).toEqual([{ uid: f.hand[1], loud: 3 }, { uid: f.hand[2], loud: 2 }]);
+    const page = dragged(table(step3.state, boxAt(w, h, form)), card, null, false);
+    expect(ringOf(page, "played")).toBeDefined();
+    expect([ringOf(page, HERO), ringOf(page, "cage"), ringsOn(page, f)]).toEqual([undefined, undefined, [undefined, undefined]]);
+    const lies = pathTo(page, `[data-zone="played"]`)!.at(-1)!;
+    const fan = page.slice(page.indexOf(lies), page.indexOf('data-aim-at="played"'));
+    expect([...fan.matchAll(/data-loud="(\d+)"/g)].map((x) => x[1])).toEqual(["3", "2"]);
+    // Played, they are in his hand and make that noise.
+    const done = engine.step(step3.state, `play:${card}` as ActionKey);
+    if (!done.ok) throw new Error("Just a Rehearsal is not played");
+    const o = encounterOf(engine.observe(done.state))!;
+    expect(o.hand.map((x) => [x.uid, loudNow(engine.observe(done.state), x as never)])).toEqual([[f.hand[1], 3], [f.hand[2], 2]]);
   });
 });
 

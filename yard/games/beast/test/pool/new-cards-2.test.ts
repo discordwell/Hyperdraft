@@ -1,16 +1,19 @@
 // More cards of 2026-12-24, played in a fight as the page plays them: Hold It In keeps his other cards quiet and saves up
-// their noise. The Hall Monitor and the Thousand Eyes have no rule of their own.
+// their noise; Just a Rehearsal gives back what he played, louder. The Hall Monitor and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
-import { enemyDef, faceNow, legalActions } from "../../../../packages/core/src/index.ts";
+import { enemyDef, faceNow, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import { taken } from "../../mechanics/cage/box.ts";
+import { cageOps } from "../../mechanics/cage/data.ts";
 import { landsNow } from "../../mechanics/cage/lands.ts";
+import { unmake } from "../../mechanics/cage/made.ts";
 import { cageAmounts, cageCardText } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
-import { act, cageIn, read } from "../helpers/cage-fixture.ts";
+import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press, thingId } from "../helpers/foe-fight.ts";
 
@@ -144,5 +147,89 @@ describe("Hold It In", () => {
     expect(nerve("monitor")).toBeGreaterThan(8);
     const f = playIn(playIn(holding(["hello"], 0, {}, ["quiet", "monitor"]), 1), 0);
     expect(fright(f)[1]).toBe(2);
+  });
+});
+
+describe("Just a Rehearsal", () => {
+  /** The cards of his hand now, by key, in its order, each with its tier and its Loud. */
+  const held = (f: FoeFight) => now(f).enc.piles.hand.map((h) => {
+    const es = now(f), { card, tier } = es.run.deck[h.uid]!;
+    return [KIND_KEYS.find((k) => kindId(k) === card)!, tier, cageOps(faceNow(es, h.uid)!.effect).at(-1)!.n] as const;
+  });
+  const HAND: readonly Entry[] = ["surprise", "duck", "put_up_bars"];
+  const played = (tier: 0 | 1, opts: FoeFightOpts = {}, row: readonly ThingPut[] = ["monitor", "eyes"]): FoeFight =>
+    playIn(playIn(playIn(foeFight(row, [["just_a_rehearsal", tier], ...HAND], opts), 1, 0), 2), 3);
+
+  it("says what it does, at both faces", () => {
+    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("just_a_rehearsal")]!, t))).toEqual([
+      "Take back the cards you played this turn from your discard pile, Loud +2 this fight. Used up. Quiet.",
+      "Take back the cards you played this turn from your discard pile, upgraded and Loud +2 this fight. Used up. Quiet.",
+    ]);
+  });
+
+  it.each(TIERS)("gives back every card played this turn, each Loud 2 more, and its better face each made better (tier %i)", (tier) => {
+    const f = playIn(played(tier), 0);
+    const loud = (k: KindKey): number => (tier === 0 ? KINDS[k].base : KINDS[k].upgraded).loud + 2;
+    expect(held(f)).toEqual(HAND.map((k) => [k, tier, loud(k as KindKey)]));
+    // The second round is played as the first was, only louder.
+    const before = fright(f);
+    const again = playIn(f, 2);
+    expect(fright(again)).toEqual(before.map((x) => x + loud("duck")));
+    // Used up, so it lies in no discard pile.
+    expect(now(f).enc.piles.exhausted).toContain(f.hand[0]);
+  });
+
+  it("the cards are what they were again as the fight is over", () => {
+    const f = playIn(played(1), 0);
+    const run = structuredClone(now(f).run);
+    expect(f.hand.slice(1).map((uid) => run.deck[uid]!.tier)).toEqual([1, 1, 1]);
+    unmake(run);
+    expect(f.hand.slice(1).map((uid) => run.deck[uid]!.tier)).toEqual([0, 0, 0]);
+  });
+
+  it("is refused while nothing he played this turn lies in his discard pile, and says so", () => {
+    const f = foeFight(["monitor"], ["just_a_rehearsal", "surprise", "lights_out"], { before: (es) => void es.enc.piles.discard.push(...es.enc.piles.unseen.splice(0, 3)) });
+    const why = (g: FoeFight): string | null | undefined => observe(g.game, g.s).screen.view === "encounter" ? (observe(g.game, g.s).screen as { hand: readonly { uid: number; why: string | null }[] }).hand.find((h) => h.uid === (g.hand[0] as number))?.why : undefined;
+    expect(why(f)).toBe("no card you played this turn is in your discard pile");
+    expect(legalActions(f.game, f.s).some((l) => l.key === `play:${f.hand[0]}`)).toBe(false);
+    const next = playIn(f, 1, 0);
+    expect(legalActions(next.game, next.s).some((l) => l.key === `play:${next.hand[0]}`)).toBe(true);
+    // A turn later that card is one of an earlier turn.
+    const later = press(next).after;
+    expect(now(later).enc.piles.discard).toContain(f.hand[1]);
+    expect(now(later).enc.turnState.out ?? []).toEqual([]);
+  });
+
+  it("leaves a used-up card where it is, and takes back none of an earlier turn", () => {
+    const f = playIn(playIn(foeFight(["monitor"], ["just_a_rehearsal", "prize", "surprise"]), 1, 0), 2, 0);
+    expect(held(playIn(f, 0)).map(([k]) => k)).toEqual(["surprise"]);
+  });
+
+  it("two of them give three rounds, and then no more", () => {
+    let f = foeFight(["monitor"], ["just_a_rehearsal", "just_a_rehearsal", "duck"], { pile: [] });
+    f = playIn(playIn(f, 2), 0);
+    f = playIn(playIn(f, 2), 1);
+    f = playIn(f, 2);
+    expect(held(f)).toEqual([]);
+    expect(cage(f).noise).toBe(0 + 2 + 4);
+    expect(legalActions(f.game, f.s).filter((l) => l.action.t === "play")).toEqual([]);
+  });
+
+  it("Office Security's net takes what comes back past four cards", () => {
+    const f = foeFight(["security", "monitor"], ["just_a_rehearsal", "duck", "duck", "hello"], { pile: Array.from({ length: 10 }, () => "duck" as const) });
+    const g = playIn(playIn(playIn(playIn(f, 1), 2), 3), 0);
+    expect(now(g).enc.piles.hand.length).toBeLessThanOrEqual(4);
+    const more = { ...f, s: edit(playIn(playIn(playIn(f, 1), 2), 3).s, (es) => void es.enc.piles.hand.push(...es.enc.piles.unseen.splice(0, 3).map((uid) => ({ uid, paired: false }))), f.game) };
+    const full = playIn(more, 0);
+    expect([now(full).enc.piles.hand.length, taken(now(full)).length]).toEqual([4, 2]);
+  });
+
+  it("Hold It In keeps the louder cards quiet and saves all of it, and starts at none where it was played itself", () => {
+    const f = playIn(playIn(foeFight(["monitor", "eyes"], ["just_a_rehearsal", "hold_it_in", "surprise", "duck"]), 2, 0), 3);
+    const g = playIn(f, 0);
+    expect([horn(g, 1), horn(g, 2), horn(g, 3)]).toEqual([{ n: 1 }, { n: 0, hushed: 3 }, { n: 0, hushed: 2 }]);
+    expect(horn(playIn(playIn(g, 2, 0), 3), 1)).toEqual({ n: 1 + 3 + 2 });
+    const own = playIn(playIn(f, 1), 0);
+    expect(says(own, 1)).toMatch(/Loud 2 so far\.$/);
   });
 });
