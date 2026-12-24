@@ -166,7 +166,7 @@ function Shield(props: { readonly h: number; readonly says: string; readonly giv
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic" };
 const TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
 /** A part of a bill in words, for whoever hears the page. */
-export const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
+const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
 
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). */
 export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean }) {

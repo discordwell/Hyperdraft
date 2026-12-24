@@ -42,7 +42,7 @@ const ON = {
 } as const;
 
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
-export function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
+function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
   if (one >= PARTS_LEAST || parts.length < 3) return { rows: [parts], h: z.h * one };
@@ -88,7 +88,7 @@ const useLook = (form: Form): CSSProperties => {
 /** Whether somebody loses by a ride what the god trick of the line's lead takes: spin's, the 720, is a landing's. */
 const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
 
-export type RideOnProps = {
+type RideOnProps = {
   readonly form: Form;
   readonly turn: LineTurn | null;
   /** Those who stand against her, by the name each has here. */
