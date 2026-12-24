@@ -54,6 +54,8 @@ export const HIS_CSS = `
 .wall-leaf .leaf-purse { width: auto; font-size: 54em; line-height: 1.2; border-top: 0.04em solid color-mix(in srgb, var(--ink) 45%, transparent); padding-top: 0.07em; }
 .wall-leaf .leaf-day:last-of-type { height: 20em; }
 .wall-leaf .leaf-days { gap: 1.5em; }
+/* The leaf on the wall is small: the photograph hangs from its edge, clear of the money and of the days. */
+.wall-leaf > .leaf-photo { right: -32em; bottom: 34em; }
 .wall-leaf > .wall-off { position: absolute; right: 12em; top: 9em; color: var(--slip-ink); }
 .wall-owes { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .desk-slip { position: absolute; left: 25.7%; top: 77.5%; width: 2.5%; height: 2.9%; display: grid; place-items: center; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--his-k) * 34px); line-height: 1; box-shadow: 2px 2px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); pointer-events: none; }

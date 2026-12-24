@@ -122,6 +122,12 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 }
 
 /**
+ * What a lead that went sour is now (rule 118). Regression (played through, 2026-12-24): it said such a lead pays no card.
+ * Every lead that sours is an elite's, and its take of 3 cards comes all the same.
+ */
+export const SOURED = "Harder than it was, and you choose from 3 cards, not 5. It pays the same money and a relic.";
+
+/**
  * What a lead's days say, on every page that tells one: the days left, today counted, and the words. All of it reads
  * `LeadView.lastDay`, the day its arrival named and going cold reads. Regression (a player's log, 2026-12-23): the
  * bottom line said "open until day 10" and its card, on day 9, "Today is the last day it is open".
@@ -129,7 +135,7 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 export function daysOf(l: LeadView, day: number): { readonly left: number; readonly title: string; readonly line: string; readonly after: string } {
   const left = l.lastDay - day + 1;
   const c = l.goesCold;
-  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
+  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, and you choose from 3 cards, not 5. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
   if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
   if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
@@ -275,7 +281,7 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
       {l.joined !== undefined && <Fact size={size} sym="link" tone="hot" tip={{ page: "t:goes-cold", title: "One or the other", line: joinedLine(l.joined) }} data={{ joined: "true" }} />}
       {l.sameCase.length > 0 && <Fact size={size} sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact size={size} sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
-      {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: SOURED }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
       {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}

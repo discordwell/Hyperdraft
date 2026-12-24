@@ -212,7 +212,7 @@ function putExtras(f: Fingerprint, { optional, meter }: CaseProgress): void {
 function putTurn(f: Fingerprint, { enc, run }: EncSim): Fingerprint {
   const ts = enc.turnState;
   f.whole(ts.spendDelta - (ts.answered ?? 0)).whole(enc.encounterSpendDelta).whole(ts.placed ? 1 : 0).whole(ts.played).whole(ts.nextPlayHasBoth ? 1 : 0);
-  return f.whole(enc.delayed.length).whole(enc.swaps.length).whole(run.flags.length).whole(enc.bonusRewards.length).text(enc.outcome ?? "");
+  return f.whole(enc.delayed.length).whole(enc.swaps.length).whole(run.flags.length).whole(enc.bonusRewards.length).whole(enc.wasHit ? 1 : 0).text(enc.outcome ?? "");
 }
 
 /** The key of the one sample every planKey is read on. */

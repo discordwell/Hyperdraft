@@ -109,7 +109,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "street-case", name: "Street case", kind: "term", short: "A random case you play when you walk the beat. Street cases may be played more than once.", forms: ["street cases?", "street leads?"], rules: [111, 122] },
   { id: "goes-cold", name: "Goes cold", kind: "term", short: "A lead past its last day leaves the board: it vanishes, sours, or has a consequence.", forms: ["goes cold", "go cold", "going cold"], rules: [118, 115, 158] },
   { id: "vanishes", name: "Vanishes", kind: "term", short: "A lead that goes cold and is simply gone.", forms: ["vanish", "vanishes"], rules: [118] },
-  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, paying money but no card.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
+  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days. It still pays its money and its relic, but gives you 3 cards to choose from instead of 5.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
   { id: "consequence", name: "Consequence", kind: "term", glyph: "consequence", short: "A lead that goes cold sets a flag that changes a later case.", forms: ["consequences?"], rules: [118] },
   { id: "flag", name: "Flag", kind: "term", glyph: "clue", short: "A named fact about the run, set by what you do, that later cases read.", forms: ["flags?"], rules: [103, 104, 105] },
   // The kit (rules 189-193; story v2 BUILD R4, Her Mark stage 4, wave c). Lower case only, so the Shoeshine Kit is no use;

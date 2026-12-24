@@ -10,7 +10,7 @@ import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, inCas
 import { eco, noir, tune } from "../../wiki/numbers.ts";
 import { relicSays, says } from "../../wiki/reads.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
-import { asItCloses } from "./against.ts";
+import { asItCloses, cardIn, fightOf, inside, plays as playsNow, worn } from "./against.ts";
 
 const hpOf = (id: string): number => {
   const e = Object.values(noir.content.enemies).find((x) => x.id === id)!;
@@ -121,11 +121,20 @@ export const TOGETHER: Proofs = {
   },
   "closing-in-where": {
     says: "fact",
-    shows: "Snap Judgment fills the first step: a Closing In that was played is in the hand again, and one still to be drawn stays in the draw pile.",
+    shows: "Snap Judgment fills the first step: a Closing In that was played is in the hand again, and one still to be drawn stays in the draw pile. At the Anchor it puts Fritz Haller down, which fills his step, and is in the hand again for nothing; with him still up it is in the discard pile.",
     plays: [
       { setup: ninth([card("In", "closing_in"), card("Snap", "snap_judgment"), card("D1", "duck"), ...jabs(3)]), script: [play("In", "Mugger"), play("D1"), check({ check: "pile", pile: "discard", is: ["In", "D1"] }), play("Snap"), check({ check: "case", steps: ["done", [0, 5]] }, hand("J1", "J2", "In"))] },
       { setup: ninth([card("D1", "duck"), card("Snap", "snap_judgment"), card("D2", "duck"), ...jabs(2), card("J3", "jab"), card("In", "closing_in")]), script: [play("D1"), play("D2"), play("Snap"), check({ check: "case", steps: ["done", [0, 5]] }, hand("J1", "J2"), { check: "pile", pile: "draw", is: ["J3", "In"] })] },
     ],
+    pack: () => {
+      const after = (left: number) => {
+        const s = playsNow(worn(inside("closing_time_at_the_anchor", [card("In", "closing_in"), ...ducks(4)]), "mugger", left), "closing_in", "mugger");
+        const { hand: held, discard } = fightOf(s).piles;
+        return { hand: held.filter((h) => cardIn(s, h.uid) === "closing_in").map((h) => h.free), discard: discard.map((u) => cardIn(s, u)) };
+      };
+      const hit = says("closing_in", "damage").base;
+      expect([after(hit), after(hit + 1)]).toEqual([{ hand: [true], discard: [] }, { hand: [], discard: ["closing_in"] }]);
+    },
   },
 
   "shift-drunk": {
