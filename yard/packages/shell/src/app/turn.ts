@@ -32,6 +32,7 @@ import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
 import { byHand } from "../ui/kept-press.ts";
+import { notBegun, seenFirst } from "../ui/seen-first.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 /** What stands on the glass: the page, and what lies over it. */
@@ -94,13 +95,7 @@ export type TurnWorld = {
  */
 async function onTheGlass(ready: Promise<unknown>): Promise<void> {
   await ready;
-  // What goes round for ever is no part of a turn, and may be a sheet's to stop.
-  const moves = document.getAnimations().filter((a) => a.startTime === null && a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
-  for (const a of moves) a.pause();
-  // It is drawn in the first frame, and seen as the second begins.
-  await new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen)));
-  // One whose rule has gone meanwhile, as where the next turn has begun, is cancelled: playing that would start it anew.
-  for (const a of moves) if (a.playState !== "idle") a.play();
+  await new Promise<void>((began) => void seenFirst(notBegun(), began));
 }
 
 /** The browser's own, or null where it has no such thing. */

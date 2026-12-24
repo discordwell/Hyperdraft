@@ -13,10 +13,15 @@ import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { GOLD } from "../../content/act3/index.ts";
+import { KIT } from "../../content/kit.ts";
+import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
+import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
@@ -218,10 +223,9 @@ describe("the one the noise wakes", () => {
 });
 
 describe("the marks of a foe that is felled and has one last thing to do", () => {
-  // Regression (2026-12-22, seen in the film): a Crawler was up its thread and an Eel in the water while its plate and its
-  // intent stood over the place each had left.
-  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("fall with a %s, and none stands over the place it left", (key, laid) => {
-    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], laid, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+  // Regression (2026-12-22, seen in the film): a felled foe's plate and its intent stood over the place it had left.
+  it("fall with a Stair Watch, and none stands over the place he left", () => {
+    const f = foeFight([{ key: "watch", hp: 2 }, { key: "stone" }], ["pick", null, null, null, "brace"], { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
     let felled: number | null = null, whole = 0, gone = 0;
     played(lay(f), (stage, t) => {
       const left = stage.leaving().get(who);
@@ -493,7 +497,7 @@ describe("the last foe of a fight falls", () => {
   });
 
   // Found 2026-12-23 in a film: she walked off, and the number of a wound stayed hanging in the air. Asked for: "gone before she takes the first step".
-  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]], ["a Crawler that drops on her as it falls", [{ key: "crawler", hp: 2 }], [null, null, null, "pick"], true], ["an Eel that shocks her as it falls", [{ key: "eel", hp: 2 }], ["pick", null, null, null, "cairn"], true], ["an Eel whose shock runs back over three blocks", [{ key: "eel", hp: 2 }], [null, "cairn", "cairn", "pick"], true], ["an Eel whose shock her Guard meets in part", [{ key: "eel", hp: 2 }], [null, "brace", "brace", "pick"], true], ["a Watch who hurls his spear as he falls", [{ key: "watch", hp: 2 }], ["pick", null, null, null, "brace"], true]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row, strikes: boolean = false) => {
+  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]], ["a Watch who hurls his spear as he falls", [{ key: "watch", hp: 2 }], ["pick", null, null, null, "brace"], true]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row, strikes: boolean = false) => {
     const s = lay(foeFight(foes, row, { lit: true, len: 5, hard: strikes })), page = standing(s), home = page.stage.actor.ground.home;
     const fx = new Effects(page.replay as never, { now: page.now, loop: () => {}, frozen: () => false } as never, { level: () => "light", numbers: { stands: numbers.stands, then: numbers.then!, place: (said) => (said.n > 0 ? { x: 0, y: 0, w: 1, h: 1 } : null) }, locate: (what) => (what.includes("card") ? null : { x: 0, y: 0, w: 9, h: 9 }) });
     const told: { readonly t: number; readonly x: number; readonly hang: number }[] = [];
@@ -510,16 +514,15 @@ describe("the last foe of a fight falls", () => {
     expect(told.findLast((x) => x.t < cut)!.x).toBe(home);
   });
 
-  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s strike her as it falls before the chime, and turns the page 1.5 s after that blow", (key, row) => {
-    const { seen, ends } = won([{ key, hp: 2 }], row, true), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
+  it("lets a Stair Watch strike her as he falls before the chime, and turns the page 1.5 s after that blow", () => {
+    const { seen, ends } = won([{ key: "watch", hp: 2 }], ["pick", null, null, null, "brace"], true), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
     near(ends[0]!, blow);
     expect(ends).toHaveLength(1);
     expect(chimes).toHaveLength(1);
     const [struck] = hits(seen, (who) => who.startsWith(HERO));
     expect(struck).toBeGreaterThan(blow);
     expect(chimes[0]!).toBeGreaterThan(struck!);
-    // The Eel's meets her Guard, and what goes through it is told a moment later (skin/struck.ts `THROUGH`).
-    expect(Math.abs(cutAt(seen) - struck! - 1515 - (key === "eel" ? 120 : 0))).toBeLessThanOrEqual(15 + STEP);
+    expect(Math.abs(cutAt(seen) - struck! - 1515)).toBeLessThanOrEqual(15 + STEP);
     expect(cutAt(seen) - blow).toBeLessThanOrEqual(2600);
   });
 });
@@ -566,5 +569,75 @@ describe("Wren with little health left", () => {
     expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
     expect(when("hero.lamp", false)).toEqual([]);
     expect(when("hero.breath.in", false)).toEqual(lowest);
+  });
+});
+
+describe("the King's walking house in the replay", () => {
+  const PLAIN = { lit: true, len: 5 } as const;
+  const steps = (row: Row, { past = 0, warm = false, ...more }: { readonly past?: number; readonly warm?: boolean; readonly hp?: number } = {}) =>
+    foeFight([{ key: "kinghouse", move: "Step" }], row, { ...PLAIN, before: (es, c) => { es.run.hp = es.run.maxHp = 300; if (warm) es.run.flags.push(KIT.warmth); Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2, own: { past, stepped: 0 } }); Object.assign(es.enc.enemies[0]!, more); } });
+  const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("house-") ? [[b.move, b.n ?? null]] : [])));
+
+  it("comes nearer on turn one, lifts a foot as her turn starts, and comes down with one and then the other, each blow landing with its foot", () => {
+    const f = foeFight([{ key: "kinghouse" }], [], PLAIN), page = standing(lay(f));
+    const s = page.works(lay(f), () => {});
+    page.rests();
+    expect(own(page.seen)).toEqual([[HOUSE_NEARS, null], [HOUSE_LIFTS, null]]);
+    expect(page.seen.flatMap((c) => c.beats).some((b) => b.beat === "attack" && b.who === foeFigure(f.foes[0]!))).toBe(false);
+    const from = page.seen.length;
+    page.works({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 300, maxHp: 300 } }, row: [] }, () => {});
+    const turn = page.seen.slice(from);
+    expect(own(turn)).toEqual([[HOUSE_STEPS, 0], [HOUSE_STEPS, 2], [HOUSE_LIFTS, null]]);
+    const down = turn.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === HOUSE_STEPS)).map((c) => c.t), struck = hits(turn, (who) => who === HERO);
+    expect(struck).toHaveLength(2);
+    expect(struck[0]! - down[0]!).toBeGreaterThanOrEqual(HOUSE_MS.steps);
+    expect(struck[1]! - down[1]!).toBeGreaterThanOrEqual(HOUSE_MS.then);
+    expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
+  });
+
+  it("falls over where a wall holds a foot, and then gets up", () => {
+    const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
+    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
+    page.rests();
+    page.works({ ...s, row: [] }, () => {});
+    expect(own(page.seen).slice(3)).toEqual([[HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
+  });
+
+  it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
+    const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
+    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
+  });
+
+  it("has the left foot held where the wall is under that one, and goes over only once the right one is down", () => {
+    const { seen } = played({ inner: steps([{ stands: { kind: "wall", health: 60 } }]).s, row: [] }, () => {}), at = (move: string) => seen.find((c) => c.beats.some((b) => b.beat === "own" && b.move === move))!.t;
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(at(HOUSE_TRIPS) - at(HOUSE_STEPS)).toBeGreaterThanOrEqual(HOUSE_MS.then);
+  });
+
+  it("has its first foot held by the shield of the Shield-bearer, with no blow of it", () => {
+    const { seen } = played(lay(steps([], { warm: true })), () => {});
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(hits(seen, (who) => who === HERO)).toHaveLength(1);
+  });
+});
+
+// 2026-12-24, as asked: "a hit which "did nothing" is seen to have done something".
+describe("the King in gold in the replay", () => {
+  const he = (move: string, row: Row, n: number, more: { readonly hp?: number } = {}, whole = n) =>
+    foeFight([{ key: "kinggold", move }], row, { lit: true, len: 5, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.assign(Object.values(c.foes!)[0]!, { n, whole }); Object.assign(es.enc.enemies[0]!, more); } });
+  const beats = (f: ReturnType<typeof foeFight>) => played(lay(f), () => {}).seen.flatMap((c) => c.beats);
+  const own = (all: ReturnType<typeof beats>, his: string) => all.flatMap((b) => (b.beat === "own" && b.move.startsWith(his) ? [[b.move, b.n ?? null]] : []));
+
+  it("has gold knocked off him by each hit too small, goes to her and strikes, and hangs more on", () => {
+    const all = beats(he("Two Blows", ["pick", "pick"], 24));
+    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, giltAt(19, 24)], [GOLD_CHIPS, giltAt(14, 24)], [GOLD_GILDS, giltAt(14 + GOLD.each[0], 24 + GOLD.each[0])]]);
+    expect(all.filter((b) => b.beat === "own" && b.move === STOPPED)).toHaveLength(2);
+    expect(all.flatMap((b) => (b.beat === "attack" && b.who !== HERO ? [b.swing] : []))).not.toContain("sweep");
+  });
+
+  it("has his gold back on him in her Work where it takes him to a notch, and crashes down for his Great Blow", () => {
+    const all = beats(he("The Great Blow", ["pick"], 1, { hp: GOLD.hp[0] - GOLD.hp[0] / GOLD.parts + 1 }, 40));
+    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, GILT.length], [GOLD_GILDS, GILT.length]]);
+    expect(own(all, "king-")).toEqual([[KING_CRASHES, null]]);
   });
 });

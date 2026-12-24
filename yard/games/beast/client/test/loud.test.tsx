@@ -54,7 +54,7 @@ describe("Loud and Quiet (LN731)", () => {
       expect(line.match(/[.!?]/g), word).toEqual(["."]);
       expect(line.endsWith("."), word).toBe(true);
       // Its one job is Fright: it names no other number of the game.
-      expect(line, word).toContain("Fright");
+      expect(line, word).toMatch(/\bfright/i);
       expect(line, word).not.toMatch(/\b(Hype|Block|bars?|draws?|health|prize|push|panic)\b/i);
     }
   });

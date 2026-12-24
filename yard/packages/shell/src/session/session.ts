@@ -213,6 +213,11 @@ export class Session<G extends GameShape> {
     return this.legal().some((l) => l.key === key);
   }
 
+  /** Whether this action shows nothing hidden (`Engine.undoable`), so that UNDO could take it back in every run: read on a copy, nothing is taken. */
+  takesBack(key: string): boolean {
+    return this.from(this.now, key as ActionKey)?.taken.undoable ?? false;
+  }
+
   /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. */
   private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null } | null {
     const { engine } = this;

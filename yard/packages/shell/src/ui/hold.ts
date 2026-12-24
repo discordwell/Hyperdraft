@@ -32,3 +32,37 @@ export function whenHeld(from: number, ms: number, held: () => void): () => void
   wait(Math.max(since > LATE_MS ? HEAR_MS : 0, ms - since));
   return () => clearTimeout(timer);
 }
+
+/** The parts of a pointer's event a hold reads. */
+export type PressPoint = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp: number };
+
+/**
+ * A game's own hold: `held` runs once the press `at` has stood `ms` within `slop` px of where it began. It is read from
+ * `on`, the page's window, since a press that a drag takes over tells its control nothing more. Returns how to call it off.
+ */
+export function holdPress(on: EventTarget, at: PressPoint, slop: number, ms: number, held: () => void): () => void {
+  const own = (e: Event): PressPoint | null => ((e as unknown as PressPoint).pointerId === at.pointerId ? (e as unknown as PressPoint) : null);
+  const move = (e: Event): void => {
+    const p = own(e);
+    if (p !== null && Math.hypot(p.clientX - at.clientX, p.clientY - at.clientY) > slop) stop();
+  };
+  const end = (e: Event): void => {
+    const p = own(e);
+    if (p === null) return;
+    stop();
+    // A finger that stood its time out behind a busy page has held, though no timer ran.
+    if (e.type === "pointerup" && p.timeStamp - at.timeStamp >= ms) held();
+  };
+  const unheld = whenHeld(at.timeStamp, ms, () => {
+    stop();
+    held();
+  });
+  const stop = (): void => {
+    unheld();
+    on.removeEventListener("pointermove", move, { capture: true });
+    for (const over of ["pointerup", "pointercancel"]) on.removeEventListener(over, end, { capture: true });
+  };
+  on.addEventListener("pointermove", move, { capture: true });
+  for (const over of ["pointerup", "pointercancel"]) on.addEventListener(over, end, { capture: true });
+  return stop;
+}

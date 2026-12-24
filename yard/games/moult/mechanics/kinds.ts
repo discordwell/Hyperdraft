@@ -14,7 +14,7 @@ export const ONCE = relicId("fare");
 export type Does =
   /** Moult now, beside the turn's own; at 1 Might for every n Shell. */
   | "moult" | "moultAt"
-  /** Moult because Shell was gained, at 1 Might for every n Shell (On and Straight Off). */
+  /** Moult because Shell was gained, at 1 Might for every n Shell (Can't Keep a Thing On). */
   | "moultAgain"
   /** Half her Shell is shed for 1 Might for every n, and it is no moult. */
   | "shedHalf"

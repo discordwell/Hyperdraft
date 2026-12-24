@@ -16,7 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { tierName } from "../../mechanics/course/words.ts";
+import { levelName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -26,8 +26,7 @@ import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { HAND_SAYS, heldFor } from "../phone/words.tsx";
-import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
+import { courseOf, faceOf, raisesTo } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -125,7 +124,7 @@ describe("a card's next tier", () => {
         const truth = faceOf({ ...cardIn(up, uid), upgrade: null }, uid, up);
         expect(next!.face, `${c.name} at ${t}`).toEqual(truth.face);
         expect(next!.said.line, `${c.name} at ${t}`).toBe(truth.said.line);
-        expect(next!.said.title).toBe(`${c.name}, raised to ${tierName(t + 1)}`);
+        expect(next!.said.title).toBe(`${c.name}, raised to ${levelName(t + 1)}`);
       }
     }
   });
@@ -134,20 +133,18 @@ describe("a card's next tier", () => {
   // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
   // tier changes (course/forge.ts `raisable`), never offered them. A raise adds to both now (2026-12-22), so the card
   // with no raise is one whose words are made the same a tier up.
-  it("is none where a tier up changes nothing of the card, and no card's own words say how to open one", () => {
+  it("is none where a tier up changes nothing of the card", () => {
     const o = observe(game, REGULAR);
     const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
     for (const d of pool) {
       const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9001: { uid: 9001, card: d.id, tier: 1, lifetime: "run", origin: "9001" } } } } as typeof REGULAR;
       const ob = observe(game, s);
       const c = ob.run.deck.find((x) => (x.uid as unknown as number) === 9001)!;
-      const said = faceOf(c, 9001, ob).said.line;
       if (raisesTo(c)) {
         expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
       } else {
         expect(nextFace(c, 9001, ob), d.name).toBeNull();
       }
-      expect(said, d.name).not.toContain(PEEK_LINE);
     }
     // The Lampstone and the Cairn, as the finding names them.
     for (const name of ["Lampstone", "Cairn"]) {
@@ -636,21 +633,5 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
       if (!raisesTo(offered[i]!)) expect(page, offered[i]!.name).not.toContain(`data-peek-of="${uid}"`);
       else expect(page, offered[i]!.name).toContain(`data-peek-of="${uid}" data-peek-tier="${offered[i]!.tier + 1}"`);
     });
-  });
-});
-
-// The owner's fresh player, 2026-12-22: the right-click's own view, open on the raised faces, still said "Right-click it to
-// see it raised."
-describe("a card's words once they are held", () => {
-  const words = { title: "Pick", line: `Hit 5 or dig 2. ${PEEK_LINE}` };
-
-  it("no longer say how to open what is open, by a mouse or a finger", () => {
-    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit 5 or dig 2." });
-    expect(heldFor("touch", words)).toMatchObject({ line: "Hit 5 or dig 2. Hold it to see it raised.", held: "Hit 5 or dig 2." });
-  });
-
-  it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {
-    expect(heldFor("touch", words, HAND_SAYS).held).toBeUndefined();
-    expect(heldFor("mouse", { title: "Rubble", line: "It is never laid." })).toEqual({ title: "Rubble", line: "It is never laid." });
   });
 });
