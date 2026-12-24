@@ -114,16 +114,29 @@ export const pocket = (earned: Use[], blood: Pick<Hands, "blood" | "bloodMax">):
   lights: (n) => void earned.push({ v: "lights", n }),
   card: (id, level, way) => void earned.push({ v: "card", id, ...(level === 1 ? { way } : {}) }),
   lose: (id, uid) => void earned.push({ v: "lose", id, ...(uid === undefined ? {} : { uid }) }),
-  further: () => void earned.push({ v: "further" }),
+  further: (taken) => void earned.push(taken ? { v: "further", taken } : { v: "further" }),
+  fuse: () => void earned.push({ v: "fuse" }),
+  away: (days, whose) => void earned.push({ v: "away", days, whose }),
+  brings: (gives) => void earned.push({ v: "brings", gives }),
+  wins: (per) => void earned.push({ v: "wins", per }),
+  giveBack: () => void earned.push({ v: "giveBack" }),
+  wreck: (foes) => void earned.push({ v: "wreck", foes }),
   twin: () => void earned.push({ v: "twin" }),
   home: () => void earned.push({ v: "home" }),
   know: (what) => void earned.push({ v: "know", what }),
-  parts: (family, rarity) => void earned.push({ v: "parts", family, rarity }),
-  person: () => void earned.push({ v: "person" }),
+  parts: (family, rarity, n) => void earned.push({ v: "parts", family, rarity, ...(n === 3 ? {} : { n }) }),
+  person: (n) => void earned.push(n > 1 ? { v: "person", n } : { v: "person" }),
+  off: () => void earned.push({ v: "off" }),
   gain: (id) => void earned.push({ v: "gain", id }),
   next: (how) => void earned.push({ v: "next", how }),
   promise: (id) => void earned.push({ v: "promise", id }),
   fight() {
     throw new Error("a fight cannot start another");
+  },
+  leads() {
+    throw new Error("only an event has pages of its own");
+  },
+  risk() {
+    throw new Error("only an event has pages of its own");
   },
 });
