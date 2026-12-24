@@ -13,8 +13,8 @@ const NOBODY_MOVE = caseId("nobody_move");
 const PIKE = enemyId("lonnie_pike");
 const AGNES = enemyId("agnes_bloor");
 
-/** The rule, read before the first card and on him while he stands behind her. */
-const RULE = "Your hit on him lands on Agnes, and shakes him. While he's Shaken, your hits land on him.";
+/** The rule, read before the first card and on him while he stands behind her. Two lines on a phone: a third lies under the cards of whoever owes you one. */
+const RULE = "Until he's Shaken, your hit on him lands on Agnes, and shakes him.";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 

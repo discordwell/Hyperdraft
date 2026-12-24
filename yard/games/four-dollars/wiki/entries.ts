@@ -6,8 +6,8 @@ import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
 import type { CaseDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemiesOfCase } from "../../../packages/core/src/index.ts";
-import type { SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
+import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/src/index.ts";
+import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
 import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, REST, eco, pays, tune } from "./numbers.ts";
@@ -85,7 +85,7 @@ const KNOWN: Readonly<Record<string, string>> = {
   "street-case": "A small fight you walk into on a day with nothing to follow up and no day off to take.",
   vanishes: "Once its last day is over the lead is gone, and nothing else happens.",
   piece: "One of the things you gather for the last fight: the book, a bell, a candle, a chant or the chalk.",
-  gold: `Money for the shop, and for whoever comes to your door to sell. You start with $${eco.startGold}.`,
+  gold: `Money for the shop, and for whoever comes to your door to sell. You start with $${eco.startGold}, and an ordinary case pays ${pays("normal")}.`,
   "rare-pity": "Each common card you are offered makes a rare one a little more likely the next time.",
   profile: "What the game remembers from one run to the next.",
 };
@@ -99,11 +99,11 @@ const PLAIN: OwnEntries["plain"] = {
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
   bleeding: "Whoever has it loses that much health as their turn starts, and one less each time. Nothing stops it.",
   block: "It stops damage before you lose health. What is left of it is gone when your next turn starts.",
-  boot: "One of the five symbols at the foot of a card. It stands for brute strength: kicking a door in.",
-  lens: "One of the five symbols at the foot of a card. It stands for looking closely.",
-  lips: "One of the five symbols at the foot of a card. It stands for talking somebody round.",
-  key: "One of the five symbols at the foot of a card. It stands for getting into places.",
-  book: "One of the five symbols at the foot of a card. It stands for knowing things.",
+  boot: "One of the five symbols. Lay the card on the case, and it fills a circle that asks for this one. It stands for brute strength: kicking a door in.",
+  lens: "One of the five symbols. Lay the card on the case, and it fills a circle that asks for this one. It stands for looking closely.",
+  lips: "One of the five symbols. Lay the card on the case, and it fills a circle that asks for this one. It stands for talking somebody round.",
+  key: "One of the five symbols. Lay the card on the case, and it fills a circle that asks for this one. It stands for getting into places.",
+  book: "One of the five symbols. Lay the card on the case, and it fills a circle that asks for this one. It stands for knowing things.",
   wild: "A symbol that fits every step, whatever the step asks for.",
   spend: "You lay a card on the case instead of playing it. It costs no energy, it does nothing it says, and its symbol goes on the case when you end your turn.",
   "spend-limit": `How many cards you may lay on the case in one turn. It is ${tune.spendLimit}, and some cards allow you more.`,
@@ -374,6 +374,7 @@ const RULES: Readonly<Record<string, string>> = {
 
 /** What tells somebody from another of the same name: where one meets them. */
 const BESIDE: OwnEntries["beside"] = {
+  "v:a_truck_off_pier_nine_act1": "in Act 1", "v:a_truck_off_pier_nine_act3": "in Act 3",
   "e:the_new_man": "in Act 1", "e:man_at_the_fire": "in Act 3", "e:big_sal": "in his back office", "e:big_sal_masked": "in the mask",
   "e:breakwater_bootlegger": "at the breakwater", "e:ferry_bootlegger": "on the ferry", "e:breakwater_torpedo": "at the breakwater", "e:roxy_torpedo": "at the Roxy", "e:roxy_dick": "at the Roxy",
   "e:the_owls_doorman": "at the Owl", "e:ore_car_man": "with the ore car", "e:pale_crawler_act2": "in Act 2", "e:pale_crawler": "in Act 3", "e:pier_diver": "under the pier", "e:diver": "at the sluice gate",
@@ -488,6 +489,32 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
   ].map(comes);
 };
 
+// ---- the rooms with nobody in them ----------------------------------------------------------------------------------
+
+/** The cases nobody comes to: no foe's page could tell of them, so each is told as an event with a way for each step (events.ts). */
+const roomCases = [...facts.values()].filter((f) => enemiesOfCase(content, f.def).size === 0);
+/** A room whose steps are open for a turn each, filled or not (mechanics rooms/act2/lines.ts), and what is remembered of one left alone. */
+type Lines = { readonly rule?: { readonly id?: string; readonly warns?: Readonly<Record<string, string>> } };
+
+function roomEntry(f: CaseFacts): EventEntry {
+  const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
+  const { rule } = (def.mech?.["case"] ?? {}) as Lines, turnly = rule?.id === "lines";
+  const odd = (noirOwn.caseParts?.(def.id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
+  const text = (odd.length > 0 ? odd : [...(ROOMS[def.id] ?? sceneLines(f))]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you\./, "$1 hits you for $2 every turn.")).join(" ");
+  const ways = def.beats.flatMap((b, i): Way[] => {
+    const next = def.beats[i + 1], many = b.steps.length > 1 && b.any !== true;
+    const then = turnly ? "" : next === undefined ? (many ? "When all of these are full, the case closes." : "The case closes.") : cap(opensNext(b, next).trim().replace(/^Then /, ""));
+    return b.steps.map(({ key }) => {
+      const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), onHard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill), hard = onHard === "" ? "" : `On Hard, ${onHard}`;
+      const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
+      return { name: turnly ? `Turn ${i + 1}: ${s.name}` : s.name, asks: asked(s.text), gives: [does, hard, left, then].filter((x) => x !== "").join(" ") || "Nothing, but it doesn't ring any more." };
+    });
+  });
+  const leave = optional === null ? [] : [{ name: `You can leave this one: ${optional.name}`, asks: asked(optional.text), gives: cap(filled(optional.reward.replace(/^Gain /, "you get ").replace(/([^.!?])$/, "$1."))) }];
+  return { id: def.id, name: def.name, kind: "room", act: def.act, ...(def.act > 1 ? { waits: { act: def.act } } : {}), pic: `bg/case/${def.id}`, ...(text === "" ? {} : { text }), ways: [...ways, ...leave] };
+}
+export const rooms: readonly EventEntry[] = roomCases.map(roomEntry);
+
 // ---- the days -------------------------------------------------------------------------------------------------------
 
 const stop = (id: string, word: string, name: string, line: string, pic: string): StopEntry => ({ id, word, name, line, pic });
@@ -530,13 +557,19 @@ const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) 
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
-  wild: "c:see_through_him", drunk: "c:rotgut", miss: "c:ricochet", spend: "c:jimmy", rival: "c:beat_him_to_it", bleeding: "c:cheap_shot", block: "c:duck", both: "c:inside_job", paired:
+  wild: "c:see_through_him", drunk: "c:rotgut", miss: "c:ricochet", spend: "c:jab", rival: "c:beat_him_to_it", bleeding: "c:cheap_shot", block: "c:duck", both: "c:inside_job", paired:
   "c:pick_the_lock", step: "c:by_the_book", flee: "c:talk_him_down", "off-duty": "r:late_hours", grit: "c:knuckle_up", exposed: "c:rough_up", drink: "c:shot_of_rye", exhaust: "c:burn_the_letter",
   pocket: "c:ace_in_the_hole", draw: "c:snoop", energy: "c:coffee_royale", hesitate: "c:everybody_freeze", "dead-symbols": "r:hair_of_the_dog", shaken: "c:sweet_talk", scry: "c:canvass", hunch:
   "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:follow_the_trail", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
   "r:dots_way_with_a_lock", book: "r:little_black_book", lips: "r:party_line", wave: "e:nightbird", junk: "e:ragpicker", advance: "e:runner", upgrade: "s:study", case: "s:case", elite: "s:hard",
   fence: "s:shop", rest: "s:rest", study: "s:study", boss: "s:boss",
 };
+
+/** Whoever types the name of a case finds the people in it: their pages have its turns and its steps. */
+const IN_CASES: Readonly<Record<string, readonly string[]>> = Object.values(content.cases).reduce<Record<string, string[]>>((all, c) => {
+  for (const e of enemiesOfCase(content, c)) (all[`e:${e}`] ??= []).push(c.name);
+  return all;
+}, {});
 
 export const entries: OwnEntries = {
   // A blow's sign is named after what it draws.
@@ -570,10 +603,13 @@ export const entries: OwnEntries = {
   ],
   groups: GROUPS,
   groupOf: (id) => GROUP_OF.get(id) ?? "made",
+  signsOn: (id) => faceSymbols(content.cards[id as keyof typeof content.cards]!, 0),
   does: (id) => DOES.filter(([, re]) => re.test(says(id))).map(([what]) => what),
   asks: {
+    ...IN_CASES,
+    "t:act": ["how many days"],
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
-    "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
+    "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins", "how much money do I get", "how do I get money"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
     "s:rest": ["how do I rest"], "s:hard": ["what is a hard case", "hard cases"], "s:boss": ["what is the boss", "what do I get for beating the boss", "what does a boss pay"], "s:shop": ["what is the shop", "where is the shop"],
     "t:favor": ["favor"], "t:incoming": ["broken heart"], "t:undo": ["take back", "how do I undo"],
   },
@@ -581,6 +617,7 @@ export const entries: OwnEntries = {
   pairsBy: PAIRS,
   foes: FOES,
   fightLines,
+  toldIn: Object.fromEntries(rooms.map((v) => [v.id, v.id])),
   stops,
   signs,
 };
