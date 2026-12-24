@@ -31,7 +31,7 @@ const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
 
 /** The pool as a play leaves it. */
-type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind">;
+type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry">;
 
 /** The mana's words: all she may spend now, and what each colour holds. */
 export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {

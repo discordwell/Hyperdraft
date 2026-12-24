@@ -176,17 +176,20 @@ function wordsSize(es: EncSim, s: FallState, f: Follower): number {
   return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : EACH_KEYWORD * borrowed(es, s, f).size);
 }
 
+/** What one of hers adds to the power and the toughness of each creature on her floor, itself among them (The Loneliest Whale, practised). Of two the bigger counts. */
+const allSize = (es: EncSim, s: FallState): number => floorStatic(es, s, "all_size");
+
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
   let n = Math.max(0, top.power - (top.holes ?? 0) + top.growth + top.pump.power + wordsSize(es, s, top));
   for (const g of top.guests) n += Math.max(0, g.power + g.growth + g.pump.power + wordsSize(es, s, g));
-  n = Math.max(0, n + s.floorPump.power);
+  n = Math.max(0, n + s.floorPump.power + allSize(es, s));
   return top.slimed === true ? Math.ceil(n / 2) : n;
 }
 /** Its whole toughness now, damage not taken off. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
-  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
+  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness + allSize(es, s);
   if (top.guests.length > 0) {
     for (const g of top.guests) n += g.toughness + g.growth + g.pump.toughness + wordsSize(es, s, g);
     n += keepsakeStatic(es, s, "host_tough");

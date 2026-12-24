@@ -68,6 +68,13 @@ function newBody(id: number, key: string, tier: number, card: number | null, pow
   };
 }
 
+/** What the words of a card would add to its own body, were it to join now ("+2/+2 for each empty place"). */
+export function sizeToJoin(es: EncSim, s: FallState, key: string, tier: number): number {
+  const f = newBody(s.nextId, key, tier, null, 0, 0);
+  const then = { ...s, followers: [...s.followers, f] };
+  return ownStatic(es, then, f, "size") + ownStatic(es, then, f, "all_size");
+}
+
 const without = <T>(xs: T[], x: T): boolean => {
   const i = xs.indexOf(x);
   if (i >= 0) xs.splice(i, 1);
