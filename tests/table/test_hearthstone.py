@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import random
 from math import inf
+from pathlib import Path
 
 import pytest
 
@@ -1258,3 +1259,9 @@ def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
     maiden = hold(game, me, "mirror_maiden")[0]
     game.core.sides[me].mana, game.core.sides[me].tended = 5, "burn"
     assert f"play:{maiden}" in bots_turn(game, me, "Mage", level)
+
+
+def test_every_painting_of_the_game_has_its_figure_cut_out():
+    """Without an outline the whole painting is set in lead, and at the size of the table nobody sees who stands there."""
+    cut = json.loads((Path(__file__).parents[2] / "frontend/src/table/games/hearthstone/glass/outlines.json").read_text())
+    assert {c.art.split("/")[-1] for c in CARDS.values()} - set(cut) == set()

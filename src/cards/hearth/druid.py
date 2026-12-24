@@ -99,7 +99,7 @@ spell(D, "awaken", "Awaken", 5, "A minion steps out of your hearth into play, wi
       playable=lambda g, me: "Your side is full" if len(g.sides[me].board) >= 6 else None,
       across="A minion steps out of their hearth into play, with Rush.")
 
-token(D, "treant", "Treant", 2, 2, 2, "Rush.", "ravnica/wood_elves", "Rush")
+token(D, "treant", "Treant", 2, 2, 2, "Rush.", "ravnica/trostling", "Rush")
 spell(D, "the_woods_walk", "The Woods Walk", 5, "Summon three 2/2 Treants with Rush. Ember: Summon one.",
       "ravnica/korozda_the_tangle", lambda g, me, src, t: g.summon(me, "treant", 3),
       ember=lambda g, me, card, t: g.summon(me, "treant"),
