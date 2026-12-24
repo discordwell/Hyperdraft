@@ -740,7 +740,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[row.body];
       if (body.posed || body.falls !== "lets") continue;
       const strikes = { ...STRIKES, ...body.strikes }, of = (cast: Cast, name: string): number => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y, high = (cast: Cast): number => of(cast, "fist1") - of(cast, "sleeve1");
-      for (const ready of [undefined, ...Object.keys(body.strikes)]) for (const back of [false, true]) {
+      for (const ready of [undefined, ...Object.keys(body.strikes ?? {})]) for (const back of [false, true]) {
         const cast = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes }), told = { struck: null, walked: null, ...(ready === undefined ? {} : { ready }) };
         for (let i = 0; i < 40; i++) cast.animate(1 + i * 0.02, 0, 0, null, told);
         settle(cast.root);
@@ -806,7 +806,7 @@ describe("the bodies out of files", () => {
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
     expect(bodiesAt("larder")).toEqual(["scuff", "brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute", "crawler", "cook"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "grimshaw", "brute", "crawler", "cook"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
   });
 

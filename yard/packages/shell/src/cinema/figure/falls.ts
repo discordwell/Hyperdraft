@@ -51,6 +51,8 @@ export type Fall = {
   readonly apart?: number;
   /** He goes over from where his feet are: no blow throws him up or back as he falls, however heavy (stage/director.ts `DirectorEnv.stays`). */
   readonly stays?: true;
+  /** It is his heels he goes over from, however far behind him they are: the feet of one who is as broad as a door would slide out from under him else. */
+  readonly heels?: true;
   /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
   readonly keeps?: RegExp;
   /** He looks after what he lets go of as he falls, as his file has it (joints.ts `Glance`). */
@@ -81,6 +83,8 @@ const TREE = 580;
 const WRECK = 700;
 /** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
 const TOPPLED = 860, CROSSED = 1120;
+/** One like a door, who hangs over his heels before he goes over too: he lies; and what fell out of his hand after that does, last of all. */
+const SLAMS = 870, CLANGS = 1120;
 /** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him, where a game holds its boss's last blow: with that hold the first two are when the biggest of its falls are heard. */
 const GIVES = 540, SITS = 930, ROLLED = 1140;
 /** One who is set down on something: he sits. */
@@ -125,6 +129,15 @@ export const FALLS = {
     at(ms, own) {
       const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
       return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 110)), drops: part(ms, 330, TREE + 40) ** 1.5 };
+    },
+  },
+  /** Stiff as the door he is made of: he hangs over his heels, goes over backwards from those in one piece with what he holds still in his fist, and gives once as he lands. Then his hand opens, what was in it drops beside him, last of all, and the hand sinks on to him. */
+  slams: {
+    knocks: [{ at: SLAMS, hard: 1.9 }, { at: CLANGS, hard: 0.4 }],
+    apart: CLANGS, feet: 1, stays: true, heels: true,
+    at(ms) {
+      const down = part(ms, 0, SLAMS), jars = jar(ms, SLAMS, 200);
+      return { ...UP, over: 0.06 * soft(part(down, 0, 0.26)) + 1.5 * down ** 2.8 - 0.06 * jars };
     },
   },
   /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
@@ -220,7 +233,7 @@ export const FALLS = {
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
     knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
-    ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
+    ends: { hips: { ahead: -0.03, down: 0.342, faces: 57 }, trunk: { bent: 12, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.24, up: 0.065, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.3, up: 0.065, heel: 0, out: 0.33, sole: 57 }, hand: { at: -72, out: 0.99, aside: 0.03, up: 0 }, holds: 0, other: { at: -104, out: 0.99, aside: 0.08, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 210)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 270)) - 0.2 * jars, hands: soft(part(ms, 160, SITS + 40)) }, spreads: soft(part(ms, 160, SITS + 40)), drops: part(ms, 120, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };

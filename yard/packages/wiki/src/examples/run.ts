@@ -290,11 +290,11 @@ export const boss: RunExample = {
   }),
   script: [
     // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
-    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef"] }),
+    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 240 }, { check: "paired", are: ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef"] }),
     play("LeadWithYourChin"),
     play("BJ1", "Ragman"),
     play("BJ2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 160 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 180 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open"] }),
@@ -303,7 +303,7 @@ export const boss: RunExample = {
     play("BJ3", "Ragman"),
     play("BJ4", "Ragman"),
     play("BJ5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 70 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 90 }),
     // The book is off his wrist: he does nothing this turn, and he is Exposed.
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open"] }),
@@ -323,7 +323,7 @@ export const boss: RunExample = {
 /**
  * The loft charges interest (teeth, 2026-12-06; the owner, BRIEF 5.10: a fight that can be outlasted for ever is the
  * conservative play winning). The Ragman hides behind his Debtors for one round, then fights whether or not the debts are
- * read; the loft's Scene counts down five turns by name (rule 49), then gives him 2 Grit every enemy turn.
+ * read; the loft's Scene counts down three turns by name (rule 49), then gives him 2 Grit, then 3, then 4.
  */
 export const loftInterest: RunExample = {
   kind: "run",
@@ -337,13 +337,15 @@ export const loftInterest: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
   }),
   script: [
-    expect({ check: "intent", actor: "scene", is: "Interest due in 5" }, { check: "intent", actor: "Ragman", is: "Call a Debtor: 1 Debtor arrives" }),
-    ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
-    // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
+    expect({ check: "intent", actor: "scene", is: "Interest due in 3" }, { check: "intent", actor: "Ragman", is: "Call a Debtor: 1 Debtor arrives" }),
+    ...[2, 3].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${4 - t}` })]),
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 15" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
+    expect({ check: "turn", is: 4 }, { check: "intent", actor: "Ragman", is: "Call Another Debtor: gains 2 Grit" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }),
+    // His first round is done: from his fifth action he fights, the debts unread.
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 13 damage twice and gains 2 Grit" }),
+    expect({ check: "turn", is: 5 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 17" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 3 Grit" }),
+    play("D1"), play("D2"), play("D3"), endTurn(),
+    expect({ check: "turn", is: 6 }, { check: "status", unit: "Ragman", status: "grit", is: 7 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 20" }),
   ],
 };
 

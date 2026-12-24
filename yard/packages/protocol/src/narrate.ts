@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -334,10 +334,12 @@ function names(list: readonly string[]): string {
 function marksLines(screen: EncounterView, card: (uid: CardUid) => string): string[] {
   const out: string[] = [];
   const misses = screen.hand.filter((h) => h.miss === "misses").map((h) => card(h.uid));
+  const sweeps = screen.hand.filter((h) => h.miss === "sweeps").map((h) => card(h.uid));
   const paid = screen.hand.filter((h) => h.miss === "paid").map((h) => card(h.uid));
   const dead = screen.hand.filter((h) => h.deadSymbols.length > 0).map((h) => card(h.uid));
   const each = (list: readonly string[], one: string, many: string) => (list.length === 1 ? one : many);
   if (misses.length > 0) out.push(`${names(misses)} ${each(misses, "misses", "miss")} this turn: no damage, the rest of the text happens.`);
+  if (sweeps.length > 0) out.push(`${names(sweeps)} ${each(sweeps, "misses", "miss")} this turn, and ${each(sweeps, "hits", "hit")} all enemies instead.`);
   if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more energy to play, and ${each(paid, "it hits", "they hit")}.`);
   if (dead.length > 0) {
     const spend = screen.drinking.relief.deadSpendsWild ? `${each(dead, "it spends", "each spends")} as 1 wild` : `${each(dead, "it cannot", "they cannot")} be spent`;
@@ -452,6 +454,13 @@ export type NarrateOpts = {
   readonly content?: Pick<Content, "people" | "enemies" | "cards" | "relics" | "cases" | "leads">;
 };
 
+/** Any symbol goes on the man himself from here on (core `EnemyView.lays`): said as the last other step fills. */
+function opensHim(before: Observation, after: Observation): string | null {
+  const his = (o: Observation) => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.lays !== undefined) : undefined);
+  const him = his(after);
+  return him?.lays === undefined || his(before) !== undefined ? null : `Every other step is full: any symbol goes on ${midSentence(him.name)} now, each worth ${him.lays.worth} of his health.`;
+}
+
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
@@ -502,6 +511,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   // Outside the spend a placing is a Fill's, unless it is the held symbols a kill's open beat takes (rule 28): from the
   // `held` event that takes them out until the next card is played (game2-check, 2026-12-04).
   let heldOut = false;
+  // Said with the last step that fills, before what is put on him of the same spend; where he comes in later, at the end.
+  let opens = opensHim(before, after);
+  const lastFilled = flat.findLast((x) => x.e.e === "stepFilled")?.e;
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   // Enemies that came in during this step: their first intent is not a change.
@@ -697,6 +709,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "stepFilled": {
         lines.push(`${n.step(e.step)} is ${e.lost === true ? "lost" : "filled"}.`);
+        if (opens !== null && e === lastFilled) {
+          lines.push(opens);
+          opens = null;
+        }
         // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
         if (e.line !== undefined) lines.push(said(e.line, before, after, w, opts.content));
         // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
@@ -850,5 +866,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   }
   flushDraws();
   if (marksDue) sayMarks();
+  if (opens !== null) lines.push(opens);
   return lines.map((l) => l.charAt(0).toUpperCase() + l.slice(1));
 }

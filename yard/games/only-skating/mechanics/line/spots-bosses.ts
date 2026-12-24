@@ -12,7 +12,7 @@ import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
+import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -143,6 +143,37 @@ export const nextHour = (h: number): number => (h % 12) + 1;
 /** What it costs her as her turn ends at this hour. */
 const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
 const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
+
+// ---- the Giant at the Gate -----------------------------------------------------------------------------------------------
+
+/**
+ * The Giant's two hammers, on Regular and on Hard: what each weighs as the fight opens, which is the least it ever does;
+ * and by how much the one that has hit her is heavier from then on and the other lighter. If they only grew, a small deck
+ * would always be dead: it can't outlast them.
+ */
+export const HAMMERS = { least: [4, 8], by: [4, 8] } as const;
+/** The hammer for a landing, which is the left one as she sees him, and the one for a ride: their places in `now.on`. */
+export const [LANDS, RIDES] = [0, 1] as const;
+type Hammer = typeof LANDS | typeof RIDES;
+const giantOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "giant")[0] ?? null;
+/** The hammer in his hand: the one her turn has ended on (`now.n`, 0 while it is hers), and till then the ride's, since a landing asks for its own (`does`). */
+const inHand = ({ now }: SpotAt): Hammer => (now.n === 0 ? RIDES : ((now.n - 1) as Hammer));
+const weighs = ({ es, now }: SpotAt, h: Hammer): number => now.on[h] ?? HAMMERS.least[+isHard(es)]!;
+/** What a hammer would take as things stand, with whatever halves his blow: the number that stands on it. 0 while he does nothing. */
+function hammerHits(at: SpotAt, h: Hammer): number {
+  const uid = giantOf(at), he = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
+  if (he === null) return 0;
+  const was = at.now.n;
+  at.now.n = h + 1;
+  try {
+    return blowsOf(at.es, he)[0] ?? 0;
+  } finally {
+    at.now.n = was;
+  }
+}
+/** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
+export const writtenAt = (n: number): number => n / (n + 1);
+export const writtenFrom = (at: number): number => Math.round(at / (1 - at));
 
 // ---- the Prizefighter ----------------------------------------------------------------------------------------------------
 
@@ -310,6 +341,47 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
         : [{ id: "strikes_hour", name: "Strikes the Hour", says: `As your turn ends you lose ${n} health, and Block doesn't stop it.`, n }];
     },
   },
+  // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
+  "a1-giant": {
+    says: "One hammer if you land, one if you ride on. The one that hits gets heavier.",
+    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
+    more: (hard) => `The one that hits gets ${HAMMERS.by[+hard]} heavier and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
+    name: "Two Hammers",
+    thing: "hammers",
+    // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
+    sign: (h) => figure(null, [{ does: "harder", n: `+${HAMMERS.by[+h]}` }]),
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "giant",
+    opens: ({ es, now }) => void (now.on = [HAMMERS.least[+isHard(es)]!, HAMMERS.least[+isHard(es)]!]),
+    quiet: () => true,
+    // The one move he shows is one of the two: this says both, and the page has their numbers on the hammers (client/table.tsx `intentOf`).
+    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The left one hits you for ${hammerHits(at, LANDS)} if you land, the right one for ${hammerHits(at, RIDES)} if you ride on.` }]),
+    attack: (at, uid, as) => (uid === giantOf(at) ? { ...as, amount: weighs(at, inHand(at)), times: 1 } : null),
+    // The blow that comes back after it, on LAND.
+    asksAfter: true,
+    does: (at, end) => {
+      const he = giantOf(at);
+      if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
+      const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
+      return (n ?? 0) === 0 ? null : { n: n!, later: true, says: `Then the left hammer hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+    },
+    turnEnds: (at) => {
+      const he = giantOf(at);
+      if (he === null) return;
+      at.now.n = (at.s.rode ? RIDES : LANDS) + 1;
+      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "right" : "left"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
+    },
+    acted: (at, uid) => {
+      if (uid !== giantOf(at) || at.now.n === 0) return;
+      const h = +isHard(at.es), hit = inHand(at);
+      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.by[h]! : Math.max(HAMMERS.least[h]!, weighs(at, x) - HAMMERS.by[h]!)));
+    },
+    turnStarts: ({ now }) => void (now.n = 0),
+    things: (at) => ({ weighs_lands: writtenAt(hammerHits(at, LANDS)), weighs_rides: writtenAt(hammerHits(at, RIDES)) }),
+  },
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. A landing goes on from pot to pot as long as it has the heat for the next, and
   // what is over after the last is lost: he always stands alone for a turn.
@@ -434,8 +506,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
     says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. A landing hits the one it is on and goes no further, whatever is left of it. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
-    more: "The other does nothing, and a landing hits only the one you land on. Block stops the blow, and with one of them down all the other has left is more.",
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
+    more: "The other does nothing, and what's left of a landing never goes on into him. Block stops the blow, and with one of them down all the other has left is more.",
     name: "Level them",
     thing: "plank",
     sign: (h, at) => {
@@ -444,7 +516,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    stopsAtOne: true,
+    // Never from the one into the other, nor from a Bailiff into either: only into whoever is no brother.
+    restSkips: (at, uid) => kindOf(at.es, "brother").includes(uid),
     allFight: true,
     again: true,
     boss: "brother",
@@ -492,7 +565,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     sign: (h, at) => {
       const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
       const n = at === null ? 1 : marksLeft(at);
-      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+      // Marks that are all rubbed out first cost her nothing, and it says so: there are marks there, and a mark costs her.
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? (on === 0 ? [] : [costs(0)]) : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
     },
     pays: [],
     place: true,
@@ -537,9 +611,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      if (wanting(at) > 0) return `${wanting(at)} more and you can land on him`;
-      const rubbed = at.now.n - marksLeft(at);
-      return rubbed === 0 ? null : `the cloths rub out ${rubbed}`;
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);

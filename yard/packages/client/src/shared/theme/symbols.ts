@@ -205,6 +205,14 @@ export const SYMBOLS = {
     title: "Misses this turn",
     line: "This Attack deals no damage this turn. You can still spend it.",
   },
+  sweep: {
+    family: "drinking",
+    // The miss's own wide swing, over three heads and not beside one (Drunk and Disorderly).
+    svg: `<path d="M2.6 9.4C6 2.4 15.4 1.8 19.4 6.6" ${S} stroke-width="2.6"/><path d="M22.4 9.6 20.8 3.6l-5 3.6Z"/><circle cx="4.6" cy="15" r="2.5"/><circle cx="12" cy="13.2" r="2.7"/><circle cx="19.4" cy="15" r="2.5"/><path d="M.6 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3ZM15.4 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3Z"/><path d="M8.8 22.6c0-3.7 1-5.6 3.2-5.6s3.2 1.9 3.2 5.6Z"/>`,
+    name: "Hits everybody",
+    title: "Hits everybody",
+    line: "This Attack misses this turn, so it hits every enemy instead.",
+  },
   dead: {
     family: "drinking",
     // 2026-12-04 (screen look 1, defect 10): a card with the band of symbols at its foot crossed out. Fresh readers named it
@@ -332,8 +340,8 @@ export const SYMBOLS = {
   },
   justIn: {
     family: "board",
-    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he stands in the open door, in the room and not in the fight yet.
-    svg: `<path fill-rule="evenodd" d="M9 1h13.6v22h-3.8v-6.6c0-2.9-1.5-4.4-4.4-4.4S10 13.5 10 16.4V23H9ZM14.4 4.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><path d="M7.2 3 1.2.8v22.4L7.2 21.4Z"/>`,
+    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he sits this turn out. Coming in is `arrive`; a man in a door was read as leaving.
+    svg: `<circle cx="10.8" cy="3.9" r="3.3"/><path d="M7.6 8.4h4.8c1.6 0 2.4.8 2.4 2.4v3h3.4c1.5 0 2.4.9 2.4 2.4v6.2h-3.4v-5H10.2c-2.2 0-3.4-1.2-3.4-3.4V9.2c0-.5.3-.8.8-.8Z"/><path d="M1.6 7.8H4v11.2h9.6v3.4h-2.4v-1H4v1H1.6Z"/>`,
     name: "Just in",
     title: "Just in",
     line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
@@ -616,11 +624,11 @@ export const SYMBOLS = {
   },
   sour: {
     family: "run",
-    // A lemon, on its twig: the lead goes sour.
-    svg: `<g transform="rotate(-22 11 14)"><path d="M.6 14.2c1.2-.2 2-.9 2.6-2.2C4.8 8.6 7.8 6.6 11.4 6.6s6.6 2 8.2 5.4c.6 1.3 1.4 2 2.6 2.2-1.2.2-2 .9-2.6 2.2-1.6 3.4-4.6 5.4-8.2 5.4s-6.6-2-8.2-5.4c-.6-1.3-1.4-2-2.6-2.2Z"/><path d="M6.6 13.6c.8-2 2.4-3.2 4.6-3.4" ${CUT(1.6)}/></g><path d="M12.6 5.2C12.8 2 15.6.2 20 1c-.4 3.9-3.2 5.7-7.4 4.2Z"/>`,
+    // A plant nobody looked after: left too long, the lead is worse. (A lemon was read as something it pays.)
+    svg: `<path d="M6.6 16.8h11.2v2.5h-1.2L15.6 24H8.8L7.8 19.3H6.6Z"/><path d="M12.2 16.4V8.2C12.2 4.2 10.2 2 7.4 2 5 2 3.6 3.4 3.4 5.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/><path d="M3.4 5.2C5.5 5.3 6.9 6.9 6.9 9v4.6L4.8 11.9 3.4 14.5 2 11.9-.1 13.6V9C-.1 6.9 1.3 5.3 3.4 5.2Z"/><path d="M12.4 10.8c.6-3.4 2.8-5.2 5.6-5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M17.4 4.6c3.2.2 5.6 3.4 5.2 8.4-2.8-1-5.2-3.6-5.8-7.2Z"/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
+    line: "After its last day it gets harder, with 2 fewer cards to choose from. It stays {days} more days.",
   },
   consequence: {
     family: "run",
@@ -716,7 +724,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   fist: "t:attack", knife: "t:attack", club: "t:attack", hook: "t:attack", bite: "t:attack", bottle: "t:attack", gun: "t:attack", reach: "t:attack",
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
-  drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
+  drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
@@ -744,7 +752,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
   health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
-  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
+  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
   table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */

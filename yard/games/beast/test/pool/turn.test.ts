@@ -12,6 +12,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { boxed, usedUp } from "../../mechanics/cage/box.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
+import { cagePort } from "../../mechanics/cage/port.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frightOf, handKinds, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { cardFaults, plays, says, wordsOf } from "./kit.ts";
@@ -164,6 +165,20 @@ describe("Extra! Extra!: 4, and 3 more for each card drawn after the five (5 on 
     expect(by(cast(s, "encore"))).toBe(4 + drawn * [3, 5][tier]!);
   });
 
+  it("counts a card a thing gives back, but for one it took the same turn", () => {
+    const s = edit(fight(["duck", "surprise"]), (es, c) => {
+      const port = cagePort(es, null);
+      const [now, before] = es.enc.piles.hand.map((h) => h.uid);
+      port.take(before!);
+      delete c.tookNow; // a turn ago
+      port.take(now!);
+      port.give([now!]);
+      expect(c.drawn).toBe(0);
+      port.give([before!]);
+    });
+    expect(cageIn(s).drawn).toBe(1);
+  });
+
   it("counts the card Party Popper draws too", () => {
     const s = fightOf("eyes", [...Array.from({ length: 10 }, (): Entry => "mic_drop")], { trophies: ["popper"] });
     expect(cageIn(cast(s, "mic_drop")).drawn).toBe(1);
@@ -314,6 +329,14 @@ describe("Cardboard Box: a card saved for its moment", () => {
     expect(boxed(read(next.state))).toEqual([]);
     expect(read(next.state).enc.piles.exhausted).toEqual([]);
     expect(cageEvents(next.events).filter((e) => e.startsWith("turn:unboxed"))).toHaveLength(box.length);
+  });
+
+  // Regression (2026-12-24): its own words said so, and Extra! Extra! did not count it.
+  it("what comes back is an extra card, and the hand Wait For It keeps is none", () => {
+    const extra = (t: GameState): number => cageIn(endTurn(quiet(t), "press").state).drawn;
+    const held = fight([["cardboard_box", 1], "wait_for_it", "duck", "surprise", "selfie"]);
+    const boxedTwo = (["duck", "surprise"] as const).reduce((t, k) => choose(t, inHand(t, k)[0]!), cast(held, "cardboard_box"));
+    expect([extra(boxedTwo), extra(cast(held, "wait_for_it")), extra(cast(boxedTwo, "wait_for_it"))]).toEqual([2, 0, 2]);
   });
 
   it("a boxed card is not used up for the cards that count those, and no trophy that hears one hears it", () => {
