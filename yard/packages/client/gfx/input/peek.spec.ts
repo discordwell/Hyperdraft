@@ -136,6 +136,25 @@ for (const size of [
   });
 }
 
+test("the wiki that a card's words led to, shut by Esc, leaves no words standing over the hand", async ({ page }) => {
+  const errors = watchErrors(page);
+  // The drawn stage has no part in it.
+  await page.goto("index.html?hooks=1&nowebgl=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate(() => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ reference: "v2-first-turn" }));
+  await waitIdle(page);
+  await page.locator("[data-hand-uid] [data-select]").first().click({ button: "right", position: { x: 12, y: 60 } });
+  await page.locator(`${HELD} [data-tip-wiki]`).click();
+  await expect(page.locator("[data-region=wiki]")).toBeVisible();
+  await page.mouse.move(2, 2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-region=wiki]")).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("a right press holds, and stays as it is let go; U holds the card under the pointer until Escape; an upgraded card says so", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");

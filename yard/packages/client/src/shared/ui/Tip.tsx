@@ -818,11 +818,11 @@ const tabStop = (el: HTMLElement): boolean => el.tabIndex >= 0 && el.closest("[i
 let quietFocus: Element | null = null;
 
 /** Gives `el` focus back without opening its tooltip, which would stand over what the player went back to. */
-export function focusQuietly(el: HTMLElement | null): void {
+export function focusQuietly(el: HTMLElement | null, how?: FocusOptions): void {
   if (el === null || typeof el.focus !== "function") return;
   quietFocus = el;
   try {
-    el.focus();
+    el.focus(how);
   } finally {
     quietFocus = null;
   }
