@@ -23,6 +23,7 @@ import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
+import { CLOCK } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { IDS } from "./terms.ts";
@@ -85,12 +86,14 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
 
 /** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */
 const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant" };
+/** And when it does it, where its place's rule goes on for long. */
+const WHEN: Readonly<Record<string, string>> = { town_clock: `From turn ${CLOCK.from} on it strikes as each of your turns ends.` };
 
 function enemyParts(foe: string): readonly OwnPart[] {
   const place = BY_ITS_PLACE[foe];
   if (place !== undefined) {
     const [plain, hard] = [spotSays(place, false)!.rule, spotSays(place, true)!.rule], other = hard.split(/(?<=\.) /).filter((x) => !plain.includes(x));
-    return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${plain}`, ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
+    return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${plain}`, ...(WHEN[foe] === undefined ? [] : [WHEN[foe]]), ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
   }
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
