@@ -13,6 +13,15 @@ export const FRAME = { left: -0.86, right: 0.86, low: -0.55, high: 0.62 } as con
 const PICTURES = import.meta.glob<string>("../figures/foes/*.webp", { query: "?url", import: "default", eager: true });
 /** His picture's file: a number behind the name for one of several people in the same clothes. */
 export const stillName = (id: FoeId, who: number, men: number | undefined): string => (men === undefined ? id : `${id}-${who + 1}`);
+/** The picture of one of the fallen: how much of its width he is long, and how high it is for that. The lowest of him is at its foot. */
+export const LIES = { long: 0.94, high: 0.47 } as const;
+/** Somebody of the Site who lies on a room's floor, out of the body of one of these, on his face: a picture, for he never moves. His own length is 1, and the floor under him at 0. Null where the build has none. */
+export function fallenStill(role: string): THREE.Object3D | null {
+  const picture = pictureOf(`fallen-${role}`);
+  if (picture === null) return null;
+  return new THREE.Mesh(new THREE.PlaneGeometry(1 / LIES.long, LIES.high / LIES.long).translate(0, LIES.high / 2 / LIES.long, 0), new THREE.MeshBasicMaterial({ map: picture.texture, transparent: true, depthWrite: false, toneMapped: false }));
+}
+
 type Picture = { readonly texture: THREE.Texture; readonly came: Promise<void> };
 const pictures = new Map<string, Picture>();
 function pictureOf(name: string): Picture | null {
