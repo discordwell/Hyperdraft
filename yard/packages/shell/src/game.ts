@@ -1738,6 +1738,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** Its number is what a card looked at would make of it, and not so yet. */
+  readonly would?: true;
 };
 
 export type Intent = {
