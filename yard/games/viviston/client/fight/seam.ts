@@ -30,6 +30,8 @@ export type Ev = {
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 
 /** What of a blow gets through to her: an edge opens a wound, a blunt one takes the blood at once (asked for so, 2026-12-23). */
+/** What her wounds bleed in these, and nothing that a ship takes. */
+export const bledIn = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.t === "bleed" && e.rib != null ? (e.n ?? 0) : 0), 0);
 export const goesIn = (e: Ev): boolean => e.t === "wound" || e.t === "batter";
 
 /** What is said of a thing that is pointed at. */
