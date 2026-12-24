@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Aim a spell: its target shows what it does', at: '2026-12-24T06:17:48Z' } },
+    news: { said: 'The last blow of a match is seen close', at: '2026-12-24T06:54:24Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'See how many cats yours beats', at: '2026-12-24T02:35:26Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
@@ -46,11 +46,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Drones strike in quick succession, ships throw their barrels', at: '2026-12-24T06:45:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The first match has a trap in it now', at: '2026-12-24T03:36:07Z' } },
+    news: { said: 'A lie that costs money tears your purse open', at: '2026-12-24T07:20:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Hold a program and see what the next will cost', at: '2026-12-24T06:48:05Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Attack: half the way is enough', at: '2026-12-24T03:11:26Z' } },
+    news: { said: 'The Whale’s wave sweeps the street', at: '2026-12-24T07:30:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

@@ -319,6 +319,7 @@ def _boat_changes(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
 class Depths(TableGame):
     id, name, port = "depths", "Depths", PORT
     lets = frozenset({"let"})
+    tells = True
     passing = {"Sea.events": None, "DepthsGame.last": []}
 
     def decks(self) -> list[Deck]:
@@ -348,9 +349,6 @@ class Depths(TableGame):
     def forced(self, game: DepthsGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
         """A shot that nobody would answer runs on."""
         return next(m for m in moves if m.kind == "let") if decision.kind == "block" and _only_thrown_away(game.sea) else None
-
-    def tells(self, move: Action) -> bool:
-        return True
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]

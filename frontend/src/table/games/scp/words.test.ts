@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Beat, Move, Step } from '../../types';
 import { SAYS, aboutCard, asksFor, beat, isThrough, sayWay, span, spanOf, type Shown } from './words';
@@ -104,4 +104,29 @@ it('hangs a stolen monster over the page for half as long once one of its name i
     return played({ n: 1, by: 'you', kind: 'open', label: '', source: null, targets: [], undoes: null, beats, board: was } as unknown as Step<Scp>, was, beat)[0].beat.lasts;
   };
   expect([lasts([]), lasts(['w2']), lasts(['w1']), lasts(['w1'], { what: 'burn', cards: ['a'], n: 1, why: 'card' })]).toEqual([2.6, 2.6, 1.3, 2.6]);
+});
+
+// The best bluff of a match took ten money: the curtain said "A lie" and was gone, and a second later a small "-10" stood in a corner (2026-12-24).
+describe('what a curtain takes and gives', () => {
+  const at = board(['a', 'b']), cards = { ...at.cards, k1: { name: 'The Bureaucratic Labyrinth', kind: 'door' } };
+  const was = { ...at, cards: { ...at.cards, k1: { hidden: true, laid: true } }, you: { ...at.you, side: 'thieves', money: 18 }, foe: { ...at.foe, side: 'guards', money: 3 } } as unknown as Scp, after = { ...was, cards } as unknown as Scp;
+  const told = (before: Scp, ...beats: object[]) => played({ n: 1, by: 'you', kind: 'open', label: '', source: null, targets: [], undoes: null, beats: [{ what: 'open', place: 'cell/1', card: 'k1' }, ...beats], board: after } as unknown as Step<Scp>, before, beat);
+  const lie = (n: number) => ({ what: 'lie', card: 'k1', n }), money = (side: string, n: number) => ({ what: 'money', side, n }), burn = (...c: string[]) => ({ what: 'burn', cards: c, n: c.length });
+
+  it('is seen on it, all of it, and not once more afterwards', () => {
+    const [shown, ...more] = told(was, money('you', -10), lie(1), burn('a'), money('foe', 2));
+    expect(more).toEqual([]);
+    expect(shown.beat).toMatchObject({ kind: 'reveal', outcome: 'lie', pays: 10, burned: ['a'], brings: [{ side: 'guards', what: 'money', n: 2 }] });
+    expect([shown.board.you.money, shown.board.foe.money, shown.board.you.hand]).toEqual([8, 5, ['b']]);
+    expect(shown.beat.says).toBe(`Behind the last door: The Bureaucratic Labyrinth, which burns 1 card: ${at.cards.a.name}. The thieves lose 10 money. The guards gain 2 money.`);
+  });
+
+  it('is half as long to look at when there is nothing, or when they knew it for a lie', () => {
+    const lasts = (before: Scp, ...beats: object[]) => told(before, ...beats)[0].beat.lasts!, knew = { ...was, cards } as unknown as Scp;
+    expect(lasts(was, lie(0))).toBe(1.3);
+    expect(lasts(knew, lie(0))).toBe(1.3);
+    expect(lasts(was, lie(1), burn('a'))).toBe(2.6);
+    expect(lasts(knew, lie(1), burn('a'))).toBeLessThan(2);
+    expect(lasts(was, money('you', -10), lie(0))).toBeGreaterThan(2.6); // so much money takes longer to fall
+  });
 });

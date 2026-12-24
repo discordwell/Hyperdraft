@@ -6,7 +6,7 @@ import { read, write } from '../../memory';
 import { Here, NEAR, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
 import { fetchAll, picture, sprite } from './art';
-import { Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
+import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
 import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
@@ -19,6 +19,7 @@ import { attackSays, billSays, stoppable } from './says';
 import { Slip, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
+import { useStroke } from './Stroke';
 import { Till } from './Till';
 import { Trader } from './Trader';
 import { ahead, drawn, list, rateOn, telling, type FinanceBoard } from './types';
@@ -167,7 +168,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
-  const aims = line.filter((id) => !Object.values(blocks).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
+  const aimOf = (id: string) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' });
+  const aims = line.filter((id) => !Object.values(blocks).includes(id)).map(aimOf);
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -190,6 +192,10 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     if (from === undefined || who !== lit) return who === 'foe' ? { ...half.foe, ...wide } : half.you;
     return who === 'foe' ? { ...wide, y: 0, h: from - near } : { ...wide, y: from + near, h: lay.ledge - from - near };
   };
+  /** Whoever the stroke of the pointer has come through comes along with the one that is held. */
+  const several = useStroke(lit === 'foe' && from !== undefined ? from + top : undefined, half.you.y + top);
+  const here = useMemo(() => (several.seen ? { ...play, preview: several.seen } : play), [play, several.seen]);
+  aims.push(...several.along.filter((id) => !line.includes(id)).map(aimOf));
   /** The bell rings under the finger, not when the server has answered. */
   const press = (e: MouseEvent) => {
     const on = (e.target as HTMLElement).closest<HTMLElement>('.t-end');
@@ -207,7 +213,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   }, [play.sent]);
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
-    <Here.Provider value={play as unknown as Play}>
+    <Here.Provider value={here as unknown as Play}>
     <div ref={own} className="fi" data-beat={beat?.kind} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-pulls={pulls ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
@@ -223,10 +229,10 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Capital who="you" lay={lay} />
       <KeptRow who="foe" />
       <KeptRow who="you" />
-      <TheirHand />
+      <TheirHand lay={lay} />
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
-      {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
+      {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} along={several.along.includes(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
       <HowToBlock />
       <div className="fi-ledge" />
@@ -248,6 +254,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {table.over && !table.lookingBack && <Ending won={won} was={wasOver.current} />}
       <Throws />
       <Joins />
+      <Acts />
       <Numbers />
       <Homeward stood={stood} burst={burst} taken={taken} />
       <Dues stood={stood} burst={burst} taken={taken} />

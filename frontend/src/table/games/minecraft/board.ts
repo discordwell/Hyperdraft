@@ -118,6 +118,9 @@ export const TOSS_MS = 300;
 /** A Bed breaks, and with it goes the second life: ms at the common pace. The blow is on its way to it, theirs and yours; the picture
  * of the contact; its pieces fly; and then the world stands still, for so long. In that stillness, so far into it, the heart cracks. */
 export const BED_MS = { comes: { foe: 620, you: 480 }, met: 90, flies: 110, still: 500, cracks: 130 } as const;
+/** Somebody falls and does not wake: ms at the common pace. The blow is on its way to them, theirs and yours; the picture of the contact,
+ * which alone has the colour of a wound; the world stands still with what it struck off in the air; and then they fall and lie there. */
+export const LAST_MS = { comes: { foe: 620, you: 480 }, flies: 110, still: 420, falls: 880 } as const;
 /** Whose Bed, and on which square it stands. */
 export interface BedAt { who: Who; q: number }
 
