@@ -46,5 +46,6 @@
  "called": {
   "t:active-pokemon": ["the one in front", "the front spot"],
   "t:bench": ["the row behind", "the ones at the back"]
- }
+ },
+ "same": {"hp": "hit", "health": "hit", "kill": "knock", "died": "knock", "mana": "energy", "swap": "switch", "creature": "pokemon", "monster": "pokemon", "active": "front", "lives": "prize"}
 }

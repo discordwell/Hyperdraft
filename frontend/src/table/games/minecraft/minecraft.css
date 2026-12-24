@@ -92,12 +92,11 @@
 .mc-gives .mc-bits { flex-wrap: nowrap; }
 .mc-gives[data-mined] { opacity: .25; filter: grayscale(1); }
 /* The card that is looked at lacks this: the place that gives it is lit, and what it gives stands out. */
-.mc-gives::before { content: ''; position: absolute; z-index: -1; inset: -1.1em -1.6em; background: radial-gradient(closest-side, rgb(255 226 120 / .85), rgb(255 196 60 / .4) 55%, transparent); opacity: 0; transition: opacity .15s; }
-.mc-gives[data-sought] { z-index: 5; }
+.mc-gives::before { content: ''; position: absolute; z-index: -1; inset: -.42em -.5em; background: var(--ink); box-shadow: 0 0 0 3px #ffd45a, 0 0 22px 12px rgb(255 212 90 / .75); opacity: 0; transition: opacity .12s; }
+.mc-gives[data-sought] { z-index: 5; font-size: 30px; }
 .mc-gives[data-sought]::before { opacity: 1; }
 .mc-gives[data-mined][data-sought] { opacity: .75; filter: none; }
-.mc-gives .mc-bit { transition: transform .15s; }
-.mc-gives .mc-sought { transform: scale(1.5); z-index: 1; position: relative; }
+.mc-gives[data-sought] .mc-bit:not(.mc-sought) { opacity: .45; }
 
 
 /* ---- the life of a side: a heart over its base */
@@ -290,7 +289,7 @@
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }
-.mc[data-phone] .mc-gives { font-size: 14px; }
+.mc[data-phone] .mc-gives { font-size: 14px; } .mc[data-phone] .mc-gives[data-sought] { font-size: 21px; }
 .mc[data-phone] .mc-foot { background: linear-gradient(transparent, #1d1838 56px); grid-template: 40px 1fr / minmax(0, 1fr) auto; gap: 10px 8px; padding: 6px 8px 8px; }
 .mc[data-phone] .mc-foot .mc-purse { grid-column: 1 / 3; grid-template-columns: repeat(5, 30px); gap: 5px; padding-left: 57px; }
 .mc[data-phone] .mc-foot .mc-purse .mc-niche, .mc[data-phone] .mc-craft.mc-niche { box-shadow: inset 0 3px 0 #15112a, 0 0 0 2px var(--stone), 0 2px 0 2px var(--stone-lo); }

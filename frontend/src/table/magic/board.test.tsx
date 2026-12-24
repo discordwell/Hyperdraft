@@ -1,5 +1,5 @@
 /** A match by Magic's rules in the page, in both of its dresses: the drafted one and the eight decks'. */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
@@ -437,6 +437,30 @@ describe('the draft', () => {
   it.each(['you', 'foe'] as const)('lights the lamp of whoever begins while the first hand is asked about: %s', async (active) => {
     await sit('draft', board({ active, step: 'mulligan', stack: [], ask: { kind: 'mulligan', prompt: '', source: null, options: [], picked: [] } }), [{ ...PASS, id: 'keep', kind: 'keep', label: 'Keep this hand' }]);
     expect([...document.querySelectorAll('.dr-lamp[data-lit]')].map((e) => e.closest<HTMLElement>('[data-who]')!.dataset.who)).toEqual([active]);
+  });
+});
+
+// "To combat" cost somebody the land that was still to be played, in their third turn, and beside it stood a hand without a word (2026-12-24).
+describe.each(['draft', 'mtg'])('%s, the buttons for whoever plays it for the tenth time', (game) => {
+  const own = board({ active: 'you', stack: [], ask: { kind: 'main', prompt: '', source: null, options: [], picked: [] } });
+  const kinds: [string, string][] = [['combat', 'Go to combat without attacking yet'], ['send_all', 'Attack with everything'], ['hold', 'Stop after your own spells too'], ['end', 'End turn']];
+  const moves = kinds.map(([kind, label]): Move => ({ ...PASS, id: kind, kind, label }));
+  const beside = () => [...document.querySelectorAll('.mx-beside [data-move], .ty-beside [data-move]')].map((e) => (e as HTMLElement).dataset.move);
+
+  it('stand beside the big one from when the menu is told so, and in the next match too', async () => {
+    await sit(game, own, moves);
+    expect(beside()).toEqual(['send_all']);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(await screen.findByRole('group', { name: /^More buttons: To combat/ })).getByRole('button', { name: 'On' }));
+    expect(beside()).toEqual(['combat', 'send_all', 'hold']);
+    cleanup();
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(beside()).toEqual(['combat', 'send_all', 'hold']));
+  });
+
+  it('stand there while the open hand is up, so that it can be put down', async () => {
+    await sit(game, { ...own, stops: { hold: true, you: [], foe: [] } }, moves);
+    expect(beside()).toEqual(['combat', 'send_all', 'hold']);
   });
 });
 

@@ -77,9 +77,16 @@ MANUAL = (
          "light a candle again", "get a candle back", "relight a candle"),
         ("What if both sides have none left?", "Whoever's turn it is has won."),
         ("Why did I lose more than one candle?", "For a small creature that falls {SMALL} goes out, for a grown one {GROWN}, for a vast one {VAST}.",
-         "why did i lose two candles", "lose 2 candles for one creature", "three candles went out", "why did so many candles go out"),
+         "why did i lose two candles", "lose 2 candles for one creature", "three candles went out", "why did so many candles go out",
+         "two candles went out why two",
+         "two candles went out why two"),
         ("Why did a candle go out?", "A creature of yours fell, or you were attacked with nobody in front, or your turn began with an empty deck.",
          "how do candles go out", "a candle went out and nobody attacked", "candle went out by itself", "what are the candles", "what are the candles for"),
+        ("How do I win?", "Put out their {CANDLES} candles. When a creature of theirs falls, some go out: {SMALL} for a small one, {GROWN} for a grown one, {VAST} for a vast"
+         " one. One also goes out when you attack while nobody stands in front on their side.",
+         "what are the candles for", "do i lose when all my candles are out",
+         "what are the candles for", "do i lose when all my candles are out",
+         "what are the candles for", "do i lose when all my candles are out"),
     ), "test_the_candles_as_the_wiki_tells_it"),
     ("attacking", "Attacking", (
         "The creature in front attacks the one across from it, and that ends your turn.",
@@ -107,6 +114,9 @@ MANUAL = (
         ("Who fights whom?", "Only the two in front. Those on the bench wait.",
          "why dont the ones at the back fight", "the bench does not attack", "can the bench attack", "who attacks whom", "who gets hit",
          "attack the ones behind"),
+        ("How do I attack?", "Drag your creature in front onto theirs. A small one attacks for free, a larger one when it holds as many lights as its attack asks for. It ends "
+         "your turn, so do it last.",
+         "how do i strike", "make my creature fight"),
     ), "test_attacking_as_the_wiki_tells_it"),
     ("bench", "In front, and on the bench", (
         "One creature stands in front, and up to {BENCH} wait on the bench. You lay small creatures from your hand, as many as there is room for.",
@@ -114,7 +124,10 @@ MANUAL = (
         "one, {GROWN_STEP} for a grown one, {VAST_STEP} for a vast one.",
     ), (
         ("What if the one in front falls?", "You choose who comes forward. It costs nothing, and you can still step back in your turn.",
-         "my creature died who comes next"),
+         "my creature died who comes next",
+         "who comes to the front", "it asks who comes to the front what do i do",
+         "who comes to the front", "it asks who comes to the front what do i do",
+         "who comes to the front", "it asks who comes to the front what do i do"),
         ("And if my bench is empty?", "Then your front is empty until you lay a creature. It goes straight there.",
          "what happens if i have nobody in front", "no creatures left", "nobody on the bench"),
         ("Can I step back without the lights for it?", "No."),
@@ -126,7 +139,11 @@ MANUAL = (
          "cant swap the one in front", "cannot step back", "cant retreat", "cant change the front"),
         ("How many creatures can I have?", "One in front and {BENCH} on the bench.",
          "cant put any more creatures down", "no more room for a creature", "bench is full", "how many creatures fit on the bench",
-         "cant lay another creature"),
+         "cant lay another creature",
+         "it wont let me put down another one", "no room for another creature",
+         "it wont let me put down another one", "no room for another creature"),
+        ("How do I block?", "Nobody blocks here: an attack hits the creature in front. Put one there that can take it, and let a hurt one step back to the bench.",
+         "protect my creature", "defend my creature"),
     ), "test_the_bench_as_the_wiki_tells_it"),
     ("ghosts", "Ghosts", (
         "What falls leaves a ghost on the table. You may feed it to a creature instead of a card, and so may the other side.",

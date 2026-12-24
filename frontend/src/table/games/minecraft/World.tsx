@@ -200,7 +200,8 @@ const say = (mats: object) => Object.entries(mats).filter(([, k]) => k).map(([m,
 /** What the card (or the thing to craft) that one looks at still lacks, and this lane of yours gives: now, or if none does now, the next time you dig
  *  there. Four of five cards wanted redstone for five turns, and where it comes from stood small over the cave and nowhere else (2026-12-24). */
 function useSought(who: Who, { lanes, you }: McBoard, n: number): Stuff[] {
-  const { raised, hold, looking, card } = usePlay<McBoard>(), id = raised ?? hold?.source ?? looking?.id ?? '';
+  const { raised, hold, looking, notes, card } = usePlay<McBoard>();
+  const id = raised ?? hold?.source ?? looking?.id ?? notes?.at?.replace(/^thing:/, '') ?? ''; // a finger that touches one it cannot pay for is told so there
   if (who === 'foe') return [];
   const lack = lacks(you, you.crafts?.[id] ?? (you.hand.includes(id) ? card(id)?.cost : undefined)), now = lanes[n].you;
   return STUFFS.filter((s) => lack[s] && (now.gives[s] || (now.gives_deeper?.[s] && !lanes.some((l) => l.you.gives[s]))));
