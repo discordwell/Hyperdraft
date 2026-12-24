@@ -581,15 +581,16 @@ function Turning(props: { readonly sign: Sign; readonly says: Says; readonly cou
 
 /** What lies along several blocks: the longest unbroken stretch, a heavy line at its foot with its number, and each foe's where two run it (`blowsOf`). */
 function Stretch(props: { readonly signs: readonly Sign[]; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
-  const sign = props.signs[0]!, r = spanBox(sign, props.course);
+  // Where her Guard takes it all the line has no number and is not red.
+  const lands = props.signs.find((s) => !metWhole(s)), sign = lands ?? props.signs[0]!, r = spanBox(sign, props.course);
   if (r === null) return null;
   const foot = r.y + r.h + (props.phone ? -1 : 4);
   const line = props.phone ? 3 : 6;
   const up = props.phone ? 6 : 12;
-  const edge = `${line}px solid ${INK.rose}`;
+  const edge = `${line}px solid ${lands === undefined ? INK.stone : INK.rose}`;
   return (
     <span data-sign-range="stretch" aria-hidden="true" style={{ position: "absolute", left: r.x, top: foot - up, width: r.w, height: up + line, boxSizing: "border-box", borderBottom: edge, borderLeft: edge, borderRight: edge, borderRadius: "0 0 6px 6px", filter: `drop-shadow(0 0 0 ${INK.coal}) drop-shadow(0 1px 0 ${INK.coal})`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <FootTag sign={sign} n={blowsOf(sign, props.signs)} says={props.says(props.signs)} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 42 : 34}%)` }} />
+      {lands !== undefined && <FootTag sign={sign} n={blowsOf(sign, props.signs)} says={props.says(props.signs)} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 42 : 34}%)` }} />}
     </span>
   );
 }

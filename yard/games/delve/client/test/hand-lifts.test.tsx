@@ -138,4 +138,12 @@ describe("red is what hurts the player", () => {
     expect(mark(["brace", null, null, null, "pick"])).toEqual({ on: true, n: "6", lost: 6 });
     expect(mark(["brace", "brace", null, null, "pick"])).toEqual({ on: true, n: null, lost: 0 });
   });
+
+  it("is under the row for what gets past her Guard of a Lake Eel's Shock, and its line is not red where none does", () => {
+    const eel = { key: "eel", move: "Shock" } as const, line = (row: Row, foes: readonly FoePut[]) => {
+      const html = page(turn(row, [], { hard: true, lit: true }, foes).s, "desk"), at = html.slice(html.indexOf('data-sign-range="stretch"'));
+      return [/data-sign="stretch" data-sign-n="([^"]+)"/.exec(html)?.[1] ?? null, /border-bottom:[^;]*(#[0-9A-Fa-f]{6})/.exec(at)?.[1]];
+    };
+    expect([line(["pick", "pick", "pick"], [eel]), line(["brace", "pick", "pick"], [eel]), line(["brace"], [eel]), line(["brace", "brace"], [eel, eel])]).toEqual([["18", INK.rose], ["12", INK.rose], [null, INK.stone], ["12", INK.rose]]);
+  });
 });

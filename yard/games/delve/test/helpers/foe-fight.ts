@@ -9,7 +9,7 @@ import { encounterState, hpAfterFight } from "../../../../packages/sim/src/index
 import { game as pack } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { foesReady } from "../../mechanics/course/foes/index.ts";
-import { foesTurn, preview } from "../../mechanics/course/forecast.ts";
+import { foesTurn, preview, turnSigns } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, FoeSign } from "../../mechanics/types.ts";
@@ -104,14 +104,24 @@ export type Turn = {
   /** Each blow that lands as it is said: whose, of which kind, and the health it takes from her, which is the number its mark has in the colour of harm (2026-12-24). */
   readonly blows: readonly (readonly [foe: number, kind: FoeSign["kind"], lost: number])[];
 };
-const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "bite", "pick", "rolls", "treads", "erupts"]);
+const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "bite", "pick", "rolls", "treads", "erupts", "stretch"]);
 /** Whether a sign is such a blow, and not a rock a wall of hers is there for. */
 const isBlow = (s: FoeSign): boolean => BLOWS.has(s.kind) && (s.n ?? 0) > 0 && !(s.kind === "rolls" && "card" in s.on);
 /** The health each such blow took in a turn as it was played: what she lost to the hits after it, up to its number. */
 function blowsIn(all: ReturnType<typeof flat>): Turn["blows"] {
-  return all.flatMap((e, i) => {
+  // An eel's Shock is said as the Work ends and lands in its turn: the next hit of that size, each eel's its own.
+  const shocks = new Set<number>();
+  const shock = (from: number, n: number): number => {
+    const at = all.findIndex((x, i) => i > from && !shocks.has(i) && x.e === "hit" && x.target.unit === "player" && x.amount === n);
+    if (at < 0) return 0;
+    shocks.add(at);
+    const next = all.slice(at + 1).find((x) => (x.e === "hit" && x.target.unit === "player") || (x.e === "hp" && x.unit.unit === "player"));
+    return next?.e === "hp" ? -next.delta : 0;
+  };
+  return all.flatMap((e, i): Turn["blows"] => {
     const s = e.e === "mech" && e.by === COURSE && e.ev === "sign" ? (e.about!.own as unknown as FoeSign) : null;
     if (s === null || !isBlow(s)) return [];
+    if (s.kind === "stretch") return [[s.foe, s.kind, shock(i, s.n!)]];
     let left = s.n!, lost = 0;
     for (const x of all.slice(i + 1)) {
       if (x.e === "hit" && x.target.unit === "player") {
@@ -119,7 +129,7 @@ function blowsIn(all: ReturnType<typeof flat>): Turn["blows"] {
         left -= x.amount;
       } else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "damage") lost -= x.delta;
     }
-    return [[s.foe, s.kind, lost] as const];
+    return [[s.foe, s.kind, lost]];
   });
 }
 
@@ -132,8 +142,8 @@ export function shown(f: FoeFight, payload = f.payload): Turn {
   const inWork = f.s.run.hp - p.after.run.hp;
   return {
     // The log's own sign says what the blow is, and not what will be left of it.
-    signs: [...p.signs, ...t.signs].map(({ takes: _, ...s }) => s),
-    blows: [...p.signs, ...t.signs].filter(isBlow).map((s) => [s.foe, s.kind, s.takes ?? s.n!] as const),
+    signs: turnSigns(p, t).map(({ takes: _, ...s }) => s),
+    blows: turnSigns(p, t).filter(isBlow).map((s) => [s.foe, s.kind, s.takes ?? s.n!] as const),
     hits: [...p.events.flatMap((b) => flat([b])).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])), ...t.hits.map((h) => [h.foe, h.amount] as const)],
     bites: [...bitesIn(p.events.flatMap((b) => flat([b]))), ...t.bites.map((b) => [b.foe, b.n] as const)],
     lost: inWork + (endTurnPlan(f.game, f.s, payload)?.afterBlock ?? 0),
