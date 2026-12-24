@@ -9,13 +9,9 @@
 //
 // Only a step reads a play so. What a card can do now is asked without it (turn.tsx `ahead`), so the page never offers it.
 
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import { hunterRef } from "../mechanics/fall/block.ts";
-import { staticOf } from "../mechanics/fall/floor.ts";
-import { fallOf } from "../mechanics/state.ts";
 import { FALL, parsePayload, payloadText } from "../mechanics/types.ts";
-import { quiet } from "./turn.tsx";
 
 const PLAY = /^(play:\d+(?::e\d+)?)(?:>(.+))?$/;
 const ACT = `mech:${FALL}:`;
@@ -35,15 +31,4 @@ export function asEarlier(key: string): string | null {
 export function endAsEarlier(payload: string, lit: number): string | null {
   const p = parsePayload(payload);
   return lit === 0 || "refused" in p || p.light !== undefined ? null : payloadText({ ...p, light: Array.from({ length: lit }, (_, i) => hunterRef(i)) });
-}
-
-/**
- * Bosun, practised, could strike and still guard only in a turn a trick was played in, and a save of such a turn says so of
- * him. His card says it of every turn now, so nothing is kept of it: else the fight stepped through again comes to another
- * state than the one saved, and "Why did I lose?" would begin where that stands. `inner`: a copy of the saved one, changed in place.
- */
-export function stillGuards(inner: GameState): GameState {
-  const es = quiet(inner), s = fallOf(es);
-  for (const f of s?.followers ?? []) if (f.wake && staticOf(es, s!, f, "still_guards") > 0) f.wake = false;
-  return inner;
 }

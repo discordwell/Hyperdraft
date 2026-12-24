@@ -65,6 +65,13 @@ describe("one that can strike and still guard", () => {
         expect(told(put(put(s, id, { kind: "g", guards: "h" }), id, { kind: "s" }), id)).toBe("s>h");
         expect(told(letter(letter(s, id, "a"), id, "g"), id), `${key} by A and G`).toBe("s>h");
         expect(told(letter(letter(s, id, "g"), id, "a"), id), `${key} by G and A`).toBe("s>h");
+        // Either is taken back alone: home it still guards, as with its first letter again; past the last strike by G it still strikes.
+        const two = step(s, KEY.order(id, both));
+        expect(told(put(two, id, { kind: "w" }), id)).toBe("g>h");
+        expect(told(letter(two, id, "a"), id)).toBe("g>h");
+        expect(told(put(put(two, id, { kind: "w" }), id, { kind: "w" }), id)).toBe("w");
+        const strikes = engine.observe(s).turn!.choices[id]!.filter((c) => c.order.kind === "g").length;
+        expect(told(Array.from({ length: strikes }).reduce<PgState>((at) => letter(at, id, "g"), two), id), `${key} by G past the last`).toBe("s");
       }
     }
   });

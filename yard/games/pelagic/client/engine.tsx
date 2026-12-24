@@ -34,7 +34,7 @@ import { inkOnce, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { actDid, inWords, lightDid, orderDid } from "./did.ts";
-import { asEarlier, endAsEarlier, stillGuards } from "./earlier.ts";
+import { asEarlier, endAsEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
@@ -494,7 +494,7 @@ export const engine: Engine<Shape> = {
     const inner = continueRetired(game, was);
     const on = inner === null ? null : redraft(draft, inner);
     // UNDO's steps are carried over too (the shell's game.ts), so what they took can still be put back (loops/carried.ts, 2026-12-24).
-    return inner === null ? null : { ...held(stillGuards(inner)), draft: on, ...(spending && on !== null ? { spending, draft: { ...on, spend: draft!.spend } } : {}), ...(undoable === undefined ? {} : { undoable }) };
+    return inner === null ? null : { ...held(inner), draft: on, ...(spending && on !== null ? { spending, draft: { ...on, spend: draft!.spend } } : {}), ...(undoable === undefined ? {} : { undoable }) };
   },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
