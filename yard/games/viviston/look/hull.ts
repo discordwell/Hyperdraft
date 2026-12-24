@@ -235,7 +235,7 @@ export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
     if (s.forks === true) { g.beginPath(); g.rect(x - 1, y - 0.6 * s.thick, 2 * s.w, 1.2 * s.thick); if (side < 0) g.rect(-s.w, -s.w, 4 * s.w, 4 * s.w); g.clip('evenodd'); } whole(g, art, s, how); g.restore();
   }
   if (burst > 0.02 && s.glass !== undefined) splits(g, art, s, burst);
-  else if (burst > 0.02) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
+  else if (burst > 0.02 && /* no plates stand out of stone */ s.stiff !== true) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
 }
 
 /** Where the splinters stand out of what is built of spars: which one, how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are on a ship of 1240. */

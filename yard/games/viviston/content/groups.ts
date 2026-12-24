@@ -75,8 +75,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   ringHandsOnly: fight(2, "bouncer", "limpet"),
   // One gets worse until it's caught and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
-  // The one that isn't shooting, the one that drinks, and the one that only a large blow breaks.
-  ringEveryTwice: later(fight(2, "bouncer", "bosun", "tick"), 2, 3),
+  // The one that only a large blow breaks, the one that fires every other turn, and the one that has both strike twice. A Tick burned and drank there until the Lyrebird asked for something: that was one demand too many (asked for so, 2026-12-24).
+  ringEveryTwice: later(fight(2, "bouncer", "bosun", "picket"), 2, 3),
 
   knowYourStation: hard(2, "turretA", "turretB", "turretC", "turretD", "knowYourStation"),
   thankYouForWaiting: hard(2, "thankYouForWaiting"),
