@@ -106,8 +106,8 @@ function dinner(k: Kit, clock: Clock): Made {
 
 /** The Two Brothers' plank over an oil drum, from the feet of the one to the feet of the other, wherever the page has them. */
 function seesaw(k: Kit): Made {
-  const all = k.pin(.735, k.floor, 3.1) as Group, lay = plankOver(k.part(all), k.part(all)), lies = eased();
-  const feet: Where[] = [{ x: .6, y: k.floor }, { x: .87, y: k.floor }];
+  const all = k.pin(.625, k.floor, 3.1) as Group, lay = plankOver(k.part(all), k.part(all)), lies = eased();
+  const feet: Where[] = k.perches.map((p) => ({ x: p.x, y: k.floor }));
   let wide = 2.5, to = .5, at = .5;
   const draw = (): void => {
     const [l, r] = feet as [Where, Where];
@@ -135,7 +135,7 @@ const set: SpotSet = {
 
     // ---- the road he stands on ----
     k.ground(.425, 1.06, floor, P.shadow, P.asphalt); for (let u = .45; u<1.05; u += .072) { box(deck, P.chalk, x(u), walk-4, 6, 76, 6, 6); if (r()<.5) cord(deck, P.tomb, [[x(u)+40, walk-6, 9], [x(u)+52+r()*20, walk-40, 9], [x(u)+40+r()*30, walk-90-r()*40, 9]], 3, false); }
-    for (const p of k.perches) { const h = y(p.y)-walk; for (let i = -3; i <= 3; i++) loft(deck, P.rubber, [[walk, 25, 15], [walk+h*.5, 29, 17], [walk+h-6, 25, 15]], .7, 0, 0, 12).position.set(x(p.x)+i*52, 0, -14); box(deck, P.scrap, x(p.x), y(p.y)-3, -13, 380, 6, 32); }
+    for (const p of k.perches) if (p.y < floor) { const h = y(p.y)-walk; for (let i = -3; i <= 3; i++) loft(deck, P.rubber, [[walk, 25, 15], [walk+h*.5, 29, 17], [walk+h-6, 25, 15]], .7, 0, 0, 12).position.set(x(p.x)+i*52, 0, -14); box(deck, P.scrap, x(p.x), y(p.y)-3, -13, 380, 6, 32); }
 
     // ---- the road behind, four lanes and nothing on them but dinner ----
     const road = k.back(-.4); box(road, P.dusk, 0, -262, -1300, 5200, 14, 3300); for (const c of [-700, -350, 350, 700, 1050]) for (let i = 0; i<9; i++) box(road, P.ash, c, -254, 200-i*330, 13, 2, 150); for (const c of [-1080, 0, 1420]) box(road, P.ash, c, -254, -1300, 9, 2, 3300);

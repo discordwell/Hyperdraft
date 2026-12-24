@@ -374,7 +374,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "spare-damage",
       q: "What happens to damage left over?",
-      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it.",
+      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it. A few places stop it altogether, and the sign there says so.",
       also: [
         "Can one landing hit two of them?", "Can one landing hit two foes?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
@@ -1362,6 +1362,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Do I land or ride on at the Town Clock?",
       a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and then the hand drops back to one. If you ride on, it stays where it is, and your next tricks move it on from there.",
       also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
+    },
+  ],
+  "e:brother": [
+    {
+      id: "both-with-one",
+      q: "Can one landing take both brothers down?",
+      a: "No. What's left over never goes on into a brother. It does go on into a Bailiff who stands with them.",
+      also: ["Can I fell both brothers at once?", "Why didn't the rest of my landing hit his brother?", "Does the extra damage hit the other brother?", "I felled one brother and the other took nothing"],
     },
   ],
   "e:old_no": [

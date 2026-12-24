@@ -30,7 +30,7 @@ import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark } from "./land.tsx";
 import { figure } from "./sum.tsx";
 import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
-import { CONTROL, DROP, END, FIG, VALUE } from "./shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -267,7 +267,7 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, under the Two Brothers' plank, on the thing under the cloth and on the floor of the Deep End. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21, near: { x: 0.56, y: 0.07 } },
@@ -279,7 +279,6 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
-  "a2-plank": [{ x: 0.735, y: 0.8 }],
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],
@@ -288,7 +287,12 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
 /** How high such a number is, on a desk and on a phone, in px. */
 const CHALK_PX = { desk: 40, phone: 17 } as const;
 /** Where the foot of a place's `i`th number is on the page, all of it on the page, or null where it has none. */
-export function chalkedAt(key: string, i: number, stage: Rect, phone: boolean): Point | null {
+export function chalkedAt(key: string, i: number, { stage, foes }: Pick<FightLayout, "stage" | "foes">, phone: boolean): Point | null {
+  if (key === "a2-plank") {
+    // On the barrel the Two Brothers' plank lies over, which stands midway between them wherever they stand (skin/spots/camp.ts `seesaw`).
+    const [left, right] = foes;
+    return i > 0 || left === undefined || right === undefined ? null : { x: (left.feet.x + right.feet.x) / 2, y: Math.round(left.feet.y - (FEET_DROP + 0.03) * DRAWN_SHARE * left.height) };
+  }
   const at = CHALKED[key]?.[i], to = phone ? (at?.near ?? at) : at;
   return to === undefined ? null : { x: stage.x + to.x * stage.w, y: Math.max(stage.y + CHALK_PX[phone ? "phone" : "desk"], stage.y + to.y * stage.h) };
 }
@@ -302,13 +306,12 @@ const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | 
 const BROUGHT_MS = 500;
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
-function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly stage: Rect; readonly lit: boolean; readonly phone: boolean }) {
-  const { stage } = props;
+function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes">; readonly lit: boolean; readonly phone: boolean }) {
   const since = useSince(props.paid);
   return (
     <>
       {chalkedNow(props.trick, props.paid, since).map((n, i) => {
-        const to = chalkedAt(props.trick.key, i, stage, props.phone);
+        const to = chalkedAt(props.trick.key, i, props.l, props.phone);
         return to === null || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: CHALK_PX[props.phone ? "phone" : "desk"], lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}
@@ -344,7 +347,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   return (
     <>
       {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
-      <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
+      <ChalkedNumbers trick={trick} paid={props.paid} l={props.l} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );
 }

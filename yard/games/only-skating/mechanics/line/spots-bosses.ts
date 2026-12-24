@@ -646,9 +646,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
-      // Which of them still hang is on the stage; what a piece does is on the sign once one stands in the pool to do it.
+      // Which of them still hang, and what each hits her for, is on the pieces; what one does for her is on the sign once it stands in the pool to do it.
       const up = at === null ? KINDS.length : piecesAt(at, UP).length, twice: SpotMark = { does: "points", n: `×${COLLECTION.counts}` };
-      return figure(at === null ? up : null, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
+      return figure(at === null ? up : null, [...(up === 0 ? [] : [wordsOnly({ does: "harder", n: `+${pieceHits(h)}` })]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
     },
     pays: [],
     place: true,
