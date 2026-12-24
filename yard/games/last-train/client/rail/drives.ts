@@ -44,8 +44,8 @@ const LINES: Readonly<Record<string, string>> = { "enemy/her_hook": DRAW.devil }
 
 type Leg = { readonly at: number; readonly ms: number; readonly to: number; readonly goes: (u: number) => number };
 type Drive = { readonly legs: Leg[]; stopped: readonly number[]; readonly back: number };
-/** A hook out on its chain: where its end is, and where it hangs, as each frame is drawn. */
-type Chain = { ends: number; at: (t: number) => Point | null; slack: (t: number) => number };
+/** A hook out on its chain, from when until when: where its end is, and where it hangs, as each frame is drawn. */
+type Chain = { readonly leaves: number; ends: number; at: (t: number) => Point | null; slack: (t: number) => number };
 
 const smooth = (u: number): number => u * u * (3 - 2 * u);
 /** The other half of a stop: it has run on and the brake bites. */
@@ -81,12 +81,13 @@ export class Drives {
   /**
    * `f` strikes at `lands`, for the first time in its act (`first`) or again while it is still out there; `pace` ms of the
    * stage's time to one at Normal. `at`: where it stands as each frame is drawn; `hangs`: where its own hook hangs, if it
-   * has one; `to`: what it strikes; `room`: from its back to the page's edge.
+   * has one; `to`: what it strikes; `room`: from its back to the page's edge; `ahead`: from its front to the back of the
+   * one before it on its rail, which it runs no nearer to.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly k: number }): void {
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number }): void {
     const { lands, pace, at, k } = o;
     const dir = f.faces === "right" ? 1 : -1;
-    const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.min(ON.px, ON.share * f.height);
+    const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));
     const stops = lands - STOPS * pace, sets = stops - LEGS.on * pace, from = sets - LEGS.back * pace;
     const was = o.first ? undefined : this.drives.get(f.id);
     const d: Drive = was ?? { legs: [], stopped: [], back };
@@ -135,6 +136,7 @@ export class Drives {
     const leaves = lands - SHOT_MS * pace, returns = lands + 70 * pace, home = 150 * pace;
     const k = Math.max(LEAST, o.k);
     const chain: Chain = {
+      leaves,
       ends: returns + home,
       at: (t) => {
         const a = o.hangs(), b = o.to();
@@ -169,7 +171,7 @@ export class Drives {
     if (legs !== undefined && home !== undefined) legs[legs.length - 1] = { ...home, at: Math.max(home.at, rolls) };
   }
 
-  /** `base` with what the foe's own drive does to it at `t`. */
+  /** `base` with what the foe's own drive does to it at `t`. The picture of its throw has no hook on it, so it is shown until the thrown one is home. */
   carry(f: StageFigure, base: Carry, t: number): Carry {
     const d = this.drives.get(f.id);
     if (d === undefined) return base;
@@ -187,7 +189,8 @@ export class Drives {
     const dir = f.faces === "right" ? 1 : -1;
     const since = t - (d.stopped.findLast((s) => t >= s) ?? Number.POSITIVE_INFINITY);
     const dips = since < 0 || !Number.isFinite(since) ? 0 : Math.exp(-since / 130) * Math.cos(since / 34) * Math.min(1, since / 24);
-    return { ...base, dx: base.dx + dir * x, turn: base.turn + dir * (NOSE.down * dips - (x < 0 ? NOSE.up * (x / d.back) : 0)) };
+    const chain = this.chains.get(f.id);
+    return { ...base, ...(chain !== undefined && t >= chain.leaves && t < chain.ends ? { pose: "attack" } : {}), dx: base.dx + dir * x, turn: base.turn + dir * (NOSE.down * dips - (x < 0 ? NOSE.up * (x / d.back) : 0)) };
   }
 
   /** Whether it is out on its drive: it goes round nobody. */

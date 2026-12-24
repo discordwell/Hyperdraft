@@ -277,7 +277,7 @@ function pictureOf(key: string, pose: string, faces: "left" | "right"): PoseArt 
   const [left, right] = turned ? [w - box[2], w - box[0]] : [box[0], box[2]];
   const third = (right - left) / 3;
   const middle = (box[1] + box[3]) / 2;
-  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top: box[1], bottom: box[3], left, right, feetX: turned ? w - feet : feet, headLeft: left + third, headRight: right - third, ends: { left: middle, right: middle } };
+  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top: box[1], bottom: box[3], left, right, feetX: turned ? w - feet : feet, headLeft: left + third, headRight: right - third, ends: { left: middle, right: middle }, bands: [] };
 }
 
 type Seen = { readonly t: number; readonly pose: string; /** Its painted part's left end and its right, its feet, and how it is turned and leaned. */ readonly from: number; readonly to: number; readonly feet: number; readonly sample: Sample };

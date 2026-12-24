@@ -282,7 +282,7 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const { foe, hero, kind } = lastFoe(m, box);
   const row = foe === null ? undefined : (LIES as Readonly<Record<string, readonly number[]>>)[figureId(foe.art) ?? ""];
   if (foe === null || row === undefined) return null;
-  const [turn, foot, from, to, tall, cut] = row as [number, number, number, number, number, number?];
+  const [turn, foot, from, to, tall, cut = 0, nearer = 0] = row as [number, number, number, number, number, number?, number?];
   const phone = box.form === "phone";
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
@@ -296,12 +296,13 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
     id: FIG.foe(foe.uid),
     art: foe.art,
     faces,
-    feet: { x, y: hub.y - LEVER.press * k - lies.over * s },
+    // What of it lies nearer than its middle is clear of the lever too.
+    feet: { x, y: hub.y - LEVER.press * k - lies.over * s - nearer * tall * height },
     height,
     weight: weightOf(kind),
     kind: "down",
     dark: false,
-    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === undefined ? {} : { cut }) },
+    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === 0 ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
   };
 }
 

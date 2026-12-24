@@ -79,12 +79,26 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
 /**
  * `front`: its rest drawing's front edge. `skin`: where a blow meets it, the front edge of the drawing it is struck in
  * where that stands further back. Regression (played, 2026-12-21): a running dog's struck drawing sits up, half as long as
- * its stride, and the blow's star burst on the open ground before it.
+ * its stride, and the blow's star burst on the open ground before it. `across`: how far the drawing it shows reaches left
+ * and right at the height `y`, null where nothing of it is; absent until that drawing is in.
  */
-export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
+export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null; readonly across?: (y: number) => readonly [left: number, right: number] | null };
 
 /** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
 const ON_BODY = 0.3;
+
+/**
+ * Where a blow lands that no weapon's end marks: at its victim's front, or, from over it, on its body, as wide as the
+ * drawing it is struck in is at that height. Regression (a player's look, 2026-12-24): a crane's arm is flung up and
+ * back as it is hit, and the star burst in the air where the arm had been.
+ */
+function landsOn(f: Extract<Fx, { kind: "impact" | "guard" }>, sp: Spot): { readonly x: number; readonly y: number } {
+  const y = sp.feetY - sp.height * f.high;
+  if (f.over !== true) return { x: sp.skin, y };
+  const x = sp.x + (sp.skin - sp.x) * ON_BODY;
+  const [left, right] = sp.across?.(y) ?? [x, x];
+  return { x: Math.min(right, Math.max(left, x)), y };
+}
 
 /** How far inside its drawing's far end a star in it has its middle, in px at 1440 wide. */
 const IN_STAR = 24;
@@ -143,7 +157,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots, k) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots, k) ?? landsOn(f, sp);
           // A blow the game built up to bursts as much larger, as it does on a stage of models (cinema/marks.ts).
           const size = f.size * (1 + BUILT_UP * (f.force ?? 0));
           const r = f.starred === true ? 0 : size * k * grow;
@@ -174,7 +188,7 @@ export class FxLayer {
         case "guard": {
           // An arc where Block stopped it, facing the blow, drawn from its own start (an arc goes on from the last
           // point drawn, and after a striker's speed lines it drew a line across the stage).
-          const { x, y } = this.at(f, sp, spots, k) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots, k) ?? landsOn(f, sp);
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           const sx = x + Math.cos(a0) * r;
@@ -243,10 +257,11 @@ export class FxLayer {
   private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<FigureId, Spot>, k: number): { readonly x: number; readonly y: number } | null {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
-    const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip === null) return null;
+    const by = f.by == null ? undefined : spots.get(f.by);
+    if (by === undefined || by.tip === null) return null;
+    const { tip } = by;
     if (f.kind === "impact" && f.starred === true) {
-      const star = { x: tip.x + victim.side * IN_STAR * k, y: tip.y };
+      const star = { x: tip.x - by.side * IN_STAR * k, y: tip.y };
       this.struck.set(f, star);
       return star;
     }

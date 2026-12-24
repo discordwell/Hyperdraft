@@ -27,7 +27,7 @@ export type DragState = {
   readonly uid: number;
   /** The zone it was picked up from (page.ts `data-card-zone`). */
   readonly from: string;
-  /** The pointer, in design pixels. */
+  /** The pointer, in design pixels; the head of the arrow over it, where a finger aims (`FINGER_UP`). */
   readonly x: number;
   readonly y: number;
   /** Where on the card it was grabbed, so the card does not jump to the pointer. */
@@ -41,6 +41,8 @@ export type DragState = {
   readonly on?: Rect | null;
   /** Taken up by a click, it goes with the mouse with no button held (`carry`). */
   readonly carried?: true;
+  /** It stays where it was taken up, and an arrow goes from there to the pointer (AimLayer.tsx): nothing of it flies home. */
+  readonly aims?: true;
 };
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
@@ -56,6 +58,8 @@ const THRESHOLD = 6;
  * raised over its row stands over the table, where a click on its head that slipped 8 px played it.
  */
 export const CLICK = { ms: 200, near: 24 } as const;
+/** How far over a finger that aims a card its arrow's head stands, in design px: what it is aimed at is seen, not the finger on it. */
+export const FINGER_UP = 56;
 /** The mouse's other button, among `buttons`. */
 const RIGHT = 2;
 
@@ -220,7 +224,7 @@ export class DragStore {
 
   getBack = (): DragBack | null => this.back;
 
-  /** Where the held card is drawn while a place of its own keeps it (DragLayer.tsx `at`), and it is let go from; null while it goes with the pointer. */
+  /** Where the held card is seen while it is aimed from its place (AimLayer.tsx), and is let go from; null while it goes with the pointer. */
   standsAt = (at: Rect | null): void => void (this.stands = at);
 
   /** Where a held card is seen. */
@@ -248,8 +252,9 @@ export class DragStore {
     for (const fn of [...this.listeners]) fn();
   }
 
-  /** The card let go at `s` springs back to its place, and is gone when it lands. */
+  /** The card let go at `s` springs back to its place, and is gone when it lands. One that was aimed never left it. */
   springBack(s: DragState, refused = false): void {
+    if (s.aims === true) return;
     this.fly({ uid: s.uid, from: s.from, ...this.seen(s), refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
   }
 
@@ -414,6 +419,8 @@ export function startDrag(opts: {
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
   readonly onLost?: () => void;
+  /** The card stays where it is and is aimed from there (`DragState.aims`). */
+  readonly aims?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -433,7 +440,16 @@ export function startDrag(opts: {
   const { measure, over: landsOn } = landing(opts.from, opts.away);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
-  const over = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (near(p) ? { over: null, on: null } : opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
+  const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
+  /** The head of the arrow a finger aims by stands over it. */
+  const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
+  const head = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - up });
+  /** What the head is on, or else the finger itself: it may stand under what it is for, or on it. */
+  const over = (p: { x: number; y: number }): ReturnType<typeof landsOn> => {
+    if (near(p)) return { over: null, on: null };
+    const on = at(head(p));
+    return up === 0 || on.over !== null ? on : at(p);
+  };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
@@ -471,7 +487,7 @@ export function startDrag(opts: {
       dragging = true;
       measure();
     }
-    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, ...over(p) });
+    store.set({ uid: opts.uid, from: opts.from, ...head(p), grab, w: card.w, h: card.h, ...(opts.aims === true ? { aims: true } : {}), ...over(p) });
   };
   // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
   // one's: the box, the card in its place and the targets are read again here, and the ghost follows the pointer.
@@ -484,7 +500,7 @@ export function startDrag(opts: {
       if (!dragging || s === null) return;
       const el = cardInPlace(opts.uid, opts.from);
       const p = designPoint(client.x, client.y);
-      const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, p);
+      const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, head(p));
       measure();
       store.set({ ...next, ...over(p) });
     });
@@ -492,7 +508,7 @@ export function startDrag(opts: {
   const stop = () => {
     live.delete(lost);
     window.removeEventListener("pointermove", move, { capture: true });
-    window.removeEventListener("pointerup", up, { capture: true });
+    window.removeEventListener("pointerup", release, { capture: true });
     window.removeEventListener("pointercancel", cancel, { capture: true });
     window.removeEventListener("pointerdown", other, { capture: true });
     window.removeEventListener("keydown", escape, { capture: true });
@@ -503,7 +519,7 @@ export function startDrag(opts: {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
-  const up = (ev: PointerEvent) => {
+  const release = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
     stop();
     const s = store.get();
@@ -518,7 +534,7 @@ export function startDrag(opts: {
     // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
-    const held: DragState = { ...s, ...point, ...over(point) };
+    const held: DragState = { ...s, ...head(point), ...over(point) };
     if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
@@ -559,7 +575,7 @@ export function startDrag(opts: {
   }
   // On the window, in its capture: nothing on the page under the pointer can keep its moves and release from the drag.
   window.addEventListener("pointermove", move, { capture: true });
-  window.addEventListener("pointerup", up, { capture: true });
+  window.addEventListener("pointerup", release, { capture: true });
   window.addEventListener("pointercancel", cancel, { capture: true });
   window.addEventListener("pointerdown", other, { capture: true });
   window.addEventListener("keydown", escape, { capture: true });

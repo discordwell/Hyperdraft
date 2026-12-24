@@ -4,6 +4,7 @@ import { again } from "../../../../packages/shell/src/art/again.ts";
 import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
+import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
 import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
@@ -132,8 +133,8 @@ function strip(program: GlProgram, image: HTMLImageElement, levels: Cuts["strips
   return {
     mesh, width, height: image.height,
     draw(g: Going, top: number, h: number, scale: number, shift: number, blur = 0, depth = 0, ground = false) {
-      const w = g.view.right - g.view.left;
-      mesh.position.set(g.view.left, top);
+      const w = g.view.right - g.view.left + 2 * SHOVED;
+      mesh.position.set(g.view.left - SHOVED, top);
       mesh.scale.set(w, h);
       span[0] = w / (scale * width);
       span[1] = (shift / width) % 1;

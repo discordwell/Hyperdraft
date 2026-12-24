@@ -159,7 +159,7 @@ describe("the last field", () => {
 function pictureOf(art: string): PoseArt {
   const { w, h, box: [left, top, right, bottom] } = SIZES[`char.${art}.idle`]!;
   const middle = (top + bottom) / 2;
-  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top, bottom, left, right, feetX: art === "engine" ? INK_OF.engine.feetX : (left + right) / 2, headLeft: left, headRight: right, ends: { left: middle, right: middle } };
+  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top, bottom, left, right, feetX: art === "engine" ? INK_OF.engine.feetX : (left + right) / 2, headLeft: left, headRight: right, ends: { left: middle, right: middle }, bands: [] };
 }
 
 type Vehicle = { readonly left: number; readonly right: number; readonly rail: number; readonly dx: number; readonly dy: number };

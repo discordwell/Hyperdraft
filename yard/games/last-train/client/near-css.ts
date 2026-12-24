@@ -1,6 +1,9 @@
 // How the things on the flatcar close by (near.tsx) answer a pointer, and how whoever stands beside them breathes: rules of
 // the skin's own sheet, in a file with no picture in it, as the skin is read before there are any.
 
+/** With the motion off nothing slides to where a pointer sends it: it is there (way.tsx puts this on every page with the way on). */
+export const STILL_CSS = `[data-brought], [data-ware] > [data-forward], .lever .notch, .lever .latch { transition: none !important; }`;
+
 export const NEAR_CSS = `
 @keyframes lt-breathes { from { transform: none; } to { transform: scale(.997, 1.012); } }
 [data-breathes] { transform-origin: 50% 100%; animation: lt-breathes 1.9s ease-in-out infinite alternate; }

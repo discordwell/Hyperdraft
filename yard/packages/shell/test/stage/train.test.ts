@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Log, StageFigure, StageScene } from "../../src/game.ts";
 import { Director, beat } from "../../src/stage/director.ts";
 import type { Sample } from "../../src/stage/rig.ts";
+import { ACT_LEAD } from "../../src/stage/weight.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
@@ -319,6 +320,28 @@ describe("the train's stage", () => {
       if (Math.abs(at(t).x - 700) < 150) expect(at(t).y, "nearer the eye than the living").toBeGreaterThan(715);
     }
     expect(at(1000 + gone - 1).x).toBeGreaterThan(1440);
+  });
+
+  // Regression (a player's look, 2026-12-24): a big man right under the engine was up at it in two frames, since only his way
+  // out was reckoned; and the dust of a blow struck up there lay on the ground under it like three shadows of nobody.
+  it("gives one that springs time for his way up, and throws no dust up under a blow struck in the air", () => {
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: id === "man" ? "right" : "left", feet: { x, y }, height: 200, weight: "heavy", kind: "fighter", dark: false });
+    const struck = (leaps: "springs" | "swerves" | undefined, man: number) => {
+      const d = new Director({ poses: () => ["idle", "attack"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", ...(leaps === undefined ? {} : { leaps }) }), pictured: () => true, front: () => 90 });
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 500, 350), f("man", 330, man)] }, 0);
+      const way = d.reachMs("man", "engine");
+      const blow = 5000 + ACT_LEAD.heavy + way;
+      d.attack({ beat: "attack", who: "man", at: ["engine"], hits: 1, swing: "blow", weight: "heavy" }, 5000, blow);
+      d.hit("engine", 6, false, null, blow, 300);
+      const y = (t: number) => d.sampleOf(d.rigs.get("man")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" }).y;
+      const off = Array.from({ length: blow - 5000 }, (_, i) => 5000 + i).find((t) => y(t) < man - 4) ?? blow;
+      return { way, air: blow - off, dust: d.fx.filter((x) => x.kind === "dust" && x.who === "man").length };
+    };
+    const up = struck("springs", 700);
+    expect(up.air, "in the air").toBeGreaterThan(200);
+    expect(up.dust).toBe(0);
+    expect(struck(undefined, 350), "on the engine's own ground").toMatchObject({ way: 0, dust: 1 });
+    expect(struck("swerves", 700).dust, "its ground goes with it").toBe(1);
   });
 
   // Regression (a player's look, 2026-12-22): machines on wheels struck along their own ground, so ladles poured on bare

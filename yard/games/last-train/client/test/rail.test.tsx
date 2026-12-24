@@ -4,16 +4,19 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
+import { weightOf } from "../blow.ts";
 import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
+import { Drives } from "../rail/drives.ts";
 import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
 import type { Going, Standing } from "../rail/parts.ts";
-import { HARD, RUN } from "../rail/parts.ts";
+import { HARD, RUN, SHOVED } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
-import { gaitOf, Ride } from "../rail/ride.ts";
+import { gaitOf, Ride, starred } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
@@ -317,6 +320,51 @@ describe("a foe that is struck", () => {
   });
 });
 
+// Regression (2026-12-24, seen in stills): the Bronc Rider, the Night Rider and the Ramrod strike from their own ground, so
+// with only the star of their pictures the blow burst out on the grass and nothing marked the train.
+describe("a foe whose picture has its star painted", () => {
+  it("goes up to the train with it, or throws what it strikes with", () => {
+    const rows = Object.keys(FOES).filter((k) => starred(`enemy/${k}`));
+    expect(rows.length).toBeGreaterThan(15);
+    for (const k of rows) expect(gaitOf(`enemy/${k}`), k).not.toBe("hooves");
+  });
+});
+
+// Regression (a player's look, 2026-12-24): the Hook Car's own hook hung there while the one it threw flew out and back,
+// and it ran on over the tender of the engine it is coupled to.
+describe("a crane that throws its hook", () => {
+  const crane = { id: "e1", art: "enemy/hook_car", faces: "left", feet: { x: 1200, y: 600 }, height: 160, weight: "medium", kind: "fighter", dark: false } as StageFigure;
+  const LANDS = 1000;
+  const film = (ahead: number) => {
+    const drawn: { from: number; to: number; draw: (pen: never, t: number) => void }[] = [];
+    const drives = new Drives({ add: (from: number, to: number, draw: never) => void drawn.push({ from, to, draw }) } as unknown as Marks);
+    drives.strikes(crane, { lands: LANDS, pace: 1, first: true, size: 1, at: () => ({ id: "e1", art: crane.art, x: 1200, y: 600, w: 300, h: 160, turn: 0 }), hangs: () => ({ x: 1060, y: 560 }), to: () => ({ x: 400, y: 300 }), room: 200, ahead, k: 1 });
+    return Array.from({ length: 100 }, (_, i) => {
+      const t = LANDS - 350 + i * 8;
+      let out = false;
+      const pen: unknown = new Proxy({}, { get: () => () => ((out = true), pen) });
+      // The brakes' sparks are drawn first; the hook is the last mark it makes.
+      const hook = drawn.at(-1)!;
+      if (t >= hook.from && t < hook.to) hook.draw(pen as never, t);
+      return { t, out, ...drives.carry(crane, { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 }, t) };
+    });
+  };
+
+  it("is shown in the picture without one for as long as that one is out, and no longer", () => {
+    const seen = film(Infinity);
+    expect(seen.filter((s) => s.out).length).toBeGreaterThan(20);
+    for (const s of seen) if (s.out) expect(s.pose, `${s.t - LANDS} ms`).toBe("attack");
+    expect(seen[0]!.pose).toBeUndefined();
+    expect(seen.at(-1)!.pose).toBeUndefined();
+  });
+
+  it("runs on at the train, but never into the one before it on its rail", () => {
+    expect(Math.min(...film(Infinity).map((s) => s.dx))).toBeLessThan(-40);
+    expect(Math.min(...film(20).map((s) => s.dx))).toBeGreaterThanOrEqual(-20);
+    expect(Math.min(...film(-30).map((s) => s.dx))).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe("the wheels on a drawing", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -356,6 +404,18 @@ describe("the wheels on a drawing", () => {
 });
 
 describe("the land going by", () => {
+  it("reaches as far past the page's sides as the hardest blow shoves the picture", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides" }), pictured: () => true });
+    d.level = "lively";
+    const f = (id: string, x: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y: 600 }, height: 200, weight: "boss", kind: "fighter", dark: false });
+    d.place({ rect: { x: 0, y: 0, w: 1728, h: 934 }, backdrop: "b", acting: null, bandTop: null, figures: [f("hero", 400), f("e1", 900)] }, 0);
+    const { force } = weightOf(99);
+    d.hit("hero", 99, false, "boss", 1000, 300, force);
+    const shoved = Math.max(...Array.from({ length: 60 }, (_, i) => Math.abs(d.punchAt(1000 + i * 8))));
+    expect(shoved).toBeGreaterThan(20);
+    expect(shoved).toBeLessThan(SHOVED);
+  });
+
   const all = (act: number, but = ""): Record<string, string> =>
     Object.fromEntries(["far", "floor", "gorge", "line", "mist", "near", "rim", "sheet", "side-track", "sky", "track"].filter((key) => key !== but).map((key) => [`../../art/land/${act}-${key}.webp`, `/assets/${act}-${key}.webp`]));
 

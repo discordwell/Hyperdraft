@@ -33,7 +33,7 @@ const HUNG = 0.62;
 
 /** Where what a hook holds hangs from, by the picture shown: shares of the whole picture's width and height. */
 const HOOKS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
-  "enemy/hook_car": { idle: [0.249, 0.771], attack: [0.189, 0.923], hit: [0.582, 0.262] },
+  "enemy/hook_car": { idle: [0.259, 0.771], attack: [0.173, 0.82], hit: [0.605, 0.262] },
   "enemy/her_hook": { idle: [0.265, 0.64], attack: [0.05, 0.71], contact: [0.05, 0.71], hit: [0.1, 0.6] },
 };
 export const holdsOn = (art: string): boolean => HOOKS[art] !== undefined;
