@@ -65,6 +65,7 @@ import { oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats, nightFalls } from "./taken.tsx";
 import { CUT, NIGHT_MORE } from "./first-night.ts";
+import { SEEN_IN } from "./turns.ts";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
 import { gainedOf } from "./slice.tsx";
@@ -1187,7 +1188,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "day":
       // The night fell in her page's own time: nothing is left to cut to, and a press that ended it is not followed by a page that stands still.
       // The next act is heard as its page comes, and no sooner (2026-12-24: it began under the page before, half a second ahead).
-      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "actStarted") ? [{ beat: "sound", sound: "act.deeper" } as const] : [])];
+      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "actStarted") ? [{ beat: "sound", sound: "act.deeper", after: at.level === "off" ? 0 : SEEN_IN } as const] : [])];
     case "encounterEnded":
     case "runEnded":
       return [{ beat: "cut" }];

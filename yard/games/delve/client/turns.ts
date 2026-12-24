@@ -31,6 +31,8 @@ export function comesOnFoot(): boolean {
 
 /** How long a page closes in on where she goes, ms at Normal. */
 export const TURN_IN = 400;
+/** From when on the page it closes in on is seen, ms at Normal. */
+export const SEEN_IN = 300;
 
 /** How long each turn takes, ms at Normal; undefined for the shell's own. */
 export function turn(from: string, to: string): { readonly ms: number } | undefined {
