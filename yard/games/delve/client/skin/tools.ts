@@ -2,7 +2,7 @@ import { INK as I } from "../skin.tsx";
 import { Model } from "./voxels.ts";
 
 export type Tool = "pick" | "maul" | "trowel" | "mattock" | "chisel" | "horn" | "shield" | "lamp" | "staff" | "spear"
-  | "adze" | "bar" | "hatchet" | "auger" | "rod" | "hammer" | "cudgel" | "royal";
+  | "adze" | "bar" | "hatchet" | "auger" | "hammer" | "cudgel" | "royal";
 
 // The hooked stone wedge has a short square counterweight, a bronze collar
 // and a white cutting tooth. Its long handle passes through the slip socket.
@@ -44,11 +44,6 @@ export function tool(m: Model, kind: Tool, iron: string = I.iron) {
     b(iron, -2.5,7,-2.5, 8,2,8, "steel");
     b(iron, -2.5,12,-2.5, 8,2,8, "steel");
     b(I.bark, -3,10,-1, 1,2,2, "grain");
-  } else if (kind === "rod") {
-    b(I.wood,0,-5,0, 2,9,2,"grain");
-    for (const side of [-1,1]) for (let i = 1; i <= 4; i++)
-      b(I.wood,i*2*side,i*2,0, 2,3,2,"grain");
-    b(I.moss,8,11,0, 3,2,2,"leaf");
   } else if (kind === "bar") {
     b(iron,0,-5,0, 3,16,3,"steel");
     b(iron,1,10,0, 7,3,3,"steel");

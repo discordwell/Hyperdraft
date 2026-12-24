@@ -1,0 +1,53 @@
+// What on a page has an entry in the wiki, read off a phone's fight (lit-page.ts): each foe's parts are its own, and the cards
+// of the hand are among them.
+
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { build } from "vite";
+import type { Read } from "./lit-page.ts";
+
+let code = "";
+test.beforeAll(async () => {
+  const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry: join(import.meta.dirname, "lit-page.ts"), formats: ["iife"], name: "Lit" } } });
+  const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
+  code = out.output.find((o) => o.type === "chunk")!.code!;
+});
+test.use({ viewport: { width: 750, height: 340 } });
+
+type Win = { Lit: typeof import("./lit-page.ts") };
+async function read(page: Page, up: boolean | "map"): Promise<readonly Read[]> {
+  await page.setContent("<!doctype html><title>A phone's fight</title>");
+  await page.addScriptTag({ content: `${code}\nwindow.Lit = Lit;` });
+  return page.evaluate((up) => {
+    const { Lit } = window as unknown as Win;
+    if (up === "map") Lit.putUpMap();
+    else Lit.putUp(up);
+    return Lit.read();
+  }, up);
+}
+const foes = (read: readonly Read[]): readonly (string | null)[] => read.filter((t) => t.to === "e:model").map((t) => t.who);
+
+// Regression (2026-12-24): the sign on one Model's plate went to the figure over it, the other Model's, and a figure under the
+// button of a sight was taken for whichever foe's plate stood nearest: one was named twice and the other never.
+test("where the plates stand apart from the figures, each part is of the foe it is of", async ({ page }) => {
+  const lit = await read(page, false);
+  expect([...foes(lit)].sort()).toEqual(["e2", "e2", "e3", "e3"]);
+  // A figure with what it means to do, and a plate with its sign (a figure that has a button over it is that button).
+  expect(lit.filter((t) => t.to === "e:model").map((t) => t.parts)).toEqual([2, 2, 2, 2]);
+});
+
+test("a name that its plate says is read as said, for the figure too", async ({ page }) => {
+  for (const t of (await read(page, true)).filter((t) => t.to === "e:model")) expect(` ${t.wears} `).toContain(" Model ");
+  for (const t of (await read(page, false)).filter((t) => t.to === "e:model")) expect(t.wears).not.toContain("Model");
+});
+
+// Regression (2026-12-24): a ticket holds the face of its card undrawn, for its explanation to read, and every card a phone
+// flies by itself is marked so; either kept the whole hand dark.
+test("a phone's hand has its cards, the undrawn face and the mark of flying or not", async ({ page }) => {
+  expect((await read(page, false)).filter((t) => t.to.startsWith("c:")).map((t) => t.to).sort()).toEqual(["c:brace", "c:graze"]);
+});
+
+test("two stops of one kind that stand close on a map are two, each with its own marks", async ({ page }) => {
+  expect((await read(page, "map")).map((t) => [t.to, t.parts])).toEqual([["s:fight", 1], ["s:fight", 2]]);
+});

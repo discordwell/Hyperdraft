@@ -35,15 +35,16 @@ export function doorOf(pack: unknown): Door | null {
   return typeof door?.forecast === "function" && typeof door.value === "function" ? (door as Door) : null;
 }
 
-/** The fight a state stands in, where nothing is asked before it goes on, or null. */
+/** The fight a state stands in, where nothing is asked before it goes on, or null. A run of a game's own may say its place in a word, with the fight beside it. */
 export const fightOf = (s: S): unknown => {
-  const at = s as { readonly place?: { readonly at?: string; readonly fight?: unknown }; readonly asks?: readonly unknown[] };
-  return at.place?.at === "fight" && (at.asks?.length ?? 0) === 0 ? (at.place.fight ?? null) : null;
+  const { place, fight, asks } = s as { readonly place?: string | { readonly at?: string; readonly fight?: unknown }; readonly fight?: unknown; readonly asks?: readonly unknown[] };
+  const at = typeof place === "string" ? { at: place, fight } : place;
+  return at?.at === "fight" && (asks?.length ?? 0) === 0 ? (at.fight ?? null) : null;
 };
 
 type Offered = ReturnType<E["legal"]>;
-/** The key that ends a turn, as a fight's acts name it (`FightAct.kind`). */
-const endIn = (legal: Offered): ActionKey | undefined => legal.find((l) => (l.action as { readonly fight?: { readonly kind?: string } | null }).fight?.kind === "end")?.key;
+/** The key that ends a turn, as a fight's acts name it (`FightAct.kind`), or the game's own. */
+const endIn = (legal: Offered): ActionKey | undefined => legal.find((l) => ((a) => (a.fight ?? a).kind === "end")(l.action as { readonly kind?: string; readonly fight?: { readonly kind?: string } | null }))?.key;
 /** The key that ends the turn from a state, where one is offered. */
 export const endOf = (e: E, s: S): ActionKey | undefined => endIn(e.legal(e.observe(s)));
 
@@ -82,12 +83,8 @@ export function doorPick(e: E, door: Door, seed: number): Pick {
   };
 }
 
-/**
- * A short run that still meets each page: it wins its first fight looking ahead, goes on, and ends every turn of the
- * fights after it until one is lost.
- */
-export function shortPick(e: E, door: Door, seed: number): Pick {
-  const ahead = doorPick(e, door, seed);
+/** A short run that still meets each page: it wins its first fight as `ahead` plays, goes on, and ends every turn of the fights after it until one is lost. */
+export function shortPick(e: E, ahead: Pick): Pick {
   let fighting = false;
   let won = false;
   return (s) => {

@@ -61,7 +61,7 @@ describe("the Typewriter", () => {
     expect(asShown(f, "hold").does).toBe("shut");
   });
 
-  it("a Spooked thing hears it twice", () => {
+  it("a Jumpy thing hears it twice", () => {
     const f = playIn(foeFight(["typewriter", "security"], ["encore"], { before: (es, c) => void c.spooked.push(es.enc.enemies[1]!.uid) }), 0);
     const was = fright(f, 1);
     expect([was, fright(asShown(f).after, 1)]).toEqual([6, 12]);

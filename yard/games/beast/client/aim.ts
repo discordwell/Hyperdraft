@@ -5,7 +5,9 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { HEAD } from "./corners.ts";
 import { figureBox, ringAround } from "./fight.tsx";
+import { BAR_H } from "./phone/rect.tsx";
 import { DROP, HERO } from "./shape.tsx";
 import type { FightLayout } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
@@ -34,10 +36,12 @@ export function roomOf(l: FightLayout & { readonly phone?: { readonly intents: R
     const sign = l.phone === undefined ? { x: s.intent.x - INTENT_REACH, y: s.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM } : l.phone.intents.get(t.uid);
     return [{ uid: t.uid, loose: true, says: there(sign, plate), boxes: there(box, column) }];
   });
+  // Under the bar, whose controls take no card, and at a desk down to the hand.
+  const top = l.stage.y + (l.phone === undefined ? HEAD : BAR_H);
   return {
     standing: [{ uid: HIM, loose: false, says: [], boxes: [figureBox(l.stands.get(HERO)!, "")] }, ...things.filter((t) => !t.loose), ...things.filter((t) => t.loose)],
     beside: Math.max(BESIDE.least, l.size.w * BESIDE.share),
-    stage: l.stage,
+    stage: { ...l.stage, y: top, h: (l.phone === undefined ? foot : l.stage.y + l.stage.h) - top },
     foot,
   };
 }
@@ -62,12 +66,11 @@ export const thingAt = (room: Room, p: Point): number | null => standsAt(room, p
 
 /**
  * The top of the plate a card in the air at `p` is over and does something to there, which the card stays clear of (as asked,
- * 2026-12-23). `on`: the thing it is played on there; `all`: what one played on the room does something to. Null where it
- * is over nothing it goes to.
+ * 2026-12-23). `all`: what it does something to, played on the room. Null where it is over none of it.
  */
-export function plateUnder(l: Pick<FightLayout, "lines" | "cage" | "plate">, room: Room, p: Point, on: number | null, all: { readonly cage: boolean; readonly things: readonly number[] } | null): number | null {
-  const near = on ?? (all === null ? null : thingAt(room, p));
-  if (near !== null && (near === on || all?.things.includes(near) === true)) return l.lines.get(near)?.y ?? null;
+export function plateUnder(l: Pick<FightLayout, "lines" | "cage" | "plate">, room: Room, p: Point, all: { readonly cage: boolean; readonly things: readonly number[] } | null): number | null {
+  const near = all === null ? null : thingAt(room, p);
+  if (near !== null && all!.things.includes(near)) return l.lines.get(near)?.y ?? null;
   return all?.cage === true && off(ringAround(l.cage, l.plate), p) === 0 ? l.plate.y : null;
 }
 

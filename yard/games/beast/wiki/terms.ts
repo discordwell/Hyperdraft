@@ -562,9 +562,12 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],
   "e:beast_scp_939": ["SCP 939", "939", "blind"],
+  "e:beast_scp_2006": ["SCP 2006", "2006", "sheet", "ghost"],
   "e:beast_a2_scp_914": ["SCP 914", "914"],
   "e:beast_a2_scp_049": ["SCP 049", "049"],
   "e:beast_a2_scp_106": ["SCP 106", "106"],
+  "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
+  "e:beast_a2_scp_3199": ["SCP 3199", "3199", "egg", "eggs", "hatch"],
 };
 
 export const terms: GameTerms = {
@@ -582,7 +585,7 @@ export const terms: GameTerms = {
       page: [
         "It runs in once the card that broke it is done.",
         "Nothing is killed: a thing leaves the fight only through a shut door.",
-        "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
+        "A card that frightens a thing gives it that much Fright, and its Loud gives everything else not shut in that much Fright.",
         "Fright that lands exactly on that number brings no extra push, and each point past it is extra push.",
         // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
         "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
@@ -717,9 +720,9 @@ export const terms: GameTerms = {
       name: "Loud",
       kind: "keyword",
       forms: ["Loud"],
-      short: "After the card, everything loose and everything in the cage takes this much Fright.",
+      short: "After the card, everything else, loose or in the cage, takes this much Fright.",
       page: [
-        "The card's own target takes it too.",
+        "What the card itself frightens has it in its number already. A card that frightens more than once, or only by a count, adds it on top.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
         "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
@@ -790,11 +793,11 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.spooked,
-      name: "Spooked",
+      name: "Jumpy",
       kind: "term",
-      forms: ["Spooked"],
+      forms: ["Jumpy"],
       short: "Every Loud lands on it one more time, until a door shuts on it.",
-      page: ["Each time it is made Spooked adds one more, in the cage or out."],
+      page: ["Each time it is made Jumpy adds one more, in the cage or out."],
       rules: [],
     }),
     row({
@@ -995,7 +998,7 @@ export const terms: GameTerms = {
       short: "The act's plan: every room and every way between them, seen from the start.",
       page: [
         // The signs as the client draws them (client/glyphs.tsx); the last act's boss has a sign of its own.
-        `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. A crossed box is Stores, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
+        `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. Three narrow doors are Lockers, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
         "Most Unknown rooms are one hand long, with a prize for what you shut in. The rest are fights, and never two in a row. You see which it is when you go in.",
       ],
       rules: ["cage.one-hand"],

@@ -5,6 +5,7 @@ import { composed } from "./compose-away.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
+import { CAGE_THINGS } from "./chain_things.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
 // for a locker, the machine and the bag. The same object as its small drawing (art.tsx `TROPHY_DRAWN`), which the bar
@@ -46,6 +47,13 @@ const outlined = (...points: readonly (readonly [number, number])[]): readonly T
 const cut = (...points: readonly (readonly [number, number])[]): readonly THREE.Vector2[] => {
   const sheet = points.map(([x, y]) => new THREE.Vector2(x, y));
   return THREE.ShapeUtils.isClockWise(sheet) ? sheet.reverse() : sheet;
+};
+/** A wedge that lies on `y`, its thin end to the left. */
+const wedge = (long: number, high: number, deep: number): THREE.BufferGeometry => {
+  const g = new THREE.BoxGeometry(long, high, deep).translate(0, high / 2, 0), at = g.getAttribute("position");
+  for (let k = 0; k < at.count; k++) if (at.getX(k) < 0 && at.getY(k) > 0) at.setY(k, 2);
+  g.computeVertexNormals();
+  return g;
 };
 /** Something pressed out of tin: an outline `thick` from side to side, its edges rolled over by `roll`. */
 const pressed = (outline: readonly THREE.Vector2[], thick: number, roll: number): THREE.BufferGeometry => {
@@ -101,7 +109,7 @@ const cross = (p: Piece, color: number, x: number, y: number, z: number, wide: n
 
 type Build = (p: Piece) => void;
 /** One of his props as it is, or a build of its own; how it is turned: about its height, toward us, and in the picture's plane. */
-type Trophy = readonly [PropName | Build, turn?: number, nod?: number, lean?: number];
+export type Trophy = readonly [PropName | Build, turn?: number, nod?: number, lean?: number];
 const TURN = -.5, NOD = .24;
 
 const TROPHIES: Readonly<Record<string, Trophy>> = {
@@ -135,8 +143,8 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
     disc(p, black, -8, 18, 18.4, 5.6, 3); disc(p, red, 9, 18, 18, 5.6, 3); for (const x of [-8, 9]) cross(p, white, x, 18, 19.6, 7, 1.2);
     p.cord(ink, .9, [-9, 5, 18.6], [0, 3, 20], [9, 6, 18.4]); for (let k = -2; k <= 2; k++) p.box(ink, k * 4, 4.4 + Math.abs(k) * .5, 19.6, 1, 5, 1); p.cord(ink, .7, [6, 38, 11], [9, 31, 15.6], [5, 28, 18], [10, 24, 18.4]);
   }, -.3, .06],
-  bedtime: [(p) => { p.box(card, 0, 0, -3, 66, 82, 4); p.box(card, 18, 42, -3, 26, 9, 4); p.box(white, 1, 2, 0, 56, 72, 2, .03); lines(p, slate, -2, 28, 1.6, 40, 6, 8); p.box(steel, -16, 39, 1, 5, 14, 4); for (const [w, h, c, z] of [[46, 19, red, 2], [40, 13, white, 2.6], [30, 5, red, 3.2]] as const) p.box(c, 6, -20, z, w, h, 1.4, .24); }, -.36, .16],
-  glow_stick: [(p) => { p.cord(pool, 7, [-26, -34, 0], [-22, -4, 0], [4, 4, 0], [22, 12, 0], [27, 38, 0]); p.cord(glow, 2, [-25, -30, 6], [-20, -3, 6], [4, 5, 6], [21, 13, 6], [26, 34, 6]); p.ball(black, -26, -37, 0, 9, 7, 9); p.ball(black, 27, 41, 0, 9, 7, 9); p.ring(black, 28, 51, 0, 5, 1.6); p.cord(chalk, 1.4, [28, 55, 0], [16, 60, 0], [2, 48, 2], [-6, 56, 0]); }, -.2, .1],
+  bedtime: [(p) => { for (let k = -2; k <= 2; k++) { p.box(steel, k * 15, 4, 0, 11, 66, 16); p.ball(steel, k * 15, 37, 0, 5.5, 5, 8); p.ball(steel, k * 15, -29, 0, 5.5, 5, 8); } for (const y of [26, -18]) p.box(slate, 0, y, 0, 74, 6, 8); for (const side of sides) p.box(black, side * 30, -40, 0, 8, 14, 20); p.ball(red, 42, -18, 0, 6, 8, 6); p.cord(ink, 3, [10, 44, 9], [-9, 14, 10], [10, 4, 10], [-14, -36, 9]); for (const [x, y, s] of [[-22, 20, 1], [24, -8, .8]] as const) for (let k = 0; k < 3; k++) p.box(white, x, y, 9.6, 17 * s, 2.8 * s, 1.6, k * PI / 3); }, -.36, .14],
+  glow_stick: [(p) => { p.box(pool, 0, 0, 0, 80, 58, 16); for (const side of sides) p.box(blue, side * 41, 0, 0, 7, 58, 5); for (let k = 0; k < 3; k++) p.box(white, 0, 0, 9, 46, 6, 4, k * PI / 3 + PI / 2); for (let k = 0; k < 6; k++) for (const side of sides) p.box(white, sin(k * PI / 3) * 17 + cos(k * PI / 3) * side * 3.6, cos(k * PI / 3) * 17 - sin(k * PI / 3) * side * 3.6, 9, 9, 3.4, 4, PI / 2 - k * PI / 3 + side * -.9); }, -.36, .14],
   clicker: [(p) => { disc(p, steel, 0, 0, 0, 31, 18); p.ring(gold, 0, 0, 8, 29, 2.4); p.box(black, 0, 4, 9, 42, 18, 5); for (let k = 0; k < 4; k++) { p.box(white, -14.4 + k * 9.6, 4, 11.4, 8, 13, 2); p.box(ink, -14.4 + k * 9.6, 4, 12.6, k === 3 ? 4.6 : 1.8, 8, 1); if (k === 3) p.box(white, 14.4, 5.6, 13.2, 1.8, 2.4, 1); } post(p, steel, -8, 29, 0, 5, 5, 9); post(p, red, -8, 37, 0, 8, 7, 6); tube(p, gold, 30, 2, 0, 5, 5, 9); p.ring(steel, 0, -39, 0, 9, 2.4); }, -.4, .14],
   toolbox: ["toolbox", -.5, .34],
   hard_hat: [(p) => { p.shape(lemon, new THREE.SphereGeometry(1, 36, 14, 0, TAU, 0, PI / 2).scale(36, 34, 42), 0, 0, 0); p.shape(lemon, new THREE.CylinderGeometry(39, 42, 5, 40).scale(1, 1, 1.2), 0, -1, 3); for (const x of [-11, 0, 11]) p.shape(gold, new THREE.TorusGeometry(1, .09, 8, 30, PI).rotateY(PI / 2).scale(30, 35.4 - Math.abs(x) * .16, 41 - Math.abs(x) * .2), x, 0, 0); disc(p, white, 0, 13, 40, 9, 5); p.box(red, 0, 13, 43, 11, 4, 2); p.box(red, 0, 13, 43, 4, 11, 2); }, -.5, .22],
@@ -158,12 +166,12 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   donation_box: [(p) => { p.box(teal, 0, -8, 0, 62, 48, 44); p.box(emerald, 0, 18, 0, 67, 7, 49); p.box(ink, 0, 21.6, 4, 30, 1.6, 7); disc(p, gold, 0, 30, 4, 13, 4); p.ring(cream, 0, 30, 6, 9, 1); p.box(white, 0, -9, 22, 44, 30, 2); for (const side of sides) p.ball(red, side * 4.6, -5, 24, 6.4, 6.4, 2); p.box(red, 0, -9.4, 24, 9.4, 9.4, 3.4, PI / 4); p.box(gold, 24, 10, 22, 7, 9, 3); }, -.5, .4],
   snack_bag: [(p) => { p.box(orange, 0, 0, 0, 54, 70, 12); p.ball(orange, 0, 0, 0, 25, 33, 15); for (const side of sides) { p.box(gold, 0, side * 38, 0, 58, 9, 4); for (let k = -6; k <= 6; k++) p.box(orange, k * 4.3, side * 38, 1.4, 1.6, 9, 3); } p.ball(white, 0, 4, 12, 21, 14, 3, .12); p.ball(lemon, -5, 4, 14, 10, 7, 3, .5); p.ball(gold, 7, 3, 15, 9, 6, 3, -.4); for (const [x, y, a] of [[-24, -45, .3], [20, -47, -.2], [36, -43, .7]] as const) p.ball(lemon, x, y, 16, 9, 6, 2.4, a); }, -.4, .14],
   clipboard: [(p) => { p.box(wood, 0, 0, 0, 62, 82, 4); p.box(white, 0, -4, 2.4, 53, 68, 2); p.box(steel, 0, 37, 4, 30, 11, 7); p.ring(steel, 0, 45, 4, 6, 2); for (let k = 0; k < 5; k++) { p.box(k < 3 ? chalk : slate, -18, 18 - k * 11, 4, 6, 6, 1.4); p.box(ink, 6, 18 - k * 11, 4, k % 2 === 0 ? 32 : 26, 2.8, 1); } }, -.4, .16],
-  night_vision: [(p) => { p.box(black, 0, 0, 0, 62, 42, 26); p.box(slate, 0, 0, 1, 56, 36, 27); disc(p, black, -9, 0, 18, 18, 16); p.ring(steel, -9, 0, 26, 17, 2); disc(p, ink, -9, 0, 25, 14, 4); disc(p, night, -9, 0, 27, 11, 2); p.ball(white, -13, 5, 28, 3, 3, 1.4); disc(p, night, 20, 9, 15, 5, 4); p.ball(lit, 20, -9, 15, 3); p.box(black, 4, 26, 0, 26, 11, 14); p.cord(black, 3, [31, 12, 0], [44, 4, 2], [31, -14, 0]); }, -.42, .16],
+  night_vision: [(p) => { p.box(slate, 0, 40, 0, 92, 13, 20); p.ball(white, -18, 48, 0, 26, 6, 12); p.ball(white, 22, 48, 0, 24, 5, 12); for (const [x, long, wide] of [[-34, 52, 9], [-13, 78, 11], [9, 44, 8], [30, 66, 10]] as const) { p.shape(pool, new THREE.CylinderGeometry(wide, .8, long, 20), x, 34 - long / 2, 0); p.cord(white, 1.5, [x - wide * .3, 30, wide * .86], [x - wide * .12, 34 - long * .5, wide * .5]); } }, -.3, .06],
   // ---- uncommon
   indoor: [(p) => { p.box(black, 0, -8, 0, 52, 66, 16); p.box(slate, 0, -8, 1, 46, 60, 16); disc(p, white, 0, 0, 9, 20, 3); for (let k = 0; k <= 8; k++) { const a = -1.7 + k * .425; p.box(k > 6 ? lit : k > 4 ? lemon : leaf, sin(a) * 16, cos(a) * 16, 11, 3.6, 6, 1.6, -a); } p.box(ink, -5, 5, 11.4, 2, 17, 1.4, .75); p.ball(red, 0, 0, 12, 3); p.box(ink, 0, -26, 9, 34, 9, 2); for (let k = 0; k < 3; k++) p.box(leaf, -11 + k * 7, -26, 10.4, 5, 5, 1.4); post(p, steel, 0, 25, 0, 4, 4, 8); p.ball(steel, 0, 40, 0, 10, 11, 10); p.ring(black, 0, 36, 0, 9.6, 1.6, PI / 2); }, -.42, .14],
   popper: [(p) => { tube(p, chalk, -26, 0, 0, 2, 17, 42); tube(p, gold, 15, 0, 0, 17, 18, 4); for (const x of [-12, 2]) tube(p, lemon, x, 0, 0, 7.4 + x * .36, 9 + x * .36, 4); for (const [c, y] of [[pool, 13], [lemon, 0], [white, -13]] as const) p.cord(c, 1.8, [18, y * .4, 0], [32, y, 4], [42, y * 1.5 + 6, 0], [54, y * 1.8, 3]); for (let k = 0; k < 11; k++) p.box([chalk, lemon, pool, white, leaf][k % 5]!, 32 + (k * 7) % 31, sin(k * 2.4) * 27, cos(k) * 9, 5, 5, 1.6, k); }, -.2, .1, .75],
   padlock: ["padlock", -.42, .16],
-  spare_key: [(p) => { p.ring(gold, 0, 34, 0, 17, 5); post(p, gold, 0, -44, 0, 4.4, 4.4, 62); p.ring(gold, 0, 13, 0, 5, 2.4, PI / 2); for (const [y, w] of [[-40, 18], [-30, 12], [-22, 16]] as const) p.box(gold, w / 2, y, 0, w, 6, 5); p.ring(steel, -6, 50, 0, 9, 1.8); p.cord(white, 1, [-12, 54, 0], [-24, 46, 3], [-30, 34, 3]); p.box(chalk, -32, 20, 3, 19, 28, 3, -.2); p.ball(white, -30, 30, 5, 2.4); }, -.35, .1, .3],
+  spare_key: [(p) => { p.box(blue, 14, 16, -4, 50, 76, 10); p.ball(gold, -2, 10, 4, 5); p.shape(orange, wedge(84, 34, 34), -4, -40, 4); for (let k = 0; k < 4; k++) p.box(ink, 4 + k * 9, -30 + k * 1.6, 22, 3, 14 + k * 3, 1.4); }, -.34, .16],
   // 2026-12-23: a cage with its back and its sides quilted, a cushion for a floor, and sleeves on the bars.
   padded: [(p) => {
     const quilt = (turn: number, at: readonly [number, number, number], wide: number): void => {
@@ -189,12 +197,12 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   pleaser: [(p) => foamHand(p, lemon), -.36, .1],
   double: [(p) => { for (const [x, y, z] of [[14, 9, -12], [0, 0, 0]] as const) { disc(p, gold, x, y, z, 37, 9); p.ring(glow, x, y, z + 4.6, 31, 1.2); } cross(p, black, -13, -2, 5.4, 17, 4.4); two(p, black, 11, 0, 5.4, 32); }, -.45, .16],
   whistle: [(p) => { p.shape(steel, new THREE.CylinderGeometry(24, 24, 24, 40).rotateX(PI / 2), -14, -6, 0); disc(p, slate, -14, -6, 11.4, 17, 2); p.ball(red, -14, -6, 12, 8, 8, 4); p.box(steel, 18, 9, 0, 50, 17, 22); p.box(ink, 6, 17.4, 0, 10, 3, 17); p.box(black, 38, 9, 0, 11, 18, 23); p.ring(gold, -33, 16, 0, 7, 2); p.cord(chalk, 2.2, [-36, 22, 0], [-46, 34, 3], [-26, 46, 0], [2, 38, 4], [26, 46, 0]); }, -.42, .24],
-  laugh_track: [(p) => { p.box(black, 0, 0, 0, 90, 58, 10); p.box(lemon, 0, 8, 5, 78, 30, 2); p.box(white, 0, 17, 6.4, 70, 9, 1); p.box(ink, 0, 2, 6.4, 40, 13, 1); for (const side of sides) { disc(p, white, side * 14, 2, 7, 7.4, 2); for (let k = 0; k < 6; k++) p.box(ink, side * 14 + sin(k * TAU / 6) * 4.4, 2 + cos(k * TAU / 6) * 4.4, 8, 2, 3, 1, -k * TAU / 6); p.ball(ink, side * 27, 6, 7, 2.6, 3.6, 1.4); } p.cord(red, 1.8, [-20, -12, 7], [-8, -18, 7], [8, -18, 7], [20, -12, 7]); p.box(slate, 0, -24, 5, 54, 9, 4); }, -.4, .2],
+  laugh_track: [(p) => { p.box(white, 0, 0, 0, 92, 60, 4); p.box(teal, 0, 21, .6, 92, 17, 4.4); for (const side of sides) { p.box(chalk, -22 + side * 10, -8, 3, 19, 30, 3, side * -.08); p.box(white, -22 + side * 9.4, -7, 4.6, 15, 25, 2, side * -.08); } p.box(ink, -22, -8, 5.4, 2, 28, 2); for (const [y, w] of [[0, 34], [-10, 34], [-20, 22]] as const) p.box(slate, 24 - (34 - w) / 2, y, 2.4, w, 4, 1.4); }, -.34, .16],
   catch_release: [(p) => { p.ring(wood, 0, 26, 0, 27, 2.8); for (let k = 0; k < 12; k++) { const a = k * TAU / 12; p.cord(white, .9, [sin(a) * 26, 26 + cos(a) * 26, 0], [sin(a) * 19 + 4, 22 + cos(a) * 19, -20], [8, 14, -36]); } for (const [r, z, m] of [[22.6, -10, 2], [16.6, -22, 5]] as const) p.ring(white, m, 26 - m * 1.2, z, r, .9); post(p, wood, 0, -66, 0, 3, 3, 66); post(p, red, 0, -70, 0, 4, 4, 20); for (const side of sides) p.ball(lemon, 9 + side * 9, 32, 6, 8, 11, 2, side * -.5); p.ball(cream, 9, 30, 8, 4, 8, 4); }, -.6, .1, -.5],
   foam_finger: [(p) => foamHand(p, pool), -.2, .1, -PI / 2],
   velvet_rope: [(p) => { for (const side of sides) { post(p, gold, side * 38, -44, 0, 15, 13, 5); post(p, gold, side * 38, -40, 0, 3.6, 3.6, 68); p.ball(gold, side * 38, 34, 0, 8); p.ring(gold, side * 38, 20, 0, 5, 1.8, PI / 2); } p.cord(red, 5.4, [-34, 19, 0], [-20, -4, 3], [0, -13, 5], [20, -4, 3], [34, 19, 0]); }, -.4, .18],
-  name_tags: [(p) => { for (const [c, x, y, z, a] of [[chalk, 12, 11, -6, -.16], [blue, 0, 0, 0, .06]] as const) { p.box(white, x, y, z, 76, 52, 3, a); p.box(c, x - sin(a) * 18, y + cos(a) * 18, z + .6, 76, 16, 3.4, a); } p.cord(ink, 1.6, [-26, -8, 2.4], [-18, 2, 2.4], [-12, -13, 2.4], [-3, 0, 2.4], [5, -13, 2.4], [13, -1, 2.4], [25, -10, 2.4]); p.box(steel, -1, 28, 0, 13, 8, 5); p.cord(slate, 1.6, [-3, 31, 0], [-22, 50, -4], [-12, 62, -8]); p.cord(slate, 1.6, [2, 31, 0], [20, 52, -4], [6, 62, -8]); }, -.36, .16],
-  folding_chairs: [(p) => { for (const [x, z, c] of [[15, -20, slate], [0, 0, blue]] as const) { p.box(c, x, 0, z, 44, 5, 32); p.box(c, x, 32, z - 15, 42, 21, 3); for (const side of sides) { p.shape(steel, new THREE.CylinderGeometry(1.8, 1.8, 92, 12).rotateX(-.36), x + side * 20, 0, z - 2); p.shape(steel, new THREE.CylinderGeometry(1.8, 1.8, 52, 12).rotateX(.62), x + side * 18, -20, z - 1); } } }, -.65, .22],
+  name_tags: [(p) => { const wave = (s: number): readonly THREE.Vector2[] => outlined([-30 * s, 40 * s], [2 * s, 36 * s], [32 * s, 42 * s], [44 * s, 28 * s], [39 * s, 2 * s], [45 * s, -26 * s], [28 * s, -41 * s], [-2 * s, -36 * s], [-30 * s, -42 * s], [-45 * s, -28 * s], [-39 * s, 0], [-45 * s, 26 * s]); p.shape(gold, pressed(wave(1), 10, 3), 0, 0, 0); p.shape(pool, pressed(wave(.8), 4, 1), 0, 0, 4); for (const side of sides) { p.ball(grape, side * 15, 1, 8, 12.4, 15, 5); p.box(white, side * 15, -7, 12.6, 13, 4.4, 2); for (const eye of sides) { p.ball(white, side * 15 + eye * 4.6, 5, 12, 3.8, 4.6, 2); p.ball(ink, side * 15 + eye * 4.2, 4.6, 13.8, 1.5, 2, 1); } } }, -.24, .08],
+  folding_chairs: [(p) => { for (let k = -1; k <= 1; k++) for (const side of sides) for (const y of sides) p.box(side > 0 ? wood : card, k * 30, y * 17, side * 2.4, 6, 47, 4, side * .7); for (let k = -1; k <= 1; k++) for (const y of sides) p.ball(steel, k * 30, y * 17, 5, 3.2); for (const side of sides) p.box(red, side * 48, 0, 0, 8, 88, 11); }, -.36, .12],
   gaffer: [(p) => { p.shape(foam, new THREE.CylinderGeometry(35, 35, 26, 44, 1, true).rotateX(PI / 2), 0, 0, 0); for (const z of [-13, 13]) for (let k = 0; k < 6; k++) p.ring(k % 2 === 0 ? foam : slate, 0, 0, z, 20 + k * 2.8, 1.8); p.shape(card, new THREE.CylinderGeometry(18, 18, 27, 40, 1, true).scale(-1, 1, 1).rotateX(PI / 2), 0, 0, 0); for (const z of [-13, 13]) p.ring(card, 0, 0, z, 18, 1.6); p.box(foam, 28, -34, 0, 56, 2.4, 25); for (let k = 0; k < 5; k++) p.box(foam, 57, -34, -10 + k * 5, 6, 2.2, 3.4); }, -.6, .24],
   tally_wall: [(p) => { p.box(cream, 0, 0, -3, 92, 68, 10); for (let row = 0; row < 4; row++) for (let k = -1; k <= 1; k++) { const x = k * 30 + (row % 2 === 0 ? 0 : 7); p.box(brick, x, -25.4 + row * 17, 1, 27, 14, 10); } for (let k = 0; k < 4; k++) p.cord(chalk, 2.8, [-24 + k * 14, 20, 8], [-26 + k * 14 + (k % 2) * 3, 0, 8], [-24 + k * 14, -21, 8]); p.cord(chalk, 3, [-36, -14, 9], [0, 1, 9.4], [32, 15, 9]); }, -.4, .18],
   prop_box: [(p) => {
@@ -290,7 +298,7 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
     clownShoe(p, placed(-15, 14, 42, [0, 0, 0], .84).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-PI / 2 + .3, -2.5, 0))), orange, pool, [white, leaf], 26);
   }, -.62, .2],
   commentary: [(p) => { post(p, black, 0, -44, 0, 30, 26, 8); p.ring(gold, 0, -37, 0, 25, 1.4, PI / 2); p.ball(lit, 14, -35, 14, 3.6); p.cord(steel, 3, [0, -37, 0], [-9, -14, 0], [-7, 8, 0], [5, 22, 0]); p.ball(steel, 13, 34, 0, 15, 19, 15, -.6); for (const s of [-.4, 0, .4]) p.shape(slate, new THREE.TorusGeometry(15.4 - Math.abs(s) * 5, 1, 8, 34).rotateX(PI / 2), 13 + s * 18, 34 + s * 25, 0, -.6); p.shape(red, new THREE.CylinderGeometry(9.4, 7, 9, 26), 5, 22, 0, -.6); }, -.35, .16],
-  late_checkout: [(p) => { p.ring(chalk, 0, 34, 0, 17, 6.4); p.box(chalk, 0, -14, 0, 47, 70, 7); p.box(white, 0, -14, 2.4, 40, 62, 4); p.ball(gold, 0, 34, 2, 10); p.ball(gold, 0, 34, -6, 7, 7, 12); p.ball(lemon, -6, 0, 5, 10, 10, 2); p.ball(white, -1, 3, 6, 9, 9, 2); for (const [x, y, s] of [[10, -14, 1], [-1, -26, .8], [-11, -36, .6]] as const) { for (const up of sides) p.box(blue, x, y + up * 5 * s, 5, 12 * s, 2.8 * s, 1.6); p.box(blue, x, y, 5, 13 * s, 2.8 * s, 1.6, .75); } }, -.4, .1],
+  late_checkout: [(p) => { for (const side of sides) { p.box(white, side * 14, -12, 4, 25, 50, 20, side * .06); p.ball(white, side * 42, -6, 0, 21, 9, 21, side * -.75); p.ball(red, side * 34, 9, 0, 29, 12, 26, side * -.5); p.cord(gold, 1.6, [side * 12, 16, 17], [side * 32, 13, 25], [side * 52, -4, 18]); } for (const y of [-28, -16, -4]) p.box(ink, 0, y, 15, 14, 3.4, 2); }, -.24, .3],
   // 2026-12-23: a glazed pig, painted by hand, its slot worn down to the clay by all that went in.
   prize_budget: [(p) => {
     const smooth = (...points: readonly (readonly [number, number])[]): THREE.Vector2[] => new THREE.CatmullRomCurve3(points.map(([r, up]) => new THREE.Vector3(r, up, 0))).getSpacedPoints(60).map((v) => new THREE.Vector2(Math.max(0, v.x), v.y));
@@ -323,6 +331,8 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   clearance: [(p) => { p.box(lemon, 5, 0, 0, 74, 46, 4); p.box(lemon, -32, 0, 0, 33, 33, 4.2, PI / 4); p.ring(gold, -39, 0, 2, 6, 2); disc(p, ink, -39, 0, 1.6, 4.4, 1.6); p.cord(white, 1.4, [-39, 0, 3], [-56, 14, 5], [-58, 32, 0], [-42, 40, -4]); p.box(ink, 6, 11, 3, 40, 8, 1.6); p.box(red, 6, 11, 4.4, 52, 3.4, 1.6, .2); p.box(red, 8, -9, 3, 48, 14, 1.6); p.box(white, 8, -9, 4, 36, 4, 1.6); }, -.36, .14, .22],
   feedback_loop: [(p) => { p.box(black, -20, -8, 0, 40, 62, 32); for (const [y, r] of [[-20, 15], [13, 8.4]] as const) { disc(p, foam, -20, y, 16, r, 3); p.ring(steel, -20, y, 17, r, 1.8); p.ball(ink, -20, y, 17, r * .42, r * .42, 4); } p.cord(chalk, 3.4, [0, 16, 0], [26, 40, 0], [50, 20, 0], [44, -16, 0], [22, -28, 0], [2, -18, 0]); p.shape(chalk, new THREE.CylinderGeometry(0, 9, 16, 20), 7, -20, 0, PI / 2 - .3); p.ball(steel, 49, 11, 0, 9.4, 11, 9.4); post(p, black, 49, -14, 0, 4, 6, 18); }, -.36, .14],
 };
+/** The held things that a trophy is drawn as. */
+export const TROPHY_PROPS: ReadonlySet<PropName> = new Set(Object.values(TROPHIES).flatMap(([build]) => (typeof build === 'string' ? [build] : [])));
 
 /** What stands in the Rest room's bays (rest-room.tsx), on its own floor: the bunk with his slippers by it, and the table where cards are made better. */
 export const ROOM_THINGS = {
@@ -354,7 +364,7 @@ export const ROOM_THINGS = {
   }, -.3, .26],
 } as const satisfies Readonly<Record<string, Trophy>>;
 
-const rowOf = (name: string): Trophy | undefined => TROPHIES[nameOf(name)] ?? (ROOM_THINGS as Readonly<Record<string, Trophy>>)[name];
+const rowOf = (name: string): Trophy | undefined => TROPHIES[nameOf(name)] ?? (ROOM_THINGS as Readonly<Record<string, Trophy>>)[name] ?? (CAGE_THINGS as Readonly<Record<string, Trophy>>)[name];
 
 const nameOf = (relic: string): string => relic.replace(/^beast_/, "");
 
@@ -434,7 +444,7 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
   return {
     of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
     ask: (relic, told) => (none(relic) ? () => {} : queue.ask(nameOf(relic), told)),
-    soon: () => { if (!unavailable()) queue.soon([], [...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES)]); },
+    soon: () => { if (!unavailable()) queue.soon([], [...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES), ...Object.keys(CAGE_THINGS)]); },
   };
 }
 export const trophies = makeTrophies();
