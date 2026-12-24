@@ -1,4 +1,4 @@
-"""What people ask about the cards of SCP while they play. `tests/wiki/about/test_scp.py` plays it.
+"""What people ask about the cards of SCP while they play. `tests/wiki/about/test_about_scp.py` plays it.
 
 The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
 from __future__ import annotations
