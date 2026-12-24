@@ -365,7 +365,7 @@ export const terms: GameTerms = {
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
         `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab for the next card you couple.`,
-        "Cows change damage and Block only, not the Heat a carriage generates or the cards it draws.",
+        `Cows change damage and Block only, not the Heat a carriage generates or the cards it draws. ${card("cowpower")} has them add to those too.`,
         "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they wait in the cab, and climb aboard the next card you couple.",
         "They leave when the fight ends.",
       ],
@@ -418,6 +418,7 @@ export const terms: GameTerms = {
         `It costs ${t.layFloor} to couple.`,
         "It counts as a carriage for everything done to your train: Drag, the hook, a foe climbing on, and a hit it can soak up.",
         "At the back of the train it stands in for a carriage you want to keep.",
+        `While ${card("dead_ringers")} is coupled it does what the carriage ahead of it does.`,
         "A boxcar is one too, but no card of yours: once it's destroyed, it's gone for the fight.",
         `${fit("ash_pan")} makes ${fittingNumber("ash_pan", "cinderHeat")} Heat each pass from every Cinder riding on your train.`,
       ],

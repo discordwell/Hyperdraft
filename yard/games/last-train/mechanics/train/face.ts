@@ -68,6 +68,9 @@ export function shareForEach({ of, bps }: Share): { readonly n: number; readonly
 /** A count with what the cows add to each number it prints. */
 export const withCows = (c: Count, w: Saying): Count => ({ ...c, n: c.n + w.cows, ...(c.plus === undefined ? {} : { plus: c.plus + w.cows }) });
 
+/** The same for Heat and cards, where something has the cows add to them (language.ts `cowsGive`). */
+export const cowsGive = (c: Count, w: Saying): Count => (w.place?.gives === true ? withCows(c, w) : c);
+
 /** An act that is one number and nothing else, as it is said and as it is said again: "deal 4 damage", "deal 4". Null for any other. */
 export function plain(a: Act | undefined, w: Saying): { readonly say: string; readonly short: string; readonly n: number } | null {
   if (a === undefined || !("n" in a) || typeof a.n !== "number" || ("per" in a && a.per !== undefined)) return null;
@@ -79,7 +82,7 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
     case "block":
       return a.equal !== undefined ? null : { say: p.clause, short: `gain ${a.n + w.cows}`, n: a.n + w.cows };
     case "heat":
-      return { say: p.clause, short: `generate ${a.n}`, n: a.n };
+      return { say: p.clause, short: `generate ${cowsGive(a, w).n}`, n: cowsGive(a, w).n };
     default:
       return null;
   }
