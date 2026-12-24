@@ -1260,6 +1260,13 @@ export function script(variant: string | null = null): { readonly frames: readon
       if (name === tug ? cageIn(s)?.door.short === 0 : engine.observe(s).turn?.previews[playKey(s, name, large)]?.swaps?.out !== small) throw new Missed(`${name} has nothing to do`);
       push(id, s);
     });
+  // And Switcheroo at a boss alone, with nobody in the cage: his bars are up and he is in there himself, so the cage stands over him.
+  moment("he hides in the cage", () => {
+    let s = enterHolding(fight("boss_2006"), { variant, deck: threeNew }, [switcheroo, "Put Up Bars", "Duck"]);
+    for (const name of ["Put Up Bars", switcheroo]) s = play(s, name);
+    if (cageIn(s)?.heHides !== true) throw new Missed("he is not in the cage");
+    push("card-switcheroo-hides", s);
+  });
 
   // The three of the door (2026-12-24), as those above: his bars go up in the first turn, and in the second small scares run the
   // little ones in, with the card in his hand. One waits behind bars that hold, for Foot in the Door; two push harder together
