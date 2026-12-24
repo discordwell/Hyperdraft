@@ -1,1 +1,5 @@
-
+LOG Cruel Arrow: 100 damage to a Pokémon of your choice
+"target"
+Hit their Mimikyu (Active) ; Hit their Ralts (Bench 1)
+Ralts / Basic · Psychic · 70 HP / Psyshot 30. / Weak to Darkness. Resists Fighting. Retreats for 1 Energy. / Wiki
+Raikou / Basic · Lightning · 120 HP / Electro Fall 30+: If you have at least 4 Lightning Energy in play, this attack does 90 more damage. / Weak to Fighting. Retreats for 1 Energy. / Wiki

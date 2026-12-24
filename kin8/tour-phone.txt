@@ -1,0 +1,205 @@
+far: three heavy things run on machine 1, yours waits for a place
+✓ built in 9.88s
+up
+./shots/k8-pa.png
+246,22  t-icon What happened
+      What happened
+286,22  t-icon How it plays
+      How it plays
+326,22  t-icon Sound
+      Sound is on
+366,22  t-icon Menu
+      Menu
+358,104  t-thing kin-picture The Red Tent a99
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+330,526  kin-candles Your candles: 4 of 6 burn
+      4 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost.
+60,237  kin-candles Their candles: 1 of 6 burn
+      1 of their 6 candles burns. When a creature of theirs falls, a small one puts out 1, a grown one 2, a vast one 3. At none they have lost.
+362,412  t-thing kin-ghost Ghost of Index Owl a107
+      A ghost | Fed to a creature, it gives  / . Glow: whoever eats it draws a card each time it grows.
+31,114  t-thing kin-ghost Ghost of Snitch b114
+      A ghost | Fed to a creature, it gives  / . Knack: whoever eats it draws 2 cards when its attack makes an enemy fall.
+242,578  t-thing kin-being Cogbubble a102
+      A grown creature | Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it leaves the front. / Grows into The Clockwright with  /   /   /  or into Lady Glasswater with  /   / .
+232,624  kin-at Health 6 a102
+      6 of 7 health left. At 0 it falls, and 2 of your candles go out.
+252,624  kin-at Steam: 2 a102
+      Its attack does 2: Steam 3, and Furnace Wyrm takes 1 less. It asks for 2 lights and has 2.
+242,558  kin-at kin-mark kin-power  a102
+      Once a turn: one of your creatures gives its newest light to another of your creatures. It still can this turn.
+283,579  t-thing kin-being Index Owl a103
+      A small creature | When you lay it: look at the top 3 cards of your deck and take one; the rest go under it. / Peck (free): 1 damage. / Knack: When its attack makes an enemy fall: draw 2 cards. / Grudge: Its attacks do 2 more damage while it is hurt.
+272,624  kin-at Health 4 a103
+      4 of 4 health left. At 0 it falls, and one of your candles goes out.
+293,624  kin-at Peck: 1 a103
+      Its attack does 1: Peck 1, 1 from The Red Tent, and Furnace Wyrm takes 1 less. It asks for no light.
+268,603  kin-at kin-mark  a103
+      Knack: When its attack makes an enemy fall: draw 2 cards.
+268,589  kin-at kin-mark  a103
+      Grudge: Its attacks do 2 more damage while it is hurt.
+323,579  t-thing kin-being Sizzle a104
+      A small creature |  This turn it cannot attack, step back or use a power, unless it grows. /  At the end of this turn it takes 2 damage, and one less each turn after that, until it leaves the front. / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with  /  or into Stormchaser with  /   / .
+313,624  kin-at Health 3 a104
+      3 of 3 health left. At 0 it falls, and one of your candles goes out.
+333,624  kin-at Spit: 2 a104
+      Its attack does 2: Spit 2, 1 from The Red Tent, and Furnace Wyrm takes 1 less. It asks for no light.
+338,603  kin-at kin-mark  a104
+      This turn it cannot attack, step back or use a power, unless it grows.
+338,588  kin-at kin-mark  a104
+      At the end of this turn it takes 2 damage, and one less each turn after that, until it leaves the front.
+122,450  t-thing kin-being The Fen King a101
+      The Fen King | A vast creature | When it becomes this: it eats every ghost on the table. / Reap (4 lights): 5 damage, and 2 more for each haunt it carries. / Claw: Its attacks do 1 more damage. / Glow: Each time it grows: draw a card. | hauntWhat a ghost leaves for good with the creature that eats it.
+53,635  kin-at Health 12 a101
+      12 of 14 health left. At 0 it falls, and 3 of your candles go out.
+186,633  kin-at Reap: 9 a101
+      Its attack does 9: Reap 5, 4 for 2 haunts it carries, 1 from Claw, and Furnace Wyrm takes 1 less. It asks for 4 lights and has 5.
+55,605  kin-at kin-mark  a101
+      Claw: Its attacks do 1 more damage.
+55,586  kin-at kin-mark  a101
+      Glow: Each time it grows: draw a card.
+28,300  t-thing kin-being Alley Reaper b109
+      A small creature | Collect the Hurt (free): 3 damage to any creature of yours that is hurt.
+38,341  kin-at Health 4 b109
+      4 of 4 health left. At 0 it falls, and one of their candles goes out.
+18,341  kin-at Collect the Hurt: 3 b109
+      Its attack, Collect the Hurt, does 3 to any creature of yours that is hurt. It asks for no light.
+71,298  t-thing kin-being Windup b110
+      A small creature |  At the end of its next turn it takes 3 damage, and one less each turn after that, until it leaves the front. / Unwind (free): 1 damage for each light it holds. / Grows into Cogbubble with  /   / .
+81,341  kin-at Health 4 b110
+      4 of 4 health left. At 0 it falls, and one of their candles goes out.
+61,341  kin-at Unwind: 0 b110
+      Its attack does 0: Unwind does 1 for each light it holds. It asks for no light.
+56,321  kin-at kin-mark  b110
+      At the end of its next turn it takes 3 damage, and one less each turn after that, until it leaves the front.
+114,298  t-thing kin-being Bookdrop b111
+      A small creature | Once a turn: they put a card from their hand under their deck, and they draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with  /   / . / Sap: It has 3 more health.
+124,341  kin-at Health 6 b111
+      6 of 7 health left. At 0 it falls, and one of their candles goes out.
+104,341  kin-at Splash: 3 b111
+      Its attack does 3: Splash 2, and 1 from The Red Tent. It asks for no light.
+129,321  kin-at kin-mark  b111
+      Sap: It has 3 more health.
+268,165  t-thing kin-being Furnace Wyrm b108
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+337,339  kin-at Health 9 b108
+      9 of 12 health left. At 0 it falls, and 3 of their candles go out.
+204,298  kin-at Stoke: 5 b108
+      Its attack, Stoke, does 5. It asks for 2 lights and has 4.
+204,337  kin-at Burn Everything: 12 b108
+      Its attack, Burn Everything, does 12. It asks for 4 lights and has 4.
+335,309  kin-at kin-mark  b108
+      Hide: Attacks do 1 less damage to it.
+374,157  t-pile kin-deck Their deck: 35
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+381,169  t-pile-count
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+348,157  t-pile kin-used  Their used cards: 2
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+355,169  t-pile-count
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights. / Hide: Attacks do 1 less damage to it.
+23,699  t-pile kin-deck Your deck: 35
+      Your deck: 35. A turn that begins with an empty deck puts out one of that side’s candles.
+35,717  t-pile-count
+      Your deck: 35. A turn that begins with an empty deck puts out one of that side’s candles.
+61,699  t-pile kin-used  Your used cards: 2
+      A charm | One of your creatures heals all its damage, and it sleeps: this turn it cannot attack or step back. / Fed, it gives  / .
+73,717  t-pile-count
+      A charm | One of your creatures heals all its damage, and it sleeps: this turn it cannot attack or step back. / Fed, it gives  / .
+115,698  kin-matches Your matches: 1
+      You may feed 1 more card this turn.
+349,372  kin-matches Their matches: 0
+      Their matches: 0. A match lies here for each card they may still feed.
+51,765  t-thing t-hand-card Windup a115
+      A small creature | Unwind (free): 1 damage for each light it holds. / Grows into Cogbubble with  /   / . / Fed, it gives  / .
+123,762  t-thing t-hand-card Alley Reaper a116
+      A small creature | Collect the Hurt (free): 3 damage to any enemy that is hurt. / Fed, it gives  / .
+195,761  t-thing t-hand-card Night Stone a117
+      A charm | Fed, it gives  /   / .
+267,762  t-thing t-hand-card Three Halberds a118
+      A small creature | Together (free): 1 damage for each other small creature of yours. / Fed, it gives  / .
+339,765  t-thing t-hand-card Temper a119
+      A charm | Your creature in front does 3 more damage this turn. / Fed, it gives  / .
+254,692  t-button t-undo
+      Nothing to undo
+339,684  kin-rings
+      (nothing)
+./shots/k8-b.png
+1502,20  t-icon What happened
+      What happened
+1552,20  t-icon How it plays
+      How it plays
+1602,20  t-icon Sound
+      Sound is on
+1652,20  t-icon t-air The sound of the place: as made
+      The sound of the place: as made
+1702,20  t-icon Menu
+      Menu
+1312,371  t-place kin-form Cogbubble
+      A grown creature | Once a turn: one of their creatures gives its newest light to another of their creatures. / Steam (2 lights): 3 damage. Your creature in front burns 1: at the end of its turns it takes that much, one less each time, until it leaves the front. / Grows into The Clockwright with  /   /   /  or into Lady Glasswater with  /   / .
+1282,267  Steam: 3
+      A grown creature | Once a turn: one of their creatures gives its newest light to another of their creatures. / Steam (2 lights): 3 damage. Your creature in front burns 1: at the end of its turns it takes that much, one less each time, until it leaves the front. / Grows into The Clockwright with  /   /   /  or into Lady Glasswater with  /   / .
+1342,267  Health 7
+      A grown creature | Once a turn: one of their creatures gives its newest light to another of their creatures. / Steam (2 lights): 3 damage. Your creature in front burns 1: at the end of its turns it takes that much, one less each time, until it leaves the front. / Grows into The Clockwright with  /   /   /  or into Lady Glasswater with  /   / .
+150,512  kin-candles Your candles: 4 of 6 burn
+      4 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost.
+1578,512  kin-candles Their candles: 1 of 6 burn
+      1 of their 6 candles burns. When a creature of theirs falls, a small one puts out 1, a grown one 2, a vast one 3. At none they have lost.
+622,292  t-thing kin-being Furnace Wyrm b101
+      Furnace Wyrm | A vast creature | Stoke (2 lights): 5 damage. / Burn Everything (4 lights): 12 damage. It loses its 2 newest lights.
+472,684  kin-at Health 7 b101
+      7 of 12 health left. At 0 it falls, and 3 of your candles go out.
+772,599  kin-at Stoke: 5 b101
+      Its attack, Stoke, does 5. It asks for 2 lights and has 4.
+772,680  kin-at Burn Everything: 12 b101
+      Its attack, Burn Everything, does 12. It asks for 4 lights and has 4.
+1106,495  t-thing kin-being Windup a104
+      Windup | A small creature | Unwind (free): 1 damage for each light it holds. / Grows into Cogbubble with  /   / .
+1256,684  kin-at Health 4 a104
+      4 of 4 health left. At 0 it falls, and one of their candles goes out.
+956,680  kin-at Unwind: 2 a104
+      Its attack does 2: Unwind 2 for 2 lights it holds. It asks for no light.
+1684,84  t-pile kin-deck Their deck: 35
+      Their deck: 35. A turn that begins with an empty deck puts out one of that side’s candles.
+1701,110  t-pile-count
+      Their deck: 35. A turn that begins with an empty deck puts out one of that side’s candles.
+1622,84  t-pile kin-used  Their used cards: 1
+      A charm | Fed, it gives  /   / .
+1639,110  t-pile-count
+      A charm | Fed, it gives  /   / .
+65,861  t-pile kin-deck Your deck: 33
+      Your deck: 33. A turn that begins with an empty deck puts out one of that side’s candles.
+90,900  t-pile-count
+      Your deck: 33. A turn that begins with an empty deck puts out one of that side’s candles.
+153,861  t-pile kin-used  Your used cards: 1
+      A small creature | When you lay it: look at the top 3 cards of your deck and take one; the rest go under it. / Peck (free): 1 damage. / Fed, it gives  / .
+180,900  t-pile-count
+      A small creature | When you lay it: look at the top 3 cards of your deck and take one; the rest go under it. / Peck (free): 1 damage. / Fed, it gives  / .
+310,852  kin-matches Your matches: 1
+      You may feed 1 more card this turn.
+1244,767  kin-matches Their matches: 0
+      A small creature | Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with  /  or into Stormchaser with  /   / . / Fed, it gives  / .
+499,795  t-thing t-hand-card Sizzle b12
+      A small creature | Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with  /  or into Stormchaser with  /   / . / Fed, it gives  / .
+619,794  t-thing t-hand-card Windup b2
+      A small creature | Unwind (free): 1 damage for each light it holds. / Grows into Cogbubble with  /   / . / Fed, it gives  / .
+739,793  t-thing t-hand-card Lullaby b17
+      A charm | The enemy in front falls asleep: next turn it cannot attack or step back. / Fed, it gives  / . | asleepIt cannot attack, step back or use a power on its next turn, unless it grows.
+860,792  t-thing t-hand-card Deep Breath b34
+      A charm | Draw until you hold 4 cards. / Fed, it gives  / .
+980,793  t-thing t-hand-card Prism b35
+      A charm | The newest light of one of your creatures becomes another light you choose, and draw a card. / Fed, it gives  / .
+1100,794  t-thing t-hand-card Sparkwright b21
+      A small creature | Each time you play a charm: 1 damage to the enemy in front if this one is in front. / Zap (free): 1 damage. / Fed, it gives  / .
+1220,795  t-thing t-hand-card Sizzle b27
+      A small creature | Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with  /  or into Stormchaser with  /   / . / Fed, it gives  / .
+1490,860  t-button t-undo
+      Nothing to undo
+1624,845  kin-rings
+      (nothing)
+./shots/k8-pb.png
+[ 'off the side: 7512 .t-thing -17..261' ]
+
+real	5m54.627s
+user	0m1.020s
+sys	0m0.379s
