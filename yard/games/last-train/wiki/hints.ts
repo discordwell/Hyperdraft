@@ -215,7 +215,9 @@ export const hints = {
     hangmans_widow: "The two hooks take your back carriage by turns, and she hits harder for each one they hold. Keep two spares at the back. Your carriages go for the hooks by themselves: let them, for the fight is not over until the hooks have fallen too.",
     her_hook: "The two hooks take your back carriage by turns, so keep two spares there. Your carriages go for them by themselves: let them. Each drops the cards it holds as it falls, and the Strength they gave the Widow is gone.",
     devil: "He makes two moves a turn. On odd turns he hits you and adds Drag, on even turns he destroys your hardest hitter and hits you again. Highball on the even turns to clear the Drag, and fill every carriage.",
+    devil_table: "What hits belongs at the front of your train, for only your front carriages reach him. Block and Heat can stand at the back. Highball to bring up one more, but on turns 1, 4 and 7 think twice: his dinner hits for each of your places beside him.",
     devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so couple spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
+    devil_moon: "On turns 1 and 4 nothing can hurt him. Couple your carriages then and save your energy, for you keep what you don't use. Spend it on turns 3 and 6, when everything you hit him with counts double. He hits hardest on those turns too, so leave some of it for Block.",
   },
   pairs: {
     buckshot: { cards: ["cattle_car"], line: `Couple ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },

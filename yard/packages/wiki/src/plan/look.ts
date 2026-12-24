@@ -70,10 +70,12 @@ export function lookOf(skin: SkinOf): PlanLook {
   return { ...faces, paper: hex(paper), panel: hex(panel), ink: hex(ink), soft: hex(mix(ink, paper, 0.28)), line: hex(mix(paper, rgb(t.line) ?? ink, 0.55)), hard: hex(hard), bar: hex(bar) };
 }
 
+/** The wiki's own colours, dark on cream: for a game whose wiki is paper where its table is dark. */
+export const ON_PAPER = { paper: "#F6F1E3", panel: "#FBF8EE", ink: "#1D1A19", soft: "#5b5a57", line: "#d8ccb0", hard: "#B3261E", bar: "#3E5268", mark: "#F2D03C" } as const satisfies PlanLook;
+
 export const PLAN_CSS = `
 :root {
-  --pl-paper: #F6F1E3; --pl-panel: #FBF8EE; --pl-ink: #1D1A19; --pl-soft: #5b5a57; --pl-line: #d8ccb0;
-  --pl-hard: #B3261E; --pl-bar: #3E5268; --pl-mark: #F2D03C;
+  ${Object.entries(ON_PAPER).map(([k, v]) => `--pl-${k}: ${v};`).join(" ")}
   --pl-head: "League Gothic", "League Gothic till it comes, narrow", "League Gothic till it comes", "Arial Narrow", system-ui, sans-serif; --pl-text: "Source Serif 4", "Source Serif 4 till it comes", Georgia, serif; --pl-num: ui-sans-serif, system-ui, sans-serif;
   --pl-round: 4px;
 }

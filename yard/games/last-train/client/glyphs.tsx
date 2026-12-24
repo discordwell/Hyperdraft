@@ -141,8 +141,14 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
   // Pricks: a barb on its wire.
   pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
+  // Beside you: two wagons abreast, seen from above, one hers and one his.
+  beside: { svg: `${line("M4.5 4h15v6h-15ZM1 7h3.5M19.5 7H23", 2)}${fill("M3.5 13.5h17V21h-17Z")}${line("M.5 17.2h3M20.5 17.2h3", 2)}`, title: "Beside you" },
   // Bursts: a hoop round a pot, sprung open.
   bursts: { svg: `${line("M8.2 5.2a8 8 0 1 0 7.6 0", 3)}${line("M8.2 5.2L6.5 1.5M15.8 5.2L17.5 1.5", 2.4)}${line("M12 8.5l-2.6 4h5.2l-2.6 4", 2)}`, title: "Bursts" },
+  // The moon behind the Devil, as he has turned it: only its rim, half of it lit, and all of it.
+  "moon-dark": { svg: `${ring(12, 12, 9, 1.8)}${dot(9, 9, 1.3)}${dot(14.6, 13.6, 1.7)}`, title: "Dark moon" },
+  "moon-half": { svg: `${ring(12, 12, 9, 1.8)}${fill("M12 3a9 9 0 0 0 0 18Z")}`, title: "Half moon" },
+  "moon-full": { svg: `<path d="M12 2.200a9.800 9.800 0 1 0 0 19.600 9.800 9.800 0 0 0 0-19.600ZM8.600 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM15 12.600a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Full moon" },
   // Mends its models: a hammer.
   mends: { svg: `${fill("M5 3h9l4 3.5v2H5Z")}${line("M10 8v13.5", 3)}`, title: "Mends its models" },
   // Two moves a turn: two horseshoes, one after the other.

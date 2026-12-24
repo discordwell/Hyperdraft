@@ -215,8 +215,9 @@ function thingsOn(page: HTMLElement, on: LitOn, form: Form, cards: ReadonlyMap<s
       parts: card !== null ? [main.drawn] : [...parts.map((p) => p.drawn), ...(kind === "thing" ? standsIn(main.r, clear).map((c) => [c.el]) : [])],
       title: says.title || (card?.face.title ?? ""),
       says: says.says,
-      // A foe's plate that says the name itself says it for the figure too.
-      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map((el) => readOn(el, scale)).join(" ").slice(0, 300),
+      // A foe's plate that says the name itself says it for the figure too, and nothing for a sign that lies on it.
+      // Regression (2026-12-24): a sign of Strength wore its foe's health, and the page as a list said "Strength 39 / 39".
+      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who && (main.to.startsWith("e:") || !p.el.contains(main.el))).map((p) => p.el)])].map((el) => readOn(el, scale)).join(" ").slice(0, 300),
       ...(kind === "card" || kind === "sign" ? {} : { reads: readsOn(parts.map((p) => p.el), box, scale) }),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),

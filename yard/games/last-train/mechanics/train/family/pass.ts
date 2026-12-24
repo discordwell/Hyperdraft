@@ -17,6 +17,7 @@ import type { Family, Part, Place, Saying } from "../rows.ts";
 import { FITTING, claim, fireCar, missNext } from "../run.ts";
 import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times, ordinal } from "../say.ts";
 import { dataOfCard, sideOf } from "../side.ts";
+import { bringsUp } from "../foe-words/beside.ts";
 import { highball } from "../whistle.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
 import { ONE_MORE, PRICE } from "../worth.ts";
@@ -252,7 +253,10 @@ export const PASS: Family<
       does: (ctx, a, d) => {
         if (d.at.face !== "played" || d.chain.how !== "hand" || ctx.s.turn.ending !== null) return;
         const n = a.per === undefined ? 1 : roundsOf(ctx, d, a.per);
-        for (let i = 0; i < n && !ctx.port.over(); i++) highball(ctx, a.clean === true);
+        for (let i = 0; i < n && !ctx.port.over(); i++) {
+          bringsUp(ctx);
+          highball(ctx, a.clean === true);
+        }
       },
       // What a Highball does is the keyword's to say (wiki/terms.ts), once for every card that says it.
       // 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.

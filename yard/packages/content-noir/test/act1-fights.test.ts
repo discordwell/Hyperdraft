@@ -199,6 +199,16 @@ describe("Cuffed to the Witness", () => {
     expect(steps(alone)).toEqual([1, 0]);
   });
 
+  it("hold the spend limit where it is against a Switcheroo, which only loses you your energy, and keep nothing back for when they are off", () => {
+    const s = edit(at(CASE, ["switcheroo", "duck", "duck", "snoop", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
+    const hand = enc(s).piles.hand.map((h) => h.uid);
+    const lost = play(noir, s, hand[0]!);
+    expect([see(lost).energy, see(lost).spendLimit]).toEqual([0, 0]);
+    // The key's step filled, the cuffs come off: two spends, as ever.
+    const free = play(noir, edit(lost, (c) => { enc(c).player.energy = 3; }), hand[2]!);
+    expect(see(free).spendLimit).toBe(2);
+  });
+
   it("the cuffs come off with the key, and you pitch as you always do", () => {
     const s = edit(at(CASE, ["duck", "snoop", "duck", "duck", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
     const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);
@@ -981,6 +991,9 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
     expect(purse(100)).toEqual([0, 2 * due]);
     expect(purse(5)).toEqual([due - 3, 5]);
+    // And END TURN says both before it is pressed. Regression (2026-12-24): the page's coin said the points, half of what went.
+    const said = (gold: number) => { const { incoming } = see(edit(two, (c) => { c.run.gold = gold; })); return [incoming.afterBlock, incoming.gold]; };
+    expect([said(100), said(5)]).toEqual([[0, 2 * due], [due - 3, 5]]);
   });
 
   it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {

@@ -10,6 +10,7 @@ import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, redrawPiles, startC
 import type { TrainCtx, TrainState } from "../types.ts";
 import { at, flatActs } from "../types.ts";
 import { playCard } from "./acts.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
 import { actAhead } from "./forecast.ts";
 import { doesBothLines } from "./lays.ts";
 import type { Does } from "./plays-now.ts";
@@ -94,13 +95,18 @@ function coupledUp({ s }: TrainCtx): void {
 /** Whether anything on this train has a carriage do its Play line when it is destroyed. */
 const answersLoss = (ctx: TrainCtx, cars: TrainState["cars"]): boolean => Object.values(cars).some((card) => flatActs((dataOfCard(ctx, card)?.data.coupled ?? []).flat()).some((a) => a.do === "playLine"));
 
-/** Every Play line a carriage does, or would, before the player's next turn: of the cards laid, and of each carriage a foe is going for or a fire burns up. */
+/**
+ * Every Play line a carriage does, or would, before the player's next turn: of the cards laid, and of each carriage a foe is
+ * going for or a fire burns up. As the turn stands if she only ends it: the place a foe's train beside hers then drops back
+ * is one no line reaches it from.
+ */
 function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
   const s = es === null ? null : trainIn(es);
   if (es === null || s === null) return [];
   const laid = s.laid.filter((l) => l.lines !== undefined).flatMap((l) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);
   });
   const then = { ...s, cars: { ...s.cars, ...Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card])) } };
@@ -108,6 +114,7 @@ function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const burning = Object.entries(then.cars).flatMap(([f, card]) => ((s.alight[String(card)] ?? 2) <= 1 ? [Number(f)] : []));
   const lost = [...new Set([...carsAimed(es, then), ...burning])].sort((a, b) => a - b).flatMap((flatcar) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     coupledUp(ctx);
     ctx.s.turn.lineup = Object.keys(ctx.s.cars).map((f) => ctx.s.cars[f as never]!);
     ctx.s.turn.ending = "hand";

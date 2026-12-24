@@ -67,12 +67,12 @@ const card: Rect = { x: 400, y: 700, w: 120, h: 180 };
 const pile: Rect = { x: 1300, y: 780, w: 60, h: 90 };
 const FIGURES: Readonly<Record<string, Rect>> = { hero: { x: 300, y: 200, w: 200, h: 400 }, e1: { x: 900, y: 300, w: 100, h: 300 }, e2: { x: 1100, y: 300, w: 100, h: 300 } };
 
-function make(o: { readonly page?: Readonly<Record<string, Rect>>; readonly letGo?: Rect; readonly waits?: "hand"; readonly off?: true } = {}) {
+function make(o: { readonly page?: Readonly<Record<string, Rect>>; readonly letGo?: Rect; readonly waits?: "hand"; readonly strikes?: "short"; readonly off?: true } = {}) {
   const clock = new ManualClock();
   const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => (o.off === true ? "reduced" : "full"), strict: true });
   r.reset(V);
   const page = new Map(Object.entries({ [HAND]: card, '[data-zone="discard"]': pile, ...o.page }));
-  const fx = new Effects(r, clock, { locate: (s) => page.get(s) ?? null, capture: (s) => ({ copyOf: s }) as unknown as Element, level: () => (o.off === true ? "off" : "light"), letGo: () => o.letGo ?? null, stands: (who) => FIGURES[who] ?? null, plays: () => 140, ...(o.waits === undefined ? {} : { waits: o.waits }) });
+  const fx = new Effects(r, clock, { locate: (s) => page.get(s) ?? null, capture: (s) => ({ copyOf: s }) as unknown as Element, level: () => (o.off === true ? "off" : "light"), letGo: () => o.letGo ?? null, stands: (who) => FIGURES[who] ?? null, plays: () => 140, ...(o.waits === undefined ? {} : { waits: o.waits }), ...(o.strikes === undefined ? {} : { strikes: o.strikes }) });
   const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
   const play = (log: Log<FxEvent>) => r.play({ shown: log, expected: flat(log).reduce(fold, r.view()), kind: "own", panels: [] });
   const flight = () => fx.active().find((it): it is Extract<Item, { kind: "card" }> => it.kind === "card") ?? null;
@@ -129,6 +129,26 @@ describe("the played card in the air", () => {
       clock.advance(140);
       expect(middle()).toEqual({ x: 918, y: 432, w: 48 });
     }
+  });
+
+  // Regression (films of Last Train, 2026-12-24): it lay over the foe's face and the star for 100 ms from the frame of the blow.
+  it("stops short of whom it strikes where the game asks for it, one or many, and is off to its pile with the blow", () => {
+    for (const at of [["e1"], ["e1", "e2"]]) {
+      const { clock, play, flight, middle } = make({ strikes: "short" });
+      const clear = () => middle()!.x + middle()!.w / 2 <= FIGURES["e1"]!.x + 1e-6;
+      play(played(7, blow("e1", at)));
+      clock.advance(140);
+      expect(clear()).toBe(true);
+      const there = middle()!;
+      clock.advance(30);
+      expect(middle()).not.toEqual(there);
+      clock.advance(170);
+      expect(flight()).toBeNull();
+    }
+    const { clock, play, middle } = make({ strikes: "short" });
+    play(played(7, [{ e: "play", who: "hero", pose: "wind", hold: 400 }, ...blow()]));
+    clock.advance(500);
+    expect(middle()!.x + middle()!.w / 2).toBeLessThanOrEqual(900);
   });
 
   it("goes to the middle of all it strikes, and into whom it acts on where no pile takes it", () => {

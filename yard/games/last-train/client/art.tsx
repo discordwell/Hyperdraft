@@ -186,8 +186,8 @@ export function sentShare(key: string, pose: string, w: number): number {
 /** The rail's row in every act's painted place, as a share of its height (packet section 3). */
 export const RAIL_ROW = 0.39;
 
-/** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
-const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink"] as const;
+/** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact, `drink`, Doctor Sulfur with what is left him, and `fall`, a boss as he goes). */
+const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink", "fall", "hangs", "sits"] as const;
 
 // ---- the drawing kit ------------------------------------------------------------------------------------------------
 

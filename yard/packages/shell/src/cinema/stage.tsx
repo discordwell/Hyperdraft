@@ -23,6 +23,8 @@ const UNIT = .92, MIDDLE = .53;
 const OWN_TIME = 3;
 /** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
 const QUIET = {pace:.5, every:80};
+/** How long after a move of its own a figure in a quiet scene still has to come to stand, ms: longer than a model's own way home. */
+const SETTLES = 400;
 /** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
 const NEARS = {by:.06, over:3600};
 
@@ -65,6 +67,7 @@ export function makeStage(style:Cinema) {
       plays:(who,name)=>scene.plays(who,name),
       gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
       falls:(who,back)=>scene.falls(who,back),
+      stays:who=>scene.stays(who),
       lain:who=>{ const rig = director.rigs.get(who), lain = rig === undefined ? null : scene.lain(who); return lain === null ? null : [lain[0]*UNIT*rig!.height,lain[1]*UNIT*rig!.height]; },
       rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),
@@ -115,8 +118,8 @@ export function makeStage(style:Cinema) {
     function landedAt({who,took}:Rig):Vector3|null {
       if (took === null || took.by === null) return null;
       let at = landed.get(took);
-      // What was sent over is on whom it was sent to, however near to that one its sender's own blow ends.
-      if (at === undefined) landed.set(took,at = director.fx.some(fx => fx.kind === "sent" && fx.who === took.by && fx.to === who) ? null : scene.metAt(took.by,who));
+      // What was sent over is on whom it was sent to, however near to that one its sender's own blow ends; and with motion off everybody strikes from where he stands.
+      if (at === undefined) landed.set(took,at = director.reduced || director.fx.some(fx => fx.kind === "sent" && fx.who === took.by && fx.to === who) ? null : scene.metAt(took.by,who));
       return at;
     }
     /** Whether better stands ready for one by now (scene.tsx `Cast.stale`) and he is between two movements of his own, or `starts` one now. */
@@ -130,6 +133,8 @@ export function makeStage(style:Cinema) {
     }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
+    // When each figure stands still in it: as it fell, or once the move of its own it was in is played out and it is home.
+    const stands = new Map<string,number>();
     let facts:StageProbe;
     let travelled:Travelled | null = null;
     // The cut the picture stands in, when it was made, and what of the stage it came nearer to before (`travelled`).
@@ -153,6 +158,7 @@ export function makeStage(style:Cinema) {
       const {quiet} = current.scene;
       alive.current = quiet?.alive ?? [];
       since = quiet === undefined ? null : since ?? stamp;
+      if (since === null) stands.clear();
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
       const time = idle ? held/1000 : 0;
       const { w:width,h:height } = current.scene.rect;
@@ -174,7 +180,8 @@ export function makeStage(style:Cinema) {
       turned = stamp;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const now = quiet?.alive.includes(rig.who) ? slow : held;
+        if (since !== null) stands.set(rig.who,Math.max(stands.get(rig.who) ?? since,director.playedOut(rig,stamp)+SETTLES));
+        const now = quiet?.end?.includes(rig.who) ? stamp : quiet?.alive.includes(rig.who) ? slow : Math.min(stamp,stands.get(rig.who) ?? stamp);
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         // One who has rolled to a stop after the last blow stands still on the ground.
         const rise = rig.rolls === null ? (pose.body?.rise ?? 0) * rig.height : 0;
@@ -240,7 +247,7 @@ export function makeStage(style:Cinema) {
       if (whole.current) whole.current.style.transform = gone ? `scale(${gone.nearer})` : "";
       scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery,(gone?.x ?? 0)*unit);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
-      told.carry(director.away(stamp),latest.current.onAway);
+      told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
@@ -284,8 +291,8 @@ export function makeStage(style:Cinema) {
       // A stage where nothing moves (motion off, a still scene) is drawn again for whoever's file is here by now.
       const moving = facts.moving || director.moving(stamp) || nearing() || [...director.rigs.values()].some(rig => due(rig,stamp));
       const {quiet} = latest.current.scene;
-      const lives = quiet === undefined || quiet.alive.length > 0;
-      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
+      const full = quiet === undefined || (quiet.end?.length ?? 0) > 0 || [...stands.values()].some(at => stamp < at), lives = full || quiet.alive.length > 0;
+      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (full ? 32 : QUIET.every))) {
         end.ask();
         previous = clock.now();
       }

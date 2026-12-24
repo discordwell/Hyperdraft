@@ -6,7 +6,7 @@ import { rules } from "@yard/mechanics";
 import { door } from "./door.ts";
 import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
-import { rewardCards } from "./cards/index.ts";
+import { laidAsideCards, rewardCards } from "./cards/index.ts";
 import { junkCards, HANGOVER } from "./cards/junk.ts";
 import { favorCards, favors } from "./favors.ts";
 import { relics } from "./relics/index.ts";
@@ -23,7 +23,7 @@ export const content: Content = {
   name: "noir",
   economy,
   tuning,
-  cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...favorCards, ...packs.flatMap((p) => p.cards)]),
+  cards: indexById([...starterCards, ...rewardCards, ...laidAsideCards, ...junkCards, ...favorCards, ...packs.flatMap((p) => p.cards)]),
   relics: indexById([...relics, ...packs.flatMap((p) => p.relics)]),
   favors: indexById(favors),
   enemies: indexById(packs.flatMap((p) => p.enemies)),
@@ -37,6 +37,7 @@ export const content: Content = {
   door,
   acts,
   starterDeck,
+  notOffered: laidAsideCards.map((c) => c.id),
   hardJunk: HANGOVER,
   fallEndsCase: true,
 };

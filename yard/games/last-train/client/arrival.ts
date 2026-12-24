@@ -12,19 +12,28 @@ import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { goesUnder } from "./layout.tsx";
+import { goesUnder, inMoon, runsBeside } from "./layout.tsx";
 import { afloat, rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
-/** What comes: a train on its own rails, one that casts its own train under hers as it comes, a town on wheels, a rider, a boat, or a wagon on the road; and any foe of a hard fight. */
-export type Comer = "train" | "casts" | "town" | "rides" | "boat" | "wagon" | "hard";
+/**
+ * So long before his wheels fall in with hers he is as good as in his place: what he says and his plates come then, and he
+ * settles into step under them. What casts a train as it comes stands level by then, and only folds its arm in. Regression
+ * (films, 2026-12-24): he had drawn level, called, said his line and stood there for 1.7 s before the hand was dealt.
+ */
+export const SETTLES_MS = 250;
+/** From this share of its way to its line on, what casts a train as it comes is on the page, and casts: once the board has gone by. */
+export const CASTS_FROM = 0.545;
+
+/** What comes: a train on its own rails, one that goes by from its engine to its last carriage, one that casts its own train under hers as it comes, a town on wheels, a rider, a boat, a wagon on the road, or the moon and he who walks into it (rail/lamp.ts); and any foe of a hard fight. */
+export type Comer = "train" | "overtakes" | "casts" | "town" | "rides" | "boat" | "wagon" | "rises" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
   readonly how: Comer;
-  /** He stands beside her; 0 for one who does as any foe does. */
+  /** He stands beside her, in step; 0 for one who does as any foe does. */
   readonly beside: number;
-  /** The fight goes on this long after he stands there. */
+  /** The hand is dealt so long after his line and his plates come (`SETTLES_MS`). */
   readonly holds: number;
   /** The board: when it comes onto the page, for how long it is on it, and how long after it came its flaps turn to his name; null: they have. With the motion off it stands beside him. Null: none. */
   readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean } | null;
@@ -99,7 +108,8 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   const boss = enc.enemies[0];
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const art = ART.foe(String(boss.enemy));
-  const how = afloat(art) ? "boat" : goesUnder(String(boss.enemy)) ? "casts" : rigOf(art) === null && standsOf(String(boss.enemy))?.on === "road" ? "wagon" : HOWS[rigOf(art) ?? "engine"];
+  const kind = String(boss.enemy);
+  const how = inMoon(kind) ? "rises" : runsBeside(kind) ? "overtakes" : afloat(art) ? "boat" : goesUnder(kind) ? "casts" : rigOf(art) === null && standsOf(kind)?.on === "road" ? "wagon" : HOWS[rigOf(art) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
   if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };

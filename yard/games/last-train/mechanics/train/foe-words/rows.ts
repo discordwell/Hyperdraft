@@ -31,6 +31,8 @@ export type FoeWordRow = {
 export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town" | "bets" | "bottles">;
 
 export type FoeTraitRow = {
+  /** Its data with the numbers that change in a fight as they are now, for this foe. Absent: none does. */
+  readonly now?: (ctx: TrainCtx, data: FoeData, foe: number) => FoeData;
   /** Its rule, a whole sentence or two. `nameOf`: another foe's name, for one it brings or becomes. */
   readonly says: (data: FoeData, nameOf: (foe: string) => string) => string;
   /** What its wiki page says of it after that, where its badge has no room. */

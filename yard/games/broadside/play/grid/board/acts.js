@@ -7,6 +7,8 @@
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
 //   parts { id, piece }: he breaks in two, and `piece` is his back (../shadow/ends/halves.mjs)
 //   plates { at }: he has pushed ice onto these cells (../shadow/ends/shuts.mjs)
+//   roll  { id }: a great ship rolls about her own length, and her bays have changed sides
+//   scrap { id, i, from, at, face, stopped }: a great ship throws the ith piece overboard, and what it hits is in `does`; stopped: a gun shoots it down there
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id, then, half }: a great ship is lost; then: the half of him that is he from here on; half: it was only that, and he fights on     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
@@ -44,12 +46,14 @@ export function acts(events, bodies) {
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
+    else if (e.t === 'roll') { push({ do: 'roll', id: e.id }); now = null }
+    else if (e.t === 'scrap') now = push({ do: 'scrap', id: e.id, i: e.i, from: e.from, at: e.at, face: e.face, ...(e.stopped && { stopped: true }) })
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
   }
   for (let i = 0; i < out.length; i++) { const a = out[i], j = a.do === 'work' ? out.findIndex((b, k) => k > i && b.do === 'work' && b.id === a.to && a.does.some((d) => d.t === 'gone' && d.id === b.id)) : -1; if (j > 0) a.same = out.splice(j, 1)[0] } // both shoot at once by the rules, so whoever is lost has shot in the same moment, and not after it
   for (const e of events) if (e.t === 'holds') for (const a of out) { if (a.do === 'ram') a.holds = e.id; for (const d of a.does) if (d.t === 'hit' && d.to === e.id) d.holds = true } // both fell, and this one stands with its last mark: nothing puts its engines out
   for (const a of out) if (a.do === 'side') for (const d of a.does) { const { bay } = a.lines[d.i - 1] ?? {}; while (bay != null && a.lines[d.i]?.bay === bay) d.i++ } // the lines of one bay are one blow, and what it hits is hit when all of it is there
-  for (const a of out.flatMap((b) => (b.same ? [b, b.same] : b))) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.i } }
+  for (const a of out.flatMap((b) => (b.same ? [b, b.same] : b))) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' || a.do === 'scrap' ? 1 : 0.6; delete d.i } }
   return out
 }
 

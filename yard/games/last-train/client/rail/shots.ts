@@ -10,8 +10,8 @@ import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
 import { chip } from "./pot.ts";
 
-/** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, the Riverboat Queen's chips, and Doctor Sulfur's bottles. */
-export type Missile = Shot | "slag" | "ice" | "chips" | "bottle";
+/** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, the Riverboat Queen's chips, Doctor Sulfur's bottles, and the Devil's gravy. */
+export type Missile = Shot | "slag" | "ice" | "chips" | "bottle" | "gravy";
 
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
@@ -26,6 +26,13 @@ function slag(pen: Pen, r: number, line: number): void {
   pen.poly([-3.4 * r, 0.05 * r, -1.6 * r, -0.62 * r, -0.3 * r, -0.95 * r, 0.8 * r, -0.55 * r, 1.1 * r, 0.15 * r, 0.5 * r, 0.85 * r, -0.7 * r, 0.8 * r, -1.8 * r, 0.45 * r], DRAW.lamp, line);
   pen.poly([-1.2 * r, 0, -0.1 * r, -0.55 * r, 0.6 * r, -0.1 * r, 0.1 * r, 0.45 * r], DRAW.white);
   pen.dot(-3.9 * r, 0.75 * r, 0.32 * r, DRAW.lamp, line).dot(-2.7 * r, -1.15 * r, 0.26 * r, DRAW.lamp, line);
+}
+
+/** Gravy off a plate, and its drops. */
+function gravy(pen: Pen, r: number, line: number): void {
+  pen.poly([-3.2 * r, -0.2 * r, -1.7 * r, -0.8 * r, -0.4 * r, -0.7 * r, 0.5 * r, -1.05 * r, 1.25 * r, -0.2 * r, 0.9 * r, 0.75 * r, -0.2 * r, 0.7 * r, -1.1 * r, 1 * r, -2.1 * r, 0.35 * r], DRAW.patch, line);
+  pen.poly([-1.3 * r, -0.3 * r, 0.1 * r, -0.5 * r, 0.6 * r, -0.25 * r, -0.4 * r, 0], DRAW.muzzle);
+  pen.dot(-3.8 * r, 0.6 * r, 0.34 * r, DRAW.patch, line).dot(-2.6 * r, -1.35 * r, 0.28 * r, DRAW.patch, line).dot(1.9 * r, -0.9 * r, 0.24 * r, DRAW.patch, line);
 }
 
 /** A block of ice out of a pair of tongs, its near face, its top and one side. */
@@ -71,6 +78,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
     const r = STEAM[n];
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
   } else if (kind === "slag") slag(pen, EMBER[n], line);
+  else if (kind === "gravy") gravy(pen, EMBER[n], line);
   else if (kind === "ice") ice(pen, ICE[n], line);
   else if (kind === "bottle") bottle(pen, BOTTLE[n], line);
   else if (kind === "chips") for (const [x, y] of CHIPS.slice(0, 2 * n + 2)) chip(pen, x * CHIP[n], y * CHIP[n], CHIP[n], line, chips);
@@ -84,7 +92,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
 }
 
 /** The ink of the streak behind it, or none behind steam, which is its own. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white, bottle: DRAW.white };
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white, bottle: DRAW.white, gravy: DRAW.patch };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
 function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number, chips: string): void {
@@ -107,7 +115,7 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "chips" ? (i % 2 === 1 ? DRAW.paper : chips) : kind === "ice" ? DRAW.white : kind === "bottle" ? DRAW.moon : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "chips" ? (i % 2 === 1 ? DRAW.paper : chips) : kind === "gravy" ? DRAW.patch : kind === "ice" ? DRAW.white : kind === "bottle" ? DRAW.moon : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
     }
   });
 }

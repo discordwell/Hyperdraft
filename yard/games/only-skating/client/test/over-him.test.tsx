@@ -15,7 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
@@ -144,18 +144,26 @@ describe("what stands over a foe", () => {
 
   // Regression (2026-12-24, the Last Park on a phone with three debts owed): what stood over six of them lay over each other and ran out of the
   // page, and moved apart it lay under what is said to her, in front of the foes' part.
+  // So did the signs of the five men before the Pay Wagon (2026-12-24, the bosses' pictures on a phone).
   it("stands over six of them on a phone inside their part of the page, and none over another's", () => {
     const fits = boxFor({ w: 844, h: 390 }, "phone");
     if (!fits.ok) throw new Error("a phone has no box");
-    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, hp: 70, difficulty: "hard", debt: (r) => ({ ...r, owed: (["spin", "flip", "hands"] as const).map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
-    const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST }), W = fits.box.size.w;
-    const l = phoneLayoutOf(fits.box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), "last-park");
-    const { does, rows } = overRows(l, enc.enemies.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, ends), over: ends.costs.blows.get(e.uid as number), stops: ends.stops.has(e.uid as number) })), W);
-    const at = [...does].map(([uid, d]) => ({ from: rows.get(uid)! - d.wide / 2, to: rows.get(uid)! + d.wide / 2, top: d.foot - d.h * l.u, foot: d.foot })).sort((a, b) => a.from - b.from);
-    expect(at).toHaveLength(6);
-    expect(at[0]!.from).toBeGreaterThanOrEqual(foesPart(W).from - 8);
-    expect(Math.max(...at.map((x) => x.to))).toBeLessThanOrEqual(W);
-    for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(a.to <= b.from || a.top >= b.foot || b.top >= a.foot, JSON.stringify([a, b])).toBe(true);
+    const W = fits.box.size.w;
+    const park = fightOf(game, fight("a4-park"), STARTER, { act: 3, hp: 70, difficulty: "hard", debt: (r) => ({ ...r, owed: (["spin", "flip", "hands"] as const).map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
+    // One man more comes each turn; behind her Block each takes his pay from the Wagon, which is a sign more over him.
+    let wagon = fightOf(game, fight("a1-boss"), STARTER, { act: 1, hp: 999, difficulty: "hard" });
+    for (let i = 0; i < 4; i++) wagon = endTurn(game, wagon).state;
+    for (const [s, where] of [[park, "last-park"], [wagon, "gate"], [edit(game, wagon, (es) => void (es.enc.player.block = 400)), "gate"]] as const) {
+      const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST });
+      const l = phoneLayoutOf(fits.box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), where);
+      const { does, rows } = overRows(l, enc.enemies.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, ends), over: ends.costs.blows.get(e.uid as number), stops: ends.stops.has(e.uid as number) })), W);
+      const at = [...does].map(([uid, d]) => ({ from: rows.get(uid)! - d.wide / 2, to: rows.get(uid)! + d.wide / 2, top: d.foot - d.h * l.u, foot: d.foot })).sort((a, b) => a.from - b.from);
+      expect(at, where).toHaveLength(6);
+      if (s !== park) for (const [uid, d] of does) expect(Math.abs(rows.get(uid)! - d.x), `${where}: over his own head`).toBeLessThan(d.wide / 2);
+      expect(at[0]!.from, where).toBeGreaterThanOrEqual(foesPart(W).from - 8);
+      expect(Math.max(...at.map((x) => x.to)), where).toBeLessThanOrEqual(W);
+      for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(a.to <= b.from || a.top >= b.foot || b.top >= a.foot, `${where} ${JSON.stringify([a, b])}`).toBe(true);
+    }
   });
 
   it("has the Mummer's cue as the blow of a landing, with twice it beside that for riding, and the words of both", () => {

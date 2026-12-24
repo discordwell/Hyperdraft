@@ -29,6 +29,9 @@ export const ANSWERS_CSS = `
 [data-catches] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 @media (hover: hover) {
   :hover > [data-catches] { opacity: 1; }
-  :is([data-stop], [data-way]):is(button):not(:disabled):hover { filter: drop-shadow(-2px -2px 0 var(--edge)); }
+  [data-place-spot]:not(:disabled):hover:not(:focus-visible) { outline: none; }
+  :is([data-stop], [data-way]):is(button):not(:disabled):hover, [data-place-spot]:not(:disabled):hover [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 }
+[data-place-spot]:not(:disabled):focus-visible [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
+[data-place-spot]:not(:disabled):active [data-signs] { translate: 0 4px; }
 `;

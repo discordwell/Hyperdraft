@@ -1036,6 +1036,19 @@
     "hit": "the whole town rocked back on its back wheel, the front wheel just off the ground; the three roofs jolted askew, the chimneys leaning every way and one short one hopped up out of its place, the windows gone dark, the front horn bent upward; both oxen have stopped dead and look out between the spokes, not at all sorry"
    }
   },
+  "copy_works": {
+   "name": "The Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The Copy Works, the Devil's iron foundry on wheels, which casts a train of its own from any train it runs beside",
+   "look": "A foundry on one short chassis, side-on, as tall as it is long. In front stands one narrow casting house of slate-blue iron plates, twice as tall as wide, under a steep peaked roof with one fat chimney; low in its front gapes a big round furnace mouth with a thick pale steel rim, glowing lemon-white. Behind the house turns one enormous treadmill wheel, nearly as tall as the house. In it walk two thin oxen side by side toward screen-left, one half a head in front: the near one alive, lilac-grey and tired; the other the very same ox cast in pale steel, with rivets for eyes. From the ridge of the roof rises the arm: flat bars crossed in pairs and pinned, three open diamonds one above the other, leaning back toward screen-right over the wheel; its tip holds a long thin pointer and a short fat spout. It is read by its silhouette: a tall house, one great wheel, a zigzag arm high over both. No face. The arm and the eaves are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "rolling along level toward screen-left, the arm folded over the roof with its pointer and spout hanging quite still, both oxen in the middle of the very same step",
+    "attack": "a blow of the arm: it has shot out from the roof, up and toward screen-left, its diamonds pulled long and flat, and its pointer strikes there, high in front of the house, with a hard lemon-white flash; from the spout beside it fly three fat drops of white-hot iron, forward, none lower than the furnace mouth, which blazes wide. House, wheel and oxen stay in the same place",
+    "hit": "the whole foundry rocked back on its great wheel, the small front wheels just off the line, the roof jolted askew on the house and the chimney leaning; the arm has sprung back and folded up crooked over the wheel, one bar loose on its pin, the furnace mouth gone dark; the grey ox has stopped and looks out between the spokes, not at all sorry, while the steel one beside him walks on",
+    "cast": "the arm is out at work and not in this picture: on the ridge of the roof stand only the two short posts and the thick round pin it turns on, with nothing above them; the furnace mouth is wide open and lemon-white, and both oxen lean into the same long step. No arm, no pointer, no spout anywhere. The house, the great wheel and the chassis stay in the same place"
+   }
+  },
   "cow_tipper": {
    "name": "Cow Tipper",
    "like": "imp",
@@ -1068,6 +1081,43 @@
     "idle": "strolling forward, very upright, one long leg set out before the other, one hand in his trouser pocket, the coupling pin hanging by its ring from the first finger of the other, looking down his nose at what is ahead",
     "attack": "the kick: one long leg swung up and the heel of the boot driven forward and down toward screen-left, with a sharp lemon-white flash at the heel; he leans back from it quite at his ease, one hand still in his pocket, the coupling pin swung out level on his finger, the coat-tails cracking behind him",
     "hit": "knocked back a step and bent at the waist, the coat blown forward and wrapped round his knees, one hand clapped on the crown of his hat between the horns, the coupling pin flown off his finger into the air; for once his eyes are wide open"
+   }
+  },
+  "devil_kitchen": {
+   "name": "A kitchen of the Devil's dining train",
+   "like": "train",
+   "wide": true,
+   "who": "A kitchen of the Devil's dining train, one of a long row of carriages exactly alike",
+   "look": "It is short, no more than half again as long as it is tall, a closed box of smooth bone-white enamel under a low rounded roof, on two pairs of plain iron wheels, both ends flat and alike with one short coupling bar each, so that many can stand one behind another. Along its upper half runs a row of three broad square hatches, each with a raspberry-pink flap hinged at its top; through a narrow gap under each flap shows lemon-white kitchen light. Three short pale steel stovepipes stand on the roof in a row. A narrow stripe runs along the lower half. It is read by its silhouette: a low white box with three stovepipes. The flaps and the stripe are a deep raspberry pink, a cool bluish pink and never scarlet; wheels, bars and pipes are slate and pale steel. No people outside it, no table, no platform, no writing anywhere.",
+   "poses": {
+    "idle": "rolling along level toward screen-left, all three flaps hanging almost shut",
+    "attack": "all three flaps are flung wide open, straight up; out of each hatch reaches one bare forearm in a rolled white sleeve that has just let go, and above each flies one big pale steel frying pan, straight up, turning, none of them higher above the roof than the carriage is tall. The hatches blaze lemon-white. The carriage itself stays in the same place"
+   }
+  },
+  "devil_table": {
+   "name": "The Devil Himself",
+   "like": "train",
+   "wide": true,
+   "who": "The Devil Himself, at his dinner on the open back of the last carriage of his own dining train",
+   "look": "The carriage is short, no more than half again as long as it is tall, and stands on two pairs of plain iron wheels, with one short coupling bar at its screen-left end. Its front half, at screen-left, is a closed kitchen of smooth bone-white enamel under a low rounded roof, with one large lit window, lemon-white, and one pale steel stovepipe. Its back half, at screen-right, is an open platform with no roof, a low railing of thin pale steel bars, and one plain round lamp of pale steel with a lemon-white light on its end post. On the platform stands one small round table under a long white tablecloth, and on it one large white plate, quite empty. Behind the table, in a high-backed slate chair, sits the Devil, turned toward screen-left, in shirtsleeves, waistcoat and string tie, a big white napkin tucked into his collar and spread over his chest, a long two-pronged carving fork upright in one fist. He is very tall: sitting, his shoulders are level with the carriage roof, and his whole head, his wide flat hat and the two short horns through its crown stand clear above it. He is not a monster: no tail, no wings, no fangs, no red skin. It is read by its silhouette: half a carriage, a table, and a tall man in a horned hat with a fork. His face and hands are pale ash grey, his moustache white, his eyes small and pale lemon. A narrow stripe along the carriage and his waistcoat are the same deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "rolling along level toward screen-left; he sits upright and quite still at the table, the fork held upright in one fist with its end on the tablecloth, the other hand flat beside the empty plate, looking toward screen-left with a thin polite smile, waiting to be served",
+    "attack": "the contact frame of a stab: he has half risen from the chair, one hand on the table, and thrusts the long fork straight up and a little toward screen-left at the full length of his arm, high above the carriage roof; its two points strike there with one hard lemon-white flash. His eyes are on the points, his smile unchanged. The plate has jumped a hand above the cloth. The carriage stays in the same place",
+    "hit": "struck from above: the platform has dropped on its springs and the front wheels are just off the line; the round table tips toward screen-right with the cloth flying, the plate is in the air; he is thrown back in his chair, one hand clapped on the crown of his hat, the fork still in the other fist, the napkin blown up over his chin, his smile gone, more offended than hurt",
+    "fall": "the carriage has come loose and is rolling to a stop by itself: at its screen-left end the short coupling bar hangs down with nothing before it, and its kitchen window is dark. He stands at the railing, at his full height, far taller than the roof, the napkin still in his collar, one long arm stretched out toward screen-left with the hand open, as one calls after a train; the fork lies forgotten on the table beside the empty plate. For the first time he does not smile"
+   }
+  },
+  "devil_moon": {
+   "name": "The Devil Himself",
+   "like": "devil",
+   "who": "The Devil Himself, the Devil, who stands in the moon over her train and turns its light on and off by a cord, like a lamp's",
+   "look": "A very tall, lean old gentleman, long-legged and narrow. Pale ash-grey skin, a long narrow face, a neat white moustache, a thin, polite smile; two short curved bone horns come up through the crown of his wide flat-brimmed hat. Over his waistcoat and his string tie he wears a long frock coat of deep charcoal slate, open, with a broad turned-down collar, small round pale steel buttons at its cuffs and a deep plum lining, and with two long tails; narrow slate trousers, tall riding boots. He is no monster: only the horns tell. The game shows him mostly as one plain dark shadow before a bright round moon, so his outline alone must tell what he does: the horns and the hat, the nose and the moustache in profile, the arms and the two coat tails stand clear against empty ground. Shirt bone white, hat charcoal; his waistcoat and hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "he stands upright and quite at his ease, his legs a little apart. One arm is raised straight up beside his hat at its full length, the hand closed round one small round pale steel knob, as one takes hold of the pull of a lamp on the ceiling; above the hand there is nothing. His other hand rests on his hip with the elbow well out, so that empty ground shows between arm and body. His two coat tails hang out behind him toward screen-right. He looks down toward screen-left",
+    "attack": "he makes a dog's head with his two hands, as one does before a lamp to throw its shadow. He leans forward from the hips, both arms stretched out at their full length toward screen-left at the height of his chest, the hands laid palm to palm: the upper fingers close together and pointing toward screen-left are the dog's muzzle, both thumbs stand up as its two ears, the lower fingers are dropped well away from the upper ones as its open mouth. His coat tails stand out behind him toward screen-right. He looks along his arms, still smiling",
+    "hit": "struck from screen-left: he is knocked back onto one heel, the other boot off the ground and kicked out toward screen-left, his back bent toward screen-right, one hand clapped on the crown of his hat between the horns, the other arm flung out with all its fingers spread. The coat tails fly forward toward screen-left under his arm. His eyes are wide open and for once he does not smile",
+    "hangs": "he hangs by one hand. That arm is stretched straight up at its full length, the hand closed round one small round pale steel knob; above the hand there is nothing. His long legs hang close together, the toes of his boots pointing down, and swing a little toward screen-right; the two coat tails hang down behind them. His feet touch nothing. The other arm is held out level toward screen-left at its full length, the hand raised flat, palm forward, the fingers together, as one stops a cab. He looks along that arm toward screen-left, his eyebrows raised, as polite as ever",
+    "sits": "he sits where he has dropped, on nothing that is painted, his long legs stretched out before him toward screen-left with the boots apart, his back a little bent, one hand set down flat behind him, the coat tails spread out on that side. His hat is tipped forward over one eye. In his other hand, in his lap, lies the small round pale steel knob, and from it a long slack length of thin pale cord trails over his knees and down beside his boots. He looks after something that has gone away toward screen-left, more puzzled than hurt, and does not smile"
    }
   },
   "drover": {
@@ -1493,6 +1543,16 @@
   }
  },
  "riders": {
+  "copy_arm": {
+   "name": "The arm of the Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The arm of the Copy Works, the arm of the Copy Works, by itself",
+   "look": "Flat iron bars crossed in pairs and pinned where they cross and where they meet, so that they make five open diamonds of the same size in one level row, each as tall as it is long, with nothing at all inside them; one round pin at every joint. At its right end the last two bars meet in one thick round hub, on which it turns. At its left end the first two bars meet in a square block that holds two tools: a long thin pointer, straight out toward screen-left, and right under it a short fat spout hanging down, its lip lemon-white. The bars are deep raspberry pink, a cool bluish pink and never scarlet; pins, hub, block, pointer and spout are pale steel.",
+   "poses": {
+    "idle": "stretched out level from the hub at the right to the pointer at the left, quite still"
+   }
+  },
   "cow_on_the_line": {
    "name": "The cow on the line",
    "like": "cow",
@@ -1500,6 +1560,26 @@
    "look": "A very big, heavy, shaggy cow who has sat down and is not going to get up. She sits back on her broad haunches as a large dog sits, her two front legs straight and planted before her, her hind hooves stuck out forward at either side and her round belly resting between them, so that she makes one wide, solid pear, small at the head and very broad at the bottom. She has a thick neck, a broad, kind face, calm dark eyes half closed, a thick curly fringe, furry ears hanging out sideways and no horns, and one long stalk of pale green grass hangs from the corner of her mouth. She is plainly a real animal drawn in a painted style, with no tag, no clothes and no hands. It is read by its silhouette: a wide pear sitting down, with a stalk of grass. Her coat is a dark charcoal slate, never black, with one very broad clean white belt right round her middle; her muzzle is a soft greyish pink and her hooves pale ash grey",
    "poses": {
     "idle": "sitting squarely down on her haunches, front legs planted, chewing, looking straight ahead in perfect calm, as if it were for the train to go round her"
+   }
+  },
+  "devil_diner_engine": {
+   "name": "The engine of the Devil's dining train",
+   "like": "train",
+   "wide": true,
+   "who": "The engine of the Devil's dining train, which draws his kitchens and his table",
+   "look": "A long low engine and its tender, side-on, of the same bone-white enamel, raspberry pink stripe and pale steel as the kitchens it draws. In front it has a great two-pronged carving fork laid flat for a cowcatcher, and over its chimney a cook's tall white hat stands for the smoke. Six wheels in a row, raspberry pink, with one long rod; a cab with a raspberry pink roof and lit windows; coal heaped on the tender.",
+   "poses": {
+    "idle": "running level toward screen-left"
+   }
+  },
+  "devil_hands": {
+   "name": "The Devil's hands",
+   "like": "devil",
+   "wide": true,
+   "who": "The Devil's hands, which make a dog's head before a light",
+   "look": "Two long thin old man's hands, pale ash grey, in bone-white cuffs and the ends of two dark slate sleeves with small round pale steel buttons.",
+   "poses": {
+    "idle": "the two hands are laid palm to palm and make a dog's head in profile that opens its mouth toward screen-left. The upper fingers, close together and a little bent, are the forehead and the long muzzle; both thumbs stand up behind them as two pricked ears, one a little before the other; the lower fingers are dropped well away from the upper ones as the lower jaw, and empty ground shows in the open mouth. The wrists run level toward screen-right and end in the cuffs and a short straight piece of the sleeves."
    }
   },
   "ezra": {
@@ -2366,6 +2446,12 @@
    "char.coyote.attack": "933defa1e9e3",
    "char.coyote.hit": "e206c0b85e29",
    "char.coyote.idle": "52050dc62941",
+   "char.devil_hands.idle": "80649c026416",
+   "char.devil_moon.attack": "c231e7e0bd3d",
+   "char.devil_moon.hangs": "07f1f9b3ff3b",
+   "char.devil_moon.hit": "8012508807d1",
+   "char.devil_moon.idle": "9c460cd61888",
+   "char.devil_moon.sits": "98d875593b1e",
    "char.drover.attack": "970c3d1d300a",
    "char.drover.hit": "7ce96902fa1a",
    "char.drover.idle": "19b26c43c665",
@@ -2413,6 +2499,13 @@
    "char.copy_works.hit": "d5fefd9db91d",
    "char.copy_works.idle": "990b5cc0df35",
    "char.bet_chip.idle": "4029956848d3",
+   "char.devil_diner_engine.idle": "dfb8113769a5",
+   "char.devil_kitchen.attack": "90ab9edc6ad7",
+   "char.devil_kitchen.idle": "77d60eb7029a",
+   "char.devil_table.attack": "9f30db7e53cc",
+   "char.devil_table.fall": "a50177e054be",
+   "char.devil_table.hit": "d7679cde9161",
+   "char.devil_table.idle": "efdad7c8743d",
    "char.riverboat_queen.attack": "7ef4e3ab5faf",
    "char.riverboat_queen.hit": "c77eb6e7d379",
    "char.riverboat_queen.idle": "ddb4890310a8",

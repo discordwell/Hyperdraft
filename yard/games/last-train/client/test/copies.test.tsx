@@ -6,27 +6,29 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { GameShape, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Beat, GameShape, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { KILL_GAP, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { shownAhead } from "../ahead.tsx";
-import { cues } from "../beats.tsx";
+import { chipsAt, meantOnPhone, shownAhead } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
+import { FALLS, valueAt } from "../rail/falls.ts";
 import { FLATCARS_MOST, trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { enemyPlate, endsOf } from "../table.tsx";
 import type { FoePlace, LtState, Model, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { ART, FIG } from "../shape.tsx";
 import { GIVES } from "../blow.ts";
 import { copyRect, copyWords } from "../copied.tsx";
 import { aspectOf } from "../art.tsx";
@@ -37,9 +39,9 @@ const DESK = boxAt({ w: 1728, h: 934 }, "desk");
 const KEY = { end: "endTurn", highball: "highball", wide: "wide" } as const;
 const WORKS = FIG.foe(1);
 
-/** Its fight on Hard as it opens, with those carriages coupled from the front. */
-function works(cars: readonly CardKey[]): LtState {
-  const deck = [...cars, ...Array.from({ length: 24 }, () => "brace" as const)];
+/** Its fight on Hard as it opens, with those carriages coupled from the front and a hand of one kind. */
+function works(cars: readonly CardKey[], hand: CardKey = "brace"): LtState {
+  const deck = [...cars, ...Array.from({ length: 24 }, () => hand)];
   const s = fightStart(game, { caseId: fight("a2_copies"), deck: deck.map((c) => ({ card: card(c), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const inner = edit(s, (es, t) => {
     const all = Object.values(es.run.deck).map((c) => c.uid);
@@ -68,6 +70,7 @@ const drawn = (s: LtState) => {
   return elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: DESK, model: store.getSnapshot().model as Model, send: sendOf(store) }))));
 };
 const copiesOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-copy-of"] ?? []);
+const emptyOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-no-copy"] ?? []);
 const sharesOn = (s: LtState): number[] => drawn(s).flatMap((e) => (e.attrs["data-copy-gives"] === undefined ? [] : [Number(e.attrs["data-copy-gives"])]));
 
 const TRAIN = ["slag_shot", "headbutt", "brace"] as const;
@@ -131,6 +134,16 @@ describe("the Copy Works' signs", () => {
     expect(modelOf(works(TRAIN)).obs!.fight!.train.flatcars.every((x) => x.copied === undefined)).toBe(true);
   });
 
+  // Regression (a stranger's look, 2026-12-24): the empty iron flatcars said nothing when pointed at.
+  it("say of each flatcar of its own what stands there: a copy, or none yet", () => {
+    const first = works(TRAIN), all = modelOf(first).obs!.fight!.train.flatcars.map((_, i) => String(i + 1));
+    expect(all.length).toBeGreaterThan(TRAIN.length);
+    expect(emptyOn(first)).toEqual(all);
+    const second = step(first, "endTurn:").state;
+    expect([...copiesOn(second), ...emptyOn(second)]).toEqual(all);
+    expect(emptyOn(second)).toEqual(all.slice(TRAIN.length));
+  });
+
   it("show no copy once the carriages have burned up", () => {
     expect(copiesOn(alight())).toEqual(["1", "2", "3"]);
     expect(copiesOn(step(alight(), "endTurn:").state)).toEqual([]);
@@ -159,6 +172,44 @@ describe("where its train stands", () => {
   });
 });
 
+describe("its signs", () => {
+  // Regression (a stranger's look, 2026-12-24): on a phone the first of its four lay on the health Daisy would have left.
+  it("stand clear of Daisy's plate on a phone, all four of them, and whole on the page", () => {
+    for (const [size, flatcars] of PHONES.flatMap((s) => [4, 6, 8, FLATCARS_MOST].map((n) => [s, n] as const))) {
+      const l = phoneTrainLayout(boxAt(size, "phone"), { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] }, aspectOf);
+      for (const n of [3, 4]) {
+        const name = `${size.w} by ${size.h}, ${flatcars} flatcars, ${n} signs`;
+        const row = chipsAt(meantOnPhone(l.foes[0]!.intent, n, [l.hero.plate], l.stage.w), n, PHONE.tap);
+        const p = l.hero.plate;
+        expect(row.x < p.x + p.w && p.x < row.x + row.w && row.y < p.y + p.h && p.y < row.y + row.h, name).toBe(false);
+        expect([row.x >= 0, row.x + row.w <= l.stage.w], name).toEqual([true, true]);
+      }
+    }
+  });
+});
+
+describe("the wheel that is knocked off it", () => {
+  const wheel = FALLS[ART.foe("copy_works")]!.parts.find((p) => p.name === "wheel")!;
+
+  // Regression (its fall filmed on a phone, 2026-12-24): it rolled so many times its own length, which took it off a wide
+  // page; on a phone, where it stands farther from the page's end for its size, a piece of it stood there still as the prizes came.
+  it("rolls off the page, whatever its size, and is gone before the prizes come", () => {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, { w: 2560, h: 1080 }, { w: 3440, h: 1440 }, ...PHONES];
+    for (const [size, flatcars] of sizes.flatMap((s) => [4, 8].map((n) => [s, n] as const))) {
+      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
+      const phone = PHONES.includes(size), box = boxAt(size, phone ? "phone" : "desk");
+      const f = (phone ? phoneTrainLayout : trainLayout)(box, input, aspectOf).foes[0]!;
+      const right = f.box.x + (Math.max(...wheel.mended![0]!.shape.filter((_, i) => i % 2 === 0)) + valueAt(wheel.x, FALLS[ART.foe("copy_works")]!.lies + 500)) * f.box.w;
+      expect(right, `${size.w} by ${size.h}, ${flatcars} flatcars`).toBeLessThan(-box.offset.x / box.scale);
+    }
+  });
+
+  it("goes on at the pace it left with, turning as it rolls", () => {
+    const pace = (track: typeof wheel.x, t: number) => (valueAt(track, t + 10) - valueAt(track, t)) / 10;
+    for (const track of [wheel.x, wheel.turn]) expect(pace(track, 2460) / pace(track, 2435)).toBeCloseTo(1, 1);
+  });
+});
+
 /** What the page plays as `key` is pressed, each beat with when; and what it is told of its words and its fall. */
 function played(s: LtState, key: string, hp?: number, level: MotionLevel = "light") {
   const { engine } = client;
@@ -166,7 +217,7 @@ function played(s: LtState, key: string, hp?: number, level: MotionLevel = "ligh
   const [before, r] = [engine.observe(s), step(s, key)];
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal");
+  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues: client.cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal");
   const told = (flat(shown as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated").map((e) => e.text ?? e.e);
   return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told };
 }
@@ -203,6 +254,26 @@ describe("what it does, played", () => {
 
   it("melts the copies as their carriages burn up", () => {
     expect(cue(played(alight(), "endTurn:").beats, "melts").map(({ b }) => (b as { who: string }).who).sort()).toEqual([1, 2, 3].map(FIG.car));
+  });
+
+  // Regression (films, 2026-12-24): felled, a boss stood there for a moment as if nothing had been, and only then went.
+  it("has all it cast go with the blow that fells it, as its pause ends, whatever struck it", () => {
+    const holds = works(TRAIN, "headbutt");
+    const card = client.engine.legal(client.engine.observe(holds)).map((x) => x.key as string).find((k) => k.startsWith("play:"))!;
+    for (const [name, s, key] of [["a card", holds, card], ["a carriage", works(TRAIN), "endTurn:"]] as const) {
+      const { beats } = played(s, key, 1);
+      const back = cue(beats, "recalls")[0]!;
+      const blow = beats.filter(({ at, b }) => at <= back.at && b.beat === "hit" && b.who === WORKS).at(-1)!;
+      expect(back.at - blow.at, name).toBeCloseTo(blowPause(blow.b as Extract<Beat, { beat: "hit" }>) + KILL_GAP, 5);
+    }
+  });
+
+  it("is heard to fall where it is seen to: its own knock, the crash, and the wheel coming down", () => {
+    const { beats } = played(works(TRAIN), "endTurn:", 1);
+    const falls = beats.find(({ b }) => b.beat === "defeat")!;
+    const heard = (sound: string): number | undefined => beats.flatMap(({ at, b }) => (at === falls.at && b.beat === "sound" && b.sound === sound ? [b.after ?? 0] : []))[0];
+    // The crash is a noise that swells: it begins a frame before.
+    expect([heard("by.hammer"), heard("goes.house")! + 30, heard("goes.ploughs")]).toEqual(FALLS[ART.foe("copy_works")]!.jolts);
   });
 
   it("has its last words heard to their end before it falls", () => {

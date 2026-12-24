@@ -214,6 +214,8 @@ export const PROOFS: Proofs = {
       }
       const boss = holding(first((n) => to(run("regular", n), "last"), (s) => foes(s, "stag").length > 0), "cut cut");
       foe(boss, "stag").hp = 2 * (foe(boss, "stag").hp - foe(play(boss, "cut"), "stag").hp);
+      // It has thrown her once: before that it does not fall.
+      (her(boss) as unknown as { readonly beasts: { readonly foes: Record<string, { made: Record<string, number> }> } }).beasts.foes[foe(boss, "stag").uid]!.made = { throws: 1 };
       const beaten = await onPage(boss);
       expect([depths(beaten, "play:", "play:"), beaten.obs().screen.view]).toEqual([[1, 0], "reward"]);
     },
@@ -463,8 +465,8 @@ export const PROOFS: Proofs = {
         const { hp, maxHp } = foe(s, size);
         expect(hp).toBe(maxHp);
         had.push(maxHp);
-        // In the turn in which it steps out no hit takes it below a quarter.
-        if (i > 0) s = end(wears(s, 200));
+        // In the turn in which it steps out no hit takes it below a quarter, nor the last one before it has struck.
+        for (let turn = 0; turn < i; turn++) s = end(wears(s, 200));
         s = holding(wears(s, 200, 900), "cut");
         foe(s, size).block = 0;
         s = play(s, "cut", size);

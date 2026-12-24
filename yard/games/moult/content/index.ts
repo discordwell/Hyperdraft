@@ -41,7 +41,7 @@ const OPENERS: Openers = {
   },
   2: {
     first: [caseId("a2_men"), caseId("a2_beetles")], second: [caseId("a2_men"), caseId("a2_beetles")],
-    hard: { second: [caseId("a2_men"), caseId("a2_beetles"), caseId("a2_chinches"), caseId("a2_cellar"), caseId("a2_corners")] },
+    hard: { second: [caseId("a2_men"), caseId("a2_beetles"), caseId("a2_chinches"), caseId("a2_panels"), caseId("a2_corners")] },
     only: [caseId("a2_men"), caseId("a2_beetles")],
   },
   3: {

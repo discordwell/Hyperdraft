@@ -40,6 +40,7 @@ import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play
 import { changesGame } from "./foe-words/bets.ts";
 import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
+import { keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
@@ -226,7 +227,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   aimable: (_es, s, enemy) => !aloft(s, enemy),
   keepsBlock: (es, s) => keptBlock(ctxOf(es, s)),
   keepsUp: (es) => standsUp(es),
-  keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") ? es.enc.piles.hand.map((h) => h.uid) : []),
+  keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") || keepsAll(ctxOf(es, s)) ? es.enc.piles.hand.map((h) => h.uid) : []),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
   fellToWin: (es, s) => endsTheFight(ctxOf(es, s)).map((f) => f.uid as EnemyUid),
   cleared: { most: 1, say: (es, s) => roomEmpties(ctxOf(es, s), es.enc.defeated.map((d) => d.enemy)) },

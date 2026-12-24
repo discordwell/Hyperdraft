@@ -378,7 +378,7 @@ export function makeGear(): Gear {
       if (id !== null && BOOTS[id] !== undefined) {
         if (man !== undefined) {
           const { boots, span } = bootsOf(id, at, layer.scale.x, man.feet, turned);
-          cars!.under(g, at, { x: man.x, y: man.y, boots: art.pose === "idle" ? boots : null, span });
+          cars!.under(g, { ...at, y: at.row ?? at.y }, { x: man.x, y: man.y, boots: art.pose === "idle" ? boots : null, span, ...(man.behind === undefined ? {} : { behind: man.behind }) });
         }
         return false;
       }
