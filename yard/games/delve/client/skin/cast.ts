@@ -813,19 +813,20 @@ function cloth(m: Model, x: number, y: number, z: number) {
   b(I.gold, x+3.5,y+9,z-1.2, 2,12,1, "steel");
 }
 
-/** The earth a digger went down through, and the haft of its mattock out of it; the King's own has his cloth there too. */
-function heap(m: Model, kings: boolean) {
+/** The earth one went down through. A Great Digger's mattock stands out of it by the haft, and the King's own has his cloth there too; the Badger has his claws and leaves nothing. */
+function heap(m: Model, id: string) {
   const b = m.add.bind(m);
   b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
   b(I.furDeep, -4,4,-1, 21,4,9, "rock");
   b(I.peat, 1,8,1, 11,3,6, "rock", 2);
   b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
   b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  if (id === "badger") return;
   about(m, 8,8, -24, () => {
     b(I.oak, 7,6,3, 3,18,3, "grain");
     b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
   });
-  if (kings) cloth(m, 14,2,4);
+  if (id === "delver2") cloth(m, 14,2,4);
 }
 
 /** A whole figure, as part of a model. */
@@ -834,7 +835,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
-  if (s.doing === "under") return heap(m, id === "delver2");
+  if (s.doing === "under") return heap(m, id);
   if (s.doing === SLEEPS) return asleep(m, about);
   if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.

@@ -231,12 +231,16 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
   opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
-  // On the card that wakes him: what each blow of his gains for good.
+  // On the card that wakes him: what his Claw gains for good.
   wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
-  // After a blow of his; digging in in place of one is his move, over his head (`digsIn`, fight.tsx).
-  beds: { as: "tag", glyph: "asleep", title: "Digs in again", rank: 40 },
+  // In his rule's place under his feet, with the count this Work makes of it (rule-signs.ts `ruleSoon`).
+  stirs: { as: "tag", glyph: "noise", title: "Hears your noise", rank: 62 },
+  // After his blow: beside it over his head (table.tsx `dozesHead`), and under his feet where the dark hides that.
+  beds: { as: "tag", glyph: "asleep", title: "Then digs in", rank: 40 },
   // His turns over his back say it.
   up: { as: "ground", glyph: "got-up", title: "Up again", rank: 3 },
+  // His head says before the press that he comes and for how much; the block is as it was.
+  tunnels: { as: "ground", glyph: "reach", title: "Comes up here", rank: 2 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
   // The King in gold (2026-12-24): what the card takes off his number. The number he has then is on his breastplate (gold.tsx), and what is hung on him is seen there.
