@@ -193,16 +193,17 @@ export const frontDoor = part({
   },
 });
 
-const scrape = (c: C, a: Hand, n: { readonly more: number }, id: string | null): number => c.power(a) + n.more * c.s.foes.filter((f) => f.id !== id && c.caught(f)).length;
+/** Its own grip, and that of every hand that holds, whatever it holds. */
+const rams = (c: C, a: Hand): number => c.power(a) + c.s.arms.reduce((n, h) => n + (h.on === null ? 0 : c.power(h)), 0);
 export const bootScraper = part({
-  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: { more: 14 },
-  // By the other ships that are caught, where it was by the hands on the one it hits: the more she holds fast, the harder it is (asked for so, 2026-12-24).
-  text: "Can't hold. Hits a ship for its grip, and {more} harder for each other ship that is caught.",
-  job: "the more ships are held fast, the harder it hits the one that is not",
-  now: { text: "Hits a free ship for {sum} now.", n: (c, a, n) => { const sum = scrape(c, a, n, null); return sum === c.power(a) ? null : { sum }; } },
+  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: {},
+  // By every hand that holds, where it was by the other ships that are caught: most hard fights are against one ship, and there it had nothing to go by (asked for so, 2026-12-24).
+  text: "Can't hold. Hits a ship for its grip, and for the grip of every hand that holds.",
+  job: "lay hold of all you can first, then hit",
+  now: { text: "Hits for {sum} now.", n: (c, a) => { const sum = rams(c, a); return sum === c.power(a) ? null : { sum }; } },
   on: {
     canGrab: () => false,
-    strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, scrape(c, a, n, id), a); },
+    strike: (c, a, _n, id) => { const f = c.foe(id); if (f) c.hurt(f, rams(c, a), a); },
   },
   own: {
     name: "Clean Break", grip: 9, text: "If that ship breaks, its wreck is stowed at once.",
@@ -211,9 +212,9 @@ export const bootScraper = part({
   metal: {
     name: "Carries Through", grip: 9, text: "If that ship breaks, the rest of the hit goes to the next ship to the right.",
     on: {
-      strike: (c, a, n, id) => {
+      strike: (c, a, _n, id) => {
         const done: string[] = [];
-        let x = scrape(c, a, n, id);
+        let x = rams(c, a);
         let f = c.foe(id);
         while (f !== undefined && x > 0) {
           const { hull, slot } = f;

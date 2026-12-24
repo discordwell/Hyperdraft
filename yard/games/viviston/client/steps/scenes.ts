@@ -144,9 +144,9 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
   },
   captainsChair: {
-    as: { cast: { f: [36, 4], g: [24, 9], blow: { by: "f", ns: [8] } }, steps: [
-      { says: "Catch a ship", acts: ["grab:me:f"], caught: ["f"] },
-      { says: "It strikes another", acts: ["end"], during: true, arrow: ["f", "g"], hits: ["g"], by: "f" },
+    as: { cast: { b: "palm", f: [60, 7], g: [40, 9], blow: { by: "f", ns: [8] } }, steps: [
+      { says: "Catch a ship", acts: ["grab:b:f", "grab:me:f"], caught: ["f"] },
+      { says: "Two hands, two blows", acts: ["end"], during: true, arrow: ["f", "g"], hits: ["g"], by: "f" },
       { says: "And again next turn", acts: ["end"], during: true, arrow: ["f", "g"], hits: ["g"], by: "f" },
     ] },
     own: { cast: { b: "palm", f: [36, 2], g: [30, 4], blow: { by: "f", ns: [8] } }, steps: [
