@@ -41,6 +41,16 @@ const LOST: ReadonlySet<string> = new Set(["loose", "saved", "pull", "tip", "cut
 const lostIn = (xs: readonly LogEntry[]): number[] =>
   xs.flatMap((x) => (!("block" in x) ? [] : x.block !== "enemyAct" ? lostIn(x.children) : flat(x.children).flatMap((e) => (e.e === "mech" && e.by === TRAIN && LOST.has(e.ev) ? [e.about!.card as number] : []))));
 
+/** What each foe's act told, in the order they acted. */
+const actsIn = (xs: readonly LogEntry[]): (readonly GameEvent[])[] => xs.flatMap((x) => (!("block" in x) ? [] : x.block === "enemyAct" ? [flat(x.children)] : actsIn(x.children)));
+
+/** The Cinders the lever's own Highball dropped, told right after it and in no carriage's block. */
+function droppedIn(events: readonly LogEntry[]): number {
+  const told = events.flatMap((b) => ("block" in b && b.block === "endTurn" ? b.children : []));
+  const next = told[told.findIndex((x) => "e" in x && x.e === "mech" && x.by === TRAIN && x.ev === "highball") + 1];
+  return next !== undefined && "e" in next && next.e === "mech" && next.by === ASH && next.ev === "dropped" ? next.n : 0;
+}
+
 /** What the engine did with the same end: the health of each foe that stood, Daisy's as the fight left it, and the counts. */
 export function done(game: Game, before: GameState, payload: string) {
   const r = step(game, before, { t: "endTurn", payload });
@@ -62,6 +72,8 @@ export function done(game: Game, before: GameState, payload: string) {
   const by = { damage: 0, block: encOf(before)!.player.block };
   let theirs = false;
   let lit = 0;
+  /** Whether a foe bursts, its loss told next. */
+  let bursting = false;
   for (const e of fightEvents) {
     if (e === "foes") {
       theirs = true;
@@ -78,6 +90,9 @@ export function done(game: Game, before: GameState, payload: string) {
       if (row.length > 0) acted.add(row.shift()!);
       continue;
     }
+    // What it bursts for is damage of hers, though it comes as the foes act.
+    if (e.e === "hp" && bursting) by.damage -= e.delta;
+    bursting = e.e === "mech" && e.by === TRAIN && e.ev === "bursts";
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
     if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
     if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
@@ -115,6 +130,13 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     else expect(n, `${where}: by the foes' turn ${k} at least ${f.n}`).toBeGreaterThanOrEqual(f.n);
   }
   expect(`${where}: set alight ${d.lit}`).toBe(`${where}: set alight ${a.lit}`);
+  // The status a foe's move ends by giving it, by what it had then: no more stands on its sign than comes.
+  const acts = actsIn(d.events);
+  if (sure) for (const [i, x] of a.acts.entries()) {
+    const gains = acts[i]!.flatMap((e) => (e.e === "status" && e.unit.unit === "enemy" && (e.unit.uid as number) === x.foe ? [e.delta] : []));
+    expect(`${where}: foe ${x.foe} gains ${gains.at(-1) ?? 0}`).toBe(`${where}: foe ${x.foe} gains ${x.grows?.n ?? 0}`);
+  }
+  if (sure) expect(`${where}: the lever drops ${droppedIn(d.events)}`).toBe(`${where}: the lever drops ${a.drops}`);
   // One that came in by the card played first stood there as the turn was ended.
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.filter((x) => !d.hp.has(x.foe)).map((x) => [x.foe, x.hp]))}`);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}, stood up with ${d.stands}`).toBe(`${where}: Daisy ${a.daisy.n}, stood up with ${a.daisy.stands?.n ?? null}`);

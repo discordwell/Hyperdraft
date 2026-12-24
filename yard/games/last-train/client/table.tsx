@@ -7,6 +7,7 @@
 import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
@@ -388,6 +389,11 @@ function comesOfWord(ev: string, act: FoeWork): number | null {
   }
 }
 
+/** The Strength each move that gives its foe any gives it with none there yet, by the move: past that it is for what the foe has (content/foes.ts `PRESS`). */
+const GROWS: ReadonlyMap<string, number> = new Map(
+  Object.values(game.content.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => (a.effect ?? []).flatMap((op) => (op.op === "applyStatus" && op.target.sel === "self" && typeof op.stacks === "object" && "base" in op.stacks ? [[String(a.id), op.stacks.base] as const] : [])))),
+);
+
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS, takes: Taking = AS_SAID, act: FoeWork | null = null): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -407,8 +413,14 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       // T7 r2's cold read: "Stoke Up: gains 6 Block." wanted its subject (2 of 3).
       return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `it gains ${p.amount} Block` : `it gives ${p.amount} Block to the foe beside it`) };
     // T7 r1's cold read (words.cold-read-list): "Snap: 1 Strength on itself." read wrong to three readers of three.
-    case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip: said(p.on === "you" ? `it puts ${p.stacks} ${statusName(p.status)} on you` : p.on === "self" ? `it gains ${p.stacks} ${statusName(p.status)}` : `it gives every foe ${p.stacks} ${statusName(p.status)}`) };
+    case "status": {
+      if (p.on !== "self") return { glyph: p.status, n: p.stacks, times: 1, tip: said(p.on === "you" ? `it puts ${p.stacks} ${statusName(p.status)} on you` : `it gives every foe ${p.stacks} ${statusName(p.status)}`) };
+      // By what it has as its move ends, which the turn can change. Regression (a player's look, 2026-12-24): Old Bessemer's
+      // sign said 1 with the lever at Highball, and he gained 2 for the Cinders it dropped; nothing said why.
+      const n = act?.grows?.status === p.status ? act.grows.n : p.stacks;
+      const own = GROWS.get(String(i.action));
+      return { glyph: p.status, n, times: 1, tip: `${said(`it gains ${n} ${statusName(p.status)}`)}${own !== undefined && n > own ? ` It gains 1 more for each ${PRESS} it has.` : ""}` };
+    }
     case "arrives":
     case "call":
       return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };

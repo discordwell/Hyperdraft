@@ -126,10 +126,15 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet.";
 }
 
-/** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
+/**
+ * A pull's price, why it can't be made, and what it would do. Its Cinders are those it drops in that turn, and only where it
+ * would do nothing the module's reckoning off the train as it stands (payload.ts `whistlePrice`). Regression (a player's
+ * look, 2026-12-24): it said 4 and 3 fell, for a carriage had taken another off the train before the Highball came.
+ */
 function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
   const energy = leverCost(ctx, lever);
-  return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
+  const would = pulled ?? wereItPaid(g, s, lever, energy);
+  return { energy, cinders: would?.drops ?? whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would };
 }
 
 /** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */

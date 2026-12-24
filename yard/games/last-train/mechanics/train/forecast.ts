@@ -84,8 +84,10 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
+ * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
+ * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -95,8 +97,9 @@ export type Left = { readonly n: number; readonly sure: boolean };
 
 /**
  * What a turn's end has come to as the foes begin to act (or the fight is over): the health it took of the foes, all of
- * them together, the Block Daisy meets them with, and the cards, the energy and the Heat it leaves her. Not sure: so much
- * or more.
+ * them together, the Block Daisy meets them with, and the cards, the energy and the Heat it leaves her. What a foe that
+ * then bursts loses by it is in the damage: her Cinders do it. Regression (a player's look, 2026-12-24): the lever said a
+ * Highball adds 6, and Old Bessemer's bar fell 46 further by it. Not sure: so much or more.
  */
 export type ByFoes = Readonly<Record<"damage" | "block" | "draw" | "energy" | "heat", Left>>;
 
@@ -134,6 +137,8 @@ export type TurnAhead = {
   readonly burned: number;
   /** The Cinders the turn's end throws, and those a carriage throws in the foes' turn and the pass. */
   readonly cinders: number;
+  /** Those of them that the lever's Highball drops: a carriage gone by then drops none. */
+  readonly drops: number;
   /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
   readonly pan: Left & { readonly tips: boolean };
   /**
@@ -240,6 +245,7 @@ type Read = {
   readonly heat: number;
   readonly burned: number;
   readonly cinders: number;
+  readonly drops: number;
   readonly pan: number;
   readonly tips: boolean;
   readonly next: TurnAhead["next"];
@@ -313,7 +319,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
   let damage = 0;
+  /** What the foes that burst lose by it. */
+  let burst = 0;
   let lit = 0;
+  /** What the lever's Highball drops into the pan, and whether the last event told of that Highball: its Cinders are the next. */
+  let drops = 0;
+  let pulled = false;
   let burned = 0;
   let when: When = "laid";
   /** The step of the turn's end the last event fell in. */
@@ -481,6 +492,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       left = burning = null;
     }
     const top = firing.at(-1);
+    const told = pulled;
+    pulled = false;
     if (s.turn.ending !== null) {
       if (top !== undefined) {
         top.draws += Math.max(0, s.next.draw - kept.draw);
@@ -493,6 +506,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "mech":
         if (e.by === ASH && e.ev === "burned") why = "cinders";
         if (e.by === ASH && e.ev === "tipped") tips = true;
+        if (e.by === ASH && e.ev === "dropped" && told) drops += e.n;
+        pulled = byTrain(e) && e.ev === "highball" && firing.length === 0 && s.turn.ending === "lever";
         if (byTrain(e)) onTrain(e);
         break;
       case "hit": {
@@ -524,9 +539,13 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
           damage -= e.delta;
           dealt(e.unit.uid as number, -e.delta);
         }
+        if (e.delta < 0 && act?.bursts !== undefined && act.foe === (e.unit.uid as number)) burst -= e.delta;
         break;
       case "block":
         if (e.unit.unit === "player" && e.delta > 0 && top !== undefined) top.block += e.delta;
+        break;
+      case "status":
+        if (act !== null && e.unit.unit === "enemy" && (e.unit.uid as number) === act.foe) act.grows = { status: String(e.status), n: e.delta };
         break;
       case "energy":
         if (e.delta > 0 && top !== undefined) top.energy += e.delta;
@@ -582,7 +601,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, grows: null }));
       again = false;
     }
   };
@@ -594,8 +613,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   for (const g of gone) g.back = returned.includes(g.card);
 
   const blind = s.blind ?? [];
+  const came = byFoes ?? { ...cameNow(), known: guessed, mixed };
   const read = {
-    byFoes: byFoes ?? { ...cameNow(), known: guessed, mixed },
+    byFoes: { ...came, damage: came.damage + burst },
     lit,
     hp: new Map(hp),
     felled,
@@ -603,6 +623,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     heat: s.heat,
     burned,
     cinders: (ashIn(es)?.thrown ?? 0) - thrown,
+    drops,
     pan: panOf(es),
     tips,
     next: { ...next, back: returned.length },
@@ -774,6 +795,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     heat: { n: r.heat, sure: !r.unseen && r.blinded === null && same((x) => x.heat) },
     burned: r.burned,
     cinders: r.cinders,
+    drops: r.drops,
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
     next: r.next,
     fromPile: r.fromPile,
@@ -906,6 +928,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
     cinders: 0,
+    drops: 0,
     pan: { n: panIn(state), sure: true, tips: false },
     next: { draw: 0, energy: 0, block: 0, back: 0 },
     fromPile: [],
