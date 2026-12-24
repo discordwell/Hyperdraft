@@ -25,7 +25,7 @@ import { stepsOf } from "./beats.ts";
 import type { PairReader } from "./pairs.ts";
 import { pairReaders } from "./pairs.ts";
 import { payLines } from "./pays.ts";
-import { headLetters } from "./RuleSign.tsx";
+import { ruleWords } from "./RuleSign.tsx";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
 
@@ -205,7 +205,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     kit: obs.run.kit !== undefined,
     purse: room?.sale?.pays === "gold",
     pays: payLines(enc),
-    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length + headLetters(room), text: snap.settings.text }),
+    ...(says === undefined || enc.turn > 1 ? {} : { says: ruleWords(room, says), text: snap.settings.text }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,

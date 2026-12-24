@@ -20,7 +20,6 @@ import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
-import { LOCK, lockToThrow } from "./foes/scp_2317.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
 
@@ -106,14 +105,6 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
  * (the Mac's word probes, 2026-12-24): a moth that a burst let out while it circled said 11, and hit for 15.
  */
 const gotOut = (es: EncSim, e: EnemyState, hit: number): number => corneredBy(hit, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.cornered[key(e.uid)] ?? 0, cageTuning(es.game));
-
-/** What the move a thing loses this turn would have hit him for as the fight stands, a lock it would have thrown too; 0 for a move that does not hit. */
-export function blowLost(es: EncSim, uid: EnemyUid): number {
-  const e = es.enc.enemies.find((x) => x.uid === uid);
-  if (e?.intent == null || !e.intent.hesitate) return 0;
-  const move = moveOf(es, e), throws = move?.effect.some((op) => op.op === "mech" && op.ev === "throws") === true;
-  return blowOf(es, e, move) + (throws && lockToThrow(es.enc.mech?.[CAGE] as unknown as CageState) !== null ? LOCK[es.run.difficulty === "hard" ? "hard" : "regular"] : 0);
-}
 
 /** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
 function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number {

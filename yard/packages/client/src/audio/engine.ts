@@ -14,7 +14,7 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { AirId } from "./airs.ts";
 import type { BedId, Beds } from "./beds.ts";
 import type { Heard, Sound, SoundCtx, SoundId } from "./cues.ts";
-import { busOf, markSounds, soundsFor } from "./cues.ts";
+import { ON_ITS_HEELS, busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
 import { BED_TYPES, audioIndex, bedUrl } from "./files.ts";
 import { LEANS, leanUrl } from "./lean.ts";
@@ -307,6 +307,8 @@ export class AudioEngine {
   private lastSnapReplay = -1;
   /** The moment of the replay being told, and how many events of each kind it has had. */
   private moment = { at: Number.NaN, seen: new Map<string, number>() };
+  /** The last event of each kind that is heard in a row, and how many came on each other's heels before it. */
+  private readonly rows = new Map<string, { readonly replay: number; readonly at: number; readonly row: number }>();
   private readonly entries: SoundLog[] = [];
   private readonly faults: string[] = [];
   private meterPeak = 0;
@@ -560,7 +562,7 @@ export class AudioEngine {
    * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
    * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "row" | "flash" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
@@ -580,7 +582,10 @@ export class AudioEngine {
     if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
     const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
     this.moment.seen.set(kind, nth + 1);
-    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
+    // What is given and what is taken are two rows.
+    const given = "delta" in event && event.delta < 0 ? `${kind}-` : kind, last = this.rows.get(given), row = last?.replay === d.replay && d.at - last.at <= ON_ITS_HEELS ? last.row + 1 : 0;
+    this.rows.set(given, { replay: d.replay, at: d.at, row });
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, row, ...(blow === undefined ? {} : { blow }), ...(d.flash === undefined ? {} : { flash: d.flash }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
   /** A sound of the page or of a picture, not of an event: `what` names it in the log. */
