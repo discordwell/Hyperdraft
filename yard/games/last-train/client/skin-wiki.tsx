@@ -39,28 +39,29 @@ const CSS = `
 
 /* One dusk runs behind the whole shelf. The loaded tabs share a short piece of the painted
    flatcar, so their loads belong to one train instead of six toy boxes. */
-.wk .wk-rail { ${SKY_CSS} }
+.wk .wk-rail { ${SKY_CSS}; padding-bottom: 0; }
 .wk .wk-rail:not(:has(.lt-shelf-pic)) { background: var(--w-deep); }
+/* The shelf art uses the 81 by 62 picture box as its coordinate grid. The shelf is 21.5px wider on each side. */
 .wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
-.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; inset: 0; opacity: 0; background: linear-gradient(180deg, transparent 42%, color-mix(in srgb, var(--w-sky-hot) 58%, transparent) 72%, transparent 96%); pointer-events: none; }
-.wk .lt-shelf-pic::after { content: ""; position: absolute; z-index: 1; left: -30%; right: -30%; bottom: 19px; height: 2px; background: ${INK.steel}; box-shadow: 0 3px 0 var(--w-line); pointer-events: none; }
-.wk .lt-shelf-engine::after { left: 78%; right: -55%; }
-.wk .lt-shelf-caboose::after { left: -55%; right: 78%; }
-.wk .lt-shelf-flatcar { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
-.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 11px; width: 90%; height: auto; max-width: none; }
-.wk .lt-shelf-pic > img { position: absolute; z-index: 2; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
-.wk .lt-shelf-engine > img, .wk .lt-shelf-caboose > img, .wk .lt-shelf-foe > img, .wk .lt-shelf-fitting > img, .wk .lt-shelf-event > img, .wk .lt-shelf-hint > img { z-index: 2; }
-.wk .lt-shelf-cardload { position: absolute; z-index: 3; left: 28%; top: 1px; width: 44%; height: 78%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(2deg); }
+.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; inset: 0; opacity: 0; background: radial-gradient(ellipse 78% 62% at 50% 68%, color-mix(in srgb, var(--w-sky-hot) 58%, transparent) 0 22%, transparent 76%); pointer-events: none; }
+.wk .lt-shelf-drawbar { position: absolute; z-index: 1; left: -26.54%; right: -26.54%; top: 79.03%; height: 4.84%; box-sizing: border-box; background: linear-gradient(${INK.steel} 0 1px, ${INK.slate} 1px 100%); pointer-events: none; }
+.wk .lt-shelf-engine .lt-shelf-drawbar { display: none; }
+.wk .lt-shelf-caboose .lt-shelf-drawbar { left: -26.54%; right: 110.5%; }
+.wk .lt-shelf-rail { position: absolute; z-index: 5; left: -26.54%; right: -26.54%; top: 100%; height: 3px; background: linear-gradient(${INK.steel} 0 1px, var(--w-line) 1px 2px, var(--w-raise) 2px 100%); pointer-events: none; }
+.wk .lt-shelf-flatcar { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
+.wk .lt-shelf-flatcar > img { position: absolute; left: 4.94%; bottom: 0; width: 90.12%; height: auto; max-width: none; }
+.wk .lt-shelf-pic > img { position: absolute; z-index: 3; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.wk .lt-shelf-cardload { position: absolute; z-index: 3; left: 29%; top: 2.42%; width: 42%; height: 72.58%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(2deg); }
 .wk .lt-shelf-cardload > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wk .lt-shelf-cardcost { position: absolute; z-index: 1; left: 2px; top: 2px; display: grid; place-items: center; width: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--w-hot); color: var(--w-hot-ink); font: 800 8px/1 var(--w-head); }
-.wk .lt-shelf-cardback { position: absolute; z-index: 2; left: 22%; top: 4px; width: 44%; height: 74%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(-8deg); }
+.wk .lt-shelf-cardback { position: absolute; z-index: 3; left: 22%; top: 5.65%; width: 42%; height: 69.35%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(-8deg); }
 .wk .lt-shelf-cardback > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.wk .lt-shelf-wordload { position: absolute; z-index: 3; left: 13%; top: 0; width: 74%; height: calc(100% - 11px); display: grid; place-items: end center; box-sizing: border-box; }
+.wk .lt-shelf-wordload { position: absolute; z-index: 3; left: 12.96%; top: 31.45%; width: 74.07%; height: 43.55%; display: grid; place-items: end center; box-sizing: border-box; }
 .wk .lt-shelf-wordload .lt-flaps { display: flex; align-items: end; gap: calc(var(--u) * .09); }
 .wk .lt-shelf-wordload .lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * 1.36); border: 1px solid ${INK.plum}; border-radius: calc(var(--u) * .09); background: linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--w-head); font-weight: 800; font-style: italic; font-size: calc(var(--u) * 1.12); line-height: 1; overflow: hidden; }
 .wk .lt-shelf-wordload .lt-flap > i { grid-area: 1 / 1; font-style: inherit; }
 .wk .lt-shelf-wordload .lt-flap[data-c]::before, .wk .lt-shelf-wordload .lt-flap > i::before { content: attr(data-c); }
-.wk .wk-tab.wk-on .lt-shelf-pic { filter: drop-shadow(0 0 7px var(--w-hot)); }
+.wk .wk-tab.wk-on .lt-shelf-pic { filter: none; }
 .wk .wk-tab.wk-on .lt-shelf-pic::before { opacity: .78; }
 .wk .wk-tab.wk-on .wk-pic:has(.lt-shelf-pic) { transform: none; }
 .wk .wk-tab:hover .wk-pic:has(.lt-shelf-pic) { transform: none; }
@@ -69,16 +70,9 @@ const CSS = `
 .wk .lt-shelf-small .lt-shelf-cardcost { width: 6px; font-size: 6px; }
 .wk .wk-tabs { background: none; }
 .wk .wk-tab { flex: 1 1 0; overflow: hidden; background: linear-gradient(180deg, transparent 0 calc(100% - 30px), var(--w-deep) calc(100% - 30px)); }
-.wk .wk-tab:last-child { background: linear-gradient(180deg, transparent 0 calc(100% - 24px), var(--w-deep) calc(100% - 24px)); }
 .wk .wk-tab:has(.wk-pic) .wk-pic:has(.lt-shelf-pic) { overflow: visible; }
-.wk .wk-tab:has(.wk-pic)::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 33px; height: 3px; background: ${INK.steel}; box-shadow: 0 4px 0 var(--w-line), 0 5px 0 var(--w-raise); pointer-events: none; }
-[data-form="phone"] .wk-tab:has(.wk-pic)::after { bottom: 26px; height: 2px; box-shadow: 0 3px 0 var(--w-line); }
 [data-form="tall"] .wk-tabs { background: var(--w-deep); }
 [data-form="tall"] .wk-tab { flex: 1 0 auto; background: var(--w-deep); }
-[data-form="tall"] .wk-tab:last-child { background: var(--w-deep); }
-[data-form="tall"] .wk-tab:has(.wk-pic)::after { bottom: 27px; height: 2px; box-shadow: none; }
-[data-form="tall"] .lt-shelf-pic::after { bottom: 10px; }
-[data-form="tall"] .lt-shelf-flatcar > img { bottom: 2px; }
 [data-form="desk"] .wk-rail { overflow: hidden; }
 `;
 
@@ -171,25 +165,33 @@ function shelfUrl(key: string): string | null {
   return figureUrl(key, "idle") ?? art.picture(key);
 }
 
-function paintedStyle(key: string, w: number, h: number, x = 0, y = 0, anchor: "center" | "start" = "center"): CSSProperties | null {
+function paintedStyle(key: string, w: number, h: number, x = 0, y = 0, anchor: "center" | "start" = "center", cx = w / 2): CSSProperties | null {
   const id = paintedId(key), sheet = id === null ? null : figureSheet(id, "idle");
   if (sheet === null) return null;
   const [l, t, r, b] = sheet.box, scale = Math.min(w / (r - l), h / (b - t));
-  const left = anchor === "start" ? x + ((l + r) / 2) * scale - w / 2 : x + w / 2 - ((l + r) / 2) * scale;
+  const left = anchor === "start" ? x - l * scale : cx - ((l + r) / 2) * scale;
   return { position: "absolute", width: sheet.w * scale, height: sheet.h * scale, left, top: y + h / 2 - ((t + b) / 2) * scale, maxWidth: "none" };
 }
 
-function Painted(props: { readonly keyName: string; readonly w: number; readonly h: number; readonly x?: number; readonly y?: number; readonly anchor?: "center" | "start" }) {
-  const url = shelfUrl(props.keyName), style = paintedStyle(props.keyName, props.w, props.h, props.x, props.y, props.anchor);
+function Painted(props: { readonly keyName: string; readonly w: number; readonly h: number; readonly x?: number; readonly y?: number; readonly anchor?: "center" | "start"; readonly cx?: number }) {
+  const url = shelfUrl(props.keyName), style = paintedStyle(props.keyName, props.w, props.h, props.x, props.y, props.anchor, props.cx);
   if (url === null) return null;
   if (style !== null) return <Picture url={url} style={style} />;
-  if (props.keyName.startsWith("relic/")) return <Picture url={url} style={{ position: "absolute", left: "10%", top: 0, width: "80%", height: `${props.h}px`, maxWidth: "none", objectFit: "contain" }} />;
+  if (props.keyName.startsWith("relic/")) return <Picture url={url} style={{ position: "absolute", left: "10%", top: `${props.y ?? 0}px`, width: "80%", height: `${props.h * (48 / 45)}px`, maxWidth: "none", objectFit: "contain" }} />;
   return null;
 }
 
 function Flatcar() {
   const url = figureUrl(ART.flat, "idle");
   return url === null ? null : <span className="lt-shelf-flatcar"><Picture url={url} style={{}} /></span>;
+}
+
+function ShelfRail() {
+  return <span className="lt-shelf-rail" aria-hidden="true" />;
+}
+
+function ShelfDrawbar() {
+  return <span className="lt-shelf-drawbar" aria-hidden="true" />;
 }
 
 /** A shelf subject over one shared painted flatcar. Unknown pictures remain the shell's own drawing. */
@@ -202,8 +204,10 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
   if (shelf.kind === "word") {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
+        <ShelfDrawbar />
         <Flatcar />
-        <span className="lt-shelf-wordload"><Flaps text="ABC" u={props.w < 40 ? 8 : 17} cells={3} /></span>
+        <span className="lt-shelf-wordload"><Flaps text="ABC" u={props.w * (20 / 81)} cells={3} /></span>
+        <ShelfRail />
       </span>
     );
   }
@@ -212,35 +216,42 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
   if (shelf.kind === "card") {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
+        <ShelfDrawbar />
         <Flatcar />
         <span className="lt-shelf-cardback"><Picture url={url} style={{}} /></span>
         <span className="lt-shelf-cardload"><Picture url={url} style={{}} /><span className="lt-shelf-cardcost">1</span></span>
+        <ShelfRail />
       </span>
     );
   }
   if (shelf.kind === "engine" || shelf.kind === "caboose") {
-    const compactScale = props.w < 40;
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
         {shelf.kind === "engine" ? (
-          <Painted keyName={shelf.key} w={props.w * 2.3} h={props.h - 2} y={compactScale ? 0 : -9} anchor="start" />
+          <Painted keyName={shelf.key} w={props.w * 2.45} h={props.h} x={-props.w / 81} y={0} anchor="start" />
         ) : (
-          <Painted keyName={shelf.key} w={props.w * 1.4} h={compactScale ? props.h - 2 : props.h - 11} />
+          <Painted keyName={shelf.key} w={props.w * 1.6} h={props.h * (52 / 62)} y={props.h * (10 / 62)} cx={props.w / 2} />
         )}
+        {shelf.kind === "caboose" && <ShelfDrawbar />}
+        <ShelfRail />
       </span>
     );
   }
   if (shelf.kind === "event") {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
-        <Painted keyName={shelf.key} w={props.w * 1.6} h={props.w < 40 ? props.h - 2 : props.h - 11} />
+        <ShelfDrawbar />
+        <Painted keyName={shelf.key} w={props.w * 1.6} h={props.h * (52 / 62)} y={props.h * (10 / 62)} cx={props.w / 2} />
+        <ShelfRail />
       </span>
     );
   }
   return (
     <span className={frame} data-shelf-section={id} aria-hidden="true">
+      <ShelfDrawbar />
       <Flatcar />
-      <Painted keyName={shelf.key} w={props.w} h={props.h * 0.76} />
+      <Painted keyName={shelf.key} w={props.w} h={props.h * (45 / 62)} y={props.h * (1.5 / 62)} cx={props.w / 2} />
+      <ShelfRail />
     </span>
   );
 }
