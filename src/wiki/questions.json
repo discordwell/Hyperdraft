@@ -39,7 +39,7 @@
     "minecraft": {"win": "How do I win?", "start": ["turn", 0], "turn": ["turn", 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't my mob attack?", "pay": "Why can't I play this card?"},
     "mtg": {"win": ["winning", 0], "start": ["start", 0, 1], "turn": ["turn", 0], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my creature attack?", "pay": "Why can’t I play this card?"},
     "pokemon": {"win": ["winning", 0, 1], "start": ["beginning", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t I attack?", "pay": "Why can’t I play this card?"},
-    "scp": {"win": ["game", 1, 2], "start": "What do I start with?", "turn": "How does a turn go?", "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't I break into this cell?", "pay": "Why can't I play this card?"},
+    "scp": {"time": {"a": "No, think as long as you like, and a match you leave waits for you too. But it has thirty rounds: if the guards have not won by then, the thieves win."}, "win": ["game", 1, 2], "start": "What do I start with?", "turn": "How does a turn go?", "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't I break into this cell?", "pay": "Why can't I play this card?"},
     "yugioh": {"win": ["end", 1], "start": ["end", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my monster attack?", "pay": "Why can’t I play this card?"}
   }
 }
