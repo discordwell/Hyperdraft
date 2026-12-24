@@ -2,6 +2,7 @@
 
 import { part } from "../../fight/types.ts";
 import { type C, type Hand, NEVER, type SeenFoe } from "../../fight/types.ts";
+import { passes } from "./blows.ts";
 import { lids } from "./lid.ts";
 
 // A part can grow both ways, and then a hook that both ways change is called for each. So where the ways bend the same
@@ -492,12 +493,14 @@ const rams = (c: C, a: Hand, n: { readonly each: number; readonly wreck: number;
   crates(c) * (n.each + n.more * runs(a, f)) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
 export const deadAhead = part({
   id: "deadAhead", name: "Dead Ahead", family: "grown", rarity: "common", looks: "horn", grip: 2, places: 1, n: { each: 1, wreck: 0, more: 0 },
-  // A bay and the cargo she has kept: nothing asked where a ship stands (asked for so, 2026-12-24).
+  // A bay and the cargo she has kept: nothing asked where a ship stands. The ship need not be caught: it is rammed, and strikes all the same (asked for so, 2026-12-24).
   text: "Each turn, this hand rams the ship it holds in front of the bay nearest your head: {each} for each container in your bays.",
   job: "a ship at her head is run down by all she carries",
   now: { text: "Rams for {sum} now.", n: (c, a, n) => { const f = ahead(c, a); return f === undefined ? null : { sum: rams(c, a, n, f) }; } },
   seat: { bays: () => [0], text: "Rams for {sum}", n: (c, a, n, id) => { const f = ahead(c, a); return f === undefined || f.id !== id ? null : { sum: rams(c, a, n, f) }; } },
   on: {
+    stands: (c, _a, _n, id, rib) => rib === 0 && c.foe(id) !== undefined,
+    stop: (c, _a, _n, h) => { if (passes(c, h)) { h.loss = 0; h.through = h.n; } },
     after: (c, a, n) => {
       const f = ahead(c, a);
       if (f === undefined) { if (a.memo["runs"]) c.memo(a, "runs", 0); return; }

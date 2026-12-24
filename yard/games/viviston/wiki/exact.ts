@@ -106,7 +106,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It starts again when it takes hold of something else.",
   },
   deadAhead: {
-    as: "As the turn ends, after the squeeze and before any ship strikes. Two of them both ram. A container in a hand, in front of a bay or adrift is not in its place, so it adds nothing then. One that you stow again in time does.",
+    as: "As the turn ends, after the squeeze and before any ship strikes. The ship need not be caught: this hand alone keeps it in front of that bay, and only of that one. If it is not caught, it strikes as before, and its own blow at that bay goes past it. Two of them both ram. A container in a hand, in front of a bay or adrift is not in its place, so it adds nothing then. One that you stow again in time does.",
     own: "A wreck that lies in one of your bays. One in a hand or adrift adds nothing.",
     metal: "The first turn it rams as before, and from then on each turn harder. It starts again when this hand holds another ship, or when the ship stands elsewhere as a turn ends.",
   },
@@ -117,9 +117,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, common.
   pileUp: {
-    as: "Whichever hand throws, for as long as this one is out and has not let go, holding something or not. It works, too, when it was itself on the ship that is thrown. Usually one of the two breaks, and the other is kept still. If neither breaks, both are.",
-    own: "What those two would strike with as this turn ends, at the moment of the throw. A blow that comes in a later turn is not among them. If neither breaks, each is hit by the other's.",
-    metal: "If neither breaks, both do nothing for two turns.",
+    as: "Whichever hand throws, for as long as this one is out and has not let go, holding something or not. It works, too, when it was itself on the ship that is thrown. Usually one of the two breaks, and the other is caught. If neither breaks, both are. A hand that can throw a ship in the turn it is caught can throw this one on. A ship that nothing can catch does nothing this turn all the same.",
+    own: "What those two would strike with as this turn ends, at the moment of the throw. A blow that comes in a later turn is not among them. If neither breaks, each is hit by the other's. A ship that is thrown on has nothing ready any more.",
+    metal: "If neither breaks, both are caught for two turns.",
   },
   readingLamp: {
     as: "At once: the lines on the page move. It is the bay of the wound it holds, or the one that what it holds stands in front of. If that stands nowhere, nothing changes. Holding a hand, it goes by what that hand holds. A missile goes where the Lure Magnet pulls as it is let go. Of two Lure Magnets, only the one that took hold first draws the blows.",
