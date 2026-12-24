@@ -1288,7 +1288,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(unlit(b))} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={h.own === null || !MARKED.has(h.own.word) || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing, fin: h.own.word === "blood" || h.own.word === "steals" }} splits={over || b.playing ? null : h.splits} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...unlit(b).statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
-          {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} board={b} size={letter(u, 16, 11.5)} />}
+          {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} board={b} size={letter(u, 16, 11.5)} most={u.phone ? 10.3 : 13} />}
           {!under && grown}
         </span>
         {!under && rule}
@@ -1305,13 +1305,41 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
   );
 }
 
+/** How many of the next turn's strikes stand one by one in its bead; of more, those that are the same stand as one, with how many. */
+const APART = 4;
+type Soon = { readonly amount: number | null; readonly times: number };
+/** The next turn's strikes in the order they come; null for the number of one whose hunter hides it. */
+function soonOf(next: readonly Lane[]): readonly Soon[] {
+  const all = next.map((lane) => (lane.hidden ? null : lane.amount));
+  if (all.length <= APART) return all.map((amount) => ({ amount, times: 1 }));
+  return [...new Set(all)].map((amount) => ({ amount, times: all.filter((x) => x === amount).length }));
+}
+/** How wide the bead they stand in is, as so many times its letters. */
+const soonWide = (soon: readonly Soon[]): number => (soon.length === 0 ? 0 : 0.35 + soon.reduce((n, x) => n + 0.5 + (x.amount === null ? 1 : 0.62 * `${x.amount}`.length) + (x.times > 1 ? 1.2 : 0), 0));
+
+/** The bead of the next turn, open: dashed, as all that is still to come, with what each of its strikes will be. */
+function Opened(props: { readonly soon: readonly Soon[]; readonly size: number; readonly attrs?: Readonly<Record<string, string | number | undefined>> }) {
+  const { soon, size } = props;
+  return (
+    <span {...props.attrs} data-soon={soon.map((x) => `${x.amount ?? "hidden"}${x.times > 1 ? `x${x.times}` : ""}`).join(" ")} style={{ ...PILL, height: "1.36em", borderRadius: size, border: "1.6px dashed", padding: "0 .1em", ...PLATE.strike }}>
+      {soon.map((x, i) => (
+        <span key={i} style={{ ...ROW, gap: 0, padding: "0 .25em", ...(i > 0 ? { borderLeft: "1.4px solid var(--game-hunt)" } : {}) }}>
+          {x.amount ?? <Glyph name="hidden" size={size} />}
+          {x.times > 1 && `×${x.times}`}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * The turns of its hunt under its life: a bead for each up to its frenzy, and at their end its face in a rage. A bead is as big as all
- * that strikes on its turn, and an empty ring where nothing does; this turn's is white, and those behind us are spent. The strikes of the next
- * one stand in the water for as long as she is on them. Two strangers, 2026-12-23, read the row that stood here (a hat 1, a fin 2, fins 8+1) as
+ * that strikes on its turn, and an empty ring where nothing does; this turn's is white, and those behind us are spent. The next
+ * one's is open, with its strikes in it as this turn leaves them (a stranger, 2026-12-24, on every turn but the first: "After that they jump: 4+3
+ * became 13+7+5"), and they stand in the water for as long as she is on them. Two strangers, 2026-12-23, read the row that stood here (a hat 1, a fin 2, fins 8+1) as
  * its strengths; and one, 2026-12-24, over beads that were all alike, was hit by a turn she had not seen coming.
  */
-function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`). */ readonly marks: ReadonlyMap<number, GlyphName>; readonly board: Pick<Board, "hard" | "next"> }) {
+function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`). */ readonly marks: ReadonlyMap<number, GlyphName>; readonly board: Pick<Board, "hard" | "next" | "turn">; /** How wide it may be, as so many times its letters, with the next bead open. */ readonly most: number }) {
   const { v, turn, size, board: b } = props;
   const last = v.stages.find((x) => x.stage === 3)?.from ?? null;
   // Where it is seen how hard each turn is, that is all there is to say of one it is away in, or back in.
@@ -1329,8 +1357,10 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
     live.glance(true);
     return () => live.glance(false);
   }, [opened]);
+  // As the turn it was to bring is told to begin, that is what stands in the water.
+  const soon = turn === b.turn ? soonOf(b.next) : [];
   // A hunt that turned into one without a frenzy has no end to count to.
-  if (last === null) return null;
+  if (last === null && soon.length === 0) return null;
   // No bead before it is as big.
   const mark = Math.round(size * 1.3);
   const gap = Math.max(2, Math.round(size * 0.2));
@@ -1339,8 +1369,9 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
     const x = b.hard.get(n);
     return n < turn ? 0.34 : marks.has(n) ? 1.15 : x === undefined ? 0.7 : x === 0 ? 0.42 : 0.4 + 0.85 * (x / most);
   };
-  const beads = Array.from({ length: last - 1 }, (_, i) => i + 1);
-  const fits = Math.min(1, (size * 9.1 - gap * beads.length) / (size * beads.reduce((n, x) => n + wide(x), 0)));
+  const beads = last === null ? [turn] : Array.from({ length: last - 1 }, (_, i) => i + 1);
+  const opens = (n: number): boolean => n === turn + 1 && soon.length > 0;
+  const fits = Math.min(1, (size * (soon.length === 0 ? 9.1 : props.most - soonWide(soon)) - gap * beads.length) / (size * beads.reduce((n, x) => n + (opens(x) && !marks.has(x) ? 0 : wide(x)), 0)));
   const look = (n: number, d: number): CSSProperties => {
     const none = b.hard.get(n) === 0;
     return {
@@ -1352,17 +1383,24 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
   };
   return (
     <span style={{ display: "inline-flex", pointerEvents: "auto" }} onPointerEnter={(e) => { if (e.pointerType === "mouse") live.glance(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") live.glance(false); }}>
-      <span {...tip} ref={row} data-region="turns" data-turn={turn} data-last={last} role="img" aria-label={`Turn ${turn}, its frenzy ${turn >= last ? "is here" : `on turn ${last}`}`} className="display" style={{ ...ROW, fontSize: size, gap, padding: "0 .2em 0 .5em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
+      <span {...tip} ref={row} data-region="turns" data-turn={turn} data-last={last} role="img" aria-label={`Turn ${turn}${last === null ? "" : `, its frenzy ${turn >= last ? "is here" : `on turn ${last}`}`}${b.next.length === 0 ? "" : `. Next turn strikes ${b.next.map((x) => (x.hidden ? "unseen" : x.amount)).join(", ")}`}`} className="display" style={{ ...ROW, fontSize: size, gap, padding: "0 .2em 0 .5em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
         {beads.map((n) => {
           const d = Math.max(4, Math.round(size * wide(n) * fits));
           const does = n < turn ? undefined : marks.get(n);
-          return does === undefined
-            ? <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} data-hard={b.hard.get(n)} style={look(n, d)} />
-            : <span key={n} data-bead={n} data-does={does} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper)" } : { color: "var(--game-hunt)" }) }}><Glyph name={does} size={d} /></span>;
+          const open = opens(n) ? <Opened key={`${n} open`} soon={soon} size={size} attrs={does === undefined ? { "data-bead": n, "data-hard": b.hard.get(n) } : {}} /> : null;
+          if (does === undefined) return open ?? <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} data-hard={b.hard.get(n)} style={look(n, d)} />;
+          return [
+            <span key={n} data-bead={n} data-does={does} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper)" } : { color: "var(--game-hunt)" }) }}><Glyph name={does} size={d} /></span>,
+            open,
+          ];
         })}
-        <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.36em", padding: "0 .25em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
-          <Glyph name="frenzies" size={mark} />
-        </span>
+        {turn + 1 === last && soon.length > 0 && <Opened soon={soon} size={size} />}
+        {last !== null && (
+          <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.36em", padding: "0 .25em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
+            <Glyph name="frenzies" size={mark} />
+          </span>
+        )}
+        {(last === null || turn >= last) && soon.length > 0 && <Opened soon={soon} size={size} />}
       </span>
     </span>
   );
