@@ -489,6 +489,15 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Regression (seen on film, 2026-12-24): on The Rubble a step was gone for each of them, and not one of them had moved.
+  it("has the Crawlers she left up eat of the steps, each with a move of its own, and waits until they have", () => {
+    const { laid } = take(edit(game, fightOf(game, fight("a2-rubble"), STARTER, { seed: SEED }), () => {}), "endTurn:ride");
+    const eats = only(laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved)), "steps eaten"), meals = eats.beats.flatMap((b) => (b.beat === "pose" ? [b] : []));
+    expect(meals.map((b) => b.pose)).toEqual(["eats", "eats"]);
+    expect(new Set(meals.map((b) => b.who)).size).toBe(2);
+    expect(eats.dur).toBeGreaterThanOrEqual(meals[0]!.ms!);
+  });
+
   // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
   it("has one who steps in to take cards of her next hand do it with a move of his own, and waits until each of them has got to him", () => {
     const s = lineFor(unhurt(spotFight("a3-review")), 1000);

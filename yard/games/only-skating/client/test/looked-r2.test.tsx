@@ -315,6 +315,11 @@ describe("the replay of their turn", () => {
     // The Pay Wagon's men are called to stand before it, and came in behind it till the turn was over (2026-12-23).
     const before = [...uids.slice(0, -1), 99, uids.at(-1)!];
     expect(laidFoes({ obs: newest, shown, view: v(before) })!.enemies.map((e) => e.uid)).toEqual(before);
+    // Whoever steps in over a cleared room has all of it from the first of them on, and stands there still as the turn is over
+    // (2026-12-24): the four on The Road came in crowded behind the three who had fallen.
+    const next = [101, 102, 103, 104].map((uid) => ({ ...come, uid })), cleared = { ...shown, screen: { ...enc, enemies: next } } as unknown as Observation;
+    expect(laidFoes({ obs: cleared, shown, view: v([101]) })!.enemies.map((e) => e.uid)).toEqual([101, 102, 103, 104]);
+    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 101]);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
