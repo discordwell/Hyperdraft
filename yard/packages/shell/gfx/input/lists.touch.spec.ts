@@ -25,6 +25,12 @@ for (const [width, height] of [[712, 300], [844, 390], [1024, 768]] as const)
     expect(new Set(at).size).toBe(1);
     await picks.nth(1).tap();
     expect(await revision(page), "nor does a second tap").toBe(was);
+    // The large card goes on to its explanation, and its page from there; shut again, the pick stands.
+    await page.locator('[data-beside="now"] .card-window').first().tap();
+    await expect(page.locator("[data-explain]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-explain]")).toHaveCount(0);
+    expect((await largeOn(page)).places.every((p) => p.title !== null)).toBe(true);
     await page.locator(DOES).tap();
     expect(await revision(page)).not.toBe(was);
     expect(await page.locator(CARDS).count()).toBeGreaterThan(0);

@@ -29,7 +29,7 @@ import { titleOf } from "./card/name.ts";
 import { swallowAgain } from "./click.ts";
 import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
-import { TAP_WHOLE, against, useTip } from "./Tip.tsx";
+import { TAP_WHOLE, against, useThing, useTip } from "./Tip.tsx";
 
 /** A card of a list. */
 export type ListedCard = {
@@ -192,7 +192,7 @@ export function CardsBeside(props: BesideProps) {
   const draw = props.draw ?? ((face: CardFace, at: DrawnAt) => {
     // The large one is a listed card grown whole, its words with it: what was read in the list is found again where it was.
     const by = at.large ? Math.max(1, at.w / z.listed.least) : 1;
-    const card = <Card face={face} w={Math.round(at.w / by)} h={Math.round(at.h / by)} zone={at.zone} selected={at.selected} read pick={act !== undefined} tips={at.large} kindWord={at.large} textLeast={LISTED_WORDS} wordsFirst {...(at.large ? {} : { onCut: taller, readAt: LISTED_WORDS })} />;
+    const card = <Card face={face} w={Math.round(at.w / by)} h={Math.round(at.h / by)} zone={at.zone} selected={at.selected} read pick={act !== undefined && !at.large} tips={at.large} kindWord={at.large} textLeast={LISTED_WORDS} wordsFirst {...(at.large ? {} : { onCut: taller, readAt: LISTED_WORDS })} />;
     return by === 1 ? card : <span style={{ display: "block", width: at.w / by, height: at.h / by, transformOrigin: "0 0", transform: `scale(${by})` }}>{card}</span>;
   });
   const listed = (c: ListedCard, at: Size | null) => {
@@ -244,7 +244,7 @@ export function CardsBeside(props: BesideProps) {
   const size = lay?.large ?? besideLines(room, sizes.tall, beside);
   const place = (face: CardFace | undefined, is: "now" | "next") => (
     <span data-beside={is} {...(face === undefined ? { "aria-hidden": true } : {})} style={{ display: "block", flex: "none", boxSizing: "border-box", width: size.w, height: size.h, ...(face === undefined ? EMPTY : {}) }}>
-      {face !== undefined && draw(face, { ...size, zone: `${zone}-large`, large: true, selected: false })}
+      {face !== undefined && <Read face={face} words={saidText(wordsOf(face), glyphs)}>{draw(face, { ...size, zone: `${zone}-large`, large: true, selected: false })}</Read>}
     </span>
   );
   const wide = beside * size.w + (beside - 1) * (phone ? HAND.between : z.between);
@@ -323,6 +323,12 @@ function Listed(props: { readonly face: CardFace; readonly words: string; readon
       </UiButton>
     </span>
   );
+}
+
+/** A large card is a thing on the page: a click or a tap on it goes on to its page. All it says stands on it, so a pointer that crosses it opens nothing. */
+function Read(props: { readonly face: CardFace; readonly words: string; readonly children: ReactNode }) {
+  const thing = useThing(cardPage(props.face), { title: titleOf(props.face), line: props.words }, { hovers: false, focusOpens: false, focusable: false, acts: false });
+  return <span {...thing} style={{ display: "block" }}>{props.children}</span>;
 }
 
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };

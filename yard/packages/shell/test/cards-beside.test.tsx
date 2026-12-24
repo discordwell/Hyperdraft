@@ -94,9 +94,11 @@ describe("a list and its place", () => {
   });
 
   it("a list that is only looked at opens with its first card large, and holds nothing to do", () => {
-    const m = drawn(DESK, { cards: [hit(1), { face: faceOf(2, "guard") }], zone: "deck" });
+    const m = drawn(DESK, { cards: [{ face: { ...faceOf(1, "hit"), id: "hit" } }, { face: faceOf(2, "guard") }], zone: "deck" });
     expect(tagsWith(m, { "data-card-zone": "deck-large", "data-card-uid": "1" })).toHaveLength(1);
     expect(m).not.toContain(LISTS.act);
+    // It is a thing on the page and no control: it goes on to its own page, and no pointer that crosses it opens anything.
+    expect(tagsWith(m, { "data-tip-acts": "false", "data-thing": "c:hit" })).toHaveLength(1);
     expect(drawn(DESK, { cards: [], zone: "gone" })).toContain("No cards.");
   });
 
