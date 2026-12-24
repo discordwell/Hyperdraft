@@ -37,7 +37,7 @@ import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { cardMarks, foesLaid, laidFoes, placeIn } from "../table.tsx";
+import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
 /** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
 const PILE_HALF = 22;
@@ -248,11 +248,12 @@ describe("the hand on a phone", () => {
 // ---- the pages, drawn on a phone box ---------------------------------------------------------------------------------------
 
 /** A scripted frame's page as markup on a phone box: the phone's fight or the phone's page for its route, or its drawer. */
-function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
+function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null, /** The card she looks at, by its place in her hand. */ looks?: number): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
+  if (looks !== undefined) store.send({ kind: "local", msg: { t: "aim", card: presentedHand(store.getSnapshot().model)!.hand[looks]!.uid as number } });
   const box = phoneBox(size[0], size[1]);
   const snap = store.getSnapshot();
   const m = snap.model;
@@ -468,6 +469,15 @@ describe("the stage on a phone", () => {
 });
 
 describe("a hand card on a phone", () => {
+  // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
+  it("stands under LAND's strip and its price while it is looked at", () => {
+    const { html } = phoneMarkup(frames.find((x) => x.id === "fight-line")!.save as GameState, [844, 390], null, 0);
+    const over = (what: string): number[] => [...html.matchAll(new RegExp(`<[a-z]+[^>]*${what}="[^"]*"[^>]*z-index:calc\\(var\\(--z-live\\) \\+ (\\d+)\\)`, "g"))].map((m) => Number(m[1]));
+    expect(over("data-peek-of")).toHaveLength(1);
+    expect(over("data-land").length).toBeGreaterThan(0);
+    expect(Math.min(...over("data-land"))).toBeGreaterThan(over("data-peek-of")[0]!);
+  });
+
   // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
   it("prints what it gives under its name: its symbols and points, then its Block", () => {
     const f = frames.find((x) => x.id === "fight")!;
