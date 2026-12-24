@@ -30,7 +30,7 @@ import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
 import type { Raster } from "./voxels.ts";
 import type { How, Stop } from "./wayside.ts";
-import { entrance, garden, titleHero } from "./world.ts";
+import { entrance, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { benchTop, type Bench } from "./bench.ts";
 import { NAME, lantern, name } from "./name.ts";
@@ -165,9 +165,11 @@ function Behind({ scene, paints, place }: { readonly scene: Scene; readonly pain
   return <div data-behind="" data-place={place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} paints={paints} /></div>;
 }
 
+const gardenKey = (w: number, h: number): string => groundKey("garden", w, h);
+const inGarden: Painting = (w, h) => groundBy(gardenKey(w, h));
 /** Where a run begins and she finds her first pair of cards: the garden of the cottage, its wall trodden flat under one huge footprint. Nobody says whose (2026-12-23). */
 export function Garden() {
-  return <Behind scene="garden" paints={garden} />;
+  return <Behind scene="garden" paints={inGarden} />;
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
@@ -265,7 +267,8 @@ export function Workbench({ bench }: { readonly bench: Bench }) {
   return <Behind scene="bench" paints={paints} />;
 }
 
-/** What stands behind a page `page` px large as it opens (grounds.ts): the stall, the bunk with its night still to spend, and an event with none of its choices taken. */
+/** What stands behind a page `page` px large as it opens (grounds.ts): the garden, the stall, the bunk with its night still to spend, and an event with none of its choices taken. */
+export const gardenBehind = (page: Size): string => gardenKey(texelsAcross(page.w, page.h), ROWS);
 export const stallBehind = (place: Place, cart: CartAt, page: Size): string => groundKey("stall", place, texelsAcross(page.w, page.h), ROWS, cart);
 export function bunkBehind(place: Place, rooms: Rooms, out: readonly number[], page: Size): string {
   const wide = texelsAcross(page.w, page.h);

@@ -17,7 +17,7 @@ import { cached, type Raster } from "./voxels.ts";
 export { groundKey };
 
 /** How many of a painter's last ones are kept: as many as one page shows by turns, and its window dragged to another size. */
-const KEPT: Readonly<Record<Painter, number>> = { fight: 3, brink: 3, stall: 1, bunk: 6, stop: 8, gate: 1 };
+const KEPT: Readonly<Record<Painter, number>> = { fight: 3, brink: 3, garden: 1, stall: 1, bunk: 6, stop: 8, gate: 1 };
 const kept = new Map<string, Raster>();
 /** What was painted ahead and not shown yet; null while it is on its way. */
 const ahead = new Map<string, Cells | null>();

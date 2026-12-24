@@ -12,10 +12,10 @@ import { useEffect } from "react";
 import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../content/index.ts";
-import { LESSON_CARDS } from "../content/lesson.ts";
+import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
 import { usePixels } from "./card.tsx";
-import { mapsNext, onMap, pagesNext } from "./engine.tsx";
+import { engine, mapsNext, onMap, pagesNext } from "./engine.tsx";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
@@ -33,7 +33,7 @@ import { facePainted, groundAhead, groundsPast } from "./skin/grounds.ts";
 import { behindOf } from "./skin/stage.ts";
 import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
-import { bunkBehind, stallBehind, stopBehind } from "./skin/theatre.tsx";
+import { bunkBehind, gardenBehind, stallBehind, stopBehind } from "./skin/theatre.tsx";
 import { stopOf } from "./skin/wayside.ts";
 import { shelvesOf, stallLayout, stallOf } from "./stall.tsx";
 import { courseOf, handCardOf, layoutOfModel, sceneOf } from "./table.tsx";
@@ -114,6 +114,33 @@ export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string
   return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), ev.choices, form), form), shutOf(ev, keysOn(o.legal)), page)];
 }
 
+const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));
+
+/** What stands behind the first pages START may open, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place. */
+export function* firstBehind(m: Model, box: DesignBox): Generator<readonly string[], void> {
+  yield [gardenOn(box)];
+  const board = engine.starts![lessonStart(LESSON_STEPS[0]!)]!(0);
+  yield [];
+  const o = engine.observe(board);
+  yield behindOn(m, o, box);
+}
+
+/** Has them painted while the title or the new run's page stands. */
+export function useFirstBehind(m: Model, box: DesignBox): void {
+  const { w, h } = box.size;
+  useEffect(() => {
+    if (typeof requestIdleCallback !== "function") return;
+    const all = firstBehind(m, box), one = () => {
+      const { done, value } = all.next();
+      if (done) return;
+      value.forEach(groundAhead);
+      call = requestIdleCallback(one);
+    };
+    let call = requestIdleCallback(one);
+    return () => cancelIdleCallback(call);
+  }, [w, h, box.form]);
+}
+
 /** What is made before its page comes: the pictures of the cards it offers and what stands behind it, or the rock of the act's map. */
 export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[] } | { readonly rock: Rock };
 
@@ -131,7 +158,8 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     const rock = rockOf({ ...m, obs: o, shown: o }, box);
     return rock && { rock };
   };
-  yield { cards: wantedOn(obs, box), behind: shown === obs ? [] : behindOn(m, obs, box) };
+  // Behind the lesson the run waits in its garden.
+  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])] };
   // The page of a night spent stands over the map it leads to, too.
   if (onMap(obs)) yield rockAt(obs);
   if (shown !== obs) return;

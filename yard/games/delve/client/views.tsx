@@ -68,7 +68,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
-import { rockOf, useDrawnAhead, useFirstPictures } from "./offered.tsx";
+import { rockOf, useDrawnAhead, useFirstBehind, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -1499,9 +1499,10 @@ const byForm =
   };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
-  const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
-  useFirstPictures(props.size);
+function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"] }) {
+  const phone = useForm() === "phone", { size } = props.box, { w, h } = size, { hook } = useStore().game.words;
+  useFirstPictures(size);
+  useFirstBehind(props.model, props.box);
   return <div className="mine-title" data-lively={useLively() ? "" : undefined}>
     <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
@@ -1513,7 +1514,7 @@ function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's siz
 function Entrance(props: Props) {
   const [atKing, setAtKing] = useState(kingAsked);
   if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
-  return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
+  return <AtTheEntrance {...props}><Title /></AtTheEntrance>;
 }
 
 export const views: Views<Shape> = {
@@ -1521,7 +1522,7 @@ export const views: Views<Shape> = {
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
   // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
-  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
+  newRun: (props) => <AtTheEntrance {...props}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),

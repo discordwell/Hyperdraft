@@ -9,13 +9,15 @@ import type { Lamps } from "./land.ts";
 import { brink, room } from "./rooms.ts";
 import { Raster, type Lives } from "./voxels.ts";
 import { wayside } from "./wayside.ts";
-import { entrance, roadside } from "./world.ts";
+import { entrance, garden, roadside } from "./world.ts";
 
 const PAINTERS = {
   /** A fight's place, which the room it is won in keeps. */
   fight: (place: Place, w: number, h: number, yard: boolean, lamps: Lamps, hour: Hour) => room(place, w, h, yard, lamps, undefined, hour),
   /** The ground under that, from its floor down. */
   brink,
+  /** Where a run begins. */
+  garden,
   stall: roadside,
   bunk: bunkhouse,
   stop: wayside,
