@@ -17,7 +17,7 @@ import { createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead, hardAhead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks, refsOn, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
+import { kinBlocks, refsOn, strikesAhead, strikesOn, wholeStrikes } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
@@ -155,6 +155,9 @@ export function lightKey({ lights }: Pick<TurnView, "lights">, to: StrikeRef, fr
   return from === undefined || !lights.lit.includes(from) || !lights.may.includes(to) ? null : KEY.light([...lights.lit.filter((x) => x !== from), to]);
 }
 
+/** The draft as END TURN says it: with where each Dazzle on the hunter lies, by her or not. One that says nothing of a Dazzle there is an earlier build's (earlier.ts). */
+export const endDraft = ({ draft, lights }: Pick<TurnView, "draft" | "lights">): FallPayload => (lights.lit.length === 0 ? draft : { ...draft, light: lights.lit });
+
 const END_WORDS = { end: "End turn", done: "Done" } as const;
 
 /**
@@ -191,12 +194,12 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spendin
   const fs = fallOf(es);
   const spend = spendOf(es, d, s.spending);
   const choices: Record<number, readonly Way[]> = {};
-  let lights: TurnView["lights"] = { lit: [], may: [] };
+  // The strikes a guard may stand against as the draft has them come, foe by foe from the left.
+  const shown = fs === null ? [] : strikesOn(es, fs, d.orders, d.light);
+  let lights = lightsOf(shown, d.light ?? []);
+  if (s.spending) lights = { ...lights, may: [] };
   if (!s.spending && fs !== null) {
-    // The strikes a guard may stand against as the draft has them come, foe by foe from the left.
-    const shown = strikesOn(es, fs, d.orders, d.light);
     const refs = shown.map((x) => x.ref);
-    lights = lightsOf(shown, d.light ?? []);
     // None is moved to a strike that misses, nor to one that will not come and has no number to press (the hunter dies or is held as the turn ends).
     if (lights.may.length > 0) {
       const come = new Set(outcomeOf(inner, d)?.strikes.flatMap((x) => (x.comes && x.amount > 0 ? [x.ref] : [])));
@@ -204,7 +207,7 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spendin
     }
     for (const f of [...fs.followers].sort((a, b) => a.joined - b.joined)) choices[f.id] = choicesFor(es, d, f, refs);
   }
-  return { draft: d, choices, lights, spend, end: endOf(spend, s, d, problemIn(es, d)) };
+  return { draft: d, choices, lights, spend, end: endOf(spend, s, endDraft({ draft: d, lights }), problemIn(es, d)) };
 }
 
 /**
@@ -236,7 +239,7 @@ export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">)
   const t = turnKeysOf(inner, s);
   if (t === null) return null;
   const outcome = outcomeOf(inner, t.draft);
-  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome, end: endOf(t.spend, s, t.draft, t.end.why, winsOf(outcome, theHunter(quiet(inner)))) };
+  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome, end: endOf(t.spend, s, endDraft(t), t.end.why, winsOf(outcome, theHunter(quiet(inner)))) };
   behind.set(view, inner);
   return view;
 }
@@ -411,7 +414,7 @@ function seenBefore(piles: EncSim["enc"]["piles"], draws: number): (card: number
  * The draft after a step of the pack's, on `inner`: null where no draft lives (off a fight, the hunt's turn). With no
  * draft before (a fight opens), every follower waits. Else each order of `prev` on a follower that still stands and that
  * the module still takes stays, and a follower left with none waits; one that strikes or eats and can guard no more, or whose
- * strike to guard is gone, does the one alone. A Dazzle she has put on a strike stays there while the module takes it. Nothing
+ * strike to guard is gone, does the one alone. A Dazzle she has put on a strike stays there while the module takes it and that strike hits at all. Nothing
  * is given up: the spend step names that.
  */
 export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
@@ -420,7 +423,8 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
   const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.at !== undefined ? left({ follower: o.follower, kind: o.kind, ...(o.guards === undefined ? {} : { guards: o.guards }) }) : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
-  const light = (prev.light ?? []).reduce<readonly StrikeRef[]>((on, ref) => (problemIn(es, { ...NO_DRAFT, light: [...on, ref] }) === null ? [...on, ref] : on), []);
+  const fs = fallOf(es), misses = new Set(fs === null ? [] : wholeStrikes(es, fs).flatMap((x) => (x.hidden !== true && x.amount === 0 ? [x.ref] : [])));
+  const light = (prev.light ?? []).filter((ref) => !misses.has(ref)).reduce<readonly StrikeRef[]>((on, ref) => (problemIn(es, { ...NO_DRAFT, light: [...on, ref] }) === null ? [...on, ref] : on), []);
   return settled(es, { ...NO_DRAFT, orders: inPlace(prev.orders.flatMap(left)), ...(light.length === 0 ? {} : { light }) });
 }
 
