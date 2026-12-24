@@ -21,7 +21,7 @@ import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
 import { Claim, LAND, LANDS_THROUGH, SKATE_WITH_HER, claimsOf } from "./line.tsx";
 import { whole } from "./sum.tsx";
-import { UNSURE } from "./num.tsx";
+import { UNSURE, reachedAt } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
 import type { End, FightLayout } from "./shape.tsx";
 import { ART, FIG } from "./shape.tsx";
@@ -246,26 +246,34 @@ export function NoLanding(props: { readonly why: NoLand; readonly at: Point; rea
   );
 }
 
-/** That on his bar (costs.ts `Left`). */
+/**
+ * That on his bar (costs.ts `Left`). While an end is pointed at, a bar it empties is empty, and one it leaves alone is as it
+ * was; at rest the red of whoever would fall is still his, with the sign of it on it.
+ */
 export function Scrape(props: { readonly of: Left; readonly wide: number; readonly high: number; readonly f: number }) {
-  const { hp, max, leaves, falls, up, would } = props.of, { wide, high } = props;
+  const { hp, max, leaves, falls, nth, signs, sure, up, would } = props.of, { wide, high } = props;
   if (leaves >= hp && !falls && up === null) return null;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(max, n))) / max}%`, out = leaves <= 0 || falls;
+  const px = high * 0.92, line = would ? { borderBottom: `2px solid ${COSTS.bone}` } : {};
+  // One beside another, and over it where the bar is too short for all of them.
+  const step = Math.min(px * 1.1, (wide - px - 4) / Math.max(1, signs.length - 1)), drawn = signs.map((g, i) => <Glyph key={i} name={g} style={{ width: px, height: px, flex: "none", marginLeft: i === 0 ? 0 : step - px, filter: `drop-shadow(0 1px 0 ${COSTS.under}) drop-shadow(0 0 2px ${COSTS.under})` }} />);
   // The number stands in the red, unless what is left of that is too short for it.
-  const fits = (wide * leaves) / max > String(leaves).length * props.f * 0.52 + 8;
-  const says = <span style={would ? { borderBottom: `2px solid ${COSTS.bone}` } : {}}>{leaves}</span>;
+  const signed = signs.length === 0 ? 0 : px + 3, fits = (wide * leaves) / max > String(leaves).length * props.f * 0.52 + 8 + signed;
   return (
-    <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}` }}>
-      <span style={{ position: "absolute", top: 0, bottom: 0, left: out ? 0 : share(leaves), width: `calc(${share(hp)} - ${out ? "0%" : share(leaves)})`, background: `repeating-linear-gradient(112deg, ${COSTS.bone} 0 2px, transparent 2px 6px), ${COSTS.theirsDeep}` }} />
+    <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} data-signs={signs.join(" ")} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}`, ...reachedAt(nth) }}>
+      {(!out || sure) && <span style={{ position: "absolute", top: 0, bottom: 0, left: out ? 0 : share(leaves), width: out ? "100%" : `calc(${share(hp)} - ${share(leaves)})`, background: out ? `repeating-linear-gradient(112deg, ${COSTS.theirsDeep} 0 2px, transparent 2px 6px), ${COSTS.ink}` : `repeating-linear-gradient(112deg, ${COSTS.bone} 0 2px, transparent 2px 6px), ${COSTS.theirsDeep}` }} />}
       {out ? (
         <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, height: "100%", padding: `0 ${u(9)}`, background: COSTS.ink }}>
-            <Glyph name={up === null ? "falls" : "gets_up"} style={{ width: high * 0.9, height: high * 0.9 }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...line }}>
+            <span style={{ display: "inline-flex" }}>{drawn}</span>
             {up}
           </span>
         </span>
       ) : (
-        <span style={{ position: "absolute", top: 0, bottom: 0, display: "flex", alignItems: "center", ...(fits ? { right: `calc(100% - ${share(leaves)} + 4px)` } : { left: `calc(${share(leaves)} + 3px)`, background: COSTS.theirsDeep, padding: "0 3px" }) }}>{says}</span>
+        <span style={{ position: "absolute", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 3, ...(fits ? { right: `calc(100% - ${share(leaves)} + 4px)` } : { left: `calc(${share(leaves)} + 3px)`, background: COSTS.theirsDeep, padding: "0 3px" }) }}>
+          {drawn}
+          <span style={line}>{leaves}</span>
+        </span>
       )}
     </span>
   );

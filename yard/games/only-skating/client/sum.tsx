@@ -23,7 +23,7 @@ import { Splash } from "./cost.tsx";
 import type { thingGlyph } from "./place-marks.ts";
 import { HourFlies } from "./hour.tsx";
 import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
-import { wouldCome } from "./num.tsx";
+import { reachedAt, wouldCome } from "./num.tsx";
 import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
@@ -267,21 +267,19 @@ ${blows} [data-fx-sign] { display: none; }
   );
 }
 
-/** What a landing's blow says on the foe it falls on, who has so much Block: what comes through that, or all of it where nothing does (beats.tsx `hitBeat`). */
-export function blowSays(e: Pick<End, "foe" | "deals" | "took">, block: number): number | null {
-  if (e.foe === null || e.deals === null) return null;
-  const through = Math.max(e.took.find((t) => t.uid === e.foe)?.hp ?? 0, e.deals - block);
-  return through > 0 ? through : e.deals;
-}
 /**
- * While she points at a landing its number lies faintly on the foe it falls on, where the blow's own stands a moment later and
- * as large: what new players asked most was whether the number on LAND, which is what it costs her, is what they do to him.
+ * While she points at a landing its number lies faintly on whoever it falls on, where the blow's own stands a moment later and
+ * as large, and what he leaves of it on the next it runs on to, one after another: what new players asked most was whether the
+ * number on LAND, which is what it costs her, is what they do to him.
  */
-export function WillHit(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number; readonly end: End | undefined; readonly block: number }) {
-  const { end, unit: u = 1 } = props, f = props.layout.foes.find((x) => x.uid === end?.foe), n = end === undefined ? null : blowSays(end, props.block);
-  if (f === undefined || n === null || n <= 0) return null;
-  const at = blowOn(f, u), says = figure(n);
-  return <span className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.5, pointerEvents: "none" }}>{says}</span>;
+export function WillHit(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number; readonly end: End | undefined }) {
+  const { end, unit: u = 1 } = props;
+  return (end?.over ?? []).map(({ uid, n }, i) => {
+    const f = props.layout.foes.find((x) => x.uid === uid);
+    if (f === undefined || n <= 0) return null;
+    const at = blowOn(f, u), says = figure(n);
+    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.5, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
+  });
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */

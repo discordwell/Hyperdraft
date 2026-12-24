@@ -23,7 +23,10 @@ export const ARROW = 0.55;
 /** How long a new number takes to come in, in ms: none with motion off. The fight's page sets it once (`wouldPace`). */
 const PACE = "var(--would-ms, 0ms)";
 export const wouldPace = (still: boolean): CSSProperties => ({ ["--would-ms" as string]: still ? "0ms" : "90ms" });
+/** When whoever a landing goes over as `nth` is reached, on his bar (land.tsx) and in the number on him (sum.tsx `WillHit`): one after another, all of three men within the glance that finds the first. */
+export const reachedAt = (nth: number): CSSProperties => (nth <= 0 ? {} : { animation: `skate-reached calc(${PACE} * 2) ease-out calc(${PACE} * ${2 * nth}) backwards` });
 export const WOULD_FRAMES = `@keyframes skate-would { from { opacity: 0; transform: translateY(0.18em) } }
+@keyframes skate-reached { from { opacity: 0 } }
 [data-was="left"]::after { content: "\\203A"; position: absolute; left: 100%; width: ${ARROW}em; text-align: center; }`;
 
 /** What a card would change, on the page's iron, and on a landing's paper. */

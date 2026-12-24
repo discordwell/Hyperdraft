@@ -265,8 +265,9 @@ export const spotHearsLandings = (es: EncSim, s: LineState): boolean => openAt(e
 export function spotHears(es: EncSim, s: LineState, heard: readonly SpotHeard[], landing?: Landing): SpotDid | null {
   const at = openAt(es, s);
   if (at === null) return null;
-  const then = heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
-  if (then !== undefined) return { n: then.n, later: true, says: then.told };
+  // Done by what this end brings about: her hits on them in their turn, what her Styles do first, or as her next turn starts.
+  const then = heard.find((h) => h.ev === LINE_EV.spotDone);
+  if (then !== undefined) return { n: then.n, ...(then.at === "end" ? {} : { later: true as const }), says: then.told, ...(then.pays === undefined ? {} : { pays: then.pays }) };
   return at.row.hears?.(at, heard, landing) ?? null;
 }
 /** What stands over each of them for what the ride brings him to do, in place of the hit he shows. */

@@ -16,12 +16,13 @@ import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe } from "../../content/keys.ts";
+import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
+import { BLESSINGS, DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { HELD, liftsOf, volley } from "../blows.ts";
@@ -33,7 +34,6 @@ import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn, playbackOf } from "../playback.ts";
-import { blowSays } from "../sum.tsx";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
@@ -323,6 +323,11 @@ describe("a landing", () => {
     expect(deals).toBeGreaterThan(2);
     const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
     expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+    // With a Kicker what goes on counts for more, on him and in the number that lay there before (2026-12-24: both left it out).
+    const kicks = edit(game, s, (es) => void es.run.relics.push(part("kicker")));
+    const goesOn = (deals - 1) * lineTuning(game).parts.kicker;
+    expect(beatsOf(take(kicks, "endTurn:land:1").laid, "hit").slice(0, 2).map((h) => h.amount)).toEqual([deals, goesOn]);
+    expect(turnOf(kicks)!.ends.find((e) => e.key === "endTurn:land:1")!.over!.slice(0, 2)).toEqual([{ uid: 1, n: deals }, { uid: 2, n: goesOn }]);
   });
 
   it("says what stood on him while she pointed at it, through some Block, through none and where nothing comes through", () => {
@@ -332,7 +337,7 @@ describe("a landing", () => {
         Object.assign(es.enc.enemies[0]!, { hp, maxHp: 999, block });
       });
       const end = turnOf(s)!.ends.find((e) => e.key === "endTurn:land:1")!;
-      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(blowSays(end, block));
+      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(end.over![0]!.n);
     }
   });
 
@@ -1051,6 +1056,22 @@ describe("the Last Park", () => {
     const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
     expect(receiver).toBeDefined();
     expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
+  });
+
+  // Regression (filmed, 2026-12-24): after "Skate with her" Velvet hung there for three and a half seconds in which nothing
+  // happened, and then went down into her shadow, as where the Receiver takes her.
+  it("has Velvet ride off with the rest where Scuff skates with her, soon, and turns the page when all of them are gone", () => {
+    const eight = (r: Parameters<typeof owing>[0]) => ({ ...owing(r, BLESSINGS.slice(0, 8)), owed: [], letGo: [1, 2, 3, 4, 5, 6, 7, 8] });
+    const s = edit(game, fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 4, debt: eight }), (es) => {
+      es.enc.enemies.find((e) => e.enemy === foe("velvet"))!.hp = 1;
+      lineIn(game, es.state).doubled = true;
+    });
+    const v = foeUid(s, "velvet"), { laid } = take(s, `endTurn:skate:${v}`);
+    const goes = laid.find((c) => beatsOf([c], "defeat").some((b) => b.who === FIG.foe(v)))!, free = laid.find((c) => isMech(c, LINE, LINE_EV.skated))!;
+    expect(beatsOf(laid, "defeat").map((b) => b.how)).toEqual(read(game, s).enc.enemies.map(() => "flee"));
+    expect(goes.at - free.at).toBeLessThanOrEqual(1000);
+    const last = laid.findLast((c) => beatsOf([c], "defeat").length > 0)!;
+    expect(laid.find((c) => beatsOf([c], "cut").length > 0)!.at - last.at).toBeGreaterThanOrEqual(HOLD.gone);
   });
 });
 

@@ -50,7 +50,7 @@ import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
-import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
+import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
 import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { TIPS } from "./tips.ts";
 import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
@@ -965,7 +965,8 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
   if (own?.all === true) return null;
   const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
   const deals = (own?.landing ?? landingOn(at.before, landedOn(of.entries)))?.deals;
-  return deals === undefined ? null : deals - hits.slice(0, hits.indexOf(e)).reduce((n, x) => n + x.amount, 0);
+  const was = at.before ?? at.obs;
+  return deals === undefined ? null : reachesNext(deals, hits.slice(0, hits.indexOf(e)), carries(playedBy(was), (was?.run.relics ?? []).map((r) => r.relic)));
 }
 
 /**
@@ -974,9 +975,8 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
  */
 function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null, times = 1): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  const shown = through > 0 ? Math.max(through, (reaches ?? 0) - e.absorbed) : e.amount;
   const weighs = e.target.unit === "player" ? hurts(through) : force === undefined ? {} : { force, jolt: joltOf(force, times) };
-  return { ...weighs, beat: "hit", who: whoOf(e.target), amount: shown, blocked: e.amount > 0 && through <= 0, by: null, ...(e.absorbed > 0 ? { held: e.absorbed } : {}) };
+  return { ...weighs, beat: "hit", who: whoOf(e.target), amount: blowSays(e, reaches), blocked: e.amount > 0 && through <= 0, by: null, ...(e.absorbed > 0 ? { held: e.absorbed } : {}) };
 }
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
@@ -1059,6 +1059,11 @@ function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   if (at.level === "off") return [{ beat: "hold", ms: HOLD.stays, press: "ends" }];
   return [over(HOLD.trick), liftsHerBag(e) ? { beat: "hold", ms: HOLD.lifted, press: "ends" } : nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
 }
+
+/** Whether the step is Scuff's skate with Velvet, which ends the fight and the run. */
+const skatedWith = (cue: EventCue): boolean => placeOf(cue).list.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.skated));
+/** Velvet, and the last of theirs after her, are seen off the stage before the page turns. */
+const ridesOff = (cue: EventCue, at: At): readonly Beat[] => (at.level === "off" || !skatedWith(cue) || !nobodyAfter(cue) ? [] : [{ beat: "hold", ms: HOLD.gone, press: "ends" }]);
 
 /** The last of those a trick sent home has gone: the place as they left it. */
 function trickStands(cue: EventCue, at: At): readonly Beat[] {
@@ -1154,7 +1159,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), hold(HOLD.receiver, at.level)];
     }
     case LINE_EV.skated:
-      return [{ beat: "hold", ms: HOLD.letGo, press: "ends" }];
+      return [hold(HOLD.line, at.level)];
     case FOE_EV.seized: {
       const by = actorAt(cue, at) ?? newcomer(e, at);
       return by === null ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(by), newcomer(e, at) === null ? "kept" : "framed")];
@@ -1327,8 +1332,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // One that gets back up went over as its health ran out (`goesDown`), and is off the board only once that has run: a
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
-      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : e.how !== "fled" && fallsLong(e.enemy as number, at) ? LIES_SO : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
+      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620). Skated with, she
+      // rides off like the rest.
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : e.how !== "fled" && fallsLong(e.enemy as number, at) ? LIES_SO : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && (e.enemy !== velvetIn(at) || skatedWith(cue)) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...ridesOff(cue, at), ...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
