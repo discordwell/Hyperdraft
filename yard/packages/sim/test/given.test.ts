@@ -144,12 +144,22 @@ describe("another room at the stop a fight begins at", () => {
     expect(start.run.map!.stops[0]!.case).toBe(here);
   });
 
-  it("is refused where the build has none of that name, and before the boss, whose stop names no fight", () => {
+  it("is refused where the build has none of that name", () => {
     expect(() => at("nowhere")).toThrow("this build has no room nowhere");
-    const last = onMap(mapGame, { "1a": ["fight", "end"] }, 41, ["1a"]);
-    const boss = legalActions(mapGame, last).find((l) => l.key.includes("2a"))!.key;
-    const kase = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!.id;
-    expect(() => fightOf(mapGame, last, [boss], { id: "it", fight: 0, is: { act: 1, day: last.run.day, case: kase }, given: { id: "room", room: other! } })).toThrow("whatever its stop says");
+  });
+
+  it("is another boss at the act's end, whichever the run was dealt, and no ordinary room there", () => {
+    const own = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!;
+    const second = { ...own, id: `${own.id}_two` as typeof own.id };
+    const { content } = mapGame;
+    const two = { ...mapGame, content: { ...content, cases: { ...content.cases, [second.id]: second } } } as typeof mapGame;
+    const last = onMap(two, { "1a": ["fight", "end"] }, 41, ["1a"]);
+    const boss = legalActions(two, last).find((l) => l.key.includes("2a"))!.key;
+    const end = (room: string) => fightOf(two, last, [boss], { id: "it", fight: 0, is: { act: 1, day: last.run.day, case: own.id }, given: { id: "room", room } }).state;
+    expect(end(second.id)).toMatchObject({ run: { hp: 41 }, screen: { enc: { caseId: second.id, tier: "boss" } } });
+    expect(end(own.id)).toMatchObject({ screen: { enc: { caseId: own.id } } });
+    expect(() => end(other!)).toThrow("is no boss, and the fight there is the act's boss");
+    expect(() => at(own.id)).toThrow("is a boss, and the fight there is none");
   });
 
   it("comes with nothing else given", () => {
