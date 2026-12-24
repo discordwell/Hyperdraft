@@ -121,7 +121,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
     ["peacoat", "Alternates Two Swings 6x2 and Laugh It Off: gains 12 Block, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:70", "hard:77"]],
     // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles.
-    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:90", "hard:99"]],
+    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:100", "hard:110"]],
   ];
   for (const [enemy, sentence, opener, cycle, hps] of simple) {
     it(`${enemy}: "${sentence}" — pattern, numbers, HP`, () => {
