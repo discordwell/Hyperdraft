@@ -23,7 +23,7 @@ import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { nameEms } from "../type.ts";
 import { DEN, denW } from "../skin/den.ts";
 import { BACK, BELT, LIP, PILES, STONE, WALL, cornerFoot, pilesEnd } from "../frame/room.ts";
-import { FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, mostPx, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -522,26 +522,30 @@ export function phoneCardSheet(room: Rect): CardSheet {
 
 /**
  * The px the sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its
- * name at 16 px in the display face, its tier's line at 11, then its sentence broken at spaces, every word whole.
+ * name at 16 px in the display face, its tier's line at 11, then its sentence broken at spaces, every word whole. `more`:
+ * the player has the words larger by that share, and all three are, as far as they stand whole.
  */
-export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
-  if (!title.fits) return null;
-  for (const px of [SHEET_RULES_PX, RULES_LEAST]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + lineH(TEXT_LEAST) + 4 + body.lines * lineH(px) <= words.h) return px;
-  }
-  return null;
+export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string, more = 0): number | null {
+  const holds = (px: number): boolean => {
+    const { title, tier } = sheetTitles(px), named = wrap(name, title, words.w, "display"), body = wrap(text, px, words.w);
+    return named.fits && body.fits && named.lines * lineH(title) + lineH(tier) + 4 + body.lines * lineH(px) <= words.h;
+  };
+  return mostPx(SHEET_RULES_PX, more, holds) ?? (holds(RULES_LEAST) ? RULES_LEAST : null);
 }
 
-/** The px a sheet's note sets its line at under its title, 13 or the rules' least, or null where neither holds it whole. */
-export function noteHolds(note: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, SHEET_TITLE_PX, note.w, "display");
+/** The name and the tier's line over a sheet's words at `px`: larger where those are larger than their size. */
+export function sheetTitles(px: number): { readonly title: number; readonly tier: number } {
+  const k = Math.max(1, px / SHEET_RULES_PX);
+  return { title: SHEET_TITLE_PX * k, tier: TEXT_LEAST * k };
+}
+
+/** The px a sheet's note sets its line at under its title, 13 (`more`: larger by that share, as far as it holds) or the rules' least, or null where neither holds it whole. */
+export function noteHolds(note: Pick<Rect, "w" | "h">, name: string, text: string, more = 0): number | null {
   const holds = (px: number): boolean => {
-    const body = wrap(text, px, note.w);
-    return title.fits && body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= note.h;
+    const { title } = sheetTitles(px), named = wrap(name, title, note.w, "display"), body = wrap(text, px, note.w);
+    return named.fits && body.fits && named.lines * lineH(title) + body.lines * lineH(px) <= note.h;
   };
-  return [SHEET_RULES_PX, RULES_LEAST].find(holds) ?? null;
+  return mostPx(SHEET_RULES_PX, more, holds) ?? (holds(RULES_LEAST) ? RULES_LEAST : null);
 }
 
 /** Whether a fight's layout is a phone's (`fightLayout` on a phone's box). */

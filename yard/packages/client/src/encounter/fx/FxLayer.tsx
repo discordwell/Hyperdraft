@@ -7,7 +7,7 @@ import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, LOSS, ease, fxOf, lossGoing, poseAt, shieldAt, tokenAt } from "./fx.ts";
+import { DISC, LOSS, SHUT, ease, fxOf, lossGoing, poseAt, shieldAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -29,7 +29,7 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
     transform: `rotate(${p.rot ?? 0}deg)`,
     clipPath: burnt > 0 ? `inset(0 0 ${Math.round(burnt * 100)}% 0)` : undefined,
   };
-  if (face === null && it.back !== true) return null;
+  if ((face === null && it.back !== true) || r.w <= SHUT * it.size.w) return null;
   if (it.mini && face !== null)
     return (
       <div data-fx="card" data-fx-uid={it.uid} className="enc-clip-card" style={{ ...style, left: r.x + (r.w - it.size.w) / 2, top: r.y + (r.h - it.size.h) / 2, width: it.size.w, height: it.size.h, transform: `rotate(-2deg) scale(${r.w / it.size.w})`, ...({ "--cut": "var(--band)" } as object) }}>

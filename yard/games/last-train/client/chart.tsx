@@ -67,6 +67,7 @@ import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
 import { kindOf, useGoings, useOpens, useShown } from "./going.ts";
+import { picturesOver } from "./pages.tsx";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -709,16 +710,18 @@ export function berthFitting(o: Observation): { readonly name: string; readonly 
   return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover, with what there is to know of the choice. */
-export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover, with what there is to know of the choice. `bare`: with no picture. */
+export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly children: ReactNode; readonly style?: CSSProperties; readonly bare?: boolean }) {
   const { name, text } = berthFitting(props.o);
   const on = props.berth.filter((b) => b.flatcar !== null).length;
   const tip = useTip({ title: name, line: [text, ...(on === 0 ? [BERTH_LATER] : on === BERTH_CARRIAGES.length ? [BERTH_FIRST] : [])].join("\n") });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
-      <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
-        <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
-      </span>
+      {props.bare !== true && (
+        <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+          <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
+        </span>
+      )}
       {props.children}
     </span>
   );
@@ -967,7 +970,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const chart = useRef<HTMLDivElement>(null);
   // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
   useOpenedByPress();
-  useOpens(chart, m, "strip");
+  useOpens(chart, m, "strip", picturesOver(m).length > 0);
   const tx = useTextPx();
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;

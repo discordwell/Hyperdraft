@@ -284,16 +284,17 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
 
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
+    const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
+    const what = l?.way.lane.flags.some((f) => f.startsWith("through")) === true ? "through" : "guard";
     if (p.lit > 0.02) {
       pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
       // What it is for stands on it until the fish lies there.
-      sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), clamp(1.5 * p.lit) * (1 - p.on), clock);
+      sign(g, what, p.cx, p.cy, Math.min(19, p.ry * 0.62), clamp(1.5 * p.lit) * (1 - p.on), clock);
     } else if (b.planning) {
-      const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
       if (l !== undefined && !l.guarded && l.live) {
         const open = clamp(l.open) * (1 - looks);
         pool(g, rim(p.cx, p.cy, p.rx * 0.74, p.ry * 0.86, p.square, clock, null, 0), { x: p.cx, y: p.cy }, p.rx, 0, 0, open);
-        sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), 0.9 * open, clock);
+        sign(g, what, p.cx, p.cy, Math.min(19, p.ry * 0.62), 0.9 * open, clock);
       }
     }
   }

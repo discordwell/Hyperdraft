@@ -396,7 +396,7 @@ export type Won = { readonly fight: string; readonly gold: number; readonly heal
  * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
  * the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice; and a run lost ends there.
  */
-export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
+export type Land = { readonly obs: LtObs; /** Null where no fight was seen to end here (a run opened again on its reward, a stop that gives cards away). */ readonly view: LtView | null; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
 
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
@@ -600,7 +600,7 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
+  "air", "pricks", "twice", "quick", "parting", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
   "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id

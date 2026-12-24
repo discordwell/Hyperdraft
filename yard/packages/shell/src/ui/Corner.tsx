@@ -11,6 +11,7 @@ import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER, sendOf } from "../app/store.ts";
 import type { DesignBox } from "../game.ts";
+import { keptIn } from "../kept/shelf.ts";
 import { PHONE } from "../theme/css.ts";
 import { Z } from "../wiki/StepBack.tsx";
 import { wiki } from "../wiki/store.ts";
@@ -164,7 +165,7 @@ const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) +
  * over the corner too, "bar" leaves the run bar's place to it. `inert`: something lies over all of it.
  *
  * It is live over the game's own drawers and the shell's settings. A page of settings of the game's own (`Views.settings`)
- * holds its own way out, and lies over it. In a game with the wiki every game is to have (game.ts `WikiParts.frame`) it is
+ * and a kept run's (kept/Layer.tsx) hold their own way out, and lie over it. In a game with the wiki every game is to have (game.ts `WikiParts.frame`) it is
  * live over that too: the wiki's sign shuts it, and another sign shuts it and opens what it opens, for what stands under
  * the wiki is the page as it was.
  *
@@ -177,7 +178,7 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
   const send = useMemo(() => sendOf(store), [store]);
   const el = useRef<HTMLDivElement>(null);
   const drawer = snap.shell.drawer;
-  const under = props.panel === "covers" || (drawer === SETTINGS_DRAWER && store.game.views.settings !== undefined);
+  const under = props.panel === "covers" || (drawer !== null && (drawer === SETTINGS_DRAWER ? store.game.views.settings !== undefined : keptIn(drawer) !== null));
   const overWiki = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && store.game.wiki?.frame !== undefined;
   useLayoutEffect(() => {
     const at = el.current!, page = at.closest<HTMLElement>('[data-region="app"]');

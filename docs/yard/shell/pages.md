@@ -125,6 +125,8 @@ The shell counts each finished run by itself. A game says where it stands and wh
 `whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
 `<LastRuns />` on the title, `<BeatBy />` and `<EndLine />` on an ending. A streak ends at a loss; a run given up counts as
 neither, and the question before it is given up says so. A browser that finished no run sees none of it.
+The row goes from the oldest run at the left to the newest at the right, each mark with its date. A run he keeps on its ending has a page behind
+its mark: [kept-runs.md](kept-runs.md).
 
 ## How a run starts
 
@@ -424,8 +426,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 A game's script takes five seconds and more on a poor line. The build draws the title in Node, for each size and for what a
 browser keeps, and puts it into the page (`node/early.ts`, `src/app/early.ts`). A press on any of its buttons is kept, the button
 lit, and made once the script stands. The title's letters and the script are asked for after the title itself, and the script
-starts once the title is on the screen. `display: "block"` on a `FontFace` has its words wait for it there too; absent they swap.
-A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
+starts once the title is on the screen. Its words wait for their own face, three seconds at most, unless the `FontFace` says
+another `display`. A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures
 
@@ -444,8 +446,9 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - A game that would rather choose its copies has a `client/small.ts` and gives its `?sheets` as `ArtTable.small`: which
   pictures, how large, which first. No drawing in code stands in for those: a place whose copy is not here yet is empty.
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
-  has its canvas behind the title's own pictures. The wiki comes once the first page of the run has all its pictures, on a title
-  he has stood on for two seconds, or at once as he points at its button.
+  has its canvas behind the title's own pictures. A small picture that part makes for a page (`laterStills`) does not hurry it:
+  the story's pictures and the page's own come first. The wiki comes once the first page of the run has all its pictures, on a
+  title he has stood on for two seconds, or at once as he points at its button.
 - The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
   is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
 - A page waits for its pictures by itself, five seconds at the most, and the page before it stands until then. What cannot be read

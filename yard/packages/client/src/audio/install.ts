@@ -14,10 +14,12 @@ import { STAGGER_AT } from "../shared/theme/weight.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
-import { stageStands } from "../stage/reach.ts";
+import { onFoot } from "../run/on-foot.ts";
+import { stageStands, wayIn } from "../stage/reach.ts";
 import type { Where } from "./beds.ts";
 import { airOf, bedsFor } from "./beds.ts";
 import type { Heard, SoundCtx } from "./cues.ts";
+import type { Floor } from "./door.ts";
 import { listen } from "./door.ts";
 import type { EngineState, Meter, SoundLog } from "./engine.ts";
 import { AudioEngine } from "./engine.ts";
@@ -63,6 +65,8 @@ export function whereOf(s: Snapshot, content: Content): Where {
 /** Out of doors, under the ground and on the quay he stands on stone; anywhere else on boards. */
 const STONE: ReadonlySet<string> = new Set(["air.street", "air.dock", "air.cellar", "air.fire", "air.works", "air.hall"]);
 
+const floorOf = (caseId: string | undefined): Floor => (caseId !== undefined && STONE.has(airOf(caseId)) ? "stone" : "wood");
+
 /** What a cue's sound may read of the page: who strikes with what, what is being played, who still stands. */
 function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" | "actor" | "blow"> {
   const { content } = store.game;
@@ -86,7 +90,6 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
     if (cue.t === "event" && cue.event.e === "cardMoved" && cue.event.from === "hand" && cue.event.to === "resolving") playing = (faceOf(store, cue.event.card)?.card ?? null) as CardId | null;
     if (cue.t === "block" && cue.block === "play" && cue.edge === "end") playing = null;
     const within = cue.t === "event" || cue.t === "block" ? cue.within : [];
-    const id = s.encounter?.case.id;
     return {
       content,
       card: within.includes("play") && !within.includes("trigger") ? playing : null,
@@ -96,7 +99,8 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
       knelt,
       standing: (d.view.encounter?.enemies.length ?? 0) + (s.stage?.waiting.length ?? 0),
       pairs: s.obs !== null && pairsMatter(content, s.obs.run),
-      floor: id !== undefined && STONE.has(airOf(id)) ? "stone" : "wood",
+      floor: floorOf(s.encounter?.case.id),
+      ...(cue.t === "event" && cue.event.e === "encounterStarted" && !d.snap && s.obs !== null && onFoot(s.obs, content) ? { laid: true as const } : {}),
       screen: s.screen,
     };
   };
@@ -129,7 +133,7 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
     }
   });
   listen((name, told) => {
-    const heard = toldSounds(name, told, (what) => performance.now() - last[what]);
+    const heard = toldSounds(name, { floor: floorOf(store.getSnapshot().encounter?.case.id), ...told }, (what) => performance.now() - last[what]);
     if (name === "fly") flew = performance.now();
     for (const h of heard) hear("picture", h);
   });
@@ -143,7 +147,7 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
       settings = s.settings;
       engine.setSettings(settings);
     }
-    const now = pageOf(s);
+    const now = pageOf(s, wayIn(store).get() === "outside");
     for (const h of pageSounds(page, now)) hear("page", h);
     page = now;
     engine.setBeds(bedsFor(whereOf(s, content)));

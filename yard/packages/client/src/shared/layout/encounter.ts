@@ -520,8 +520,8 @@ const RISES = { low: 24, high: 42 } as const;
 export const KEPT = { side: 46, gap: 7, small: 30, two: 26 } as const;
 /** The photograph on what he keeps, and the gap after it (ui/his/style.ts `.fight-kept .leaf-photo`). */
 const PHOTO = 54;
-/** The room the file of six steps, the longest there is, needs at u = 1 to be read. */
-const FILE_W = 640;
+/** The room the last case's file, the longest there is, needs at u = 1 to be read: four open steps with their names, three that wait, and the house. */
+const FILE_W = 760;
 /** How what he keeps lies there: how large each thing is, in one row or in two, and how wide it is in all, with the kit of the last act. */
 export type KeptAt = { readonly rows: 1 | 2; readonly side: number; readonly w: number };
 /**

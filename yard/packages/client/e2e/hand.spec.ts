@@ -146,3 +146,34 @@ test("what a card's explanation says lies on no card of the hand, whichever card
   }
   expect(errors).toEqual([]);
 });
+
+// Regression (played, 2026-12-24): a card that UNDO gave back lay over half of its neighbour while the row slid open for it.
+test("a card that UNDO gives back lies beside the others from its first frame on", async ({ page }) => {
+  const errors = watchErrors(page);
+  await chained(page, "&sharp=0.4");
+  await waitIdle(page);
+  const cards = page.locator("[data-hand-uid]");
+  const n = await cards.count();
+  await page.evaluate(() => {
+    const y = (window as unknown as { __yard: { legal(): readonly { readonly key: string; readonly name: string }[]; act(key: string): Promise<unknown> } }).__yard;
+    return y.act(y.legal().find((l) => l.key.startsWith("play:") && /Duck|Rough Up/.test(l.name))!.key);
+  });
+  await expect(cards).toHaveCount(n - 1);
+  await page.waitForTimeout(400);
+  const covered = await page.evaluate(async (n) => {
+    // Slow enough that every frame of a slide would be seen.
+    document.documentElement.style.setProperty("--pace", "20");
+    document.querySelector<HTMLElement>('[data-control="undo"]')!.click();
+    const seen: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const row = [...document.querySelectorAll("[data-hand-uid]")].map((el) => el.getBoundingClientRect());
+      if (row.length < n) continue;
+      row.forEach((r, k) => k > 0 && row[k - 1]!.right > r.left + 1 && seen.push(`card ${k + 1} lies ${Math.round(row[k - 1]!.right - r.left)} px on the one before it`));
+    }
+    return [...new Set(seen)];
+  }, n);
+  await expect(cards).toHaveCount(n);
+  expect(covered).toEqual([]);
+  expect(errors).toEqual([]);
+});
