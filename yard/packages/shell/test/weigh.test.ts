@@ -37,12 +37,15 @@ it("weighs a file as it goes over the line, by its address in the page", () => {
     "assets/page.js": { type: "chunk", code },
     "assets/hero.webp": { type: "asset", source: new Uint8Array(150 * 1024) },
     "assets/sheet.css": { type: "asset", source: "é".repeat(512) },
+    // A script of its own (a worker, a frame's page) goes over the line packed as the page's do.
+    "assets/table.js": { type: "asset", source: code },
   } as unknown as Parameters<typeof kbIn>[0];
   const kb = kbIn(bundle);
   expect(kb("./assets/hero.webp")).toBe(150);
   expect(kb("assets/sheet.css")).toBe(1);
   expect(kb("./assets/page.js")).toBeGreaterThan(0);
   expect(kb("./assets/page.js")).toBeLessThan(1);
+  expect(kb("./assets/table.js")).toBe(kb("./assets/page.js"));
   expect(kb("./assets/elsewhere.webp")).toBe(0);
 });
 

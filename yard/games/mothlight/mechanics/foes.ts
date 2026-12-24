@@ -366,6 +366,7 @@ const onOne = (es: EncSim): boolean => countOf(es, "wins") > 0;
 /** What the wick's own rules count now (wick.ts). */
 const countOf = (es: EncSim, of: CountOf): number =>
   evalAmount(es, { base: 0, per: 1, of: { count: "mech", id: WICK, of } }, { source: { src: "case" }, target: null, subject: null, paired: false });
+/** The health of all who have still to come in. */
 export const healthToCome = (es: EncSim): number =>
   toCome(es, mechState(es, foes) as unknown as Fight).reduce((n, [id, hp]) => n + (hp ?? healthOf(es, id)), 0);
 
