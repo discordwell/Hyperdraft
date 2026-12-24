@@ -33,7 +33,7 @@ const ghost = { name: 'Ghost', form: 'twiglet', kind: 'ghost', size: 'small', ar
 const benchOf = (name: string) => ({ some: ['y00', 'y01'], none: [], full: ['y00', 'y01', 'y02', 'y03'] })[name.split(',')[0]]!;
 
 /** That position, with these cards in the hand. */
-async function sit(name: string, hand: string[]) {
+async function sit(name: string, hand: string[], also: { cards?: Record<string, object>; moves?: Partial<Move>[] } = {}) {
   const held = all[name], bench = benchOf(name), side = { candles: 4, deck: 9, used: [] };
   const board = {
     turn: 3, whose: 'you', deciding: 'main', turn_of: 'you', no_attack_yet: false,
@@ -41,9 +41,11 @@ async function sit(name: string, hand: string[]) {
     cards: {
       ...Object.fromEntries(['x0', 'x1', ...bench, 'y10', 'y11'].map((id) => [id, creature(id, id.startsWith('x') ? 'grown' : 'small')])), g0: ghost,
       ...Object.fromEntries(hand.map((id) => [id, { name: id, form: 'twiglet', art: '', text: '', ...held[id].card }])),
+      ...also.cards,
     },
   };
   const moves: Move[] = hand.flatMap((source) => held[source].moves.map(([id, kind, placement, targets, modes, why_not]) => ({ id, label: id, kind, source, targets, modes, placement, why_not, x: null, chance: false, attackers: [], blocks: [] })));
+  for (const m of also.moves ?? []) moves.push({ ...moves[0], placement: null, modes: [], why_not: null, ...m });
   const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null };
   const page = {
     id: 'm1', game: 'kindling', level: 'hard', decks: { you: { id: 'orchard', name: 'A' }, foe: { id: 'storm', name: 'B' } }, last: 0,
@@ -134,4 +136,19 @@ it('a creature let go on one of a full bench is not burnt', async () => {
   await sit('full, not fed', ['twiglet']);
   expect(await drop('twiglet', 'y03', 'body')).toMatchObject({ made: null, note: FULL });
   expect(await drop('twiglet', 'y03', 'cups')).toMatchObject({ made: 'feed' });
+});
+
+it('pressing the finger over a creature with a power takes it up, and the cards it asks for are lit', async () => {
+  const power = { kind: 'power', source: 'y00', modes: [0] };
+  await sit('some, not fed', ['bellows', 'temper'], {
+    cards: { y00: { ...creature('y00', 'small'), powers_left: 1, marks: { power: 'It has a power it has not used this turn' } } },
+    moves: ['bellows', 'temper'].map((id) => ({ ...power, id: `power:y00:${id}:0`, label: id, targets: [id] })),
+  });
+  const finger = document.querySelector('[data-thing=y00] .kin-reach')!;
+  lies = finger;
+  pointer(finger, 'pointerdown', THERE);
+  lies = document.querySelector('.kin');
+  pointer(lies!, 'pointermove', [560, 300]);
+  await waitFor(() => expect(document.querySelector('.t-play')).toHaveAttribute('data-holding'), SOON);
+  expect([...document.querySelectorAll('.t-hand-card[data-can=spot]')].map((e) => (e as HTMLElement).dataset.thing)).toEqual(['bellows', 'temper']);
 });

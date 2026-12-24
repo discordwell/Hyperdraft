@@ -192,6 +192,8 @@
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 /* The heart, the paws and the marks say what they mean themselves (`data-own-touch`, kit/signs.ts); a press goes through them to the creature. */
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+/* The finger stands over the head, where nothing of the creature is: this lies under it and is pressed as the creature is. */
+.kin-reach { position: absolute; z-index: 1; width: max(calc(var(--s) * 1.5), 38px); height: max(calc(var(--s) * 1.5), 38px); translate: -50% -50%; border-radius: 50%; }
 .kin-mouth, .t-place.kin-mouth { position: absolute; left: 0; top: calc(var(--down) * var(--u)); width: calc(var(--wide) * var(--u)); translate: -50% 0; }
 .kin-mouth > .kin-part { left: 0; bottom: 0; width: 100%; height: calc((var(--up) + var(--down)) * var(--u)); translate: none; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
@@ -235,6 +237,9 @@
 .kin-hand .t-hand-card { aspect-ratio: 1 / 1.34; }
 .kin-hand .t-hand-card::after { display: none; }
 .kin-hand .t-hand-card[data-can=use] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066, 0 0 calc(12 * var(--u)) #fff2bcaa; }
+/* What is held asks for one of them: the light a creature has that can answer, and the brighter one of whoever is pointed at. */
+.kin-hand .t-hand-card[data-can=spot] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 0 0 2px #fff7dc, 0 0 calc(16 * var(--u)) calc(5 * var(--u)) #ffe98a; }
+.kin-hand .t-hand-card[data-aimed] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 0 0 3px #fffbe8, 0 0 calc(26 * var(--u)) calc(11 * var(--u)) #ffd75c; }
 .kin-hand .t-hand-card:not([data-can]) .kin-slip, .kin-hand .t-hand-card[data-can=no] .kin-slip { filter: brightness(.9) saturate(.85); }
 .kin-hand .t-fate { display: none; }
 .kin[data-over] .kin-hand { translate: 0 130%; transition: translate .5s .55s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } /* it is over: the theatre stands there */
