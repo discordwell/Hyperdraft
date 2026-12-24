@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
-import type { Deck } from '../../types';
+import type { Deck, Who } from '../../types';
 import { bodyOf, benchOf, hallOf } from './art';
 import { Hook, Trolley } from './Crane';
 import { Cutout } from './Machine';
@@ -13,10 +13,10 @@ import { nowOf, settles } from './strike';
 import { SHOPS, type Card, type Shop } from './types';
 
 /** How heavily each comes down, as its body on the table would (`bulkOf`): a deck says nothing of it. */
-const HEAVY: Record<Shop, number> = { forge: 0.92, bulwark: 0.83, ethos: 0.58, mirth: 0.5 };
+export const HEAVY: Record<Shop, number> = { forge: 0.92, bulwark: 0.83, ethos: 0.58, mirth: 0.5 };
 /** Ms: the crane runs to that side, lets the new one down on the chain, and draws its hook up again. */
 const RUNS = 130, DOWN = 330, UP = 520;
-const FALLS = 'cubic-bezier(.45, 0, .9, .62)';
+export const FALLS = 'cubic-bezier(.45, 0, .9, .62)';
 const narrow = () => window.matchMedia?.('(max-width: 700px)');
 const usePhone = (): boolean => useSyncExternalStore((then) => { const m = narrow(); m?.addEventListener('change', then); return () => m?.removeEventListener('change', then); }, () => !!narrow()?.matches);
 
@@ -58,6 +58,36 @@ export function DoorHall({ you, foe }: { you: string; foe: string }) {
 
 const cardOf = (deck: Deck): Pick<Card, 'name' | 'art'> => ({ name: deck.name, art: deck.art ?? '' });
 
+/** Dust from under what has just come down, on a canvas at its foot. Ends it: what is given back. */
+export function puffs(canvas: HTMLCanvasElement | null, heavy: number): () => void {
+  const g = canvas?.getContext('2d'), { width: w = 0, height: h = 0 } = canvas?.getBoundingClientRect() ?? {};
+  if (!canvas || !g || !w) return () => {};
+  [canvas.width, canvas.height] = [w, h];
+  const paint = dust({ x: w / 2, y: h * 0.7 }, w * 0.72, 0.5 + 0.5 * heavy), from = nowOf();
+  let loop = 0;
+  const tick = () => {
+    g.clearRect(0, 0, w, h);
+    loop = paint(g, Math.max(0, nowOf() - from) / 1000) ? requestAnimationFrame(tick) : 0;
+  };
+  tick();
+  return () => {
+    cancelAnimationFrame(loop);
+    g.clearRect(0, 0, 9999, 9999);
+  };
+}
+
+/** One of the two that were picked, where it stood on the screen as the door was left: the match takes it up from there (Begin.tsx). */
+export interface Left { deck: string; card: Pick<Card, 'name' | 'art'>; flip: boolean; box: DOMRect; at: number }
+const left: Partial<Record<Who, Left>> = {};
+/** So long after the door it is still the same way in, ms. */
+const SAME_WAY = 10000;
+export const leftAtDoor = (who: Who): Left | null => (left[who] && performance.now() - left[who].at < SAME_WAY ? left[who] : null);
+
+/** One of them as it stands there, with its shadow and the small movements of its engine. */
+export const Standing = ({ card, flip }: { card: Pick<Card, 'name' | 'art'>; flip: boolean }) => (
+  <div><Cutout card={card} shade flip={flip} className="clk-cast" /><Cutout card={card} flip={flip} /></div>
+);
+
 export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
   const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? -1 : 1, card = cardOf(deck);
   if (shown) seen.current = shown; // they go as they were
@@ -71,31 +101,27 @@ export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | nu
     say('thud', { after: lands / 1000, gain: heavy * 8 - 4, pan });
     if (!moves) return;
     const high = el.getBoundingClientRect(), down = el.animate([{ transform: `translateY(${-high.bottom}px) rotate(${way * 3}deg)`, easing: FALLS }, { transform: 'none' }], { duration: DOWN, delay: RUNS, fill: 'backwards' });
-    let loop = 0;
-    const g = floor.current?.getContext('2d');
+    let ends = () => {};
     down.onfinish = () => {
       el.animate(settles(heavy, 1.3), { duration: 420 });
-      const { width: w = 0, height: h = 0 } = floor.current?.getBoundingClientRect() ?? {};
-      if (!g || !w) return;
-      [floor.current!.width, floor.current!.height] = [w, h];
-      const paint = dust({ x: w / 2, y: h * 0.7 }, w * 0.72, 0.5 + 0.5 * heavy), from = nowOf(), tick = () => {
-        g.clearRect(0, 0, w, h);
-        loop = paint(g, Math.max(0, nowOf() - from) / 1000) ? requestAnimationFrame(tick) : 0;
-      };
-      tick();
+      ends = puffs(floor.current, heavy);
     };
     return () => {
       down.cancel();
-      cancelAnimationFrame(loop);
-      g?.clearRect(0, 0, 9999, 9999);
+      ends();
     };
     // Once for each that comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deck.id]);
-  const flip = bodyOf(card as Card).looks !== way;
+  const flip = bodyOf(card as Card).looks !== way, own = useRef<HTMLDivElement>(null), is = useRef({ deck: deck.id, card, flip });
+  useLayoutEffect(() => { is.current = { deck: deck.id, card, flip }; });
+  useLayoutEffect(() => {
+    const stood = own.current!;
+    return () => void (left[yours ? 'you' : 'foe'] = { ...is.current, box: stood.getBoundingClientRect(), at: performance.now() });
+  }, [yours]);
   return (
-    <div className="clk-stood" data-side={yours ? 'you' : 'foe'} data-open={shown ? '' : undefined}>
-      <div ref={stands} className="clk-stands-door"><div><Cutout card={card} shade flip={flip} className="clk-cast" /><Cutout card={card} flip={flip} /></div></div>
+    <div ref={own} className="clk-stood" data-side={yours ? 'you' : 'foe'} data-open={shown ? '' : undefined}>
+      <div ref={stands} className="clk-stands-door"><Standing card={card} flip={flip} /></div>
       <canvas ref={floor} aria-hidden />
       {!!open?.makes?.length && <div className="clk-five" aria-hidden>{open.makes.map((art, i) => <span key={art} style={{ '--i': i } as CSSProperties}><Cutout card={{ name: '', art }} /></span>)}</div>}
     </div>

@@ -38,6 +38,17 @@ export function layCourt() {
   void document.fonts?.load?.('40px Nib', '0123456789').catch(() => {});
 }
 
+/** A picture, unpacked, to be drawn from: asked for once. */
+const whole = new Map<string, Promise<HTMLImageElement>>();
+export function unpacked(src: string): Promise<HTMLImageElement> {
+  const had = whole.get(src);
+  if (had) return had;
+  const img = new Image(), made = (img.src = src, img.decode().then(() => img));
+  whole.set(src, made);
+  made.catch(() => whole.delete(src));
+  return made;
+}
+
 const idle = (then: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(then, { timeout: 1500 }) : setTimeout(then, 200));
 let queue: [string, number][] = [];
 let running = false;
