@@ -192,13 +192,17 @@ function touch(m: Media): void {
   m.el.load?.();
 }
 
-/** Gives the element its file, which begins to come. */
+/** Gives the element its file, which begins to come; again, where it did not come before: such an element asks for nothing by itself any more. */
 function ask(m: Media): void {
   m.asked = true;
+  if ((m.el.error ?? null) !== null) m.held ??= m.el.src;
   if (m.held !== null) m.el.src = m.held;
   m.held = null;
   m.el.preload = "auto";
 }
+
+/** So long after its file did not come does a bed ask for it again, s, one time after the other. After the last it is named, and each press asks once more. */
+const AGAIN = [1, 4, 15, 40] as const;
 
 /** `HTMLMediaElement.HAVE_ENOUGH_DATA`: at the pace its file comes it will play through. */
 const ENOUGH = 4;
@@ -650,18 +654,37 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // to pause()". Nor is one cut short because the page was hidden, which plays again as the page shows (`shown`).
       // Regression (2026-12-23): it was held for broken, and a page hidden while its track still loaded had no music from
       // then on.
-      let tries = 0;
+      let tries = 0, missed = 0;
+      // A line that breaks for a moment, or a server that begins anew, is no fault of the file's. Regression (2026-12-24, one
+      // who played the hosted page): two tracks that did not come once were silent from then on, named as of a kind the
+      // browser does not play.
+      const again = () => {
+        now.playing = false;
+        const wait = AGAIN[missed++];
+        if (wait !== undefined) return void setTimeout(() => {
+          if (this.beds.get(id) === now && !this.hidden && !now.playing && now.error === null) now.resume?.();
+        }, wait * 1000);
+        now.error = `its file did not come, asked for ${missed} times (${el.src})`;
+        if (missed === AGAIN.length + 1) this.noteError(`bed ${id}: ${now.error}`);
+        this.layBeds();
+      };
+      // One that breaks off while it plays.
+      el.onerror = () => {
+        if (this.beds.get(id) === now && now.playing) again();
+      };
       now.resume = () => {
         const mine = ++tries;
         ask(m);
         void el.play().then(
           () => {
             if (this.beds.get(id) !== now) return;
+            missed = 0;
             fadeIn();
             this.layBeds();
           },
           (e: unknown) => {
             if (this.beds.get(id) !== now || this.hidden || mine !== tries) return;
+            if ((el.error ?? null) !== null) return again();
             fail(String(e));
             this.layBeds();
           },

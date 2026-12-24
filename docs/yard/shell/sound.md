@@ -77,6 +77,9 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 - **A sound's takes are as loud as each other**, to 1.5 dB: one that stands further off is brought in.
 - **No page is silent while its music is on the way.** The last page's ground plays on until this page's is heard, a drawn
   loop or a file. A bed stands louder or softer beside the others by its `level`, dB.
+- **A bed whose file does not come is asked for again**, after 1, 4, 15 and 40 s and then at each press, over the last page's
+  music. Only after the fifth time is it named among the player's errors, by its address. Until 2026-12-24 one that did not
+  come once was silent for the rest of the visit.
 - **The first press is heard at once.** Each of the interface's sounds is drawn before any loop is; with `early` that is
   done before anybody has pressed, and what sound comes out of is made then too and waits for the press to wake it.
 - **Drawing never holds the hand.** What is asked for is drawn at once. Every other take, and the loop of a page to come, is
