@@ -1,5 +1,4 @@
 import { cuirass, hanging } from './armour.ts';
-import { keeper } from './bones.ts';
 import type { Group, Object3D } from 'three';
 import { both, box, egg, loft, rod, cord, plate, ring, group } from './materials.ts';
 import { P } from './palette.ts';
@@ -41,7 +40,7 @@ function belt(p: Object3D, w: number, d: number) {
   }
 }
 export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
-  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
+  const scuff = id === 'scuff', old = id === 'wheels',
     knight = id === 'unbending', levy = id === 'levy', shade = id === 'velvet';
   if (knight) { cuirass(p, rank);
     if (raw === 'knight_captain') {
@@ -53,7 +52,6 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
       for(const s of both) loft(p,P.dusk,[[16,4,11,s*21],[27,8,14,s*19],[33,4,9,s*14]],.74,.055);
     }
      return; }
-  if (lord) { keeper(p); return; }
   rod(p, P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
   if (scuff) {
     loft(p, dye, [[-10, 16, 13], [-7, 17, 13], [-4, 16, 12], [1, 15, 11], [4, 13, 10], [11, 14, 11], [21, 16, 11], [26, 14, 10], [30, 8, 8]], .86, .044, 1.1);
