@@ -1081,12 +1081,14 @@ export const AGAINST: Proofs = {
   // ---- Every Man Has His Price ------------------------------------------------------------------------------------------------
   "price-own": {
     says: "no",
-    shows: "At the Gilded Bell the Bouncer asks for lips. Given a Duck, which has them, he can still be paid off the turn after; given a Jab he cannot.",
+    shows: "At the Gilded Bell the Bouncer asks for lips. Given a Duck, which has them, he can still be paid off the turn after; given a Jab he cannot. At Five at Table each takes any card, and there is no envelope.",
     plays: [],
     pack: () => {
       const bell = plays(inside("last_call_at_the_gilded_bell", [card("Price", PRICE), card("D", "duck"), card("J", "jab"), card("J2", "jab"), card("J3", "jab")]), PRICE);
       expect(left(bell, "bouncer")).toBe(1);
       expect(["duck", "jab"].map((id) => left(ends(gives(bell, id, "bouncer")), "bouncer"))).toEqual([1, 0]);
+      const table = seen(plays(inside("five_at_table", [card("Price", PRICE), card("D", "duck"), card("J", "jab")]), PRICE)).enemies;
+      expect(new Set(table.map((e) => [e.answer?.symbol, e.bribe?.left].join()))).toEqual(new Set(["wild,"]));
     },
   },
   "price-spent": {

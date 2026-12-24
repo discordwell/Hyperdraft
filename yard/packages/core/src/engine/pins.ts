@@ -6,9 +6,10 @@ import type { EncSim } from "../rules.ts";
 import type { EffectSource, EnemyState } from "../state.ts";
 import type { EnemyUid } from "../ids.ts";
 import type { Op, PinOp } from "../ops.ts";
+import { idiv } from "../math.ts";
 
 /** How many wilds he is worth now. */
-export const pinWorth = (e: Pick<EnemyState, "hp">, op: Pick<PinOp, "per">): number => Math.floor(Math.max(0, e.hp) / op.per);
+export const pinWorth = (e: Pick<EnemyState, "hp">, op: Pick<PinOp, "per">): number => idiv(Math.max(0, e.hp), op.per);
 
 /** Whom a card that pins can be played on: those worth at least one. Null for a card that pins nobody. */
 export function pinnable(targets: readonly EnemyState[], effect: readonly Op[]): EnemyUid[] | null {
