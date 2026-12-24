@@ -98,18 +98,30 @@ export function overBudget(has: FigureCosts): readonly string[] {
   ];
 }
 
-/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files (`for`: which of them; `beside`: what else has to lie there). */
-type Needs = { readonly for: readonly string[]; readonly joints: readonly string[]; readonly beside?: readonly string[] };
+/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files (`for`: which of them; `beside`: what else has to lie there; `fur`: they are to have fur, and stand without it where their file says nothing of one). */
+type Needs = { readonly for: readonly string[]; readonly joints: readonly string[]; readonly beside?: readonly string[]; readonly fur?: boolean };
+function needsOf(file: string): Needs | null {
+  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Needs) : null;
+  return needs !== null && needs.for.includes(basename(file)) ? needs : null;
+}
 /** What of a figure is not as the game needs it, each in words: told as the game is built, for on the page the whole stage would be gone. */
 export function wanting(file: string, glb: Buffer): readonly string[] {
-  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Needs) : null;
-  if (needs === null || !needs.for.includes(basename(file))) return [];
+  const needs = needsOf(file);
+  if (needs === null) return [];
   const { gltf } = open(glb), has = new Set((gltf.nodes ?? []).flatMap((n) => n.extras?.joint ?? [])), without = needs.joints.filter((j) => !has.has(j)), lost = (needs.beside ?? []).filter((name) => !existsSync(join(dirname(file), name)));
   return [
     ...(without.length > 0 ? [`it has no joint ${without.join(", ")}`] : []),
     ...((gltf.scenes ?? []).some((s) => s.extras?.["kit"] !== undefined) ? ["what it says of itself is still called `kit` and not `figure`, so nothing on it swings and no hand of it shuts"] : []),
     ...(lost.length > 0 ? [`${lost.join(", ")} should lie beside it`] : []),
   ];
+}
+
+/** What of a figure is not as it is meant to be though it can stand in the game, in words: a body without the data of its fur is drawn with none, and nobody is told on the page. */
+export function lacking(file: string, glb: Buffer): readonly string[] {
+  if (needsOf(file)?.fur !== true) return [];
+  const { gltf } = open(glb), said = (gltf.scenes ?? []).some((s) => ((s.extras?.["figure"] ?? s.extras?.["kit"]) as { fur?: { long?: number } } | undefined)?.fur?.long);
+  const on = (gltf.meshes ?? []).flatMap((m) => m.primitives).filter((p) => p.attributes["_FUR"] !== undefined);
+  return said && on.length > 0 ? [] : [`its file says nothing of its fur (${on.length === 0 ? "no _FUR on its points" : "no `fur.long` in what it says of itself"}), so it is drawn without`];
 }
 
 /** The file again, with these views' bytes in place of what they had: every view one after the other, so what lies behind a smaller one moves up. */
@@ -211,6 +223,8 @@ export function yardFigures(cache: string): Plugin {
       if (!existsSync(file)) return null;
       const wants = wanting(file, readFileSync(file));
       if (wants.length > 0) this.error(`the figure ${basename(file)} cannot stand in the game: ${wants.join("; ")} (${join(dirname(file), "needs.json")})`);
+      const lacks = said.has(file) ? [] : lacking(file, readFileSync(file));
+      if (lacks.length > 0) this.warn(`the figure ${basename(file)} is not as it is meant to be: ${lacks.join("; ")}`);
       const over = said.has(file) ? [] : overBudget(costsOf(readFileSync(file)));
       said.add(file);
       if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")} (packages/shell/bin/lighten.ts makes one light)`);
