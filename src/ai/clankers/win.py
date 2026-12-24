@@ -392,7 +392,7 @@ def key(s: C.State) -> tuple:
     names = s.names
     return (s.fought, tuple(sorted([p.card.name for p in s.yard])), tuple([(a.key, a.ctx) for a in s.asks]), tuple([
         (q.life, q.compute, q.programs, q.welded > 0, len(q.spent), tuple(sorted([names[x].name for x in q.hand])),
-         tuple(sorted([like(r) for r in q.floor])), tuple(sorted([m.card.name for m in q.machines]))) for q in s.seats]))
+         tuple(sorted([like(r) for r in q.floor])), tuple(sorted([(m.card.name, m.dmg) for m in q.machines]))) for q in s.seats]))
 
 
 def _waves(s: C.State, me: int, can: list[C.Robot], rest: int) -> list[list[str]]:

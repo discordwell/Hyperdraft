@@ -315,7 +315,7 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
                       "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
                       "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
-    left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines}
+    left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
             "workshop_after": max(0, then.seats[1 - s.active].life),
@@ -399,7 +399,7 @@ def _told(board: dict[str, Any]) -> str:
                    f"{val(s['compute_next_turn'])} compute next turn, {val(s['hand_size'])} cards in hand, {val(s['library'])} in the deck.")
         out += [f"  {robot(x)}" for x in ids(s["robots"])] or ["  no robots"]
         if ids(s["machines"]):
-            out.append("  machines: " + ", ".join(name(x) + (f", with water for {val(c['water'])} more hits" if (c := known(x)) and "water" in c else "")
+            out.append("  machines: " + ", ".join(name(x) + (f", lasts {val(c['water'])} more attacks" if (c := known(x)) and "water" in c else "")
                                                    for x in ids(s["machines"])))
         if ids(s["programs_run"]):
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))

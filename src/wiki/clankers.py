@@ -93,7 +93,7 @@ MANUAL = (
         ("Can parts be welded on a drone?", "No."),
     ), "test_a_drone_climbs_down_and_stands_guard_after_its_robot_attacked"),
     ("programs", "Programs and machines", (
-        "A program does what it says and is gone. A machine stands in your workshop and works on every turn. A Workshop Sprinkler works until it is empty.",
+        "A program does what it says and is gone. A machine stands in your workshop and works on every turn.",
     ), (
         ("Can a machine be attacked?", "No."),
         ("Do a program’s hits go from the outside in?", "Yes, like every hit."),
@@ -114,7 +114,7 @@ MANUAL = (
         "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
         "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
         "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] whoever knocks this off is hit for so much. [stops] What is left of a hit goes no further, "
-        "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N5}] So many hits are left in a Workshop Sprinkler, and then it is gone.",
+        "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
         "Parts: [cuts] the outermost one of the other robot comes off, [sheds] one of its own does, [takes] what it knocks off is yours, [returns] what comes off it goes back to your hand, "
         "[moves] they go to another robot, [heap {N0}] from the yard they cost nothing. [mount +{N2}] So many more mounts, [mount {N0}] or it takes none.",
         "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] more compute next turn, [price -{N2}] something costs less, "

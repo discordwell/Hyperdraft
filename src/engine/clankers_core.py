@@ -733,13 +733,6 @@ def resolve_fight(s: State) -> None:
         for c in cards:
             if "through" in c.on:
                 c.on["through"](s, a, r, None, n=left)
-    for m in s.seats[d].machines:
-        if "wets" in m.card.on:
-            for r, _, _ in went:
-                if r.body > 0:
-                    strike(s, a, r, m.card.on["wets"])
-                    if s.log:
-                        s.log[-1]["machine"] = m.id
     s.sent, s.blocks, s.fought, s.phase = [], {}, True, "main"
     settle(s)
     for r, b, *_ in pairs:
@@ -749,23 +742,20 @@ def resolve_fight(s: State) -> None:
 
 
 def water(m: Piece) -> int:
-    """How many robots a machine that hits those who attack can still hit."""
-    held = m.card.on.get("water", 0)
-    return held - m.dmg if held else 999
+    """How many more attacks a machine lasts that hits those who attack."""
+    return m.card.on["water"] - m.dmg
 
 
 def _guard(s: State, m: Piece) -> None:
-    """A machine of who is attacked hits the robots on their way, in the order they were sent, while there is water in it."""
+    """A machine of who is attacked hits each robot on its way there. That empties it a little each time."""
     a, d = s.active, 1 - s.active
     for x in s.sent:
-        r = find(s, x)[1]
-        if r.body > 0 and water(m) > 0:
-            m.dmg += 1
-            strike(s, a, r, m.card.on["guards"])
-            if s.log:
-                s.log[-1]["machine"] = m.id
+        strike(s, a, find(s, x)[1], m.card.on["guards"])
+        if s.log:
+            s.log[-1]["machine"] = m.id
+    m.dmg += 1
     settle(s)
-    if water(m) <= 0 and "refills" not in m.card.on:
+    if water(m) <= 0 and s.phase != "over":
         s.seats[d].machines.remove(m)
         note(s, "dry", machine=m.id, seat=SEATS[d])
 
@@ -929,8 +919,6 @@ def start_turn(s: State) -> None:
             p.used = False
     for m in seat.machines:
         m.used = False
-        if "refills" in m.card.on:
-            m.dmg = 0
     seat.compute = compute_on(s.turn) + seat.bonus
     seat.bonus = seat.programs = seat.built = seat.welded = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)

@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from src.ai.clankers.bot import HARD, JUDGE, QUICKEST, Bot
+from src.ai.clankers.bot import HARD, JUDGE, QUICKEST, REGULAR, Bot
 from src.ai.clankers.win import Danger, in_sight
 from src.engine import clankers_core as C
 from tests.clankers.test_rules import begun, give, stand
@@ -161,3 +161,21 @@ def test_hard_lays_its_sprinkler_while_small_robots_stand_across(seed):
     while C.to_move(s) == (1, "main"):
         C.do(s, bot.move(s))
     assert [m.card.name for m in s.seats[1].machines] == ["Workshop Sprinkler"]
+
+
+@pytest.mark.parametrize("level", (REGULAR, HARD))
+def test_a_robot_the_sprinkler_has_hit_is_still_blocked(level):
+    """Who weighed its blocks let the attack set out once more: the Sprinkler hit it a second time there, and it was held to be
+    gone before it came (2026-12-24)."""
+    s = floor(9, "mirth", "bulwark")
+    s.seats[1].life = 2
+    big = stand(s, 0, "Quickforge Drudge")
+    big.dmg = C.body(big) - 2
+    stand(s, 1, "Embankment")
+    s.seats[1].machines.append(C.Piece(C.new_id(s), C.card("Workshop Sprinkler")))
+    C.do(s, ("send", big.id))
+    C.do(s, ("fight",))
+    bot = Bot("p2", level, random.Random(1))
+    while s.phase == "block":
+        C.do(s, bot.move(s))
+    assert s.phase != "over"

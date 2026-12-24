@@ -266,7 +266,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     case 'hit': {
       if (!e.robot || !sideOf(board, e.robot)) return null;
       const wets = e.machine && board.cards[e.machine] ? e.machine : undefined, water = wets && board.cards[wets].water;
-      if (water) set[`${wets}.water`] = water - 1;
+      if (water && !(step.beats as unknown as Told[]).slice(0, nth).some((x) => x.machine === wets)) set[`${wets}.water`] = water - 1; // an attack takes one, however many go
       const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return withAnswers({
         kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),

@@ -8,7 +8,7 @@ _ = maker("bulwark")
 chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
     "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
-WATER = 6  # hits in a Workshop Sprinkler: without an end to it that one card decided every match against Mirth (2026-12-24)
+WATER = 3  # attacks a Workshop Sprinkler lasts: without an end to it that one card decided every match against Mirth (2026-12-24)
 
 
 def _stand_guard(s, i, r, p):
@@ -119,7 +119,7 @@ CARDS = (
             in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
     machine("Containment Baffle", 2, "No attacking robot gets more than 5 through to your workshop.", cap=5),
-    machine("Workshop Sprinkler", 3, f"Each robot that attacks you is hit for 1 first. After {WATER} hits it is empty, and gone.", guards=1, water=WATER),
+    machine("Workshop Sprinkler", 3, f"Each robot that attacks you is hit for 1 first. After {WATER} attacks it is empty, and gone.", guards=1, water=WATER),
 )
 
 DECKS = (

@@ -76,23 +76,13 @@ class Lanes:
         self.ids = attackers
         self.blockers = [b.id for b in s.seats[d].floor if C.can_block(s, d, b, b)]
         self.life = s.seats[d].life
+        #: what an attack takes from a machine that holds only so many
+        self.worn = 0.0 if out else float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in s.seats[d].machines if "water" in m.card.on]))
+        self.table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
+        base = self._robots(s)
         self.like = {r.id: _like(r) for _, r in C.robots(s)}
-        self.guards = [] if out else [m for m in s.seats[d].machines if "guards" in m.card.on and C.water(m) > 0]
-        #: so many attackers are hit on their way, the first ones sent; ``dry``: how the others fare
-        self.wet = max([C.water(m) for m in self.guards], default=0)
-        self.table = self._table(s, out)
-        self.dry = self.table
-        if self.guards and self.wet < len(attackers):
-            bare = C.clone(s)
-            bare.seats[d].machines = [m for m in bare.seats[d].machines if "guards" not in m.card.on]
-            self.dry = self._table(bare, out)
-        self.spent = float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in self.guards if "water" in m.card.on and "refills" not in m.card.on]))
-
-    def _table(self, s: C.State, out: bool) -> dict[str, dict[Optional[str], tuple[float, int]]]:
-        d, base = self.d, self._robots(s)
-        table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
         known: dict[tuple, tuple[float, int]] = {}  # a crowd of Tinkerlings is fought once
-        for x in self.ids:
+        for x in attackers:
             row: dict[Optional[str], tuple[float, int]] = {}
             at = C.find(s, x)[1]
             for b in [None, *self.blockers]:
@@ -112,20 +102,7 @@ class Lanes:
                     C.hold(t)
                 known[pair] = row[b] = (0.0, 999) if t.phase == "over" else (
                     self._robots(t) - base, s.seats[d].life - t.seats[d].life)
-            table[x] = row
-        return table
-
-    def ordered(self, sent: list[str]) -> list[str]:
-        """Who is hit on the way goes first: those who lose least by it."""
-        if self.dry is self.table or len(sent) <= self.wet:
-            return sent
-        return sorted(sent, key=lambda x: self.dry[x][None][0] + 2 * self.dry[x][None][1] - self.table[x][None][0] - 2 * self.table[x][None][1])
-
-    def _rows(self, sent: list[str]) -> dict[str, dict[Optional[str], tuple[float, int]]]:
-        """How each of these fares against each blocker, sent in this order."""
-        if self.dry is self.table or len(sent) <= self.wet:
-            return self.table
-        return {x: (self.table if k < self.wet else self.dry)[x] for k, x in enumerate(sent)}
+            self.table[x] = row
 
     def _robots(self, s: C.State) -> float:
         judge, n = self.judge, 0.0
@@ -139,13 +116,12 @@ class Lanes:
     def answer(self, sent: list[str]) -> tuple[float, dict[str, str], int]:
         """The defender's best blocks against ``sent``: the attacker's worth then, the blocks, the damage."""
         best: Optional[tuple[float, dict[str, str], int]] = None
-        judge, rows = self.judge, self._rows(sent)
-        worn = self.spent * min(len(sent), self.wet)  # the water it costs them
+        judge = self.judge
         for each in (judge.slope(self.life), 2.2, 40.0):  # what a point of workshop is held to be worth
             blocks = self._assign(sent, each)
-            gain, damage = worn, 0
+            gain, damage = self.worn if sent else 0.0, 0
             for x in sent:
-                g, n = rows[x].get(blocks.get(x)) or rows[x][None]
+                g, n = self.table[x].get(blocks.get(x)) or self.table[x][None]
                 gain += g
                 damage += n
             total = gain + judge.life_worth(self.life) - judge.life_worth(self.life - damage)
@@ -159,9 +135,9 @@ class Lanes:
 
     def _assign(self, sent: list[str], each: float) -> dict[str, str]:
         """The assignment of blockers to attackers that is worst for the attacker, a point of workshop at ``each``."""
-        gains, rows = [], self._rows(sent)
+        gains = []
         for x in sent:
-            row = rows[x]
+            row = self.table[x]
             free = row[None][0] + each * row[None][1]
             for b, (g, n) in row.items():
                 if b is not None and free - (g + each * n) > 0.01:
@@ -226,7 +202,6 @@ def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[flo
             if not sent:
                 seen[key] = (0.0, [], {})
             else:
-                sent = lanes.ordered(sent)
                 n, blocks, _ = lanes.answer(sent)
                 seen[key] = (n - sum(missed[x] for x in sent), list(sent), blocks)
         return seen[key][0]

@@ -79,7 +79,7 @@ const PATHS = {
   heap: <path fill="currentColor" d="M7.4 1.4H16.6V10.6H7.4ZM1.4 12.6H10.8V22H1.4ZM13.2 12.6H22.6V22H13.2Z" />,
   /** Something costs so much more, or less. */
   price: <path fill="currentColor" fillRule="evenodd" d="M.6 .6H11.4L23.6 12.8 12.8 23.6 .6 11.4ZM6.4 3.8A2.6 2.6 0 1 0 6.4 9 2.6 2.6 0 1 0 6.4 3.8Z" />,
-  /** So many hits are left in it, and then it is empty. */
+  /** So many attacks it lasts, and then it is empty. */
   water: <><path fill="currentColor" d="M12 0C16.6 6.4 20.4 10.6 20.4 15.6A8.4 8.4 0 0 1 3.6 15.6C3.6 10.6 7.4 6.4 12 0Z" /><path fill="none" stroke="#2a3338" strokeWidth="2.8" strokeLinecap="round" d="M8 15.6A4.2 4.2 0 0 0 12 19.6" /></>,
   /** A program runs once more. */
   again: <><path {...line} strokeWidth="3.2" d="M20.6 7.4A9.6 9.6 0 1 0 21.8 13.4M21.8 1.4V8.2H15" /><path fill="currentColor" d="M9.2 7.4 16.6 12.2 9.2 17Z" /></>,
@@ -148,7 +148,7 @@ export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean
 
 /** What is left in a machine that runs dry; `next`: what the move at hand leaves in it. */
 export function Left({ card, next = card.water }: { card: Card; next?: number }): ReactNode {
-  return card.water === undefined ? null : <span className="clk-left" role="img" aria-label={`${card.water} hits left${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
+  return card.water === undefined ? null : <span className="clk-left" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
 }
 
 /** A program that can be run once more, by its name: what it does, and how much of it now. */
