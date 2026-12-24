@@ -76,9 +76,10 @@ export const ACT3_FOES = {
   // They circle before they come down, so the first of them has a carriage to take. Each carries off the one that gained the
   // most Block, so that the great blow of the move after meets a train without it, and holds it till it falls, every bird 1
   // stronger for each held. One a turn takes and one a turn strikes hard, the first time beside a Starter and not beside
-  // the knives: that turn the Block has just gone. grown: 66; 5 twice, 8, 11
+  // the knives: that turn the Block has just gone. Each moves before it falls, or a train that can fell all three the turn
+  // they come down would never meet what they do: whose fall costs least is what this room asks. grown: 66; 5 twice, 8, 11
   vulture: {
-    name: "Vulture", role: "regular", hp: 118, data: { at: "alongside", air: true, keeps: "vulture" },
+    name: "Vulture", role: "regular", hp: 106, regular: { hp: 100 }, data: { at: "alongside", air: true, keeps: "vulture", parting: true },
     first: move("Circle", null, [block(6)]),
     cycle: [move("Knife and Fork", "knife", [hit(8, 2)]), move("Starter", "bite", [hit(9)], 1), move("Doggy Bag", null, [word("hook:blocker")]), move("Main Course", "bite", [hit(28)], 2)],
   },
