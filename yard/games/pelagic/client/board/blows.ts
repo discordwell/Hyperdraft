@@ -288,6 +288,8 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const on = by === undefined ? () => false : begins(s, by.id);
   if (s.calm) return;
+  // Hurried, it is there all the same. Regression (filmed 2026-12-24): the one that ended the hunt had half its way before it.
+  if (by?.tween?.by !== undefined) Object.assign(by, by.tween.by(1), { tween: null });
   if (secs <= 0) {
     // The water holds its breath with the one that ends the hunt (scene.ts `felled`); then whoever struck it goes home.
     if (by?.side === "hers") s.after(0.03, () => on() && !by.gone && leaves(s, by, q, k, whole * 0.7, on));
@@ -295,8 +297,6 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
     if (limb !== null) s.after(0.03, () => draws(s, limb));
     return;
   }
-  // Hurried, it is there all the same.
-  if (by?.tween?.by !== undefined) Object.assign(by, by.tween.by(1), { tween: null });
   const pace = secs / whole;
   const hold = (pace * holdMs(blow.felt)) / 1000;
   now.still = s.clock + hold;

@@ -15,7 +15,7 @@ import type { Action, Observation } from "@yard/core";
 import { rand } from "@yard/sim";
 import type { Point } from "../gfx/input/finger.ts";
 import { openGround } from "./drag-play.ts";
-import { fingerOf, goBack, waitIdle } from "./drive.ts";
+import { fingerOf, goBack, putFirst, waitIdle } from "./drive.ts";
 import { hooks, screenKind } from "./helpers.ts";
 import type { ByKeys } from "./legs.ts";
 import { followOn, soundOn } from "./play.ts";
@@ -168,7 +168,7 @@ async function shuts(page: Page, r: Rand, what: string): Promise<string> {
   const sign = what in LAYERS ? LAYERS[what as LayerName].sign : null;
   const ways: readonly (() => Promise<string | null>)[] = [
     ...(mouse ? [async () => (await page.keyboard.press("Escape"), "Esc")] : []),
-    ...(mouse && what !== "map" && ((await page.locator("[data-drawer=open]").count()) > 0) ? [async () => (await page.keyboard.press("z"), "Z")] : []),
+    ...(mouse && what !== "map" && what !== "wiki" && ((await page.locator("[data-drawer=open]").count()) > 0) ? [async () => (await page.keyboard.press("z"), "Z")] : []),
     async () => ((await pressAt(page, what === "wiki" ? "[data-wiki-ground]" : "[data-beside]")) ? "a press beside it" : null),
     ...(what === "inspect" || what === "wiki" ? [] : [async () => ((await pressAt(page, "[data-drawer=open] [aria-label=Close]")) ? "its ✕" : null)]),
     ...(what === "inspect" ? [async () => ((await pressAt(page, "[data-region=inspect] [aria-label=Close]")) ? "its ✕" : null)] : []),
@@ -430,11 +430,18 @@ const picksUp: Fidget = async ({ page, r }) => {
 // ---------------------------------------------------------------------------
 // Back and forth in the run
 
+/** The step he had marked to go first by then, marked again: a way back leaves the mark as it is. */
+async function marks(page: Page, copy: ByKeys): Promise<void> {
+  const { screen } = copy.obs();
+  if (screen.view === "encounter") await putFirst(page, screen.first ?? null);
+}
+
 /** Takes the copy to the last moment before now that is the page's: how many moves it went back, or a fault. */
 async function follows(page: Page, copy: ByKeys, said: string): Promise<number> {
   const o = await observed(page);
   const was = copy.at;
   if (!copy.backTo(o)) throw new FidgetFault(`${said}: the page stands where the run never stood before`);
+  await marks(page, copy);
   return was - copy.at;
 }
 
@@ -495,6 +502,7 @@ const wayBack: Fidget = async ({ page, copy, r }) => {
     else await newest.click();
     await settles(page);
     copy.standAt(at, here);
+    await marks(page, copy);
     if (!same(await observed(page), copy.obs())) throw new FidgetFault("the way back's newest line does not lead to where he was");
     said += ", and on again to the newest";
   }

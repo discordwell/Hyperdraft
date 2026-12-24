@@ -3,14 +3,13 @@
 // taken flies up to the line of lights as its picture did (turning.ts). They come up out of the water one after another and
 // catch; the one pointed at burns up and the others draw back.
 
+import { CATCHES_AT, COMES, rising } from "../rising.ts";
 import { bodyOf } from "./finds/all.ts";
 
 /** One of them on the glass: the middle of its foot, its height, how far up its fire is, and how much of it is under the water still or again. */
 export type Ware = { readonly art: string; readonly x: number; readonly foot: number; readonly size: number; readonly lit: number; readonly under: number };
 
 const clamp = (x: number): number => Math.min(1, Math.max(0, x)), out = (x: number): number => 1 - (1 - clamp(x)) ** 3;
-/** When each comes after the page does and after the one before it, how long it is on its way up, and how long its fire takes to catch once it is there, in ms. */
-const COMES = { first: 120, next: 130, up: 620, catches: 260 } as const;
 /** How far up the fire is of the one pointed at, of each while none is, and of the others. */
 const FIRES = { on: 1.25, all: 0.95, off: 0.6 } as const;
 /** Ms the picture of the one taken takes to be there. */
@@ -20,7 +19,7 @@ const FILLS = 0.92, FOOT = 0.055;
 
 /** How far it is up, and its fire, `ms` after the page came, for the one at `n`. */
 export function comesUp(n: number, ms: number): { readonly under: number; readonly lit: number } {
-  const age = ms - COMES.first - n * COMES.next, fire = (age - COMES.up * 0.7) / COMES.catches;
+  const age = ms - COMES.first - n * COMES.next, fire = (age - COMES.up * CATCHES_AT) / COMES.catches;
   return { under: 1 - out(age / COMES.up), lit: fire <= 0 ? 0 : fire >= 1 ? 1 + 0.35 * Math.exp((1 - fire) * 1.6) : 1.35 * out(fire) };
 }
 
@@ -42,8 +41,11 @@ export function makeWares() {
       return things.flatMap((el, n) => {
         const picture = el.querySelector<HTMLElement>(".thing-picture"), art = picture?.dataset["body"] ?? "";
         if (bodyOf(art) === null || picture === null) return [];
-        if (!born.has(art)) born.set(art, now);
         const left = el.closest("[data-leaving]") !== null, there = left ? seen(el) : 1;
+        if (!born.has(art)) {
+          born.set(art, now);
+          if (!left && !still) rising(n, el.closest("[data-of='lantern']") !== null);
+        }
         // The map is over the sea before the one taken is on its way: it is a picture from then on (skin/pages.ts), and goes under that.
         if (!left) taken.delete(art);
         else if (el.matches("[data-chosen]") && !taken.has(art)) taken.set(art, now);

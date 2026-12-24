@@ -1,5 +1,4 @@
-// What stands on the sea after a beacon is lit, three of these at a time: the bodies of ../../relic-art/beacon.ts and of the
-// larger things in shore.ts and lamps.ts there.
+// What stands on the sea after a beacon is lit, three of these at a time.
 
 import type { Build, Finish, Paint } from "../foes/kit.ts";
 import { TAU, bronze, clamp, fade, gold, ink, ivory, lit, mix, silver, sides, times } from "../foes/kit.ts";

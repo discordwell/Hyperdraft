@@ -3,6 +3,7 @@
 // where it stands there.
 
 import { TITLE_PHONE } from "../shared/layout/run-phone.ts";
+import { asText } from "../shared/theme/text.ts";
 import { ROW, frontCss } from "./front.ts";
 
 export const PAGE_CSS = `.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }`;
@@ -19,12 +20,12 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
-.front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .serif { font-size: max(${asText(15)}, calc(${asText(18)} * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
 .front-records { margin: 0; font-size: var(--fs-sm); }
 /* Under the small row, in the strip the menu leaves at the page's foot: with it or without, every button stands where it stood. */
-.front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(13px, calc(16px * var(--k))) !important; line-height: 1.25; }
+.front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(${asText(13)}, calc(${asText(16)} * var(--k))) !important; line-height: 1.25; }
 [data-form="phone"] .front-records { min-height: ${TITLE_PHONE.row}px; line-height: 1.3; }
-.front-menu > .tellers-ask { font-size: max(15px, calc(17px * var(--k))); }
+.front-menu > .tellers-ask { font-size: max(${asText(15)}, calc(${asText(17)} * var(--k))); }
 .front-menu > .folder { padding-block: calc(4px * var(--k)) calc(12px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
 /* Each of the choices is a whole row as wide as the lit one, dark where it is not lit, and a yellow bar slides over it under
@@ -53,10 +54,10 @@ button.front-choice, a.front-choice {
 .front-choice[data-asks], .front-choice[data-asks]:is(:hover, :focus-visible) { color: var(--on-paper); }
 .front-asks { display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; line-height: 1; }
 .front-choice .front-asks { font-size: calc(30px * var(--k)); }
-.front-asks > span { font-family: var(--font-body); font-size: max(13px, calc(18px * var(--k, 1))); letter-spacing: normal; text-transform: none; }
+.front-asks > span { font-family: var(--font-body); font-size: max(${asText(13)}, calc(${asText(18)} * var(--k, 1))); letter-spacing: normal; text-transform: none; }
 .front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 [data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
-[data-form="phone"] .front-asks > span { font-size: 12.5px; }
+[data-form="phone"] .front-asks > span { font-size: ${asText(12.5)}; }
 .title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
 .front .title-run { font-size: 0.72em; }
 .title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }

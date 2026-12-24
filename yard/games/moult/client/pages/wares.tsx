@@ -22,7 +22,7 @@ export function Wares(props: { readonly box: Props["box"]; readonly act: number;
   const all = useRef<HTMLDivElement>(null), pace = usePace(), [below, setBelow] = useState(true), lie = wares.filter((w) => w.face === undefined && !w.gone).length;
   return (
     <>
-      <div ref={all} className="m-wares" inert={seen !== undefined} onScroll={(e) => { const el = e.currentTarget; setBelow(el.scrollTop < (el.scrollHeight - el.clientHeight) / 2); }}><Stall box={props.box} act={props.act} wares={wares} sold={props.sold} onSee={setAt} /></div>
+      <div ref={all} className="m-wares" inert={seen !== undefined} onScroll={(e) => { const el = e.currentTarget; setBelow(el.scrollTop < (el.scrollHeight - el.clientHeight) / 2); }}><Stall box={props.box} act={props.act} wares={wares} sold={props.sold} paid={0} onSee={setAt} /></div>
       <div className="m-counter" style={{ height: COUNTER }}>
         {props.children}
         <div data-scroll-more="wares">{below && lie > 0 && <button type="button" data-control="scroll-more" tabIndex={-1} aria-label={`${lie} more below`} onClick={() => all.current!.scrollTo({ top: all.current!.scrollHeight, behavior: pace === 0 ? "instant" : "smooth" })}><b>{lie} more</b></button>}</div>

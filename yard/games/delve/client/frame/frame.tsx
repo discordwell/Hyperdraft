@@ -31,6 +31,7 @@ import { CONTROL, DRAWER, VALUE, keepsakeArt } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
+import { atCups } from "../place-times.ts";
 import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
 import { TAKE } from "../taken.tsx";
@@ -105,6 +106,9 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
     </span>
   );
 }
+
+/** What she has bet at the tinker's cups is out of her purse from the press on, though the page before still stands (place-times.ts). */
+const betGone = (m: Model): number => (m.shown?.event?.chose === null && m.dug != null && atCups(m.dug) ? (m.paid?.gold ?? 0) : 0);
 
 type OreHeld = { readonly metal: number; readonly n: number; readonly dug: number };
 /** One metal of her ore by its nugget, and the ore of it won in this fight, dashed until the fight is won. */
@@ -318,7 +322,7 @@ export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps)
           <Cells of={belt(`${cells(w) + 1}:${cells(tall)}:${phone ? 0 : cells(10)}`)} cell={cell} />
         </span>
         <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: (fight ? pilesEnd(form) : packW) + (phone ? 6 : 16), display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
-          <Gold n={run.gold + (pay?.had("gold") ?? 0)} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight && pay === null} />
+          <Gold n={run.gold - betGone(model) + (pay?.had("gold") ?? 0)} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight && pay === null} />
           <Ores all={ore} phone={phone} h={stands} back={fight && pay === null} />
           <Hanging all={hangs} phone={phone} h={stands} />
           <DealHere phone={phone} />

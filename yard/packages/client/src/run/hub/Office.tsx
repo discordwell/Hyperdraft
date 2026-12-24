@@ -31,6 +31,7 @@ import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
 import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace } from "../../shared/ui/Undo.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar, OFF_DUTY_PAGE } from "../Calendar.tsx";
@@ -47,7 +48,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { LEAD_CARD, LeadPop } from "./CityMap.tsx";
-import { fingerRects, pinsOf, placeRect } from "./places.ts";
+import { arrivalPresses, pinsOf, placeRect } from "./places.ts";
 import { WayPress, wayLabel } from "./WayPress.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 
@@ -385,13 +386,16 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  */
 export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
-/** The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. */
-function Scenes(props: { readonly left: number; readonly bottom: number }) {
+/**
+ * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
+ * UNDO (`to`): on a phone with no room for them all they are drawn narrower, and then scroll.
+ */
+function Scenes(props: { readonly left: number; readonly to: number; readonly bottom: number }) {
   const store = useStore();
   const seen = store.currentSession()?.scenes() ?? [];
   if (seen.length === 0) return null;
   return (
-    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
+    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, maxWidth: props.to - props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
       <Fact sym="again" tone="paper" size={20} tip={{ page: "t:act", title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
@@ -464,7 +468,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
-      <Scenes left={his.column + 176} bottom={20} />
+      <Scenes left={his.column + 176} to={undoPlace(props.frame).x - 12} bottom={20} />
     </div>
   );
 }
@@ -613,7 +617,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
   });
-  const arrivalsAt = isPhone(props.frame) ? fingerRects(arrivals.map((h) => h.r), pic) : arrivals.map((h) => h.r);
+  const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);

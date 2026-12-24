@@ -6,6 +6,7 @@ import type { CardUid, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Status
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim, stopsOf } from "./answer.ts";
+import type { ComingRewrite } from "./band.ts";
 import type { Held } from "./places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -134,11 +135,22 @@ export function callsIn(session: Session | null, options: readonly PlayOption[])
   return men.size === 0 ? null : { comes: p.cleared, men: [...men.values()] };
 }
 
-/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour). */
+/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour), the optional one too; none where it depends on whom it is played on. */
 export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
-  const out = new Map<StepKey, number>();
+  const each = options.map((o) => {
+    const out = new Map<StepKey, number>();
+    for (const { e } of eventsOf(session?.previewPlay(o.key)?.events ?? [])) if (e.e === "placed") out.set(e.step, e.after);
+    return out;
+  });
+  const [one, ...rest] = each;
+  return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
+}
+
+/** The steps the one play held out asks something else of (Judge Birdsall): the pencil on them says so before it is played. */
+export function rewrittenBy(session: Session | null, options: readonly PlayOption[]): Map<StepKey, ComingRewrite> {
   const only = options.length === 1 ? options[0]! : null;
-  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "placed" && !e.optional) out.set(e.step, e.after);
+  const out = new Map<StepKey, ComingRewrite>();
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "rewritten") out.set(e.step, { n: null, later: false, stop: null, against: false, says: null });
   return out;
 }
 

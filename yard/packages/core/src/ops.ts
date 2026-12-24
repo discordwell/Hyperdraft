@@ -413,7 +413,7 @@ export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonl
 /** Rules 44-45, 142. */
 /** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
-/** The open step that asks the most symbols takes any symbol from here on. */
+/** The step you marked to go first, else the open step that asks the most symbols, takes any symbol from here on. */
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
@@ -435,8 +435,8 @@ export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonl
 export type SetFlagOp = { readonly op: "setFlag"; readonly flag: FlagId };
 export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
-/** Rule 139. */
-export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rule 139. `says`: what comes of it, as a clause, where the names of the two moves tell nothing to whoever has not seen them. */
+export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId; readonly says?: string };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
@@ -715,6 +715,8 @@ export type StaticMod =
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
   | { readonly mod: "roomCarry" }
+  /** So many times for each enemy, any card spent on him makes him Hesitate (engine/answer.ts); more of them add up. */
+  | { readonly mod: "bribe"; readonly times: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**

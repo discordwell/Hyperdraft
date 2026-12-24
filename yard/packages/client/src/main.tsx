@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { nextRun } from "../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
-import { Door, storedFacts } from "./run/Door.tsx";
+import { Door, keptSettings, storedFacts } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
@@ -15,6 +15,7 @@ import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin.ts";
+import { setText, textSizeOf } from "./shared/theme/text.ts";
 import { installTouchPage } from "./shared/theme/touch.ts";
 
 installSkin(skin);
@@ -37,6 +38,8 @@ function browserStorage(): Storage | null {
     return null;
   }
 }
+
+setText(textSizeOf(keptSettings(browserStorage()).text));
 
 /** The save as the browser keeps it, or null where the browser keeps nothing. */
 function saved(): string | null {

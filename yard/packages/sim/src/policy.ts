@@ -657,6 +657,10 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
+    case "bribe":
+      // Each man in the room held once for a card he would have spent anyway: about two moves of a case, for two pitches.
+      add(x, "spend", (-1.2 * s.times * perTurn) / turns);
+      return add(x, "intent", (1.8 * s.times * perTurn) / turns);
     case "roomCarry":
       return add(x, "spend", 0.3 * perTurn);
     case "energyCarry":

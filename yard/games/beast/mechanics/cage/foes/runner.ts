@@ -1,4 +1,4 @@
-// The Thing from the Bottom (2026-12-22): it is so big that an aim is always for it, and only noise is for the rest.
+// SCP-2662 (2026-12-22): it is so big that an aim is always for it, and only noise is for the rest.
 //
 // Until later the same day it squeezed the others out of the cage as it ran in. Whoever stood beside it was caged and shut
 // in before it, so that seldom came up, and a player who did not read it lost no more than one who did.
