@@ -91,6 +91,8 @@ const beforeWords = (): string =>
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 28 28"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
     return `.card-text [data-term="${TERM.kind[k]}"]::before { background-image: url("data:image/svg+xml,${encodeURIComponent(svg)}"); }`;
   }).join("\n") +
+  // A raised number is as green on the card's paper as on its strip, and as dark as paper needs.
+  "\n.card-text, [data-card-marks] { --now-more: color-mix(in srgb, var(--focus) 38%, #0c2119); }" +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]`).join(", ")} { white-space: nowrap; }` +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]::before`).join(", ")} { content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.16em; vertical-align: -0.28em; background-size: contain; background-repeat: no-repeat; }`;
 

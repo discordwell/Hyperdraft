@@ -88,6 +88,8 @@ export type SpotRow = {
    * opens with.
    */
   readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
+  /** The number on it while a turn plays, by how far along its thing is then (`at`), where that is the thing's own: it turns as the thing does. */
+  readonly signAt?: (far: number) => string;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
@@ -101,6 +103,8 @@ export type SpotRow = {
   /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
   readonly foes?: true;
   readonly boss?: FoeKey;
+  /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
+  readonly wholeOnLand?: true;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
@@ -394,9 +398,18 @@ export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
 
-/** Nobody else comes: each wave still to come counts as one that has. */
-export function callOff(es: EncSim): void {
-  for (const w of es.enc.waves) if (w.came === 0) w.came = 1;
+/** The next `n` lots don't come, all of them unless told: each counts as one that has. */
+export function callOff(es: EncSim, n = Infinity): void {
+  for (const w of es.enc.waves.filter((x) => x.came === 0).slice(0, n)) w.came = 1;
+}
+
+/** The fight as it is for whoever steps in after a landing that keeps the first of them out (`Landing.door`): to be read and not changed. */
+export function pastShut(es: EncSim, landing: Landing | null): EncSim {
+  const shuts = landing?.door?.shuts ?? 0;
+  if (shuts === 0) return es;
+  const past = { ...es, enc: { ...es.enc, waves: es.enc.waves.map((w) => ({ ...w })) } };
+  callOff(past, shuts);
+  return past;
 }
 
 /** The fight is over there and then: whoever was coming doesn't, and everybody left walks off. */

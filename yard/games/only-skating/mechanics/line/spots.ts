@@ -27,7 +27,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -97,7 +97,7 @@ function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
 
 /** The health a landing costs her at the place, or null: nothing where it wins the fight. */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
-  const at = here(es, s);
+  const at = here(pastShut(es, landing), s);
   const blow = leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
@@ -109,7 +109,7 @@ export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void 
 
 /** What whoever steps into the cleared room hits her for as he comes, by the place's own rule, or null where it has none. */
 export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): SpotBlow | null {
-  const at = here(es, s);
+  const at = here(pastShut(es, landing), s);
   return at?.row.swings?.(at, landing) ?? null;
 }
 
@@ -118,7 +118,7 @@ export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s
 
 /** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
 export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
-  const at = here(es, s);
+  const at = here(pastShut(es, landing), s);
   return at?.row.arrives?.(at, landing) ?? null;
 }
 /** What the landing being dealt has them do, asked before its blow while the line lay there; undefined outside one. */
