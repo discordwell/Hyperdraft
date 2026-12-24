@@ -5,6 +5,8 @@ import { andList } from "../../../../packages/core/src/index.ts";
 import type { GodTrick, Kind, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
 
+/** "The third trick", "the second bell": by its number, from 1. */
+export const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"] as const;
 /** A number as a card says it: a small whole number as a word, any other as digits. */
 export function numberWord(n: number): string {
   return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);

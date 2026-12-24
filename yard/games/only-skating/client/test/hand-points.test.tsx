@@ -123,6 +123,13 @@ describe("where the points are raised", () => {
       expect(c!.note).toContain(note);
     }
   });
+  it("a trick done twice is hushed once: its card says which time, and brings the other", () => {
+    for (const [before, note] of [[2, "The first time scores nothing."], [1, "The second time scores nothing."]] as const) {
+      const [c] = named(edit(game, dealt("a1-under-hush", ["white_knuckles"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).tricksThisTurn = before)));
+      expect([c!.says, c!.brings]).toEqual([2, 2]);
+      expect(c!.note).toContain(note);
+    }
+  });
   it("and a plain card is raised by nothing", () => {
     const [ollie] = named(down(["ollie"]));
     expect([ollie!.raised, ollie!.own]).toEqual([undefined, ollie!.brings]);
