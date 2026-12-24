@@ -18,6 +18,8 @@
 //           a hand of cards and the lists of them (harness/cmd/hand.ts)
 //   slow    when asked (`slow`), one line of advice: how long the title and the first whole page take on the owner's line,
 //           and, past the goal, what they waited for (harness/cmd/slow.ts)
+//   listen  when asked (`listen`), one line of advice: how many seconds of the title and of the first fight are silent, by
+//           what goes to the loudspeakers (harness/cmd/listen.ts); `sound` takes the page's word for its music
 //
 // The first three run side by side, then the others, once there is a build. A game with no client yet is read
 // by its rules alone. One with rules of its own is walked through its client's engine (loops/own-walk.ts), and its pages,
@@ -81,7 +83,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-export type PartName = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand" | "slow";
+export type PartName = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand" | "slow" | "listen";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -98,6 +100,8 @@ export type PlayableInput = {
   readonly hand?: boolean;
   /** Whether its first minute is measured on a slow line (the part `slow`). */
   readonly slow?: boolean;
+  /** Whether its title and its first fight are listened to (the part `listen`). */
+  readonly listen?: boolean;
   /** The parts to ask, where not all of them. */
   readonly parts?: readonly PartName[];
   /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
@@ -279,6 +283,14 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return { ...nothing(first), advice: lines.map((l) => l.trim()).filter((l) => !/^(?:pictures:|nothing is )/.test(l)).slice(0, MOST_SAID).map((l) => ({ code: "hand", path: "hand", message: l })) };
   };
 
+  /** Whether it is heard, on the build there is. */
+  const heardIn = async (): Promise<PartOut> => {
+    const t = await run("listen", node, ["harness/bin/yard.ts", "listen", "--game", m.id, "--site", site ?? join(m.root, clientOf(m)!.dist), "--beside"], limitMs);
+    const said = t.out.split("\n").find((l) => l.startsWith(`${m.id}: `))?.slice(m.id.length + 2);
+    if (t.hung || t.code !== 0 || said === undefined) return { ...nothing(), advice: [{ code: "listen.unread", path: m.client!, message: `whether it is heard was not measured: ${t.hung ? "it took too long" : whyOf(t, 1)}` }] };
+    return { ...nothing(), advice: [{ code: "listen", path: m.client!, message: `Listened to: ${said}` }] };
+  };
+
   /** How long its first minute takes on a slow line, on the build there is. */
   const line = async (): Promise<PartOut> => {
     const t = await run("slow", node, ["harness/bin/yard.ts", "slow", "--game", m.id, "--site", site ?? join(m.root, clientOf(m)!.dist), "--beside"], limitMs);
@@ -355,6 +367,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const builds = asks("build") ? early("build", drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))) : Promise.resolve(nothing());
     // A client that is an app of its own is looked at by no other part, so this goes beside the walk.
     const alone = drawn && !shell && i.slow === true ? builds.then((b) => ("machine" in b || b.findings.length > 0 ? null : early("slow", line()))) : null;
+    const aloneHeard = drawn && !shell && i.listen === true ? Promise.all([builds, alone]).then(([b]) => ("machine" in b || b.findings.length > 0 ? null : early("listen", heardIn()))) : null;
     const first = await Promise.all([typed, asks("walk") ? early("walk", walk()) : nothing(), builds]);
     /** The part, whose first answer is in already. */
     const asked = (one: PartOut, part: () => Promise<PartOut>): (() => Promise<PartOut>) => {
@@ -383,16 +396,20 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       i.drawing?.();
       const plays = asks("run") ? early("run", browser()) : null;
       const sounds = i.sound === true ? early("sound", sound()) : null;
-      const [drew, ran, used, heard, felt, slow] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), plays, own || i.cards !== true ? null : early("touch", touch()), sounds, /* After the run, so that no more browsers stand open at once than before. */ i.hand === true ? Promise.resolve(plays).then(() => early("hand", manners())) : null, /* After the sound, for the same reason. */ i.slow === true ? Promise.resolve(sounds).then(() => early("slow", line())) : null]);
+      const slows = i.slow === true ? Promise.resolve(sounds).then(() => early("slow", line())) : null;
+      const [drew, ran, used, heard, felt, slow, listened] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), plays, own || i.cards !== true ? null : early("touch", touch()), sounds, /* After the run, so that no more browsers stand open at once than before. */ i.hand === true ? Promise.resolve(plays).then(() => early("hand", manners())) : null, /* These two after the sound, one after the other, for the same reason. */ slows, i.listen === true ? Promise.all([sounds, slows]).then(() => early("listen", heardIn())) : null]);
       if (heard !== null) outs.push({ name: "sound", out: heard });
       if (felt !== null) outs.push({ name: "hand", out: felt });
       if (slow !== null) outs.push({ name: "slow", out: slow });
+      if (listened !== null) outs.push({ name: "listen", out: listened });
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
     }
     const measured = await alone;
     if (measured !== null) outs.push({ name: "slow", out: measured });
+    const measuredHeard = await aloneHeard;
+    if (measuredHeard !== null) outs.push({ name: "listen", out: measuredHeard });
     // A type error stops nobody from playing (the owner, 2026-12-21: the gate is advice): it holds only a game that the
     // other parts did not play through.
     const types0 = outs[0]!;

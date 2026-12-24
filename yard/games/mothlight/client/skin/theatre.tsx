@@ -88,7 +88,7 @@ const FREE = { desk: 0.5, phone: 0.39 } as const;
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
 /** Over a place of the page's own it goes on longer: he sleeps there, or sews, before the next page has come over him. */
-const STAYS_MS = 1700;
+const STAYS_MS = 2100;
 /** A status's stamp stands on ink of its own: it is read over fire, foam and the lantern alike. So does a number the shell draws, where nothing moves or no sea is drawn. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;

@@ -214,6 +214,13 @@ ${cornerStyle}
 .seam-shine { stroke: #fff2bd; stroke-width: 0.9; }
 .seam-hole { fill: #4a2c10; }
 .seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
+.seam-ring { fill: none; stroke: #ffe39a; stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.sewn-gleam { position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: ${u(14)}; pointer-events: none; mix-blend-mode: soft-light; }
+.sewn-gleam > i { position: absolute; inset: -10% 0; background: linear-gradient(105deg, transparent 32%, #fff6d8 48%, #ffffff 52%, transparent 68%); translate: -130% 0; }
+.snips { position: fixed; inset: 0; z-index: calc(var(--z-dialog, 60) + 3); pointer-events: none; }
+.snips > i { position: absolute; opacity: 0; margin: -1.5px 0 0 -6px; }
+.snips > .snip { width: 13px; height: 6px; border-top: 2.6px solid #f7bd3f; border-radius: 50% 40% 0 0; }
+.snips > .glint { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: radial-gradient(#fffbe8 25%, rgba(${LAMP}, 0.9) 45%, transparent 72%); scale: 1.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
 
 /* The deals offered on Hard, before the run */

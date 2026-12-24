@@ -2330,7 +2330,7 @@ export type GameAudio<G extends GameShape = GameShape> = {
   /**
    * Makes the page's audio context, asleep until the first press, and draws the interface's sounds, the page's drawn beds
    * and then every other sound before that press, once the page waits for none of its pictures, so that press neither stalls
-   * nor waits. Absent: all is made and drawn from the first press on.
+   * nor waits. Every game has it; `false`: all is made and drawn from the first press on.
    */
   readonly early?: boolean;
   /**

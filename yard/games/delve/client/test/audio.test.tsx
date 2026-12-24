@@ -175,7 +175,7 @@ describe("the beds block world asks the browser for", () => {
       p.store.send({ kind: "continue" });
       p.store.settleNow();
     }
-    // A bed's file is asked for once the line before it is empty: nobody's track asks for none.
+    // A bed's file is asked for once the line before it is empty: nobody's track asks for none. One nobody has heard yet is let go with its page (packages/shell/src/audio/player.ts).
     await flush();
     p.store.toTitle();
     p.store.settleNow();
