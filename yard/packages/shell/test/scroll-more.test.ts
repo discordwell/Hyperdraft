@@ -8,18 +8,21 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, ScrollMore, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, stripStands } from "../src/ui/ScrollMore.tsx";
 import { boxAt, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
-/** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
-function drawer(top: number, holds: number) {
+/**
+ * A list 300 px tall in its drawer whose controls stand at `tops`, 44 px tall; `holds`: what the list scrolls over; `k`:
+ * how large the page is drawn on its window.
+ */
+function drawer(tops: readonly number[], holds: number, k = 1) {
   const room = 300;
-  const rect = (y: number, h: number) => ({ top: y, bottom: y + h, height: h }) as DOMRect;
+  const rect = (y: number, h: number) => ({ top: k * y, bottom: k * (y + h), height: k * h }) as DOMRect;
   /** The list as it lies with the strip drawn or not, and `given` px of room over it. */
   const laid = (strip: boolean, given: number) => {
     const h = room - (strip ? PHONE_STRIP + given : 0);
-    return { h, el: { getBoundingClientRect: () => rect(0, h), querySelectorAll: () => [{ getBoundingClientRect: () => rect(top, 44) }] } as unknown as HTMLElement };
+    return { h, el: { offsetHeight: h, getBoundingClientRect: () => rect(0, h), querySelectorAll: () => tops.map((top) => ({ getBoundingClientRect: () => rect(top, 44) })) } as unknown as HTMLElement };
   };
   /** The rooms given, render after render, as the component reads them: the strip is drawn while the list overflows. */
   return (renders: number): number[] => {
@@ -40,13 +43,89 @@ function drawer(top: number, holds: number) {
 describe("the room a drawer's list gives up at its foot", () => {
   // Regression (delve-wiki, 2026-12-21): the deck's drawer in a fight went blank at 932x430 with Names on.
   it("is none where the list draws no strip, whatever control crosses its foot", () => {
-    for (const top of [260, 270, 280, 290, 299]) expect(drawer(top, 300)(12), `a control at ${top}`).toEqual(Array(12).fill(0));
+    for (const top of [260, 270, 280, 290, 299]) expect(drawer([top], 300)(12), `a control at ${top}`).toEqual(Array(12).fill(0));
   });
   it("settles where the list overflows, on the room that leaves no control cut", () => {
-    const rooms = drawer(240, 600)(12);
+    const rooms = drawer([240], 600)(12);
     // The strip leaves 300 - PHONE_STRIP: the control at 240 shows less than a tap over it, so the foot goes up to it.
     expect(rooms.at(-1)).toBe(300 - PHONE_STRIP - 240);
     expect(new Set(rooms.slice(3)).size).toBe(1);
+  });
+  // Regression (a settings list at 800 by 360, 2026-12-23): 5 px of the next row's flaps stood over the strip, which had been
+  // read while they opened, less than half as high as they are.
+  it("goes by how high a control is, and not by how it is drawn while it opens", () => {
+    const [room, top] = [300 - PHONE_STRIP, 225];
+    const drawn = (share: number) => ({ offsetHeight: 44, getBoundingClientRect: () => ({ top: top + 22 * (1 - share), bottom: top + 22 * (1 + share), height: 44 * share }) });
+    const list = (share: number) => ({ offsetHeight: room, getBoundingClientRect: () => ({ top: 0, bottom: room, height: room }), querySelectorAll: () => [drawn(share)] }) as unknown as HTMLElement;
+    expect(footGiven(list(0.42), 0, true)).toBe(footGiven(list(1), 0, true));
+    expect(footGiven(list(1), 0, true)).toBe(room - top);
+  });
+  // Regression (Last Train's settings at 667 by 375, 2026-12-23): on a phone smaller than the page's own box, which draws it
+  // smaller, the room went round until React stopped the page (error 185, a blank page).
+  it("is the same room on a window that draws the page smaller or larger", () => {
+    for (const k of [0.75, 0.8, 0.937, 1.04, 1.3])
+      for (let top = 190; top < 300; top++) {
+        const tops = [top - 60, top, top + 9, top + 52];
+        const rooms = drawer(tops, 600, k)(12);
+        expect(new Set(rooms.slice(3)).size, `controls from ${top}, drawn at ${k}: ${rooms.join(" ")}`).toBe(1);
+        expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
+      }
+  });
+});
+
+/** A list `room` px tall over its strip, of rows two abreast and as tall as the taller of each two, in a page drawn `k` times as large; what it shows as it is read and pressed. */
+function words(tall: readonly number[], room: number, k = 1) {
+  const tops = tall.map((_, i) => tall.slice(0, i).reduce((a, b) => a + b, 0));
+  const holds = tall.reduce((a, b) => a + b, 0);
+  let [at, given] = [0, 0];
+  const el = {
+    get offsetHeight() { return room - given; },
+    get clientHeight() { return room - given; },
+    get scrollTop() { return at; },
+    scrollHeight: holds,
+    getBoundingClientRect: () => ({ top: 0, bottom: k * (room - given), height: k * (room - given) }),
+    querySelectorAll: () => tall.flatMap((h, i) => [0, 1].map(() => ({ getBoundingClientRect: () => ({ top: k * (tops[i]! - at), bottom: k * (tops[i]! - at + h), height: k * h }) }))),
+  } as unknown as HTMLElement;
+  const shown = () => tall.flatMap((h, i) => (tops[i]! < at + room - given - 0.5 && tops[i]! + h > at + 0.5 ? [{ row: i, whole: tops[i]! > at - 0.5 && tops[i]! + h < at + room - given + 1 }] : []));
+  return {
+    shown,
+    read: () => (given = footGiven(el, given, true, "row")),
+    press: () => {
+      const { to, room: left } = onToWhole(el, given, "row");
+      [at, given] = [to, left];
+    },
+    ended: () => at >= holds - room - 0.5,
+  };
+}
+
+describe("a list of rows that are never cut", () => {
+  const TALL = [42, 80, 101, 101, 122, 80, 80, 59, 101, 80, 42, 42, 80, 122, 59, 80];
+  // Regression (the rules' list of words, 2026-12-23): it ended in the middle of a sentence each time it opened.
+  it.each([[571, 1], [571, 1.0378], [340, 0.9]])("shows whole ones alone as it opens and wherever a press leads, and leaves none out: %d px, drawn at %d", (room, k) => {
+    const list = words(TALL, room, k);
+    expect(list.read()).toBe(list.read());
+    const seen = new Set<number>();
+    for (let presses = 0; ; presses++) {
+      expect(presses).toBeLessThan(TALL.length);
+      const now = list.shown();
+      // At its end it stands on its last row, whatever the first is cut by.
+      expect(now.slice(list.ended() ? 1 : 0).filter((r) => !r.whole)).toEqual([]);
+      for (const r of now) if (r.whole) seen.add(r.row);
+      if (list.ended()) break;
+      list.press();
+    }
+    expect(seen.size).toBe(TALL.length);
+  });
+  it("is cut like any other where whole ones alone would leave much of it empty, and is gone through in as few presses", () => {
+    expect(words([100, 200, 300], 200).read()).toBe(0);
+    const holds = TALL.reduce((a, b) => a + b, 0);
+    for (const room of [150, 180, 212, 248, 278]) {
+      const list = words(TALL, room);
+      list.read();
+      let presses = 0;
+      for (; !list.ended(); presses++) list.press();
+      expect(presses, `${room} px`).toBeLessThanOrEqual(Math.ceil((holds - room) / (0.8 * room)) + 1);
+    }
   });
 });
 

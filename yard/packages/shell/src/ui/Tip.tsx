@@ -86,10 +86,11 @@ const TIP_ID = "yard-tip";
 
 /**
  * An open explanation. `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure
- * whose tooltip stands by its plate). `pinned`: held (a finger's, a right click's, the hold key's), so it stays until a
- * press outside the chain, and the pointer can go into it. `page`: the wiki page of what it explains, or null. `by`:
- * the input that held it. `depth`: 1 for the explanation of a thing or a word on the page, 2 and 3 for those opened
- * inside it (`Tips.goIn`), whose `el` is the word that opened them.
+ * whose tooltip stands by its plate), or the one the keyboard is on. `pinned`: held (a finger's, a right click's, the
+ * hold key's), so it stays until a press outside the chain, and the pointer can go into it. `page`: the wiki page of what
+ * it explains, or null. `by`: the input that held it, and `keys` where the keyboard's focus opened it. `depth`: 1 for the
+ * explanation of a thing or a word on the page, 2 and 3 for those opened inside it (`Tips.goIn`), whose `el` is the word
+ * that opened them.
  */
 export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly page?: string | null; readonly by?: InputKind; readonly depth?: number };
 
@@ -870,11 +871,11 @@ let quietFocus: Element | null = null;
  * opened it, and a tooltip opened by that focus would stand over the page the player went back to (ask G2-tip-escape:
  * after Escape closed the settings, the Settings button's tooltip stayed over the third foe's intent).
  */
-export function focusQuietly(el: HTMLElement | null): void {
+export function focusQuietly(el: HTMLElement | null, how?: FocusOptions): void {
   if (el === null || typeof el.focus !== "function") return;
   quietFocus = el;
   try {
-    el.focus();
+    el.focus(how);
   } finally {
     quietFocus = null;
   }
@@ -1071,7 +1072,8 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
-      if (opts.focusOpens !== false && opts.hovers !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      const el = e.currentTarget;
+      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1385,11 +1387,23 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
   }
 }
 
-/** Remembers the first explanation the mouse holds, as it is held (`TipLayer`, for its life). A store that refuses is remembered for this page alone. */
+/** How many explanations a mouse opens on a page before how to hold one has been said often enough, though none was held. */
+const SAID_ENOUGH = 12;
+
+/**
+ * Remembers the first explanation the mouse holds, as it is held, and one who has read a dozen and held none, as the last
+ * of them closes (`TipLayer`, for its life). A store that refuses is remembered for this page alone.
+ */
 export function rememberHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } }): () => void {
+  let [said, open]: [number, string | null] = [0, null];
   return tips.subscribe(() => {
     const first = tips.chain()[0];
-    if (heldHere || first?.pinned !== true || first.by !== "mouse") return;
+    if (heldHere) return;
+    const id = first === undefined ? null : String(first.id);
+    if (id !== null && id !== open && first?.by === "mouse") said++;
+    open = id;
+    const holds = first?.pinned === true && first.by === "mouse";
+    if (!holds && !(id === null && said >= SAID_ENOUGH)) return;
     heldHere = true;
     try {
       store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
@@ -1574,7 +1588,7 @@ function Explanation(props: {
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
   // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
-  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
+  const reads = props.input === "keys" && o.by !== "keys" ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);

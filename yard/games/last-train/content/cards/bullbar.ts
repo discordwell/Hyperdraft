@@ -46,9 +46,25 @@ export const BULL_BAR_CARDS = {
       [{ do: "spend", what: "block", n: "all" }, { do: "heat", n: 2, per: "took" }],
     ],
     coupled: [
-      [{ do: "while", what: "blockToHeat", n: 2 }],
-      [{ do: "while", what: "blockToHeat", n: 3 }],
+      [{ do: "block", n: 2 }, { do: "while", what: "blockToHeat", n: 1 }],
+      [{ do: "block", n: 3 }, { do: "while", what: "blockToHeat", n: 2 }],
     ],
+  },
+  // Block that was too much draws.
+  sleeping_car: {
+    name: "Sleeping Car", rarity: "common", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "block", n: 7 }, { do: "on", hears: "turnStart", uses: 1, till: "fight", then: [{ do: "if", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] }] }],
+      [{ do: "block", n: 10 }, { do: "on", hears: "turnStart", uses: 1, till: "fight", then: [{ do: "if", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] }] }],
+    ],
+    coupled: [
+      [{ do: "block", n: 2 }, { do: "on", hears: "turnStart", when: { count: "blockLeft" }, then: [{ do: "draw", n: 1 }] }],
+      [{ do: "block", n: 2 }, { do: "on", hears: "turnStart", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] }],
+    ],
+    own: {
+      played: "Gain {block} Block. If you still have any as your next turn starts, draw {draw|cards}.",
+      coupled: "Gain {block} Block. If you still have any as your turn starts, draw {draw|cards}.",
+    },
   },
   beef_up: {
     name: "Beef Up", rarity: "uncommon", cost: [1, 1], paint: "bone",
@@ -115,7 +131,7 @@ export const BULL_BAR_CARDS = {
     ],
     coupled: [
       [{ do: "while", what: "saves", first: 1, inFight: true }],
-      [{ do: "while", what: "saves", rest: true, first: 1, inFight: true }],
+      [{ do: "while", what: "saves", first: 2, inFight: true }],
     ],
   },
   cowlossus: {
