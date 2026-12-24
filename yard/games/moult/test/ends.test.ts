@@ -10,7 +10,7 @@ import { endCost } from "../mechanics/ends.ts";
 
 const cards = Object.values(game.content.cards).filter((c) => ["attack", "skill", "habit"].includes(c.type)).map((c) => c.id), relics = Object.keys(game.content.relics), rooms = Object.keys(game.content.cases);
 /** Where there is something she cannot know: a man with two claws of which one is empty, and beasts that lay grubs in her cards. */
-const UNSURE = ["a2_door", "a2_locks", "a2_drill", "a2_panels"];
+const UNSURE = ["a2_door", "a2_locks", "a2_drill", "a2_panels"], SURE = (room: string): boolean => !UNSURE.includes(room);
 
 /** Her health as the fight stood when it was last a fight: what is won with it mends her after. */
 function hpAfter(was: number, went: { readonly state: GameState; readonly events: readonly EventBlock[] }): number {
@@ -34,7 +34,9 @@ function fight(room: string, nth: number): readonly string[] {
     if (!went.ok) continue;
     if (said !== null) {
       const hp = hpAfter(was, went), lost = was - hp, right = hp <= 0 ? said.dies !== null : said.dies !== "yes" && said.least <= lost && lost <= said.most;
-      if (!right || (said.least !== said.most && !UNSURE.includes(room))) wrong.push(`${room}, turn ${state.screen.enc.turn}, health ${was}: said ${JSON.stringify(said)}, lost ${lost}`);
+      // The Shell she wakes with, where there is a next turn.
+      const wakes = went.state.screen.screen === "encounter" ? went.state.screen.enc.player.block : null, shell = said.shell, wears = wakes === null ? shell === undefined || !SURE(room) : shell !== undefined && shell.least <= wakes && wakes <= shell.most;
+      if (!right || !wears || ((said.least !== said.most || shell?.least !== shell?.most) && SURE(room))) wrong.push(`${room}, turn ${state.screen.enc.turn}, health ${was}, Shell ${state.screen.enc.player.block}: said ${JSON.stringify(said)}, lost ${lost}, woke with ${wakes} Shell`);
     }
     state = went.state;
     // She goes on: what counts is each turn's end.
@@ -43,7 +45,7 @@ function fight(room: string, nth: number): readonly string[] {
   return wrong;
 }
 
-describe("what End turn costs her is what it said", () => {
+describe("what End turn costs her, and the Shell she wakes with, are what it said", () => {
   it.each([...UNSURE, ...rooms.filter((r) => !UNSURE.includes(r))].map((r, i) => [r, i] as const))("%s", (room, i) => expect(fight(room, i)).toEqual([]));
 });
 
@@ -88,4 +90,24 @@ it("of two claws that come at once one is empty, whichever; of one alone she is 
     expect([said!.least, said!.most]).toContain(lost);
     expect(said!.least === said!.most).toBe(claws(was) === 2);
   }
+});
+
+// Barely Felt It: a blow it stops costs her no health, and that would look like nothing.
+it("the Might that goes in the foes' turn is told with it", () => {
+  const seen = [0, 1, 40].map((might) => {
+    const state = room("a2_men", 1);
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const { player, piles } = state.screen.enc, uid = piles.unseen.shift()!;
+    Object.assign(state.run.deck[uid]!, { card: "barely" });
+    piles.habits.push(uid);
+    player.statuses.grit = might;
+    const { said, lost, state: after } = ended(state, 0);
+    if (after.screen.screen !== "encounter") throw new Error("no fight left");
+    const gone = might - after.screen.enc.player.statuses.grit;
+    expect([said!.least, said!.might ?? null]).toEqual([lost, gone === 0 ? null : { least: gone, most: gone }]);
+    return { lost, gone };
+  });
+  expect(seen[1]!.gone).toBe(1);
+  expect(seen[1]!.lost).toBeLessThan(seen[0]!.lost);
+  expect([seen[2]!.lost, seen[2]!.gone > 1, seen[2]!.gone < 40]).toEqual([0, true, true]);
 });

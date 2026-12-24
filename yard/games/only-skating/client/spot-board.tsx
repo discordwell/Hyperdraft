@@ -345,7 +345,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; /** The pl
 const FLIES_MS = 560;
 const LEAVES_MS = 110;
 
-/** Over a foe's intent, what an earlier place's trick pays here (the Pay Wagon's men gone home), as it is still to come. */
+/** Over a foe's intent, what an earlier place's trick has paid here (the men she sent home), on the turn she first sees him. */
 export function PaysHere(props: { readonly traits: readonly FoeTrait[] | undefined; readonly phone?: boolean }) {
   const pays = (props.traits ?? []).find((t) => t.id === "sent_home");
   const tip = useTip({ title: pays?.name ?? "", line: pays?.says ?? "" });

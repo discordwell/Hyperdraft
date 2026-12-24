@@ -12,6 +12,6 @@ export const ward: RoomRule = {
   hooks: { turnEnd: (es) => { if (es.enc.turnState.played >= need(es)) didDeed(es, es.enc.turnState.played); } },
   observe: (es) => {
     const n = need(es), more = Math.max(0, n - es.enc.turnState.played);
-    return { short: more === 0 ? "They stand still" : `${more} more ${more === 1 ? "card" : "cards"}, and they stop` };
+    return { short: more === 0 ? "They stand still" : `${more} more ${more === 1 ? "card" : "cards"}, and they stop`, sign: more === 0 ? { done: true } : { n: more } };
   },
 };

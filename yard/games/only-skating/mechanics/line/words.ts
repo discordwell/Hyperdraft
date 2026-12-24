@@ -129,7 +129,8 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   // one that exhausts or stays in hand would read as the other until its last word. Core's keywords in core's words.
   const kept = [...(face.keywords.includes("both") ? ["Both."] : []), ...(face.keywords.includes("pocket") ? ["Pocket."] : [])];
   const leaves = snaps || face.keywords.includes("exhaust") ? [`${wordsOf(game).exhaust ?? "Exhaust"}.`] : [];
-  return [...kept, ...leaves, ...out].filter((s) => s !== "").join(" ");
+  const said = out.filter((s) => s !== "");
+  return [...kept, ...leaves, ...(said.length === 0 && share < 1 ? [SPENT] : said)].join(" ");
 }
 
 /** What a card says that has nothing left to do in this line. */
@@ -153,7 +154,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }) }, now?.card);
   const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
   // The Best Trick Medal changes what the words mean, so it changes the words.
-  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share) || SPENT;
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share);
   return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
@@ -226,7 +227,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
     {
       id: "line.stale",
-      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws stay whole. The energy it gives stays whole too, until the card counts for nothing. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
+      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for all it does: its points, its symbols, its Block, the cards it draws and the energy it gives. Halves round up. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
     },
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {

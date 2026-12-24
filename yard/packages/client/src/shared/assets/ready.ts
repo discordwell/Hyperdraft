@@ -3,24 +3,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pageHeld } from "../app/pace.ts";
+import { picture } from "./retry.ts";
 
 /** Longest a page waits for its pictures (ms): then it comes with what there is. */
 const PATIENCE_MS = 2500;
 
-/** Each picture that is ready, held so that the browser keeps it unpacked. */
-const ready = new Map<string, HTMLImageElement>();
+/** Each picture that is ready, held so that the browser keeps it unpacked; null for one that cannot be had. */
+const ready = new Map<string, HTMLImageElement | null>();
 const coming = new Map<string, Promise<void>>();
 
 /** Fetches a picture before anything that is only fetched ahead, and unpacks it. One that cannot be had holds nobody up. */
 export function makeReady(url: string): Promise<void> {
   const was = coming.get(url);
   if (was !== undefined) return was;
-  const img = new Image();
-  img.fetchPriority = "high";
-  img.src = url;
-  const here = img.decode().then(
-    () => void ready.set(url, img),
-    () => void ready.set(url, img),
+  const here = picture(url, { fetchPriority: "high" }).then(
+    (img) => img.decode().catch(() => {}).then(() => void ready.set(url, img)),
+    () => void ready.set(url, null),
   );
   coming.set(url, here);
   return here;

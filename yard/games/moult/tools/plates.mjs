@@ -23,7 +23,8 @@ const convert = (...args) => execFileSync("convert", args, { maxBuffer: 1 << 28 
 const sizeOf = (file) => convert(`${file}[0]`, "-format", "%w %h", "info:").toString().split(" ").map(Number);
 
 const fit = (size, quality) => (from, to) => convert(from, "-resize", size, "-quality", quality, to);
-const alone = (from, to) => thing(read(from), to);
+// The hurdle stands on the ground before her in the fight (stage/Hurdle.tsx), 300 px wide.
+const alone = (from, to) => thing(read(from), to, /relic\/wedge/.test(from) ? 2 : 1);
 const MAKE = {
   card: fit("720x", "84"), relic: alone, jar: alone,
   person: (from, to) => convert(from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to),

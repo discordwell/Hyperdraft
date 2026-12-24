@@ -5,7 +5,7 @@ turn 1 in 27 fights of 100, and a person who did it wrote: "I never saw what the
 one idea. It is on the stage before her first card, it grows, and a huge landing does something to it that is worth
 seeing. Nothing is capped to get there.
 
-Three bosses and two hard fights get a new idea: the Pay Wagon, Suet the Cook, Lord Alabaster, Old No and the Huntsman.
+Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, Lord Alabaster, Old No and the Huntsman.
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
@@ -69,6 +69,50 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
    nothing under it for pay, since a boss pays what bosses pay. The spot's bonus by kind stays at bosses and hard
    fights, and the trials were fought with it.
 
+## To add one
+
+An act has as many bosses as `BOSSES` (content/keys.ts) lists for it. Each run is dealt one (the one the player met longest
+ago), he stands on the act's map from its first step, and he is there in his own act only: nothing names him before it or
+after it. Behind them all is one villain, Lord Alabaster, the last fight of Act 3 in every run; there a run is dealt how he
+fights, and every act's map says which. The first row of an act is whom a run saved before there were two meets, so a new
+one goes below it.
+
+**A new boss of Act 1 or 2** (`a1-clock` for his fight, `town_clock` for him), paths from `yard/games/only-skating/`:
+
+1. `bible/story.ts`: his scene, `{ key: "a1-clock", act: 1, day: 12, slot: "boss", title: <his name>, fight: true }`, beside the
+   act's others; a row in `spine.bosses` with `why: []`; and in `cast` (role `boss`) if he speaks. A scene in which he is seen
+   goes in `his("a1-clock", scene)` and plays in his runs alone; a line of his said as his fight opens is the scene's own.
+2. `content/keys.ts`: himself in `FOES` (`kind: "boss"`), his fight in `BOSSES`, below the act's first.
+3. `content/act1.ts` (or `act2.ts`): who he is and his moves in the act's foes, his room in its rooms, his spot's kinds in
+   `SPOT_KINDS` (act1.ts has every act's), and `VOICES` if he speaks.
+4. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "town_clock"`. `says` is the sentence the map shows under
+   the pointer: two short ones at most. `thing` and `sign` are the sign beside him there.
+5. The place: `client/spots.ts` (a row of `SPOTS` with `fights: ["a1-clock"]`) and its set in `client/skin/spots/<id>.ts`; the
+   place's thing as a glyph in `client/skin/spot-things.ts` if it is a new one; where its number is chalked in
+   `client/spot-board.tsx` (`CHALKED`); how its blows sound in `client/beats.tsx` (`BOSS_MOVES`).
+6. His figure: a body in `client/skin/cast.ts` and his height in `client/skin/pictures.ts` and `client/table.tsx`
+   (`FOE_SCALE`), his name in the portraits of `client/skin/render/page.ts`.
+7. Pictures, from `yard/`: `client/skin/render/render.ts --only char.town_clock.idle,char.town_clock.attack,char.town_clock.hit`
+   kept as webp in `art-runs/yard-only-skating/final/vigil/`; then `client/skin/render/wiki.ts new` cuts out the one that
+   stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
+
+**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his words already:
+
+1. `content/keys.ts`: `lord_deep: { ..., kind: "boss", looks: "lord" }` in `FOES`, and in `BOSSES`
+   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss" }`.
+2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
+3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
+   how the map tells them apart.
+4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
+5. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
+   `a3-boss`'s. The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
+
+Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
+
+**To see him:** `?start=a1-clock` opens before him with what a run brings there on Hard (client/doors.ts); again deals another
+of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack,acts,forks}.test.ts`,
+`client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
+
 ## 1. The Pay Wagon (`a1-boss`): built
 > **Block all of a man's hit, and he tears 40 off the Wagon instead.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
@@ -101,8 +145,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
   played" was three turns of it with two landings held back, and that is what this asks for every time. The shop's stock
   in its strongbox, and the closing picture.
 - **Goes:** Collect Back Pay, the single Trooper it called and paid out of its own health, and the Levy's one more hit
-  for each man standing. Pressed Men still pays what its board says: each man she sent home is one the Wagon calls who
-  goes straight to a plate and home.
+  for each man standing. Pressed Men pays against whoever waits at the gate: each man she sent home takes 50 health off
+  him as his fight opens (80 on Regular).
 
 | Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
 |---|---|---|---|---|---|

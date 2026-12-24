@@ -155,7 +155,7 @@ export function startKit(sim: Sim, act: ActDef): void {
   const run = sim.state.run;
   run.kit = [];
   for (const c of act.carried ?? []) {
-    if (kitHolds(run.kit, c.find.kind) || !c.when.every((w) => runCondition(run, w))) continue;
+    if (kitHolds(run.kit, c.find.kind) || !c.when.every((w) => runCondition(sim.game, run, w))) continue;
     putInKit(sim, { ...c.find, from: "carried", elite: false }, null);
   }
 }

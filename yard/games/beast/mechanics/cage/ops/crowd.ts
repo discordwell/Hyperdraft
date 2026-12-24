@@ -306,7 +306,7 @@ function share(pct: number, noun: string, whole: string): string {
 }
 
 /** Fire Drill's act, said of `who`. */
-const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs in`;
+const runsAt = (who: string, k: number): string => `${who} at ${share(k, "the Fright it breaks at", "the Fright it breaks at")} or more runs in`;
 
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;

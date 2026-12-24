@@ -20,6 +20,7 @@
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
@@ -77,8 +78,8 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
-  const id = figureId(key);
-  return id === null ? null : (SAME_FIGURE[id] ?? id);
+  const id = figureId(looksLike(key));
+  return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
 /** The poses the art run rendered a figure in, idle first (its `char.<id>.<pose>` finals). */
@@ -169,11 +170,9 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // The title's picture of her, by its file's name, is her drawing until it is here.
-    const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
-    // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
-    const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
-    return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
+    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a picture with no drawing of its own.
+    const final = (FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined, drawn = final && figureId(key) !== null ? null : standIn(key, "idle");
+    return (size) => sized(drawn ?? (final ? NOTHING : standInOrMissing(key, "idle")), size);
   },
   // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
@@ -201,8 +200,8 @@ export const stage: StageTable = {
     return painted.length > 0 ? painted : posesOf(id);
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
-  // A boss comes to a stop that is felt.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  // A boss comes to a stop that is felt; she comes on her board.
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",
@@ -211,7 +210,7 @@ export const stage: StageTable = {
 /** Each foe, fight and card by its art key (shape.tsx `Look`). */
 export const look: Look = {
   // Every foe is drawn as itself (the art table draws the figure it is: `finalIdOf`).
-  figureArt: (enemy) => ART.foe(enemy),
+  figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
   cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),

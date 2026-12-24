@@ -20,7 +20,7 @@ import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Obse
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { FOES } from "../content/keys.ts";
+import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
@@ -169,7 +169,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
 
 /** A foe's height in Scuffs: the look's size for it, else its party's. */
 export function scaleOf(enemy: string): number {
-  const own = FOE_SCALE[enemy];
+  const own = FOE_SCALE[looksLike(enemy)];
   if (own !== undefined) return own;
   const party = partyOf(enemy);
   return party === null ? inScuffs(1) : PARTY_SCALE[party];
@@ -664,13 +664,15 @@ export const sceneOf: SceneOf = (m, box) => {
   const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
-  const hero: StageFigure = { id: FIG.hero, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
+  const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
     // Under a quarter of her health the light behind her goes down to her board (skin/world.ts).
-    mood: { low: o.run.hp * 4 < o.run.maxHp ? 1 : 0 },
+    mood,
     figures: [
       hero,
       ...foes.map((e): StageFigure => {
@@ -850,6 +852,8 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     // Its own points are the number on its name's strip (signs.tsx), and its rule is the rest of its words.
     text: own?.rest ?? c.text,
+    // Under the pointer it is all there: the number is explained with the rest.
+    ...(own === null ? {} : { said: c.text }),
     kind: faceKind(c),
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
@@ -1049,6 +1053,8 @@ function chipOf(p: PartView, i: IntentView, traits = "", spare = 0): IntentChip 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
+      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
+      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
       return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":

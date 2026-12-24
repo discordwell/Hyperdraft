@@ -29,7 +29,7 @@
 import type { RelicId } from "../../../../../packages/core/src/index.ts";
 import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
-import { works } from "./counts.ts";
+import { timesWord, works } from "./counts.ts";
 import type { Family, FireCtx } from "./family.ts";
 import { is } from "./family.ts";
 import { atPoint, keepsakeId } from "../keepsakes.ts";
@@ -216,9 +216,6 @@ export function lodeTerm(c: CourseState, t: CourseTuning, data: (card: string) =
 
 // ---- the ops --------------------------------------------------------------------------------------------------------
 
-/** How often more a thing is counted: "once more", "twice more", "3 more times". */
-const moreTimes = (n: number): string => (n === 1 ? "once more" : n === 2 ? "twice more" : `${n} more times`);
-
 /** Ore as the card says it ("3 ore"). */
 const ore = (n: number): string => `${n} ore`;
 
@@ -235,7 +232,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
         if (next !== null && !isDigger(next.card, next.data, x.r)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
       }
     },
-    words: (op) => `${op.at === "next" ? "if the next card digs, it digs where it lies" : "every card to the right that digs, digs where it lies"}, as beyond the seam`,
+    words: (op) => (op.at === "next" ? "if the next card digs, it digs where it lies" : "cards to its right that dig, dig where they lie"),
     worth: () => 0,
     scales: () => [],
   },
@@ -259,7 +256,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: {},
     fire: (_op, x) => take(x, x.c.seam.ore, true),
-    words: () => "dig all the ore left in any seam. It counts as beyond the seam",
+    words: () => "dig all the ore that is left, from any block",
     worth: () => 0,
     scales: () => [],
   },
@@ -268,7 +265,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { d: is.count },
     fire: (op, x) => take(x, Math.min(op.d * digAt(x.r.t, x.tier), x.c.seam.ore), false),
-    words: (op, s) => `dig ${ore(op.d * digAt(s.t, s.tier))} from the seam, even with its face covered`,
+    words: (op, s) => `dig ${op.d * digAt(s.t, s.tier)}${s.each}, from any block`,
     worth: (op, _n, thing, r) => Math.min(op.d * digAt(r.t, thing.tier), r.c.seam.ore) * r.b.ore,
     scales: () => [],
   },
@@ -292,7 +289,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { d: is.count },
     fire: () => undefined,
-    words: (op, s) => `every card that digs digs ${op.d * digAt(s.t, s.tier)} more`,
+    words: (op, s) => `every dig finds ${op.d * digAt(s.t, s.tier)} more`,
     worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
   },
@@ -301,7 +298,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `each ore you dig puts ${stepsAt(op.n, s.tier) === 1 ? "one" : stepsAt(op.n, s.tier)} more in your pack, silent and not counted as dug`,
+    words: (op, s) => `each ore you dig brings ${stepsAt(op.n, s.tier) === 1 ? "one" : stepsAt(op.n, s.tier)} more, silently`,
     worth: (op, _n, thing, r) => stepsAt(op.n, standingTier(thing)) * oreAWork(r.c, r.t) * r.b.ore,
     scales: () => [],
   },
@@ -311,7 +308,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `each ore you dig counts ${moreTimes(stepsAt(op.n, s.tier))}, as beyond the seam`,
+    words: (op, s) => `your cards count each ore you dig ${timesWord(1 + stepsAt(op.n, s.tier))}`,
     // Priced by the lode's term, which reads the deck for a Burst of the Vein (`lodeTerm`); alone it is worth nothing.
     worth: () => 0,
     scales: () => [],
@@ -326,5 +323,5 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
 export function digWords(data: CourseCardData, n: number, condition: string, opWords: (op: CourseOp) => string): string {
   const where = data.deep === true ? "from a seam of any metal" : condition;
   const also = faceOps(data).map(opWords);
-  return `Laid on the seam's face, it digs ${ore(n)} instead ${where}${also.length === 0 ? "" : `, and ${also.join(", and ")}`}`;
+  return `Laid on the last block, it digs ${ore(n)} instead ${where}${also.length === 0 ? "" : `, and ${also.join(", and ")}`}`;
 }

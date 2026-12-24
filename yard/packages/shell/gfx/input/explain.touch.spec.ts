@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, handOfTabs, hold, nowhere, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -197,7 +197,7 @@ for (const size of SIZES) {
       // No callout, no selection, on the card and on its explanation.
       // (An element's "auto" selection is its parent's, which WebKit reports as "auto": read up to the first that says.)
       // Only iOS's WebKit has a callout to read. Where the engine has none (Chromium, WebKit on Linux) it drops the
-      // property from every rule it parses, so the page's own sheet is read for it instead: the app's rule asks for none.
+      // property from every rule it parses, so the page's own sheet is read for it instead: the whole page asks for none.
       // Regression (shell-things verify r1): an engine with no callout read as "none", and the check could not fail.
       const touchLook = await page.evaluate(() => ["[data-pick]", "[data-explain]"].map((s) => {
         type Look = CSSStyleDeclaration & { webkitTouchCallout?: string; webkitUserSelect?: string };
@@ -210,7 +210,7 @@ for (const size of SIZES) {
         };
         const el = document.querySelector(s);
         const engineReads = typeof (document.documentElement.style as Look).webkitTouchCallout === "string";
-        const sheetSays = el?.closest('[data-region="app"]') != null && [...document.querySelectorAll("style")].some((st) => /\[data-region="app"\]\s*\{[^}]*-webkit-touch-callout:\s*none/.test(st.textContent ?? ""));
+        const sheetSays = el !== null && [...document.querySelectorAll("style")].some((st) => /:root\s*\{[^}]*-webkit-touch-callout:\s*none/.test(st.textContent ?? ""));
         return { callout: engineReads ? said(el, (cs) => cs.webkitTouchCallout) : sheetSays ? "none" : "auto", select: said(el, (cs) => cs.userSelect || cs.webkitUserSelect) };
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
@@ -236,8 +236,9 @@ for (const size of SIZES) {
         if (n > 3) expect(got.scrolls).toBe(true);
         if (n === 3 && drawn === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
       }
-      // A tap outside closes it; a plain tap on the card takes it.
-      await tap(f, { x: size.width - 8, y: 8 });
+      // A tap outside closes it, away from the page's own controls; a plain tap on the card takes it.
+      const free = await nowhere(page);
+      if (free !== null) await tap(f, free);
       await page.waitForTimeout(250);
       if ((await chain(page)).length > 0) await page.keyboard.press("Escape");
       const now = await revision(page);
@@ -304,7 +305,7 @@ for (const size of SIZES) {
       const f = await finger(page, browserName);
       // Tap and tap: the word's tap picks the card up (no words open, no wiki), the foe's plays it.
       await tap(f, w!);
-      await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
+      await expect.poll(() => cardsUp(page)).toEqual([w!.uid]);
       expect(await chain(page)).toEqual([]);
       expect(await wikiPage(page)).toBeNull();
       const foe = await centreOf(page, '[data-control="aim-at"]');

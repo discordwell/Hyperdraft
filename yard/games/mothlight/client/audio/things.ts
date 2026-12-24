@@ -1,7 +1,7 @@
 // The small things: cards, buttons, a page turned, what is found, and a fight beginning.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** One button on another: horn, so a dry click with a short hollow note under it, and no ring. */
@@ -31,6 +31,13 @@ const risen = (note: string, over: string) =>
     glass(s, 0.004, hz(over), 0.12, 0.2);
   });
 
+/** A card put down on a pile in a wooden boat. */
+function stowed(s: Synth): void {
+  paper(s, 0, 0.09, 1900, 800, 0.6);
+  s.burst({ at: 0.03, dur: 0.05, type: "lowpass", freq: s.vary(460, 0.06), q: 0.8, attack: 0.002, peak: 0.9 });
+  s.modal(0.03, [{ f: s.vary(236, 0.04), decay: 0.05, amp: 0.5 }, { f: 610, decay: 0.03, amp: 0.2 }]);
+}
+
 export const THINGS = {
   "card.draw": fx("ui", 130, -3, 4, (s) => {
     paper(s, 0, 0.1, 1500, 2500);
@@ -41,11 +48,27 @@ export const THINGS = {
     s.burst({ at: 0.06, dur: 0.05, type: "lowpass", freq: 520, q: 0.7, attack: 0.002, peak: 0.7 });
   }),
   // The player's own hand: a card stirred, a card taken up, a latch pressed, and one that does not give.
-  "touch.card": fx("ui", 70, -17, 4, (s) => paper(s, 0, 0.055, 1900, 2600)),
-  "touch.over": fx("ui", 60, -20, 2, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
+  "touch.card": fx("ui", 90, -9, 6, (s) => {
+    paper(s, 0, 0.045, 1700, 2500, 0.5);
+    s.modal(0.004, [{ f: s.vary(1180, 0.05), decay: 0.024, amp: 0.4 }, { f: s.vary(2650, 0.05), decay: 0.012, amp: 0.2 }]);
+    s.burst({ at: 0.004, dur: 0.008, type: "bandpass", freq: s.vary(3100, 0.08), q: 0.9, attack: 0.0008, peak: 0.35 });
+  }),
+  "touch.over": fx("ui", 60, -15, 3, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
   "touch.press": fx("ui", 130, -8, 3, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 0.9, attack: 0.0008, peak: 0.5 });
     s.modal(0.006, [{ f: s.vary(620, 0.02), decay: 0.045, amp: 0.55 }, { f: 1480, decay: 0.025, amp: 0.25 }]);
+  }),
+  // Under the hand: a board that gives and the rope that holds it, and a card pressed with the thumb. `touch.press` is that
+  // board coming up again, for what makes no sound of its own.
+  "press.down": fx("ui", 170, -5, 5, (s) => {
+    const f = s.vary(208, 0.07);
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 900, q: 0.7, attack: 0.001, peak: 0.6 });
+    s.modal(0.002, [{ f, decay: 0.06, amp: 0.75 }, { f: f * 2.32, decay: 0.036, amp: 0.4 }, { f: f * 4.1, decay: 0.016, amp: 0.2 }]);
+    creak(s, 0.02, 0.1, s.vary(104, 0.12), 0.16);
+  }),
+  "press.card": fx("ui", 130, -8, 4, (s) => {
+    paper(s, 0, 0.07, 1100, 600, 0.7);
+    s.burst({ at: 0.004, dur: 0.045, type: "lowpass", freq: s.vary(480, 0.1), q: 0.8, attack: 0.002, peak: 0.8 });
   }),
   "touch.lift": fx("ui", 110, -8, 3, (s) => {
     paper(s, 0, 0.09, 1300, 2700);
@@ -64,6 +87,16 @@ export const THINGS = {
     s.tone({ type: "sine", freq: 250, to: 92, at: 0.17, dur: 0.17, attack: 0.006, peak: 0.8 });
     thud(s, 0.2, 74, 0.16, 0.55);
   }),
+  // The Sexton's spade goes in, and the earth comes down on it in two loads, the second softer.
+  "card.buried": fx("effects", 760, -3, 3, (s) => {
+    s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 1900, to: 900, q: 1, attack: 0.004, peak: 0.6 });
+    s.grains({ at: 0, span: 0.13, count: 14, dur: [0.002, 0.007], freq: [1500, 3600], q: 1.4, db: [-14, -5] });
+    for (const [at, peak] of [[0.24, 1], [0.44, 0.7]] as const) {
+      thud(s, at, s.vary(92, 0.08), 0.15, 0.75 * peak);
+      s.burst({ at, dur: 0.16, type: "lowpass", freq: 900, to: 260, q: 0.7, attack: 0.004, peak: 1.1 * peak });
+      s.grains({ at: at + 0.02, span: 0.2, count: 16, dur: [0.004, 0.014], freq: [300, 1300], q: 1.1, db: [-18, -7] });
+    }
+  }),
   // The Verger's locks on two cards of the hand: two clacks as they shut, and a spring let go as they open.
   "lock.shut": fx("effects", 420, -3, 2, (s) => {
     for (const [at, f, peak] of [[0, 310, 0.8], [0.13, 262, 1]] as const) {
@@ -81,7 +114,12 @@ export const THINGS = {
   // A light comes in at a card the play has helped: a drop of glass, higher for each card of the turn.
   "card.rise": risen("G5", "D6"),
   "card.rises": risen("G6", "D7"),
-  "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
+  // A card on its way back to the hand, and laid there: it is home in 180 ms.
+  "card.drop": fx("ui", 260, -6, 4, (s) => {
+    paper(s, 0, 0.16, 2100, 1100, 0.6);
+    s.burst({ at: 0.165, dur: 0.035, type: "lowpass", freq: s.vary(560, 0.08), q: 0.8, attack: 0.002, peak: 0.8 });
+    s.modal(0.168, [{ f: s.vary(720, 0.05), decay: 0.02, amp: 0.25 }]);
+  }),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.9 });
@@ -104,15 +142,19 @@ export const THINGS = {
     warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.25);
     warmth(s, 0, hz("Ab3"), 0.05, 0.5, 0.35);
   }),
-  "card.gain": fx("effects", 900, -8, 1, (s) => {
-    paper(s, 0, 0.16, 1300, 2200, 0.5);
+  // A card laid on the others in the boat; one that is new to them shines as it lies there.
+  "card.stow": fx("effects", 240, -9, 3, (s) => stowed(s)),
+  "card.gain": fx("effects", 900, -8, 2, (s) => {
+    stowed(s);
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
   }),
   "card.better": fx("effects", 1500, -7, 1, (s) =>
     room(s, 1.2, 2600, -9, (d) => {
-      flame(d, 0, 0.45, 120, 0.45);
-      [["D5", 0.06], ["E5", 0.16], ["A5", 0.28]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
+      flame(d, 0.05, 0.5, 120, 0.4);
+      // The thread is pulled through before each note (sewn.ts `NOTES`).
+      for (const at of [0.09, 0.23, 0.37]) d.burst({ at, dur: 0.07, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
+      [["D5", 0.13], ["E5", 0.27], ["A5", 0.41]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
     }),
   ),
   "card.gone": fx("effects", 1300, -7, 1, (s) => {
@@ -121,6 +163,22 @@ export const THINGS = {
     warmth(s, 0.1, hz("D4"), 0.1, 1.0, 0.25);
   }),
 
+  // Something lifted off its place: its small weight, and the air under it.
+  "take.up": fx("ui", 260, -7, 3, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 620, to: 1700, q: 0.8, attack: 0.09, peak: 0.55 });
+    s.modal(0.004, [{ f: s.vary(890, 0.04), decay: 0.045, amp: 0.4 }, { f: 2180, decay: 0.028, amp: 0.2 }]);
+  }),
+  // One button into the purse, on those that lie there.
+  "gold.one": fx("effects", 130, -10, 5, (s) => {
+    const f = s.vary(850, 0.06);
+    button(s, 0, f, 1);
+    button(s, s.vary(0.034, 0.25), f * 0.82, 0.4);
+  }),
+  // A little of Pip's health back where it is kept: warm, and hardly struck.
+  "heart.one": fx("effects", 260, -13, 3, (s) => {
+    s.tone({ type: "sine", freq: s.vary(294, 0.02), to: 330, at: 0, dur: 0.2, attack: 0.012, peak: 0.7 });
+    s.tone({ type: "triangle", freq: 588, at: 0.01, dur: 0.12, attack: 0.01, peak: 0.16 });
+  }),
   "gold.in": fx("effects", 520, -11, 3, (s) => {
     const n = 4 + Math.floor(s.rng() * 2);
     for (let i = 0; i < n; i++) button(s, i * s.vary(0.066, 0.25), s.rng() < 0.5 ? 760 : 940, 1 - i * 0.1);
@@ -129,17 +187,19 @@ export const THINGS = {
     for (let i = 0; i < 3; i++) button(s, i * s.vary(0.075, 0.15), 780 - i * 90, 0.95);
     s.burst({ at: 0.2, dur: 0.08, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.5 });
   }),
-  // Something found: drawn up out of the water and held to the light.
-  relic: fx("effects", 2300, -5, 1, (s) =>
+  // Something found is hung on the string of lights: its hook over the rope, the rope taking it, and it is lit.
+  relic: fx("effects", 2300, -5, 2, (s) =>
     room(s, 1.8, 2600, -7, (d) => {
-      slosh(d, 0, 0.5, 900, 380, 0.3, 5);
-      [["D5", 0.12, 0.5], ["A5", 0.27, 0.42], ["E5", 0.44, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
-      bell(d, 0.12, hz("D4"), 1.8, 0.2, 4);
-      warmth(d, 0.1, hz("D3"), 0.2, 1.7, 0.4);
+      d.modal(0, [{ f: 1240, decay: 0.05, amp: 0.55 }, { f: 2910, decay: 0.03, amp: 0.3 }, { f: 4350, decay: 0.014, amp: 0.18 }]);
+      d.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2600, q: 0.8, attack: 0.0006, peak: 0.5 });
+      creak(d, 0.03, 0.2, 128, 0.22);
+      [["D5", 0.05, 0.5], ["A5", 0.2, 0.42], ["E5", 0.37, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
+      bell(d, 0.05, hz("D4"), 1.8, 0.2, 4);
+      warmth(d, 0.03, hz("D3"), 0.2, 1.7, 0.4);
     }),
   ),
   // A plan that stays for the fight: a lamp set down that hums.
-  habit: fx("effects", 1400, -8, 1, (s) =>
+  habit: fx("effects", 1400, -8, 2, (s) =>
     room(s, 1.2, 1800, -8, (d) => {
       thud(d, 0, 130, 0.12, 0.4);
       warmth(d, 0.02, hz("A3"), 0.12, 1.2, 0.5, 5);
@@ -158,6 +218,21 @@ export const THINGS = {
     creak(s, 0, 0.32, 92, 0.35);
     slosh(s, 0.2, 0.6, 900, 340, 0.7, 5);
   }),
+  // Pip sets out for the next stop: the oar bites, the boat runs on; and gets there: her side against a post, and the small bell on it.
+  "sail.out": fx("effects", 780, -7, 3, (s) => {
+    creak(s, 0, 0.18, s.vary(112, 0.06), 0.3);
+    slosh(s, 0.05, 0.3, 520, 1050, 0.8, 3);
+    s.burst({ at: 0.16, dur: 0.56, type: "bandpass", freq: 760, to: 430, q: 0.7, attack: 0.16, peak: 0.6 });
+    for (let i = 0; i < 4; i++) bubble(s, 0.24 + i * s.between(0.07, 0.12), s.between(420, 900), 0.1);
+  }),
+  "sail.there": fx("effects", 1100, -7, 3, (s) =>
+    room(s, 0.9, 2200, -11, (d) => {
+      thud(d, 0, 104, 0.12, 0.5);
+      d.modal(0, [{ f: d.vary(248, 0.03), decay: 0.07, amp: 0.6 }, { f: 590, decay: 0.04, amp: 0.3 }]);
+      slosh(d, 0.02, 0.3, 900, 380, 0.35, 2);
+      bell(d, 0.045, hz("A5"), 0.75, 0.24, 2);
+    }),
+  ),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
   "fight.begins": fx("effects", 1700, -7, 1, (s) =>

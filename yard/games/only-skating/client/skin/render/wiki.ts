@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { game } from "../../../content/index.ts";
+import { looksLike } from "../../../content/keys.ts";
 import { HEADS, type HeadBox } from "../../heads.ts";
 import { ROOT, openStudio } from "./studio.ts";
 
@@ -26,7 +27,7 @@ const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), OUT = join(F
 
 /** Whose figure a foe is, where he is another's by name (client/art.tsx `SAME_FIGURE`). */
 const SAME: Readonly<Record<string, string>> = { velvet: "villain" };
-const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") ? "bailiff" : foe);
+const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") ? "bailiff" : looksLike(foe));
 
 const FIGHTS = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-"));
 const FOES = [...new Set(Object.keys(game.content.enemies).map(figureOf))];

@@ -16,6 +16,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -24,10 +26,17 @@ import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import { playsIn } from "../hand.tsx";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import { meant, ownWords } from "../meant.ts";
+import { giveInk, inkKey, inkOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
+import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
+import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
 const DEV_SEED = 7;
@@ -108,6 +117,9 @@ describe("a hand of the most cards the game holds", () => {
           const at = `${c.name} on a ${form} at ${w}x${h}`;
           expect(cards[i], at).toContain(`data-art="card/${c.card}"`);
           expect(cards[i], at).not.toContain("visibility:hidden");
+          // Regression (2026-12-23): from ten cards on, each was asked for tall and drawn so, its fish squeezed to half their width.
+          const asked = /<img src="([^"]+)"/.exec(cards[i]!)?.[1] ?? "", [pw, ph] = [/width="(\d+)" height="(\d+)"/.exec(decodeURIComponent(asked))].flatMap((x) => [Number(x?.[1]), Number(x?.[2])]);
+          expect(Math.abs(pw! / ph! - 2), at).toBeLessThan(0.05);
           const body = headOf(c.card, c.tier)?.body;
           if (body != null) {
             expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));
@@ -136,7 +148,8 @@ describe("the hand as the window widens", () => {
           for (let i = 0; i < slots.length; i++) {
             const at = `${n} cards, ${w - step} to ${w} wide, card ${i + 1}`;
             expect(Math.abs(slots[i]!.w - before[i]!.w), at).toBeLessThanOrEqual(step + 1);
-            expect(Math.abs(slots[i]!.x - before[i]!.x), at).toBeLessThanOrEqual(step + 1);
+            // A card is a whole number of px wide, so all of a row grow by one at once, and its ends go out by half of that.
+            expect(Math.abs(slots[i]!.x - before[i]!.x), at).toBeLessThanOrEqual(step + 1 + (n * Math.abs(slots[i]!.w - before[i]!.w)) / 2);
           }
         before = slots;
       }
@@ -192,5 +205,74 @@ describe("a hand that the turn itself fills past its limit", () => {
       return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
     };
     expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
+  });
+});
+
+describe("the tooltip of a card", () => {
+  const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
+  it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
+    expect(said("Dazzle a foe, then Vent 1. Drop 1 food.").split("\n").map((l) => l.split(":")[0])).toEqual(["Dazzled", "Vent 1", ""]);
+    const all = rulesTexts(game).map(said);
+    expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
+    expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
+  });
+
+  it("says of a card that is only read what is its own, short enough for a glance, and nothing for one of plain words", () => {
+    const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
+    expect(own("When it is hit, drop 2 food.")).toEqual([]);
+    expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
+    for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
+  });
+});
+
+describe("a card given to her ink", () => {
+  it("of no colour does nothing until she picks one, and one that has its own needs no picking", () => {
+    // Regression (a stranger's whole run, 2026-12-23): "The game chose for me without a word. Misread for a whole fight."
+    // A card of no colour let go on Maren was taken for the first colour there is.
+    const fall = (hand: readonly string[]) => mechOf(modelOf({ inner: new Water({ hunt: "a1-first-stragglers", hand: [...hand] }).state, draft: null, spending: false }).obs)!.fall;
+    const [wild, own] = [fall(["nip"]), fall(["source-drift"])];
+    const give = (f: typeof wild, colour: "glow" | null) => inkOf(f, giveInk(f.hand[0]!, [], colour));
+    expect(wild.hand[0]!.clouds).toEqual([]);
+    expect(give(wild, null)).toBeNull();
+    expect(give(wild, "glow")).toBe(inkKey([{ card: wild.hand[0]!.card, colour: "glow" }]));
+    expect(give(own, null)).toBe(inkKey([{ card: own.hand[0]!.card }]));
+  });
+});
+
+describe("a card carried", () => {
+  it("that would come young shows what of it does not count yet, and one that comes whole does not", () => {
+    // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
+    const box = boxOf(1728, 934, "desk");
+    const page = (mana: number, over: string): string => {
+      const w = new Water({ hunt: "a1-first-stragglers", hand: ["wreckfish"] });
+      Object.assign(w.s.mana, { glow: mana, drift: 0, heat: 0, any: 0 });
+      const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+      drags.set({ uid: 1, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      handNow.set({ uid: 1, by: "drag", over, key: null, marked: [] });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box }))));
+    };
+    try {
+      expect([page(1, "stage"), page(6, "way:young"), page(6, "way:whole")].map((x) => x.includes("--not-yet"))).toEqual([true, true, false]);
+    } finally {
+      drags.set(null);
+      handNow.set(null);
+    }
+  });
+
+  it("over a foe is drawn small with its picture and its name, and the page stands", () => {
+    // Regression (2026-12-23): the first card carried to a foe took the whole page down.
+    const store = storeOf(firstFight());
+    const m = store.getSnapshot().model;
+    const box = boxOf(1728, 934, "desk");
+    const uid = (m.obs as unknown as { screen: { hand: { uid: number }[] } }).screen.hand[0]!.uid;
+    const page = (over: string | null): string => {
+      drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+    };
+    try {
+      for (const over of [null, "foe:1", "maren"]) expect(page(over), String(over)).toContain(`data-drag-ghost="${uid}"`);
+    } finally {
+      drags.set(null);
+    }
   });
 });

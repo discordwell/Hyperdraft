@@ -30,24 +30,23 @@ ${D} .m-on-cord > button:hover:not(:disabled) { rotate: -1.5deg; } ${D} .m-on-co
 .m-hung-head > .h-initial.h-initial { position: relative; flex: none; }
 .m-hung-head > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(21)}; line-height: 1.02; text-wrap: balance; }
 .m-hung.m-hung > .h-mini { flex: 0 1 ${u(104)}; min-height: ${u(48)}; margin-top: ${u(7)}; }
-.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${read(20)}; line-height: 1.17; text-wrap: pretty; margin-top: ${u(6)}; }
+.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${read(20)}; line-height: 1.17; margin-top: ${u(6)}; }
 .m-hung .m-price { align-self: flex-start; margin-top: ${u(8)}; }
 .m-hung-bar { left: ${u(5)}; top: ${u(65)}; } .m-hung-bar > .h-bar { position: absolute; left: 0; top: 0; }
 .m-hung-gone { position: relative; display: block; width: ${u(92)}; margin: 0 auto; padding: ${u(22)} 0 ${u(10)}; text-align: center; font-family: var(--font-display); font-size: ${read(23)}; line-height: 1; color: ${INK.umber}; }
 .m-hung-gone > b { position: relative; font-weight: 600; }
 
-${D} button.m-lies { height: ${u(405)}; }
-.m-lies-on { position: absolute; left: ${u(18)}; top: 0; width: ${u(106)}; height: ${u(106)}; transition: translate 160ms ease-out; }
+${D} button.m-lies { height: ${u(186)}; }
+.m-lies-on { position: absolute; left: ${u(36)}; top: 0; width: ${u(150)}; height: ${u(150)}; transition: translate 160ms ease-out; }
 .m-lies-on > span { position: absolute; inset: 0; }
 .m-lies-on [data-art] { display: block; width: 100% !important; height: 100% !important; object-position: 50% 100%; }
 .m-lies-on > .h-ink { filter: url(#m-bare); }
 .m-lies-on[data-paint="on"] > .h-ink { visibility: hidden; transition: visibility 0s 160ms; }
 ${D} .m-lies:hover:not(:disabled) > .m-lies-on { translate: 0 ${u(-7)}; }
-.m-lies-says { position: absolute; left: ${u(6)}; right: ${u(4)}; top: ${u(170)}; display: flex; flex-direction: column; align-items: flex-start; }
-.m-lies-says > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(24)}; line-height: 1.05; }
+.m-lies-says { position: absolute; left: ${u(111)}; translate: -50% 0; top: ${u(143)}; box-sizing: border-box; height: ${u(38)}; padding: 0 ${u(12)}; display: flex; align-items: center; }
+.m-lies-says > .m-slip.m-slip { left: 0; top: 0; width: 100%; height: 100%; opacity: 1; } .m-lies-says > :not(.m-slip) { position: relative; }
+.m-lies-says > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(24)}; line-height: 1; }
 .m-lies-says > .m-lies-gone { color: ${INK.umber}; font-weight: 600; }
-.m-lies-says > [data-words] { font-family: var(--font-body); font-weight: 500; font-size: ${read(20.5)}; line-height: 1.17; margin-top: ${u(3)}; text-wrap: pretty; }
-.m-lies-says > .m-price { margin-top: ${u(7)}; }
 .m-stall .m-price { font-size: ${read(27)}; }
 
 .m-remove { display: flex; align-items: center; }
@@ -71,12 +70,10 @@ ${P} .m-hung.m-hung > .h-mini { flex: 0 1 62px; min-height: 26px; margin-top: 4p
 ${P} .m-hung-says { font-size: 15px; line-height: 1.12; margin-top: 3px; }
 ${P} .m-hung .m-price { margin-top: 3px; }
 ${P} .m-hung-gone { width: 62px; padding: 14px 0 7px; font-size: 16px; }
-${P} button.m-lies { height: 322px; }
+${P} button.m-lies { height: 108px; }
 ${P} .m-lies-on { left: 24px; width: 84px; height: 84px; }
-${P} .m-lies-says { left: 5px; right: 1px; top: 117px; }
+${P} .m-lies-says { left: 66px; top: 80px; height: 25px; padding: 0 7px; }
 ${P} .m-lies-says > b { font-size: 17px; }
-${P} .m-lies-says > [data-words] { font-size: 16px; line-height: 1.13; margin-top: 2px; }
-${P} .m-lies-says > .m-price { margin-top: 4px; }
 ${P} .m-shop .m-price { font-size: 19px; }
 ${P} .m-cord, ${P} .m-lies { scroll-snap-align: start; } ${P} .m-lies { scroll-margin-top: 2px; }
 ${P} .m-counter { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 5px; }

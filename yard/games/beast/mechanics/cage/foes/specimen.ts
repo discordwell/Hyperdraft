@@ -8,10 +8,10 @@ import type { Foe } from "./foe.ts";
 const ROOM = 2;
 
 export const specimen: Foe = {
-  says: () => "It never goes in third: with two in the cage it waits, and Fright past its nerve is panic.",
+  says: () => "It never goes in third: with two in the cage it waits once broken, and more Fright is extra push.",
   more: [
     "Anything in the cage counts, not only another Lab Specimen.",
-    "Once a door has shut on those two it waits no more: at its nerve, it runs in with the next card you play.",
+    "Once a door has shut on those two it waits no more: once broken, it runs in with the next card you play.",
     "While it waits it still makes its moves.",
   ],
   waits: (x, th) => th.uid === x.uid && !x.inside && x.s.inCage.length >= ROOM,

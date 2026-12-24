@@ -28,6 +28,8 @@ import { receiptHead } from "../shared/assets/next.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
+import { newOn } from "../shared/wiki/pages.ts";
+import { useTerms } from "../shared/wiki/terms.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
@@ -37,7 +39,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
-import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
@@ -153,16 +155,14 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       )}
       {r.grudges !== undefined && (
         <div className="receipt-find-row">
-          <Fact sym="fist" tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }}>
-            <span className="receipt-exhibit-name">Closed with your fists: {r.grudges}</span>
-          </Fact>
+          <Fact sym="fist" n={r.grudges} tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }} />
         </div>
       )}
       {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
           {(r.favors ?? []).map((f) => (
             <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
-              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"} owes you one</span>
+              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"}</span>
             </Fact>
           ))}
           {exhibits.map((f) => (
@@ -278,7 +278,9 @@ const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipC
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
-  const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}` });
+  const deck = useSnap().obs?.run.deck ?? [];
+  useTerms();
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}`, only: newOn(props.face, deck) });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <Clip className="offer-clip" />
@@ -432,6 +434,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const { content } = useStore().game;
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
+  const room = useRoom(props.frame);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
@@ -469,7 +472,7 @@ export function Reward(props: { readonly frame: Frame }) {
     </div>
   );
   return (
-    <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
+    <RunScreen region="reward" room={room}>
       <div className={filed ? "reward-grid open-file" : "reward-grid"} data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
@@ -480,7 +483,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? [...choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
