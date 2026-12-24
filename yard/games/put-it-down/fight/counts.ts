@@ -20,7 +20,7 @@ export function countedIn(f: Fight): readonly Counted[] {
     const ids = new Map(f.cards.filter((c) => countsOf(f, c.uid).includes(what)).map((c) => [`${c.id}+${c.level}`, c.uid]));
     if (ids.size === 0) return [];
     const n = f.made[what], { glyph, title, line } = SAYS[what];
-    return [{ what, n, glyph, title: `${title}: ${n}`, line: `${line} ${[...ids.values()].map((uid) => ((c, [once, each]) => `${words.name(c.id)}${"+".repeat(c.level)} ${once} and ${each} for each: ${once + each * n} now.`)(cardOf(f, uid), paysOf(f, uid))).join(" ")}` }];
+    return [{ what, n, glyph, title: `${title}: ${n}`, line: `${line} ${[...ids.values()].map((uid) => ((c, [once, each]) => `${words.name(c.id)}${"+".repeat(c.level)} ${racketOf(c.id, c.level) > 0 ? `${each} for each: ${each * (n + 1)} for the next crate, which is one itself.` : `${once} and ${each} for each: ${once + each * n} now.`}`)(cardOf(f, uid), paysOf(f, uid))).join(" ")}` }];
   })];
 }
 /** What every slide counts more now, by the key or the thing it comes from; and with AND AGAIN whether the first of the turn is made. A stranger could not tell which slides were second (12-24). */
@@ -30,11 +30,13 @@ function slides(f: Fight): readonly Counted[] {
   const from = [[words.name("rock"), f.stay.fro], [words.name("oil"), f.stay.far], ["Keys of this turn", f.just.soap], [words.name("yourback"), f.just.back * strengthOf(f, 0)], [again, f.slid === true ? f.just.again : 0]].flatMap(([name, k]) => (Number(k) > 0 ? [`${name}: ${k}.`] : []));
   return [{ what: "slide", n, glyph: "far", title: `Every slide counts ${n} ${n === 1 ? "place" : "places"} more`, line: [...from, ...(waits ? [f.slid === true ? `The first slide of this turn is made: ${again} counts from now on.` : `Nothing has slid yet this turn: ${again} counts from the second slide on.`] : [])].join(" "), ...(waits && { first: f.slid === true }) }];
 }
+/** What each time there was music is worth to a crate that falls off, by WHAT A RACKET; 0 for any other key. */
+const racketOf = (id: string, level: number): number => (words.face(id, level).does as readonly { readonly v: string; readonly n?: number }[]).find((u) => u.v === "racket")?.n ?? 0;
 /** What a key gives once, and for each it counts. */
 function paysOf(f: Fight, uid: string): readonly [once: number, each: number] {
   const { id, level } = cardOf(f, uid);
   for (const u of words.face(id, level).does as readonly { readonly v: string; readonly n: number; readonly each?: number; readonly more?: number }[]) {
     if (u.each !== undefined) return [u.n, u.each];
   }
-  return [0, 0];
+  return [0, racketOf(id, level)];
 }

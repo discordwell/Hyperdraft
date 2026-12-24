@@ -126,7 +126,7 @@ const squash = (n: number): Pick<Pose, "sx" | "sy"> => ({ sy: 1 - n, sx: 1 + n *
 const steps = (u: number, px: number): { readonly up: number; readonly rock: number } => ((n) => ({ up: Math.abs(Math.sin(u * Math.PI * n)) * 11, rock: Math.sin(u * Math.PI * n) * 4 }))(Math.max(2, Math.round(px / 62)));
 
 /** So long he takes from how the last moment left him to how this one has him, and further than that he was not left by it. */
-const MEETS = { ms: 130, px: 160 } as const;
+const MEETS = { ms: 130, px: 190 } as const;
 /**
  * A moment is cut where the next begins, and he goes on from there: whoever was run into and went home of it was back on his place in one picture, and then walked (12-24).
  * `last`: how the moment before left him.
@@ -142,7 +142,7 @@ export function meets(last: Pose | undefined, pose: (t: number) => Pose): (t: nu
 /** How one goes home, seen from when the moment begins: he turns, comes down off the lid, and walks off the landing on the side he is nearer to. */
 export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean): { readonly ms: number; pose(t: number): Pose } {
   // Whoever hung from an end lets go of it, and goes from there: he stood in the row beside it in one picture.
-  const s = w.hung === true ? { x: l.x[w.side] + (w.side === 0 ? IN : -IN), y: l.floor, turn: 0 } : spotOf(l, was, w), high = !onFloor(w);
+  const s = w.hung === true ? { x: l.x[w.side] + (w.side === 0 ? IN : -IN), y: l.floor, turn: 0 } : spotOf(l, { ...was, h: lain(was) }, w), high = !onFloor(w);
   const out = high ? (s.x < (l.x[0] + l.x[1]) / 2 ? -1 : 1) : w.side === 0 ? -1 : 1;
   const start = i * GO_EACH, turned = start + (last ? 420 : 160), down = high ? turned + 320 : turned;
   const from = { x: high ? s.x + out * 80 : s.x, y: high ? l.floor + 14 : s.y };

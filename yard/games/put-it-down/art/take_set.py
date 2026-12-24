@@ -24,6 +24,7 @@ RARER = {
 }
 LAST = {"seasick": "seasick", "hum-along": "hum", "encore": "encore", "look-what-you-did": "guilt"}
 MIDDLE = {"in-you-go": "inyougo", "best-seat-in-the-house": "bestseat", "put-your-back-into-it": "yourback"}
+FIVE = {"heavier-than-he-looks": "heavier", "what-a-racket": "racket", "nobody-saw-that": "nosaw", "thatll-do": "thatlldo", "if-he-goes-i-go": "ifhegoes"}
 CRATE = {"one-more-crate": ("toolbox", (330, 80, 1342))}
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
@@ -55,7 +56,7 @@ def lid(sets):
 def main():
     sets = Path(sys.argv[1]) / "sets"
     lid(sets)
-    jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER), ("keys3", LAST), ("keys4", CRATE), ("keys8", MIDDLE)) for k, v in them.items()]
+    jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER), ("keys3", LAST), ("keys4", CRATE), ("keys8", MIDDLE), ("keys8", FIVE)) for k, v in them.items()]
     jobs += [(k, v if isinstance(v, str) else v[0], None if isinstance(v, str) else v[1:], wide) for them, wide in ((PAGES, 1920), (STOPS, 1600)) for k, v in them.items()]
     for stem, name, box, wide in jobs:
         come = sorted(sets.glob(f"{stem}-????????.png"), key=lambda p: p.stat().st_mtime)

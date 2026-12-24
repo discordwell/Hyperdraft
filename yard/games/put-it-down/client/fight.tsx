@@ -277,6 +277,8 @@ export function FightPage(props: Props) {
   /** The seats of the lid the key in the hand speaks of: where whom it moves will sit as it is held, or, of one that can go only one way, as it is taken up. */
   const holds = inHand === null ? undefined : f.hand.find((uid) => uidOf(uid) === inHand), ways = plays.filter((x) => x.uid === holds);
   const seats = holds === undefined || !now ? null : seatsOf(f, holds, held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null);
+  /** Of a key that can go only one way, what it would leave, as it is taken up: the floor an end could be put down on, whose hits count more, who would be halved at which rung (../fight/marks.tsx). */
+  const taken = holds !== undefined && now && ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null;
   /**
    * The mark of a place while the key in the hand can go there, `is` its act. Where the seats are marked and he is over one of the people (`over`), the others lose theirs:
    * gold on the lid is then the one held at and the seat where he will stop.
@@ -297,7 +299,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={seen} seats={seats} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={seen} taken={taken} seats={seats} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}

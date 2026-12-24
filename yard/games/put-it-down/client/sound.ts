@@ -217,15 +217,15 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 
 // ---- a card's own note ----------------------------------------------------------------------------------------------
 
-/** The white keys from his lowest up, the first E of a piano: one for each key there is, and a few over. */
-const WHITE: readonly number[] = Array.from({ length: 81 }, (_, i) => i + 28).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
+/** The white keys of a whole piano. There are as many of ours but one or two: those are left free under his lowest. */
+const WHITE: readonly number[] = Array.from({ length: 88 }, (_, i) => i + 21).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /** Each hand's cards lie on keys side by side, dealt by steps of `by`, so that cards that come early in the table sound well together. */
 const KEY_OF: ReadonlyMap<string, number> = (() => {
-  const keys = new Map<string, number>();
+  const keys = new Map<string, number>(), free = Math.max(0, WHITE.length - KEPT.filter((id) => CARDS[id]!.build !== "curse").length);
   for (const [who, least] of [["his", 3], ["both", 1], ["hers", 2]] as const) {
     const mine = KEPT.filter((id) => CARDS[id]!.by === who && CARDS[id]!.build !== "curse");
-    const from = keys.size;
+    const from = free + keys.size;
     let by: number = least;
     while (gcd(by, mine.length) !== 1) by++;
     mine.forEach((id, n) => keys.set(id, WHITE[Math.min(WHITE.length - 1, from + ((n * by) % mine.length))]!));
