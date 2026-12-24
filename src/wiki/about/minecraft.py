@@ -43,9 +43,9 @@ def _use(card: Card) -> Row:
     """What it does, and the rule of its kind that its words do not say: where it may stand, and when it acts."""
     name = card.name
     advised = name in WHEN
-    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", f"is {name} good", *([] if advised else [f"when should i play {name}", f"should i keep {name}"])]
+    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", *([] if advised else [f"is {name} good", f"when should i play {name}", f"should i keep {name}"])]
     if card.mob:
-        acts = "It may act at once." if "quick" in card.keys else "It acts from your next turn on, and guards its lane at once."
+        acts = "" if "quick" in card.keys else "It acts from your next turn on, and guards its lane at once."
         if name == "Hidden Creeper":
             acts = "It acts from your next turn on."
         if card.token:
@@ -90,6 +90,7 @@ def _pay(card: Card) -> Row:
             f"what does {card.name} cost", f"how do i get the materials for {card.name}", f"where do i get what {card.name} costs", f"how long until i can play {card.name}", f"i cant pay for {card.name}")
 
 
+TIMES_WORD = {2: "two", 3: "three"}
 KILLS = {"TNT Blast": lambda c: c.hp <= C.card("TNT Blast").n, "Putrefy": lambda c: True, "Disfigure": lambda c: c.hp <= C.card("Disfigure").n, "Drag to the Dark": lambda c: True}
 """The events that destroy a whole mob at once, and which."""
 
@@ -98,12 +99,14 @@ def _rid(card: Card) -> Row:
     """How it is destroyed: its health, what hits back, and the cards that do it at once."""
     name, more = card.name, "at least " if card.own else ""
     hits = -(-card.hp // C.card("Iron Sword").atk)
-    said = [f"It has {card.hp} health and hits back for {more}{card.atk}. With an [Iron Sword] {'one strike of yours is' if hits == 1 else f'{TIMES[2] if hits == 2 else TIMES[hits]} is'} enough."]
+    said = [f"It has {card.hp} health and hits back for {more}{card.atk}. With an [Iron Sword] you strike it down {'at once' if hits == 1 else f'in {TIMES_WORD[hits]} turns'}."]
     if name in SPARED:
         said.append(SPARED[name])
     else:
         at_once = [n for n, can in KILLS.items() if can(card)]
         said.append(f"One card does it: {listed([f'[{n}]' + (' if it stands in the dark' if n == 'Drag to the Dark' else '') for n in at_once], 'or')}.")
+    if "flies" in card.keys:
+        said.append("Only a guard that flies or has Reach stops it.")
     if "deadly" in card.keys:
         said.append("A mob that touches her is destroyed, so strike her yourself or with a Ranged one.")
     if "floats" in card.keys:
@@ -123,6 +126,8 @@ def on(name: str, those: tuple[str, ...]) -> list[str]:
 FLIES = tuple(c.name for c in MOBS if "flies" in c.keys)
 REACH = tuple(c.name for c in MOBS if c.keys & {"flies", "reach"})
 DIGS = tuple(c.name for c in MOBS if "digs" in c.keys)
+BEGINS = tuple(c.name for c in SERVED if c.kind == BUILDING and c.turn_begins)
+ENDS = tuple(c.name for c in SERVED if c.kind == BUILDING and c.turn_ends)
 AIMED = ("TNT Blast", "Disfigure", "Putrefy", "Glistening Oil", "Drag to the Dark")
 SUM = ("Furnace", "Farm Plot", "Chest", "Beacon", "Village Watchtower", "Monster Spawner", "Elder Guardian", "Panda Forager", "Pillager Patrol", "Sangromancer", "Mycosynth Garden", "Ravager")
 ONCE = ("Crafting Table", "Enchanting Table", "Vorinclex, Voice of Hunger", "Sleep-Stealer")
@@ -134,12 +139,14 @@ RULES: tuple[Row, ...] = (
     ("#mobs", "Can a mob step and then strike?", "No, a step is its one thing for the turn, but it guards its new lane. [Spider] may strike after a step, and [Shadow Crawler] in a dark lane.", "move and attack", "can i step and mine", "change the lane and strike", "why cant it attack after moving"),
     ("#mining", "Can my worker and I both mine the forest?", "No, each lane is mined once a turn, by you or by one worker. Go to another lane yourself.", "my helper and me both mining the forest", "two workers in one lane", "can two workers mine the same lane", "worker cant mine"),
     ("#mining", "Why does my worker always bring the same?", "Only your own trips dig a lane deeper, and [Explore Map] and [Find Diamonds]. A worker takes what is there. Mine the lane twice yourself, then leave it to him.", "worker keeps getting the same", "mine doesnt level up", "does a worker make the lane deeper", "my worker gets no more"),
+    ("#mining", "Why can't my worker mine?", "It came this turn, or it has stepped. Or the lane was mined already this turn, by you or by another worker. Or it is dark there, and folk need light to work: put a torch there.", "why did my villager not mine", "my worker does nothing", "worker cant work"),
+    ("#base", "Do buildings work in the turn I build them?", f"{listed([f'[{n}]' for n in BEGINS])} from your next turn on, when it begins. {listed([f'[{n}]' for n in ENDS])} already when this turn ends. The others at once.", "does chest work this turn", "when does my building start", "when does it start to work"),
     ("#mining", "What is the quickest way to diamonds?", "The cave gives one from your third trip on. [Find Diamonds] digs it to the bottom at once and gives you one, and [Explore Map] saves one trip.", "how do i get diamonds fast", "fastest diamonds", "how many times must i mine for a diamond"),
     ("#turn", "Do I lose my materials at the end of the turn?", "No. What you do not spend stays, as much and as long as you like. Only cards take it, such as [Ratman] and [Pillager Patrol].", "do i lose my wood", "can i save wood for later", "does wood stay", "is there a limit for wood", "do materials carry over"),
-    ("#you", "Is it dangerous to mine in the cave?", "As in every lane you stand there until your next turn. If no mob of yours guards that lane, they can strike you directly, past all your walls. In the cave their monsters can come by day as well.", "is it dangerous to mine", "can they hit me when i mine", "is mining risky", "safe to mine"),
+    ("#you", "Is it dangerous to mine in the cave?", "As in every lane you stand there until your next turn. If no mob of yours guards that lane, they can strike you directly, past all your walls. In the cave their monsters can come by day as well.", "is it dangerous to mine", "my player is standing in the lane is that bad", "i am standing in the cave", "can they hit me when i mine", "is mining risky", "safe to mine"),
     ("#strikes", "My strike was bigger than the mob. Where does the rest go?", "On into the base behind it: the front square, the middle one, the back one, then the player. So a big strike at a small guard wastes nothing. A [Phyrexian Walker] and an [Iron Door] stop all of it.", "where does the rest of the damage go", "does damage go through", "overkill damage", "too much damage on a small mob"),
     ("#strikes", "I hit the player and their health did not move. Why?", "They wear [Diamond Armor]: every hit on them deals 3 less. Use one hit of more than 3, or make them lose health without a hit. Or something in their base took the strike.", "hit him for 3 and his hearts didnt move", "my hit did nothing to the player", "no damage to the player", "he takes no damage"),
-    ("#strikes", "Which mobs can guard against one that flies?", f"Those that fly or have Reach: {of(REACH, most=12, last='and')}. Your walls still take its hit, and in your turn anybody can strike it.", "who can block a flying mob", "flying mob goes past my guard", "phantom goes right past my golem", "what has reach", "can iron golem block the dragon", *(f"what guards against {n}" for n in FLIES)),
+    ("#strikes", "Which mobs can guard against one that flies?", f"Those that fly or have Reach: {listed([f'[{n}]' if ',' not in n else n.partition(',')[0] for n in REACH])}. Your walls still take its hit, and in your turn anybody can strike it.", "who can block a flying mob", "flying mob goes past my guard", "phantom goes right past my golem", "what has reach", "can iron golem block the dragon", *(f"what guards against {n}" for n in FLIES)),
     ("#strikes", "Do walls stop a mob that flies?", "Yes. Flying helps it past guards only. Its hit goes into the front square, the middle and the back one like any other.", "does a flying mob fly over walls", "can the dragon fly over my wall", "wall against flying"),
     ("#strikes", "What gets past a guard?", "Mobs that fly pass all who neither fly nor have Reach. Nothing guards against [Shadow Crawler] in the dark, and no folk against [Phyrexian Crusader]. [Skeleton Archer] may pick any mob in its lane. A monster inside the base is past them all.", "how do i get past a guard", "go around the guard", "it always makes me hit the guard", "how do i get past the golem"),
     ("#strikes", "What gets past walls?", f"{of(DIGS, last='and')} destroy every block their hit meets and go on. [Spider] hits over blocks. A monster you put into their base at night stands behind them. [Ender Dragon] destroys all blocks there as it comes. An [Iron Door] holds all but the last two.", "how do i get past a wall", "how do i break walls", "too many walls", "they have walls everywhere", "what breaks a wall"),
@@ -147,7 +154,7 @@ RULES: tuple[Row, ...] = (
     ("#light", "Does a torch in the cave keep monsters out?", "Yes, by day and by night, as long as it burns. It lights the cave for both sides, so your own monsters cannot come there either. Those who stand there already stay.", "torch in the cave", "should i light the cave", "torch in a lane monsters", "does my torch help them too"),
     ("#base", "Do my guards protect me from a monster in my base?", "No, it is past them all, and past the walls. It strikes you or something beside it. Strike it yourself, wherever it stands, or with a mob in the lane before its column.", "monster in my base hits me past my guard", "how do i kill the thing inside my base", "can my mob hit the monster in my base", "monster inside what can i do"),
     ("#bed", "Do I keep my sword when I wake in the Bed?", "No. You wake with 20 health, but sword, armor and tool are gone, and so is the Bed. Your materials, cards and mobs stay.", "do i keep my diamond sword when i wake up", "what do i lose when i wake up in bed", "do i lose my gear in the bed", "what happens when my bed wakes me"),
-    ("#bed", "Can I get rid of oil?", "No, no card takes it off again. At 8 you lose, with a Bed or without. So destroy the mobs with the Oil sign before they reach you, and [Mycosynth Garden] early.", "how do i remove oil", "does oil go away", "heal oil", "what does oil do", "how much oil is too much"),
+    ("#bed", "Can I get rid of oil?", "No, no card takes it off again. At 8 you lose, with a Bed or without. So destroy the mobs with the Oil sign before they reach you, and [Mycosynth Garden] early.", "how do i remove oil", "does oil go away", "heal oil", "what do i do against oil", "what does oil do", "how much oil is too much"),
     # the village
     ("Wall", "What is a Wall good for?", "It stands in your base and takes the strikes that come down its lane before they reach what is behind it, or you. It also keeps monsters off its square at night. It hits nobody back.", "should i build a wall", "do walls help", "wall or torch", "where do i put a wall"),
     ("Alex's Scout", "Does the torch of Alex's Scout stay?", "Yes, it stays in that lane when she leaves or is destroyed, until somebody puts it out. She may come into the dark cave and mine there in the same turn.", "alex's scout in the cave", "alex's scout torch", "can alex's scout mine at once"),
@@ -155,7 +162,7 @@ RULES: tuple[Row, ...] = (
     ("Panda Forager", "Does Panda Forager heal me when a worker mines the forest?", "Yes, each time the forest is mined by you or a worker of yours, in whatever lane the panda stands. You never go over 20.", "panda forager worker", "panda forager in another lane"),
     ("Allay Courier", "Which gear does Allay Courier bring?", "The next one in your deck, you do not choose. If there is none left, or your hand is full, she brings nothing.", "allay courier which card", "can i choose what allay courier brings"),
     ("Wolf Pack", "Which mobs count for Wolf Pack?", "All others of yours in its lane, tired ones too, when it strikes. So first bring the others, then strike with the pack. It may act in the turn it comes.", "wolf pack how much attack", *on("Wolf Pack", ("Village Reinforcements",))),
-    ("Snow Golem", "How long does Snow Golem hold a mob?", "What it strikes is tired at once, through its owner's next turn, and still in yours after that: it neither strikes nor guards. Only when the golem strikes, not when it is struck.", "snow golem frozen", "how long is my mob frozen", "how long does the ice last", "my mob is frozen", "why is my mob still tired"),
+    ("Snow Golem", "How long does Snow Golem hold a mob?", "What it strikes is tired at once, through its owner's next turn, and still in yours after that: it neither strikes nor guards. Only when the golem strikes, not when it is struck.", "snow golem frozen", "does snow golem freeze when it guards", "how long is my mob frozen", "how long does the ice last", "my mob is frozen", "why is my mob still tired"),
     ("Iron Golem", "What does Iron Golem stop?", "While he is awake, strikes in all three lanes must hit him or another guard there. Past him go mobs that fly, [Phyrexian Crusader], [Shadow Crawler] in the dark, and whatever stands in your base.", "iron golem three lanes", "why do i have to hit the iron golem in another lane", *on("Iron Golem", ("Phyrexian Crusader", "Phantom", "Wither", "Ender Dragon", "Shadow Crawler"))),
     ("Village Reinforcements", "Can Village Reinforcements come into a dark lane?", "No, the sun or a torch must light it. A [Beacon] is not enough for them. In a lane with three mobs only one guard finds room.", "village reinforcements at night", *on("Village Reinforcements", ("Beacon", "Torch"))),
     ("Crafting Table", "Do my old Walls get stronger from Crafting Table?", "No, only those you craft while it stands, and they keep it. An [Iron Sword] you wear deals 2 more at once, and only while the table stands.", "crafting table old walls", "crafting table iron sword", "crafting table destroyed"),
@@ -167,11 +174,11 @@ RULES: tuple[Row, ...] = (
     ("Enchanting Table", "How hard do I strike with Enchanting Table?", "2 more than before: 3 with your bare hand, 5 with an [Iron Sword], 8 with a [Diamond Sword]. The sweep of the Diamond Sword stays at 2.", "enchanting table iron sword how much damage", "enchanting table without a sword", *on("Enchanting Table", ("Iron Sword", "Diamond Sword"))),
     # digging and gear
     ("Explore Map", "Can I still mine the lane after Explore Map?", "Yes, and it gives more already. Play it before your own trip.", "explore map before or after mining", "explore map then mine"),
-    ("Strip Mine", "Should I mine before or after Strip Mine?", "Before. Take your own trip first, for it digs deeper, and let your workers and your strikes go before it too: after it all lanes are mined and all your mobs are tired.", "strip mine before or after i mine", "strip mine order", "strip mine workers"),
+    ("Strip Mine", "Should I mine before or after Strip Mine?", "Before. Take your own trip first, for it digs deeper, and let your workers and your strikes go before it too: after it all lanes are mined and all your mobs are tired. Strip Mine itself digs no lane deeper.", "strip mine before or after i mine", "strip mine order", "does strip mine make the lanes deeper", "strip mine workers"),
     ("Find Diamonds", "On which lane should I play Find Diamonds?", "On the cave: only there does the bottom give a diamond with every trip. The one it finds you get on any lane.", "find diamonds which lane", "find diamonds in the forest"),
     ("Iron Pickaxe", "When does Iron Pickaxe mine?", "When you strike in a lane that was not mined this turn: you get what lies there, and it gets one deeper. Not when you strike a monster in your own base.", "iron pickaxe strike and mine", "does the iron pickaxe dig deeper", "iron pickaxe did nothing"),
     ("Diamond Sword", "Whom does the sweep of Diamond Sword hit?", "All their other mobs in the lane you strike in, 2 each, tired ones too, even when you strike the base there. Only the one you aim at hits back.", "diamond sword other mobs", "does diamond sword hit all"),
-    ("Diamond Armor", "What goes past Diamond Armor?", "What takes health without a hit: [Wither] as it comes, [Sheoldred, the Whispering One], your own [Carnophage] and [Phyrexian Arena]. And oil that no hit brings, from [Mycosynth Garden] and [Compleated Villager]. What strikes you for 3 or less does nothing.", "diamond armor oil", "does armor stop oil", *on("Diamond Armor", ("Wither", "Sheoldred, the Whispering One", "Blaze", "Compleated Steve", "Mycosynth Garden"))),
+    ("Diamond Armor", "What goes past Diamond Armor?", "What takes health without a hit: [Wither] as it comes, Sheoldred, your own [Carnophage] and [Phyrexian Arena]. And oil that no hit brings, from [Mycosynth Garden] and [Compleated Villager]. What strikes you for 3 or less does nothing.", "diamond armor oil", "does armor stop oil", *on("Diamond Armor", ("Wither", "Sheoldred, the Whispering One", "Blaze", "Compleated Steve", "Mycosynth Garden"))),
     ("Elder Guardian", "When does Elder Guardian hit?", "Each time you or a worker of yours mines a lane: all their mobs in it, and in that column of your base, take 1. [Strip Mine] counts for each lane it mines. It need not stand there itself.", "elder guardian which lane", *on("Elder Guardian", ("Strip Mine",))),
     ("Warden", "Does Warden hurt my own mobs?", "Yes, every other mob in the lanes takes 2, yours too, and those nobody can aim at. Monsters inside a base are spared.", "warden my own mobs", "warden friendly fire"),
     ("Ender Dragon", "What does Ender Dragon destroy?", "All walls, doors and torches in their base. Not the buildings, not the Bed, and not the torches in the lanes.", "ender dragon bed", "ender dragon buildings", *on("Ender Dragon", ("Iron Door", "Wall", "Torch"))),
@@ -188,7 +195,7 @@ RULES: tuple[Row, ...] = (
     ("Pillager Patrol", "What does Pillager Patrol count?", "All your mobs inside their base, itself too if it is there: 1 material each, of what they have most of, every time your turn ends.", "pillager patrol how much", "pillager patrol in the lane"),
     ("Ravager", "Does Ravager grow when a torch goes out?", "One in their base counts, for it is destroyed. One in a lane does not. Everything else of theirs that is destroyed counts: mobs, walls, buildings, the Bed if it is broken. Not what goes back to a hand.", "ravager torch", "what makes ravager grow", "does ravager grow when i put out a torch", *on("Ravager", ("Torch", "Wall", "Bed"))),
     ("Enderman", "What can Enderman carry off?", "A wall, a torch or an [Iron Door] of theirs, with the health it has left. If the same square of yours is not empty, it is simply gone. Not a building and not the Bed.", "enderman bed", "enderman which block", *on("Enderman", ("Iron Door", "Wall", "Torch"))),
-    ("Blaze", "When does Blaze burn?", "Every time your turn ends, also in the turn it comes and when it is tired. It burns the first thing behind its lane for 2, past every guard. [Diamond Armor] stops it, for that hits the player.", "blaze end of turn", "blaze and guards"),
+    ("Blaze", "When does Blaze burn?", "Every time your turn ends, also in the turn it comes and when it is tired. It burns the first thing behind its lane for 2, past every guard. [Diamond Armor] stops it, for that hits the player.", "blaze end of turn", "does armor help against the blaze", "blaze and guards"),
     ("Wither", "Which monsters count for Wither?", "All others of yours, in the lanes and in their base, small ones too. For each they lose 1 as it comes, and no armor helps.", "wither how much damage", "wither when it comes"),
     ("Monster Spawner", "Where does Monster Spawner bring its Zombie Child?", "Onto the hindmost dark, empty square of its column in their base, so only at night. Otherwise into the lane before it, if that is dark: by day the cave.", "monster spawner which lane", "monster spawner by day", "why does monster spawner bring nothing"),
     ("Hidden Creeper", "Can Hidden Creeper strike at once?", "Only if you play [Blood Moon] before [Creeper Ambush]. Otherwise in your next turn, if they have not destroyed it by then.", "creeper ambush and blood moon", "blood moon and creeper ambush", "creeper ambush when does it explode"),
@@ -216,12 +223,11 @@ RULES: tuple[Row, ...] = (
     ("Sleep-Stealer", "Where must Sleep-Stealer stand?", "On any square of their base, not beside the Bed. She stays by day too, and as long as she is there their Bed does not wake them. In a lane she does nothing.", "sleep-stealer which square", "sleep-stealer by day"),
     ("Ratman", "What does Ratman take?", "Up to 2 of the one material they have most of, once, as he comes. If two are equal, the dearer one.", "ratman which material", "ratman steals"),
     ("Wither Skeleton", "Does Wither Skeleton weaken what strikes it?", "No, only what it strikes itself: 1 attack less for good, each time.", "wither skeleton guard", "wither skeleton attack less"),
-    ("The Old Watcher", "How strong is The Old Watcher?", "2 more for each dark lane: 4 by day when only the cave is dark, 8 at night, 2 where all three are lit. Every torch in a lane takes 2 from it.", "old watcher attack", *on("The Old Watcher", ("Torch", "Fog Roll"))),
     ("The Man from the Fog", "Why can I not strike The Man from the Fog?", "He stands in the dark, and there nothing can strike him or aim at him. Put a torch into his lane, or wait for day if he is not in the cave. What hits everybody in a lane hits him as well: [Village Watchtower], [Warden], [Goatman's Hex].", "man in the hat cant be targeted", "cant hit the man from the fog", *on("The Man from the Fog", (*AIMED, "Torch", "Village Watchtower", "Warden", "Goatman's Hex"))),
     ("The Man from the Fog", "Does The Man from the Fog guard?", "Only in the light. In the dark strikes go past him, as if he were not there.", "man from the fog block"),
     ("Cave Dweller", "When does Cave Dweller come back to my hand?", "When the mob it was aimed at is destroyed by its strike. Then nothing hits it back. Otherwise it stays, tired, and takes the hit.", "cave dweller back to hand", "cave dweller did not come back"),
     ("Herobrine", "What does Herobrine put out?", "Every torch, in the lanes and in both bases, yours too, and all else that glows is destroyed: [Beacon] and [Furnace]. New torches can be put up right away.", "herobrine beacon", "all my torches are gone", *on("Herobrine", ("Beacon", "Furnace", "Torch"))),
-    ("Skinwalker", "Does Skinwalker do what the copied card does as it comes?", "No. As [Atraxa, Grand Unifier] it draws nothing, as [Warden] it hits nobody. It gets attack, health, signs and all that works later. It acts from your next turn on, and may stay what it is.", "skinwalker as atraxa do i draw the cards", "skinwalker copy", "which mob should skinwalker copy", *on("Skinwalker", ("Atraxa, Grand Unifier", "Warden", "Iron Golem", "Ender Dragon"))),
+    ("Skinwalker", "Does Skinwalker do what the copied card does as it comes?", "No. As Atraxa it draws nothing, as [Warden] it hits nobody. It gets attack, health, signs and all that works later. It acts from your next turn on, and may stay what it is.", "skinwalker as atraxa do i draw the cards", "skinwalker copy", "which mob should skinwalker copy", *on("Skinwalker", ("Atraxa, Grand Unifier", "Warden", "Iron Golem", "Ender Dragon"))),
     ("Fog Roll", "Does Fog Roll turn off my torches?", "Yes, all light is off for both sides until your next turn begins. Then they shine again. Until then monsters can come into every lane and onto every empty square of the other base.", "does fog turn off my torches", "fog roll how long", "fog roll by day", *on("Fog Roll", ("Torch", "Beacon"))),
     ("Fog Roll", "Do Zombies burn in the fog?", "No. If day breaks while the fog lies there, nothing stands in the light and nothing burns.", *on("Fog Roll", ("Zombie",))),
     ("Drag to the Dark", "Which mobs stand in the dark?", "By day only those in a cave without a torch. At night all in a lane without a torch, and those on a square of a base with no torch on it or beside it. After [Fog Roll] everybody.", "drag to the dark by day", "drag to the dark who", "how do i save my mob from drag to the dark", *on("Drag to the Dark", ("Torch", "Fog Roll", "Beacon"))),
@@ -237,7 +243,7 @@ PLANS = {
     "raider": ("Mine the cave twice: nearly all your good cards want iron or redstone. By day your monsters gather there. Keep [Enderman], [Blaze] and [Wither] for the first night.",
                "Fast. In the first night a monster on a dark square beside the Bed and strikes down the hills should break it. Then keep hitting. Late in the match the others are stronger."),
     "compleated": ("Trade mobs early, for your cheap ones are bigger than theirs. In the first night put [Compleated Steve] or [Phyrexian Crusader] onto a dark square of their base.",
-                   "About half of its wins are oil: 8 are enough, and no Bed helps. Steve, the Crusader and [Mycosynth Garden] bring it. The others come from one big monster: [Vorinclex, Voice of Hunger], [Sheoldred, the Whispering One] or [Atraxa, Grand Unifier]."),
+                   "About half of its wins are oil: 8 are enough, and no Bed helps. Steve, the Crusader and [Mycosynth Garden] bring it. The others come from one big monster: Vorinclex, Sheoldred or Atraxa."),
     "horrors": ("[Hollowed Villager] first, and mine the cave: it is dark all day, so gather there. Keep [Fog Roll] for a base full of torches.",
                 "In the dark, and inside their base. [Sleep-Stealer] there makes their Bed useless, so 20 damage is enough. [Shadow Crawler] cannot be guarded against in the dark, and [Herobrine] puts out every torch on the night they feel safe."),
 }
@@ -253,7 +259,7 @@ def _deck(key: str) -> Iterator[Row]:
 
 # When a card is worth its price, and where it belongs: the lines and traps of the same guides.
 WHEN = {
-    "Village Reinforcements": "When a lit lane has lost its guards, or right before a [Wolf Pack] in the same lane: that is often six damage out of nowhere.",
+    "Village Reinforcements": "When a lit lane has lost its guards, or right before a [Wolf Pack] in the same lane: the pack then strikes for 4 or more at once.",
     "Snow Golem": "Against their biggest mob: strike it, and it does nothing for a whole turn. It also guards against what flies.",
     "Iron Golem": "As soon as you have the iron, before anything else that costs iron. Leave him at home awake, and everybody else can strike.",
     "Crafting Table": "Before you wall up: from then on 1 stone is a wall of 6, and the sword costs 1 iron less and deals 5. Not as your only card in the first turns.",
@@ -287,9 +293,42 @@ WHEN = {
     "Herobrine": "On a night when they feel safe behind torches, best when a [Beacon] stands.",
     "Drag to the Dark": "On their biggest mob, in the turn it stands in a dark lane. At night that is nearly every lane.",
     "Goatman's Hex": "After the torch in that lane is out: in the dark it takes 2 from each instead of 1.",
-    "Skinwalker": "When something stands that works all the time, theirs or yours: [Iron Golem], [Sheoldred, the Whispering One]. Not for what a card does as it comes.",
+    "Skinwalker": "When something stands that works all the time, theirs or yours: [Iron Golem], Sheoldred. Not for what a card does as it comes.",
     "Sleep-Stealer": "In the first night, onto a dark square of their base where nothing of theirs stands before the column. While she lives, one fall is enough.",
     "The Man from the Fog": "At night or into the cave. On the last night turn bring him back to the cave, or leave him awake behind a guard.",
+    "Steve's Helper": "In your first turns, in the forest: a worker is worth more there than any other card. He works without costing you your own trip, so take yours where he does not go.",
+    "Villager Mason": "In your first turns: a worker and a Wall in one card. The Wall is worth most on the front hills square, before your Bed.",
+    "Panda Forager": "In your first turns, in the forest: she brings wood, and you heal 1 each time you or a worker of yours mines the forest.",
+    "Wolf Pack": "In the lane where most mobs of yours stand, and strike at once: 1 more attack for each of them. [Village Reinforcements] in the same lane first make it larger still.",
+    "Farm Plot": "Early in a long match: you and all your mobs heal 2 every turn. Put it on a back square with a wall before it. When they are about to win it is too slow.",
+    "Furnace": "Early, once a worker or two stand: every trip, yours and your workers', then brings 1 iron more. It also lights the squares beside it at night.",
+    "Alex's Scout": "In your first turn if you have her: she may go into the dark cave too, lights that lane, and can mine at once.",
+    "Allay Courier": "Early: it fetches a piece of gear out of your deck as it comes, and then mines redstone.",
+    "Elder Guardian": "Early, in the lane they come down most, for it comes in any light. After that mine the lanes where their small mobs stand: each of those takes 1.",
+    "Explore Map": "Early, on the cave: it is one deeper without costing you your own trip, and you draw a card.",
+    "Iron Pickaxe": "When you mean to strike with your own hands every turn: then each strike also mines that lane.",
+    "Enchanting Table": "Before you strike with your own hands turn after turn, best with a sword: each strike then deals 2 more. Put it on a back square, for it has only 4 health.",
+    "Hollowed Villager": "In your first turn, in the cave: it works in the dark and brings stone every turn. It is worth more there than in their base.",
+    "Zombie": "In the cave by day, or at night on a dark square of their base. When day comes it burns wherever it is lit, so strike with it before that.",
+    "Skeleton Archer": "Against mobs with much attack: it strikes and takes nothing back, and it may choose any mob in its lane, past the guard.",
+    "Spider": "When walls stand in the way: its hit passes over them. It may take a step and strike in the same turn.",
+    "Pillager Patrol": "At night on a dark square of their base: at the end of every turn it steals 1 for each mob you have in there.",
+    "Blaze": "In a lane behind which their Bed or a good building stands first: it burns that for 2 at the end of every turn, without a strike.",
+    "Wither": "When several monsters of yours stand: as it comes they take 1 for each of the others. Then it flies past most guards.",
+    "Monster Spawner": "Early, on a square behind the cave: a Zombie Child comes out every turn, by day into the cave, and at night into their base if that column is dark.",
+    "Compleated Villager": "In your first turns, in the cave: it brings stone every turn, and when it dies it still leaves them 1 oil.",
+    "Compleated Steve": "On the first night on a dark square of their base, for what reaches the player there leaves oil. The more oil they have, the stronger he is.",
+    "Phyrexian Walker": "In the lane where their biggest mob strikes: nothing goes past it into your base. It comes in any light.",
+    "Carnophage": "In your first turns, in the cave, when you mean to strike every turn. In a long match the 1 health a turn costs you more than it is worth.",
+    "Phyrexian Crusader": "Against folk, for they cannot guard against it: every strike that reaches the player leaves oil. Best on the first night inside their base.",
+    "Glissa, the Traitor": "In the lane where they have their biggest mobs: she destroys whatever she hits and whatever hits her. Awake she holds a lane against everything that does not fly.",
+    "Sheoldred, the Whispering One": "As soon as you have the materials, best on the first night inside their base, for they lose 2 with every card they draw.",
+    "Sangromancer": "Before the fights: you heal 1 for every other mob that is destroyed, yours or theirs.",
+    "Shadow Crawler": "In the cave by day, or at night: in the dark nothing can guard against it, and it may take a step and strike in the same turn.",
+    "Ratman": "When they have saved up for something: it takes up to 2 of what they have most of, just before they can pay.",
+    "Cave Dweller": "When something small of theirs stands in a dark lane: it kills that at once and comes back to your hand for the next turn.",
+    "Whispering Wraith": "In a dark lane where nobody of theirs flies or reaches it: each hit on the player costs them the card they drew last.",
+    "Wither Skeleton": "On the first night inside their base, or against a mob with much attack: every hit takes 1 attack from it for good.",
 }
 
 
@@ -298,15 +337,18 @@ def _when(name: str) -> Row:
 
 
 ADVICE: tuple[Row, ...] = (
-    ("#bed", "Does the computer go for my Bed or for me?", "BED", "does hard go for my bed or my face", "does the computer attack my bed", "what does the computer attack", "will it break my bed", "how does the computer play"),
-    ("#mobs", "Does the computer leave guards at home?", "GUARDS", "does the computer guard", "does the computer block", "does the computer attack with everything", "will the computer attack me"),
-    ("#light", "What does the computer do at night?", "NIGHT", "does the computer put monsters in my base", "computer at night", "does the computer light its base", "when does the computer attack"),
+    ("#bed", "Does the computer go for my Bed or for me?", "For whatever comes out best over the whole turn, and it does not hunt the Bed: of ten strikes at a base two went down the hills, and of its monsters only one in twenty came in beside the Bed. One that stands beside it does strike it. (Counted on Regular.)", "does hard go for my bed or my face", "does the computer attack my bed", "what does the computer attack", "will it break my bed", "how does the computer play"),
+    ("#mobs", "Does the computer leave guards at home?", "Seldom. In two of three turns it strikes with every mob it can, and of the lanes in which you have a mob it leaves three of four open when its turn ends. So strike back where nobody is awake. (Counted on Regular.)", "does the computer guard", "does the computer block", "does the computer attack with everything", "will the computer attack me"),
+    ("#light", "What does the computer do at night?", "It comes into your base: nearly every monster it plays at night goes onto a dark square of yours if there is one. Its own base it mostly leaves dark, six of nine squares when night falls, so your monsters find room too. (Counted on Regular.)", "does the computer put monsters in my base", "computer at night", "does the computer light its base", "when does the computer attack"),
     ("#crafting", "Sword or armor first with 2 diamonds?", "The armor against many small mobs, so against Raider, Horrors and the Compleated: a hit of 3 or less then does nothing. The sword when few stand in your way and you can strike every turn: 6 is nearly a third of their health.", "diamond sword or diamond armor", "diamond armor or diamond sword", "what do i do with 2 diamonds", "what do i spend diamonds on"),
     ("#crafting", "Is the Iron Sword worth it?", "Yes, if you mean to strike yourself: 3 instead of 1, every turn. Two strikes down open hills break the Bed. If you go mining each turn, spend the iron on mobs.", "should i craft the iron sword", "when should i make a sword", "sword or mob"),
-    ("#mobs", "Who should strike and who should stay on guard?", "Look at each lane in which something of theirs can strike next turn, and leave one awake there, the one with the most health. Everybody else strikes. If they have nothing there, nobody need stay.", "should i attack with everything", "attack or guard", "how many guards do i need", "when should i strike", "leave somebody at home"),
+    ("#mobs", "Who should strike and who should stay on guard?", "Look at each lane in which something of theirs can strike next turn, and leave one awake there, the one with the most health. Everybody else strikes. If they have nothing there, nobody need stay.", "should i attack with everything", "attack or guard", "how many guards do i need", "when should i strike", "leave somebody at home", "should i attack with all my mobs", "strike with all my mobs"),
     ("#mobs", "I am behind. What can I do?", "Stop striking with what you need as a guard. Take away what hits you most: strike it yourself, or use a card. Keep the hills shut before your Bed, for it is 20 health more. Then break their Bed in one good turn.", "i am losing what do i do", "how do i come back", "they are stronger than me", "they have more mobs than me"),
     ("#light", "Night is coming. What do I do?", "Against a deck with monsters: a torch on the middle forest square, one on the middle cave square and a wall on the front hills square, for 2 wood and 2 stone. If you play monsters yourself: save up for two of them, and put them beside their Bed.", "what do i do before night", "one turn until night", "prepare for the night", "what to do at night"),
-    ("#base", "Which square for which building?", "The dear ones on the back squares behind the forest and the cave: [Chest], [Beacon], [Mycosynth Garden]. Walls and doors on the front squares, first of all in the hills, where the Bed is. Torches in the middle row, for there they light most.", "where do i put my buildings", "best place for buildings", "where should things stand in my base", "how do i arrange my base"),
+    ("#base", "Which square for which building?", "The dear ones on the back squares behind the forest and the cave: [Chest], [Beacon], [Mycosynth Garden]. Walls and doors on the front squares, first of all in the hills, where the Bed is. Torches in the middle row, for there they light most.", "where do i put my buildings", "best place for buildings", "where should things stand in my base", "how do i arrange my base", "how do i protect my chest", "how do i protect my buildings"),
+    ("#base", "A wall or a torch?", "Against monsters at night a torch in the middle row: for 1 wood it lights its own square and those beside it. Against strikes down a lane a wall: 4 health for 2 stone, where a torch takes only 1.", "should i put a wall or a torch", "wall or torch first"),
+    ("#turn", "Is it better to go first?", "It makes no difference: in 400 matches on Regular whoever went first won 198. Whoever goes second begins with 1 wood and 1 stone more, and draws a card in the first turn already.", "is it bad to go second", "first or second", "who has it better first or second"),
+    ("#turn", "How long does a match take?", "Most end between the fifth and the ninth turn of each side. The first night begins with the third.", "how long is the match", "how many turns does a match have"),
     ("#base", "Which of their buildings should I break first?", "What pays them every turn, and early: [Furnace], [Chest], [Farm Plot], then [Beacon]. But the Bed is worth more than all of them once the hills are open.", "what do i destroy first", "should i attack buildings", "which building is the most important"),
     ("#mining", "How many workers do I need?", "One or two in the first two turns. Each lane can be mined once a turn, so with your own trip a third has nothing left to do. After that build what fights.", "is another worker worth it", "should i play more workers", "do i need workers"),
     ("#mining", "Which lane do I leave to my worker?", "The forest or the hills, where it is light by day. Go to the cave yourself: folk cannot work in the dark, and only your own trips dig deeper.", "where should my worker stand", "worker in the cave", "where do i put my worker"),

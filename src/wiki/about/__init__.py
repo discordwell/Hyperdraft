@@ -11,17 +11,33 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import re
 from collections.abc import Iterable
 
 from src.wiki.schema import About
 
 Row = tuple[str, ...]
+NOW = re.compile(r"(?:When should I (?:play|use|lay|build|run|break|weld|set up|burn)|Should I (?:keep|burn|play)) (.+?)(?: early| or keep it| or play it)?(?: now)?\?|(.+): on the table or in the hearth\?")
+"""A question whether to use a card now or later."""
 
 
 def read(game: str) -> list[About]:
     name = f"{__name__}.{game}"
     rows: Iterable[Row] = importlib.import_module(name).about() if importlib.util.find_spec(name) else ()
-    return [About(card=card, ask=ask, answer=answer, also=also) for card, ask, answer, *also in rows]
+    return [About(card=card, ask=ask, answer=answer, also=[*also, *(w for w in later(ask) if w not in also)]) for card, ask, answer, *also in rows]
+
+
+def later(ask: str) -> list[str]:
+    """The ways one asks whether to use a card now or later, for every row that answers it."""
+    if not (found := NOW.fullmatch(ask)):
+        return []
+    name = found[1] or found[2]
+    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "when is {} good", "is {} worth it", "best time to use {}", "save {} or use it now", "hold {} for later")]
+
+
+def when(said: dict[str, str], *ways: str) -> Iterable[Row]:
+    """A row for each card of which a guide or a count says when it is best. `ways`: more ways to ask it, "{}" for the name."""
+    return ((name, f"When should I play {name}?", answer, *(way.format(name) for way in ways)) for name, answer in said.items())
 
 
 def listed(names: Iterable[str], last: str = "and") -> str:
