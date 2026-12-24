@@ -27,6 +27,7 @@ import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
+import { NEW_TALES } from "../story/signals-2.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
@@ -977,7 +978,8 @@ describe("a signal's page", () => {
     "that somebody left before": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, tally: { ...s.tally, home: 1 } }),
     "with every stop behind her": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, been: s.chart.stops.filter((x) => x.kind !== "boss").map((x) => x.id) }),
   };
-  for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
+  // The new ones are pressed one by one in `tales.test.ts`.
+  for (const id of Object.keys(book.signals).filter((x) => !(x in NEW_TALES))) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
     const says = [o.price, ...o.dear, o.gain, ...o.more].join(" ");
     for (const [ship, of] of Object.entries(ships)) {
       const s = meets(of(opens(actOf(id))), id);
@@ -1016,10 +1018,10 @@ describe("a signal's page", () => {
 
   it("says what follows, all the way down, and each signal that follows says from where", () => {
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows) {
-      expect(toldAt(id)).toContain(`${FOLLOWS_SAY.when(f.ifFirst)} ${signalName(f.signal)} ${toldAt(f.signal)}`);
-      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else expect(book.signals[f.signal]?.after).toBe(id);
+      expect(toldAt(id)).toContain(`${FOLLOWS_SAY.when(f)} ${signalName(f.signal)} ${toldAt(f.signal)}`);
+      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else if (f.at === undefined) expect(book.signals[f.signal]?.after).toBe(id); else expect(rootOf(f.signal)).toBe(rootOf(id));
     }
-    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? "")}`);
+    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
   it("says when it follows as the run does it: before any other, the first chosen first, and an act late if need be", () => {
