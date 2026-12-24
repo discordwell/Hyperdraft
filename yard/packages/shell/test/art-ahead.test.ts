@@ -327,7 +327,17 @@ describe("a picture the page stands without", () => {
     await looks(1);
     expect(said).toEqual(["a sound", "the blow"]);
     for (const u of ["car", "house"]) await l.lands(u);
+    await looks(1);
     expect(said).toEqual(["a sound", "the blow", "a part"]);
+    // What the page draws meanwhile lets go what comes later, and none of what it opens on.
+    ahead.next(() => ["dogs", "house 2"], () => ["dogs"]);
+    await looks(QUIET_LOOKS + 1);
+    l.page(["a carriage"]);
+    await looks(1);
+    expect(l.letGo).toEqual(["house 2"]);
+    l.page([]);
+    await looks(QUIET_LOOKS);
+    for (const u of ["dogs", "house 2"]) await l.lands(u);
     // One the order does not name comes all the same.
     void ahead.turn("a stranger").then(() => said.push("the stranger"));
     await looks(QUIET_LOOKS + 1);

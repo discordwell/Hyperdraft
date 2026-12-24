@@ -667,7 +667,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // The page's pictures come before its music (2026-12-22): the first press opened a page of pictures and started a
       // track of 2.5 MB beside them, half a minute of the owner's line. Touched inside this press, the element may play
       // outside one (iOS).
-      const calm = m.asked ? undefined : this.world.calm?.();
+      const calm = m.asked ? undefined : (bed.after ?? this.world.calm)?.();
       if (calm !== undefined) {
         touch(m);
         void calm.then(() => {

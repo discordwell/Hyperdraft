@@ -120,9 +120,10 @@ export class Ahead {
     return [...list.slice(0, from), ...this.soon, ...list.slice(from)];
   }
 
-  /** Resolves once those the page opens on are here and no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
+  /** Resolves once those the page opens on and those the stage could do with are here and no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
   async between(): Promise<void> {
     await this.opened();
+    while (this.soon.size > 0) await new Promise((on) => setTimeout(on, LOOK_MS));
     return this.flying.size === 0 ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
   }
 
@@ -164,9 +165,11 @@ export class Ahead {
 
   private look(): void {
     const waits = this.deps.awaited().map(whole);
-    // What the page waits for has the line: the others are let go, and asked for again.
+    // What the page waits for has the line: the others are let go, and asked for again. Not those it opens on. Regression
+    // (a first visit filmed on the owner's line, 2026-12-24): a carriage of 37 KB let go the 190 KB its first foes run in, nearly here.
+    const opens = waits.length === 0 ? [] : (this.opens?.() ?? []);
     for (const [url, got] of waits.length === 0 ? [] : this.flying) {
-      if (waits.includes(whole(url))) continue;
+      if (waits.includes(whole(url)) || opens.includes(url)) continue;
       got.cancel();
       this.flying.delete(url);
     }

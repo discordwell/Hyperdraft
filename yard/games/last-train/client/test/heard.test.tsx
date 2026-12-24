@@ -78,7 +78,7 @@ describe("what plays under a page", () => {
     const fetched: string[] = [];
     vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "probably" }) });
     vi.stubGlobal("fetch", (url: string) => (fetched.push(url), Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) })));
-    const { fight: it } = bedsHere({ "../audio/built/fight.webm": "/fight.webm" }, () => pictures);
+    const { fight: it } = bedsHere({ "../audio/built/fight.webm": "/fight.webm" }, { piece: () => pictures });
     const drawn = (it as Extract<AudioBed, { draw: unknown }>).draw({ createBufferSource: () => ({ connect: () => {}, start: () => {} }), decodeAudioData: () => Promise.resolve({}) } as unknown as BaseAudioContext);
     await Promise.resolve();
     expect(fetched).toEqual([]);

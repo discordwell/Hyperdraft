@@ -28,11 +28,11 @@ const TYPES = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a
 /** The longest a piece waits for the page's pictures, ms: longer than a slow line takes to bring them. */
 const WAITS_MS = 60_000;
 
-/** Resolves once the pictures a piece's file is fetched after are here. */
-export type Pictures = () => Promise<unknown>;
+/** What a file is fetched after: a piece's after some of the page's pictures, the track's first bars (`OPENS`) after the story's. Absent: once the page waits for none. */
+export type After = { readonly piece?: () => Promise<unknown>; readonly opens?: () => Promise<unknown> };
 
-/** A piece from its file: fetched after those pictures, and played from where it begins in the file. */
-const fromFile = (files: readonly string[], pictures: Pictures) => async (ctx: BaseAudioContext): Promise<void> => {
+/** A piece from its file: fetched after the pictures, and played from where it begins in the file. */
+const fromFile = (files: readonly string[], pictures: () => Promise<unknown>) => async (ctx: BaseAudioContext): Promise<void> => {
   const probe = document.createElement("audio");
   const url = files.find((f) => probe.canPlayType(f.includes(".webm") ? TYPES.webm : TYPES.m4a) !== "") ?? files[0]!;
   await Promise.race([pictures(), new Promise((go) => setTimeout(go, WAITS_MS))]);
@@ -46,15 +46,15 @@ const fromFile = (files: readonly string[], pictures: Pictures) => async (ctx: B
 
 export type BedName = keyof typeof ROLL | typeof TRACK | ScoreId | typeof WON.id | typeof OPENS.id;
 
-/** The beds there are here. `built`: the built files' addresses, by path. `pictures`: absent, those the page waits for. */
-export function bedsHere(built: Readonly<Record<string, string>>, pictures: Pictures = quiet): Readonly<Partial<Record<BedName, AudioBed>>> {
+/** The beds there are here. `built`: the built files' addresses, by path. */
+export function bedsHere(built: Readonly<Record<string, string>>, after: After = {}): Readonly<Partial<Record<BedName, AudioBed>>> {
   const filesOf = (file: string): readonly string[] => [".webm", ".m4a"].flatMap((ext) => Object.entries(built).flatMap(([path, url]) => (path.endsWith(`/${file}${ext}`) ? [url] : [])));
   const out: Partial<Record<BedName, AudioBed>> = { ...ROLL };
   // The track goes on where it was: she comes back to the chart every few minutes, and it never got past its first bars.
-  for (const id of [TRACK, OPENS.id] as const) {
-    const files = filesOf(id);
-    if (files.length > 0) out[id] = { files, goesOn: true };
-  }
+  const [track, opens] = [filesOf(TRACK), filesOf(OPENS.id)];
+  if (track.length > 0) out[TRACK] = { files: track, goesOn: true };
+  if (opens.length > 0) out[OPENS.id] = { files: opens, goesOn: true, ...(after.opens === undefined ? {} : { after: after.opens }) };
+  const pictures = after.piece ?? quiet;
   for (const s of SCORES) {
     const files = filesOf(s.file);
     const [layerOf, enters] = OVER[s.id];

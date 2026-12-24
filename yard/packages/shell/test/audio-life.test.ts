@@ -104,6 +104,25 @@ describe("the shell's sound on a phone", () => {
     expect(p.player.probe().errors).toEqual([]);
   });
 
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): a track waited for a page that waits for no picture,
+  // which first came as the fight opened, and shared the line with it.
+  it("asks for a bed's file as what the bed says it comes after is here, whatever the page still waits for", async () => {
+    let story = (): void => {};
+    class Busy extends RecordingWorld {
+      calm = () => new Promise<void>(() => {});
+    }
+    const fight = { files: ["fight.webm"], after: () => new Promise<void>((ok) => (story = ok)) };
+    const p = page(new Busy(), { ...TABLE, beds: { ...BEDS, fight } });
+    p.press();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.el("fight.webm")!.src).toBe("");
+    expect(p.world.bedsHeard()).toEqual([]);
+    story();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+  });
+
   // Regression (a first visit, filmed 2026-12-23): the first fight stood silent for 4.5 s while its bed came.
   it("fetches the file a page names once its own bed has enough to play through and its pictures are in, and plays that one", async () => {
     let pictures = () => {};
