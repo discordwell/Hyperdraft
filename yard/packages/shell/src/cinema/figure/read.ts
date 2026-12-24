@@ -5,8 +5,8 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Apart, Crawl, Curl, Hangs, Hover, Looks, Rolls } from "./joints.ts";
-import { apartIn, bearsIn, crawlIn, crouchIn, curlsIn, hangsIn, hingeIn, hoverIn, joined, looksIn, piecesIn, pocketIn, ridesIn, rollsIn, sitsIn, tipsIn } from "./joints.ts";
+import type { Apart, Crawl, Curl, Glance, Hangs, Hover, Looks, Rolls, Wanders } from "./joints.ts";
+import { apartIn, bearsIn, crawlIn, crouchIn, curlsIn, glancesIn, hangsIn, hingeIn, hoverIn, joined, looksIn, piecesIn, pocketIn, ridesIn, rollsIn, sitsIn, tipsIn, wandersIn } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -41,6 +41,10 @@ export type Figure = {
   readonly loose: ReturnType<typeof piecesIn>;
   /** What goes its own way as he falls, by its joint's name. */
   readonly apart: Readonly<Record<string, Apart>>;
+  /** Where he looks meanwhile. */
+  readonly glances: readonly Glance[];
+  /** And what he has an eye on as he stands. */
+  readonly wanders: Wanders | null;
   /** The joint of the board both its feet are on, which of its hands is in a pocket and what that goes with, and how it hangs in the air (joints.ts). */
   readonly rides: string | null;
   readonly pocket: ReturnType<typeof pocketIn>;
@@ -156,5 +160,5 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   const own = meshes.filter((m) => !isWeapon(m) && !isHung(m)), all = own.flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
   const points = [...all, ...furthest(own)].filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
   const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
-  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), tips: tipsIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene), rides: ridesIn(scene), pocket: pocketIn(scene), hover: hoverIn(scene), sits: sitsIn(scene), rolls: bears === null ? null : rollsIn(scene), looks: looksIn(scene), curls: curlsIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), tips: tipsIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene), glances: glancesIn(scene), wanders: wandersIn(scene), rides: ridesIn(scene), pocket: pocketIn(scene), hover: hoverIn(scene), sits: sitsIn(scene), rolls: bears === null ? null : rollsIn(scene), looks: looksIn(scene), curls: curlsIn(scene) };
 }

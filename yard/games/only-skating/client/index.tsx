@@ -168,6 +168,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: FORMS_LAID,
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
+  // The title is one picture: it has no edge inside a window of 21 by 9 either (lead, 2026-12-24).
+  titleFills: 2400,
   // One page rides past and the next comes (turns.ts).
   turn,
   // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).
