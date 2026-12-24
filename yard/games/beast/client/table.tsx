@@ -1602,10 +1602,10 @@ export function loudNow(o: BeastObs | null, h: InHand): number | null {
   return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
 }
 
-/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In beside it saves that up; undefined for one that nothing hushes. */
+/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In saves that up; undefined for one that nothing hushes. */
 export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
-  const n = loudMade(o, h)?.hushed;
-  return n === undefined ? undefined : { n, saved: encounterOf(o)?.hand.some((x) => (x.uid as unknown as number) !== h.uid && countsUp(o, { card: x.card, tier: x.tier })) === true };
+  const made = loudMade(o, h);
+  return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
 /**

@@ -764,7 +764,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
   const noise = loud === null ? null : read({ op: loud.op, floor: null });
   const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
-  const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed }];
+  const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed, ...(noise.saved === true ? { saved: true as const } : {}) }];
   return [
     ...body.flatMap((b): readonly AmountNow[] => {
       if (b === reveal) return counts(b).map((a) => ({ ...a, n: spent }));

@@ -13,7 +13,7 @@ import { landsNow } from "../../mechanics/cage/lands.ts";
 import { asksAt } from "../../mechanics/cage/index.ts";
 import { unmake } from "../../mechanics/cage/made.ts";
 import { cageValue, moneyWorth } from "../../mechanics/cage/value.ts";
-import { cageAmounts, cageCardText } from "../../mechanics/cage/words.ts";
+import { cageAmounts, cageCardText, hornNow } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
@@ -123,13 +123,30 @@ describe("Hold It In", () => {
     expect(horn(next, 0)).toEqual({ n: 0 });
   });
 
-  it("two of them each save all of it, and the one played first is saved by the other", () => {
+  it("two of them each save all of it, and neither keeps the other quiet", () => {
     const f = playIn(foeFight(["monitor", "eyes"], ["hold_it_in", "hold_it_in", "hello"]), 2);
-    expect([horn(f, 0), horn(f, 1)]).toEqual([{ n: 0, hushed: 2 }, { n: 0, hushed: 2 }]);
-    expect(says(f, 0)).toMatch(/Loud 2 so far \(quiet now\)\.$/);
+    expect([horn(f, 0), horn(f, 1)]).toEqual([{ n: 2 }, { n: 2 }]);
+    expect(says(f, 0)).toMatch(/Loud 2 so far\.$/);
     const g = playIn(f, 0);
-    expect([fright(g), horn(g, 1)]).toEqual([fright(f), { n: 4 }]);
+    expect([fright(g), horn(g, 1)]).toEqual([fright(f).map((x) => x + 2), { n: 2 }]);
     expect(fright(playIn(g, 1))).toEqual(fright(f).map((x) => x + 4));
+  });
+
+  // As asked, 2026-12-24: the saved number may not be saved a second time by the very noise it makes. Regression: a second
+  // Hold It In saved up the first one's, and Encore's better face said the same number again for it to save.
+  it.each(TIERS)("saves nothing on the turn one was played, so what came out is never saved again (tier %i)", (tier) => {
+    const f = playIn(foeFight(["monitor", "eyes"], [["hold_it_in", tier], ["hold_it_in", tier], "hello", ["encore", 1], "hype_man"], { pile: ["hello", "hello", "hello", "hello", "hello", "duck", "duck"] }), 2);
+    const saved = 2 + 2 * tier;
+    const out = playIn(f, 0);
+    expect([cage(out).noise, ...[1, 3, 4].map((i) => hornNow(now(out), out.hand[i]!))]).toEqual([saved, { n: saved }, { n: Math.max(3, saved) }, { n: 3 }]);
+    const g = playIn(playIn(out, 3), 4);
+    expect([cage(g).noise, horn(g, 1)]).toEqual([saved + Math.max(3, saved) + 3, { n: saved }]);
+    // From his next turn on it keeps the others quiet and saves again.
+    const next = press(g).after;
+    const at = now(next).enc.piles.hand.findIndex((h) => now(next).run.deck[h.uid]!.card === kindId("hello"));
+    const more = { ...next, hand: [f.hand[1]!, now(next).enc.piles.hand[at]!.uid] };
+    expect([horn(more, 0), horn(more, 1)]).toEqual([{ n: saved }, { n: 0, hushed: 2 }]);
+    expect(horn(playIn(more, 1), 0)).toEqual({ n: 2 * saved });
   });
 
   it("is one loud card: Encore's better face is as loud, and Make Some Noise! lands it once more", () => {

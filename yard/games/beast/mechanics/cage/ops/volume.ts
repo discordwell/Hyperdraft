@@ -17,6 +17,7 @@
 //
 // - `saves n` (Hold It In, 2026-12-24): while he holds its card every other card he plays is quiet, and it saves up the Loud
 //   each would have had, every lift in it, and n more for each. Its own Loud is what it has saved. A copy counts for itself.
+//   On a turn he plays one, no other keeps anything quiet or saves, so what comes out is never saved up again.
 //
 // The family keeps no count on a fight's screen: the turn's Loud and the panic its readers read are the cage's own counts
 // (counts.ts). Its state is plain JSON (`VolumeState`).
@@ -47,6 +48,8 @@ export type VolumeState = {
   saved?: Record<string, number>;
   /** Those of them the card being played has brought to his hand: they do not hush it, for its horn said its Loud as he lifted it. */
   came?: number[];
+  /** He has played a Hold It In this turn. Until his next turn the others in his hand hush nothing and save nothing. */
+  out?: true;
 };
 
 const fresh = (): VolumeState => ({ stack: 0, loudUp: 0, armed: 0, calm: 0 });
@@ -61,8 +64,19 @@ const peek = (s: CageState): VolumeState | undefined => s.fam?.volume;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** The cards in his hand that hush this one and save up its Loud: every Hold It In but itself, and one it brought. */
-const hushers = (s: CageState, ctx: RuleCtx, card: number): readonly Saver[] => (ctx.saving ?? []).filter((h) => h.card !== card && peek(s)?.came?.includes(h.card) !== true);
+/**
+ * The cards in his hand that hush this one and save up its Loud: every Hold It In, but one this card brought. None hushes
+ * another, nor any card on the turn one was played. As asked, 2026-12-24: what comes out makes no noise that is saved a
+ * second time (two copies doubled it, and Encore's better face said it again for the other to save).
+ */
+function hushers(s: CageState, ctx: RuleCtx, card: number): readonly Saver[] {
+  const saving = ctx.saving ?? [];
+  if (peek(s)?.out === true || saving.some((h) => h.card === card)) return [];
+  return saving.filter((h) => peek(s)?.came?.includes(h.card) !== true);
+}
+
+/** Whether a Hold It In in his hand would save up this card's Loud. */
+export const isSavedUp = (s: CageState, ctx: RuleCtx, card: { readonly uid: number } | null): boolean => card !== null && hushers(s, ctx, card.uid).length > 0;
 
 /** What each Hold It In in his hand has saved up. */
 const savedBy = (s: CageState, card: number): number => peek(s)?.saved?.[key(card)] ?? 0;
@@ -127,6 +141,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (card === null) return;
       w.s.loudMore = (w.s.loudMore ?? 0) + savedBy(w.s, card.uid);
       delete peek(w.s)?.saved?.[key(card.uid)];
+      vol(w.s).out = true;
       return;
     }
     default:
@@ -150,6 +165,7 @@ const at: Points = {
     v.armed = 0;
     v.calm = 0;
     delete v.came;
+    delete v.out;
   },
   // Turn It Up's lift names itself where it changes a card's Loud (T5 r7, looker-screen S3), before the noise lands.
   // Regression (2026-12-24): it did so for a card Quiet on Set! kept quiet.
