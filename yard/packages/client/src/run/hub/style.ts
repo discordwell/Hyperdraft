@@ -179,7 +179,7 @@ export const HUB_CSS = `
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .days-off .fact[data-loses-one] { background: var(--paper); padding: 1px 6px; }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
-.ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
+.ahead-name { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
 .day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 14.5px; }

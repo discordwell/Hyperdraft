@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { BoardView, CaseId, Game, GameState, LeadDef } from "../../src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../src/index.ts";
+import { caseHint } from "../../src/run/leads.ts";
 import { game as stub } from "../../../../harness/scaffold/content/index.ts";
 
 function withMidpoint(g: Game): Game {
@@ -58,6 +59,14 @@ describe("the lead board's view of the act ahead", () => {
     const leads = [...boards("regular"), ...boards("hard")].flatMap((s) => board(s).leads);
     expect(leads.some((l) => l.harder === true)).toBe(true);
     for (const l of leads) expect(l.harder === true).toBe(l.lead === act.elites[0]);
+  });
+
+  it("says what the midpoint's case and the boss's ask for most, as the leads to them would", () => {
+    for (const s of boards("regular")) {
+      const { boss, midpoint } = board(s).ahead!.people;
+      expect(boss.hint).toBe(caseHint(game.content.cases[boss.case]!));
+      expect(midpoint?.hint).toBe(caseHint(game.content.cases[midpoint!.case]!));
+    }
   });
 
   it("is absent on a run travelled on a map, whose map shows what is ahead", async () => {
