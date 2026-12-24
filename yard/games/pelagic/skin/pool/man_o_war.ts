@@ -9,7 +9,7 @@ import type { Joint, Knot } from '../sculpt.ts'
 import { flesh, limber, plump, type Told } from './hunters_blue.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, max, abs, PI } = Math
+const { sin, cos, max, min, abs, PI } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 const GLASS = '#8db4f0', DEEP = '#4453c8', NIGHT = '#28318c', ROSE = '#ef6ba6', PINK = '#ffb3cf', LILAC = '#c3a8f2', CREAM = '#fff0c2'
 /** The foam where she lies in the water: skin/foot.ts leaves it white. */
@@ -76,8 +76,9 @@ function sail({ body, moves }: Rig) {
     return j
   })
   const eye = look(boat.joint(58, 6, 31), 17.5, '#a9c6f6', '#ffcf4a')
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave }: Told) => {
-    const live = 1 - sink, swell = sin(t * 1.25) * live, calm = 1 - max(strike, coil, recoil, sink)
+  moves.push(({ t, breath, strike, coil, recoil, leave, ...m }: Told) => {
+    // As she lies down (goes.ts `sleeps`) she is not told to sink all the way, and her sail falls together.
+    const sink = min(1, m.sink * 2.4), live = 1 - sink, swell = sin(t * 1.25) * live, calm = 1 - max(strike, coil, recoil, sink)
     boat.rotation.set(.1 * sin(t * .9) * live + .12 * recoil, .22 - .12 * strike, .05 * sin(t * 1.25 - .8) * live + .26 * coil - .62 * strike + .34 * recoil + .22 * sink)
     boat.scale.set(1 + .02 * breath - .05 * coil + .06 * strike, 1 + .03 * breath + .07 * coil - .1 * recoil - .34 * sink, 1)
     boat.position.set(18 * strike - 16 * coil - 10 * recoil, 3.6 * swell + 8 * coil - 12 * strike - 16 * sink, 0)
