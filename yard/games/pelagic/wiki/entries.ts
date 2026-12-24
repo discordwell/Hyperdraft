@@ -183,16 +183,18 @@ const RULES: Readonly<Record<string, string>> = {
   hunter_a3_phantom: "It strikes you once for each of its arms. One more comes down after a turn in which you gave no ink.",
   hunter_boss_1: "One of his strikes is with his sword. The first guard of yours that lives through it keeps the sword, and he goes wild.",
   hunter_boss_1b: "His pack bites whoever has lost health this turn: you, him, or both.",
+  hunter_boss_1d: "Four animals in one. You choose which of them each of yours strikes, and with each one that falls the others strike harder.",
   hunter_boss_2: "Each animal of yours that hurts her with a strike stays in her mouth, and is of no use to you there.",
   hunter_boss_2b: "Each strike of hers that gets to you leaves an arm round you. For every arm, she and your animals all strike 1 harder.",
 };
 /** The kin by what they are; one that is not here is told by its turns. */
 const KIN_RULES: Readonly<Record<string, string>> = {
-  kin_thread: "Whatever hits it is stung, and so is whatever it hits.",
+  kin_thread: "Whatever hits it is stung, and so is whatever it hits.", kin_tentacle: "Whatever hits it is stung, and so is whatever it hits.",
   kin_cookie: "It bites your biggest animal, and what it bites off is gone for this fight.",
   kin_silky: `It strikes whoever has lost health this turn: you, ${foeName("hunter_boss_1b")}, or both.`,
   kin_sponge: "It never strikes. The crab holds it in front of the biggest of yours that strikes.",
   kin_waver: "It strikes every turn, and it grows each time.",
+  kin_brood: "It never strikes. Every turn it makes the others strike harder, for good.",
 };
 const kinTurns = (id: string): string | undefined => {
   const round = kinRound(id)?.turns;
@@ -208,7 +210,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   hunter_a1_mackerel: "long black silver fish", hunter_a1_thresher: "shark long tail", hunter_a1_humpback: "big whale bubbles", hunter_a1_long: "chain of lights siphonophore", hunter_a1_shark: "long blue shark", hunter_a1_biggest: "big red squid",
   hunter_boss_1: "swordfish sword", hunter_boss_1b: "shark long pale fins", hunter_boss_1c: "sea lion", hunter_a2_first_lamp: "black fish with a lamp", hunter_a2_first_teeth: "thin fish long teeth", hunter_a2_first_cold: "pale squid",
   hunter_a2_seal: "grey seal black nose", hunter_a2_oarfish: "silver ribbon red crest sea serpent", hunter_a2_cookies: "small shark green belly", hunter_a2_blackfish: "black whale round head pilot whale", hunter_a2_fangtooth: "small brown fish huge teeth", hunter_a2_red: "black fish red light under its eye",
-  hunter_a2_giant: "giant squid big eye long arms", hunter_a2_swallower: "thin black fish huge belly", hunter_a2_phronima: "clear shrimp claws glass barrel", hunter_boss_2: "anglerfish lamp huge mouth", hunter_boss_2b: "huge octopus", hunter_a3_first_slime: "knot of eels slime",
+  hunter_a2_giant: "giant squid big eye long arms", hunter_a2_swallower: "thin black fish huge belly", hunter_a2_phronima: "clear shrimp claws glass barrel", hunter_boss_2: "anglerfish lamp huge mouth", hunter_boss_2b: "huge octopus", hunter_boss_1d: "jellyfish with a sail bubble", hunter_boss_2c: "big squid flashing arms", kin_mouth: "jellyfish mouth", kin_tentacle: "jellyfish tentacle", kin_brood: "jellyfish brood", hunter_a3_first_slime: "knot of eels slime",
   hunter_a3_first_shells: "giant woodlouse", hunter_a3_first_frozen: "white squid", hunter_a3_rattails: "grey fish thin tail big head", hunter_a3_lizardfish: "eyes and teeth in the mud", hunter_a3_wavers: "white crab hairy arms", hunter_a3_carrier: "crab on long legs sponge",
   hunter_a3_unfed: "giant isopod woodlouse", hunter_a3_spider: "sea spider long legs", hunter_a3_brisinga: "orange starfish many arms", hunter_a3_goosebeak: "whale with a beak scars", hunter_a3_phantom: "dark red jellyfish four ribbons", hunter_boss_3: "red octopus", hunter_boss_3b: "red octopus", hunter_boss_3c: "red octopus",
   kin_squid: "small squid", kin_thread: "thread jellyfish", kin_light: "little light", kin_drawn: "small fish with lights", kin_hagfish: "eel slime", kin_isopod: "woodlouse", kin_cookie: "small shark", kin_pack: "white squid", kin_barrel: "glass barrel", kin_waver: "small crab", kin_sponge: "sponge", kin_silky: "grey shark", kin_gannet: "white bird",
