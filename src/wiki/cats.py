@@ -76,8 +76,9 @@ MANUAL = (
         ("How do I block?", "There is nothing to block: nobody attacks your house. To keep a place from them, win the round that is played for it. You need not win it if two "
          "more cats at their bowl make them sick.",
          "protect my cats", "defend my house"),
-        ("Why do the cats of my hand lie down?", "They would lose against the cat that leads now. Those that sit up would win. If all lie down, play the one you mind losing least: a Fluffy cat "
-         "comes home to you, and some do something good when they lose.",
+        ("Why do the cats of my hand lie down?", "They would lose against the cat that leads now. Those that sit up would win. You can play one that lies down all the same, and if all do you have to: take the "
+         "one you mind losing least. A Fluffy cat comes home to you, and some do something good when they lose.",
+         "all my cats are lying down", "can i play a cat that is lying down", "why cant i play a cat that lies down", "my whole hand is asleep", "the cats in my hand are lying down what now",
          "all my cats lie down and wont get up", "my cats turn their back", "some cats in my hand sit and others lie", "none of my cats can win",
          "i can not win this round what now"),
     ), "test_a_round_as_the_wiki_tells_it"),
@@ -139,7 +140,7 @@ MANUAL = (
          "what do the four colors of cats mean", "what kinds of cats are there", "the small sign on a cat", "what is a breed",
          "what is a sneaky cat", "what is a sleek cat", "what is a fluffy cat", "what is a scrappy cat", "cat with a burglar mask icon"),
         ("Why did I not get the cat I beat?", "It is Fluffy, and too heavy to take: it lies down in its owner’s house though it lost. Your own cat comes home to you as always.",
-         "i won but they kept their cat", "their cat went back to them", "i beat the fluffy one and did not get it"),
+         "i won but they kept their cat", "their cat went back to them", "why did their cat go home when i won", "i won why is their cat back at their house", "i beat the fluffy one and did not get it"),
         ("Why is the sign of my cat pale?", "Its breed does not count now. A Sleek, a Scrappy or a Sneaky cat has its strength only when it leads, and now it answers. A Fluffy cat’s counts "
          "either way.",
          "why is the +2 on my cat greyed out", "the plus is grey", "the sign on my cat is faded"),
