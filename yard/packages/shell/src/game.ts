@@ -1046,8 +1046,14 @@ export type StageScene = {
 /** A stage's ground, in stage px from its left and its top (`StageScene.ground`). */
 export type Ground = { readonly floor: number; readonly raised: readonly { readonly from: number; readonly to: number; readonly top: number }[] };
 
-/** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
-export type Shot = { readonly part: Rect; readonly who: readonly FigureId[] };
+/**
+ * What a cut shows: a part of the stage in its own px, of the shape the stage has on the page (`below` with it; it may
+ * reach past its edge), and who is in it. Nobody else is drawn. The place behind them comes nearer by less than they do;
+ * `stands`: as near as they, for a part their feet are in. `over`: no cut but a way there, so long, in ms (0: at once),
+ * from what the last picture showed (`travels` with it), and it stands once there; a stage that begins on it is there
+ * from its first picture. Absent: a cut, which goes on coming a little nearer.
+ */
+export type Shot = { readonly part: Rect; readonly who: readonly FigureId[]; readonly stands?: true; readonly over?: number };
 
 /**
  * How a figure takes a hit: a flash toward the skin's stage flash, or none; or `own`, one that answers with its own body

@@ -181,6 +181,8 @@ export const stage: StageTable = {
   looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BUILT.has(key) ? { enters: "stands" as const } : BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
+  // The run's last page has the fight's stage: who won stands there, or who felled her (stood.ts).
+  pages: ["fight", "ending"],
   pool: "rings",
 };
 

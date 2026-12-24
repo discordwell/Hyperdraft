@@ -149,6 +149,23 @@ ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-bo
 /* The map ends on the kerb, which is read under it as on every page. */
 [data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
+/** A run's last page (end.tsx): the ways to the next run stand on the kerb, plates of one size as on the title, the one just played lit; what a board changes of it is said under its name. */
+const ENDS = '[data-region="ends-foot"] [data-row="ways"]';
+const ending = `
+${ENDS} { display: flex; align-items: center; gap: 16px; }
+${ENDS} button { flex: none; box-sizing: border-box; }
+${ENDS} [${WAY}] { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 200px; height: 74px; margin: 0; padding: 0 18px; border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; font-size: ${gothic(50)}; line-height: 0.9; white-space: nowrap; }
+${ENDS} [${LIT}] { ${PLATE}; padding: 0 18px; box-shadow: none; }
+${ENDS} [${WAY}]:has(> small) { font-size: ${gothic(42)}; }
+${ENDS} small { font: 500 15px/1 var(--font-body); letter-spacing: normal; text-transform: none; }
+${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${ENDS} { gap: 8px; }
+[data-form="phone"] ${ENDS} [${WAY}] { min-width: 104px; height: 44px; padding: 0 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${ENDS} [${WAY}]:has(> small) { font-size: ${gothic(24)}; }
+[data-form="phone"] ${ENDS} small { font-size: 11px; }
+[data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
+`;
+
 /** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */
 const ON = '[data-region="tail"] > button';
 /**
@@ -233,4 +250,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, title, newRun, ending, picture, story, TURNS].join("\n");

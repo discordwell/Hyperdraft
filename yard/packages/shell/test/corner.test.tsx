@@ -65,7 +65,7 @@ describe("the corner", () => {
     expect(at()).toBe(true);
     expect(hasCorner(tiny.views, store.getSnapshot())).toBe(false);
     const ended: Views<TinyShape> = { ...store.game.views, route: () => ({ view: "ending" }) };
-    expect(hasCorner(ended, store.getSnapshot())).toBe(false);
+    expect(hasCorner(ended, store.getSnapshot())).toBe(true);
     store.toTitle();
     expect(at()).toBe(false);
   });

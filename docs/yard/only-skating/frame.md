@@ -146,7 +146,7 @@ lies her board, turned over, with every card she owns on it.
 **Three parts to choose from** hang on the same wall from three bolts, each on its iron washer; the board below shows its trucks.
 **Phone:** the same page; stickers 200 by 214, the board 500 wide.
 
-## 5. After a loss: his glass
+## 5. After a loss: his glass (built, and since 24 December in the place of it the last page stands: "Where the stickers stand")
 
 **What it is.** The rich man collects. Whoever falls ends in his museum: her board lies behind glass, with all her cards on it, on a plinth
 with his brass plate. And she has sprayed across it.
@@ -349,8 +349,9 @@ A tap does what was meant or nothing, and no tap spends a card.
   `data-cut` (`client/signs.tsx`), so shop, fix, deck and closer look have it too. When yardkit's `CardSlots.cut` is there, that sheet goes into it.
 - **The reward** hangs on a wall (`Wall`, `WallBoard` in `client/views.tsx`; `PhoneReward` in `client/phone/pages.tsx`) over her board
   (`client/her-board.tsx`), which draws every card she owns by kind, in three rows from 21 on. Parts hang from bolts, their words on tape (`PrizeTray` in `client/sellers.tsx`).
-- **The lost page** is `client/glass.tsx`; its words are sprayed by `client/sprayed.tsx`, her road on the plate is `Road` in `client/did.tsx`.
-- **The things** (board, wall, bolt, plinth, plate, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
+- **The last page** of a run, lost or won, is `client/end.tsx` on the fight's own stage (`client/stood.ts`): whoever felled her stands over her, or she
+  has won and stands there large and glad. Her board lies on the kerb with every card, and beside it REGULAR and HARD begin the next run at one press.
+- **The things** (board, wall, bolt, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
 
 **Otherwise than drawn,** each because the page asked for it:
 
@@ -364,15 +365,10 @@ A tap does what was meant or nothing, and no tap spends a card.
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
 - A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign at the corner where the page has no room for her board.
-- He who beat her stands behind his case and looks out over her board. The plate shows the rest of the act's road, faint, after the place
-  where she fell. On a narrow page and on a phone the plate's lines lie under YOU LOST, across the plate.
-
-**Gone round:** the shell's `AgainButton` draws its own words. The page makes them clear and lays the sprayed ones over them; they are still what is read
-aloud. When it takes children, that goes (`glass.tsx`).
 
 **Not built:** the tricks in the fight's line are still plain numbers. `Stuck` in `her-board.tsx` draws a small sticker and can go there with step 2.
 
-**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`.
+**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`.
 
 ## What else was thought of
 

@@ -1,8 +1,13 @@
 // What stands over a page of the run: the story's pictures, a seam between two acts, a scene of the map or a won run's
 // ending, and a rest the run went straight on from. They may stand over the first fight, so the page has them from its
 // start (laid.tsx), and a page behind them asks whether they still play (`overPictures`).
+//
+// Which endings he has seen over his runs is kept by this browser under the game's own key, as the shell keeps his last runs
+// (session/past.ts); it is never sent.
 
+import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -15,7 +20,7 @@ import { KERB_H, PHONE_KERB_H } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
-import { bibleScene, pictureOf } from "./slice.tsx";
+import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -76,6 +81,50 @@ export function storyEnding(o: Observation | null, ending: EndingKey | null): re
   return [...bibleScene(ending), ...bibleScene("a4-page")];
 }
 
+/** What this browser has seen him win, by id; it held more once, and those stay in it unread. */
+const DONE_KEY = "yard.only-skating.done";
+const ENDING_ID: Readonly<Record<EndingKey, string>> = { "a4-free": "free", "a4-down": "down" };
+function readDone(): readonly string[] {
+  try {
+    const x: unknown = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]");
+    return Array.isArray(x) ? x.filter((i): i is string => typeof i === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeDone(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify(ids));
+  } catch {
+    // No storage: the pictures say it from this run alone.
+  }
+}
+
+/** Those he has seen as its pictures came up; this one is put among them. */
+function useSeenEndings(ending: EndingKey | null): readonly string[] {
+  const [seen] = useState(readDone);
+  const id = ending === null ? null : ENDING_ID[ending];
+  useEffect(() => {
+    if (id !== null && !seen.includes(id)) writeDone([...seen, id]);
+  }, [seen, id]);
+  return seen;
+}
+
+/**
+ * Whether the gods' mark still burns in the last picture of this ending: over Velvet's empty hand, on the way down they fell
+ * for, until he has seen the run where the signs go out. It is all that says there is another.
+ */
+export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
+
+/** The mark over her empty hand, in shares of that picture. */
+function Mark(props: { readonly moves: boolean }) {
+  return (
+    <span data-mark-burns="" aria-hidden="true" style={{ position: "absolute", left: "79%", top: "45.5%", width: "18%", height: "32%", background: "radial-gradient(closest-side, var(--game-uv), transparent)", mixBlendMode: "screen", opacity: 0.7, pointerEvents: "none", ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }}>
+      {props.moves && <style>{"@keyframes end-mark { from { opacity: .12; } to { opacity: .95; } }"}</style>}
+    </span>
+  );
+}
+
 /** The room over the kerb a panel over the page stands in. */
 const overRect = (props: Props): Rect => under(props);
 
@@ -88,16 +137,17 @@ export function SceneOver(props: Props) {
   const m = props.model;
   const pictures = overPictures(m);
   const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
+  const picture = pictures[n], ending = m.ending ?? null, burns = markBurns(ending, useSeenEndings(ending)), store = useStore();
   if (picture === undefined) return null;
-  const { seam, scenes } = roadPictures(m);
+  const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
+  const front = burns && picture.picture === scenePictureKey("a4-down", 2) ? { front: <Mark moves={level !== "off" && !store.clock.frozen()} /> } : {};
   const go = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
     const told = n + 1 === seam.length ? seam : n + 1 === seam.length + scenes.length ? scenes : [];
     if (told.length > 0) props.send({ kind: "told", what: told.map(toldAs) });
   };
-  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={go} oneRow />;
+  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={{ ...picture, ...front }} n={n} of={pictures.length} level={level} onGo={go} oneRow />;
 }
 
 /**
