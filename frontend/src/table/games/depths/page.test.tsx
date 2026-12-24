@@ -9,7 +9,7 @@ import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
 import { forecast } from './Board';
 import type { DepthsBeat } from './beats';
-import type { Card, DepthsBoard } from './board';
+import type { Card, DepthsBoard } from './board-state';
 
 vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
