@@ -3,16 +3,19 @@
 // what she does to him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets
 // it whole, for one blow of his at least. Out of the last there is only the man.
 
-import type { EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
-import { LEFT, LOY as SAYS } from "../../content/story.ts";
+import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
 import { becomes, breaksBy, comesNext, isRest, might, notBelow, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
-/** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
-export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
+/** The first of the shells and the last. Those between them are of the bosses she broke (`shellsOf`). */
+export const SHELLS = { king: "loy_king", hers: "loy_her" } as const;
+const bossesOf = (content: Content, act: 1 | 2): readonly string[] => Object.values(content.cases).filter((c) => c.act === act && c.tier === "boss").map((c) => c.enemies[0]!.enemy as string);
+/** The shells of an act's bosses that he has: a boss `x` whose shell he can wear is a beast `loy_x` too (content/foes/act3.ts). */
+export const shellsOf = (content: Content, act: 1 | 2): readonly string[] => bossesOf(content, act).map((id) => `loy_${id}`).filter((id) => id in content.enemies);
 export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy";
 
 export type LoyRule =
@@ -27,8 +30,14 @@ export type LoyRule =
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
 const nameOfShell = (a: At, id: string): string => enemyDef(a.es.game.content, id as never).name;
-/** The one of these she broke in this run; one by chance where a fight stands by itself. */
-const broken = (a: At, of: readonly string[]): string => `loy_${of.find((id) => hasFlag(a.es.run, `broke_${id}` as FlagId)) ?? pick(a.es, "loy", of)}`;
+/**
+ * The shell of the boss she broke in that act, or none where he has not got that one: he never comes in the shell of a boss she did
+ * not meet (2026-12-24, the lead). One by chance where the fight stands by itself and she broke nobody.
+ */
+function brokenIn(a: At, act: 1 | 2): readonly string[] {
+  const { content } = a.es.game, has = shellsOf(content, act), boss = bossesOf(content, act).find((id) => hasFlag(a.es.run, brokeFlag(id)));
+  return boss === undefined ? [pick(a.es, "loy", has)] : has.filter((id) => id === `loy_${boss}`);
+}
 
 /**
  * The shell he is in, or runs for, is broken. The one he was in comes down as that turn ends, and he gets into the next; out of the
@@ -123,7 +132,7 @@ function nextTurn(a: At): readonly FoeTrait[] {
     if (falls === null) return [];
     return [comesNext("The shell comes down on you", putOff(a, falls))];
   }
-  if (falls === "tumbles_king") return castFor(a, before(a)) !== null ? [comesNext("Boathook", [{ n: a.opens(OPEN, "takes_cast").n, times: 1 }])] : [{ id: "next", name: "Runs next turn", says: "No blow." }];
+  if (falls === "tumbles_king" && (a.e.enemy as string) === OPEN) return castFor(a, before(a)) !== null ? [comesNext("Boathook", [{ n: a.opens(OPEN, "takes_cast").n, times: 1 }])] : [{ id: "next", name: "Runs next turn", says: "No blow." }];
   const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : goesFor(a) !== null ? CAST : loy.shells[loy.at]!, { name, each } = a.opens(into);
   return [comesNext(name, each)];
 }
@@ -138,7 +147,7 @@ function downNow(a: At, as: string): readonly FoeTrait[] {
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
 /** What he has to hand, from whichever of them he is met in first (the wiki plays each of them by itself). */
-const comes = (a: At): void => void (a.s.beasts.loy ??= { shells: [SHELLS.king, broken(a, SHELLS.second), broken(a, SHELLS.first), SHELLS.hers], at: 0, left: 0 });
+const comes = (a: At): void => void (a.s.beasts.loy ??= { shells: [SHELLS.king, ...brokenIn(a, 2), ...brokenIn(a, 1), SHELLS.hers], at: 0, left: 0 });
 
 export const LOY: Table<LoyRule> = {
   wears: {
@@ -147,11 +156,14 @@ export const LOY: Table<LoyRule> = {
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
     acted: (a) => void delete a.s.beasts.loy!.falls,
-    marks: (a, r) => [
-      ...(comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true || (r.far !== true && !hasStruck(a, {})) ? [] : downNow(a, r.stops === true ? SHELLS.hers : OPEN)),
-      // Into hers he does not run, so no other sign says what comes after this one.
-      ...(r.stops === true ? [{ id: "toNext", name: "Next: your old shell", says: "Loy goes straight into it as this one breaks, and the blow stops there." }] : []),
-    ],
+    marks(a, r) {
+      const toHers = r.light !== true && nextOf(a.es, a.s.beasts.loy) === SHELLS.hers;
+      return [
+        ...(comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true || (r.far !== true && !hasStruck(a, {})) ? [] : downNow(a, toHers ? SHELLS.hers : OPEN)),
+        // Into hers he does not run, so no other sign says what comes after this one.
+        ...(toHers ? [{ id: "toNext", name: "Next: your old shell", says: "Loy goes straight into it as this one breaks, and the blow stops there." }] : []),
+      ];
+    },
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
