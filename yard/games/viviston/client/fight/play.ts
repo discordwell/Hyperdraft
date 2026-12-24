@@ -326,7 +326,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       }
       break;
     }
-    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; if (!s.sendsOut(id, e.by ?? "")) stands(from, id); break; }
+    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt, by: e.by ?? null })); else thing.land = ribAt; if (!s.sendsOut(id, e.by ?? "")) stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { /* a missile is seen as it comes down: its blow needs no mark (asked for so, 2026-12-23) */ const hit = later.find((q) => HITS.has(q.e.t)); if (s.her.rests === true && hit !== undefined) seen.add(hit.e); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f));

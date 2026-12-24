@@ -20,7 +20,7 @@ test("a pane that is only cracked is whole again next turn; hit for enough in on
   expect(gone(end(both))).toBe(1);
 });
 
-test("a missile of its own that is thrown back hits it for all it has", () => {
+test("one of its planters that is thrown back hits it for all it has", () => {
   const seen = end(board({ hand: HANDS, deck: DECK, foes: ["glasshouse"], blood: 70, hits: 1.56 })), stone = seen.things.find((x) => x.kind === "shell"), hand = seen.arms.find((a) => a.on === null)?.id;
   const held = press(seen, `grab:${hand}:${stone?.id}`), next = end(held), back = press(next, `throw:${stone?.id}:f1`);
   expect(next.arms.find((a) => a.id === hand)?.on).toBe(stone?.id);

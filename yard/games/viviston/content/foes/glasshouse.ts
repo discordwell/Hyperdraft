@@ -14,14 +14,14 @@ export const panes = (hull: number): readonly number[] => { const gone = PANES -
 /**
  * How do you share out a turn's hits? A pane takes whatever comes until it breaks, and what is over is lost; as the turn ends a cracked one is whole
  * again. So a great hand does no more than what is just enough, many small ones do nothing unless they are enough together, and all that they squeeze in
- * a turn is one pane. Whoever wants more than that throws, and it brings what there is to throw: whoever lives in a glass house throws missiles, one more
- * each turn. A hand that takes one out of the air has it for a
- * pane in the next turn, unless it stops a blade with it, for that breaks it; and held still, the ship lets none go.
+ * a turn is one pane. Whoever wants more than that throws, and it brings what there is to throw: whoever lives in a glass house throws its planters, one
+ * more each turn. A hand that takes one out of the air has it for a pane in the next turn, unless it stops a blade with it, for that breaks it; and held
+ * still, the ship throws none.
  */
 export const glasshouse = foe({
   act: 2, hull: PANES * PANE, tally: true, pull: 20, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
   n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2 },
-  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn, caught or not. Every turn it lets go one more missile, up to {most:word}: grab them, and throw them back.",
+  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn, caught or not. Every turn it throws one more planter, up to {most:word}: grab them, and throw them back.", lobs: "Planter",
   plan: (_f, turn, roll, n): readonly Act[] => {
     const pots = strewn(roll, Math.min(n.most, n.pots - 1 + turn), n.pot, "lob").map((a): Act => ({ ...a, blunt: true }));
     return turn === 1 ? pots : [...pots, ...row(roll, n.bays, n.cut)];

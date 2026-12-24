@@ -74,7 +74,7 @@ import { quick } from "../move/pace.ts";
 import { herBack } from "../../look/art.ts";
 import { lasts as doorsLast } from "../../look/doors.ts";
 import { noteAt, type Place, type Size, type Taken } from "../../look/note.ts";
-import { flying } from "../../look/missile.ts";
+import { flying, planter } from "../../look/missile.ts";
 import { footAt, GIVES, LONG, palmOf, restOf, rowIn, type Says, saysIn, slides, unitOf } from "../../look/stand.ts";
 import { type Swing, swung, taken as takenBy, wayOf } from "../../look/swing.ts";
 
@@ -1190,7 +1190,7 @@ export class Stage {
   /** A thing of ours as it is where no light falls on it and nothing is said of it. */
   private pictured(g: CanvasRenderingContext2D, q: Thing): void {
     const z = this.z, im = q.kind === "wreck" && this.hulls !== null ? piece(q.of ?? "picket", q.id) : null;
-    if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate(q.id), q.home !== null ? undefined : this.deep(q.id)); else if (q.kind === "shell") this.shell(g, 96 * z, false); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
+    if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate(q.id), q.home !== null ? undefined : this.deep(q.id)); else if (q.kind === "shell") this.shell(g, 96 * z, false, q); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
   }
   /** What a painted ship has of ours to be seen on it. */
   private carries(f: Foe): NonNullable<Hull["load"]> | null { const q = f.has?.at(-1); return q === undefined || !this.painted(f.kind) ? null : { wreck: q.kind === "wreck" ? (q.of ?? null) : null, draw: (g) => { this.pictured(g, q); } }; }
@@ -2622,7 +2622,7 @@ export class Stage {
   /** A missile points where it goes: into her, while nobody has it; in a hand of hers, at them. */
   private points(q: Thing): number { const p = this.p(q.id), to = typeof q.land === "number" && this.view !== null && handsOn(this.view, q.id).length === 0 ? this.rib(q.land) : { x: p.x + 40, y: p.y - 100 }; return Math.atan2(to.y - p.y, to.x - p.x); }
   /** A missile, its middle here and its nose down: in the new look one of those the Lurker has in its tube (asked for so, 2026-12-23). */
-  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean): void { if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
+  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean, q: Thing): void { if (this.trial && (q.memo?.["from"] ?? foeOf(this.view as Fight, q.by)?.kind) === "glasshouse" && planter(g, 1.15 * long)) return; if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
   /** Those that have just left the tube of their ship: from where and which way, since when, and how each lies now. */
   private readonly volleys = new Map<string, { readonly from: Spot; readonly way: Spot; readonly t: number; lies: number }>();
   /** One missile leaves its tube: out along it first, then it turns and hangs before the bay it is meant for; and the ship kicks back a little (asked for so, 2026-12-23). False: that is not to be seen here. */
@@ -2798,7 +2798,7 @@ export class Stage {
       if (this.trial && held && !flies) { g.save(); g.shadowColor = lit ? "rgba(255,214,140,1)" : "rgba(255,226,190,.85)"; g.shadowBlur = (lit ? 34 : 24) * z * g.getTransform().a; g.fillStyle = "#1a0f16"; this.bends.edge(g, q.id, 0, 0, this.crate(q.id), this.deep(q.id), this.crushed(q.id) !== null); g.fill(); g.restore(); }
       this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); }
     else if (q.kind === "wreck" && stowed && where !== null && this.trial) { const there = this.o.her.place(where); if (there?.wide !== undefined && there.high !== undefined) this.stores(g, q, there.wide, there.high); }
-    else if (q.kind === "shell") { g.rotate((this.volleys.get(q.id)?.lies ?? this.points(q)) - Math.PI / 2); this.shell(g, 96 * z, !held); }
+    else if (q.kind === "shell") { g.rotate((this.volleys.get(q.id)?.lies ?? this.points(q)) - Math.PI / 2); this.shell(g, 96 * z, !held, q); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
@@ -3350,7 +3350,7 @@ export class Stage {
     for (const id of this.o.rules.keeps(at)) { const q = thingOf(at, id) ?? thingOf(v, id); if (q === undefined || q.kind === "crate") continue; const key = `${q.kind} ${q.of ?? ""}`, had = all.get(key), n = this.o.rules.pays(at, id); if (had === undefined) all.set(key, { q, n }); else had.n += n; }
     [...all.values()].slice(0, 3).forEach(({ q, n }, i) => {
       const { x, y } = this.heldAt(i), im = q.kind !== "wreck" || this.hulls === null ? null : piece(q.of ?? "picket", q.id);
-      t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") this.shell(t, 40 * z, false); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
+      t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") this.shell(t, 40 * z, false, q); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
       write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: "Yours if the fight ends with this turn." });
     });
   }
@@ -3370,7 +3370,7 @@ export class Stage {
     t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z); t.restore();
     write(t, this.crates(at, v), 78 * z, y + 41 * z, 28 * z, C.chalk, "left");
     rest.forEach((q, i) => { const times = this.o.rules.pays(at, q.id); if (times > 1) write(t, `×${times}`, (186 + 76 * (i % 3)) * z, y + (62 + 62 * Math.floor(i / 3)) * z, 20 * z, C.lamp); });
-    rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") this.shell(t, 44 * z, false); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
+    rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") this.shell(t, 44 * z, false, q); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
   }
   /** One of each thing a turn shows, too faint to be seen, in the first picture of the fight: whatever a browser draws for the first time it has to make ready first, and the first shot was held up by it (2026-12-22). */
   private cold = true;

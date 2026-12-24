@@ -303,8 +303,8 @@ export const BOSSES = {
   glasshouse: {
     name: "The Glasshouse", act: 2, frees: "obuya",
     looks: "A dome of nine panes on one white keel, and behind the glass a garden, floor over floor.",
-    does: "Its nine panes break one by one, each when it's hit hard enough in one turn. One that only cracks is whole again next turn. It throws planters, and one thrown back breaks a pane.",
-    half: "It throws two planters a turn.",
+    does: "Its nine panes break one by one, each when it's hit hard enough in one turn. One that only cracks is whole again next turn. It throws planters, one more each turn, and we can throw them back.",
+    half: "It goes on as before.",
     asks: "How do we share out the hits of one turn?",
     parts: ["bootScraper", "letterbox", "niceGun"],
   },
