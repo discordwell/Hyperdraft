@@ -113,8 +113,8 @@ describe("all that comes behind the title", () => {
 
   /** A title whose parts come as they are asked for, and a player who goes on by hand. `busy`: the page he is on still waits for a picture of its own. */
   function title({ stage = true } = {}) {
-    const asked: string[] = [], page = { busy: false, at: "title" as "title" | "game" };
-    const part = (name: string) => later(async () => void asked.push(name));
+    const asked: string[] = [], page = { busy: false, at: "title" as "title" | "game", comes: Promise.resolve() };
+    const part = (name: string) => later(() => (asked.push(name), page.comes));
     let [clear, begins] = [() => {}, () => {}];
     void fetchBehind({
       stage: stage ? part("stage") : null, rest: part("rest"), wiki: [part("frame"), part("words")], pages: (soon) => void asked.push(soon ? "pages, soon" : "pages"),
@@ -154,6 +154,23 @@ describe("all that comes behind the title", () => {
     expect(t.asked).toEqual(["stage", "rest"]);
     await t.pass(1000);
     expect(t.asked).toEqual(["stage", "rest", "frame", "words", "pages, soon"]);
+  });
+
+  // Regression (a game's lead, on the owner's line, 2026-12-24): 128 KB of it came in the story, before the first fight's figures.
+  it("leaves what of the wiki has not begun for the run, where he goes on to the story meanwhile", async () => {
+    const t = title();
+    t.clear();
+    await t.pass(TITLE_STOOD - 100);
+    let here = (): void => {};
+    t.page.comes = new Promise((on) => (here = on));
+    await t.pass(1000);
+    t.story();
+    here();
+    await t.pass(20_000);
+    expect(t.asked).toEqual(["stage", "rest", "frame"]);
+    t.plays();
+    await t.pass(1000);
+    expect(t.asked).toEqual(["stage", "rest", "frame", "words", "pages"]);
   });
 });
 
