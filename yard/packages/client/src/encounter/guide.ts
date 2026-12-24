@@ -26,7 +26,7 @@ export function guideMarks(snap: Snapshot): GuideMarks | null {
     const staged = snap.staging.spend;
     const sp = parseSpendPayload(a.payload)!;
     const spend = sp.spend.filter((u) => !staged.includes(u));
-    const same = spend.length === 0 && staged.length === sp.spend.length && snap.staging.optionalFirst === sp.optionalFirst;
+    const same = spend.length === 0 && staged.length === sp.spend.length;
     return { card: null, target: null, spend, end: same };
   }
   return null;

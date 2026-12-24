@@ -433,6 +433,8 @@ export type CaseProgress = {
    * a later step still needs, held to be placed when the next beat opens.
    */
   held: HeldSymbols;
+  /** The step you marked: whatever comes goes there before anywhere else, for as long as it takes it (query.ts `firstStep`). */
+  first?: StepKey;
 };
 
 /** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */

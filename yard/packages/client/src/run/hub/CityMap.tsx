@@ -98,7 +98,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         <OpenDays lead={l} day={props.day} focusable={false} />
         {l.tip === true && <TipMark size={14} />}
         {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
-        {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
+        {pay?.card === true && <Fact sym="pickOne" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
         {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
         {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
         {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
@@ -536,24 +536,42 @@ function labelSpot(town: City, d: CityDistrict): readonly [number, number] {
  */
 export const LEAD_CARD = { w: 264, h: 456 } as const;
 
+/** The run bar's height, which the card stands under. */
+const POP_TOP = 44;
+
+/**
+ * Where a lead's card stands beside its place on the page (`x`, `y`), clear of UNDO: raised over it, and where the window
+ * has no room for that on its other side. On a phone it stands between the run bar and the foot, its words scrolling
+ * inside it (run/style.ts), so its FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its
+ * FOLLOW off the foot). Regression (a stranger, 2026-12-24): UNDO lay over FOLLOW and what the job pays.
+ */
+export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
+  const { w: W, h: H } = frame.size;
+  const { w } = by;
+  const h = isPhone(frame) ? Math.min(by.h, H - 52) : by.h;
+  const [right, left] = [by.x + 40, Math.max(8, by.x - 40 - w)];
+  const y = Math.max(POP_TOP, Math.min(H - h - 8, by.y - h / 2));
+  const undo = undoPlace(frame);
+  const meets = (x: number, y: number): boolean => x < undo.x + undo.w + 8 && x + w > undo.x - 8 && y < undo.y + undo.h + 8 && y + h > undo.y - 8;
+  const x = right + w > W - 8 ? left : right;
+  if (!meets(x, y)) return { x, y, w, h };
+  const over = undo.y - 8 - h;
+  if (over >= POP_TOP) return { x, y: over, w, h };
+  return { x: meets(left, y) ? Math.max(8, undo.x - 8 - w) : left, y, w, h };
+}
+
 /** A lead's card turned up beside its pin (§3.3) or what brought it, kept on screen. */
 export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observation; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly frame: Frame; readonly must: boolean; /** Whether it can be followed from here. */ readonly follow?: boolean; readonly onClose: () => void }) {
   const store = useStore();
-  const W = props.frame.size.w;
-  const H = props.frame.size.h;
-  const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
-  // On a phone the card stands between the run bar and the foot, its words scrolling inside it (run/style.ts), so its
-  // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
-  const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
-  const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
+  const at = leadPopAt(props.frame, props);
   // Esc puts the card back, and the map stays. Regression (2026-12-24, somebody who opened the map over every page): it shut the map.
   useEscape(true, props.onClose, props.follow === false ? "map" : null);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
-      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={props.follow !== false} shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
+      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={props.follow !== false} shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: at.w, height: at.h }} />
       </div>
     </>
   );
