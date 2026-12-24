@@ -199,10 +199,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: "It strikes as your turn ends, and Block doesn't stop it. After twelve comes one.",
     name: "The Hour",
     thing: "hour",
-    sign: (_, at) => {
-      const cost = at === null ? 0 : strikeOf(at);
-      return figure(at === null ? CLOCK.opens : at.now.n, cost === 0 ? [] : [costs(cost)]);
-    },
+    // The hour alone: what it costs stands over the clock and on both buttons.
+    sign: (_, at) => figure(at === null ? CLOCK.opens : at.now.n),
     pays: [],
     place: true,
     allFight: true,
