@@ -61,6 +61,9 @@ const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "w
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
+/** How long a page opened a second time may take to come up, and how many times as long as at its first opening on top of that. */
+const AGAIN_MS = 15_000;
+const AGAIN = 5;
 const SIZE = "1440x900";
 /** The most ways on pressed, one after another, before the page is taken to have none that leads to the action. */
 const PANELS = 8;
@@ -262,8 +265,13 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      // Opened once before: the run is played as most people play, with the scripts in the browser's cache. The pages of undo-holds.ts are first openings.
-      await openUp(page, `${site.url}index.html?hooks=1`);
+      // Opened, and opened again: the run is played as most people play, with the scripts in the browser's cache. The pages of undo-holds.ts are first openings.
+      // Every title answered no press after a reload in Chromium for four hours, and nothing here had opened a page twice (2026-12-24).
+      const [t0, title] = [performance.now(), `${site.url}index.html?hooks=1`];
+      await openUp(page, title);
+      const back = await openUp(page, title, AGAIN_MS + AGAIN * (performance.now() - t0)).then(() => null, (x: unknown) => x);
+      if (back instanceof PageDied) throw back;
+      if (back !== null) return await found("stuck", `opened once it comes up, and opened again, as by whoever comes back, it never does: its title answers no press. The browser has the page's files at hand then and may run them in another order (${words(back)})`);
       await startRun(page, site.url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular" });
       await told("instant", "off");
     } catch (x) {
