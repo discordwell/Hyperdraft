@@ -194,7 +194,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
 
   componentDidMount() {
     const { step, play, opens, covered } = this.props;
-    if ((step?.n !== 0 && !opens) || play.game.dealsItself || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
+    if ((step?.n !== 0 && !opens) || (play.game.dealsItself && (step?.n !== 0 || !play.game.opening)) || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
     this.deals('waits');
     if (!covered) this.begins();
   }
@@ -207,7 +207,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   private begins() {
     const { play: { game }, step } = this.props, go = () => {
       PRESSES.forEach((press) => window.removeEventListener(press, go, true));
-      if (this.dealing === 'waits') this.deals('leaves');
+      if (this.dealing === 'waits') this.deals(game.dealsItself ? null : 'leaves');
     };
     if (!game.opening || step?.n !== 0) return go();
     PRESSES.forEach((press) => window.addEventListener(press, go, true));
@@ -220,7 +220,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
 
   /** What is in the hand in the first picture has come there: out of the deck, one after the other, turning over on the way, each heard as it lies down. */
   private deals(on: Mover['dealing']) {
-    const { play, onDeals } = this.props, table = play.el('zone:board')?.closest<HTMLElement>('.t-play');
+    const { play, onDeals } = this.props, table = play.game.dealsItself ? undefined : play.el('zone:board')?.closest<HTMLElement>('.t-play');
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;

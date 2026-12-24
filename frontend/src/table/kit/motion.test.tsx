@@ -122,6 +122,21 @@ describe('the first hand', () => {
     }
   });
 
+  /** Yu-Gi-Oh!, 2026-12-24: their first card came down while one's own hand was still being dealt. */
+  it('is waited for where its game deals it itself and says how long that takes, unless somebody has seen enough', () => {
+    for (const enough of [false, true]) {
+      const { view, page, ways, deals, waits } = table({ itself: true, opening: 1300 });
+      view.rerender(page(false));
+      vi.advanceTimersByTime(enough ? 200 : 1290);
+      expect([waits(), ways, deals]).toEqual([false, [], [true]]);
+      if (enough) document.dispatchEvent(new Event('pointerdown'));
+      else vi.advanceTimersByTime(20);
+      expect(deals).toEqual([true, false]);
+      view.unmount();
+    }
+    expect(table({ itself: true, opening: 1300, begins: false }).deals).toEqual([]);
+  });
+
   it('another one asked for before the first turn is dealt as the first was', () => {
     const { view, page, ways } = table({ first: [] });
     view.rerender(page(false, { hand: ['f', 'g', 'h', 'i', 'j'] })); // they began: it is dealt with their first step

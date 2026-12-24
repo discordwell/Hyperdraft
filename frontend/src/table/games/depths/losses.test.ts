@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { says } from './losses';
+import { says, sharesOf } from './losses';
 import type { XY } from './scene/maths';
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -40,4 +40,9 @@ it('writes the number of a blow that falls by itself, and takes away the one bef
   expect(up()).toEqual(['\u22123']);
   expect(sea.follows.has('loss:f1')).toBe(true);
   at.mockRestore();
+});
+
+it('is one blow of all it takes where five torpedoes strike in one go, and counts up with each', () => {
+  expect(sharesOf({ n: 5, sinks: true }, 5)).toEqual([0, 0, 0, 0, 5].map((whole) => ({ n: 1, sinks: whole > 0, whole })));
+  expect(sharesOf({ n: 1, sinks: false }, 1)).toEqual([{ n: 1, sinks: false, whole: 1 }]);
 });
