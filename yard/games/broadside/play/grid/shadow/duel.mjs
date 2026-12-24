@@ -41,10 +41,10 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, orders = RULES.orders }) {
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
-  s.mates = []; s.chair = 0; s.captain = { name, great, form, temper, stays, far, last, then, chase, later, ...(end && { end }), deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, who, great, form, temper, stays, far, last, then, chase, later, ...(end && { end }), deck: deck.slice() }; s.waits = 1
   them(s, () => fill(s))
 }
 
@@ -65,8 +65,8 @@ function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn 
 function comes(s) {
   const { last } = s.captain, n = s.turn - RULES.lasts; s.captain = { ...s.captain, temper: { ...last, pull: last.pull + n / 2, care: Math.max(last.bite / 2, last.care - n / 2) } }
 }
-/** What closes, opens or comes aboard in the middle of a match and is told from the start (captains.mjs, `later`): from that turn on he has these parts as well. (The Other One; letter 36 of the lead, 23 December 2026: "what grows, grows from turn five on".) */
-function grows(s) { const { parts } = s.captain.later; s.captain = { ...s.captain, later: null }; them(s, () => { for (const id of parts) { s.parts = [...s.parts, id]; say({ t: 'order', is: 'done', what: 'part', id, in: 0 }) } }) }
+/** What closes, opens or comes aboard in the middle of a match and is told from the start (captains.mjs, `later`): from that turn on he has these parts as well. takes: so many of his orders it takes in that turn. (The Other One; letter 36 of the lead, 23 December 2026: "what grows, grows from turn five on".) */
+function grows(s) { const { parts, takes = 0 } = s.captain.later; s.captain = { ...s.captain, later: null }; them(s, () => { s.orders -= takes; for (const id of parts) { s.parts = [...s.parts, id]; say({ t: 'order', is: 'done', what: 'part', id, in: 0 }) } }) }
 /** He makes the speed he hunts at. */
 function chases(s) { const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) }) }
 /** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
@@ -161,9 +161,9 @@ function pushed(s, way, bow, had) {
 /** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }.
  *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
 export function cone(s, at, mine = false) {
-  if (gripped(at)) { const [dx, dy] = at.drawn ?? [0, 0], then = { ...(mine ? s : s.him), ...at, x: at.x + dx, y: at.y + dy, dash: 0, mass: s.mass }, cells = footprint(s, then, !mine, 0); return [{ by: 0, cells, sweeps: cells }] } // held: it lies where it lies, or where a refitted Grapple draws it, unless it breaks the Grapple (also)
+  if (gripped(at)) { const [dx, dy] = at.drawn ?? [0, 0], then = { ...(mine ? s : s.him), ...at, x: at.x + dx, y: at.y + dy, dash: 0, mass: s.mass }, cells = footprint(s, then, !mine, 0); return [{ by: 0, cells, sweeps: rule(s).pulls ? overs(hull(then), cells) : cells }] } // held: it lies where it lies, or where a refitted Grapple draws it, unless it breaks the Grapple (also). The rule of an end draws it all the same, out of where it lies
   const own = mine ? s : s.him, waits = gripped(own) /* a swing half done waits as long as a Grapple holds it, and comes in the first turn in which it is free */, h = bounded(!!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, at), can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [(waits ? s.helm.in === 1 : s.helm.in > 1) ? s.helm.by : 0] : s.orders <= 0 ? [0] : any(h)) : h.helm && !sealed(s) ? [waits && swings(h, h.helm.by) ? h.helm.by : 0] : (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : any(h).filter((by) => (!by || swings(own, by)) /* what he could not order this turn does not come in the next */ && !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }
-  return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
+  return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) })).map((w) => (rule(s).pulls ? { ...w, sweeps: overs(w.sweeps, w.cells) } : w))
 }
 /** What a great ship does with each of these swings of its own when the rule of an end can drag it: with none of its own it goes ahead, or swings as the other one does. `drag` marks those. Of hers that is known, for it is open; of his every swing he can have ordered. */
 const ways = (s, can, mine) => {
@@ -173,14 +173,17 @@ const ways = (s, can, mine) => {
 }
 /** What the rule of an end leaves this great ship once this turn is over, where `at` says it: an arm that breaks off now is gone in the turn after (ends/rake.mjs). */
 const bounded = (h, at) => (at.bound === undefined ? h : { ...h, bound: at.bound })
+/** What it comes to lie on as the rule of an end moves it, beside what it passes over by itself. */
+export const overs = (sweeps, cells) => [...new Map([...sweeps, ...cells].map((c) => [String(c), c])).values()]
 const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
 const any = (h) => [-1, 0, 1].filter((by) => !by || swings(h, by))
 /** The cells of a great ship when a turn has ended in which it made a swing, or `go` spaces, and the rule of an end has moved it. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
 const footprint = (s, p, his, by, go = pace(p)) => {
   [by, go] = barred(p.mass, p, by, bound(p, go))
-  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }, to = rule(s).pulls?.(s, q, his); if (to) { q.x += to[0]; q.y += to[1] }
-  const [aft, fore] = longOf(q), out = []; for (let t = aft; t <= fore; t++) for (let o = -1; o <= 1; o++) out.push(cell(q, t, o)); return out
+  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }, to = rule(s).pulls?.(s, q, his, p); if (to) { q.x += to[0]; q.y += to[1] }
+  return hull(q)
 }
+const hull = (q) => { const [aft, fore] = longOf(q), out = []; for (let t = aft; t <= fore; t++) for (let o = -1; o <= 1; o++) out.push(cell(q, t, o)); return out }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
   const h = bounded(s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, at), then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))

@@ -15,6 +15,7 @@ import { WORDS } from './words.mjs'
 
 const says = (s) => { const q = see(s), foe = q.foes[0]; return refuses(s, q.ships[0].id).find((r) => r.to.cell && String(r.to.cell) === String(foe.at))?.why }
 test('out of reach, and how far it goes', () => { assert.equal(says(board([['chaser', 13, 1, 2]], { ships: [['tug', 3, 10]] })), `Out of reach: goes ${CARDS.tug.go}`) }) // the lead's words, 2026-12-23, letter 41
+test('and how many spaces are missing, for the sign', () => { const s = board([['chaser', 13, 1, 2]], { ships: [['tug', 3, 10]] }), { is, n } = refuses(s, see(s).ships[0].id).find((r) => r.to.cell); assert.deepEqual([is, n], ['far', 10 + 9 - 1 - CARDS.tug.go]) }) // letter 53, 2026-12-24
 test('no room beside it', () => { const at = [9, 9], round = [[8, 9], [10, 9], [9, 8], [9, 10]]; assert.equal(says(board([['chaser', ...at, 0], ...round.map(([x, y]) => ['chaser', x, y, 0])], { ships: [['corvette', 7, 9]] })), 'no room') })
 test('one that can go there is refused nowhere near it', () => { assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 7, 9]] })), undefined) })
 
@@ -62,7 +63,7 @@ test('two orders that go together go in either order, and an order that stands t
 })
 
 // "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
-test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
+test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes, 5 if it is alone on its side.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
 
 // "I sent four ships at his side, nothing said how much would get through, and nothing did." (A stranger, 2026-12-23, letter 46.)
 test('a side of his says how much of its armor is reached as long as nothing goes through, then what goes through, and it is what End turn takes from him', () => {

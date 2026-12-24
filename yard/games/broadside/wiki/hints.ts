@@ -37,7 +37,7 @@ export const hints: Hints = {
     { name: "Many torpedoes", cards: ["torpedo", "slow", "spread"], relics: ["magazine"], // rules. COUNTS 23 Dec 11:08: they hit from near. pairs
       lines: [
         "Get near him first, and then send several so that they reach him in the same turn, out of the bays and out of the bow.",
-        "With a Magazine each of them hits harder and turns once to meet him.",
+        "With a Magazine each of them hits harder and turns once more to meet him.",
         "The Salvo and Closing In are hard for it, and Close Escort and In and Out are easy.", // plans: The Salvo 6.0 (3.5), Closing In 6.2 (4.9), Close Escort 1.6 (2.9), In and Out 0.7 (4.2)
       ] },
     { name: "Guns and ships", cards: ["gun", "close", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts
@@ -58,7 +58,7 @@ export const hints: Hints = {
     "You hit two foes a little, and both are whole again next turn. Send everything at one of them until it breaks, and then go on to the next.", // rules: size. strangers
     "You order a swing when you already need it. Order it a turn before, while he is still on his way.", // rules
     "You lay guns in the first turn, and nobody comes past them. Lay ships first, and guns on the side where you see him coming.", // duel.md: of 100 guns laid 35 go off, he keeps away from her side; on turn one a ship first is always right
-    "You send torpedoes from far away, and they run past him. Wait until he is near, or send one from the bow when he lies straight ahead.", // COUNTS 23 Dec 11:08: a hit comes after one turn or hardly ever, and out of the tube twice as many hit as out of the bays
+    "You send torpedoes from far away, and he has moved on when they get there. Each turns toward him only once, so wait until he is near.", // duel.md, 24 Dec: from within six spaces 67 to 83 of 100 hit him, from further off 15 to 36 and fewer
     "You leave one small ship of his at your stern because it looks harmless. She has no armor there, so drive it off before you do anything else.", // rules. strangers: two of four lost most of their hull that way
     "You leave a flight out until its fuel is gone, and it is lost. Bring it aboard the turn before, and one order sends it out again with a full tank.", // rules. strangers
     "You refuse cards in the first act to keep the deck small. Take one every time there, because with so few cards each one more helps.", // COUNTS 23 Dec 07:35: with twelve cards four more save over two hull a match, from seventeen on none does anything
@@ -114,6 +114,6 @@ export const hints: Hints = {
     "match.other": other,
     "match.otherLost": other,
     "match.fall": "Have torpedoes strike him every turn, for he cannot get out of their way and his Bulkheads let only so much through at once. Break his Frigates, and call no flight back from him, for on the way back it gets half as far.", // rules: ends/fall.mjs, `climbs`. forty real decks: torpedoes 16.7 of his 24, his Frigates 1.9 of 6.2. Finished decks of one plan: torpedoes 8.5, escorts 8.8, guns 9.5, flights 10.0, the ram 10.5
-    "match.shuts": "Send flights, for they fly over his ice, and keep your torpedoes until her bow has opened a way to him. Hit him at the bow, where two of his plates are gone from the start.", // rules: a flight goes over rubble, a torpedo ends in it; ends/shuts.mjs, WORN. plans, over three of his forms: flights 3.1, torpedoes 7.0 (The Other One 5.2 and 4.5). forty real decks: her bow on him 6.4, from far off 7.4 (7.6 and 7.1)
+    "match.shuts": "Send flights, for they fly over his ice, and keep your torpedoes until her bow has opened a way to him. Do not lie before his bow from turn five on, for then he has his Ram.", // rules: a flight goes over rubble, a torpedo ends in it; captains.mjs, `later`. finished decks of one plan, 36 matches each: flights 5.4, torpedoes 6.6, guns 7.8, the ram 8.7, strong ships 9.3
   },
 };

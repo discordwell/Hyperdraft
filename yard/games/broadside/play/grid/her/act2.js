@@ -6,6 +6,7 @@ import { bridge, built, frame, O, spine, stern } from './his.js'
 import { goesOff, parts, sinksBack, sinksFront, tears } from './last.js'
 import { BAYS } from './line.js'
 import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
+import { BAYS } from './line.js'
 
 /** WHAT HE LEAVES BEHIND HIM: mines in every gap, a row of them down his back, and at his stern two long racks from which they fall. His bow is round and small, for he always goes away */
 function belt(g) {
@@ -70,14 +71,32 @@ function salvo(g) {
 
 /** ONE CABLE: a drum as wide as his back lies in the middle of him, with the cable wound on it, and one more in a fork at his bow and at his stern over which it runs. Dark, and without any other thing on him */
 function onecable(g) {
-  g.paint = { [O.deck]: O.slab, [O.slab]: O.deep, [O.edge]: O.slab }; spine(g, 112); frame(g)
-  const reel = (x, y, r, h) => g.at(x, y, 0, 0, () => { hue(g, O.slab).lathe([[0, 0], [r, 0], [r, 3], [r * 0.8, 3], [r * 0.8, h - 3], [r, h - 3], [r, h], [0, h]], 24); for (let i = 0, n = Math.floor((h - 7) / 4); i < n; i++) hue(g, INK.himEdge).lathe([[r * 0.78, 4 + i * 4], [r * 0.9, 4.4 + i * 4], [r * 0.9, 6.6 + i * 4], [r * 0.78, 7 + i * 4]], 24); hue(g, INK.himEdge).lathe([[0, h], [r * 0.26, h], [r * 0.2, h + 4], [0, h + 4]], 12) })
+  // Lamps are quiet here so the cable is the only bright thing on his hull.
+  g.paint = { [O.deck]: O.slab, [O.slab]: O.deep, [O.edge]: O.slab, [INK.lamp]: O.deep, [INK.himBay]: O.deep }
+  spine(g, 112); frame(g)
+  const reel = (x, y, r, h) => g.at(x, y, 0, 0, () => {
+    hue(g, O.side).lathe([[0, 0], [r + 4, 0], [r + 4, 3], [r + 2, 5], [r + 2, h - 5], [r + 4, h - 3], [r + 4, h], [0, h]], 24)
+    hue(g, O.slab).lathe([[0, 2], [r, 2], [r, 5], [r * 0.82, 6], [r * 0.82, h - 6], [r, h - 5], [r, h - 2], [0, h - 2]], 24)
+    // Broad pale rings are the cable already wound onto the drum.
+    for (let i = 0; i < 7; i++) { const q = 6 + i * 4.2; hue(g, INK.herEdge).lathe([[r + 1.4, q], [r + 3.7, q + 0.7], [r + 3.7, q + 1.5], [r + 1.4, q + 2.1]], 24) }
+    hue(g, INK.herEdge).lathe([[0, h], [r * 0.28, h], [r * 0.23, h + 4], [0, h + 4]], 16)
+  })
   both(g, (o) => {
     const l = [[110, 18], [150, 20], [186, 20], [192, 30], [180, 48], [146, 62], [110, 62]]; hue(g, O.side).prism(o(l), -18, 0, { bev: 0.6 }); plate(g, o(l), (x) => 14 - 0.05 * Math.max(0, x - 120), O.deck, { thick: 14, edge: 1.8 })
     rim(g, o([[186, 16.4], [195.6, 29], [182, 50.6], [147, 65.4], [110, 65.4], [110, 62], [146, 62], [180, 48], [192, 30], [186, 20]]), (x) => 12 - 0.05 * Math.max(0, x - 120))
     for (const [a, b] of GAPS) { hue(g, O.side).prism(o([[a, 22], [b, 22], [b, 57], [a, 57]]), -14, -2, { bev: 0.5 }); hue(g, O.slab).prism(o([[(a + b) / 2 - 5, 22], [(a + b) / 2 + 5, 22], [(a + b) / 2 + 3, 60], [(a + b) / 2 - 3, 60]]), -4, 12, { bev: 0.8 }) }
+    for (const { x, s } of BAYS) {
+      hue(g, O.side).box(x - 21, 8, s * 40, 4.4, 8, 43, { bev: 0.7 })
+      hue(g, O.side).box(x + 21, 8, s * 40, 4.4, 8, 43, { bev: 0.7 })
+      hue(g, O.deck).box(x, 8, s * 21.8, 38, 7, 4.2, { bev: 0.6 })
+      hue(g, O.deck).box(x, 8, s * 58, 38, 7, 4.2, { bev: 0.6 })
+    }
   })
-  reel(0, 8, 21, 26); reel(160, -8, 17, 18); hue(g, INK.himEdge).pipe([[0, 22, 19], [80, 17, 19], [150, 3, 16]], 1.6); hue(g, INK.himEdge).pipe([[0, 22, -19], [-90, 20, -14], [-150, 16, -8]], 1.6)
+  // The main drum is wider than the body's rear and has a visible spiral of cable.
+  reel(0, 8, 32, 38)
+  g.at(0, 8, 0, () => { const spiral = []; for (let i = 0; i <= 34; i++) { const a = i / 34 * Math.PI * 4.4 - 0.4; spiral.push([Math.cos(a) * 37, 5 + i * 0.95, Math.sin(a) * 37]) } hue(g, INK.herEdge).pipe(spiral, 0.95, 0.95, 8) })
+  // A single thin lead leaves the drum over the bow toward the ship it holds.
+  hue(g, INK.herEdge).pipe([[24, 42, 0], [86, 28, 0], [150, 18, 0], [188, 10, 0]], 1.15, 0.85, 8)
   stern(g); g.sides((s) => bell(g, -184, 8, s * 27, 9, { long: 18, skin: O.steel, inner: INK.himDark }))
 }
 
