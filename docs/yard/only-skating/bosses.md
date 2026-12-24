@@ -281,7 +281,7 @@ Counted as built, by the careful player, each deck against the Pay Wagon as well
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-- **There:** 850 health on Hard, 553 on Regular.
+- **There:** 850 health on Hard; on Regular 343, which is less than the other bosses' share (`GENTLER`, `content/level.ts`).
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
 
