@@ -17,6 +17,7 @@ import { crawler } from "./crawler.ts";
 import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { gateFire } from "./gate_fire.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
 import { guard } from "./guard.ts";
@@ -31,11 +32,15 @@ import { scp096 } from "./scp_096.ts";
 import { scp106 } from "./scp_106.ts";
 import { scp035 } from "./scp_035.ts";
 import { scp049 } from "./scp_049.ts";
+import { scp1471 } from "./scp_1471.ts";
 import { scp173 } from "./scp_173.ts";
 import { scp1048 } from "./scp_1048.ts";
+import { scp2317 } from "./scp_2317.ts";
+import { scp3199 } from "./scp_3199.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
 import { scp939 } from "./scp_939.ts";
+import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -80,6 +85,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
+  gate_fire: gateFire,
   kennel_dog: kennelDog,
   lab_rat: labRat,
   pole,
@@ -98,7 +104,11 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_173: scp173,
   scp_096: scp096,
   scp_1048: scp1048,
+  scp_2317: scp2317,
   scp_939: scp939,
+  scp_2006: scp2006,
+  scp_1471: scp1471,
+  scp_3199: scp3199,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -110,9 +120,12 @@ export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyO
 /** What a thing asks now: its rule and what that does today, or that it is done for this fight. */
 export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "move">, hard: boolean): string | null {
   const foe = FOES[keyOf(th.enemy)];
-  if (s.foes?.[th.uid]?.spent === true) return foe?.spent ?? null;
+  const me = s.foes?.[th.uid];
+  if (me?.spent === true) return foe?.spent ?? null;
+  const stands = me === undefined ? null : (foe?.stands?.(me, th.move ?? null) ?? null);
+  if (stands !== null) return stands;
   const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
-  return foe === undefined ? null : [(s.foes?.[th.uid]?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
+  return foe === undefined ? null : [(me?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 
 /** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
@@ -279,6 +292,18 @@ export function foeMisses(s: CageState, uid: number): boolean {
   return a?.foe.misses?.(selfOf(s, a)) === true;
 }
 
+/** Whether a thing has seen a card of this kind before (`Foe.knows`). */
+export function foeKnows(s: CageState, uid: number, kind: string): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.knows?.(selfOf(s, a), kind) === true;
+}
+
+/** What n Fright of a card's own comes to on a thing: half, rounded up, so that none is ever nothing, where the thing has seen the card before. `each`: what lands at once, of a noise that lands more than once. */
+export function takenBy(s: CageState, uid: number, card: Pick<CardInfo, "kind"> | null, n: number, each = n): number {
+  if (n <= 0 || card === null || !foeKnows(s, uid, card.kind)) return n;
+  return n - Math.floor(each / 2) * Math.floor(n / each) - Math.floor((n % each) / 2);
+}
+
 /** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */
 export function foeCounts(s: CageState, th: ThingView, fright: number): { readonly finds?: number; readonly brink?: number } {
   const a = asking(s).find((y) => y.uid === th.uid);
@@ -338,6 +363,13 @@ export function foesHalve(s: CageState, caged: () => readonly { readonly uid: nu
   }
   return null;
 }
+
+/** Whether a thing is in the cage for good (`Foe.stays`), by its kind and by its uid. */
+export const staysIn = (enemy: string): boolean => FOES[keyOf(enemy)]?.stays === true;
+export const foeStays = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.stays === true;
+
+/** The bars have given: what each thing that stays in the cage does to him, the first in there first. */
+export const foesBreakIn = (p: PointCtx): void => each(p, "breaksIn", (hook, x) => hook(x, x.kit.pushOf(x.th)));
 
 /** Who of the loose things leans on the bars from outside. */
 export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly ThingView[] =>

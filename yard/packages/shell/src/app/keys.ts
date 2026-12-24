@@ -8,8 +8,7 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
-import type { CornerSign } from "./corner.ts";
-import { cornerKey, onTheMap, pressSign } from "./corner.ts";
+import { cornerKey, pressSign } from "./corner.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
@@ -69,14 +68,6 @@ export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): bo
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
 }
 
-const SIGN_DRAWERS = ["deck", "map"] as const;
-/** The drawer of the sign this key is for, in a game that draws the deck's and the map's signs on its own pages (game.ts `Views.ownCorner`); null for another key, a drawer it has not, and the map on the map's own page. */
-function signDrawer<G extends GameShape>(store: Store<G>, e: KeyPress): CornerSign | null {
-  const { views } = store.game;
-  const sign = views.ownCorner !== true || e.ctrlKey || e.metaKey ? null : cornerKey(e.key);
-  return sign === null || views.drawers[sign] === undefined || (sign === "map" && onTheMap(views, store.getSnapshot())) ? null : sign;
-}
-
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
   // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
@@ -111,7 +102,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
-  const taken = pageTakenBy(store), sign = signDrawer(store, e);
+  const taken = pageTakenBy(store);
   // A drawer's own key opens it and shuts it again; it is no key of the page under it, nor of a replay there, which waits.
   const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
   if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {
@@ -129,18 +120,11 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
       return true;
     }
     if (taken !== null || e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
-    if (sign !== null) store.openDrawer(sign);
-    else store.skip();
+    store.skip();
     e.preventDefault();
     return true;
   }
   if (taken !== null) {
-    // Over the deck or the map that a game's own signs opened, its key puts it away, and the other's opens that one in its place.
-    if (sign !== null && SIGN_DRAWERS.some((d) => taken === `drawer:${d}`)) {
-      store.openDrawer(sign);
-      e.preventDefault();
-      return true;
-    }
     // The way back is gone by the same keys while it stands open.
     const listed = taken === "way back" && onTheWay(e);
     // What lies over the run's page with its bar on it (`Views.over`) has UNDO there, and its keys with it. Regression (2026-12-24): gone
@@ -159,10 +143,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (e.ctrlKey || e.metaKey || now.shell.screen !== "game") return false;
-  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) {
-    if (sign === null) return false;
-    store.openDrawer(sign);
-  }
+  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) return false;
   e.preventDefault();
   return true;
 }

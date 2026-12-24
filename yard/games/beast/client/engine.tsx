@@ -9,8 +9,8 @@
 // Round 1's engine (the pen, tag beast-v0.5) kept a door of its own beside the pack's state, under schema SCHEMA * 100 +
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
-import type { Action, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, dealtAct, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -22,17 +22,17 @@ import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
+import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { gameAt, gameOf } from "./acts.ts";
+import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
-import { turnFrom } from "./turn.tsx";
+import { wordsNow } from "./table.tsx";
+import { turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
-
-const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
@@ -42,7 +42,7 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 }
 
 /**
- * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
+ * Undo in a fight (SPEC §6.9; between fights, core's `takesBack`): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
  * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
  * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
@@ -66,6 +66,18 @@ function reveals(e: GameEvent): boolean {
       return false;
   }
 };
+
+/**
+ * Whether a choice at a stop ends in the same state whatever the run's rolls are: then it showed nothing. Core's `takesBack`
+ * comes to the same by drawing eight pages, which held every card taken up for 30 ms (2026-12-24); this goes when it asks so itself.
+ */
+function endsAlike(before: GameState, action: Action): boolean {
+  const ends = Array.from({ length: 8 }, (_, k) => {
+    const r = step(played(before), { ...before, run: { ...before.run, seed: seed(k + 1) } }, action);
+    return r.ok && r.state.screen.screen !== "encounter" ? JSON.stringify({ ...r.state, run: { ...r.state.run, seed: 0 } }) : null;
+  });
+  return ends[0] !== null && ends.every((x) => x === ends[0]);
+}
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -131,7 +143,7 @@ function cageIn(state: GameState): CageState | null {
 
 /**
  * The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere, and on the
- * Stores' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Stores' page said
+ * Lockers' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Lockers' page said
  * "BONUS -5 = +-5", the prize money given back at the fight before them.
  */
 function wonLastOf(state: GameState, o: Observation): string | null {
@@ -198,6 +210,31 @@ function fallenOf(state: GameState): readonly Fallen[] {
 /** The state behind each page seen, for the pages behind its ways on. */
 const seen = new WeakMap<BeastObs, GameState>();
 
+/** The numbers the cards of his hand make now (`BeastObs.numbers`), on the thing named where one is. */
+function numbersIn(state: GameState, on: number | null = null): NonNullable<BeastObs["numbers"]> {
+  if (state.screen.screen !== "encounter") return {};
+  const es = encSim({ game: played(state), state, log: createLog(false) });
+  return Object.fromEntries(es.enc.piles.hand.map(({ uid }) => [String(uid), cageAmounts(es, uid, on as unknown as EnemyUid | null)] as const).filter(([, all]) => all.length > 0));
+}
+
+/** Each page's hand as it reads on each thing he has pointed at on it. */
+const pointed = new WeakMap<BeastObs, Map<number, BeastObs>>();
+
+/** The page while he points at a thing: the numbers on his cards are what lands on that one (as asked, 2026-12-24). The page itself with none, and where the hand waits on a choice. */
+export function pointedAt(o: BeastObs, on: number | null): BeastObs {
+  const state = seen.get(o);
+  if (on === null || state === undefined || o.screen.view !== "encounter" || o.screen.pending !== null) return o;
+  const known = pointed.get(o) ?? new Map<number, BeastObs>();
+  pointed.set(o, known);
+  let then = known.get(on);
+  if (then === undefined) {
+    const numbers = numbersIn(state, on);
+    then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
+    known.set(on, then);
+  }
+  return then;
+}
+
 /**
  * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
  * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
@@ -239,7 +276,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }
@@ -299,7 +336,9 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  // Between fights whatever he chose at a stop, until he sets out for the next one, but for what showed him something he
+  // could not know: the next prize, what a gamble came to (asked for so, 2026-12-24).
+  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

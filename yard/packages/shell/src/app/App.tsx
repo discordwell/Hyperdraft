@@ -23,7 +23,7 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
@@ -575,6 +575,7 @@ export function App() {
   const settles = store.game.settleMs, settleMs = typeof settles === "object" ? settles[f?.form ?? "desk"] : settles;
   const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
   useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
+  useEffect(() => (settling === null ? undefined : watchKeys(window, () => (wiki.isOpen() ? "wiki" : store.getSnapshot().shell.drawer), settling)), [settling, store]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
   const heldFocus = useRef<HTMLElement | null>(null);

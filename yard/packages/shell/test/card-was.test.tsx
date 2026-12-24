@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
-import { changeIn, newIn } from "../src/ui/card/diff.ts";
+import { changeIn, movedIn, newIn } from "../src/ui/card/diff.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, testStore } from "./helpers.ts";
 
@@ -95,5 +95,21 @@ describe("a text and what an upgrade makes of it, written once", () => {
 
   it("writes a sentence whose words change in many places as it now is", () => {
     expect(said("Gain 2. The first other car lost each turn comes back next turn.", "Gain 3. Whenever another car is lost, it comes back next turn.")).toBe("Gain [2>3]. [>Whenever another car is lost, it] comes back next turn.");
+  });
+});
+
+describe("a card whose numbers are others now than those it prints", () => {
+  const said = (before: string, after: string) => movedIn(before, after).map((p) => (p.by === null ? p.text : `${p.by === "more" ? "+" : "-"}[${p.text}]`)).join("").replaceAll("\u00a0", " ");
+
+  it("tells each number that is more from one that is less, and leaves the words round it alone", () => {
+    expect(said("Deal 6 damage. Draw 2.", "Deal 9 damage. Draw 1.")).toBe("Deal +[9] damage. Draw -[1].");
+    expect(said("Deal 6 damage.", "Deal 6 damage.")).toBe("Deal 6 damage.");
+  });
+
+  it("draws them in place on the card, which marks nothing as new", () => {
+    const html = drawn({ ...face, was: { text: "Deal 6 damage. Draw a card.", cost: 1, now: true } });
+    expect(html).toMatch(/<span class="card-now" data-by="more"[^>]*>9<\/span>/);
+    expect([marked(html), html.includes("data-new")]).toEqual([[], false]);
+    expect(html.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")).toContain("Deal 9 damage. Draw a card.");
   });
 });
