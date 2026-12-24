@@ -153,6 +153,7 @@ export const hints: Hints = {
     death_watch: `Count your cards. Have ${rule("death_watch", "knocks").falls} Shell on when you play the one that brings the ceiling down the first time, and ${rule("death_watch", "knocks").more} more each time after. Then it hurts only the Death-watch.`,
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
+    upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",
     victualler: "Put on Shell for the blow that is coming and not much more, because Shell you still have on as your turn ends makes you Red faster. Moult on the turn it would sit down to eat, and not sooner than you must.",
 
     // ---- Act 3 ----
@@ -192,6 +193,9 @@ export const hints: Hints = {
     loy_stag: "Moult on the turn Loy Throws you, because without Shell the fall takes nothing. Then put on all the Shell you can for the next turn.",
     loy_wallfish: "Wear little Shell on the turn Loy Rasps, because Loy puts on what comes off you. Put on all you can for the Dart, which comes the turn after it is drawn back.",
     loy_hornet: "Moult while you still have a limb to spare, or Loy carries you off, and Shell does not stop all of that. On the turn Loy Circles, put on Shell for the Sting that comes next.",
+    loy_dor: "Hit Loy hard every turn, or the ball comes over you, and it is heavier each time. On a turn when it will reach you, have Shell on for the whole weight of it.",
+    loy_forty_legs: "Hit Loy as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off.",
+    loy_upholsterer: "End your turn with as near the Shell Loy named as you can. When it is little, take the turn to moult.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
     loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Have your most Shell on for turn five, because all of it comes back in one blow.",

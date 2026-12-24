@@ -44,7 +44,7 @@ const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string
 };
 const ACTS = [
   act(1, "Hanger Wood", ["a1_sextons", "a1_antlion", "a1_heap", "a1_trapjaw"], ["a1_stag", "a1_wallfish", "a1_hornet", "a1_dor", "a1_forty"]),
-  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber"]),
+  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber", "a2_upholsterer"]),
   act(3, "The King", ["a3_vinegar", "a3_aubrey", "a3_corridor", "a3_coursers"], LOYS),
 ] as const;
 
