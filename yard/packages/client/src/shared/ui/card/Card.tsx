@@ -43,12 +43,10 @@ export type CardProps = {
   readonly w: number;
   readonly h: number;
   readonly uid?: number | undefined;
-  /** False knocks the cost disc out (SPEC §4.2 `playable`); the spend band stays live. */
+  /** False knocks the cost disc out (SPEC §4.2 `playable`). */
   readonly playable?: boolean | undefined;
   readonly paired?: boolean | undefined;
   readonly temporary?: boolean | undefined;
-  /** Makes the spend band a one-press SPEND (SPEC §1 #2). */
-  readonly onSpend?: (() => void) | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
   /**
@@ -491,29 +489,11 @@ export function Card(props: CardProps) {
         )}
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
-      {!junk &&
-        (props.onSpend === undefined ? (
-          <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={narrow ? 18 : 20} />}
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="enc-band"
-            data-spend={props.uid}
-            aria-label={`Spend ${cardName(f)}: ${f.symbols.join(" ") || "1 wild"}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onSpend?.();
-            }}
-            style={{ height: band }}
-          >
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} lit={props.lit} size={narrow ? 18 : 20} />}
-            <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
-              <Sym name="spend" size={narrow ? 15 : 17} />
-            </span>
-          </button>
-        ))}
+      {!junk && (
+        <div className="enc-band" style={{ height: band }}>
+          {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={narrow ? 18 : 20} />}
+        </div>
+      )}
     </div>
   );
 }

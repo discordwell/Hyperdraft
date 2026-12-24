@@ -21,7 +21,7 @@ import { useVeil } from "./veil.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { Cuffs, pullsOf } from "./Hand.tsx";
-import { SlotNo, cannotPlay, slotKey } from "./HandCard.tsx";
+import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
 import { HandTagMark, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
@@ -29,6 +29,7 @@ import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
+import { cannotPlay } from "./why.ts";
 import { RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 

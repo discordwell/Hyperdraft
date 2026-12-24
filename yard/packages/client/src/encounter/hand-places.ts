@@ -12,6 +12,7 @@ import type { CardUid } from "@yard/core";
 import type { Room, Row } from "../../../shell/src/ui/hand/row.ts";
 import { goAside, inSight, placeAt, stays } from "../../../shell/src/ui/hand/row.ts";
 import type { Store } from "../shared/app/store.ts";
+import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { RAISED_K } from "../shared/layout/encounter.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
@@ -26,6 +27,48 @@ const APART = 4;
 const LEAST = 12;
 
 const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
+
+/** Where what a chosen card can do stands, and on which side of the card. */
+export type Controls = Rect & { readonly by: "left" | "right" };
+/** The room of the widest of it, why it cannot be played and SPEND, on one line; how low a line may be and how high; and how far from the raised card, whose frame is drawn round it. */
+const CONTROLS = { w: 300, least: 28, most: 38, from: 9 } as const;
+
+/**
+ * Where PLAY, SPEND and why it cannot be played stand for the chosen card, which is up at `box`: beside it, in the strip
+ * over the others that it rises through, so on nothing of any card and on nobody's plate; towards the slots, and on its
+ * other side where the row ends. Regression (measured, 2026-12-24): they lay on the words of the card one had just chosen,
+ * and before that on its neighbours' pictures.
+ */
+export function controlsBeside(l: Pick<EncounterLayout, "hand" | "handCards">, box: Rect): Controls {
+  const y = l.hand.y;
+  const h = clamp(Math.min(...l.handCards.map((r) => r.y)) - APART - y, CONTROLS.least, CONTROLS.most);
+  const [left, right] = [box.x - CONTROLS.from - l.hand.x, l.hand.x + l.hand.w - box.x - box.w - CONTROLS.from];
+  const by = right >= CONTROLS.w || right >= left ? "right" : "left";
+  const w = Math.min(CONTROLS.w, by === "right" ? right : left);
+  return { x: by === "right" ? box.x + box.w + CONTROLS.from : box.x - CONTROLS.from - w, y, w, h, by };
+}
+
+/** How far past the controls' edge the way to them still leads. */
+const SLACK = 8;
+
+/** Whether a pointer that left the raised card at `from` and is at `p` is on its way to `to`: gone on as it goes, it comes there. */
+export function onItsWay(from: Point, p: Point, to: Rect): boolean {
+  let [least, most] = [0, Number.POSITIVE_INFINITY];
+  for (const [at, by, a, b] of [
+    [from.x, p.x - from.x, to.x - SLACK, to.x + to.w + SLACK],
+    [from.y, p.y - from.y, to.y - SLACK, to.y + to.h + SLACK],
+  ] as const) {
+    if (Math.abs(by) < 1e-6) {
+      if (at < a || at > b) return false;
+      continue;
+    }
+    const [s, t] = [(a - at) / by, (b - at) / by];
+    least = Math.max(least, Math.min(s, t));
+    most = Math.min(most, Math.max(s, t));
+  }
+  return least <= most && most >= 1;
+}
+const inBox = (r: Rect, p: Point): boolean => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 /**
  * The places of a hand that grew, whose cards are all narrower for it (`spots`, as its layout has them): the card at `i`
@@ -64,6 +107,9 @@ export class HandPlaces {
   private on: CardUid | null = null;
   private up: CardUid | null = null;
   private keyed = false;
+  /** The chosen card while it stands up, where it and its controls stand, and where the pointer was last on it. */
+  private chosen: { readonly uid: CardUid; readonly box: Rect; readonly controls: Rect } | null = null;
+  private left: Point | null = null;
   private wide = 0;
   private top = 0;
   private room: Room = { left: 0, right: 0 };
@@ -107,6 +153,26 @@ export class HandPlaces {
     for (const fn of this.listeners) fn();
   }
 
+  /**
+   * The chosen card stands up at `box`, wider than its place, with its controls beside it: the pointer is on it anywhere on
+   * the card and on the way from there to them, or the next card would come up under a hand that goes to press SPEND.
+   * Null once it lies down.
+   */
+  holds(uid: CardUid | null, box: Rect | null, controls: Rect | null): void {
+    if (uid === null || uid !== this.chosen?.uid) this.left = null;
+    this.chosen = uid === null || box === null || controls === null ? null : { uid, box, controls };
+  }
+
+  private held(p: Point): boolean {
+    const { chosen, left } = this;
+    if (chosen === null || this.keyed || !this.row.uids.includes(chosen.uid)) return false;
+    if (inBox(chosen.box, p)) {
+      this.left = p;
+      return true;
+    }
+    return left !== null && onItsWay(left, p, chosen.controls);
+  }
+
   private look(): void {
     const { pointer: p, row } = this;
     const i = p === null ? null : placeAt(row.spots, p.x + (row.off ?? 0));
@@ -115,7 +181,7 @@ export class HandPlaces {
     const top = Math.min(...row.spots.map((s) => s.y - STRIP), ...(this.up === null ? [] : [this.top]));
     const foot = Math.max(...row.spots.map((s) => s.y + s.h)) + STRIP;
     const on = p === null || i === null || p.y < top || p.y > foot ? null : (row.uids[i]! as CardUid);
-    this.up = p === null || this.rests ? null : (this.on ?? on);
+    this.up = p === null || this.rests ? null : (this.on ?? (this.held(p) ? this.chosen!.uid : on));
   }
 
   /**
@@ -203,7 +269,7 @@ export class HandPlaces {
     if (at < 0) return new Map(row.uids.map((uid, i) => [uid as CardUid, spots[i]!]));
     const aside = goAside(spots, at, this.wide, this.room);
     // Where its place had to go from under the pointer, the card stays under it.
-    const x = this.pointer === null || up !== this.up || this.on !== null ? aside.x : clamp(aside.x, this.pointer.x + WITHIN - aside.w, this.pointer.x - WITHIN);
+    const x = this.pointer === null || up !== this.up || this.on !== null || (this.chosen?.uid === up && this.around === null) ? aside.x : clamp(aside.x, this.pointer.x + WITHIN - aside.w, this.pointer.x - WITHIN);
     return new Map(row.uids.map((uid, i) => [uid as CardUid, i === at ? { x, y: this.top, w: aside.w, h: RAISED_K * spots[i]!.h } : { ...spots[i]!, x: spots[i]!.x + aside.by[i]! }]));
   }
 }

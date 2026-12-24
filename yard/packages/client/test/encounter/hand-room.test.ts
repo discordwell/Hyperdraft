@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "@yard/core";
-import { HandPlaces } from "../../src/encounter/hand-places.ts";
+import { HandPlaces, controlsBeside } from "../../src/encounter/hand-places.ts";
 import type { EncounterModel } from "../../src/encounter/model.ts";
 import type { EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
@@ -72,6 +72,68 @@ describe("the hand's room", () => {
         }
       }
     expect([...new Set(problems)]).toEqual([]);
+  });
+
+  // Regression (measured, 2026-12-24): why a card cannot be played lay over its picture and its rules, and SPEND over its
+  // last lines, on the card one had just chosen.
+  it("has what a chosen card can do beside it: on no card and nobody's plate, and the pointer comes there with the card still up", () => {
+    const problems: string[] = [];
+    const meet = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+    for (const [w, h] of WINDOWS)
+      for (const n of [1, 3, 5, 8, 10])
+        for (let i = 0; i < n; i++) {
+          const m = model(w, h, upTo(n));
+          const l = m.layout;
+          const p = new HandPlaces();
+          const own = p.of(m).get(uid(i))!;
+          const at = `${w}x${h}, card ${i + 1} of ${n}`;
+          const step = (x: number, y: number) => {
+            p.move(true, { x, y });
+            const d = drawn(p, m);
+            const up = p.pointed();
+            const c = up === uid(i) ? controlsBeside(l, d.boxes[i]!) : null;
+            p.holds(up, d.boxes[i]!, c);
+            return { up, d, c };
+          };
+          for (const [dx, dy] of [
+            [0.5, 0.96],
+            [0.5, 0.4],
+            [0.1, 0.7],
+            [0.9, 0.7],
+          ] as const) {
+            const from = { x: own.x + dx * own.w, y: own.y + dy * own.h };
+            const { d, c } = step(from.x, from.y);
+            if (c === null) {
+              problems.push(`${at}: not up`);
+              continue;
+            }
+            if (w >= 1440) {
+              if (c.w < 300 && n > 1) problems.push(`${at}: ${c.w} px for the controls`);
+              d.boxes.forEach((r, j) => meet(c, r) && problems.push(`${at}: the controls lie on card ${j + 1}`));
+              for (const r of [...l.enemyPlates, l.playerPlate, l.clip]) if (meet(c, r)) problems.push(`${at}: the controls lie on a plate or the clip`);
+            }
+            // Straight to the nearer half of them, a hand's steps apart.
+            const to = { x: c.by === "right" ? c.x + 60 : c.x + c.w - 60, y: c.y + c.h / 2 };
+            const far = Math.hypot(to.x - from.x, to.y - from.y);
+            for (let s = 7; s < far; s += 7) {
+              const q = { x: from.x + ((to.x - from.x) * s) / far, y: from.y + ((to.y - from.y) * s) / far };
+              if (q.x > c.x && q.x < c.x + c.w && q.y > c.y && q.y < c.y + c.h) break;
+              if (step(q.x, q.y).up !== uid(i)) {
+                problems.push(`${at}: another card came up on the way, ${Math.round(q.x - from.x)}, ${Math.round(q.y - from.y)}`);
+                break;
+              }
+            }
+          }
+          // Along the row the next card still comes up, once the pointer has left the chosen one.
+          step(own.x + own.w / 2, own.y + own.h / 2);
+          const next = i + 1 < n ? i + 1 : i - 1;
+          for (let s = 0; s < 40 && next >= 0; s++) {
+            const { up } = step(own.x + own.w / 2 + Math.sign(next - i) * s * 9, own.y + own.h / 2);
+            if (up === uid(next)) break;
+            if (up !== uid(i) || s === 39) problems.push(`${at}: along the row came ${up}`);
+          }
+        }
+    expect([...new Set(problems)].slice(0, 20)).toEqual([]);
   });
 
   // Regression (the owner, 2026-12-23): a card that came in laid the whole row anew under a pointer at rest, so another
