@@ -1,10 +1,11 @@
 // Her arms wherever she has her own body: slender ones, all of one make (`jib.ts`), each with a painted hand of one size at its end. An arm comes up from behind the line of her back, or down from behind that of her belly, so its foot is never seen: its lowest part lies on a sheet behind her (asked for so, 2026-12-23).
+import { type Painting, whenSharp } from './softly.ts';
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
 import { TONES } from './flank.ts';
-import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf } from './grips.ts';
+import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf, sharper } from './grips.ts';
 import { type Colour, inSkin } from './hide.ts';
 import { HANDS, handNames, THUMBS } from './plain-hands.ts';
 import { boom, coloursAt, DARK, type Drawn, jib, KNUCKLES, plumb, slender, THICK } from './jib.ts';
@@ -52,11 +53,11 @@ export { TONES };
 /** All that an arm of hers is painted with, asked for at once. */
 export const brings = (): Promise<unknown> => Promise.all(handNames().map(picture));
 /** The hands with their forearms made slender: each is made once, and not on every page. */
-type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones: readonly Colour[]; readonly dots: readonly (readonly [number, number])[] };
-const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
+type Shaped = { readonly c: Painting; readonly tones: readonly Colour[]; readonly dots: readonly (readonly [number, number])[] };
+const made = new Map<Painting, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale, grip.own), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
+const shaped = (im: Painting, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale, grip.own), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); whenSharp(im, () => made.delete(im)); } return it; };
 /** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
 export async function shapes(): Promise<void> {
   const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
@@ -86,15 +87,15 @@ const BURNT = { wrist: [41, 313, 56], whole: [89, 317.5, 53.5], palm: [270, 320]
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
   await brings();
   /* behind herself */ const deep = behind.cloneNode() as HTMLCanvasElement; under().hold.append(deep);
-  const names = Object.keys(HANDS) as (keyof typeof HANDS)[], painted = await Promise.all(names.map((n) => picture(n))), grips: Record<string, Grip> = { ...HANDS }, hands: Record<string, HTMLImageElement | HTMLCanvasElement> = {}, colours: Record<string, readonly Colour[]> = {};
+  const names = Object.keys(HANDS) as (keyof typeof HANDS)[], painted = await Promise.all(names.map((n) => picture(n))), grips: Record<string, Grip> = { ...HANDS }, hands: Record<string, Painting> = {}, colours: Record<string, readonly Colour[]> = {};
   const dots = new Map<string, readonly (readonly [number, number])[]>(), spans = new Map<string, { readonly left: number; readonly right: number; readonly number: number }>();
-  const takes = (name: string, im: HTMLImageElement | HTMLCanvasElement, grip: Grip): void => { const it = shaped(im, grip); hands[name] = it.c; grips[name] = grip; colours[name] = it.tones; dots.set(name, it.dots); spans.clear(); };
-  names.forEach((n, i) => takes(n, painted[i]!, HANDS[n]));
-  const /* on a hull her whole hand is seen, thumb and all; what she holds goes between the thumb and the fingers (asked for so, 2026-12-23) */ thumbs: Readonly<Record<string, HTMLImageElement | undefined>> = Object.fromEntries(await Promise.all(Object.entries(THUMBS).map(async ([hand, thumb]) => [hand, await picture(thumb)] as const)));
+  const takes = (name: string, im: Painting, grip: Grip): void => { const it = shaped(im, grip); hands[name] = it.c; grips[name] = grip; colours[name] = it.tones; dots.set(name, it.dots); spans.clear(); };
+  names.forEach((n, i) => { const im = painted[i]!; takes(n, im, HANDS[n]); whenSharp(im, () => { takes(n, im, HANDS[n]); drawn = ''; }); });
+  const /* on a hull her whole hand is seen, thumb and all; what she holds goes between the thumb and the fingers (asked for so, 2026-12-23) */ thumbs: Readonly<Record<string, Painting | undefined>> = Object.fromEntries(await Promise.all(Object.entries(THUMBS).map(async ([hand, thumb]) => [hand, await picture(thumb)] as const)));
   const back = behind.getContext('2d')!, fore = front.getContext('2d')!, hid = deep.getContext('2d')!, was = new Map<string, Was>(), webs = new Map<string, Spot & { readonly turn: number }>(), figures = new Map<string, Spot>(), signs = new Map<string, Spot>(), reach = new Map<string, NonNullable<ReturnType<NonNullable<Arms['ends']>>>>(), lines = new Map<string, readonly Spot[]>(), poses = new Map<string, Pose>();
   let w = 0, h = 0, d = 1, drawn = '', held = false;
   // A hand with a part comes when it is first drawn; until then it is empty.
-  const asked = new Set<string>(), wants = (part: string, name: string): void => { if (asked.has(name)) return; asked.add(name); (name === ownOf(part) ? ownIn(part).then(({ picture: im, held: g }) => ({ im, grip: itself(im, g) })) : gripIn(part).then(({ picture: im, held: g }) => ({ im, grip: withPart(g) }))).then(({ im, grip }) => { takes(name, im, grip); drawn = ''; }, (e: unknown) => console.warn('her part did not come', e)); };
+  const asked = new Set<string>(), wants = (part: string, name: string): void => { if (asked.has(name)) return; asked.add(name); (name === ownOf(part) ? ownIn(part).then(({ picture: im, held: g }) => ({ im, grip: itself(im, g) })) : gripIn(part).then(({ picture: im, held: g }) => ({ im, grip: withPart(g) }))).then(({ im, grip }) => { takes(name, im, grip); drawn = ''; void sharper(part)?.then(() => { asked.delete(name); drawn = ''; }); }, (e: unknown) => console.warn('her part did not come', e)); };
 
   const burnt = (): boolean => { if (!asked.has('hand-burnt')) { asked.add('hand-burnt'); picture('hand-burnt').then((im) => { takes('hand-burnt', im, BURNT); drawn = ''; }, (e: unknown) => console.warn('her burnt hand did not come', e)); } return grips['hand-burnt'] !== undefined; };
 
@@ -171,7 +172,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
   }
   const toned = (g: CanvasRenderingContext2D, p: Pose): void => { if (p.lit > 0.02 || p.spent > 0.02 || p.seen < 0.99) g.filter = `brightness(${(p.seen * bright(p.lit) * (1 - 0.24 * p.spent)).toFixed(2)}) saturate(${(/* the plain one is painted grey */ p.limp && p.hand !== 'hand-tired' ? 0.3 : 1 - 0.4 * p.spent).toFixed(2)})`; };
-  const lay = (g: CanvasRenderingContext2D, p: Pose, what: HTMLImageElement | HTMLCanvasElement, how: Held['how'] | null = null): void => {
+  const lay = (g: CanvasRenderingContext2D, p: Pose, what: Painting, how: Held['how'] | null = null): void => {
     const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = grips[p.hand]!; g.save(); g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); toned(g, p);
     const k = how === null ? undefined : H.keeps, x = -H.palm[0], y = -H.palm[1]; if (k === undefined) { g.drawImage(what, x, y); return g.restore(); }
     // Before a hull: the point of a hook is behind it, and what pierces it is seen as far as it is outside.
@@ -180,7 +181,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   /** What hangs from a hand always hangs down, whichever way its arm lies (asked for so, 2026-12-24): all of it behind the hand, or what is on this side of its palm. */
   function hung(g: CanvasRenderingContext2D, p: Pose, before: boolean): void {
     const it = grips[p.hand]!.hung; if (it === undefined) return;
-    const { x, y } = onHand(p, ...it.from), { at, before: [[x0, y0], [x1, y1]] } = it, side = -Math.sin(p.aim) * p.flip, /* seen from its edge it is narrow */ wide = (side < 0 ? -1 : 1) * Math.max(0.45, Math.abs(side)), low = it.picture.naturalHeight;
+    const { x, y } = onHand(p, ...it.from), { at, before: [[x0, y0], [x1, y1]] } = it, side = -Math.sin(p.aim) * p.flip, /* seen from its edge it is narrow */ wide = (side < 0 ? -1 : 1) * Math.max(0.45, Math.abs(side)), low = it.picture.height;
     g.save(); g.setTransform(d * p.s * wide, 0, 0, d * p.s, d * x, d * y); g.translate(-at[0], -at[1]); toned(g, p);
     if (before) { g.beginPath(); g.moveTo(0, 0); g.lineTo(x0, 0); g.lineTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x1, low); g.lineTo(0, low); g.closePath(); g.clip(); }
     g.drawImage(it.picture, 0, 0); g.restore();

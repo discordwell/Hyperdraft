@@ -78,7 +78,7 @@ function laptop(x: Float32Array): number {
 }
 async function take(id: string, v: number): Promise<{ x: Float32Array; ms: number }> {
   const s = sounds[id]!; const t0 = performance.now();
-  const c = new OfflineAudioContext(1, Math.ceil((RATE * s.ms) / 1000), RATE); s.draw(c, v);
+  const c = new OfflineAudioContext(1, Math.ceil((RATE * s.ms) / 1000), RATE); await s.draw(c, v);
   const x = (await c.startRendering()).getChannelData(0); const ms = Math.round(performance.now() - t0);
   levelTake(x, MIXED.busPeak[s.bus] + s.level, MIXED.momentaryUnderPeak, RATE);
   return { x, ms };

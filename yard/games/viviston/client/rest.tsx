@@ -28,9 +28,7 @@ import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPa
 import { goesOnWith } from "./needs.ts";
 import type { Props } from "./parts.tsx";
 import { isPhone } from "./parts.tsx";
-import { bits } from "./steps/explain.ts";
 import { listen } from "./steps/open.ts";
-import { wordsAre } from "./steps/said.tsx";
 // Her hands and their ships are drawn with these, and are asked for as a fight begins (`look/late.ts`): here they come with it.
 import "../look/corvettes.ts";
 import "../look/high-arms.ts";
@@ -38,15 +36,12 @@ import "../look/high-arms.ts";
 export { stageNow } from "./fight/board.tsx";
 export { FightPage, board } from "./fight.tsx";
 export { Greets } from "./greets.tsx";
-export { Open as Wiki } from "./handbook/open.tsx";
 export { Over } from "./her-page.tsx";
 export { LessonPage } from "./lesson/page.tsx";
 export { comesNext, needsAt } from "../look/needs-behind.ts";
 export { lessonNeeds } from "./lesson/needs.ts";
-export { readAhead } from "../wiki/pages.ts";
 
-// The words on every card open from here on. (The build loads this too, for the title it draws, and has no page to listen on.)
-wordsAre(bits);
+// What a word on a card means is asked for from here on. (The build loads this too, for the title it draws, and has no page to listen on.)
 if (typeof addEventListener === "function") listen();
 
 /** What is fetched and drawn ahead for as long as a page stands. */

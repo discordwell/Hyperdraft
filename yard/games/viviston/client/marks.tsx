@@ -7,6 +7,7 @@ import { wanted } from "../look/wanted.ts";
 import { Node } from "./node.tsx";
 import { url } from "../look/art.ts";
 import { FACES, shotOf } from "../look/people.ts";
+import { useSoftly } from "../look/softly-page.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -107,7 +108,7 @@ export function seen(id: string): { readonly src: string | null; readonly head: 
 }
 const Cut = ({ src, size, style }: { readonly src: string; readonly size: number; readonly style: CSSProperties }) => <span className="hf-photo" style={{ width: size, height: size }}><img src={src} alt="" draggable={false} style={{ position: "absolute", maxWidth: "none", ...style }} /></span>;
 /** A face that is cut out already (`look/people.ts` FACES). */
-export const Small = ({ id, size }: { readonly id: string; readonly size: number }) => <Cut src={url(`face-${id}`)} size={size} style={{ inset: 0, width: size, height: size }} />;
+export function Small({ id, size }: { readonly id: string; readonly size: number }) { const [src] = useSoftly([url(`face-${id}`)]); return <Cut src={src!} size={size} style={{ inset: 0, width: size, height: size }} />; }
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
   if (wanted && id in FACES) return <Small id={id} size={size} />;

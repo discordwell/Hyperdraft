@@ -1,5 +1,6 @@
 // The way to start that was pressed is a container under her: one of her crane hands comes down for it and takes it up into a free place of her lower row, while the words go and her doors shut (asked for so, 2026-12-24).
 // It goes up behind her, for her bays are open there too. No longer than she takes to leave.
+import type { Painting } from "../look/softly.ts";
 import type { Spot } from "./fight/arms-types.ts";
 import { picture } from "../look/art.ts";
 import type { Cranes } from "../look/cranes.ts";
@@ -21,7 +22,7 @@ export function takesUp(button: HTMLElement, make: Cranes, into: () => (Spot & {
   // It is the button's own steel and its own word.
   const { font, color, letterSpacing, padding } = getComputedStyle(button); box.style.cssText = `--h:${high}px;width:${wide}px;height:${high}px;font:${font};color:${color};letter-spacing:${letterSpacing};padding:${padding}`; box.append(...[...button.childNodes].map((n) => n.cloneNode(true)));
   host.append(box, canvas); under().hold.append(host); button.style.visibility = "hidden";
-  let hand: HTMLImageElement | null = null; void picture(GRIP.picture).then((it) => { hand = it; });
+  let hand: Painting | null = null; void picture(GRIP.picture).then((it) => { hand = it; });
   const began = performance.now(); let frame = 0, set = false;
   const draw = (now: number): void => {
     frame = requestAnimationFrame(draw); const place = into(), t = (now - began) / lasts; if (place === null) return;

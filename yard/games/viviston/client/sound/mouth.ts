@@ -9,25 +9,20 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
-import type { Make } from "./bays.ts";
-import { AHEAD, bayOf } from "./bays.ts";
-import { OPENED } from "./appeal.ts";
-import type { Bite } from "./bites.ts";
 import type { Its } from "./bosses.ts";
 import { SOUND, hand, tell } from "./index.ts";
-import { PUSH } from "./flesh.ts";
-import { mix } from "./kit.ts";
+import { AT } from "./numbers.ts";
 import type { Nears } from "./often.ts";
-import { MEETS, PIECES, TEARS } from "./often.ts";
-import { EATEN, HANGS, PICKED } from "./orchard.ts";
 import type { Sound } from "./sounds.ts";
 import { SAID, needs, world } from "./sounds.ts";
-import { blowOf } from "./strikes.ts";
 import { varied } from "./varied.ts";
+import type { Bite, Make } from "./which.ts";
+import { bayOf, blowOf } from "./which.ts";
 import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
 import { NEW_LOOK } from "../weapons.ts";
 
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
 /** The pages where the people aboard have a say in what is chosen. */
@@ -252,10 +247,10 @@ export const sound = {
   /** It closes on a ship, or on what is left of one, `large` as it is drawn: a small one is had at once, on a great one each finger has a way to go, and it weighs (asked for so, 2026-12-24). */
   grip({ whose = "melk", large = SIZES.small, in: when, rate = 1, ...how }: Whose & Touch & { readonly large?: number } = {}): void {
     const great = large >= GREAT, k = Math.max(0, Math.min(1, great ? (large - GREAT) / (SIZES.large - GREAT) : (large - SIZES.small) / (GREAT - SIZES.small)));
-    say(`${great ? "grasp" : "grip"}.${whose}`, { ...how, rate: rate * mix(1.08, 0.94, k) }, laid(MEETS.hand, when));
+    say(`${great ? "grasp" : "grip"}.${whose}`, { ...how, rate: rate * mix(1.08, 0.94, k) }, laid(AT.meets.hand, when));
   },
   /** One hand presses, and the hull gives. `harm`: what it took off it. `nears`: how near to breaking it is after that; 0: it breaks, and that is heard by itself. */
-  squeeze: (harm = 6, { whose = "melk", nears = 1, in: when, ...how }: Whose & Touch & { readonly nears?: 0 | Nears } = {}): void => say(`bends${nears}.${whose}`, { gain: [-3, -1, 0][size(harm, 5, 12) - 1]!, ...how }, laid(MEETS.hull, when)),
+  squeeze: (harm = 6, { whose = "melk", nears = 1, in: when, ...how }: Whose & Touch & { readonly nears?: 0 | Nears } = {}): void => say(`bends${nears}.${whose}`, { gain: [-3, -1, 0][size(harm, 5, 12) - 1]!, ...how }, laid(AT.meets.hull, when)),
   /** It closes on nothing. */
   closes: (how?: How): void => say("closes", how),
   letGo: (how?: How): void => say(NEW_LOOK ? "letGo.look" : "letGo", how),
@@ -278,15 +273,15 @@ export const sound = {
   /** One that stands before her is struck, and holds: a blow into hollow steel, and nothing is set down (asked for so, 2026-12-24). */
   blocks: (how?: How): void => say(NEW_LOOK ? "box.holds" : "rack", how),
   /** A hand of hers puts a container or a wreck away in one of her cubicles, in the middle of a fight or after it (asked for so, 2026-12-23). */
-  stows: (what: "box" | "wreck", { in: when, ...how }: How & Touch = {}): void => (NEW_LOOK ? say(`stows.${what}`, how, laid(MEETS[what], when)) : say(what === "box" ? "rack" : "lay", how)),
+  stows: (what: "box" | "wreck", { in: when, ...how }: How & Touch = {}): void => (NEW_LOOK ? say(`stows.${what}`, how, laid(AT.meets[what], when)) : say(what === "box" ? "rack" : "lay", how)),
   /** The blast doors along her back fall shut as a fight begins, or open when it is won: said as the first of their ten leaves moves; when each comes to rest is in look/doors.ts. `all`: nothing on the page moves, they are shut at once, and only the lock is heard (asked for so, 2026-12-23). */
-  doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AHEAD + (how.after ?? 0) }); },
+  doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AT.ahead + (how.after ?? 0) }); },
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
   /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it has its place at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */
   bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
   /** A craft pushes off from the station, so many ms from now. */
-  undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),
+  undocks: (after: number): void => say("undocks", { after: Math.max(0, after - AT.push * 1000) }),
   /** She throws. */
   tumble: (how?: How): void => say("tumble", how),
   burst: (harm = 12, how: How = {}): void => say("burst", { gain: [-5, -2, 0][size(harm, 8, 18) - 1]!, dip: 5, ...how }),
@@ -354,13 +349,13 @@ export const sound = {
   /** One of them breaks, and so many are left out there: the fewer, the higher and the thinner. */
   one: (left: number, how: How = {}): void => { const k = Math.min(1, left / 8); say("muster.one", { rate: mix(1.12, 0.92, k), gain: mix(-3, 0, k), dip: 4, ...how }); },
   /** A fruit of the Orchard is ripe, with this in it: its bough bends, and its note comes as it hangs still. The `i`th of those that ripen at once: one after the other, and from the second on the note alone. */
-  ripens(of: Fruit, i = 0): void { if (i === 0) say("bough.bends"); say(`fruit.${of}`, { after: 1000 * HANGS + i * RIPENS }); },
+  ripens(of: Fruit, i = 0): void { if (i === 0) say("bough.bends"); say(`fruit.${of}`, { after: 1000 * AT.hangs + i * RIPENS }); },
   /** All that hangs on it ripens at once. */
   bears: (how: How = {}): void => say("orchard.bears", { dip: 6, ...how }),
   /** A hand of hers picks one: a stem snaps, and she has its note. */
-  picks(of: Fruit): void { say("fruit.picks"); say(`fruit.${of}`, { after: 1000 * PICKED, gain: 2 }); },
+  picks(of: Fruit): void { say("fruit.picks"); say(`fruit.${of}`, { after: 1000 * AT.picked, gain: 2 }); },
   /** The ship has it for itself: the same note, a fourth lower. The `i`th of those it takes at once. */
-  eaten(of: Fruit, i = 0): void { const after = i * RIPENS * 1.6; say("fruit.eaten", { after, gain: -2 * i, dip: 3 }); say(`fruit.${of}`, { after: after + 1000 * EATEN, rate: 0.75, gain: -1 - 2 * i }); },
+  eaten(of: Fruit, i = 0): void { const after = i * RIPENS * 1.6; say("fruit.eaten", { after, gain: -2 * i, dip: 3 }); say(`fruit.${of}`, { after: after + 1000 * AT.eaten, rate: 0.75, gain: -1 - 2 * i }); },
   /** And one that still hung there as it was broken falls to her, the `i`th of them. */
   falls: (of: Fruit, i: number, how: How = {}): void => say(`fruit.${of}`, { gain: 1, ...how, after: (how.after ?? 0) + i * RIPENS * 1.4 }),
   /** A pane of the Glasshouse has a crack and holds. */
@@ -376,7 +371,7 @@ export const sound = {
   /** One of the three that Appeal has in its wall is seen in its niche: with what it struck her, as she remembers it, far off and a shade lower; and the niche shuts on it. */
   tried({ by, whose }: Case): void { recalls(by, whose, { gain: -9 }); say("appeal.shuts", { after: 260 }); },
   /** One of them is let out: its niche opens, and it is there with what it struck her with before (`OPENED` s later). */
-  retried({ by, whose }: Case): void { say("appeal.opens", { dip: 6 }); const after = 1000 * OPENED; theirs("comes", { whose, after, gain: 1, rate: shade(whose) }); recalls(by, whose, { after: after + 380, gain: -5 }); },
+  retried({ by, whose }: Case): void { say("appeal.opens", { dip: 6 }); const after = 1000 * AT.opened; theirs("comes", { whose, after, gain: 1, rate: shade(whose) }); recalls(by, whose, { after: after + 380, gain: -5 }); },
   /** Appeal mends whoever is out: near, if a hand of hers lies on that ship, and else far off. */
   mends: (near: boolean, how: How = {}): void => say("appeal.mends", { gain: near ? 0 : -7, ...how }),
   /** With each of the three that is broken a third of its wall goes. */
@@ -404,7 +399,7 @@ export const sound = {
   /** A ship is held fast, and does nothing now. */
   caught: (how: Whose = {}): void => theirs("caught", { dip: 4, ...how }),
   /** A ship breaks, and is in two in `in` ms. The music goes far down for as long as it tears and for the silence after that, and is back under the small pieces (asked for so, 2026-12-24). */
-  hull({ whose = "melk", in: when, ...how }: Whose & Touch = {}): void { say(`hull.${whose}`, how, laid(TEARS, when)); if (settings().effects > 0) hand?.sink(HUSHED, how.after, 1000 * PIECES); },
+  hull({ whose = "melk", in: when, ...how }: Whose & Touch = {}): void { say(`hull.${whose}`, how, laid(AT.tears, when)); if (settings().effects > 0) hand?.sink(HUSHED, how.after, 1000 * AT.pieces); },
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
   // What her hands do where nobody fights, in the new look (asked for so, 2026-12-23).

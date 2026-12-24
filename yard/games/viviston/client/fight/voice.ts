@@ -3,10 +3,10 @@
 
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
-import { biteOf } from "../sound/bites.ts";
 import { momentsOf } from "../sound/bosses.ts";
-import { OFF } from "../sound/harrow.ts";
-import type { Bite } from "../sound/bites.ts";
+import { AT } from "../sound/numbers.ts";
+import type { Bite } from "../sound/which.ts";
+import { biteOf } from "../sound/which.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import type { Nears } from "../sound/often.ts";
@@ -208,7 +208,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
-        const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
+        const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? AT.off : (own?.off ?? 0);
         if (id === waits) waitsFor(null);
         if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull({ ...whose(id), ...meets(e), ...(e.why === undefined ? {} : { gain: 3 }) });
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (/* not before what is left of it lies in her */ own === null && !isHarrow(id) ? 1000 * LANDS : 420) + later }); }
