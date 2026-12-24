@@ -41,6 +41,15 @@ export function sizeOf(file: string): Size | null {
   } finally {
     closeSync(f);
   }
+  return sizeIn(b);
+}
+
+/** The same of a picture's bytes, of which the first 32 are enough (an AVIF's: its first 512). */
+export function sizeIn(b: Buffer): Size | null {
+  if (b.toString("latin1", 4, 12) === "ftypavif") {
+    const at = b.subarray(0, 512).indexOf("ispe");
+    return at < 0 ? null : { w: b.readUInt32BE(at + 8), h: b.readUInt32BE(at + 12) };
+  }
   if (b.toString("latin1", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
   if (b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
   const kind = b.toString("latin1", 12, 16);
@@ -169,6 +178,14 @@ export const stillPixels = (n: number): number => Math.min(STILL_PIXELS, STILLS_
 /** A still's edge in this many steps, from clear to whole: a WebP holds that part of a picture without loss, and it was most of a cut-out's still. */
 const STILL_EDGE = 5;
 
+/** A still's size: of the widths a little under the widest it may have, the one that keeps the picture's shape best in whole pixels, for the picture comes over it in its place (src/app/early.ts). */
+export function stillSize(of: Size, across: number, pixels = STILL_PIXELS): Size {
+  const widest = Math.max(1, Math.floor(of.w * Math.min(1, across / of.w, Math.sqrt(pixels / (of.w * of.h)))));
+  const sizes = Array.from({ length: Math.ceil(widest / 20) }, (_, i) => ({ w: widest - i, h: Math.max(1, Math.round(((widest - i) * of.h) / of.w)) }));
+  const off = ({ w, h }: Size) => Math.abs((h * of.w) / (w * of.h) - 1);
+  return sizes.reduce((best, x) => (off(x) < off(best) ? x : best));
+}
+
 /**
  * A picture's still: itself once more, very small, as an address of its own (src/art/coming.ts `stillOf`), for the title
  * that stands before the script (node/early.ts). `across`: how wide it is drawn there; `pixels`: how many it may have. Null for a file that is no picture,
@@ -177,8 +194,7 @@ const STILL_EDGE = 5;
 export async function stillFrom(file: string, across: number, pixels = STILL_PIXELS): Promise<string | null> {
   const size = existsSync(file) ? sizeOf(file) : null;
   if (size === null) return null;
-  const share = Math.min(1, across / size.w, Math.sqrt(pixels / (size.w * size.h)));
-  const [w, h] = [size.w, size.h].map((x) => Math.max(1, Math.round(x * share)));
+  const { w, h } = stillSize(size, across, pixels);
   return webpAddress(["-i", file, "-vf", `scale=${w}:${h}:flags=area,format=rgba,lutrgb=a='round(val*${STILL_EDGE}/255)*255/${STILL_EDGE}'`], ["-quality", String(STILL_QUALITY)]);
 }
 

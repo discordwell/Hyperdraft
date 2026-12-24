@@ -43,8 +43,9 @@ import { landingAt, landings } from "../line.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
+import { REACHES } from "../reaches.ts";
 import { figureId } from "../standins.tsx";
-import { intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
+import { HEAPS, intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
 import { godsOf, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lay as layIn, owing } from "./pack.tsx";
 
@@ -101,8 +102,8 @@ const troopers = (deck: readonly CardKey[] = STARTER): GameState => fightOf(figh
 /** Each foe's drawing as the stage stands it: its left and right edge, by its span about its feet. */
 function drawnBoxes(l: ReturnType<typeof layoutOf>, foes: readonly { readonly enemy: string }[]): { readonly lo: number; readonly hi: number }[] {
   return l.foes.map((f, i) => {
-    // Its measured drawing (spans.ts), read here past the layout's own reading of it.
-    const s = SPANS[figureId(look.figureArt(foes[i]!.enemy)) ?? ""]!;
+    // What its body out of a file takes (reaches.ts) or its drawing (spans.ts), as measured: not the ground a layout gives it (bodies.ts `reach`), which a neighbour may stand on where nobody is.
+    const art = look.figureArt(foes[i]!.enemy), s = REACHES[figureId(art) ?? ""] ?? SPANS[figureId(art) ?? ""]!;
     return { lo: f.feet.x - s.left * f.height, hi: f.feet.x + s.right * f.height };
   });
 }
@@ -126,8 +127,10 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
-          // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
+          // A swarm is a heap: its heaps, and the brood it calls in, stand close; one of it lies over whoever stands before it by its head and no more.
+          // Each stands on a whole px and is as many high: rooms that touch may lie 2 px over each other.
+          const over = Math.max(2, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - over);
         }
       }
   });
@@ -157,6 +160,16 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       const l = layoutOf(boxes[2]!.box, [{ uid: 1, enemy: b }]);
       expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(scaleOf(b), 1);
     }
+  });
+
+  // Regression (2026-12-24): the row over a head as high as the stage ran 4 px off the page, which `layoutOf` took for a row
+  // under the signs at the corner: the Town Clock, the Prizefighter and five more stood a fifth smaller, 80 px of nothing over them.
+  it("draws whoever is as high as the stage as large as it gives, where no sign hangs over him", () => {
+    for (const { name, box } of boxes.slice(2))
+      for (const b of ["town_clock", "prizefighter"]) {
+        const [f] = layoutOf(box, [{ uid: 1, enemy: b }]).foes;
+        expect(f!.intent.y, `${b}'s row at ${name}`).toBeLessThan(80);
+      }
   });
 });
 
@@ -233,7 +246,7 @@ describe("the debts' count on the kerb", () => {
   it("counts the debts she owes", () => {
     const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [], shut: null })), letGo: 0, seen: [], line: null }) as never;
     const store = storeOf(troopers()) as unknown as Store<GameShape>;
-    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
+    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), h: 20 })));
     expect(drawn(0)).toBe("");
     for (const n of [1, 3]) expect(drawn(n)).toContain(`data-value-of="${VALUE.debts}">${n}<`);
   });
@@ -298,15 +311,16 @@ describe("the landing marks", () => {
   });
 
   // M18: a mark one higher than the landing deals.
-  it("each say what the engine's own step of it deals", () => {
+  it("leave each foe what the engine's own step of it does, on his bar", () => {
     const s = lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]);
     const m = page(s);
     const ends = turnOf(s)!.ends.filter((x) => x.kind === "land");
     expect(ends.length).toBe(3);
+    const hp = new Map(s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => [e.uid as number, e.hp]) : []);
     for (const e of ends) {
-      const at = m.indexOf(`data-value-of="${VALUE.lands(e.foe!)}"`);
+      const at = m.indexOf(`data-drop="${DROP.foe(e.foe!)}"`);
       expect(at, `foe ${e.foe}'s mark`).toBeGreaterThan(0);
-      expect(Number(/>([0-9]+)</.exec(m.slice(at))![1]), `foe ${e.foe}`).toBe(e.deals);
+      expect(Number(/data-scrape="([0-9]+)"/.exec(m.slice(at))![1]), `foe ${e.foe}`).toBe(Math.max(0, hp.get(e.foe!)! - e.deals!));
     }
   });
 });
@@ -349,7 +363,7 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = null as never;
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = { screen: { screen: "encounter" } } as never;
     expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
     expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
     expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
@@ -386,6 +400,11 @@ describe("undo", () => {
 
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
+// An answer with no picture of its own is one she never gives, and nothing would say so.
+it.each(["home", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheels has a picture for %s", (which) => {
+  expect(client.art.picture(`person/wheels/${which}`)).not.toBeNull();
+});
+
 describe("the opening stash", () => {
   // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
   it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
@@ -396,8 +415,8 @@ describe("the opening stash", () => {
     const arts = tagsWith(home, "data-art").map((t) => t.value);
     // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    expect(arts).toContain("char/mentor/idle");
-    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
+    expect(arts).toContain("person/wheels/home");
+    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("person/")).map((t) => t.value);
     expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");

@@ -72,7 +72,7 @@ export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
     return id !== undefined && cardData(game, id)?.ops.some((x) => x.op === "muffle") === true;
   });
   // A dig strikes the seam's face, whichever of its blocks a wide card fires on.
-  const struck = (e: Loud): number => (e.ev === "dug" ? (o.turn?.course.len ?? 1) - 1 : e.at);
+  const struck = (e: Loud): number => (e.ev === "dug" && o.turn?.course.seam.all !== true ? (o.turn?.course.len ?? 1) - 1 : e.at);
   const deaf = { ...HEARS_ALL, ...now.deaf, rings: muffled };
   const start = heardBefore(now), floor = now.marks * now.of;
   /** The noise once the first `k` of the Work's events are told, and `n` noises of the next. */

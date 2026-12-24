@@ -11,7 +11,7 @@
 // The unit run, 2026-12-17.
 //
 // A scene between acts plays by itself the first time this browser comes to it, and from then on the act's end goes
-// straight on; THE STORY on the new-run page holds those seen, in the story's order (as asked, 2026-12-23). Seen is gone
+// straight on; THE STORY on the title holds those seen, in the story's order (as asked, 2026-12-23). Seen is gone
 // through: one the page was closed on comes again. The run's ending is no part of it, nor what is said in a room.
 
 import type { EndingPanel, EndingSlot, Game, RunState } from "../../../packages/core/src/index.ts";

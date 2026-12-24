@@ -3,7 +3,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { Delivered, GameShape, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -215,16 +215,21 @@ describe("the Doorman shut in for good", () => {
       expect([over.lights, over.quiet], name).toEqual([undefined, undefined]);
       expect(at.laid().things.find((t) => t.uid === him), `${name}: carried off`).toMatchObject({ stand: "shut" });
       expect(at.laid().stood, `${name}: from where it stood`).toEqual(cage);
-      // His own thing goes with him, and stays gone while the yard is there. Regression (filmed, 2026-12-24): once he was in
-      // his cell SCP-2317's chains stood up over the empty cage again, the next lock pink, until the turn was over.
-      expect(over.page, name).not.toContain("data-chains=");
+      // The seven locks are open in the stillness, and go with his cell. Regression (filmed, 2026-12-24): once he was in his
+      // cell SCP-2317's chains stood up over the empty cage again, the next lock pink, until the turn was over.
+      expect(slam.page.split('data-lock="off"').length - 1, name).toBe(way === "chains" ? 7 : 0);
+      for (const page of [over.page, at.settled().page]) expect(page, name).not.toMatch(/data-chains=|data-lock=|data-open-locks/);
       expect([slam, over].map((p) => p.page.includes("data-cell-counts=")), `${name}: what he pays is counted once the stillness is over`).toEqual([false, true]);
-      for (const page of [slam.page, over.page, at.settled().page]) {
-        expect(page.includes('data-sprung="7"'), name).toBe(way === "chains");
-        expect(page.includes('data-region="furnace" data-shut="true"'), name).toBe(way === "fire");
-      }
-      expect(at.starts().page, name).not.toContain("data-sprung");
+      for (const page of [slam.page, over.page, at.settled().page]) expect(page.includes('data-region="furnace" data-shut="true"'), name).toBe(way === "fire");
       expect(at.settled().lights, name).toBeUndefined();
+    }
+    // On the 3D stage what he fought by is a figure of its own, and goes down in that stillness and not after it.
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    try {
+      expect(told(step, SIZES[0]!).after(is(him)).quiet, way).toEqual({ alive: [], end: { queue: [], chains: ["huge", "huge:hand"], fire: ["burning"] }[way] });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

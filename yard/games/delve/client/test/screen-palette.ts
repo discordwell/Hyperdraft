@@ -7,7 +7,7 @@ import { serve } from "../../../../packages/shell/gfx/serve.ts";
 import { pageFrames } from "../../../../packages/shell/gfx/frames.ts";
 import { shares } from "./palette.ts";
 
-const ids = ["fell-row","encounter-delve_a1_down","salt-shore","encounter-delve_fight_20","run-elite","reward","title","new-run","rest"];
+const ids = ["fell-row","encounter-delve_a1_down","salt-shore","encounter-delve_fight_20","run-elite","reward","title","new-run-deals","rest"];
 type WindowWithHooks = { __yard: ShellHooks };
 
 export async function checkScreens(dist: string) {

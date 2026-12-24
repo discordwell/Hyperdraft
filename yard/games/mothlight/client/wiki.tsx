@@ -15,6 +15,7 @@ import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
+import { choices, wreck } from "../content/road.ts";
 import type { TermId } from "../wiki/terms.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model } from "./engine.tsx";
@@ -96,11 +97,16 @@ const NAMED: readonly Named[] = [
   ...Object.entries(game.content.enemies).map(thing("e")),
 ];
 
+/** What waits in the dark water and the wreck, each by its whole name. */
+const EVENTS: ReadonlyMap<string, string> = new Map([...choices, wreck].map((c) => [c.name, `v:${c.id}`]));
+
 /**
- * The wiki page of a thing on the game's screens by its tooltip's title: what `TITLED` says of it, else the first card,
+ * The wiki page of a thing on the game's screens by its tooltip's title: an event's, what `TITLED` says of it, else the first card,
  * relic, foe or term the title names ("Fight: Bottlecap" is Bottlecap's, "Take Limpet" is Limpet's). Null for one that names none.
  */
 export function thingPage(title: string): string | null {
+  const event = EVENTS.get(title);
+  if (event !== undefined) return event;
   const named = findHits(NAMED, title);
   const foe = named.find((h) => h.term.page.startsWith("e:"));
   if (foe !== undefined) return foe.term.page;

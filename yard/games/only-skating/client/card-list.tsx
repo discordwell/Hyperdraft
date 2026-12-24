@@ -13,15 +13,19 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
+import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { BARE, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
-/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone. */
-export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 131, h: 224, words: 15, gap: 6 } } as const;
+/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. `room`: the size the room for the words is reckoned by (`lineFor`), so that the longest rule there is stands in it at `words`. */
+export const LISTED = { desk: { w: 156, h: 244, words: 15, room: 16, gap: 12 }, phone: { w: 131, h: 224, words: 15, room: 15, gap: 6 }, low: { w: 131, h: 190, words: 15, room: 15, gap: 6 } } as const;
+/** The least room a list on a phone has for a whole row of `LISTED.phone`, a drawer's button for more of them included. */
+const PHONE_ROW = 248;
 /** What shows of the cards under the top one of a pile, all of them together. */
 const PILE = 14;
 
@@ -51,14 +55,14 @@ export function pilesOf(cards: readonly Listed[]): readonly (readonly Listed[])[
   return [...piles.values()];
 }
 
-type Shape = (typeof LISTED)["desk" | "phone"];
+type Shape = (typeof LISTED)[keyof typeof LISTED];
 
 /** A card with its words whole, in a list or on a phone's shelf. The dearer the taller, all of a row on one foot and with their names on one line (stickers.ts). */
 export function ListFace(props: { readonly face: CardFace; readonly zone: string; readonly at: Shape }) {
   const { face, at } = props, h = tallIn(at.h, face.cost);
   return (
     <CardBarred face={face} w={at.w}>
-      <span {...oneLine(lineFor(at.w, at.words), { display: "flow-root", width: at.w, height: at.h })}>
+      <span {...oneLine(lineFor(at.w, at.room), { display: "flow-root", width: at.w, height: at.h })}>
         <Card face={face} w={at.w} h={h} zone={props.zone} kindWord={false} pick style={{ marginTop: at.h - h, "--askew": `${askew(face.uid)}deg` } as CSSProperties} />
       </span>
     </CardBarred>
@@ -79,12 +83,12 @@ function Edge(props: { readonly at: string; readonly name: string; readonly says
 function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string; readonly at: Shape; readonly onShow: (uid: number) => void; readonly onLook: ((name: string) => void) | undefined }) {
   const { cards, at, onLook } = props;
   const c = cards[0]!, n = cards.length, step = n === 1 ? 0 : Math.min(6, PILE / (n - 1));
+  const name = faceTitle(c.face);
   // What it says stands beside the list: held, it opens as everywhere.
-  const says = c.tip ?? { title: c.face.title, line: c.face.text };
+  const says = c.tip ?? { title: name, line: wordsOf(c.face) };
   const tip = useTip(says, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
   const show = () => props.onShow(c.uid);
   const face = <ListFace face={c.face} zone={props.zone} at={at} />;
-  const name = `${c.face.title}${c.face.upgraded ? "+" : ""}`;
   return (
     <div data-pile={cards.map((x) => x.uid).join(" ")} onPointerEnter={(e) => e.pointerType === "mouse" && show()} onFocus={show} style={{ position: "relative", flex: "none", width: at.w + PILE, height: at.h }}>
       {cards.slice(1).map((_, i) => (
@@ -107,7 +111,7 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
       )}
       {/* Over its picture's corner: its words and its number are under that. */}
       {n > 1 && (
-        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 0, top: at.h - tallIn(at.h, c.face.cost) - 6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1, pointerEvents: "none" }}>
+        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 0, top: at.h - tallIn(at.h, c.face.cost) - 6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.desk ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1, pointerEvents: "none" }}>
           ×{n}
         </span>
       )}
@@ -143,7 +147,7 @@ const beside = (room: number, two: boolean): number => Math.round(two ? Math.min
 /** A page's list or a drawer's, `room` large. On a phone nothing is pointed at: a press brings a card up over the page, large. */
 export function CardList(props: { readonly cards: readonly Listed[]; readonly room: Size; readonly zone: string; readonly onLook?: (name: string) => void }) {
   const { cards, room } = props;
-  const phone = useForm() === "phone", at = phone ? LISTED.phone : LISTED.desk;
+  const phone = useForm() === "phone", at = !phone ? LISTED.desk : room.h < PHONE_ROW ? LISTED.low : LISTED.phone;
   const [uid, setUid] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const shown = cards.find((c) => c.uid === uid) ?? cards[0];

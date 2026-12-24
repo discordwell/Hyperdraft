@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignBox, GameClient, GameShape, Legal } from "../src/game.ts";
 import { Page } from "../src/app/App.tsx";
+import { NewRun } from "../src/app/NewRun.tsx";
 import { StoreContext } from "../src/app/context.tsx";
 import { boxFor } from "../src/layout/screens.ts";
 import { Store } from "../src/app/store.ts";
@@ -23,6 +24,9 @@ export function testStore(opts: { readonly storage?: KeyValueStore | null; reado
   store.setSettings({ speed: opts.speed ?? "instant" });
   return { store, clock };
 }
+
+/** The game with a new-run page behind its title's NEW RUN, as one that has yet to begin its runs from the title (game.ts `Views.newRun`). */
+export const paged = (game: GameClient<TinyShape> = tiny): GameClient<TinyShape> => ({ ...game, views: { ...game.views, newRun: () => createElement(NewRun) } });
 
 /** A small seeded random number, the same every run. */
 export function rand(seed: number): () => number {

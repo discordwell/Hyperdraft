@@ -168,18 +168,19 @@ function layersOf(act: number): readonly string[] {
 /**
  * The rock at the right edge, `w` by `h` cells, cut open as deep as she has come: `at` layers gone through, the one she stands in among
  * them; what lies under her is dark. The turf lies on it, and each act's metal shows in it. `bed`: how much of it at its foot lies under
- * them all, where a fight's hand may lie over it.
+ * them all, where a fight's hand may lie over it. `crust`: how much rock lies over them all, where UNDO's stone comes up (corner.tsx), as deep
+ * as leaves each layer 2 px on the lowest phones.
  */
 export const wall = cached(4, (key): Raster => {
-  const [w, h, at, bed] = key.split(":").map(Number) as [number, number, number, number];
-  const r = new Raster(w, h), turf = 6, each = (h - turf - bed) / LAYERS.all, shaft = Math.round(w * 0.34), hole = Math.round(w * 0.34);
+  const [w, h, at, bed, crust] = key.split(":").map(Number) as [number, number, number, number, number];
+  const r = new Raster(w, h), turf = 6, each = (h - turf - bed - crust) / LAYERS.all, rock = h - turf - crust, shaft = Math.round(w * 0.34), hole = Math.round(w * 0.34);
   for (let y = 0, row = 0; y < bed; y += 9, row++) {
     const tall = Math.min(9, bed - y), from = (noise(row, 1, 3) % 4) * 2;
     r.box(from, y, 2 + (row % 2), w - from, tall, 5, bedsOf(PLACE.length - 1)[1], "rock", -5, row);
     r.fill(0, y, w, 1, I.soot);
   }
   for (let k = LAYERS.all - 1; k >= 0; k--) {
-    const top = Math.round(h - turf - k * each), foot = Math.round(h - turf - (k + 1) * each), act = Math.floor(k / LAYERS.act), i = k % LAYERS.act;
+    const top = Math.round(rock - k * each), foot = Math.round(rock - (k + 1) * each), act = Math.floor(k / LAYERS.act), i = k % LAYERS.act;
     const ink = layersOf(act)[i]!, gone = k < at, half = Math.floor((top - foot) / 2);
     // Two courses of blocks a layer, each standing out by its own length, so the edge is rock and no line.
     for (const [y, tall, row] of [[foot, half, 0], [foot + half, top - foot - half, 1]] as const) {
@@ -189,6 +190,11 @@ export const wall = cached(4, (key): Raster => {
     r.fill(0, foot, w, 1, gone ? I.coal : I.soot);
     if (i >= 4) for (let v = 0; v < 2; v++) r.box((noise(k, v, 8) % Math.max(1, w - 6)), foot + 2 + (noise(k, v, 9) % Math.max(1, top - foot - 5)), 0, 3 + v, 2, 1, VEIN[act]!, "glass", gone ? 0 : -5, v);
     if (gone) r.fill(shaft, foot, hole, top - foot, i % 2 ? "#0F2433" : "#12293A");
+  }
+  for (let y = rock, row = 0; y < h - turf; y += 8, row++) {
+    const tall = Math.min(8, h - turf - y), from = (noise(row, 2, 3) % 4) * 2;
+    r.box(from, y, 3 - (row % 2), w - from, tall, 5, layersOf(0)[0]!, "rock", 2, row);
+    r.fill(shaft, y, hole, tall, "#0F2433");
   }
   r.box(0, h - turf, 1, w, 4, 8, I.turfLit, "leaf", 0, 1);
   return r;

@@ -1,8 +1,8 @@
 // The turn's edges and the ride's boundaries (unit line-ride, round 4; carried from the T4 fixer's round 1 file, each a
 // class that still holds on the new rules): the turn's counts start again each turn, a hit her Block takes whole takes
 // no health, a long ride lands all it kept, a landing on the grabber carries on, the marks of a turn end with it, the
-// Bailiffs' manners the line reads, and the parts and blessings the ride reads (Wire Pads, Toe Caps, Marble Bearings,
-// Patchwork Deck, Foresight, Loophole). Dropped with their rules: Ridden on a foe come in late, the bail at the net's
+// Bailiffs' manners the line reads, and the parts and blessings the ride reads (Spare Pads, Toe Caps, Marble Bearings,
+// Patchwork Deck, On Guard, Loophole). Dropped with their rules: Ridden on a foe come in late, the bail at the net's
 // mark, a polish that took Ridden, the half turns of a spin, the bails Everybody Falls read, Speed, Bailiff's Receipt,
 // the fork arms of round 2 and the leaf's prices (line-view's).
 //
@@ -163,7 +163,7 @@ describe("riding at its edges", () => {
     const falls = endTurn(G, held(1), "ride").state;
     expect([lineIn(G, falls).grabbedBy, lineIn(G, falls).grip, read(G, held(1)).run.hp - read(G, falls).run.hp]).toEqual([null, 1, hp]);
     expect(read(G, pays).enc.player.energy - read(G, falls).enc.player.energy).toBe(energy);
-    expect(words(held(1))).toContain(`You tear loose and wipe out: ${hp} of that.`);
+    expect(words(held(1))).toContain(`Tearing loose takes 2 Grip and you have 1, so you wipe out.`);
     expect(lineIn(G, falls).cards.length).toBeGreaterThan(0);
   });
 });
@@ -211,7 +211,7 @@ describe("the parts and blessings the ride reads", () => {
     expect(blockAtEnd(["patchwork_deck"], { spin: 1, grind: 1 })).toBe(0);
   });
 
-  it("Foresight gives a Grip at every turn's start and Block for each at its end, and under Loophole they close in two turns late", () => {
+  it("On Guard gives a Grip at every turn's start and Block for each at its end, and under Loophole they close in two turns late", () => {
     const sight = fightOf(G, FX.wall, STARTER, { debt: paid("foresight") });
     const grip = lineIn(G, sight).grip;
     expect(lineIn(G, endTurn(G, sight, "ride").state).grip).toBe(grip + (DEBT_TUNING.blessings.foresight?.["grip"] ?? 0));

@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cageLeast, cagedLines, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -145,7 +145,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { first, health } = rightCorner(W);
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { undo, health } = rightCorner(W);
   // The picture goes to the top edge, behind what stands in its corners (corners.ts).
   const win: Rect = { x: 0, y: 0, w: W, h: H };
 
@@ -183,7 +183,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
 
   // The open cage beside him, its plate under it.
   const cageW = Math.round(clamp(W * 0.16, CAGE_W.least, CAGE_W.most));
-  const cageFrom = Math.round(Math.max(heroPlate.x + heroPlate.w, heroX + BOX_HALF * heroH) + GAP);
+  const cageFrom = Math.round(Math.max(heroPlate.x + heroPlate.w, heroX + BOX_HALF * heroH) + GAP + (i.chains === true ? HAND_ON * heroH : 0));
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
@@ -315,10 +315,11 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // under the room its things' intents take over it (none in a crowd: theirs are in their lines).
   const cageRoom = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const cageMost = Math.min(heroH * CAGE_MOST, ground + 2 - capBottom - (crowded ? 4 : INTENT_ROOM));
-  const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
+  const tall = (uid: number): number => (size(uid).lies?.whole === true ? styled(uid) : Math.min(styled(uid), cageMost - 2 * CAGE_PAD));
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).lies?.reach ?? size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
+  const alone = i.roster.filter((uid) => i.stands.get(uid) === "cage").length === 1;
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).small === true);
   const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
   caged.forEach(({ uid, fit, x, up }) => {
@@ -342,13 +343,15 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // A caged thing's intent stands over the cage, clear of its bars (the desk's rule), in the cage's column: each its
   // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
   // are too narrow for the signs, each sign stands over its own line, at the same height.
+  // Over the head of one that looks out over the cage's top.
+  const overCage = Math.min(cage.y, ...inCage.filter((uid) => size(uid).lies?.whole === true).map((uid) => { const s = stands.get(thingFigure(uid))!; return Math.round(s.feet.y - s.height); }));
   const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W;
   if (!crowded)
     all.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;
       stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 4) } });
       const per = cageW / all.length;
-      const y = Math.max(capBottom + 2, cage.y - 4 - INTENT_H);
+      const y = Math.max(capBottom + 2, overCage - 4 - INTENT_H);
       const line = lines.get(uid)!;
       intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });
     });
@@ -357,7 +360,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
 
   // The columns a tap opens (rule 1), or plays a picked card on.
   const heroColumn: Rect = { x: heroPlate.x, y: counts.y, w: heroPlate.w, h: plateTop - UNDER_FEET - counts.y };
-  const cageTop = crowded ? cage.y : Math.max(capBottom + 2, cage.y - INTENT_ROOM);
+  const cageTop = crowded ? cage.y : Math.max(capBottom + 2, overCage - INTENT_ROOM);
   const cageColumn: Rect = { x: cageFrom, y: cageTop, w: cageW, h: plate.y + plate.h - cageTop };
   const columns: Column[] = [...spots.keys(), ...row].map((uid) => {
     const line = lines.get(uid)!;
@@ -403,7 +406,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: first,
+    undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,

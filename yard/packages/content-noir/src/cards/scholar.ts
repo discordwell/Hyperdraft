@@ -89,7 +89,7 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     // 2026-12-06, BRIEF 5.8 ("what would be my option for doing a big chunk of damage very quickly?"): Spire's Fiend
-    // Fire in the scholar's voice, in Elementary's slot (merged into Theory, act1-rulings 16-17). Exhausted cards come
+    // Fire in the scholar's voice, in Elementary's slot (merged into Hit Him with Everything, act1-rulings 16-17). Exhausted cards come
     // back after the fight (rule 97), so the cost is this fight's spends. Exhaust: one burning a fight.
     id: cardId("throw_the_book"), name: "Throw the Book at Him", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["book"],
     base: face(1, [{ op: "exhaustFromHand", n: 4 }, damage(6, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
@@ -124,12 +124,12 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     // Form F0: the second part lands on the next enemy if the first took the target down.
-    id: cardId("by_the_book"), name: "By the Book", rarity: "common", archetype: "scholar", type: "attack", symbols: ["boot", "lens", "book"],
+    id: cardId("by_the_book"), name: "Unfinished Business", rarity: "common", archetype: "scholar", type: "attack", symbols: ["boot", "lens", "book"],
     base: face(1, [damage(4, { times: { base: 0, per: 1, of: stepsLeft } })]),
     upgraded: face(1, [damage(4, { times: { base: 0, per: 1, of: stepsLeft } }), ...ifThen({ cond: "compare", of: stepsLeft, atMost: 1 }, fill(2))]),
   },
   {
-    id: cardId("see_through_him"), name: "See Through Him", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips", "key", "book"],
+    id: cardId("see_through_him"), name: "Anything Goes", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips", "key", "book"],
     // Your three-symbol cards fit whatever the case asks for this turn, at the price of the Hunch they would have been.
     base: face(1, [{ op: "thisTurn", rule: "wild" }]),
     upgraded: face(1, [{ op: "thisTurn", rule: "wild" }, { op: "spendLimit", delta: 1, lasts: "turn" }]),

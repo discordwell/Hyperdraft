@@ -33,8 +33,8 @@ function whir(s0: Synth, from: number, turns: readonly number[], peak: number): 
   }
 }
 
-/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go. */
-function grinding(s: Synth, from: number, dur: number, peak: number): void {
+/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go, `catches` times a second. */
+function grinding(s: Synth, from: number, dur: number, peak: number, catches = 74): void {
   const { ctx } = s, g = level(s, [[from, 0], [from + 0.018, peak], [from + dur * 0.7, peak * 0.8], [from + dur, 0]]);
   g.connect(s.out);
   // They catch and let go this often, and never evenly.
@@ -42,7 +42,7 @@ function grinding(s: Synth, from: number, dur: number, peak: number): void {
   stutter.gain.value = 0.62;
   depth.gain.value = 0.38;
   saw.type = "sawtooth";
-  saw.frequency.value = s.vary(74, 0.05);
+  saw.frequency.value = s.vary(catches, 0.05);
   saw.connect(depth).connect(stutter.gain);
   saw.start(from);
   saw.stop(from + dur);
@@ -147,6 +147,32 @@ function comes(s: Synth, w: number): void {
   boot(s, 0, 0.35 + 0.5 * w);
   boot(s, s.between(0.105, 0.125), 0.4 + 0.55 * w);
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
+}
+
+/** One foot of his, set down: a man's who runs, with his kit; or one the ground knows of. */
+function foot(s: Synth, w: number): void {
+  boot(s, 0, 0.35 + 0.65 * w);
+  iron(s, 0.014, [820 - 260 * w, 1310 - 380 * w], 0.05 + 0.07 * w, 0.06 + 0.06 * w);
+  if (w < 0.6) return;
+  stone(s, 0, 0.8 * w, 104, 40);
+  push(s, 0.008, 72, 36, 0.2, 0.55 * w);
+  chips(s, 0.04, 0.2, 7, [-27, -17]);
+}
+
+/** A sole of iron, and the plates over it that come down after it, each looser than the last. */
+function plated(s: Synth): void {
+  foot(s, 0.5);
+  struck(s, { at: 0.012, f: s.vary(455, 0.06), peak: 0.5, ring: 0.08, dull: 0.95 });
+  for (const [t, f, peak] of [[0.062, 640, 0.22], [0.118, 540, 0.13]] as const) {
+    struck(s, { at: s.vary(t, 0.12), f: s.vary(f, 0.08), peak, ring: 0.05, dull: 0.9 });
+    knock(s, t, 2100, peak, 0.006);
+  }
+}
+
+/** A felt sole drawn over the stones: no knock in it. */
+function felt(s0: Synth): void {
+  const s = dark(s0, 1500);
+  band(s, { at: 0, dur: 0.12, freq: [[0, 300], [0.05, 560], [0.12, 260]], q: 0.8, loud: [[0, 0], [0.035, 0.5], [0.07, 0.38], [0.12, 0]] });
 }
 
 /** The moment each size of swing is at its loudest, ms: heard.ts has it fall on the blow (`SoundAsk.lands`). */
@@ -375,6 +401,80 @@ export const PATCHES = {
   "foe.comes.2": fx(280, -7, (s) => comes(s, 0.45)),
   "foe.comes.3": fx(340, -6, (s) => comes(s, 0.8)),
   "foe.comes.4": fx(400, -4, (s) => comes(s, 1), 2),
+  // One that goes on legs of its own is heard at each foot he sets down (client/skin/figures.ts), and not by the two above.
+  "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
+  "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
+  "foe.step.felt": fx(130, -13, felt),
+  "foe.step.iron": fx(260, -9, plated),
+  // One in iron plate is struck: the plate, under the blow's own sound.
+  "foe.plate": fx(420, -10, (s0) => {
+    const s = pressed(room(s0, { long: 0.4, wet: 0.16, bright: 2600 }), 1.4);
+    struck(s, { at: 0, f: s.vary(286, 0.04), peak: 0.8, ring: 0.2, dull: 0.85 });
+    knock(s, 0, 1700, 0.8, 0.008);
+    struck(s, { at: s.vary(0.07, 0.1), f: s.vary(520, 0.06), peak: 0.26, ring: 0.09, dull: 0.9 });
+  }),
+  // And the door he wears goes to under him: its old hinge, and then the door.
+  "foe.door": fx(900, -8, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.2, bright: 1900 }), 1.6);
+    grinding(s, 0, 0.24, 0.3, 27);
+    struck(s, { at: 0.3, f: s.vary(168, 0.04), peak: 1, ring: 0.26, dull: 1 });
+    knock(s, 0.3, 900, 1.2, 0.016);
+    push(s, 0.3, 120, 58, 0.12, 0.8);
+    struck(s, { at: 0.385, f: s.vary(360, 0.05), peak: 0.26, ring: 0.08, dull: 0.95 });
+  }),
+  // The Cook's dinner gong: the flat of a cleaver on the lid of a pot, thick and beaten out of true, so that it warbles.
+  "foe.gong": fx(1500, -8, (s0) => {
+    const s = pressed(room(s0, { long: 1.1, wet: 0.24, bright: 2600 }), 1.5);
+    knock(s, 0, 2100, 1, 0.01);
+    s.modal(0.002, [[188, 0.95, 0.8], [191.5, 0.9, 0.6], [407, 0.6, 0.6], [633, 0.42, 0.42], [641, 0.36, 0.3], [1012, 0.22, 0.26], [1490, 0.12, 0.2]].map(([f, decay, amp]) => ({ f: s.vary(f!, 0.01), decay: decay!, amp: amp! })));
+  }),
+  // The same lid out of his hand and off on its rim, and flat on the stones last of all: it settles, quicker and quicker (the shell's cinema/figure/falls.ts `ROLLED`).
+  "foe.lid": fx(1300, -9, (s0) => {
+    const s = room(s0, { long: 0.7, wet: 0.2, bright: 2800 });
+    grinding(s, 0, 0.36, 0.22, 21);
+    for (const [t, k] of [[0.38, 1], [0.5, 0.5], [0.585, 0.36], [0.645, 0.25], [0.69, 0.17], [0.722, 0.11], [0.745, 0.07]] as const) {
+      struck(s, { at: t, f: s.vary(262, 0.02), peak: k, ring: 0.16, dull: 0.8 });
+      knock(s, t, 1300, 0.7 * k, 0.012);
+    }
+  }),
+  // A long thin rod breaks under his hand: dry, all at once, and its far end on the stones after it.
+  "foe.rod": fx(620, -9, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3600 });
+    knock(s, 0.01, 2900, 1.2, 0.006);
+    ply(s, 0.012, s.vary(690, 0.04), 1);
+    chips(s, 0.014, 0.08, 7, [-20, -12], [2800, 7600]);
+    for (const [t, k] of [[0.13, 0.5], [0.2, 0.24], [0.245, 0.12]] as const) struck(s, { at: s.vary(t, 0.05), f: s.vary(1180, 0.04), peak: k, ring: 0.05, dull: 0.7 });
+  }),
+  // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
+  "foe.frame": fx(460, -11, (s0) => {
+    const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });
+    ply(s, 0, s.vary(312, 0.04), 0.7);
+    s.modal(0.004, [2140, 3390, 4870, 6420].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.24 * 0.8 ** i, amp: 0.3 * 0.7 ** i })));
+    ply(s, s.vary(0.075, 0.1), s.vary(420, 0.05), 0.22);
+    s.modal(s.vary(0.08, 0.1), [2310, 3620].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.12, amp: 0.1 * 0.7 ** i })));
+  }),
+  // And comes apart round him: two bars on the stones, its pane, and the top one over the rest (the shell's cinema/figure/falls.ts `WRECK`).
+  "foe.wreck": fx(1050, -8, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3200 });
+    for (const [t, f, k] of [[0.29, 296, 0.7], [0.305, 248, 0.6], [0.346, 205, 1], [0.425, 262, 0.35], [0.49, 230, 0.2]] as const) {
+      ply(s, t, s.vary(f, 0.04), k);
+      push(s, t, 150, 70, 0.07, 0.5 * k);
+    }
+    chips(s, 0.33, 0.12, 9, [-22, -13], [2600, 7200]);
+    for (const [t, f, k] of [[0.345, 2480, 0.3], [0.362, 3160, 0.24], [0.4, 4020, 0.2], [0.455, 2890, 0.14], [0.53, 4640, 0.12], [0.62, 3540, 0.08], [0.71, 5230, 0.05]] as const) s.modal(s.vary(t, 0.02), [{ f: s.vary(f, 0.04), decay: 0.13, amp: k }, { f: s.vary(f * 1.58, 0.04), decay: 0.08, amp: 0.6 * k }]);
+  }, 2),
+  // One with a tall hat and a quill as long as himself: the hat drops beside him, and the quill, that stood on by itself, comes down over him, its nib last (the shell's cinema/figure/falls.ts `CROSSED`).
+  "foe.quill": fx(900, -11, (s0) => {
+    const s = room(s0, { long: 0.45, wet: 0.16, bright: 3400 });
+    push(s, 0.27, 190, 90, 0.06, 0.4);
+    for (const [t, f, k] of [[0.45, 520, 1], [0.535, 610, 0.42], [0.59, 566, 0.2]] as const) ply(s, t, s.vary(f, 0.04), k);
+    for (const [t, k] of [[0.452, 0.3], [0.54, 0.12]] as const) s.modal(t, [2730, 4410, 6150].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.16 * 0.7 ** i, amp: k * 0.6 ** i })));
+  }),
+  // Many small hard feet, one run of them for a rush.
+  "foe.step.many": fx(150, -15, (s) => {
+    for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(760, 0.1), q: 0.8, attack: 0.004, peak: 0.5 });
+  }),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
@@ -430,6 +530,13 @@ export const PATCHES = {
     }
     s.grains({ at: 0.05, span: 0.13, count: 12, dur: [0.006, 0.02], freq: [380, 1300], q: 2.6, db: [-12, -3], type: "bandpass" });
     push(s, 0, 130, 60, 0.1, 0.8);
+  }),
+  // Plates of horn rubbed over each other, faster and faster: a Crawler calls.
+  "foe.rattles": fx(620, -10, (s0) => {
+    const s = pressed(s0, 1.5);
+    for (let i = 0, t = 0; t < 0.46; i++, t += Math.max(0.017, 0.034 - i * 0.0011)) knock(s, s.vary(t, 0.02), s.vary(2300 + 34 * i, 0.08), 0.55 * Math.sin(Math.PI * Math.min(1, (t + 0.06) / 0.5)), 0.007, 1.7);
+    s.grains({ at: 0.02, span: 0.42, count: 26, dur: [0.005, 0.014], freq: [1500, 3600], q: 3, db: [-20, -9], type: "bandpass" });
+    band(s, { at: 0.02, dur: 0.46, freq: [[0.02, 420], [0.3, 640], [0.48, 520]], q: 2.2, loud: [[0.02, 0], [0.14, 0.5], [0.36, 0.45], [0.48, 0]], shake: { hz: 31, depth: 0.85 } });
   }),
   // It gets through to her; and it does not.
   "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),
@@ -584,6 +691,14 @@ export const PATCHES = {
     band(s, { at: 0.004, dur: 0.5, freq: [[0.004, 2500], [0.12, 1700], [0.5, 900]], q: 0.7, loud: [[0.004, 0], [0.05, 1.7], [0.18, 0.8], [0.5, 0]], shake: { hz: 55, depth: 0.6 } });
     chips(s, 0.05, 0.42, 34, [-18, -7], [900, 3600]);
   }),
+  // The Town Clock's bell, struck: the iron on it, and D with its hum under it, as the track has it.
+  "clock.strikes": fx(3400, -3, (s0) => {
+    const s = room(s0, { long: 2.2, wet: 0.32, bright: 2400, near: 0.02 });
+    knock(s, 0, 1500, 1, 0.012);
+    struck(s, { at: 0, f: s.vary(330, 0.02), peak: 0.5, ring: 0.2, dull: 0.8 });
+    push(s, 0, 110, 58, 0.18, 0.8);
+    s.modal(0, [{ f: 73.4, decay: 2.8, amp: 0.7 }, { f: 146.8, decay: 2.4, amp: 1 }, { f: 174.7, decay: 1.7, amp: 0.55 }, { f: 220, decay: 1.4, amp: 0.3 }, { f: 293.7, decay: 1.2, amp: 0.5 }, { f: 392, decay: 0.7, amp: 0.2 }, { f: 587.3, decay: 0.45, amp: 0.2 }]);
+  }, 1),
   "mark.foe": fx(200, -16, (s) => {
     ply(s, 0, s.vary(330, 0.05), 0.7);
     push(s, 0, 140, 84, 0.06, 0.5);

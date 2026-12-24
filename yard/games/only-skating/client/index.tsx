@@ -29,6 +29,7 @@ import { facts, frames } from "./facts.tsx";
 import { needs } from "./first.ts";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
@@ -152,6 +153,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),
@@ -161,7 +163,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   // Her hand lays its own row round the card looked at (hand-row.ts); the shell moves each card there (ui/hand/moves.ts).
   handMoves: { way: 0, waits: "hand" },
-  // Six positions before a new player's first run (lesson.ts).
+  // The tutorial, for whoever asks for it on the title or in Settings: six positions (lesson.ts).
   lesson,
   frames,
   facts,
@@ -169,6 +171,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: FORMS_LAID,
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
+  // The title is one picture: it has no edge inside a window of 21 by 9 either (lead, 2026-12-24).
+  titleFills: 2400,
   // One page rides past and the next comes (turns.ts).
   turn,
   // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).

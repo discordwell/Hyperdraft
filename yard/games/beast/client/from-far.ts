@@ -3,7 +3,8 @@
 
 import type { Intent } from "../../../packages/shell/src/game.ts";
 import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
-import type { CageThing, PlayPreview, ThingAfter } from "./shape.tsx";
+import type { CageThing, CageTold, PlayPreview, ThingAfter } from "./shape.tsx";
+import { thingFigure } from "./shape.tsx";
 
 /** What stands on the stage: its feet, its height, and the foot of the sign over its head. */
 type Stood = { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly intent: { readonly x: number; readonly y: number } };
@@ -11,26 +12,37 @@ type Stood = { readonly feet: { readonly x: number; readonly y: number }; readon
 /** The steps a thing still has to go to be right behind him, loose; null for any other. */
 export const stepsOf = (x: Pick<CageThing, "foe" | "inCage"> | null): number | null => (x === null || x.inCage ? null : (x.foe?.away ?? null));
 
-/** How tall it is and how far up the floor it stands with all its steps to go, and how tall it is right behind him, in his heights. */
-const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
-/** Its skull's middle, and how far it reaches to the left and the right of its feet, in its own heights. */
-export const SKULL = { up: 0.91, left: 0.12, right: 0.14 } as const;
+/** Whether the blow of one that has steps to go is on its way or lands (`on`), or is over and it is far away again (`over`); null for any other. */
+export const blowOn = (x: Pick<CageThing, "uid" | "foe" | "inCage"> | null, told: CageTold | null | undefined): "on" | "over" | null => {
+  if (x === null || stepsOf(x) === null) return null;
+  const who = thingFigure(x.uid), struck = told?.struck?.includes(who) === true;
+  return struck && told?.blowOver === true ? "over" : struck || told?.strikes === who ? "on" : null;
+};
 
-/** The room it comes near in: no part of it stands over `top`, its skull keeps right of `clear` and its sign (`w` by `h`) right of `left`. */
-export type NearRoom = { readonly top: number; readonly clear: number; readonly left: number; readonly sign: { readonly w: number; readonly h: number } };
+/** How tall it is and how far up the floor it stands with all its steps to go, and right behind him, in his heights. */
+const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
+/** Its skull's middle, how tall that is, and how far it reaches to the left and the right of its feet, in its own heights. */
+export const SKULL = { up: 0.77, high: 0.32, left: 0.16, right: 0.15 } as const;
+
+/** How far it reaches to either side of its feet, and a little air, in its own heights. */
+const WIDE = 0.22;
+
+/** The room it comes near in: no part of it stands over `top`, its skull keeps right of `clear` and its sign (`w` by `h`) right of `left`. `past`: the right side of the cage, which it never stands behind. */
+export type NearRoom = { readonly top: number; readonly clear: number; readonly past: number; readonly left: number; readonly sign: { readonly w: number; readonly h: number } };
 
 /**
- * Where it stands with `steps` to go: from over its plate at the far end of the room to right behind him, larger with each
- * by the same share, as a thing that comes nearer is. Its sign stands over its head, and beside it once no room is left there.
+ * Where it stands with `steps` to go: from over its plate at the far end of the room to beside the cage, and then right
+ * behind him, larger with each by the same share, as a thing that comes nearer is. Its sign stands over its head, and
+ * beside it once no room is left there. Behind the cage it was taken for shut in, its price tag on it (2026-12-24).
  */
 export function stoodAt<S extends Stood>(steps: number, home: S, hero: Stood, room: NearRoom): S {
-  const near = Math.min(1, Math.max(0, (FAR - steps) / (FAR - 1)));
+  const near = Math.min(1, Math.max(0, (FAR - steps) / (FAR - 1))), before = (FAR - 2) / (FAR - 1);
   const most = Math.min(BEHIND_HIM.tall * hero.height, hero.feet.y - BEHIND_HIM.up * hero.height - room.top), least = AWAY.tall * hero.height;
-  const height = least * (most / least) ** near;
+  const tall = (at: number): number => least * (most / least) ** at, height = tall(near);
   // Its way over the floor goes with its size, so it comes straight at him.
-  const way = (height - least) / (most - least);
-  const last = Math.max(hero.feet.x, room.clear + SKULL.left * most);
-  const x = home.feet.x + (last - home.feet.x) * (0.45 * near + 0.55 * way);
+  const way = (height - least) / (most - least), on = (height - least) / (tall(before) - least);
+  const cage = Math.min(home.feet.x, room.past + WIDE * tall(before));
+  const x = near > before ? Math.max(hero.feet.x, room.clear + SKULL.left * most) : home.feet.x + (cage - home.feet.x) * ((0.45 * near) / before + 0.55 * on);
   const y = hero.feet.y - hero.height * (AWAY.up + (BEHIND_HIM.up - AWAY.up) * way);
   const { w, h } = room.sign, over = y - height - 12, beside = over - h < room.top;
   const sign = beside ? { x: x + SKULL.right * height + 12 + w / 2, y: y - SKULL.up * height + h / 2 } : { x, y: over };
