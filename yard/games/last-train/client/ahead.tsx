@@ -36,6 +36,7 @@ import type { WorkKind } from "../mechanics/train/works-now.ts";
 import { WORK_KINDS } from "../mechanics/train/works-now.ts";
 import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import type { Lever } from "../mechanics/types.ts";
+import { HiredFace } from "./hired-face.tsx";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
 import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
@@ -657,7 +658,7 @@ const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.whe
  * One that does each turn what another card's says has that card's picture first.
  * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
  */
-export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; readonly chip: Rect; readonly most: number; readonly under: number }) {
+export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; /** The foe its card is, by its kind, where one joined the train. */ readonly hired: string | null; readonly chip: Rect; readonly most: number; readonly under: number }) {
   const { line, chip } = props;
   const look = MARK[useForm()];
   const words = props.face?.text ?? "";
@@ -666,7 +667,7 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
   const signs = lineGives(words, line);
   return (
     <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
-      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}><Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" /></span>}
+      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}>{props.hired !== null ? <HiredFace foe={props.hired} w={look.h * 1.8} h={look.h + 3} alt="" /> : <Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" />}</span>}
       <Glyph name="play-line" size={look.px} />
       {signs.map((s, i) => (
         <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
