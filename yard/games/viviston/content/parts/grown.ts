@@ -291,15 +291,16 @@ export const milkTeeth = part({
 
 /** Whether a throw of what it holds is its own: it threw, or had its act for it. */
 const throwing = (a: Hand): boolean => a.threw || !a.acted;
-/** The hands on something; `far`: those that hold those hands as well, all the way. */
+/** The hands on something, but for the one that throws it; `far`: those that hold those hands as well, all the way. */
 const crowd = (c: C, id: string, far: boolean): number => {
   const seen = c.holders(id).map((a) => a.id);
   if (far) for (const at of seen) for (const b of c.holders(at)) if (!seen.includes(b.id)) seen.push(b.id);
-  return seen.length;
+  return seen.length - 1;
 };
 export const heaveHo = part({
-  id: "heaveHo", name: "Linked Shoulder", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 5 },
-  text: "Its throw hurts {more} more for each hand on what it throws, this one too.",
+  id: "heaveHo", name: "Linked Shoulder", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 8 },
+  // Not for itself: thrown alone it is a Palm's throw (asked for so, 2026-12-24).
+  text: "Its throw hurts {more} more for each other hand on what it throws.",
   job: "a crowd into one throw",
   on: {
     weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
@@ -372,17 +373,17 @@ export const midwife = part({
 });
 
 export const badBlood = part({
-  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
-  text: "While it holds anything, every ship is hurt by as much as she bleeds.",
+  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: { x: 2 },
+  text: "While it holds anything, every ship is hurt by {x:times} as much as she bleeds.",
   job: "an open wound as the best weapon she has",
-  on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
+  on: { bled: (c, a, n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x * n.x, a); } },
   own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, she gets that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
     name: "Drains Them First", text: "The ships are hurt first. If no ship is left then, she bleeds nothing.",
     on: {
       bled: () => {},
-      after: (c, a) => {
-        const x = a.on === null ? 0 : c.bleeding();
+      after: (c, a, n) => {
+        const x = a.on === null ? 0 : c.bleeding() * n.x;
         if (x <= 0) return;
         for (const f of c.s.foes.slice()) c.hurt(f, x, a);
         if (c.s.foes.length === 0) c.win();
