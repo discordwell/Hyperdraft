@@ -190,7 +190,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const stoodNow = new Set<HTMLElement>();
   const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
   /** Where somebody is when the moment is over, and as high as he is then: whoever slid stands up again. */
-  const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number } => ((p) => ((at) => ({ at, head: at.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)));
+  const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number; /** How far under that his face begins: the boy's arms are over it. */ readonly arms: number } => ((p, h) => ((at) => ({ at, head: at.y - p.up - h, arms: Math.max(0, h - BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)), figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY);
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
@@ -218,7 +218,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   // With motion off a number stays where it is while others come to stand under it: it makes room for the notice, and for what they say ("7 x 5" lay on her "167", 12-24).
   const still: readonly Stood[] = glides ? [] : [...(notice === null ? [] : [notice]), ...saidIn(root)];
   // Under the bar there is no room over one who stands high: his number lay on his own face, and beside another it lay on hers ("-12, 3 x 4", a marker, 12-24).
-  const faces: readonly Stood[] = lone.length === 0 ? [] : now.who.filter((b) => !isThing(b) && !caged.has(b.uid)).map((b) => (({ at, head }) => ({ x: at.x, top: head, half: 24 * q, high: 46 * q }))(stoodAt(b)));
+  const faces: readonly Stood[] = lone.length === 0 ? [] : now.who.filter((b) => !isThing(b) && !caged.has(b.uid)).map((b) => (({ at, head, arms }) => ({ x: at.x, top: head, half: 24 * q, high: 46 * q + arms }))(stoodAt(b)));
   const clear = standClear(lone.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still, ...faces], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
   const places = new Map(lone.map((o, i) => [o.uid, clear[i]!]));
   if (still.length > 0) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [...still, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);

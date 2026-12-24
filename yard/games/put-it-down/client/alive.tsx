@@ -264,9 +264,12 @@ const WISPS = ["M18 100C2 78 34 62 20 40S10 16 22 0", "M22 100C38 80 8 64 22 44S
  * and the two under it feel it and heave it up again. All in px of the picture and in ms. A way with a minus before it is that picture turned round.
  */
 const FOLK = [
-  { id: "night", x: 905, first: "sits", ways: ["sits", "slides"] },
-  { id: "boy", x: 676, first: "stands", ways: ["stands", "slides", "climbs", "stands.waits", "sits.waits"] },
+  // He lies along the front edge and his arm hangs over it: further back he floated over the far one (a marker, 12-24).
+  { id: "night", x: 893, first: "sits", ways: ["sits", "slides"], low: 32, shade: { from: -0.08, to: 0.93, up: 9, h: 15 } },
+  { id: "boy", x: 676, first: "stands", ways: ["stands", "slides", "climbs", "stands.waits", "sits.waits"], low: 4, shade: { from: -0.6, to: 0.75, up: 0, h: 12 } },
 ] as const;
+/** Under whoever slides on his belly it lies close: beside him it ran out over the railing. */
+const SLID = { low: 14, shade: { from: 0.1, to: 0.9, up: 0, h: 11 } } as const;
 type Who = (typeof FOLK)[number]["id"];
 /** So much larger than on the board of a fight, beside the two who carry them here. */
 const GROWN = 1.42;
@@ -365,15 +368,16 @@ function OnTheLid({ still, k, x, y, from }: { readonly still: boolean; /** How l
   }, [still, k]);
   return (
     <div ref={root} data-on-lid="" style={{ position: "absolute", inset: 0, transformOrigin: `${x + from[0] * k}px ${y + from[1] * k}px` }}>
-      {FOLK.map(({ id, x: at, first, ways }) => (
+      {FOLK.map(({ id, x: at, first, ways, ...lies }) => (
         <div key={id} data-folk={id} style={{ position: "absolute", left: x + at * k, top: y + feet(at) * k, width: 0, height: 0 }}>
-          {ways.map((way) => ((p) => p !== null && (
-            <span key={way} data-way={way} style={{ position: "absolute", left: -(p.w / 2) * GROWN * k, bottom: -3 * k, width: p.w * GROWN * k, height: p.h * GROWN * k, opacity: way === first ? 1 : 0 }}>
-              <i style={{ position: "absolute", left: "8%", right: "8%", bottom: -3 * k, height: 11 * k, borderRadius: "50%", background: INK.lacquer, opacity: 0.45, filter: `blur(${2 * k}px)` }} />
+          {ways.map((way) => ((p, { low, shade }) => p !== null && (
+            <span key={way} data-way={way} style={{ position: "absolute", left: -(p.w / 2) * GROWN * k, bottom: -low * k, width: p.w * GROWN * k, height: p.h * GROWN * k, opacity: way === first ? 1 : 0 }}>
+              {/* As hard at its edge as every shadow of the painting, and to the left, away from the sun. */}
+              <i style={{ position: "absolute", left: `${100 * shade.from}%`, width: `${100 * (shade.to - shade.from)}%`, bottom: shade.up * k, height: shade.h * k, borderRadius: "50%", background: "#15245a", opacity: 0.72 }} />
               {/* The page that stands before the script has them too, as small copies: the lid was empty for the first seconds, and they are the joke (a marker, 12-24). */}
               <img src={p.url} alt="" draggable={false} {...(way === first ? { decoding: "sync", onLoad: (e) => (e.currentTarget.style.background = "none") } : {})} style={{ position: "relative", display: "block", width: "100%", height: "100%", background: ((small) => (small === null ? undefined : `url("${small}") 0 0 / 100% 100% no-repeat`))(way === first ? stillOf(p.url, p.w * GROWN * k) : null) }} />
             </span>
-          ))(painted(`foe.${id}.${way}`)))}
+          ))(painted(`foe.${id}.${way}`), way === "slides" ? SLID : lies))}
         </div>
       ))}
     </div>

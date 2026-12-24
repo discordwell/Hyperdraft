@@ -38,3 +38,12 @@ test("each half of the piano's front takes hold of its end, beside the grip", ()
   const page = drawn({ w: 1440, h: 800 }, "desk", (props) => <FightPage {...props} />, {}, RUN.fight());
   expect(page.match(/data-front="[01]"/g)).toEqual(['data-front="0"', 'data-front="1"']);
 });
+
+test("a key that was only pressed goes to the piano or to who stands on it, and not to the bare wall under it", () => {
+  // On a phone a tap on the wall put the crate on at his end, unasked (a marker, 12-24). The wall begins under the piano's wheels.
+  const table = { x: 0, y: 48, w: 844, h: 200 }, k = 0.59, r = { x: 16, y: 0, w: 1400, h: 450 }, l = layIn(r);
+  for (const h of [[7, 7], [7, 3], [2, 7]] as const) for (const [e, { rect }] of endsOf(r, k, table, h).entries()) {
+    const lid = (l.floor - 38 - ((h[e]! + (h[0] + h[1]) / 2) / 2) * l.u - 62) * k, wall = (l.floor - 38 - Math.min(h[e]!, (h[0] + h[1]) / 2) * l.u + 50) * k;
+    expect([h, e, rect.y < lid && rect.y + rect.h > lid, rect.y + rect.h > wall]).toEqual([h, e, true, false]);
+  }
+});

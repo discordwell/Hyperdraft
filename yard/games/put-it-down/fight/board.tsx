@@ -52,7 +52,12 @@ export const placesOf = (f: Fight, r: Rect): readonly Place[] => f.who.filter((w
  * The two ends, for a key that asks which: each half of the landing is one, all the height of it. A box round each mover's hands, and then round his half of the lid, let a key go
  * home that lay over the end while the finger that held it was over the box (BRIEF 5.148). `table`: where a key can be let go, on the page.
  */
-export const endsOf = (r: Rect, k: number, table: Rect): readonly Place[] => ENDS.map((e) => ((mid) => ({ name: `end-${e}`, rect: { ...table, x: e === 0 ? table.x : mid, w: e === 0 ? mid - table.x : table.x + table.w - mid }, says: e === 0 ? "his end" : "her end" }))(((layIn(r).x[0] + layIn(r).x[1]) / 2) * k));
+export const endsOf = (r: Rect, k: number, table: Rect, /** Of a key that is up and not dragged: how high the ends hang. A press takes it to the piano and to who stands on it, and not to the bare wall (a marker, 12-24). */ hang?: Two): readonly Place[] => ENDS.map((e) => ((l, mid) => {
+  const wide = { x: e === 0 ? table.x : mid, w: e === 0 ? mid - table.x : table.x + table.w - mid }, says = e === 0 ? "his end" : "her end";
+  if (hang === undefined) return { name: `end-${e}`, rect: { ...table, ...wide }, says };
+  const half = [hang[e], (hang[0] + hang[1]) / 2], top = Math.max(table.y, (yOf(l, Math.max(...half)) - THICK - BODY) * k);
+  return { name: `end-${e}`, rect: { ...wide, y: top, h: Math.min(table.y + table.h, (yOf(l, Math.min(...half)) + LEG) * k) - top }, says };
+})(layIn(r), ((layIn(r).x[0] + layIn(r).x[1]) / 2) * k));
 /** A strip of gold on the landing, by its middle: what takes the thing in the hand lies on one. */
 export type Gold = { readonly x: number; readonly y: number; readonly w: number; readonly turn: number };
 /**
@@ -188,6 +193,8 @@ function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; /*
   const wide = opens === undefined ? 44 : 66, x = e === 0 ? l.x[0] - 78 - wide : l.x[1] + 78;
   return (
     <>
+      {/* A shade behind them all: pale rungs before the pale rail of a stair could not be counted (a marker, 12-24). */}
+      <div aria-hidden="true" data-ladder-ground={e} style={at({ x: x - 7, y: yOf(l, TOP) - 13, w: wide + 14, h: (TOP - 1) * l.u + 26 }, { zIndex: 1, borderRadius: 12, background: INK.lacquer, opacity: 0.42 })} />
       {Array.from({ length: TOP }, (_, i) => i + 1).map((h) => {
         const key = `${props.prefix}lift:${e}=${h}`;
         const gone = h > f.reach[e], goes = !gone && h > end.reach[e], home = props.takes?.get(h);
@@ -539,7 +546,10 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
   const grabbed = useRef(0);
   /** The end that is in the hand: every rung it can go to is marked, and another way where somebody goes home. */
   const [inHand, setInHand] = useState<End | null>(null);
-  const rungs = useMemo(() => new Map(inHand === null ? [] : Array.from({ length: TOP + 1 }, (_, h) => h).flatMap((h) => ((act) => (door.read(f, act) === null ? [] : [[h, sendsHome(f, act)] as const]))(`lift:${inHand}=${h}`))), [inHand, f]);
+  /** With a mouse a grip that is only clicked says how it is taken: it nods the way it goes, and the rungs it can go to stay gold as long (a marker clicked it and nothing answered, 12-24). */
+  const [nods, setNods] = useState<End | null>(null);
+  const marks = inHand ?? nods;
+  const rungs = useMemo(() => new Map(marks === null ? [] : Array.from({ length: TOP + 1 }, (_, h) => h).flatMap((h) => ((act) => (door.read(f, act) === null ? [] : [[h, sendsHome(f, act)] as const]))(`lift:${marks}=${h}`))), [marks, f]);
   /** The end that was only tapped: its rungs open on the tap's click, or that click would fall on what has just opened. */
   const tapped = useRef<End | null>(null);
   /** The rung the hand asks for: as far as the hand has gone, so far goes the end, and no further than it can. */
@@ -552,11 +562,17 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
     for (let h = want; h !== f.h[e]; h += step) if (door.read(f, `lift:${e}=${h}`) !== null) return `${props.prefix}lift:${e}=${h}`;
     return null;
   };
+  useEffect(() => {
+    if (nods === null) return;
+    const done = setTimeout(() => setNods(null), 1300);
+    return () => clearTimeout(done);
+  }, [nods]);
   const drag = (e: End) => ({
     onPointerDown(v: PointerEvent) {
       grabbed.current = v.clientY;
       tapped.current = null;
       v.currentTarget.setPointerCapture(v.pointerId);
+      setNods(null);
       setInHand(e);
     },
     onLostPointerCapture: () => setInHand(null),
@@ -569,7 +585,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       v.currentTarget.releasePointerCapture(v.pointerId);
       const key = rungAt(e, v.clientY);
       props.look(null);
-      if (phone !== undefined && Math.abs(v.clientY - grabbed.current) < 6) return void (tapped.current = e);
+      if (Math.abs(v.clientY - grabbed.current) < 6) return void (phone !== undefined ? (tapped.current = e) : setNods(e));
       if (key !== null) props.press(key);
     },
     onClick: () => void (tapped.current === e && phone?.opens(e)),
@@ -593,7 +609,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       <Grand l={l} h={lain(now)} glide={glide} lid={f.lid} skate={now.skate} falls={then !== null && f.lid.includes("cake") && !end.lid.includes("cake")} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
-      {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={inHand === e ? rungs : null} />)}
+      {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={marks === e ? rungs : null} />)}
       <Behind f={now} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
       {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={countedIn(now).reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), 0)} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
@@ -630,7 +646,8 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       {/* Its half of the piano's front is the end as well: it is taken by any part of it (BRIEF 5.148), and the round grip only shows which way it goes. */}
       {then !== null && f.tips > 0 && ENDS.map((e) => (({ x, y, turn }, wide) => <div key={e} aria-hidden="true" data-front={e} data-tip-clear="" data-tip-through="" {...drag(e)} style={at({ x: x - wide / 2, y, w: wide, h: THICK }, { zIndex: 1, pointerEvents: "auto", cursor: "ns-resize", touchAction: "none", transformOrigin: "50% 0", transform: `rotate(${turn}deg)` })} />)(onLid(l, now.h, e === 0 ? PLACES / 4 - 0.5 : (3 * PLACES) / 4 - 0.5), (l.x[1] - l.x[0]) / 2))}
-      {then !== null && f.tips > 0 && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" data-tip-through="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 7, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d={now.h[e] === lowest(f, e) ? "M13 0l11 13H2ZM1 24h24v6H1Z" : now.h[e] < START ? "M13 0l11 13H2ZM13 34l11-13H2Z" : "M13 29l13-16H0Z"} fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
+      {nods !== null && props.glides && <style>{`@keyframes pid-nod { 0%, 100% { translate: 0 0 } 30% { translate: 0 var(--pid-nod) } 55% { translate: 0 0 } 78% { translate: 0 var(--pid-nod) } }`}</style>}
+      {then !== null && f.tips > 0 && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" data-tip-through="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 7, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", ...(nods === e && props.glides ? { ["--pid-nod" as string]: `${now.h[e] < START ? -34 : 34}px`, animation: "pid-nod 900ms ease-in-out" } : {}), background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d={now.h[e] === lowest(f, e) ? "M13 0l11 13H2ZM1 24h24v6H1Z" : now.h[e] < START ? "M13 0l11 13H2ZM13 34l11-13H2Z" : "M13 29l13-16H0Z"} fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
     </div>
     </>
   );

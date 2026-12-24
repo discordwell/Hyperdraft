@@ -212,6 +212,7 @@ export function FightPage(props: Props) {
   /** The card in the hand of the player that has nowhere to go yet. */
   const asking = useHandNow((n) => (n === null || n.by === "read" || n.key !== null ? null : n.uid));
   const inHand = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid));
+  const isUp = useHandNow((n) => n?.by === "up");
   // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
   const last = useRef<Shown | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
@@ -261,7 +262,7 @@ export function FightPage(props: Props) {
   /** A push held over somebody who can't be pushed says why he can't. */
   const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
   const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
-  if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table));
+  if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table, isUp ? f.h : undefined));
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
   const raisedAt = (uid: number, size: Size): Rect => {

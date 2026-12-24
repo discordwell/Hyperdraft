@@ -1,9 +1,9 @@
-# The key picture from nearer by, with the two of the first page on the lid. From yard/: python3 games/put-it-down/art/key.py FIRST.png OUT.png (FIRST: the picture the look was taken from, key.png up to 698bcc8f2b6)
+# The key picture from nearer by, with the two of the first page on the lid. From yard/: python3 games/put-it-down/art/key.py FIRST.png OUT.png [TITLE.webp] (FIRST: the picture the look was taken from, key.png up to 698bcc8f2b6; TITLE: the first page's picture with the same leg in the air)
 import sys
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 from pathlib import Path
-G=Path(__file__).resolve().parents[1]; FIRST,OUT=sys.argv[1:]
+G=Path(__file__).resolve().parents[1]; FIRST,OUT,TITLE=[*sys.argv[1:],None][:3]
 key=Image.open(FIRST).convert('RGB'); title=Image.open(f'{G}/art/bg.title.webp').convert('RGB')
 s=1672/1920; small=title.resize((1672,round(574*s)),Image.LANCZOS); a=np.asarray(key.convert('L'),float); b=np.asarray(small.convert('L'),float)
 off=min(range(0,941-b.shape[0]+1),key=lambda y:np.abs(a[y:y+b.shape[0],::7]-b[:, ::7]).mean()); print('offset',off,np.abs(a[off:off+b.shape[0]]-b).mean())
@@ -28,6 +28,9 @@ def new(d):
     l,r=lambda t:1624.5+(1642.5-1624.5)*t,lambda t:1703+(1697.5-1703)*t
     d.polygon([(l(0)+2,TOP-9),(r(0)-2,TOP-9),(r(0),TOP),(r(1),END-BY),(l(1),END-BY),(l(0),TOP)],fill=255); d.rectangle([1641,END-BY-1,1699,1030-BY],fill=255); d.rectangle([1652,1029-BY,1692,1050-BY],fill=255); d.ellipse([1653.5,1046-BY,1700,1092-BY],fill=255)
 big=Image.composite(short,big,soft(new,.7))
+if TITLE is not None:  # only where the leg is, so that the rest stays as it was
+    whole=big.crop((0,2*off,3344,2*off+2*b.shape[0])).resize(title.size,Image.LANCZOS); m=Image.new('L',big.size,0); ImageDraw.Draw(m).rectangle([1606,888,1724,1112],fill=255)
+    m=m.filter(ImageFilter.GaussianBlur(4)).crop((0,2*off,3344,2*off+2*b.shape[0])).resize(title.size,Image.LANCZOS); Image.composite(whole,title,m).save(TITLE,quality=92,method=6)
 
 # 2. The two on the lid, in the paint of the picture: its strokes over them, no green left at the edge of the cut, and a shadow as hard as everybody else's.
 def strokes(w,h):

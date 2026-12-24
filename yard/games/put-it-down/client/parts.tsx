@@ -15,6 +15,7 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld, thingPage } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { LIP, UNDO, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
@@ -267,7 +268,8 @@ const GETS = { reward: "Take", shop: "Buy" } as const;
 type Offered = { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: keyof typeof GETS; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean };
 /** Pointed at, it says the card's name as it stands on it, a tuned one's with its +. */
 function Gets({ p, on, held }: { readonly p: Offered; readonly on: On; readonly held: ReactNode }) {
-  const says = `${GETS[p.zone]} ${nameOf(p.id, p.level)}`, tip = useTip({ title: says, line: "" });
+  // A name alone took no hold: a finger that stayed on the key to have a word of it explained had bought it as it lifted (a stranger, 12-24).
+  const says = `${GETS[p.zone]} ${nameOf(p.id, p.level)}`, face = faceOf(p.id, p.level, p.uid), tip = useTip({ title: says, line: "", held: face.text }, { page: cardPage(face) });
   return <ActionButton actionKey={p.at} reason={p.shut} {...(p.shut === undefined ? { tip, label: says } : {})} attrs={{ "data-at": p.at }} {...on}>{held}</ActionButton>;
 }
 /** A card among the keys: as wide as two of them and risen over them. */
