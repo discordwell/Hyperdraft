@@ -43,11 +43,12 @@ describe("The Badger", () => {
     expect([t.head, t.lost, kinds(t), t.me.asleep]).toEqual(["Claw", CLAW, [], undefined]);
   });
 
-  it("digs in in place of his blow when her Work brings him down to a notch, and what stands on him then is what he does", () => {
-    const f = awake(3 * NOTCH + 1, ["pick"]), t = turnOf(f);
-    expect([t.head, t.lost, kinds(t)]).toEqual(["Dig In", 0, ["beds"]]);
+  // 2026-12-24, as asked: "He digs in after his blow and not in place of it". With the blow left out each notch she passed saved her one.
+  it("strikes when her Work brings him down to a notch as he would have, and then digs in, which is said before the Work", () => {
+    const f = awake(3 * NOTCH + 1, ["pick"]), t = turnOf(f), over = awake(FULL, ["pick"]);
+    expect([t.head, t.lost, kinds(t)]).toEqual(["Claw", turnOf(over).lost, ["beds"]]);
     expect(t.me.asleep).toEqual({ heals, turns: sleeps, woken: CLAW + angrier });
-    expect(headOf(f, f.foes[0]!, "")?.name, "with nothing laid he would strike").toBe("Claw");
+    expect(kinds(turnOf(awake(3 * NOTCH + 1, [])))).toEqual([]);
   });
 
   it("asleep and left alone heals each turn, strikes nobody, and is up by himself no angrier", () => {
@@ -79,16 +80,16 @@ describe("The Badger", () => {
   });
 
   // Healed back over the second notch by the first sleep, he goes down there once she has brought him to it again.
-  it.each([["still below the second as he is up digs in again, with a blow between", 2 * NOTCH - heals * sleeps - 5, "Sleep"], ["healed back over the second strikes on", 2 * NOTCH - 5, "Claw"]] as const)("down past two notches at once and %s", (_, hp, next) => {
+  it.each([["still below the second as he is up digs in again, with a blow between", 2 * NOTCH - heals * sleeps - 5, "beds"], ["healed back over the second strikes on", 2 * NOTCH - 5, undefined]] as const)("down past two notches at once and %s", (_, hp, then) => {
     let f = awake(hp, ["wall"]);
-    const seen: (string | undefined)[] = [];
-    for (let i = 0; i < sleeps + 3; i++) {
+    const seen: (readonly (string | undefined)[])[] = [];
+    for (let i = 0; i < sleeps + 2; i++) {
       const t = turnOf(f);
-      seen.push(t.head);
+      seen.push([t.head, ...kinds(t)]);
       f = nextTurn(f, t.next, []);
     }
-    const rest = Array.from({ length: sleeps }, () => "Sleep");
-    expect(seen).toEqual(["Dig In", ...rest, "Claw", next]);
+    const rest = Array.from({ length: sleeps }, (_, i) => ["Sleep", ...(i === sleeps - 1 ? ["up"] : [])]);
+    expect(seen).toEqual([["Claw", "beds"], ...rest, ["Claw", ...(then === undefined ? [] : [then])]]);
   });
 
   it("goes down once at each notch, though he has healed back over it", () => {

@@ -34,8 +34,8 @@
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
 //   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
-// - The Badger (2026-12-24, course/foes/badger.ts): a boss of the act. At each notch of his health he digs in, sleeps and
-//   heals, and what wakes him makes him hit harder. In his sett.
+// - The Badger (2026-12-24, course/foes/badger.ts): a boss of the act. At each notch of his health he strikes, digs in,
+//   sleeps and heals, and what wakes him makes him hit harder. In his sett.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
 //   In Marl's old diggings, and where the mule is cornered.
@@ -104,8 +104,9 @@ const FOES = {
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
-  // He has one blow, so the number on him asleep is the same from turn to turn.
-  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Dig In", null, { op: "mech", id: COURSE, ev: "beds", n: 1 }), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
+  // He has one blow, so the number on him asleep is the same from turn to turn. A fight saved while he dug in in place of
+  // it, his second move until 2026-12-24, goes on with a Claw.
+  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Claw", "bite", hit(18)), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 

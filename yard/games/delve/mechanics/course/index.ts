@@ -657,7 +657,7 @@ function mended(es: EncSim, n: number, by: EnemyUid): number {
 }
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
-const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your blocks", beds: "digs in and falls asleep" };
+const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your blocks" };
 
 export const course: Mechanic = {
   id: COURSE,

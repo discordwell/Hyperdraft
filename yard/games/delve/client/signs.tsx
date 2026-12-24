@@ -223,8 +223,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the card that wakes him: what each blow of his gains for good.
   wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
-  // After a blow of his; digging in in place of one is his move, over his head (`digsIn`, fight.tsx).
-  beds: { as: "tag", glyph: "asleep", title: "Digs in again", rank: 40 },
+  // After his blow: beside it over his head (table.tsx `dozesHead`), and under his feet where the dark hides that.
+  beds: { as: "tag", glyph: "asleep", title: "Then digs in", rank: 40 },
   // His turns over his back say it.
   up: { as: "ground", glyph: "got-up", title: "Up again", rank: 3 },
   // On the King, a number for each Miner this Work fells.

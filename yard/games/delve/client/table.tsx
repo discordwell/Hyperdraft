@@ -1064,7 +1064,7 @@ function statusNote(id: string): string {
 }
 
 /** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
-const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "eats-light", fells: "thrown", beds: "asleep" };
+const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "eats-light", fells: "thrown" };
 
 /**
  * A blow by its one sign, its number beside it: past her walls, or battering them, or a plain hit. A blow that batters wears
@@ -1402,6 +1402,11 @@ export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): 
 export function asleepHead(over: Intent | null, asleep: { readonly woken: number } | undefined): Intent | null {
   if (asleep === undefined || over === null || over.unread || !over.chips.every((c) => c.glyph === "health")) return over;
   return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, plus: true, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "hit-later", n: asleep.woken, times: 1, later: true, tip: `A hit or any noise wakes him, and he hits you for ${asleep.woken} this turn.` }] };
+}
+/** The head of a foe who goes to sleep once he has struck: beside his blow, the sign of it (2026-12-24, as asked: "the blow and beside it the small zZ that says he goes to sleep after it"). */
+export function dozesHead(over: Intent | null, signs: readonly { readonly kind: string }[] = []): Intent | null {
+  if (over === null || over.unread || over.chips.length === 0 || !signs.some((s) => s.kind === "beds")) return over;
+  return { ...over, chips: [...over.chips, { glyph: "asleep", n: null, times: 1, tip: "Then he digs in and falls asleep." }] };
 }
 /** Whether a head shows its foe asleep. */
 export const sleepsOn = (over: Intent | null): boolean => over?.chips.some((c) => c.ends === "asleep") === true;
