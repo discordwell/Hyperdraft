@@ -19,6 +19,7 @@ import { route } from "./route.ts";
 import type { Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
 import { saidOf } from "./stirs.ts";
+import { RoadUndo } from "./undo.tsx";
 
 /** Each sign's place in the corner, by the window alone. Without a map, as in a hunt opened by itself, her cards stand in its place, so that there is no hole. */
 export function cornerAt(form: DesignBox["form"], map: boolean): { readonly deck: Rect; readonly map: Rect; readonly wiki: Rect; readonly menu: Rect } {
@@ -64,6 +65,8 @@ export function RunCorner({ box, model, send }: ViewProps<Shape>) {
       {map && <MapButton opens={MAP_DRAWER} tip={here ? SAY.here : shell.drawer === MAP_DRAWER ? SAY.shut : SAY.map} style={button(at.map)}>{here ? drawn(mapArt, 46, 5) : opens(MAP_DRAWER, drawn(mapArt, 46, 5))}</MapButton>}
       <Seahorse asks={model.local.asks} send={send} each={each} at={lies(at.wiki)}>{drawn(seahorseArt, 28, 3)}</Seahorse>
       <SettingsButton style={button(at.menu)}>{bubble}{drawn(snailArt, 34, 9)}</SettingsButton>
+      {/* Laid with the signs, which stand still while one page turns into the next. */}
+      <RoadUndo m={model} box={box} left={box.size.w - wide} />
     </div>
   );
 }

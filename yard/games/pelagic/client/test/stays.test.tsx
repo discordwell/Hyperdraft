@@ -15,10 +15,11 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { game } from "../../content/index.ts";
 import { fresh, id, offered, runOf, shopping, taking } from "../../test/helpers/run.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { wentAfter } from "../brought.ts";
 import { WentNote } from "../deck.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import type { PgObs, PgState, Shape } from "../shape.tsx";
+import type { Model, PgObs, PgState, Shape } from "../shape.tsx";
 import { moveKey } from "../shape.tsx";
 import { Stays, kindsAsked, leavesRow, placeOfRow } from "../stays.tsx";
 
@@ -34,10 +35,10 @@ const obsOf = (store: Store<Shape>): PgObs => store.obs()!;
 const act = (store: Store<Shape>, key: string): void => expect(store.send({ kind: "act", key: key as ActionKey }), key).toBeNull();
 const homeOf = (o: PgObs): number[] => o.deck!.cards.filter((c) => c.home).map((c) => c.uid);
 /** What stands by her cards, on a desk or a phone. */
-function shown(store: Store<Shape>, form: "desk" | "phone" = "desk"): string {
+function shown(store: Store<Shape>, form: "desk" | "phone" = "desk", as: Partial<Model> = {}): string {
   const b = boxFor(form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form);
   if (!b.ok) throw new Error("no box");
-  const m = store.getSnapshot().model;
+  const m = { ...store.getSnapshot().model, ...as };
   const both = [createElement(Stays, { key: 1, m, box: b.box }), createElement(WentNote, { key: 2, m, box: b.box })];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, ...both)));
 }
@@ -94,6 +95,18 @@ describe("a card taken by hand", () => {
     act(store, moveKey(kindsAsked(obsOf(store))[0]!.card.uid as number, "home"));
     expect(kindsAsked(obsOf(store))).toEqual([]);
     expect(homeOf(obsOf(store))).toHaveLength(2);
+  });
+});
+
+describe("who came back by themselves", () => {
+  // Regression (a player, 2026-12-24): while the prize of Act 2's boss still stood, the note of the step into Act 3 read "Act 2 needs 12 cards".
+  it("is told with the act that asked for them, also while the page of the act before still stands", () => {
+    const o = obsOf(taken()), [one] = o.deck!.cards;
+    const before = { ...o, deck: { ...o.deck!, asks: [], cards: o.deck!.cards.map((c) => (c === one ? { ...c, home: true } : c)) } } as PgObs;
+    const after = { ...before, run: { ...o.run, act: 2 }, deck: { ...before.deck!, cards: o.deck!.cards, least: 12 } } as PgObs;
+    const store = taken(), went = wentAfter(null, { action: { t: "nextAct" } as never, before, after });
+    const local = { ...store.getSnapshot().model.local, went };
+    for (const m of [{ obs: after, shown: before, local }, { obs: after, shown: after, local }]) expect(shown(store, "desk", m)).toContain("Act 2 needs 12 cards: ");
   });
 });
 

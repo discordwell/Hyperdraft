@@ -74,5 +74,5 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   const back = atHome(c.before).filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
   const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
   const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
-  return back.length + grew.length > 0 ? { back, grew } : act === "travel" ? null : was;
+  return back.length + grew.length > 0 ? { back, grew, act: c.after.run.act, least: c.after.deck?.least ?? 0 } : act === "travel" ? null : was;
 }
