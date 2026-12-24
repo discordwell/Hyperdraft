@@ -129,7 +129,7 @@ export const hints: Hints = {
     slater: "Break its Shell before each turn in which it casts a half, because only what is left of it turns into Might. Leave no cast lying when it casts the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
     stag: "Moult on the turn it Throws you, because without Shell the fall takes nothing. Don't moult the turn before, while it gets its horns under you. Then put on all the Shell you can for the next turn, when it comes down on you.",
-    wallfish: "Moult while it is behind its door, because it cannot smell you there. Have Shell ready for the turn after the lid breaks, when the Dart comes.",
+    wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
     forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",

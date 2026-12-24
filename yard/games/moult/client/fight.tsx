@@ -250,7 +250,7 @@ function PlaySays(props: { readonly answer: number | undefined; /** What it does
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 7 }}>{b.times}×{b.n}</span>}
       {props.least && props.instead === undefined && <Glyph name="strikesFirst" size={22} style={{ marginLeft: 6 }} />}
       {props.answer !== undefined && <AtOnce n={props.answer} style={{ left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0" }} />}
-      {h !== undefined && <span data-region="heeds" role="img" aria-label={h.says} style={{ ...VELLUM, position: "absolute", display: "flex", alignItems: "center", gap: 4, ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "3px 9px", borderRadius: 0 }}><Glyph name={h.sign} size={28} />{h.n}</span>}
+      {h !== undefined && <span data-region="heeds" role="img" aria-label={h.says} style={{ ...VELLUM, position: "absolute", display: "flex", alignItems: "center", gap: 4, ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "3px 9px", borderRadius: 0 }}><Glyph name={h.sign} size={28} />{h.times === undefined ? h.n : `${h.times}×${h.n}`}</span>}
     </span>
   );
 }
