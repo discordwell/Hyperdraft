@@ -8,6 +8,7 @@ import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { layHand } from "../src/ui/hand/lay.ts";
+import { offCost } from "../src/ui/hand/NarrowFace.tsx";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
@@ -27,8 +28,8 @@ const face = (uid: number) => ({ uid, title: `Card ${uid}`, text: "", kind: "a k
 const row = { x: 0, y: 600, w: 700, h: 190 };
 const lay = (n: number) => layHand(n, row.w, { h: 186, w: 156, whole: 140 });
 const TABLE_RECT = { x: 0, y: 0, w: 700, h: 560 };
-const markup = (props: Pick<HandProps, "cards"> & Partial<HandProps>): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { up: null, onUp: () => {}, row, spots: lay(props.cards.length), table: { rect: TABLE_RECT, says: "the table" }, ...props })));
+const markup = (props: Pick<HandProps, "cards"> & Partial<HandProps>, of: object = store): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: of as never }, createElement(Hand, { up: null, onUp: () => {}, row, spots: lay(props.cards.length), table: { rect: TABLE_RECT, says: "the table" }, ...props })));
 const drawn = (n: number, over?: HandCard["over"]): string => {
   const cards: HandCard[] = Array.from({ length: n }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [], ...(i === 0 && over !== undefined ? { over } : {}) }));
   return markup({ cards });
@@ -156,4 +157,27 @@ it("leaves the card that is up its whole top, and room for its ring, in a row th
   // And the row has gone up by as much: each card stands where its place is on the page.
   expect(of('data-zone="hand"')[0]! + of('data-hand-card="4"')[0]!).toBe(row.y);
   expect(of('data-zone="hand"')[1]).toBe(row.h + of('data-hand-card="4"')[0]!);
+});
+
+// Regression (a lead's film, 2026-12-23): in a full hand the picture lay over a creature's numbers, which its game draws in
+// the card's top corner, and in a hand of twelve they lay on its cost.
+it("draws a game's marks of the top corner over the picture of a covered card, in what is in sight of it, clear of its cost", () => {
+  const cards: HandCard[] = Array.from({ length: 12 }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [] }));
+  const html = markup({ cards }, { ...store, skin: { ...store.skin, card: { ...store.skin.card, rarity: () => createElement("i", { className: "numbers" }) } } });
+  const first = html.slice(html.indexOf('data-hand-card="1"'), html.indexOf('data-hand-card="2"'));
+  expect(first.indexOf('class="numbers"')).toBeGreaterThan(first.indexOf("card-window"));
+  expect(/data-corner-marks=""[^>]*width:([\d.]+)px/.exec(first)?.[1]).toBe(String(lay(12)[0]!.inSight));
+
+  const cost = { x: 5, y: 5, w: 30, h: 24 };
+  expect(offCost({ x: 60, y: 5, w: 34, h: 22 }, cost), "beside it").toEqual({ x: 0, y: 0 });
+  expect(offCost({ x: 20, y: 5, w: 34, h: 22 }, cost), "on it").toEqual({ x: 0, y: 26 });
+  expect(offCost({ x: -8, y: 5, w: 55, h: 22 }, cost), "wider than the card").toEqual({ x: 10, y: 26 });
+  expect(offCost({ x: 20, y: 40, w: 34, h: 22 }, cost), "under it already").toEqual({ x: 0, y: 0 });
+});
+
+it("keeps the note of a raised card clear of the corners of the cards that lean beside it", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const clear = (lean: number): number => Number(/<div data-tip-clear="" aria-hidden="true" style="[^"]*top:(-?[\d.]+)px/.exec(markup({ cards, up: 1, spots: lay(3).map((s) => ({ ...s, lean })) }))![1]);
+  expect(clear(0)).toBe(row.y);
+  expect(clear(5)).toBeLessThan(row.y - 5);
 });

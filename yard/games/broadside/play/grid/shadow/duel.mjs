@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, follow, gripped, gunsOf, her, inMass, lasting, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, follow, gripped, gunsOf, her, inMass, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
@@ -53,6 +53,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
 const captainOf = (s) => (s.chair ? s : s.him)
 function judge(s) {
   if (s.over) return true
+  if (captainOf(s).lights <= 0) rule(s).falls?.(s) // he may be more than this one hull
   const all = [['him', s.him], ['me', s]]; if (all.every(([, q]) => q.lights <= 0)) { const [id, she] = all[s.chair ? 0 : 1]; she.lights = 1; say({ t: 'holds', id }) }
   for (const [id, q] of all) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
@@ -182,7 +183,7 @@ const footprint = (s, p, his, by, go = pace(p)) => {
   const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }, to = rule(s).pulls?.(s, q, his, p); if (to) { q.x += to[0]; q.y += to[1] }
   return hull(q)
 }
-const hull = (q) => [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [-1, 0, 1].map((o) => cell(q, t, o)))
+const hull = (q) => { const [aft, fore] = longOf(q), out = []; for (let t = aft; t <= fore; t++) for (let o = -1; o <= 1; o++) out.push(cell(q, t, o)); return out }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
   const h = bounded(s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, at), then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))

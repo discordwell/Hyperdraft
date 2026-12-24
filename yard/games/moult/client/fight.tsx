@@ -126,8 +126,8 @@ function Counter(props: { /** What it would be after a moult, while the moult is
 }
 
 /** A foe, or she, where the figure stands: pointing at it says what its plate says. */
-function FigureTip(props: { readonly foe: boolean; readonly name: string; readonly line: string; /** All that is on it, its own rules among that. */ readonly own: Parameters<typeof rulesOf>[0]; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) });
+function FigureTip(props: { readonly foe: boolean; /** Its page in the wiki. */ readonly page?: string; readonly name: string; readonly line: string; /** All that is on it, its own rules among that. */ readonly own: Parameters<typeof rulesOf>[0]; readonly rect: Rect }) {
+  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) }, props.page === undefined ? {} : { page: props.page });
   // A tip opens over no other foe, if there is room: his figure went under the words of the one beside him (a player, 2026-12-23).
   return <span {...tip} data-tip-spare={props.foe ? "foe" : undefined} aria-hidden="true" style={at(props.rect)} />;
 }
@@ -191,17 +191,26 @@ function Eats(props: { readonly at: Layout["window"]; readonly her: Placed; read
     </span>
   );
 }
-/** Those who are on their way in, how many, at the edge of the picture they come in by: red-edged in the turn that brings them. */
-function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; readonly turn: number; readonly frame: Rect; readonly rim: number; readonly phone: boolean }) {
-  const { more, frame, rim, phone } = props, tip = useTip({ title: "More on the way", line: more.says }, { focusable: true });
+/** Those who are on their way in, how many, at the edge of the picture they come in by: red-edged in the turn that brings them. Under the signs over the foes' heads (`heads`) where it would lie on one. */
+function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; readonly turn: number; readonly frame: Rect; readonly rim: number; readonly heads: readonly Rect[]; readonly phone: boolean }) {
+  const { more, frame, rim, phone } = props, off = rim + (phone ? 8 : 16), right = frame.x + frame.w - off, wide = (phone ? 60 : 90) + more.blows.length * (phone ? 66 : 90), high = phone ? 36 : 50;
+  const top = [...props.heads].sort((a, b) => a.y - b.y).reduce((y, h) => (h.x + h.w > right - wide && h.y < y + high && h.y + h.h > y ? h.y + h.h + (phone ? 4 : 8) : y), frame.y + off);
+  const tip = useTip({ title: "More on the way", line: more.says }, { focusable: true });
   return (
-    <span {...tip} data-region="on-the-way" role="img" aria-label={more.says} style={{ ...VELLUM, ...(more.turn === props.turn ? { borderColor: "var(--hot)" } : {}), position: "absolute", left: frame.x + frame.w - rim - (phone ? 8 : 16), translate: "-100% 0", top: frame.y + rim + (phone ? 8 : 16), padding: phone ? "3px 7px" : "5px 11px", display: "flex", alignItems: "center", gap: phone ? 4 : 7, zIndex: "calc(var(--z-live) + 1)" }}>
+    <span {...tip} data-region="on-the-way" role="img" aria-label={more.says} style={{ ...VELLUM, ...(more.turn === props.turn ? { borderColor: "var(--hot)" } : {}), position: "absolute", left: right, translate: "-100% 0", top, padding: phone ? "3px 7px" : "5px 11px", display: "flex", alignItems: "center", gap: phone ? 4 : 7, zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="arrive" size={phone ? 26 : 36} />
-      <span className="display" style={{ fontSize: phone ? 21 : 28, lineHeight: 1 }}>{more.n}</span>
+      {/* One who strikes as it comes is told by its blow, as over a foe's head; how many, only where that says more. */}
+      {(more.n > 1 || more.blows.length === 0) && <span className="display" style={{ fontSize: phone ? 21 : 28, lineHeight: 1 }}>{more.n}</span>}
+      {more.blows.map((b, i) => (
+        <span key={i} data-blow className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: phone ? 21 : 28, lineHeight: 1 }}>
+          <Glyph name="hit" size={phone ? 22 : 30} />
+          <span>{b.times > 1 && <span style={{ fontSize: "0.75em" }}>{b.times}×</span>}{b.n}</span>
+        </span>
+      ))}
     </span>
   );
 }
-/** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
+/** The man himself, sitting on the floor: nothing is under him, and over him what he means to do: nothing, then to go. */
 const MAN = "loy";
 /** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
 const BY_CARDS: ReadonlySet<string> = new Set(["follows", "offers"]);
@@ -580,12 +589,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
-          const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;
+          const means = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
           return o !== m.obs ? null : (
             <div key={e.uid}>
               <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />
               {/* On the phone his words are over his head, and what he means to do stands behind him. */}
-              {leaves !== null && <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={leaves.figure} intent={leaves.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
+              <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={means.figure} intent={means.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>
             </div>
           );
         }
@@ -605,14 +614,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(runs.shell)!} rect={shellAway(runs.shell, f)} />}
-            <FigureTip foe name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
+            <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
             <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
               <Means plate={plate} intent={sign} name={e.name} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: String(enemies.length > 1 ? Math.min(1.2, most) : 1.7), outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: `0 0 0 ${enemies.length > 1 ? 6 : 9}px var(--paper)` } : {}) }} />
               {/* Out of the row, so that the blow that comes stands over its beast. */}
               {across !== null && goes === null && <span style={{ position: "absolute", display: "flex", ...(stands?.other === "over" ? { left: 0, bottom: stands.second } : { left: `calc(100% + ${BESIDE}px)`, bottom: 0 }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
-            <AtFeet plate={plate} name={name} rect={f.plate} written={l.written!.get(f.id)!} ahead={ahead} />
+            <AtFeet plate={plate} name={name} page={`e:${e.enemy}`} rect={f.plate} written={l.written!.get(f.id)!} ahead={ahead} />
             {plays.length > 0 ? plays : atOnce !== undefined && <AtOnce n={atOnce} style={{ left: f.feet.x, top: f.plate.y - 44, translate: "-50% 0", zIndex: "var(--z-live)" }} />}
           </div>
         );
@@ -623,7 +632,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* A card held says there what it would do. */}
       {heldWays.length === 0 && deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} deed={d} f={f} phone={phone} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
-      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} phone={phone} />}
+      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}

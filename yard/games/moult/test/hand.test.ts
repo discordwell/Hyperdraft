@@ -1,4 +1,4 @@
-// A card in the hand reads what she deals with it now, whoever stands there and however many. A player with Lead Weights
+// A card in the hand reads what she deals with it now, whoever stands there and however many. A player with Lead Sinkers
 // read Cut at 10 against one foe and at 6 against two, and "Deal 0 damage" on every attack beside a Corpse-carrier
 // (2026-12-23). What a foe does to a hit is said over that foe while the card is held.
 

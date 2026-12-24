@@ -30,10 +30,16 @@ describe("the cards that ask for a second kind", () => {
     }
   });
 
-  it("St. Elmo's Fire strikes every foe as it burns, and only then", () => {
-    const [, burns] = nums("elmo") as [number, number], s = fight(["elmo", "kindling", ...FILL], three), foes = page(s).enemies.length;
+  it("St. Elmo's Fire strikes every foe as it burns, and burns by itself on 1 energy left", () => {
+    const [hits, , burns] = nums("elmo") as [number, number, number], s = fight(["elmo", "kindling", ...FILL], three), foes = page(s).enemies.length;
+    const at = (energy: number, card = "elmo") => play(withEnergy(fight([card, ...FILL], three), energy), "play:1:e1");
     expect(lost(play(s, "play:2", "chooseCard:1"))).toEqual(Array(foes).fill(burns));
-    expect(lost(play(s, "play:1:e1")).slice(1)).toEqual(Array(foes - 1).fill(0));
+    expect(lost(at(3))).toEqual([hits, ...Array(foes - 1).fill(0)]);
+    expect(page(at(3)).exhausted).toEqual([]);
+    expect(lost(at(2))).toEqual([hits + burns, ...Array(foes - 1).fill(burns)]);
+    expect(hand(play(quiet(at(2)), "endTurn:"))).toContain("St. Elmo's Fire");
+    // Upgraded, on 2 as well.
+    expect(page(at(3, "elmo+")).exhausted.map((c) => c.name)).toEqual(["St. Elmo's Fire"]);
   });
 
   it("St. Elmo's Fire goes round with Burn the Boats, a turn at a time", () => {

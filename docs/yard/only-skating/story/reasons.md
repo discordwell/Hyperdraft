@@ -78,7 +78,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 ### What stands by the road
 
 - **The wood chipper** is the Levy's: they tow it from street to street for the boards they take, and what is left of some lies under its
-  neck. It has got loose from them and will eat anything, once.
+  neck. It has got loose from them and will eat anything, once. It stands where the road stops, at The Teeming, Grown: they could not get it over the girder.
 - **The chalk ring** is how skaters leave word: whoever was here before her marked the thing that can be done something with.
 - **The oak bar at the gate** held it shut before the iron came. They took it out of its hooks and laid it over the pay chests.
 - **The far side of the pit** has a lamp on, and a telephone box: the road goes on there, and somebody still pays for the light.
@@ -103,6 +103,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   every winter.
 
 - **Lord Alabaster** lifts every good place to skate out of the world so that nobody can spoil it. The Deep End was one of them.
+- **The four pieces over the pool** (The Collection) are such places, cut out whole: a bowl, a rail, six stairs and a halfpipe. On a chain
+  nobody can skate them. Once one is down in the pool somebody can, so its kind counts double from then on.
 - **The Attendants** polish out what she leaves behind her, and would like her to stop leaving it.
 - **The critics, the framers and the Mummers** are there for his private view: the critics to review it, the framers to hang whatever she
   does well, the Mummers to play for the guests, with one part not cast, the one who falls.
@@ -168,7 +170,7 @@ People who would not stand together in this world need a sentence of their own.
 
 These hold together here and not yet on the page. Each needs a picture or a rule, so none is changed by a word.
 
-- **Why Wheels has a shop in the first pictures and a cart after them.** The Levy took the shop (scene `a1-call`, which no run plays). One
+- **Why Wheels has a shop in the first pictures and a cart after them.** The Levy took the shop, and no page says so. One
   picture after the zine, with no words, would do: the Levy carrying the shop out past her while she loads what is left on a cart.
 - **Why critics and framers are in a dome with a war outside.** Nothing shows that it is the night of his private view. The picture that
   opens Act 3 could: guests going in at the door with cards in their hands.

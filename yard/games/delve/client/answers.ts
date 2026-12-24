@@ -29,6 +29,6 @@ export const ANSWERS_CSS = `
 [data-catches] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 @media (hover: hover) {
   :hover > [data-catches] { opacity: 1; }
-  :is([data-stop], [data-way]):is(button):not(:disabled):hover { border-top-color: var(--edge) !important; border-left-color: var(--edge) !important; }
+  :is([data-stop], [data-way]):is(button):not(:disabled):hover { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 }
 `;

@@ -35,6 +35,16 @@ describe("SCP-682", () => {
     expect([turn.lost, fright(turn.after)]).toEqual([16, fright(before)]);
   });
 
+  it("says at what Fright its sign will change, and nothing once it has, in the cage or with its move gone", () => {
+    const brink = (f: FoeFight): number | undefined => lineOf(f, 0).foe?.brink;
+    const { before, after } = hurt(fight());
+    expect([brink(fight()), brink(before), brink(after)]).toEqual([GROWS.at, GROWS.at, undefined]);
+    const next = asShown(before).after;
+    expect(brink(next)).toBe(fright(next) + GROWS.at);
+    expect(brink(foeFight([{ key: "scp_682", in: true }], [], { bars: 90 }))).toBeUndefined();
+    expect(brink(fight({ before: (es) => void (es.enc.enemies[0]!.intent!.hesitate = true) }))).toBeUndefined();
+  });
+
   it("counts each turn's Fright by itself, and goes on with its own order after it", () => {
     const { before, after } = hurt(fight({ pile: Array.from({ length: 20 }, () => "surprise" as const) }));
     const next = asShown(before).after;

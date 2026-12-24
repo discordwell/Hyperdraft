@@ -18,7 +18,8 @@ import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { brink, grassAt, room as placeRoom, unitOf } from "./rooms.ts";
+import { HIS_HALL } from "./places/hall.ts";
+import { brink, room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
@@ -198,7 +199,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room.unit, wide, !p.lively || scene.open(performance.now()));
+      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
     if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
@@ -243,12 +244,12 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
 }
 
 /** The won fight's room behind her: `cells` across. */
-function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
+function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, open: boolean) {
   const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
   stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
-  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, grassAt(hour)]))), 0, high/unit, rw, low);
+  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, hour]))), 0, high/unit, rw, low);
   stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
-  if (lies !== null) drawLies(stamp, lies);
+  if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 const fought = cached(3, key => {
   const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
@@ -257,7 +258,7 @@ const fought = cached(3, key => {
 
 const edge = cached(3, key => brink(...JSON.parse(key) as Parameters<typeof brink>));
 
-const hall: Painting = (w, h) => placeRoom("hall", w, h);
+const hall: Painting = (w, h) => placeRoom("hall", w, h, false, undefined, undefined, HIS_HALL);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
 export function KingsHall() {
   return <Behind scene="king" place="hall" paints={hall} />;
@@ -392,7 +393,8 @@ export function Theatre(props: StageProps) {
       fitCanvas(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
       // Who the noise woke comes in over the course, where this picture does not reach: the page has one there for as long (den.tsx).
-      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
+      // So has it for the feet of the King's house.
+      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow], canvas[data-over-course]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
       over?.clearRect(0, 0, hollow!.width, hollow!.height);
       const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, over === null ? null : (image, x, y, w, h, alpha = 1) => {
         over.globalAlpha = alpha;
@@ -430,7 +432,7 @@ export function Theatre(props: StageProps) {
         return [parts];
       });
       // One that is felled takes its plate and marks with it (2026-12-22: "never stand over an empty place"): the page has
-      // them until its last act is told, and its body is up its thread or in the water by then.
+      // them until its last act is told, and its body is gone by then.
       for (const [who, gone] of stage.leaving()) {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) continue;
@@ -448,6 +450,12 @@ export function Theatre(props: StageProps) {
       });
       for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
       thrown = tossed;
+      // The number on the King's breastplate goes where that goes (skin/king-gold.ts).
+      const worn = stage.worn(), breast = worn === null ? null : document.querySelector<HTMLElement>(`[data-gold="${CSS.escape(worn.who)}"]`);
+      if (breast !== null) {
+        breast.style.translate = `${worn!.x}px ${worn!.y}px`;
+        breast.style.rotate = `${worn!.turn}deg`;
+      }
       const dusk = document.querySelector<HTMLElement>("[data-dusk]");
       if (dusk !== null) dusk.style.opacity = String(stage.dusk());
       for (const parts of moved) if (!now.includes(parts)) {

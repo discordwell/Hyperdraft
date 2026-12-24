@@ -50,13 +50,14 @@ export const withNone = (dress: DealDress): string => dress.words.again?.none ??
 function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly won: number; readonly send: Send<G>; readonly style: CSSProperties }) {
   const store = useStore();
   const dress = useDress();
-  const { Card, words, rule } = dress;
+  const { Card, words, rule, shows } = dress;
   const phone = useForm() === "phone";
   const [over, setOver] = useState(false);
   const [focus, setFocus] = useState(false);
   const { deal } = props;
   const name = deal?.name ?? words.none.title;
-  const tip = useTip({ title: name, line: (deal === null ? undefined : rule?.(deal)) ?? `Start a new run on Hard${deal === null ? withNone(dress) : ` with this ${oneDeal(dress)}`}.` });
+  const extra = deal === null ? undefined : shows?.(deal);
+  const tip = useTip({ title: name, ...(extra === undefined ? {} : { extra }), line: (deal === null ? undefined : rule?.(deal)) ?? `Start a new run on Hard${deal === null ? withNone(dress) : ` with this ${oneDeal(dress)}`}.` });
   return (
     <button
       type="button"
@@ -126,16 +127,31 @@ function wallTip(m: DealMark, open: boolean, dress: DealDress): TipWords {
   return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? (dress.told?.(m) ?? `You have won with it ${times(m.won)}.`) : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
 }
 
-/** One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. */
+/**
+ * One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. On a phone
+ * it takes a finger on the air round it too, a tap's size in all, and looks and lies as it did (as asked, 2026-12-23).
+ */
 function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number; readonly wall: () => HTMLElement | null }) {
   const dress = useDress();
   const { Mark } = dress;
   const m = props.mark;
   const words = wallTip(m, props.open, dress);
   const tip = useTip(words, { anchor: props.wall });
+  const air = useForm() === "phone" ? Math.max(0, (PHONE.tap - props.size) / 2) : 0;
   return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>
+    <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", boxSizing: "content-box", width: props.size, height: props.size, ...(air === 0 ? {} : { padding: air, margin: -air }) }}>
       <Mark mark={m} size={props.size} />
+    </span>
+  );
+}
+
+/** The one mark in the wall's place before he has met any: what opens them stands in its tooltip, no sentence beside it (as asked, 2026-12-23). */
+function ClosedMark(props: { readonly mark: DealMark; readonly line: string; readonly shown: boolean; readonly size: number }) {
+  const { Mark, words } = useDress(), { size } = props;
+  const tip = useTip({ title: words.wall, line: props.line });
+  return (
+    <span {...(props.shown ? { ...tip, role: "img", "aria-label": `${words.wall}. ${props.line}`, "data-region": "deals-closed" } : { "aria-hidden": true })} style={{ display: "inline-flex", width: size, height: size, ...(props.shown ? {} : { visibility: "hidden" }) }}>
+      <Mark mark={props.mark} size={size} />
     </span>
   );
 }
@@ -144,21 +160,21 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
  * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
  * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx); `met`: one
  * the page lays out before its turn (`DealOffer` `first`), which is met by that.
- * Before he has met any, a game may have one small line there in its place (`DealDress.words.closed`). Regression (a fresh
- * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
+ * Before he has met any, a game may have one mark there in its place, which says what opens them (`DealDress.words.closed`). Regression (a fresh
+ * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use. It
+ * comes once a run has ended in this browser: on the first run it named a thing told nowhere (2026-12-23).
  */
 export function DealWall(props: { readonly shown?: boolean; readonly met?: string | null }) {
-  const deals = useStore().dealsNow();
+  const store = useStore();
+  const deals = store.dealsNow();
   const { words } = useDress();
   const phone = useForm() === "phone";
   const wall = useRef<HTMLDivElement>(null);
   if (deals === null) return null;
-  if (words.closed !== undefined && deals.offered.length === 0 && !deals.wall.some((m) => m.seen))
-    return (
-      <span className="small" {...(props.shown === false ? { "aria-hidden": true, style: { visibility: "hidden" } } : { "data-region": "deals-closed" })}>
-        {words.closed}
-      </span>
-    );
+  if (words.closed !== undefined && deals.offered.length === 0 && !deals.wall.some((m) => m.seen)) {
+    if (store.past.last.length === 0) return null;
+    return <ClosedMark mark={{ ...deals.wall[0]!, won: 0, tried: false, seen: false }} line={words.closed} shown={props.shown !== false} size={phone ? 34 : 44} />;
+  }
   const size = phone ? 34 : 44;
   return (
     <div ref={wall} {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>

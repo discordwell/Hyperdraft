@@ -1,0 +1,47 @@
+# Going back
+
+The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act
+boss! It should also let you undo shopping decisions and choices when you haven't moved on yet".
+
+## What the player gets
+
+| | On Regular | On Hard |
+| --- | --- | --- |
+| UNDO goes back over | everything: plays, draws, the foes' turns, whole fights, rewards, shops, events, the map, and a run just lost | plays, and what was chosen at a stop, until he moves on |
+| It stops at | the act's start: the moment after the last act's boss fell | the first step that showed something nobody could have known |
+| The button | stands on every page of a run, grey only at the act's start, where its words say why | is there while something can go back |
+
+- **One press is one step.** The button's words say where it leads: "Back to turn 3: before Brace."
+- **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of this
+  fight, and for each fight and stop before it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
+- **Forward again** by the same list, Ctrl+Shift+Z, Command+Shift+Z or Ctrl+Y, until he does something else.
+- **The luck stays the same.** The same play after going back draws the same cards.
+- **A lost run goes on.** UNDO on its last page leads back into the fight, and the run is a run again: its save, its wins in a row, its record.
+- **A page he comes back to stands finished.** No film, no card flying in, no counting, no sting.
+- The save keeps all of it over a reload.
+
+## What a game writes
+
+Most of it needs nothing. Look at these five:
+
+1. **`engine.undoable(action, log, before)`** says for both difficulties what can be taken back. A game on `packages/core` asks core's
+   `takesBack(game, before, action, log)` at its stops: it takes the step on eight copies of the run whose hidden cards and rolls are drawn
+   anew, and says no where the page would have shown something else. `harness/scaffold` has it written.
+2. **`<UndoButton>` where the game's own table wants it.** The shell draws one beside the corner's signs on every page whose game has none, never two.
+   Outside a fight a game may place its own while `undoStands(snap)` says so. A button drawn without `<UndoButton>` calls `useOwnUndo()`.
+3. **`snap.shell.back`** is true on a page he came to by going back. What a game plays by itself as a page opens (a film, an arrival, a sum that counts) asks it
+   and stands at its end. CSS animations that end are finished by the shell; those that run for ever are left alone.
+4. **A stage that remembers.** One who is dead, gone or on the move in the game's own scenery has to come back when the scene says so, on the same page and in the
+   same fight. In Last Train the train stayed dead in the fight UNDO had brought back, and its foes stood off the page.
+5. **`engine.marks` with `act: true`** on the fight that ends an act: `coreMarks` does it. Without it Regular goes back to the run's start.
+
+`GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
+name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
+stands behind it. Without it a line has the glyph named as the kind is, or none.
+
+## What is recorded
+
+- On Regular a run's lines wait in the browser until they can no longer be taken back: they go at an act's end and at the run's. The header says `free: true`.
+- A run that was lost, gone back into and ended again is one run with a second end. The action after the first end says `back`: the number of the action it
+  follows. `readRunLog` gives the actions that stand and the last end, and counts the ends before it in `ends`.
+- The run-log service (`yard/tools/play-server`) is deployed with the site, a game by itself. One from before 2026-12-24 refuses `free`: the browser then sends the run once more without it. It takes nothing past a run's first end.

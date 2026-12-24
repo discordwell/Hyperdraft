@@ -222,6 +222,8 @@ export class DragStore {
   private back: DragBack | null = null;
   private backs = 0;
   private laid: DragState | null = null;
+  /** How far over where the pointer holds it the card is drawn (DragLayer.tsx `foot`). */
+  private hung = 0;
   private stands: Rect | null = null;
   private readonly listeners = new Set<() => void>();
   /** How large the page draws the held card where it is held, handed in by the layer that draws it (DragLayer): a card that leaves from there leaves at that size. */
@@ -237,7 +239,7 @@ export class DragStore {
   /** Where a held card is drawn. */
   private drawn(s: DragState): Rect {
     const d = drawnAt(s, this.sizeAt?.(s) ?? null);
-    return { x: d.x - d.grab.x, y: d.y - d.grab.y, w: d.w, h: d.h };
+    return { x: d.x - d.grab.x, y: d.y - d.grab.y - this.hung, w: d.w, h: d.h };
   }
 
   getBack = (): DragBack | null => this.back;
@@ -255,6 +257,11 @@ export class DragStore {
     const s = this.laid ?? (this.state?.carried === true ? this.state : null);
     return s?.uid === uid ? (this.stands ?? this.drawn(s)) : null;
   };
+
+  /** Told by what draws it. */
+  hangs(over: number): void {
+    this.hung = over;
+  }
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
   drop(held: DragState, ask: () => DropResult): DropResult {
@@ -349,7 +356,7 @@ export function slides(row: Row, dx: number, dy: number): boolean {
 }
 
 /** What stands under a point for a card lifted from `from`, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
-function landing(from: string, home = false): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
+function landing(from: string, home = false, near?: Parameters<typeof startDrag>[0]["near"]): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
   let targets: DropTarget[] = [];
   let hand: Rect | null = null;
   return {
@@ -358,7 +365,7 @@ function landing(from: string, home = false): { readonly measure: () => void; re
       if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
     },
     over: (p) => {
-      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP);
+      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : (targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP) ?? near?.(targets, p, hand) ?? null);
       return { over: t?.name ?? null, on: t?.rect ?? null };
     },
   };
@@ -436,6 +443,8 @@ export function startDrag(opts: {
   readonly away?: boolean;
   /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
+  /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
+  readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
@@ -458,7 +467,7 @@ export function startDrag(opts: {
     const r = row!.getBoundingClientRect();
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
-  const { measure, over: landsOn } = landing(opts.from, opts.away);
+  const { measure, over: landsOn } = landing(opts.from, opts.away, opts.near);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
   const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });

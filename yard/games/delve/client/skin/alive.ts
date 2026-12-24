@@ -26,6 +26,13 @@ export const seedOf = (who: string): number => [...who].reduce((n, c) => noise(n
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
 
+/** A thing's picture at a step, and where its top left lies then. */
+type Laid = { readonly r: Raster; readonly x: number; readonly y: number };
+function laid(o: Thing, step: number): Laid | null {
+  const r = o.at(step), [x, y] = r === null || o.to === undefined ? [0, 0] : o.to(step);
+  return r === null ? null : { r, x: o.x+x, y: o.y+y };
+}
+
 /** All that lives in a picture, what gives light first and what stands in it over that. */
 export class Alive {
   private readonly things: readonly Thing[];
@@ -42,13 +49,13 @@ export class Alive {
   }
 
   /** What lies over the picture at a step, the lowest first, each by its top left in the picture's cells: as at rest where it touches one of `clear`. */
-  at(step: number, clear: readonly Rect[] = []): readonly { readonly r: Raster; readonly x: number; readonly y: number }[] {
-    return this.things.flatMap((o) => { const r = o.at(clear.some(c => meet(o, c)) ? 0 : step); return r === null ? [] : [{ r, x: o.x, y: o.y }]; });
+  at(step: number, clear: readonly Rect[] = []): readonly Laid[] {
+    return this.things.flatMap((o) => laid(o, clear.some(c => meet(o, c)) ? 0 : step) ?? []);
   }
 
   /** The way to paint it on a canvas `ctx` that has the picture on the whole of it: only what changed since the last time, whole pixels of the canvas at a time. */
   on(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement): Paints {
-    const { things, light } = this, shown: (Raster | null)[] = things.map(() => null);
+    const { things, light } = this, shown: (Laid | null)[] = things.map(() => null);
     const cx = ctx.canvas.width/picture.width, cy = ctx.canvas.height/picture.height;
     /** The first pixel of the canvas whose middle lies in the cell. */
     const first = (cell: number, size: number) => Math.ceil(cell*size-.5);
@@ -67,9 +74,9 @@ export class Alive {
     };
     return { ahead, step: (step) => {
       const changed = things.filter((o, i) => {
-        const now = o.at(step), was = shown[i];
+        const now = laid(o, step), was = shown[i]!;
         shown[i] = now;
-        return now !== was;
+        return now?.r !== was?.r || now?.x !== was?.x || now?.y !== was?.y;
       });
       if (changed.length === 0) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -77,7 +84,7 @@ export class Alive {
       ctx.imageSmoothingEnabled = false;
       for (const o of changed) {
         put(picture, 0, 0, o);
-        things.forEach((b, i) => { if (shown[i] !== null && meet(o, b)) put(surface(shown[i]!, light), b.x, b.y, o); });
+        things.forEach((b, i) => { const on = shown[i]!; if (on !== null && meet(o, b)) put(surface(on.r, light), on.x, on.y, o); });
       }
     } };
   }

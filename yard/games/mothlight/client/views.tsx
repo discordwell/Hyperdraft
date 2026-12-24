@@ -13,6 +13,7 @@ import type { Does } from "./skin/light.ts";
 import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
+import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { foesAhead, placesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
@@ -24,6 +25,7 @@ import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
 import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
+import { withTrial } from "./trial-pages.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
@@ -31,7 +33,7 @@ import { phoneFight } from "./phone/layout.ts";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
-import { NewRun, Title } from "./pages/title.tsx";
+import { DealsPage, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
@@ -68,7 +70,7 @@ function Corner({ box, model }: Props) {
   const o = pageObs(model);
   if (o === null) return null;
   const cards = o.screen.view === "encounter" ? o.owned.length : model.view?.deck?.length ?? o.owned.length;
-  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && model.shell.undoDepth > 0} />;
+  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && undoStands(model)} />;
 }
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
@@ -210,10 +212,9 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return withLesson({
-    deals: DEALS_DRESS,
+  return withTrial(withLesson({
+    deals: { ...DEALS_DRESS, Page: DealsPage },
     title: Title,
-    newRun: NewRun,
     run: at(Run),
     layer: layerOf,
     fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),
@@ -229,7 +230,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, bar: true } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  });
+  }));
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {

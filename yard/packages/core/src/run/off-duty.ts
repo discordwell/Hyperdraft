@@ -69,8 +69,9 @@ export function upgradable(game: Game, run: RunState): CardInstance[] {
  */
 export const practisable = (def: CardDef): boolean => def.type !== "junk" && def.basic !== true && def.oneForm !== true;
 
-/** The cards of the deck this work can be done to, or of those named (`of`). */
-export function workable(game: Game, run: RunState, does: DeckWork, of?: readonly CardUid[]): CardInstance[] {
+/** The cards of the deck this work can be done to, or of those named (`of`); none where she has not the money it costs. */
+export function workable(game: Game, run: RunState, does: DeckWork, { of, costs = 0 }: { readonly of?: readonly CardUid[]; readonly costs?: number } = {}): CardInstance[] {
+  if (costs > run.gold) return [];
   if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
   if (does === "upgrade") return upgradable(game, run);
@@ -86,7 +87,7 @@ export function studyActions(game: Game, state: GameState): Action[] {
   if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
   if (screen.does === "leavePiece") return piecesToLeave(state.run, screen.piece!).map((p) => ({ t: "leavePiece", kind: p.kind }));
   const does = screen.does ?? "upgrade";
-  const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen.of).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
+  const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
   return out;
 }
@@ -99,10 +100,11 @@ function studyDone(sim: Sim): void {
   nextChoice(sim, screen.then);
 }
 
-/** Work a case paid. */
-function doWork(sim: Sim, does: DeckWork, uid: CardUid, of?: readonly CardUid[]): void {
+/** Work a case paid, or that is paid for (`on.costs`). */
+function doWork(sim: Sim, does: DeckWork, uid: CardUid, on: { readonly of?: readonly CardUid[]; readonly costs?: number }): void {
   const run = sim.state.run;
-  if (!workable(sim.game, run, does, of).some((c) => c.uid === uid)) throw new Error(`${does} cannot be done to card ${uid}`);
+  if (!workable(sim.game, run, does, on).some((c) => c.uid === uid)) throw new Error(`${does} cannot be done to card ${uid}`);
+  if (on.costs !== undefined) gainGold(sim, -on.costs);
   if (does === "upgrade") return raiseTier(sim, uid);
   if (does === "remove") {
     delete run.deck[uid];
@@ -138,7 +140,7 @@ export function studyAction(sim: Sim, action: Action): void {
       return;
     }
     if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
-    doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen.of);
+    doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen);
     settleRun(sim, "card");
     screen.left -= 1;
     // A card worked on is the thing taken: the others are left.
@@ -146,7 +148,7 @@ export function studyAction(sim: Sim, action: Action): void {
       delete screen.back;
       screen.then!.queue.shift();
     }
-    if (screen.left === 0 || workable(game, state.run, does, screen.of).length === 0) studyDone(sim);
+    if (screen.left === 0 || workable(game, state.run, does, screen).length === 0) studyDone(sim);
     return;
   }
   if (action.t === "finishStudy") {

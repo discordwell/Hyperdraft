@@ -16,7 +16,8 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
-import { carries, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
+import { carries, isThere, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sew } from "./sewn.ts";
 import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
@@ -46,7 +47,7 @@ const NAMED = "small[data-region]";
 /** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
-const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal]';
+const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal], [data-sets-out]';
 /** Longer than the shell takes to begin a run whatever happens. */
 const GONE_MS = 4000;
 /** What lies over every page of a run, and is not the page's own. */
@@ -255,10 +256,25 @@ function risesIn(home: HTMLElement, pace: number): readonly Animation[] {
   return all;
 }
 
+/** On the way back the page before stands as it was left: nothing sails, comes in or is laid out again, and this one only fades off it. */
+const BACK_MS = 140;
+function goesBack(el: HTMLElement, home: HTMLElement, pace: number): void {
+  left?.copy.remove();
+  left?.dark?.remove();
+  left = cornerStood = null;
+  isThere();
+  const copy = copyAsItStands(el), over = (): void => copy.remove();
+  copy.style.zIndex = "3";
+  home.append(copy);
+  rollsTo(copy);
+  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: BACK_MS * pace, fill: "forwards" }).finished.then(over, over);
+}
+
 /** The page `el` is about to be taken off: a copy of it stands in its place until the next page is there. */
-function leave(el: HTMLElement, form: PageForm, pace: number): void {
+function leave(el: HTMLElement, form: PageForm, pace: number, back: boolean): void {
   const home = el.parentElement;
   if (pace === 0 || home === null || !moves(el)) return;
+  if (back) return goesBack(el, home, pace);
   setsOut(el, form === "covered", pace);
   left?.copy.remove();
   left?.dark?.remove();
@@ -399,12 +415,13 @@ function noPressIn(el: HTMLElement, ms: number): Animation {
 }
 
 export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivElement | null> {
-  const page = useRef<HTMLDivElement>(null), now = useRef({ form, pace });
+  const page = useRef<HTMLDivElement>(null), now = useRef({ form, pace }), store = useStore(), back = (): boolean => store.getSnapshot().shell.back === true;
   now.current = { form, pace };
   useLayoutEffect(() => {
     const el = page.current;
     if (el === null) return;
-    const { form: into, pace: takes } = now.current;
+    const { form: into } = now.current, takes = back() ? 0 : now.current.pace;
+    if (back()) el.dataset["stands"] = "";
     const last = el.dataset["region"] === "ending", over = corner();
     if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
@@ -434,10 +451,11 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     };
     el.addEventListener("pointermove", moved);
     let going: ReturnType<typeof setTimeout> | undefined;
-    const pressed = (e: Event) => {
+    const pressed = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
       keepCorner();
-      if (e.target.closest(SETS_OUT) !== null && now.current.pace > 0) {
+      // The second click of a double one begins nothing on the title: it has only just been asked there (the shell's starts.ts, `SURE_MS`).
+      if (e.target.closest(SETS_OUT) !== null && e.detail < 2 && now.current.pace > 0) {
         el.dataset["going"] = "";
         clearTimeout(going);
         going = setTimeout(() => { delete el.dataset["going"]; }, GONE_MS);
@@ -465,7 +483,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       clearTimeout(going);
       el.removeEventListener("click", pressed, true);
       el.removeEventListener("pointermove", moved);
-      leave(el, now.current.form, now.current.pace);
+      leave(el, now.current.form, now.current.pace, back());
     };
   }, []);
   return page;
