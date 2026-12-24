@@ -46,6 +46,8 @@ const CSS = `
 .wk .wk-ask, .wk .wk-say, .wk .wk-tag { ${PAPER}; border-radius: 0; clip-path: ${WIDE}; }
 .wk .wk-ask:focus-within { box-shadow: none; }
 .wk .wk-found { ${PAPER}; border-radius: 0; }
+/* The foot of an answer lies over its words as they are scrolled: the same paper, not a paler piece. */
+.wk[data-form="desk"] .wk-found .wk-shown:not(.wk-alone) .wk-leads { ${PAPER}; }
 .wk .wk-tag { clip-path: ${STRIP}; }
 .wk .wk-btn::before, .wk .wk-switch button::before, .wk .wk-chip::before, .wk .wk-tab.wk-on::before { border-radius: 0; clip-path: ${STRIP}; }
 .wk .wk-btn::before, .wk .wk-switch button[aria-pressed="true"]::before, .wk .wk-chip[aria-pressed="true"]::before, .wk .wk-tab.wk-on::before { ${PAPER}; }

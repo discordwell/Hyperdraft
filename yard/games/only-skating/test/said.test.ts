@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { blowsOf, gameForRun, intentHidden } from "../../../packages/core/src/index.ts";
+import { blowsOf, endTurnPlan, gameForRun, intentHidden, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { FIGHT_KEYS, STARTER } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { lineAmountNow } from "../mechanics/line/observe.ts";
 import { closesAnyway } from "../mechanics/line/ride.ts";
@@ -355,5 +356,29 @@ describe("what is coming at her is what comes", () => {
     expect(d.says).toBeNull();
     expect(d.gives).toBeGreaterThan(viewOf(s).closing.next);
     expect(endTurn(game, d.then, "ride").state.run.hp).toBe(999);
+  });
+
+  // Regression (2026-12-24, the wiki's answers played again): of Long Masks who hid their move both cards said "4 now" and 74 came, and at Lord
+  // Alabaster's Collection Come At Me said 12 and gave 22, since its own flip changes what the place does.
+  it("in every fight, on its first turn and after a ride with a trick up: each card gives what it says, and says \"?\" where RIDE ON does", () => {
+    const wrong: string[] = [], CARDS = { duck: "Duck!", come_at_me: "Come At Me" } as const, KEYS = ["duck", "come_at_me"] as const;
+    let hidden = 0, hung = 0;
+    for (const f of FIGHT_KEYS) {
+      const first = plantHand(game, unhurt(spotFight(f, {}, [...STARTER, ...KEYS])), KEYS), up = tricksFor(first, [[2, "spin"], [2, "flip"]]);
+      const rode = endTurn(game, up, "ride").state, bare = (s: GameState, held: number): GameState => edit(game, plantHand(game, s, KEYS), (es) => { es.enc.player.block = 0; lineIn(game, es.state).held = held; });
+      for (const [at, s] of Object.entries({ first, up, ...(rode.screen.screen === "encounter" ? { rode: bare(rode, 0), hanging: bare(rode, 14) } : {}) })) {
+        const hides = endTurnPlan(gameForRun(game, s.run), s, "ride")?.unknown.some((u) => u.why === "hiddenIntents") === true;
+        const count = (x: GameState): number => read(game, x).enc.player.block + lineIn(game, x).trickPoints;
+        for (const k of KEYS) {
+          const view = observe(game, s).screen, uid = inHand(game, s, k)[0]!, gives = count(play(game, s, uid).state) - count(s);
+          const says = view.view === "encounter" ? /\((\d+|\?) now\)/.exec(view.hand.find((c) => c.name.startsWith(CARDS[k]))?.text ?? "")?.[1] : undefined;
+          if (says !== (hides ? "?" : `${gives}`)) wrong.push(`${f}, ${at}: ${CARDS[k]} says ${says} and gives ${gives}${hides ? ", with a move hidden" : ""}`);
+        }
+        if (hides) hidden++;
+        if (at === "hanging" && !hides) hung++;
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect([hidden > 0, hung > FIGHT_KEYS.length / 2]).toEqual([true, true]);
   });
 });

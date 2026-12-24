@@ -190,8 +190,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
 `client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
-what it does to them, and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
-(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's, a debt's.
+what it does to them, with the debt it lets go ("Trooper takes 6, and the Catch lets one go."), and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
+(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's.
+While one of them hides his move, RIDE ON's number is "?", and so is the one in the words of a card that counts what is coming (Duck!, Come At Me).
 `client/test/bill.test.tsx` plays many random turns of every fight, adds up the page and the splash's words, and holds the two sentences to 190 letters.
 
 | What costs or gives | Where it stands | How |
@@ -225,8 +226,11 @@ what it does to them, and what it costs her now. The splash on them says in one 
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
-  Ditch's flood takes, the one who leaves the Play, those who go home.
+  who falls has the sign of it on his bar, with one more beside it for each other foe the same landing takes.
+- While she points at a landing the bars speak of that one alone. It goes over them in the order it comes to them: the number of its blow lies faint on each,
+  and who falls by it has an empty bar. Who keeps his red is not touched.
+- The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
+  who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow the part beside its price goes first, then it is drawn smaller; its word goes last, against five and more. No price lies
   under the next man's strip, and nothing over a foe lies on another's number.
@@ -364,6 +368,9 @@ A tap does what was meant or nothing, and no tap spends a card.
 - **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
 - **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
+- **What she has skated is taken from behind her** (`client/roped.tsx`): on every map Lord Alabaster's rope stands across each stop she has ridden, his
+  card with the carved hand on it, and one stop behind her an Attendant with his broom has just done that one; as she rides off he comes on. Her line
+  stays whole, a stop she left out stays scribbled out. Under the street the undercity bars a stop with its own red No, and he waits at the last one over it.
 - **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
 - **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
