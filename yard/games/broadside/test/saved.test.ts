@@ -42,7 +42,7 @@ type Match = { readonly captain: object; readonly waits: number; readonly him: {
 function met(): Run {
   for (let seed = 1; seed < 200; seed++) {
     const { state } = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed);
-    if (state.end === null) return state;
+    if (state.end === null && state.hull > 6 && (state.fight as unknown as { captain: { who: string } }).captain.who !== "fullside") return state; // she does nothing for two turns there, and must still be there after them
   }
   throw new Error("no run came to a captain");
 }

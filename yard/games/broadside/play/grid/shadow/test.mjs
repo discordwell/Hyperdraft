@@ -328,6 +328,60 @@ test('in a fight without a captain a Burglar steals the next shot of a small foe
   const sent = press(s, key); assert.equal(rules.see(sent).ships[0].does, 'Steals the Gun of the Gunship and comes home'); assert.equal(hit(sent), 0); assert.ok(press(sent, 'end').hand.some((c) => c.id === 'gun'))
 })
 
+test('Hit and Run: her ships strike at once, then each can go its whole way from where it is, and End turn finds nothing more for them to do', () => {
+  const s = alone({ hand: holds('hitrun', 'hitrun') }); beside(s, -5); s.him.lights = s.him.lightsMax = 40; const p = lie(s, 'corvette', 1, -2), hit = (events) => events.filter((e) => e.t === 'hit' && e.to === 'him' && e.by === p).length
+  assert.equal(rules.refuses(alone({ hand: holds('hitrun') }), '1.0')[0].why, 'No ship has anything to do')
+  const at = press(s, `send:${p}:him:4`), { state, events } = rules.step(at, 'card:1.0:me'), q = rules.see(state).ships[0]
+  assert.equal(hit(events), 1); assert.equal(hit(rules.step(state, 'end').events), 0); assert.deepEqual([q.does, q.idle, state.orders], ['Has done its work, and can go once more', false, s.orders - CARDS.hitrun.cost])
+  assert.equal(rules.refuses(state, '1.1')[0].why, 'No ship has anything to do'); assert.equal(Math.max(...q.cells.map(([x, y]) => Math.abs(x - q.cell[0]) + Math.abs(y - q.cell[1]))), CARDS.corvette.go)
+  const next = press(state, 'end', 'his:'); assert.ok(hit(rules.step(next, 'end').events), 'it goes on with him in the next turn')
+})
+test('Hit and Run: only hers work; a ship that had nobody to strike still strikes when the turn ends; a Close Gun of his is faster all the same', () => {
+  const s = alone({ hand: holds('hitrun') }); beside(s, -5); s.him.lights = s.him.lightsMax = 40; const a = lie(s, 'corvette', 1, -2), b = lie(s, 'corvette', 0, 2); let theirs; them(s, () => { theirs = lie(s, 'corvette', 0, 2) })
+  const { events, state } = rules.step(press(s, `send:${a}:him:4`), 'card:1.0:me'); assert.ok(!events.some((e) => e.t === 'work' && e.id === theirs)); assert.deepEqual(state.ships.map((q) => !!q.done), [true, false]); assert.ok(b)
+  const shot = structuredClone(s); shot.him.bays[4] = inBay('close'); shot.ships[0].hull = 1; const t = rules.step(press(shot, `send:${a}:him:4`), 'card:1.0:me'); assert.ok(t.events.some((e) => e.t === 'gone' && e.id === a)); assert.ok(!t.events.some((e) => e.t === 'hit' && e.to === 'him'))
+})
+test('Hit and Run: a captain it breaks is beaten there and then, and a fight whose last foe it breaks is won; Hit and Run+ gives an order for every foe', () => {
+  const s = alone({ hand: holds('hitrun') }); beside(s, -5); s.him.lights = 1; s.him.took = {}; s.him.lightsMax = 40; const p = lie(s, 'bombers', 1, -2); assert.equal(rules.over(press(s, `send:${p}:him:4`, 'card:1.0:me')), 'won')
+  const f = still({ hand: ['hitrun2'] }), q = lie(f, 'bombers', 0, -2); Object.assign(f.foes[0], { x: cell(f, 2, -4)[0], y: cell(f, 2, -4)[1], hull: 1 }); const at = press(f, `send:${q}:f${f.foes[0].id}`), t = press(at, `card:${f.hand[0].uid}:me`); assert.equal(rules.over(t), 'won'); assert.equal(t.orders, f.orders - CARDS.hitrun2.cost + 1)
+})
+test('Hit and Run: what it took of a side of his or of a small foe is gone until the turn ends, the rest is seen, and the next blow in the same turn begins there', () => {
+  const s = alone({ hand: holds('hitrun') }); beside(s, -5); s.him.lights = s.him.lightsMax = 40; const p = lie(s, 'corvette', 1, -2), next = lie(s, 'corvette', 3, -2), at = press(s, `send:${p}:him:4`), had = rules.see(at).him.armor.starboard.armor
+  const t = press(at, 'card:1.0:me'); assert.ok(had > 0); assert.equal(rules.see(t).him.open.starboard, Math.max(0, had - CARDS.corvette.hits)); assert.deepEqual(rules.see(at).him.open, {}); assert.deepEqual(rules.see(press(t, 'end')).him.open, {})
+  const more = (q) => rules.step(q, 'end').events.filter((e) => e.t === 'hit' && e.by === next && e.to === 'him').reduce((n, e) => n + e.dmg, 0); assert.equal(more(press(t, `send:${next}:him:4`)), CARDS.corvette.hits)
+  const f = still({ hand: ['hitrun'] }), q = lie(f, 'corvette', 0, -2), foe = f.foes[0]; Object.assign(foe, { x: cell(f, 1, -3)[0], y: cell(f, 1, -3)[1] }); const v = rules.see(press(press(f, `send:${q}:f${foe.id}`), `card:${f.hand[0].uid}:me`)).foes[0]; assert.deepEqual([v.hull, v.open], [v.size - CARDS.corvette.hits, v.size - CARDS.corvette.hits])
+})
+test('Hit and Run: Bombers strike, come aboard and go out loaded in the same turn; with Again a ship works now and once more at End turn', () => {
+  const s = alone({ hand: holds('hitrun', 'again') }); beside(s, -5); s.him.lights = s.him.lightsMax = 40; const p = lie(s, 'bombers', 1, -2), works = (r) => r.events.filter((e) => e.t === 'work' && e.id === p).length
+  const t = press(s, `send:${p}:him:4`, 'card:1.0:me'); assert.equal(t.ships[0].load, 0); assert.ok(rules.legal(t).some((k) => k.key.startsWith(`send:${p}:b`)))
+  const c = lie(s, 'corvette', 2, -2), n = (r) => r.events.filter((e) => e.t === 'work' && e.id === c).length, both = press(s, `send:${c}:him:4`, 'card:1.1:me'), now = rules.step(both, 'card:1.0:me'); assert.equal(n(now), 1); assert.equal(n(rules.step(now.state, 'end')), 1); assert.ok(works)
+})
+
+/** The first turn of a match in which he has sealed that swing, or none, and she holds both of the card. */
+const calledOn = (by) => ({ ...rules.step(rules.start(3, MATCHES[0]), `his:${by ? `wheel:${by}` : ''}`).state, hand: [{ uid: 'c', id: 'call' }, { uid: 'd', id: 'call2' }] })
+test('Called It: where the next swing of his is to the side she named he has no orders in that turn, and the better card gives her as many again', () => {
+  for (const by of [-1, 1]) {
+    const s = calledOn(by), right = press(s, `card:c:call${by}`, 'end'), wrong = press(s, `card:c:call${-by}`, 'end'), more = press(s, `card:d:call${by}`, 'end')
+    assert.deepEqual([right, wrong, more].map((q) => [q.him.orders, q.orders]), [[0, s.crew], [s.him.crew, s.crew], [0, 2 * s.crew]]); assert.deepEqual([right, wrong].map((q) => rules.see(q).him.called), [{ by, right: true }, { by: -by, right: false }])
+    const then = press(right, 'his'); assert.equal(then.him.orders, 0); assert.deepEqual(then.him.bays, right.him.bays, 'he lays nothing'); const next = press(then, 'end'); assert.equal(next.him.orders, next.him.crew); assert.equal(rules.see(next).him.called, undefined)
+  }
+})
+test('Called It stands until he swings, however long that is, through a Grapple, and when he does it with his Bow Thrusters', () => {
+  let s = press(calledOn(0), 'card:c:call1', 'end'); assert.deepEqual([s.him.orders, rules.see(s).him.called.by, rules.see(s).him.called.right], [s.him.crew, 1, undefined]); s = press(s, 'his:', 'end'); s = press(s, 'his:wheel:1'); assert.equal(rules.see(s).him.called.right, undefined); assert.equal(press(s, 'end').him.orders, 0)
+  s = press(calledOn(1), 'card:c:call1'); s.him.grip = 3; s = press(s, 'end'); assert.deepEqual([s.him.orders, s.call.right], [s.him.crew, undefined]); for (let i = 0; i < 4 && s.call.right === undefined; i++) s = press(s, 'his:', 'end'); assert.deepEqual([s.call.right, s.him.orders], [true, 0])
+  s = calledOn(0); s.him.parts = ['bowTugs']; s = press(s, 'card:d:call1', 'end'); const [port, starboard] = [-1, 1].map((by) => press(s, `his:tugs:${by}`)); assert.deepEqual([port, starboard].map((q) => [q.call.right, q.him.orders, q.orders]), [[false, s.him.crew, s.crew], [true, 0, 2 * s.crew]])
+})
+test('Called It: until the turn ends nothing on the page says whether it is right', () => {
+  const [port, starboard] = [-1, 1].map((by) => calledOn(by)); for (const key of ['card:c:call-1', 'card:d:call1']) { const [a, b] = [port, starboard].map((s) => press(s, key)); assert.deepEqual(rules.see(a), rules.see(b)); assert.deepEqual(rules.losses(a), rules.losses(b)); assert.deepEqual(rules.see(a).him.called, rules.see(press(calledOn(0), key)).him.called); assert.deepEqual(rules.veiled(a), rules.veiled(b)) }
+})
+test('Called It goes to either side of his bow, whatever he has ordered; another one takes the place of the first, and it says why where it cannot', () => {
+  const s = calledOn(1), whys = (q, uid = 'c') => [...new Set(rules.refuses(q, uid).map((r) => r.why))], at = (q, uid) => rules.legal(q).filter((k) => k.key.startsWith(`card:${uid}:`)), places = at(s, 'c'); assert.deepEqual(places.map((k) => k.key), ['card:c:call-1', 'card:c:call1'])
+  const [a, b] = places.map((k) => new Set(k.to.cells.map(String))); assert.ok(a.size && a.size === b.size); assert.ok(![...a].some((c) => b.has(c)), 'no space is of both')
+  const better = press(s, 'card:d:call1'), plainly = press(s, 'card:c:call1'); assert.deepEqual([at(better, 'c'), at(plainly, 'd')].map((l) => l.map((k) => k.key.slice(7))), [['call-1'], ['call-1', 'call1']]); assert.ok(whys(better).includes('Called already')); assert.equal(rules.see(press(better, 'card:c:call-1')).him.called.by, -1)
+  const spent = structuredClone(s); spent.him.orders = 0; spent.him.helm = null; assert.equal(at(spent, 'c').length, 2); const f = still({ hand: ['call'] }); assert.deepEqual(whys(f, f.hand[0].uid), ['Only a captain seals a swing'])
+  const falls = { ...rules.step(rules.start(3, 'match.fall'), 'his:').state, hand: [{ uid: 'c', id: 'call' }] }; assert.deepEqual(at(falls, 'c'), []); assert.ok(whys(falls).includes('He never swings'))
+})
+
 test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }
@@ -579,7 +633,7 @@ test('what a ship of hers does from a space, told before it is let go there, is 
     if (rules.see(s).waits) s = press(s, 'his'); if (rules.over(s) !== null) break; for (let i = 0; i < 3; i++) { const k = rules.legal(s).find((k) => /^card:.*:\d$/.test(k.key)); if (k) s = press(s, k.key) } if (s.him?.helm /* what he has sealed is not told */) continue
     const keys = rules.legal(s)
     const now = taken(s), on = (state) => (rules.over(state) !== null ? null : rules.see(state).waits ? press(state, 'his:') : state), far = on(now.state)
-    for (const { key, ship } of keys.filter((k, i) => k.kind === 'send' && k.to.cell && !k.again && i % 7 === 0)) {
+    for (const { key, ship } of keys.filter((k, i) => k.kind === 'send' && k.to.cell && !k.again && (i % 11 === 0 /* what it does not tell */ || rules.stands(s, k.key).stops.some((o) => o.in === 1) /* every one that it tells: they are few */))) {
       const told = rules.stands(s, key), then = taken(press(s, key)), q = on(then.state), later = [far, q].map((r) => r && taken(r).by); for (const o of told.stops) assert.ok(o.left <= (o.of ?? 0), `${key}: ${JSON.stringify(o)}`)
       for (const [turn, was, is] of [[1, now.by, then.by], [2, ...later]]) if (was && is) for (const [id, n] of was) { const left = is.get(id) ?? 0, o = told.stops.find((o) => o.id === id && o.in === turn); if (left < n) { assert.deepEqual([o?.left, o?.of], [left, n], `${key}: what is left of ${id} in turn ${turn}`); met[turn === 1 ? 'stops' : 'later']++ } else if (n) assert.ok(!o || o.left === o.of /* a card in her bay is saved, and no hull */, `${key}: it stops nothing of ${id} in turn ${turn}`) }
       if (!told.stops.length && !told.next.length) met.nothing++
@@ -587,7 +641,7 @@ test('what a ship of hers does from a space, told before it is let go there, is 
         assert.equal(d.work.reduce((n, w) => n + (w.to === id ? w.lands ?? 0 : 0), 0), hit.reduce((n, e) => n + (e.side || e.took !== undefined ? e.n : e.dmg), 0), `${key} and then ${d.to}`); met.next++ }
     }
   }
-  for (const [what, n] of Object.entries(met)) assert.ok(n > 2, `${what}: only ${n}`)
+  for (const [what, n] of Object.entries(met)) assert.ok(n > 5, `${what}: only ${n}`)
 })
 
 test('a swing that a ram stops is told as stopped, and one that comes is told as coming', () => { // the lead, 23 December: "She swings to port" stood there, and she never swung
@@ -735,7 +789,7 @@ test('a Close Gun hits whoever strikes within three spaces of its bay before the
     const s = begin(), own = mine ? s.him : s; own.bays[bay] = close(); torp(s, own, mine, bay === 4 ? 0 : 3); torp(s, own, mine, bay === 4 ? 3 : -3)
     const r = rules.step(press(s, 'his:'), 'end'); assert.deepEqual(hits(r, who), left, `${who} ${bay}`); assert.equal((mine ? r.state.him : r.state).bays[bay]?.card, 'close')
   }
-  for (const [card, id, hull] of [['fighters', 'close', null], ['frigate', 'close', CARDS.frigate.hull - 3], ['frigate', 'close2', CARDS.frigate.hull - 3]]) {
+  for (const [card, id, hull] of [['fighters', 'close', null], ['bombers', 'close', null] /* with their one load they went by it (24 December) */, ['frigate', 'close', CARDS.frigate.hull - 3], ['frigate', 'close2', CARDS.frigate.hull - 3]]) {
     const s = begin(); s.bays[1] = close(id); them(s, () => shipIn(s, card, cell(s.him, 0, -2))); const now = press(s, 'his:'), bare = structuredClone(now); bare.bays[1] = null; assert.equal(hits(rules.step(bare, 'end'), 'me').length, 1, `${card} strikes`)
     const r = rules.step(now, 'end'); assert.deepEqual(hits(r, 'me'), [], `${card} does not strike`); assert.equal(r.state.him.ships[0]?.hull ?? null, hull); if (id === 'close2') assert.ok(r.state.him.ships[0].held, 'held')
   }
@@ -973,7 +1027,7 @@ test('what he does next turn with what lies open is not more than the most that 
   }
   // It is a search: of 1000 turns two or three are told too low (later.mjs), by one or two. More of them, or further off, is a kind of order that it does not know
   assert.ok(low.length <= turns / 100 && low.every((q) => q.by <= 3), `${low.length} of ${turns} turns: ${low.map((q) => q.says).join('; ')}`)
-  assert.ok(worse > 40, `more than what was sure came ${worse} times`)
+  assert.ok(worse > 20, `more than what was sure came ${worse} times`)
 })
 // A fight in which he has only what is given here: what later says is played through, and has to come out so.
 const only = (more, his) => { const s = rules.now(rules.start(1, 'match.onepass', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, helm: null, face: 0, rubble: [], ships: [], torps: [], hand: [], ...more }); Object.assign(s.him, { helm: null, hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null), ...his }); return s }

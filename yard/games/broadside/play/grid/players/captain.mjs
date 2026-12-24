@@ -9,7 +9,7 @@ const weights = (t) => (typeof t === 'object' ? { ...PLAIN, ...t } : (TEMPERS[t]
 export const looking = (far) => (far > 1 ? { ...HARD, far } : REGULAR)
 /** With no small ship left he has nothing to spare himself for: he comes at her with what he has. In his own thoughts he has so many hull more then, for every plan in which he was lost or the clock ran out had the same number, and so the shortest was the best: he gave no order in a fifth of those turns, with cards in hand and guns loaded (24 December 2026).
  *  does: an order that is worth nothing else is still given. Seal the Bays is none of them: it only makes the end longer. */
-const LAST = { care: 4, bite: 14, near: 4, pull: 3, ram: 40, guns: 3, alone: 2, does: 0.05, wish: { meet: 14 } }, MORE = 99
+const LAST = { care: 4, bite: 14, near: 4, pull: 3, ram: 40, guns: 3, alone: 2, does: 0.05, side: 0, wish: { meet: 14 } }, MORE = 99
 const shipless = (s) => !M.ships(s, 1).some((p) => p.card !== 'claw') && !s.bays.some((c) => c?.what === 'out') && ![...s.hand.map((c) => c.id), ...s.deck, ...s.pile].some(M.isShip)
 const last = (s) => ({ ...s, lights: s.lights + MORE, hand: s.hand.filter((c) => c.id !== 'seal' && c.id !== 'seal2') })
 /** What stands in the state says who he is and how far he looks, when nothing is given here. */

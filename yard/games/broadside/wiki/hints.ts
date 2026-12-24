@@ -25,7 +25,7 @@ export const hints: Hints = {
   ],
   // plans, and what they are built on: play/grid/players/plans.mjs. Hard and easy: hull each costs that way beside the four others, in brackets.
   ways: [
-    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
+    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "hitrun", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
       lines: [
         "Keep as many flights out as you can and send all of them to him, for Lead Flight hits harder with every other ship on him.",
         "Again lets everything that is out work twice, so keep it for a turn in which most of them are with him.",
@@ -52,9 +52,10 @@ export const hints: Hints = {
         "Let Corvettes and torpedoes do most of the damage, for guns alone do not beat him.",
         "Sealed, Spearhead and One Pass are hard for it, and Dead Stop is easy.", // plans: Sealed 4.9 (2.9), Spearhead 5.3 (2.6), One Pass 5.8 (3.7), Dead Stop 1.9, where its act costs it 4.7
       ] },
-    { name: "The ram", cards: ["ahead", "grapple"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
+    { name: "The ram", cards: ["ahead", "grapple", "call"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
       lines: [
         "Hold him with a Grapple, turn her bow to him and go into him with Full Burn, and with the Ram it costs her nothing.",
+        "He swings toward the side you lie on more often than not, so name that one with Called It. A swing that a Grapple holds back you can see, and then you are sure.", // COUNTS 24 Dec 20:30: 65 of 100, 77 when she lies beside him. rules: calls, gripped
         "She gets to it in few fights, so carry Corvettes and torpedoes for the others.",
         "Closing In and Twice Over are hard for it, and Spearhead and The Salvo are easy.", // plans: Closing In 6.4 (4.8), Twice Over 5.1 (3.4), Spearhead 1.6 (3.5), The Salvo 2.0 (4.5)
       ] },
@@ -93,7 +94,7 @@ export const hints: Hints = {
     // ---- the captains of act 1
     "match.headlong": "Swing toward him in the turn in which he has ordered his own swing, for whoever swings away then is rammed all the same.", // turn one: in turn three 2.3 toward, 4.8 away, 4.6 straight on
     "match.fuse": "Break both his Drones in the first two turns, and your flights are free for his torpedoes.", // COUNTS 24 Dec 13:45: both gone by then, he costs 0.2 from there on, none gone 2.3; torpedoes 0.7 of 1.7, the Drones 0.5
-    "match.fullside": "Break both his Drones in the first two turns, before they come behind you, and then see to his guns.", // COUNTS 24 Dec 13:45: both gone by then, he costs 0.8 from there on, none gone 2.3
+    "match.fullside": "He turns in beside you on the side he comes from, so lay your small ships and flights on that side in the first two turns, three of them or more.", // COUNTS 24 Dec 17:50: three or more on that side by then, he costs 0.7, one 2.4
     "match.interceptor": "Corvettes and torpedoes do the most to him, and his flights strike at your stern, so keep a ship there.", // plans: Corvettes 2.2, torpedoes 1.8, guns 1.0; at her stern 1.4 of 2.5
     "match.heldfire": "He goes slowly across your way, so torpedoes find his long side: send them while he crosses.", // rules: he wishes to be slow. plans: torpedoes 4.9 of his 6, most of it at his sides
     "match.sealed": "Bow meets bow in about the third turn, and most of it is decided there, so have your ships out and a torpedo ready by then.", // plans: in 32 of 60 matches the third turn is her worst, and in it he loses 2.6 of his 6

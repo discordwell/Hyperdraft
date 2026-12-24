@@ -59,3 +59,18 @@ test('a small ship on the far side of his own hull comes round it to her', () =>
     turn(); assert.ok(Math.abs(lies()[0]) > 3 || lies()[1] * M.rel(s.him, s.x, s.y)[1] > 0, `seed ${seed}: it still lies behind him`)
   }
 })
+
+test('Full Side brings his guns to bear: he turns in beside whoever goes straight on and stays there, his ships come at the side he looks at, and his guns go off', () => { // he went along eight beside her, his guns reach six, and coming nearer took him four turns: in forty whole runs they did nothing at all (counted 2026-12-24)
+  let shot = 0; const RUNS = 8
+  for (let seed = 1; seed <= RUNS; seed++) {
+    let s = rules.start(seed, 'match.fullside'), guns = 0; const side = M.rel(s, s.him.x, s.him.y)[1] < 0 ? 'port' : 'starboard', had = s.lights
+    for (let turn = 1; turn <= 5 && !rules.over(s); turn++) {
+      if (turn > 2) assert.deepEqual([Math.abs(M.rel(s, s.him.x, s.him.y)[1]), s.him.face], [6, s.face], `seed ${seed}, turn ${turn}: he does not lie beside her as far off as his guns reach`)
+      const { state, events } = rules.step(rules.step(s, 'his').state, 'end'); s = state
+      for (const e of events) if (e.t === 'hit' && e.to === 'me' && e.by !== 'torpedo') { if (turn > 2) assert.equal(e.side, side, `seed ${seed}, turn ${turn}: ${e.by} at her ${e.side}`); if (['gun', 'close'].includes(e.by)) guns += e.dmg }
+      if (turn === 1) assert.equal(s.lights, had, `seed ${seed}: hull lost before she could do anything`)
+    }
+    if (guns >= 4) shot++
+  }
+  assert.ok(shot >= RUNS - 1, `his guns took 4 or more in ${shot} of ${RUNS}`)
+})

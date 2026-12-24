@@ -7,7 +7,7 @@ import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs
 import { rule } from './ends/index.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
-export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound']
+export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound', 'call']
 export function swap(s) {
   const h = s.him; let v // every name of SIDE, one by one and not in a loop: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
   v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
@@ -17,13 +17,13 @@ export function swap(s) {
   v = s.ships; s.ships = h.ships; h.ships = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
   v = s.hand; s.hand = h.hand; h.hand = v; v = s.deck; s.deck = h.deck; h.deck = v; v = s.pile; s.pile = h.pile; h.pile = v; v = s.again; s.again = h.again; h.again = v;
   v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.thrown; s.thrown = h.thrown; h.thrown = v; v = s.seam; s.seam = h.seam; h.seam = v; v = s.kept; s.kept = h.kept; h.kept = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.worn; s.worn = h.worn; h.worn = v; v = s.seal; s.seal = h.seal; h.seal = v;
-  v = s.aim; s.aim = h.aim; h.aim = v; v = s.aimed; s.aimed = h.aimed; h.aimed = v; v = s.crew; s.crew = h.crew; h.crew = v; v = s.still; s.still = h.still; h.still = v; v = s.grip; s.grip = h.grip; h.grip = v; v = s.bound; s.bound = h.bound; h.bound = v;
+  v = s.aim; s.aim = h.aim; h.aim = v; v = s.aimed; s.aimed = h.aimed; h.aimed = v; v = s.crew; s.crew = h.crew; h.crew = v; v = s.still; s.still = h.still; h.still = v; v = s.grip; s.grip = h.grip; h.grip = v; v = s.bound; s.bound = h.bound; h.bound = v; v = s.call; s.call = h.call; h.call = v;
   const f = s.foes; s.foes = s.mates; s.mates = f; for (const p of s.torps) p.mine = p.mine ? 0 : 1 // small foes are his friends: in his chair they only lie in the way
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
   return s
 }
 /** What a fight that an earlier build saved does not know, for her and for him: none of it had happened yet. The same state back when it lacks nothing. Whoever gives SIDE a new name that is read before a turn has ended puts it here. */
-const LATER = { guns: () => Array(6).fill(null), worn: () => 0, grip: () => 0, tube: () => null, bound: () => null, thrown: () => null, slide: () => 0, seam: () => 0, kept: () => ({}) }
+const LATER = { guns: () => Array(6).fill(null), worn: () => 0, grip: () => 0, tube: () => null, bound: () => null, thrown: () => null, slide: () => 0, seam: () => 0, kept: () => ({}), call: () => null }
 /** Until 2026-12-23 a ship came aboard when the turn ended and lay in a bay till then: in such a save it is aboard. */
 const docked = (q) => { const all = q.ships.filter((p) => p.bay != null); return all.length ? { ships: q.ships.filter((p) => p.bay == null), bays: q.bays.map((c, b) => (all.some((p) => p.bay === b) ? null : c)), hand: [...q.hand, ...all.map((p) => ({ uid: `h${p.id}.h0`, id: p.card, home: 1, free: 0 }))] } : {} }
 export function whole(s) {
@@ -38,12 +38,12 @@ export const sealed = (s) => (s.him?.helm?.in ?? 0) >= 2
 /** The state without his sealed swing: what comes after this turn is told as if she and he went straight on. */
 export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } : s)
 /** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
-export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
+export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; if (h.call) h.call = null /* a side she has named he does not know of, or he would swing the other way */; c.seed = 1; return c }
 
-/** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, orders = RULES.orders }) {
-  const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
-  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, slide: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, thrown: null, seam: 0, kept: {}, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
+/** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. fixed: turned with it and not moved, for whom one space to the side is another match. */
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, fixed = 0, orders = RULES.orders }) {
+  const [t, o, f] = at, [x, y] = cell(s, t, o * m + (fixed ? 0 : a)), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
+  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, slide: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, thrown: null, seam: 0, kept: {}, call: null, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
   s.mates = []; s.chair = 0; s.captain = { name, who, great, form, temper, stays, far, last, then, chase, later, ...(end && { end }), deck: deck.slice() }; s.waits = 1
   them(s, () => fill(s))
 }
@@ -51,7 +51,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
 // ---------------------------------------------------------------- the end of a turn, for both
 /** Who is lost. When both are, she is not: she holds together with 1 hull. (The keeper and the lead, 2026-12-23: a run had ended on a turn in which both fell.) */
 const captainOf = (s) => (s.chair ? s : s.him)
-function judge(s) {
+export function judge(s) {
   if (s.over) return true
   if (captainOf(s).lights <= 0) rule(s).falls?.(s) // he may be more than this one hull
   const all = [['him', s.him], ['me', s]]; if (all.every(([, q]) => q.lights <= 0)) { const [id, she] = all[s.chair ? 0 : 1]; she.lights = 1; say({ t: 'holds', id }) }
@@ -78,6 +78,21 @@ function grows(s) { const { parts, takes = 0 } = s.captain.later; s.captain = { 
 function chases(s) { const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) }) }
 /** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
 const hunts = (s, his, hers, turn) => (turn >= (s.captain.chase ?? (s.captain.last ? RULES.hunts : Infinity)) ? Math.max(his, Math.min(PARTS.telegraph.fast, hers + 1)) : his)
+/** Does a side that she named stand, for the next swing of his? In the turn in which that comes `right` says what came of it. It is over as well when he can never swing there again: an arm of his is gone, or he is the back of himself. */
+export const calling = (s) => !!s.call && s.call.right === undefined && !!s.him && swings(s.him, s.call.by)
+/** The sides she can name, -1 and 1: those he can swing to at all, be it next turn or later. One that stands already only with the better card, and the other one always: it takes the place of the first. */
+export const callable = (s, more = 0) => (s.him ? [-1, 1].filter((by) => swings(s.him, by) && !(calling(s) && s.call.by === by && s.call.more >= more)) : [])
+/** He swings to that side, and where it is the one she named he has no orders in this turn, or none any more; more: and she has hers twice over. */
+function judges(s, by) {
+  const { call } = s; if (!calling(s)) return; const right = call.by === by; s.call = { by: call.by, right }; say({ t: 'called', id: 'him', by: call.by, right }); if (right) { s.him.orders = 0; if (call.more) s.orders += s.crew }
+}
+/** The ship in this chair swings in the turn in which it orders that: with its Bow Thrusters, or near the mass. */
+export const named = (s, by) => them(s, () => judges(s, by))
+/** A turn begins: a side that was named stands until he swings, and a swing that he sealed comes now. Not one that a rule drags him into: that is no swing of his. */
+function calls(s) {
+  if (!s.call) return; if (!calling(s)) { s.call = null; return }
+  if (s.him.helm?.in === 1 && !gripped(s.him)) judges(s, s.him.helm.by)
+}
 export function match(s, weigh) {
   both(s, () => { if (s.helm && !gripped(s)) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   rule(s).swings?.(s)
@@ -88,6 +103,7 @@ export function match(s, weigh) {
   come(s)
   if (gives(s)) return s
   s.turn++; both(s, keeps); both(s, () => { s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); lapses(s); s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
+  both(s, calls)
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && halved(s.him); s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (!s.over) rule(s).turns?.(s)
   if (s.captain.later && s.turn >= s.captain.later.from) grows(s) // whoever looks ahead sees it too
@@ -189,6 +205,8 @@ export function cone(s, at, mine = false) {
   const own = mine ? s : s.him, waits = gripped(own) /* a swing half done waits as long as a Grapple holds it, and comes in the first turn in which it is free */, h = bounded(!!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, at), can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [(waits ? s.helm.in === 1 : s.helm.in > 1) ? s.helm.by : 0] : s.orders <= 0 ? [0] : any(h)) : h.helm && !sealed(s) ? [waits && swings(h, h.helm.by) ? h.helm.by : 0] : (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : any(h).filter((by) => (!by || swings(own, by)) /* what he could not order this turn does not come in the next */ && !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, slide: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }
   return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) })).map((w) => (rule(s).pulls ? { ...w, sweeps: overs(w.sweeps, w.cells) } : w))
 }
+/** The spaces a swing to that side takes him over from where he lies then, whether or not he can order one now. */
+export const turning = (s, at, by) => passes(course({ ...s.him, ...at, dash: 0, slide: 0, still: 0, grip: 0, helm: null, mass: null, x: MIDDLE[0], y: MIDDLE[1] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + at.x, y - MIDDLE[1] + at.y])
 /** What a great ship does with each of these swings of its own when the rule of an end can drag it: with none of its own it goes ahead, or swings as the other one does. `drag` marks those. Of hers that is known, for it is open; of his every swing he can have ordered. */
 const ways = (s, can, mine) => {
   const own = can.map((by) => ({ by })); if (!can.includes(0) || !rule(s).drags) return own
