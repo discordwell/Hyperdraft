@@ -27,7 +27,9 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null, about: id (the card it asks about, which lies nowhere on the table),
-             options: [{id, label, card}], picked: [option id], least, most}
+             options: [{id, label, card}], picked: [option id], least, most,
+             (the draft adds, where one question takes several answers) lay: {of: how many, got: [id], again: they are counters, and one creature
+             may be given several, more: and gets so many besides}}
 
 Kinds of move (``src/ai/mtg/hand.py`` says what each does): keep, mulligan | land, cast, act, mana (and special, adventure,
 left, right, crew, cycle) | send, home, send_all, attack, combat, end | guard, unguard, block | pass | choose, pick,

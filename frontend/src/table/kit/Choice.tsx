@@ -7,6 +7,7 @@ import { usePlay } from '../here';
 import { useSeasoned } from '../seasoned';
 import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
+import { Tick } from './icons';
 import { useOpens } from './opens';
 import { MoveButton } from './things';
 
@@ -33,7 +34,7 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 };
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, landed, table, rest, pointer } = usePlay();
+  const { game, board, card, el, landed, table, laid, laying, lay, makeLaid, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -77,14 +78,21 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     const shared = (!faces && !children && game.modeGroup?.(m, board)) || '';
     rows.set(shared, [...(rows.get(shared) ?? []), m]);
   }
+  const several = at === undefined && !!laying?.once && moves.every((m) => m.targets.length === 1); // a press marks one, and the button takes all that are marked
+  const one = several ? `Choose ${laying!.due}` : 'Choose one';
   const row = ([shared, some]: [string, Move[]]) => (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
-      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) || m === only ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+      {some.map((m) => (several ? (
+        <button key={m.id} type="button" className="t-button t-choice-one" aria-pressed={laid.has(m.targets[0])} aria-disabled={laying!.going || undefined} onClick={() => lay(m.targets[0])}>
+          {(children ?? face)(m)}
+          {laid.has(m.targets[0]) && <span className="t-chosen"><Tick /></span>}
+        </button>
+      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
     </div>
   );
   /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */
-  const only = !faces && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
+  const only = !faces && !several && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
   meant.current = only;
   useEffect(() => {
     if (meant.current && pointer.current.touch) rest(meant.current);
@@ -97,15 +105,17 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       e.stopPropagation();
       return;
     }
+    if (several) return;
     const pressed = (e.target as Element).closest('.t-choice-one'), one = pressed?.querySelector<HTMLElement>('[data-look]');
     if (pressed) own.current?.querySelectorAll('.t-choice-one').forEach((o) => o.toggleAttribute('data-taken', o === pressed));
     if (one) landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
   };
   return (
-    <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onPointerDownCapture={() => (touched.current = true)} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+    <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onPointerDownCapture={() => (touched.current = true)} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : one}>
       {by && <span className="t-choice-by" data-look={by}><Face id={by} card={card(by)} size="hand" /></span>}
-      {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
+      {(title || at === undefined) && <div className="t-choice-head">{title ?? one}</div>}
       {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
+      {several && <button type="button" className="t-button t-choice-all" aria-disabled={!laying!.ready || laying!.going || undefined} onClick={makeLaid}>{laying!.word}</button>}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
     </div>
   );
@@ -113,7 +123,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
 
 /** The two choices the frame asks itself: the ways a held move can go, and any move that nothing on the board leads to. */
 export function AskedChoice() {
-  const { game, table, board, ways, beside, hold, aim, drop, stands } = usePlay();
+  const { game, table, board, ways, beside, hold, aim, drop, stands, laying } = usePlay(), stop = laying?.stop; // the big button says it
   const { moves, yours, step, steps } = table;
   const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
@@ -122,7 +132,7 @@ export function AskedChoice() {
     setLost((was) => (was.length ? [] : was));
     if (!yours) return;
     const end = (game.endMove ?? endMoveOf)(moves);
-    const others = moves.filter((m) => m !== end && (seasoned || !game.seasoned?.kinds.includes(m.kind)));
+    const others = moves.filter((m) => m !== end && m.id !== stop && (seasoned || !game.seasoned?.kinds.includes(m.kind)));
     const look = () => {
       const now = outOfReach(others, stands);
       setLost((was) => (was.length === now.length && was.every((m, i) => m === now[i]) ? was : now));
@@ -130,7 +140,7 @@ export function AskedChoice() {
     };
     let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
     return () => clearTimeout(timer);
-  }, [moves, yours, step, game, stands, seasoned]);
+  }, [moves, yours, step, game, stands, seasoned, stop]);
   const asks = ways ?? beside;
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
