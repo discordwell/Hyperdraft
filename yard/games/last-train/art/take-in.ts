@@ -1,6 +1,6 @@
 // Takes the painter's pictures into the game: whatever is painted and not in it yet, and nothing else. From yard/:
 //
-//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--rest FOE ...] [--second NAME ...] [--sheet FILE] [name ...]
+//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--rest FIGURE ...] [--second NAME ...] [--sheet FILE] [name ...]
 //
 // `--asks` is the folder the pictures were asked for from (art-runs/yard-last-train/grown, or a later one, which may ask
 // again for what is in the game already): its `rows/*.json` say what each picture is of, and the kit beside them in which
@@ -13,7 +13,8 @@
 // replaces stands until then, with its words. `--rest char.<foe>` takes a foe in by its picture at rest alone, where the
 // older painting is of another than the one who comes: its older blow and hit go out with it, and the stage leans the one
 // drawing into its blow and back from one (packages/shell/src/stage/rig.ts `STAND_IN_LEAN`) until its own two are painted
-// and go in by themselves. `--second NAME` takes in the second take of a picture that was painted twice (`<name>.b.png`),
+// and go in by themselves. `--rest char.car_<card>` does the same for a carriage, whose older picture at work goes out and
+// which activates as it stands (client/art.tsx `figureUrl`). `--second NAME` takes in the second take of a picture that was painted twice (`<name>.b.png`),
 // and it stays in when the tool is run again, until the picture is named without it. Each picture goes all the way to
 // where the game draws it:
 //
@@ -82,7 +83,7 @@ const means = (said: string, name: string): boolean => name === said || name.sta
 
 /**
  * What a run does for `folder`. `painted`: each picture there is, with its sum; `again`: names to take in whatever was
- * taken or refused; `alone`: foes to take in by their rest alone while their other pictures are not painted.
+ * taken or refused; `alone`: foes and carriages to take in by their rest alone while their other pictures are not painted.
  */
 export function planOf(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, has: Has, again: readonly string[] = [], alone: readonly string[] = []): Plan {
   const make: Asked[] = [];
@@ -133,8 +134,8 @@ export const inTake = (a: Asked, second: boolean): Asked => {
   return { ...a, says: { ...a.says, [part]: `${(a.says as Readonly<Record<string, string>>)[part]} This is a second take, which has one thing otherwise: ${a.other}` } };
 };
 
-/** Whether the run was told to take this foe in by its rest alone. */
-const restsAlone = (a: Asked, alone: readonly string[]): boolean => a.kind === "foes" && alone.includes(`char.${a.id}`);
+/** Whether the run was told to take this foe or carriage in by its rest alone. */
+const restsAlone = (a: Asked, alone: readonly string[]): boolean => a.names.length > 1 && alone.some((x) => a.names[0] === `${x}.idle`);
 
 /** Those of `asked` that may turn out to be the picture that stands: painted, not taken in yet, and asked for in other words.
  *  A run that stopped half way has written the new words already, and what stands may be its own work. */
@@ -363,7 +364,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (of.length > 0) console.log(`${what} (${of.length}): ${of.join(", ")}`);
   };
   list("taken in now", names);
-  list("gone out, for their foes come without their own yet: take them out of git too", drops);
+  list("gone out, for their figures come without their own yet: take them out of git too", drops);
   for (const n of notes) console.log(`  ${n}`);
   for (const line of renamed(asks, plan.make.map((a) => a.id))) console.log(`  ITS NAMES CHANGE WITH IT, in the same commit: ${line}`);
   for (const w of plan.waits) console.log(`waits: ${w.names.join(", ")} (${w.why})`);

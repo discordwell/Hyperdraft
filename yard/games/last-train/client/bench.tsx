@@ -231,12 +231,13 @@ function BackWay(props: { readonly L: BenchLay; readonly back: NonNullable<Param
 function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string; readonly phone: boolean; readonly s: number; readonly picked: boolean; readonly works: TipWords | undefined; readonly onPick: (e: MouseEvent) => void }) {
   const { t, r, phone, s } = props;
   const { face } = t;
+  const named = `${face.title}${face.upgraded ? "+" : ""}`;
   // Over the card where it has come forward, not over its name.
   const card = useRef<HTMLSpanElement>(null);
   const over = { anchor: () => card.current };
-  const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, over);
-  const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
-  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, over);
+  const tip = useTip(props.works ?? { title: named, line: face.text }, over);
+  const why = useTip({ title: named, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
+  const picks = useTip({ title: named, line: "Pick it out. Nothing goes until you say so." }, over);
   const rises = phone ? 8 : Math.round(20 * s);
   const inside = (
     <>
@@ -245,14 +246,14 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
         {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
         {t.billed === true && <BillOn h={r.h} tips={false} />}
         <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
-        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
+        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={named} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
         {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
       </span>
     </>
   );
   if (t.key === null)
     return (
-      <span {...why} data-stays-in="" role="img" aria-label={`${face.title}: ${t.why ?? "it stays in your deck"}`} style={{ ...WARE, ...placed(r), opacity: 0.5 }}>
+      <span {...why} data-stays-in="" role="img" aria-label={`${named}: ${t.why ?? "it stays in your deck"}`} style={{ ...WARE, ...placed(r), opacity: 0.5 }}>
         {inside}
       </span>
     );
@@ -264,7 +265,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       </ActionButton>
     );
   return (
-    <UiButton control={TAKE_OUT.pick(t.uid)} tip={picks} label={`Pick ${face.title}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
+    <UiButton control={TAKE_OUT.pick(t.uid)} tip={picks} label={`Pick ${named}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
       {inside}
     </UiButton>
   );

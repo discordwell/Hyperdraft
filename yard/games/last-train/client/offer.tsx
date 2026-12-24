@@ -7,7 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
-import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -117,7 +117,7 @@ export function TicketCorners(props: { readonly w: number; readonly h: number; r
 /** A ticket of the offer: the whole of it is what takes it. */
 function Ticket(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly r: OfferLay["tickets"][number]; readonly phone: boolean }) {
   const { face, r, phone } = props;
-  const tip = useTip({ title: `Take ${face.name}`, line: `${phone ? kindSays(face.type) : ""}It goes into your deck.` });
+  const tip = useTip({ title: `Take ${cardLabel(face)}`, line: `${phone ? kindSays(face.type) : ""}It goes into your deck.` });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-ware": "" }} style={{ ...WARE, ...placed(r) }}>
       <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: phone ? "-4px" : "-10px" }}>

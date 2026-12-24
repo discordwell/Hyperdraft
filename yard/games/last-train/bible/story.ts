@@ -299,7 +299,7 @@ const act2: Scene[] = [
   fight("a2-slag", 2, 2, "The Slag Run"),
   fight("a2-band", 2, 7, "The Company Band"),
   // The one cold day.
-  fight("a2-cold", 2, 3, "The Cold Front"),
+  fight("a2-cold", 2, 3, "The Ice Car"),
   // The Town makes worse as she gets closer (LN220): a run that met Model One can meet Model Two.
   hard("a2-second", 2, 7, "Model Two", { follows: "a2-first-model", names: { people: ["boss-2"] } }),
   // A price on the long train: he charges for every car.

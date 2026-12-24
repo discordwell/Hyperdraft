@@ -7,7 +7,7 @@
 import type { CSSProperties } from "react";
 import { useRef } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
-import { wordsOf } from "../../../packages/core/src/index.ts";
+import { cardLabel, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -217,10 +217,10 @@ function CardWare(props: { readonly face: CardFaceView; readonly uid: number; re
   const can = props.actionKey !== null;
   const card = useRef<HTMLSpanElement>(null);
   const over = { anchor: () => card.current };
-  const buy = useTip({ title: `Buy ${face.name} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` }, over);
-  const short = useTip({ title: `${face.name} costs ${price}`, line: `You have ${gold}.` }, over);
+  const buy = useTip({ title: `Buy ${cardLabel(face)} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` }, over);
+  const short = useTip({ title: `${cardLabel(face)} costs ${price}`, line: `You have ${gold}.` }, over);
   const place = `card:${props.uid}`;
-  if (props.sold) return <Sold name={face.name} at={place} x={r.x + r.w / 2} y={r.y + props.tag} />;
+  if (props.sold) return <Sold name={cardLabel(face)} at={place} x={r.x + r.w / 2} y={r.y + props.tag} />;
   const rises = props.phone ? 4 : 18;
   const inside = (
     <>
@@ -234,7 +234,7 @@ function CardWare(props: { readonly face: CardFaceView; readonly uid: number; re
   const at = { ...WARE, left: r.x, top: r.y, width: r.w, height: props.tag + (props.phone ? 24 : 36) };
   if (!can)
     return (
-      <span {...short} {...tooDear(shortOf(price, gold))} role="img" aria-label={`${face.name} costs ${price}`} style={at}>
+      <span {...short} {...tooDear(shortOf(price, gold))} role="img" aria-label={`${cardLabel(face)} costs ${price}`} style={at}>
         {inside}
       </span>
     );
