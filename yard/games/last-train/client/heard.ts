@@ -197,33 +197,17 @@ function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action
 /** The hit's figure id, as the event log records it. */
 const hitWho = (event: Extract<GameEvent, { readonly e: "hit" }>): FigureId => event.target.unit === "player" ? FIG.hero : FIG.foe(event.target.uid as number);
 
-/** Events in a block, including the nested carriage blocks of one END TURN. */
+/** Events in a block, including its nested carriage blocks. */
 const flatEvents = (entries: readonly (LtEvent | Block<LtEvent>)[]): readonly LtEvent[] => entries.flatMap((entry) => isBlock(entry) ? flatEvents(entry.children) : [entry]);
 
-const sameBlock = (a: Block<LtEvent>, b: Block<LtEvent>): boolean => a === b || (a.block === b.block && a.label === b.label);
-
-const sameHit = (a: Extract<LtEvent, { readonly e: "hit" }>, b: Extract<LtEvent, { readonly e: "hit" }>): boolean =>
-  a.target.unit === b.target.unit && (a.target.unit === "player" || (a.target as { readonly uid: number }).uid === (b.target as { readonly uid: number }).uid) && a.amount === b.amount && a.attack === b.attack && a.absorbed === b.absorbed && a.taken === b.taken && a.gold === b.gold;
-
-/** How many earlier hits on this foe belong to the same END TURN step. */
+/** How many earlier hits on this foe belong to the same outer step. */
 function hitIndexInStep(cue: Told, b: Extract<Beat, { readonly beat: "hit" }>): number {
   if (cue.t !== "event" || cue.event.e !== "hit") return 0;
-  const turn = cue.within.findLast((block) => block.block === "endTurn");
-  if (turn === undefined) return 0;
-  const hits = flatEvents(turn.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
+  const step = cue.within[0];
+  if (step === undefined) return 0;
+  const hits = flatEvents(step.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
   const current = hits.indexOf(cue.event as Extract<LtEvent, { readonly e: "hit" }>);
-  if (current >= 0) return hits.slice(0, current).filter((event) => hitWho(event) === b.who).length;
-
-  // A shown cue may carry a copied hit record. Its enclosing carriage block still fixes its place in this step.
-  const parent = cue.within.at(-1);
-  if (parent === undefined || parent === turn) return 0;
-  const parentAt = turn.children.findIndex((entry) => isBlock(entry) && sameBlock(entry, parent));
-  if (parentAt < 0) return 0;
-  const before = flatEvents(turn.children.slice(0, parentAt));
-  const beforeCount = before.filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit" && hitWho(event) === b.who).length;
-  const local = flatEvents(parent.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
-  const localAt = local.findIndex((event) => sameHit(event, cue.event as Extract<LtEvent, { readonly e: "hit" }>));
-  return beforeCount + (localAt < 0 ? 0 : local.slice(0, localAt).filter((event) => hitWho(event) === b.who).length);
+  return current < 0 ? 0 : hits.slice(0, current).filter((event) => hitWho(event) === b.who).length;
 }
 
 /** The case of the fight a step is in, or "". */
@@ -292,7 +276,8 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     if (b.blocked || heard.has(on)) continue;
     const i = heard.size;
     heard.add(on);
-    out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: TEARS_MS + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
+    const ownDelay = held ? TEARS_MS : 0;
+    out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: ownDelay + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
     // A man rocks on the handcar. Its short iron clank lands with the scratch, under the soft body blow.
     if (b.light === true) {
       const enemy = foeOf(b.who, at)?.enemy ?? "";
@@ -302,8 +287,8 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
       const health = foeOf(b.who, at)?.hp ?? 0;
       const step = Math.floor(health / Math.max(1, b.amount));
       const varied = [0.92, 0.97, 1.03][((step + hitIndexInStep(cue, b)) % 3 + 3) % 3]!;
-      if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
-      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 5 }));
+      if (gait === "trolley") out.push(ask("train.couple", { ...how, after: ownDelay + STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
+      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: ownDelay + STUMBLE_MS.machine, gain: gain - 5 }));
     }
   }
   return out;

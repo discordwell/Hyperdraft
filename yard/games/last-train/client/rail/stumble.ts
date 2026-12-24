@@ -52,6 +52,8 @@ export type StumbleEvent = {
   readonly freeze: number;
   /** Which of the three ways this gait answers. It comes from the foe and hit count, never randomness. */
   readonly manner?: 0 | 1 | 2;
+  /** A fence is a rigid post on a long sleeper, despite sharing the trolley gait. */
+  readonly post?: boolean;
 };
 
 /** What scenery adds to the shell's own movement for one frame. */
@@ -84,6 +86,7 @@ const GAIT_BOUNDS: Readonly<Record<Gait, GaitBounds>> = {
 };
 
 const BOAT_BOUNDS: GaitBounds = { turnUp: 2.5, turnDown: 2.5, dyUp: 5, dyDown: 5, span: 0 };
+const FENCE_BOUNDS: GaitBounds = { turnUp: 2, turnDown: 2, dyUp: 0, dyDown: 0, span: 0.88 };
 
 /** A signed soft limit for body height, with the screen's positive direction down. */
 function softVertical(value: number, up: number, down: number): number {
@@ -133,6 +136,12 @@ function trolleyBody(u: number, h: number, back: number, depth: number, manner: 
   // Heels take the weight, and the long return never swings him over the other way.
   const turn = back * (10.2 * springAt(u, 1, 105) - 0.8 * springAt(u, 1, 410)) * DEG * depth;
   return { dy: 0, turn, tall: 1 };
+}
+
+/** The fence is a post on its sleeper. It leans a little and never bends or squashes. */
+function fenceBody(u: number, back: number, depth: number): Body {
+  const d = Math.min(1, depth);
+  return { dy: 0, turn: back * 2 * springAt(u, 1, 150) * DEG * d, tall: 1 };
 }
 
 /** A horse answers through its hooves: rearing, ducking, or a short shy hop. */
@@ -196,8 +205,9 @@ function boatBody(u: number, h: number, back: number, depth: number, manner: 0 |
   return { dy, turn, tall: 1 };
 }
 
-const bodyOf = (gait: Gait, water: boolean, u: number, h: number, back: 1 | -1, depth: number, manner: 0 | 1 | 2): Body => {
+const bodyOf = (gait: Gait, water: boolean, post: boolean, u: number, h: number, back: 1 | -1, depth: number, manner: 0 | 1 | 2): Body => {
   if (water) return boatBody(u, h, back, depth, manner);
+  if (post) return fenceBody(u, back, depth);
   switch (gait) {
     case "wheels": return machineBody(u, h, back, depth, manner);
     case "trolley": return trolleyBody(u, h, back, depth, manner);
@@ -229,7 +239,7 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
     const u = t - event.at;
     if (u < 0 || u > EVENT_END) continue;
     raw += springAt(u, event.distance * (height / 200), event.peak);
-    const body = bodyOf(event.gait, water, u, height, back, event.depth, event.manner ?? 0);
+    const body = bodyOf(event.gait, water, event.post === true, u, height, back, event.depth, event.manner ?? 0);
     dy += body.dy;
     turn += body.turn;
     if (!leaps(event.gait, event.manner ?? 0, water)) hasGroundedBody = true;
@@ -237,7 +247,7 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
     if (isRunner(event.gait)) stride += strideShift(u, event.freeze);
   }
   const turnRelative = turn * back;
-  const bounds = water ? BOAT_BOUNDS : GAIT_BOUNDS[events[0]!.gait];
+  const bounds = water ? BOAT_BOUNDS : events.some((event) => event.post === true) ? FENCE_BOUNDS : GAIT_BOUNDS[events[0]!.gait];
   const turnBounded = softTurn(turnRelative, bounds.turnUp * DEG, bounds.turnDown * DEG) * back;
   // Grounded bodies share one foot correction. It follows the turn that is actually drawn,
   // so cancelling hits leave an upright foe on his row instead of adding old lifts together.
@@ -252,7 +262,7 @@ export class Stumbles {
   private readonly count = new Map<string, number>();
   private readonly stopped = new Map<string, number>();
 
-  hit(who: string, gait: Gait, height: number, salt: number, at: number, water = false): void {
+  hit(who: string, gait: Gait, height: number, salt: number, at: number, water = false, post = false): void {
     // A new scratch after a hard move starts from that move's settled body instead of reviving its old stumble.
     if (this.stopped.has(who)) {
       this.events.delete(who);
@@ -280,6 +290,7 @@ export class Stumbles {
       gait,
       depth,
       manner,
+      post,
       freeze: pause === 0 ? 0 : pause * (0.8 + 0.4 * fraction(salt * 9.73 + phase * 0.23)),
     };
     const list = this.events.get(who) ?? [];

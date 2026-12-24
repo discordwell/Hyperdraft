@@ -4,18 +4,18 @@ import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed
 import type { ActionKey, Beat, Cue, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
-import { STUMBLE_MS, weightOf } from "../blow.ts";
+import { STUMBLE_MS, TEARS_MS, weightOf } from "../blow.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { withSound } from "../heard.ts";
 import { game } from "../../content/index.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import { edit } from "../../test/helpers/train-fixture.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { Bearing } from "../rail/bearing.ts";
 import { wheelsOf } from "../reach.ts";
 import { Stumbles } from "../rail/stumble.ts";
-import { layKey } from "../shape.tsx";
 import type { LtEvent, LtState } from "../shape.tsx";
 
 const still = { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 } as const;
@@ -34,6 +34,21 @@ function tripHammerFight(): LtState {
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   startEncounter({ game, state, log: createLog(false) }, { caseId: fight("a1_gap"), soured: false, street: null });
   return engine.pack!.enter!(state);
+}
+
+function coupledTripHammerFight(): LtState {
+  const s = tripHammerFight();
+  const hammers = Object.values(s.inner.run.deck).filter((c) => c.card === card("trip_hammer")).map((c) => c.uid);
+  const inner = edit(s.inner, (es, train) => {
+    for (const [i, uid] of hammers.entries()) {
+      for (const p of ["hand", "unseen", "window", "discard"] as const) (es.enc.piles[p] as unknown[]).splice(0, es.enc.piles[p].length, ...(es.enc.piles[p] as readonly unknown[]).filter((x) => (typeof x === "object" ? (x as { readonly uid: number }).uid : x) !== uid));
+      es.enc.piles.exhausted.push(uid);
+      train.cars[String(i + 1) as never] = uid;
+      train.order.push(uid);
+    }
+    for (const enemy of es.enc.enemies) enemy.intent = { ...enemy.intent!, action: "gandy_dancer_2" as never };
+  }, game);
+  return { ...s, inner };
 }
 
 function film(art: string, id = "e1"): readonly { readonly t: number; readonly dx: number; readonly dy: number; readonly turn: number; readonly tall?: number }[] {
@@ -189,6 +204,21 @@ describe("a scratch's visible stumble", () => {
     for (let t = 0; t <= 600; t += 30) expect(Math.abs(bearing.carry(man, still, t, [man]).dy), `man at ${t}`).toBeLessThan(12);
   });
 
+  it("keeps the fence sleeper's two ends over the row without bending the post", () => {
+    const fence = figure("e1", "fence");
+    const bearing = new Bearing();
+    bearing.struck(light(fence.id), fence, 0);
+    for (let t = 0; t <= 600; t += 30) {
+      const c = bearing.carry(fence, still, t, [fence]);
+      const halfSleeper = 0.88 * fence.height;
+      const ends = [c.dy + Math.sin(c.turn) * halfSleeper, c.dy - Math.sin(c.turn) * halfSleeper];
+      expect(Math.max(...ends), `fence at ${t}`).toBeLessThanOrEqual(1);
+      expect(Math.max(...ends), `fence at ${t}`).toBeGreaterThanOrEqual(-1);
+      expect(Math.abs(c.turn), `fence lean at ${t}`).toBeLessThanOrEqual(2 * Math.PI / 180 + 1e-6);
+      expect(c.tall ?? 1, `fence height at ${t}`).toBe(1);
+    }
+  });
+
   it("does not stumble on a held scratch", () => {
     const f = figure("e1", "heeler");
     const bearing = new Bearing();
@@ -224,6 +254,15 @@ describe("the delayed spring sounds and handcar timing", () => {
     expect(knock?.gain).toBe(-5);
   });
 
+  it("keeps a held wound, clank and spring knock in the same delayed contact", () => {
+    const heldCue = { t: "event", event: { e: "hit", target: { unit: "enemy", uid: 1 }, amount: 4, attack: true, absorbed: 1, taken: 3 }, within: [] } as never;
+    const heldSounds = (enemy: string): readonly Extract<Beat, { readonly beat: "sound" }>[] => withSound(heldCue, at(enemy), [light("e1")]).filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound");
+    const clank = heldSounds("gandy_dancer").find((b) => b.sound === "train.couple");
+    const spring = heldSounds("milk_train").find((b) => b.sound === "train.springs");
+    expect(clank?.after).toBe(TEARS_MS + STUMBLE_MS.handcar);
+    expect(spring?.after).toBe(TEARS_MS + STUMBLE_MS.machine);
+  });
+
   it("varies three nearby handcar clanks deterministically", () => {
     const rates = [80, 76, 72].map((hp) => sounds("gandy_dancer", hp).find((b) => b.sound === "train.couple")?.rate);
     expect(new Set(rates).size).toBeGreaterThan(1);
@@ -239,12 +278,7 @@ describe("the delayed spring sounds and handcar timing", () => {
   });
 
   it("gives two real Trip Hammer hits in one END TURN different clanks", () => {
-    let s = tripHammerFight();
-    for (const key of [layKey({ card: 11, flatcar: 1 }), layKey({ card: 12, flatcar: 2 })]) {
-      const r = engine.step(s, key as ActionKey);
-      if (!r.ok) throw new Error(`${key}: ${r.reason}`);
-      s = r.state;
-    }
+    const s = coupledTripHammerFight();
     const before = engine.observe(s);
     const r = engine.step(s, "endTurn:" as ActionKey);
     if (!r.ok) throw new Error(r.reason);
@@ -252,11 +286,14 @@ describe("the delayed spring sounds and handcar timing", () => {
     const shown = engine.shown(r.log, before, after);
     const at = { view: engine.present(s), obs: after, before, level: "light" as const, log: shown } as never;
     const clanks = cuesOf<LtEvent>(shown as never).flatMap((cue) => {
-      if (cue.t !== "event" || cue.event.e !== "hit" || !cue.within.some((block) => block.block === "endTurn")) return [];
+      if (cue.t !== "event" || cue.event.e !== "hit" || cue.within[0]?.block !== "turnStart") return [];
       return withSound(cue as Cue<LtEvent>, at, cues.beats(cue as Cue<LtEvent>, at))
         .filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound" && b.sound === "train.couple" && b.after === STUMBLE_MS.handcar)
         .map((sound) => ({ cue, sound }));
     });
-    expect(clanks.map(({ cue, sound }) => [cue.within.at(-1)?.label, sound.rate])).toEqual([["1", 0.97], ["2", 1.03]]);
+    expect(clanks.map(({ cue, sound }) => [cue.within.map((b) => `${b.block}:${b.label}`), sound.rate])).toEqual([
+      [["turnStart:Turn 2", "car:1"], 0.97],
+      [["turnStart:Turn 2", "car:2"], 1.03],
+    ]);
   });
 });
