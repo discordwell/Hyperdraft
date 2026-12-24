@@ -224,7 +224,7 @@
     "her_hook": {"attack": 764, "hit": 765, "idle": 764},
     "hook_car": {"attack": 745, "hit": 745, "idle": 744},
     "hound": {"attack": 519, "hit": 518, "idle": 519},
-    "mail_engine": {"attack": 850, "hit": 851, "idle": 848},
+    "mail_engine": {"attack": 1254, "hit": 851, "idle": 1081},
     "mail_van": {"attack": 557, "hit": 561, "idle": 561},
     "medicine_show": {"attack": 570, "drink": 569, "hit": 569, "idle": 569},
     "milk_train": {"attack": 1051, "hit": 1055, "idle": 1050},

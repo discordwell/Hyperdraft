@@ -42,6 +42,8 @@ const ROUND = { near: 0.42, over: 0.6, beyond: 0.42, home: 0.4, clear: 1.2 } as 
 
 /** Where a horse's feet are, before and behind the middle of its foot, by its height. */
 const LEGS = { behind: 0.3, before: 0.3 } as const;
+/** The Fence stands on a sleeper as long as itself: where that ends, by its height, and how much of a man's lean it takes, whose feet are close together. */
+const SLEEPER = { art: "enemy/fence", behind: 0.88, before: 0.88, leans: 0.5 } as const;
 
 /** The least a struck drawing stands (stage/director.ts `beat.reducedHold`). */
 const STANDS_MS = 80;
@@ -243,10 +245,12 @@ export class Bearing {
     const back = f.faces === "left" ? 1 : -1;
     const dx = (f.rides === undefined ? 1 : back) * s.back * f.height;
     this.back.set(f.id, dx);
-    // A man turns about his feet and a bird about itself. What stands on four legs or on wheels goes up about the hind ones, and down about the fore ones.
-    const wheels = kind === "machine" || kind === "boat" ? wheelsOf(f.art) : kind === "rider" ? LEGS : null;
-    const over = wheels === null ? 0 : Math.sin(Math.abs(s.nose)) * (s.nose > 0 ? wheels.behind : wheels.before) * f.height;
-    return { dx, dy: s.down * f.height - over, turn: (kind === "rider" || kind === "flier" || kind === "runner" ? 1 : back) * s.nose, tall: 1 - s.sinks };
+    // A man turns about his feet and a bird about itself. What stands on four legs or on wheels goes up about the hind ones, and down about the fore ones; a sleeper, about its ends.
+    const sleeper = f.art === SLEEPER.art;
+    const ends = kind === "machine" || kind === "boat" ? wheelsOf(f.art) : kind === "rider" ? LEGS : sleeper ? SLEEPER : null;
+    const nose = s.nose * (sleeper ? SLEEPER.leans : 1);
+    const over = ends === null ? 0 : Math.sin(Math.abs(nose)) * (nose > 0 ? ends.behind : ends.before) * f.height;
+    return { dx, dy: s.down * f.height - over, turn: (kind === "rider" || kind === "flier" || kind === "runner" ? 1 : back) * nose, tall: 1 - s.sinks };
   }
 
   /** Px down (up: less than 0) it goes round another whose place it is passing. */

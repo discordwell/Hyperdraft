@@ -41,7 +41,7 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/hangman": [0.445, 0.19],
   "enemy/hangmans_widow": [0.42, 0.24],
   // The burst at its plough.
-  "enemy/mail_engine": [0.31, 0.1],
+  "enemy/mail_engine": [0.424, 0.1],
   "enemy/company_town": [0.43, 0.932],
   // The one its front house stood before.
   "enemy/company_town_two": [-0.02, 0.95],

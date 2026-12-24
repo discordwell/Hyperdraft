@@ -32,7 +32,7 @@
   "her_hook": { "x": 0.364, "feet": 0.612, "up": 0.840, "wide": 0.400 },
   "hook_car": { "x": 0.427, "feet": 0.605, "up": 0.570, "wide": 0.267 },
   "hound": { "x": -0.608, "feet": 0.273, "up": 0.920, "wide": 0.227 },
-  "mail_engine": { "x": 1.125, "feet": 0.435, "up": 0.620, "wide": 0.190 },
+  "mail_engine": { "x": 0.665, "feet": 0.554, "up": 0.620, "wide": 0.190 },
   "mail_van": { "x": 0.000, "feet": 0.401, "up": 0.880, "wide": 0.270 },
   "medicine_show": { "x": -0.350, "feet": 0.686, "up": 0.563, "wide": 0.205 },
   "milk_train": { "x": -0.864, "feet": 0.609, "up": 0.780, "wide": 0.213, "right": true },
