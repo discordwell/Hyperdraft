@@ -1191,6 +1191,12 @@ export type CardFace = {
   readonly cost: number | null;
   readonly upgraded: boolean;
   /**
+   * How many times it was raised, for a game whose cards are raised more than once: a "+" for each behind its name (ui/card/name.ts
+   * `plusesOf`), outside of what gives way to a long one (as asked, 2026-12-24: "cards should show if they have an upgrade or
+   * not. Little + next to the card title!"). Absent: one where it is `upgraded`. The frame's second line goes by `upgraded` alone.
+   */
+  readonly plus?: number;
+  /**
    * The card's id in the game's pack, where the game gives it: its wiki page is `c:<id>` (an explanation's Wiki
    * control, a click inside it), and `GameClient.upgradesOf` reads it back. Absent, the page is the wiki file's card
    * page of the face's title, if it has one.

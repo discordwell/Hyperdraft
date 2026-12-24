@@ -2,6 +2,7 @@
 // wide for the title's line may break.
 
 import type { CSSProperties } from "react";
+import type { CardFace } from "../../game.ts";
 
 /**
  * A size the title is tried at, whether it may wrap onto a second line, or a third (`three`), and whether a word wider
@@ -126,6 +127,10 @@ export function nameBox(step: NameStep): CSSProperties {
     ...(step.track === undefined ? {} : { letterSpacing: step.track }),
   };
 }
+
+/** A card's pluses, one for each time it was raised (`CardFace.plus`), and its name with them, as every sentence says it. */
+export const plusesOf = (f: Pick<CardFace, "upgraded" | "plus">): string => "+".repeat(f.plus ?? (f.upgraded ? 1 : 0));
+export const titleOf = (f: Pick<CardFace, "title" | "upgraded" | "plus">): string => `${f.title}${plusesOf(f)}`;
 
 /** The soft hyphen: a break a line may take inside a word, drawn as a hyphen when it does. */
 export const SOFT_HYPHEN = "­";
