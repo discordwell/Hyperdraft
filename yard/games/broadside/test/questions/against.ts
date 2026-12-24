@@ -306,10 +306,11 @@ export const PROOFS: Proofs = {
     },
   },
   "jettison-back": {
-    says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
+    says: "no", shows: "Jettison and Jettison+ with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
     run() {
-      const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = [];
-      const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
+      const lays = (id: string) => { const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = []; return press(s, "his:", "card:j:off2"); }, next = (s: State) => turn(s).hand.map((c) => c.id).sort();
+      const plain = lays("jettison"), better = lays("jettison2"); expect([plain.hand, plain.pile, plain.gone]).toEqual([[], ["jettison"], ["torpedo"]]); expect(next(plain)).toEqual(["jettison"]);
+      expect([[...better.pile].sort(), better.gone]).toEqual([["jettison2", "torpedo"], []]); expect(next(better)).toEqual(["jettison2", "torpedo"]);
     },
   },
   "seam-one-turn-off": {

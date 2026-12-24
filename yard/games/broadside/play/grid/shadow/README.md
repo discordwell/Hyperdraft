@@ -16,7 +16,7 @@
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn, Barrel Roll, No Time to Weld) | at once |
-| `card:<uid>:off<way>` | Jettison, out of one of her sides: 2 astern, and with the (+) 0 ahead, 1 to starboard, 3 to port. `to: { cells }`, the spaces it can fly through | the hand goes to the pile at once, and flies out when the turn ends |
+| `card:<uid>:off<way>` | Jettison, out of one of her sides: 0 ahead, 1 to starboard, 2 astern, 3 to port. `to: { cells }`, the spaces it can fly through | the hand goes to `gone` at once, with the (+) to the pile, and flies out when the turn ends |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
