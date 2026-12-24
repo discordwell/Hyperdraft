@@ -31,13 +31,14 @@ export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, ctx
 export function startsPlay(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
   const paid = playCost(ctx, card);
+  const less = turn.less[String(card)] ?? 0;
   useUp(ctx, "cheaper");
   turn.back = null;
   isPlayed(ctx, card);
   if (paid === 0 || !holdsNow(ctx, "comesBack")) return;
   turn.back = card;
   isBack(ctx, card);
-  turn.less[String(card)] = (turn.less[String(card)] ?? 0) + holding(ctx, "comesBack", 0);
+  turn.less[String(card)] = less + holding(ctx, "comesBack", 0);
   useUp(ctx, "comesBack");
 }
 

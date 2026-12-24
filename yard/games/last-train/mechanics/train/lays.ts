@@ -66,11 +66,15 @@ export function isBack(ctx: TrainCtx, card: number): void {
   turn.returned = [...(turn.returned ?? []).filter((c) => c !== card), card];
 }
 
-/** A card is played: drawn again this turn, it is one that was drawn, and what made it free is spent. */
+/**
+ * A card is played: drawn again this turn, it is one that was drawn, and what made it free or cheaper is spent. With that
+ * kept, Porter and Greener Grass given back by All Change! drew each other for no energy to the end of the turn (2026-12-24).
+ */
 export function isPlayed(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
   if (turn.returned?.includes(card) === true) turn.returned = turn.returned.filter((c) => c !== card);
   if (turn.free?.[String(card)] !== undefined) delete turn.free[String(card)];
+  delete turn.less[String(card)];
 }
 
 /**

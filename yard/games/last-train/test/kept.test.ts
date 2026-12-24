@@ -7,7 +7,7 @@ import { legalAction } from "../../../packages/core/src/index.ts";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
 import type { Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { nextFight, read, trainIn, trainRunOf } from "./helpers/train-fixture.ts";
+import { edit, nextFight, read, trainIn, trainRunOf } from "./helpers/train-fixture.ts";
 import { game as pack } from "../content/index.ts";
 
 const dealt = (s: Scene): number => s.foes.reduce((n, hp) => n + 200 - hp, 0);
@@ -90,6 +90,18 @@ describe("All Change!", () => {
     expect(mayPlay(s, "headbutt")).toBe(true);
     expect(() => s.lay("headbutt", 1)).toThrow("refuses");
     expect(mayPlay(scene({ cars: ["headbutt"], hand: ["all_change"], energy: 1, flatcars: 4 }).play("all_change"), "headbutt")).toBe(false);
+  });
+  // Regression (2026-12-24): it stayed cheaper all turn, so Porter and Greener Grass drew each other for no energy without end.
+  it("better, a card that was cheaper costs its whole price once it is played and drawn again", () => {
+    const s = scene({ cars: ["headbutt"], hand: ["all_change+"], energy: 1, flatcars: 4 }).play("all_change+").play("headbutt");
+    expect(s.energy).toBe(0);
+    const drawn = edit(s.s, (es) => {
+      const { piles } = es.enc;
+      const uid = piles.discard.find((u) => nameOf(s.s, u) === "headbutt")!;
+      piles.discard = piles.discard.filter((u) => u !== uid);
+      piles.hand.push({ uid, paired: false });
+    }, s.game);
+    expect(mayPlay({ ...s, s: drawn }, "headbutt")).toBe(false);
   });
   it("leaves the boxcars where they are, and a card coupled this turn stays laid", () => {
     const s = scene({ cars: ["brace"], hand: ["all_change", "headbutt", "armour_plate"], flatcars: 4 }).lay("armour_plate", 3).play("all_change");

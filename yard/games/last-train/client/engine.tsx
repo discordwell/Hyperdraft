@@ -67,7 +67,7 @@ import { layPayload, layProblem, liftPayload, liftProblem, movePayload } from ".
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { boltedOf } from "../mechanics/train/bolted.ts";
+import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
 import { ridesNext } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
@@ -833,7 +833,7 @@ function trainOf(g: Game, run: RunState): RunTrain {
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   return {
-    cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
+    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
   };

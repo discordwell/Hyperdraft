@@ -36,7 +36,7 @@
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
 // - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
-//   flatcar is free.
+//   flatcar is free; and the card a lay over a loaded carriage gives back to play for less (All Change!), at one more too.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -66,7 +66,7 @@ import { enemyOpApply, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
-import { holding } from "./holds.ts";
+import { held, holding } from "./holds.ts";
 import { laysCost, openFlatcars } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf } from "./port.ts";
@@ -398,10 +398,12 @@ function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: nu
 }
 
 /**
- * The plays a train adds by doing the Play lines of the first cards laid each turn (language.ts `bothLines`): one of the
- * hand's on average for each, while a flatcar is free for the one that turn lays.
+ * The plays a train adds by what it makes of the cards laid each turn. By doing the Play lines of the first of them
+ * (language.ts `bothLines`): one of the hand's on average for each, while a flatcar is free for the one that turn lays. And
+ * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
-const linesAdd = (c: Copy, leaf: Leaf, k: number): number => (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0);
+const linesAdd = (c: Copy, leaf: Leaf, k: number): number =>
+  (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0) + (Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
 
 /** A turn's Block from a run: its own, and the added plays' (`extraPlays`) at the hand's Block a play. */
 const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.energy, r.draws) * h.block;
