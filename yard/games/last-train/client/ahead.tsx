@@ -358,6 +358,8 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
 
 /** How high one of a carriage's chips stands, with the gap to the next, px. */
 export const WORK_ROW = 23;
+/** The most room across one takes with the gaps at its sides: a sign and two numbers of two digits, px. */
+export const WORK_WIDE = 92;
 /** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. */
 export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
   const tx = useTextPx();

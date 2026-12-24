@@ -143,4 +143,22 @@ describe("the number over a carriage on the page", () => {
     expect(held.top - WORK_ROW).toBeGreaterThanOrEqual(48);
     expect(laid.top - held.top).toBeGreaterThan(44);
   });
+
+  // Regression (a stranger's look by finger, 2026-12-24): with DETAILS on, its line in the sky over the engine sent the number
+  // of a card held over the fourth carriage to that carriage's foot, under the finger, with the sky over it free.
+  it("stands over a carriage the working's line does not reach, with the details on", () => {
+    const s = coupled(started("a1_heelers", ["rivet_gun", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"]), ["rivet_gun", "headbutt", "headbutt"]);
+    const legal = client.engine.legal(client.engine.observe(s));
+    const { uid, key } = Object.values(s.inner.run.deck).flatMap((c) => (c.card === card("brace") ? laysOf(legal, c.uid).flatMap((x) => (x.flatcar === 4 ? [{ uid: c.uid, key: x.key }] : [])) : []))[0]!;
+    drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: DROP.flatcar(4) });
+    handNow.set({ uid, by: "drag", over: DROP.flatcar(4), key, marked: [] });
+    const html = drawn(s, boxes[1]!.box);
+    drags.set(null), handNow.set(null);
+    const line = /data-region="comes"[^>]*style="[^"]*left:([\d.]+)px;top:([\d.]+)px/.exec(html)!.slice(1).map(Number);
+    const number = /data-work="4"[^>]*style="[^"]*left:([\d.]+)px;top:([\d.]+)px;transform:([^;]*);/.exec(html)!;
+    // The line does stand in the sky, over what is left of the fourth carriage.
+    expect(line[1]).toBeLessThan(Number(number[2]));
+    expect(line[0]).toBeLessThan(200);
+    expect(number[3]).toBe("translate(-50%, -100%)");
+  });
 });
