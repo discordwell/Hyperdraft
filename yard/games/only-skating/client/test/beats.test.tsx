@@ -33,7 +33,7 @@ import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
-import { landingOn } from "../playback.ts";
+import { landingOn, playbackOf } from "../playback.ts";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
@@ -826,15 +826,25 @@ describe("a ride and their turn", () => {
       });
     };
     const blowsOnHer = (laid: readonly Laid<Shape>[]) => laid.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero && !b.blocked));
+    const moves = (laid: readonly Laid<Shape>[], thing: string) => laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved) && c.cue.t === "event" && c.cue.event.e === "mech" && (c.cue.event.about?.own as { thing?: string } | undefined)?.thing === thing);
 
     it("is a blow to her with its number, once the bell has rung and it has come over to her", () => {
-      const s = clock(40, 50), n = mechOf(skate(observe(game, s)))!.line.spot.trick!.n;
+      const s = plays(clock(40, 50), ["kickflip"], ["kickflip"]).state, n = mechOf(skate(observe(game, s)))!.line.spot.trick!.n;
       for (const key of ["endTurn:ride", `endTurn:land:${foeUid(s, "town_clock")}`]) {
-        const { laid, state } = take(s, key), bell = only(laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved)), "bells"), blow = only(blowsOnHer(laid), "blows on her");
+        const { laid, state } = take(s, key), bell = only(moves(laid, "bell"), "bells"), blow = only(blowsOnHer(laid), "blows on her");
         expect(state.run.hp).toBe(40 - n);
         expect(eventOf(blow)).toMatchObject({ e: "hp", delta: -n });
         expect(blow.at - bell.at).toBe(STRUCK.there);
+        // And only a landing has the hand drop, once that is over.
+        expect(moves(laid, "falls").map((c) => c.at > blow.at)).toEqual(key === "endTurn:ride" ? [] : [true]);
       }
+    });
+    it("comes into a landing's sum by itself, once every trick is in it", () => {
+      const s = plays(clock(40, 50), ["kickflip"], ["kickflip"]).state, landing = landingOn(skate(observe(game, s)), foeUid(s, "town_clock"))!, n = lineIn(game, s).spot.trick!.n;
+      const [tricks, hour] = playbackOf(landing).steps.slice(-2);
+      expect([tricks!.hour, hour!.hour, hour!.times]).toEqual([undefined, n, landing.times]);
+      expect(hour!.times - tricks!.times).toBeCloseTo(n);
+      expect(tricks!.parts.some((p) => p.what === "hour")).toBe(false);
     });
     it("knocks her down for good where it takes her last health, and no blow her Block stopped before it does", () => {
       const { laid, state } = take(clock(1, 50), "endTurn:ride");

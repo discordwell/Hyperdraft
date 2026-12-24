@@ -32,7 +32,8 @@ import type { SeenPart } from "../costs.ts";
 import { costsOf, isAll, leftsOf } from "../costs.ts";
 import { PartSign } from "../cost.tsx";
 import { COSTS } from "../skin/palette.ts";
-import { intentOf } from "../table.tsx";
+import { endsOn } from "../fight.tsx";
+import { encounterOf, intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import { engine } from "../engine.tsx";
@@ -278,9 +279,10 @@ describe("RIDE ON's number", () => {
 
   // One number stands on the button once: a sign alone beside the price has none (`isAll`). Beside one that has its number it has its own.
   it("says by the place's sign what the place takes, wherever another sign stands beside it", () => {
-    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+    const clock = (block: number, difficulty: "hard" | "regular" = "hard"): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty, hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
+      (es.enc.mech![LINE] as unknown as LineState).spot.trick!.n = 8;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
@@ -289,6 +291,15 @@ describe("RIDE ON's number", () => {
     expect([face(held).parts, face(held).numbers]).toEqual([expect.arrayContaining([`place ${n}`]), expect.arrayContaining([String(n)])]);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
+    // The hour the hand stays at is by the dial where it is another number than what it costs: half of it, on Regular.
+    const half = clock(50, "regular"), by = (s: GameState) => costsOf(turnOf(s)!, null, null, { hp: 60, block: 50 }, null).tail.find((p) => p.part.why === "place");
+    expect([by(held), by(half)]).toMatchObject([{ n: 8 }, { n: 4, stays: "8" }]);
+    expect(by(held)!.stays).toBeUndefined();
+    expect(face(half).numbers).toContain("8");
+    expect(rideOf(half)!.words).toContain("the hand stays at eight.");
+    // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
+    const o = client.engine.observe(held), at = { theirs: false, line: null, ride: false, thing: false, foe: null } as const;
+    expect(endsOn(o, encounterOf(o)!, null, at).costs.place).toBeNull();
   });
 });
 
