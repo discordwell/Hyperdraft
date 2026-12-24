@@ -6,7 +6,7 @@ import { both, box, cord, egg, group, loft, plate, ring, rod, type XY } from '..
 import { P } from '../palette.ts';
 import type { Kit, Move, SpotSet } from '../spot.ts';
 import { KINDS, type Kind } from '../../../mechanics/types.ts';
-import { FLOOR, PIECES, TALL } from '../../hung-at.ts';
+import { FALL, FLOOR, PIECES, TALL } from '../../hung-at.ts';
 import pool from './pool.ts';
 
 type Group = ReturnType<Kit['pin']>;
@@ -99,23 +99,24 @@ const set: SpotSet = {
       const jerk = Math.min(1, loose/.18), goes = ease(Math.min(1, Math.max(0, (loose-.18)/.6)));
       const x = between(at.hangs.x, at.over.x, goes), y = between(at.hangs.y+.03*jerk, at.over.y, goes);
       const swings = loose<=0 ? 0 : (loose<.18 ? .09*Math.sin(jerk*Math.PI*3) : 0)+.2*Math.sin((loose-.18)*11)*(1-loose)*Number(loose>.18);
-      b.rig.visible = falls<=0;
-      k.move(b.chain, { x, y: y-(falls>0 ? .12*Math.min(1, falls*4) : 0) });
-      b.chain.rotation.z = falls>0 ? .3*Math.sin(falls*24)*(1-falls) : 0;
+      b.rig.visible = falls<=LETS;
+      k.move(b.chain, { x, y: y-HAULS*ease(Math.min(1, falls/LETS))-(falls>LETS ? .12*Math.min(1, (falls-LETS)*5) : 0) });
+      b.chain.rotation.z = falls>LETS ? .3*Math.sin(falls*24)*(1-falls) : 0;
       if (falls<=0) {
         k.move(b.pin, { x, y }); b.pin.scale.setScalar((5-3.3)*.001);
         b.body.rotation.z = swings+b.wind*(loose>0 ? 1.7 : 1);
         return;
       }
-      // Down on her, faster and faster; over the edge in an arc, turning once on its corner; and one short hop where it stands.
-      const down = Math.min(1, falls/HITS)**2, over = Math.min(1, Math.max(0, (falls-HITS)/(LANDS-HITS))), hop = falls<=LANDS ? 0 : Math.abs(Math.sin((falls-LANDS)/(1-LANDS)*Math.PI*2))*(1-falls)*.12;
-      const her = { x: k.hero.x+.012, y: k.hero.y-.02 }, stands = FLOOR;
+      // Hauled up a little, creaking; down on her head as his blow is, faster and faster; over the edge in an arc,
+      // turning once on its corner; and one short hop where it stands.
+      const up = ease(Math.min(1, falls/LETS)), down = Math.min(1, Math.max(0, (falls-LETS)/(HITS-LETS)))**2, over = Math.min(1, Math.max(0, (falls-HITS)/(LANDS-HITS))), hop = falls<=LANDS ? 0 : Math.abs(Math.sin((falls-LANDS)/(1-LANDS)*Math.PI*2))*(1-falls)*.2;
+      const her = { x: k.hero.x+.012, y: k.hero.y-HEAD }, stands = FLOOR, hauled = foot(y)-HAULS*up;
       const px = between(between(x, her.x, down), at.stands, ease(over));
-      const py = falls<HITS ? between(foot(y), her.y, down) : between(her.y, stands, over*over)-.17*Math.sin(Math.PI*over)-hop;
+      const py = falls<HITS ? between(hauled, her.y, down) : between(her.y, stands, over*over)-.12*Math.sin(Math.PI*over)-hop;
       const grown = between(1, STANDS, over), high = TALL*grown;
       k.move(b.pin, { x: px, y: py-high });
       b.pin.scale.setScalar((5-3.3)*.001*grown);
-      b.body.rotation.z = falls<HITS ? .12*down : over<1 ? .12-.5*Math.sin(Math.PI*over) : 0;
+      b.body.rotation.z = falls<LETS ? .05*Math.sin(falls*60)*up : falls<HITS ? .12*down : over<1 ? .12*(1-over)-.5*Math.sin(Math.PI*over) : 0;
     };
     const moves = (set: (b: typeof hung[number], t: number) => void) => (i: number): Move => (t) => { set(hung[i]!, t); pose(hung[i]!); };
     const loosens = moves((b, t) => { b.loose = t; }), falls = moves((b, t) => { b.falls = t; });
@@ -128,6 +129,6 @@ const set: SpotSet = {
     };
   },
 };
-/** The share of a fall in which it reaches her, and the pool's bottom; and how much larger it stands there, nearer than it hung. */
-const HITS = .36, LANDS = .8, STANDS = 1.16;
+/** The shares of a fall (`FALL`) at which the chain lets go of it, it is on her with his blow, and it is on the pool's bottom; how much larger it stands there, nearer than it hung; how high her head is over the coping, and how far up it is hauled first. */
+const LETS = .4, HITS = FALL.strikes/FALL.ms, LANDS = .807, STANDS = 1.16, HEAD = .2, HAULS = .05;
 export default set;
