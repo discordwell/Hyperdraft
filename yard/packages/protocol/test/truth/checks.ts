@@ -634,7 +634,8 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const es = encSim({ game, state: cloneState(state), log: on.log });
     on.take();
     fillStep(es, s.key, s.optional);
-    const events = on.take().filter((t) => t.by !== null && (t.by.src === "step" || t.by.src === "optional") && t.by.step === s.key);
+    const all = on.take();
+    const events = all.filter((t) => t.by !== null && (t.by.src === "step" || t.by.src === "optional") && t.by.step === s.key);
     // The case over in the middle of it: what was still to come of it matters to nobody.
     if (es.enc.outcome !== null) continue;
     checked++;
@@ -649,7 +650,10 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const comes = [...of("arrives"), ...of("call")].flatMap((p) => p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)));
     // Those it calls may come before it does: it sends the last man here away, and an empty room brings them.
     const brings = (t: (typeof events)[number]) => t.op?.op === "summon" || t.op?.op === "call" || (t.op?.op === "flee" && of("call").length > 0);
-    say("arrivals", comes.sort(), events.flatMap((t) => (t.e.e === "arrived" && brings(t) ? [t.e.def as string] : [])).sort());
+    const came = (ts: typeof all) => ts.flatMap((t) => (t.e.e === "arrived" ? [t.e.def as string] : [])).sort();
+    // Another step filled in the middle of it (the Gold Tooth, as its men run) has called the next in the line, and this one who stands behind them.
+    const other = all.some((t) => t.e.e === "stepFilled" && t.e.step !== s.key);
+    say("arrivals", comes.sort(), other && of("call").length > 0 && comes.every((x) => came(all).includes(x)) ? comes : came(events.filter(brings)));
     const heal = events.reduce((n, t) => n + (t.e.e === "hp" && t.e.unit.unit === "player" && t.e.delta > 0 ? t.e.delta : 0), 0);
     // It stops at your full health.
     if (es.run.hp < es.run.maxHp) say("heals", sum(of("heal").map((p) => p.amount)), heal);
