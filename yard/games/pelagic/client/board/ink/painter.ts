@@ -11,7 +11,7 @@ import type { Measure, Pt } from "../measure.ts";
 import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Scene } from "../scene.ts";
 import type { Slot } from "./skin-arms.ts";
-import { FRONT, limb, placeOf, reach, slotsAt } from "./skin-arms.ts";
+import { FRONT, limb, placeOf, reach, slotsAt, slotsBox } from "./skin-arms.ts";
 import { choice, inPlace, place, tag } from "./skin-place.ts";
 
 type G = CanvasRenderingContext2D;
@@ -56,32 +56,32 @@ const ease = (x: number, to: number, w: number, dt: number): number => x + (to -
 /** The arm a held card goes to: of those with none, the nearest her head. */
 const freeArm = (t: Told): number => Math.min(t.arms.length, t.takes - 1);
 
-/** The three things a card of no colour is held to, in a row at the head of its place. */
-export function orbsAt(slot: Slot, m: Measure): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
-  const r = m.phone ? 21 / m.k : 23;
-  const step = r * 2.36;
-  // From the edge of the water behind her, so that whoever attacks from the first place there is not under one.
-  const first = Math.min(m.zone.l + r + 5, slot.x);
-  return COLOURS.map((c, i) => ({ c, r, x: first + i * step, y: Math.max(r * 1.2, slot.y - slot.h / 2 - r * 0.35) }));
+/**
+ * The three things a card of no colour may do, out in the open water past her arms, each a drop of her ink with what it does
+ * and its number: large enough to be seen for what they are, and to be hit by a finger. The lead, 2026-12-24, of a stranger
+ * who found three small signs over the card: "Ink's three are large and out in the water".
+ */
+export function orbsAt(n: number, m: Measure): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+  const r = Math.max(56, m.phone ? 31 / m.k : 0);
+  const first = slotsBox(n, m).r + r + 26;
+  return COLOURS.map((c, i) => ({ c, r, x: first + i * r * 2.3, y: Math.max(r * 1.16, m.zone.cy - 16) + (i === 1 ? 10 : 0) }));
 }
 
 /**
- * What the card in arm `i` gives, on its own face: its colours' signs, each with its number; all three of one that is still
- * `asked`, for a finger as far apart as it needs. Where the cards lie over one another the signs of the others stand
- * between those rows, by turns. Regression (a stranger's run, 2026-12-23): each card of two showed all three colours in a
+ * What the card in arm `i` gives, on its own face: its colours' signs, each with its number. Where the cards lie over one
+ * another they stand in two rows, by turns. Regression (a stranger's run, 2026-12-23): each card of two showed all three colours in a
  * row over it, five signs in a heap, and nobody could see that each gives its own.
  */
-export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[], asked = false): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[]): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
   const slot = armSlot(n, m, i);
   const size = (part: number): number => Math.max(slot.w * part, m.phone ? 11.5 / m.k : 0);
   const close = n > 1 && Math.abs(armSlot(n, m, 0).x - armSlot(n, m, 1).x) < slot.w * 1.2;
   const r = size(close || as.length > 1 ? 0.23 : 0.26);
   const row = Math.max(close ? 3.4 * r : 1.8 * r, m.phone ? 36 / m.k : 0);
-  const step = asked ? row : 1.8 * r;
   // On the lowest phones the first of the rows would stand over the water's edge.
   const y = Math.max(close ? armSlot(n, m, n >> 1).y : slot.y, m.phone ? 1.5 * row + 1.1 * r : 0);
-  const mid = asked ? (close || m.phone ? y - row / 2 : y + 0.08 * slot.h) : close ? (i % 2 === 1 ? y : y - row) : y - 0.12 * slot.h;
-  return as.map((c, j) => ({ c, r, x: slot.x, y: mid + (j - (as.length - 1) / 2) * step }));
+  const mid = close ? (i % 2 === 1 ? y : y - row) : y - 0.12 * slot.h;
+  return as.map((c, j) => ({ c, r, x: slot.x, y: mid + (j - (as.length - 1) / 2) * 1.8 * r }));
 }
 
 /** Her arms' places, the last of them the nearest her head and the first to be filled. */
@@ -101,7 +101,9 @@ export class InkPainter {
   private full = 0;
   private no = 0;
   private noAt = -9;
+  /** How far the three choices of a card of no colour are out in the water, and the arm they come out of. */
   private wild = 0;
+  private from = 0;
   private cards: readonly InArm[] = [];
   private wan = 0;
   private act: Act = "blue";
@@ -181,10 +183,18 @@ export class InkPainter {
     const off = held !== null && told.asleep && held.over;
     if (off && this.no < 0.05) this.noAt = this.clock;
     this.no = ease(this.no, off ? 1 : 0, 14, dt);
-    for (const c of COLOURS) this.orb[c] = ease(this.orb[c], held?.over !== true || held.clouds.length > 0 || !held.as.includes(c) ? 0 : held.as.length === 1 ? 1 : 0.4, 16, dt);
+    // A card of no colour that is held, or stands in an arm and is asked what it does.
+    const open = held === null && !going && !told.asleep ? told.arms.findIndex((c) => c.card === told.open) : -1;
+    const offers = open >= 0 || (held !== null && held.clouds.length === 0 && !told.asleep);
+    if (offers) this.from = open >= 0 ? open : freeArm(told);
+    const on = (c: Colour): number => {
+      if (open >= 0) return told.look?.card === told.open && told.look?.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
+      return held?.over === true && held.as.length === 1 && held.as[0] === c ? 1 : 0;
+    };
+    for (const c of COLOURS) this.orb[c] = ease(this.orb[c], offers ? on(c) : 0, 16, dt);
     // The scene gathers it from here on (scene.ts `ink`).
     this.full = ease(this.full, going ? 0 : inArms.length / n, 7, dt);
-    this.wild = ease(this.wild, held !== null && held.clouds.length === 0 && !told.asleep ? 1 : 0, 13, dt);
+    this.wild = s.calm ? (offers ? 1 : 0) : ease(this.wild, offers ? 1 : 0, 13, dt);
     this.cards = inArms;
   }
 
@@ -219,19 +229,18 @@ export class InkPainter {
     });
   }
 
-  /** Over the animals: the three choices of a card of no colour. */
-  over(g: G, s: Scene, act: Act): void {
-    const { m, clock } = s;
-    const i = freeArm(this.told);
-    const a = this.arms[i];
+  /** Over all that is in the water: the three choices of a card of no colour, come out of its place. */
+  private three(g: G, m: Measure): void {
+    const { act, clock } = this;
+    const a = this.arms[this.from];
     if (this.wild <= 0.02 || a === undefined) return;
     const n = this.arms.length;
-    const slot = armSlot(n, m, i);
-    const box = placeOf(n - 1 - i, n, m, slot, this.doing(a));
-    orbsAt(slot, m).forEach((o, j) => {
+    const box = placeOf(n - 1 - this.from, n, m, armSlot(n, m, this.from), this.doing(a));
+    const k = smooth(0, 1, this.wild);
+    orbsAt(n, m).forEach((o, j) => {
       const q = inPlace(box, j);
-      const k = smooth(0, 1, this.wild);
-      choice(g, act, o.c, { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) - 5 * k * Math.sin(clock * 2 + o.x) }, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock);
+      const at = { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) + (this.calm ? 0 : 5 * k * Math.sin(clock * 2 + o.x)) };
+      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.gives[o.c]);
     });
   }
 
@@ -240,12 +249,12 @@ export class InkPainter {
     choice(g, this.act, c, at, r, 0, 1, 1, this.calm ? 0.6 : this.clock);
   }
 
-  /** Over the cards that stand in her arms: each arm's end round its card's corner, and what that card gives, with its number; on the one that is asked, the three it may give. */
+  /** Over the cards that stand in her arms: each arm's end round its card's corner, and what that card gives, with its number; and the three that one of no colour may do. */
   front(g: G, m: Measure): void {
     const { act, clock } = this;
     if (this.pour !== null) return;
     const n = this.arms.length;
-    const { look, gives, held } = this.told;
+    const { gives, held } = this.told;
     const open = held === null ? this.told.open : null;
     // Of an ink that waits for more cards only so much of what it would do is there as it has of them, the rest a shade of it (the lead, 2026-12-23: "stands there half, faint, and becomes whole with the second").
     const done = clamp(this.full);
@@ -257,12 +266,6 @@ export class InkPainter {
       if (c.card === open || (c.wild && c.picked === null)) return;
       for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, gives[q.c], { on: 0.2, done }, a.fill, clock);
     });
-    const i = this.told.arms.findIndex((c) => c.card === open);
-    const [c, a] = [this.told.arms[i], this.arms[i]];
-    if (c === undefined || a === undefined || !a.full) return;
-    signsAt(n, m, i, COLOURS, true).forEach((q, j) => {
-      const on = look?.card === c.card && look.colour === q.c ? 1 : q.c === c.picked ? 0.8 : this.calm ? 0.35 : 0.25 + 0.25 * Math.sin(clock * 3.4 - j * 1.1);
-      tag(g, act, q.c, q, q.r, gives[q.c], { on, done: 1 }, a.fill, clock);
-    });
+    this.three(g, m);
   }
 }

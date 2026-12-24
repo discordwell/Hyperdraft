@@ -178,8 +178,8 @@ export function readyPlace(act: Act): boolean {
 /** Where the three choices wait in the place they come out of, each `r` round. */
 export const inPlace = (q: Box, i: number): Pt & { readonly r: number } => ({ x: q.x + (i === 1 ? 0.21 : -0.21) * q.w, y: q.y + (i - 1) * q.h * 0.27, r: q.w * 0.25 });
 
-/** One of the three things a card of no colour may do, on a drop of her ink. `on`: the one it is over. `out`: how far it has come out of the place. */
-export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number): void {
+/** One of the three things a card of no colour may do, on a drop of her ink. `on`: the one it is over. `out`: how far it has come out of the place. `says`: its number, under the picture. */
+export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number, says = ""): void {
   if (alpha < 0.02) return;
   const k = r * lerp(0.88, 1.18, on);
   g.save();
@@ -211,7 +211,17 @@ export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number,
     g.stroke();
   }
   g.restore();
-  emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, alpha * lerp(0.9, 1, clamp(on + 0.4)));
+  const lit = alpha * lerp(0.9, 1, clamp(on + 0.4));
+  if (says === "") return emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, lit);
+  emblem(g, act, c, { x: at.x, y: at.y - k * 0.26 * drop }, k * lerp(0.92, 0.5, drop), clock, lit);
+  g.save();
+  g.globalAlpha = alpha * drop;
+  g.font = `800 ${k * 0.62}px ${FACE}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = C.foam;
+  g.fillText(says, at.x, at.y + k * 0.52);
+  g.restore();
 }
 
 /**

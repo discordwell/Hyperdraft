@@ -1,6 +1,6 @@
 // A Rest (screens.json "Rest site": a den in the slope) and its practice. The den fills the page under the bar
 // (skin/stops/rest.ts, one an act), and its two choices are two places in it: the bed Maren sleeps in, and the yard the gang
-// practises in. Each is lit as the pointer finds it, and has a plate beside it with its word and what it gives.
+// practises in. Each is lit as the pointer finds it, and has a stone beside it with its word and what it gives.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
@@ -19,6 +19,7 @@ import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, MoveOn, STOP_WORDS, Title, at, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+import { STONE } from "./stone.ts";
 import { YardPage } from "./yard.tsx";
 
 type Props = ViewProps<Shape>;
@@ -61,18 +62,19 @@ export function denLayout(r: { readonly w: number; readonly h: number }) {
 }
 
 const DRESS = `
+[data-place] > [data-stone] { ${STONE} }
 button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
-[data-place]:not([data-lights]):is(:hover, :focus-visible) > .plate { outline: 2px solid var(--focus); }
+[data-place]:not([data-lights]):is(:hover, :focus-visible) > [data-stone] { outline: 2px solid var(--focus); }
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
-[data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+[data-lights]:is(:hover, :focus-visible) > [data-stone] { background: var(--hot); color: var(--on-hot); }
 /* A living den has its lights in it (skin/stops/rest.ts), under what moves there. */
 [data-part^="light-"] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(:hover, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(:hover, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
 [data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
 [data-asleep] { opacity: 0; }
 [data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }
-[data-asleep="now"] ~ button :is(.plate, [data-light]) { opacity: 0 !important; transition: opacity 200ms ease-in; }
+[data-asleep="now"] ~ button :is([data-stone], [data-light]) { opacity: 0 !important; transition: opacity 200ms ease-in; }
 @keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 `;
 
@@ -147,7 +149,7 @@ function Choice(props: { readonly k: ActionKey; readonly at: ReturnType<typeof d
           </span>
         </span>
       )}
-      <span className="plate" style={{ position: "absolute", left: plate, bottom: 0, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: phone ? 8 : 14, padding: phone ? "4px 14px 4px 10px" : wide ? "10px 24px 10px 18px" : "8px 18px 8px 14px", whiteSpace: "nowrap", ...(props.lit === null ? { borderStyle: "dashed", opacity: 0.72 } : {}) }}>
+      <span data-stone="" style={{ position: "absolute", left: plate, bottom: 0, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: phone ? 8 : 14, padding: phone ? "4px 20px 6px 16px" : wide ? "10px 32px 13px 26px" : "8px 26px 11px 20px", whiteSpace: "nowrap", ...(props.lit === null ? { opacity: 0.72 } : {}) }}>
         <Glyph name={props.glyph} size={phone ? 26 : wide ? 44 : 34} />
         <span className="col" style={{ gap: 0, alignItems: "flex-start", lineHeight: 1.2 }}>
           <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)" }}>
