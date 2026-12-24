@@ -391,13 +391,13 @@ const DARE_OWED_LANDS: ModuleExample = {
   setup: {
     ...TENANT,
     mech: { dare: { owed: [7] } },
-    deck: [card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
-    shuffles: [["Found", "Steel", "BarsA", "BarsB", "BarsC"]],
+    deck: [card("Found", "found_you"), card("Bars", "put_up_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
+    shuffles: [["Found", "Bars", "BarsA", "BarsB", "BarsC"]],
   },
   script: [
     { expect: [{ check: "hp", is: 63 }, { check: "observed", id: "dare", at: "due", is: [] }] },
     { act: { do: "play", card: "Found", target: "M" } },
-    { act: { do: "play", card: "Steel", target: null } },
+    { act: { do: "play", card: "Bars", target: null } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 70 }] },
   ],

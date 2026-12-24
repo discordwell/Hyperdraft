@@ -134,7 +134,7 @@ function does(card: string): readonly string[] {
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
-    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo)$/),
+    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|stampede)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
     block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
     draw: has(/^(draw\w*|scry)$/),

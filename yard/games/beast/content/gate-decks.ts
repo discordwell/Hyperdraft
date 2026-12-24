@@ -49,7 +49,7 @@ export const GATE_DECKS: readonly GateDeck[] = [
     trophies: ["toolbox", "teleprompter", "name_tags", "seekers_lamp", "clipboard", "sticky_note", "boombox", "snack_bag", "clown_car", "prop_box", "night_vision", "collector_shelf"],
     fought: ["room_1048", "a2_surgery", "a3_reptile"],
     left: 62,
-    shows: ["give_away", "gift_card+", "packed_house"],
+    shows: ["give_away", "gift_card+", "clear_shelves"],
   },
 ];
 
@@ -74,7 +74,7 @@ const AT_939: readonly GateDeck[] = [
     trophies: ["clipboard", "snack_bag"],
     fought: ["room_1048"],
     left: 64,
-    shows: ["steel_bars+", "scaffolding+", "last_one+"],
+    shows: ["over_shoulder+", "scaffolding+", "last_one+"],
   },
   {
     id: "crowd",
