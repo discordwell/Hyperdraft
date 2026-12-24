@@ -162,6 +162,8 @@ describe("a landing on Suet's pots", () => {
       expect(blows[0]!.at).toBeCloseTo(TIPS.down + TIPS.along, 0);
       blows.slice(1).forEach((b, i) => expect(b.at - blows[i]!.at, `${points}, pot ${i + 2}`).toBeGreaterThanOrEqual(TIPS.apart - TIPS.along));
       expect(blows.at(-1)!.at).toBeLessThanOrEqual(1750);
+      // LAND says how many go.
+      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.pours).toBe(heats.length);
     }
   });
   it("gives each its own number with motion off as well", () => {

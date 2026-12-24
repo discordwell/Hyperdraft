@@ -158,7 +158,7 @@ function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; re
   );
 }
 
-/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on and how many of them that goes over. */
+/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], took = tookWords(e.took, props.foeName);
   const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}` }, { page: "t:land" });
@@ -168,7 +168,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
         <LandFace look={look} cannot={then === null} price={props.price} star={2} part={firstPart(props.parts)} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            {e.took.length > 0 && `×${e.took.length}`}
+            {e.pours !== undefined ? `×${e.pours}` : e.took.length > 0 && `×${e.took.length}`}
           </span>
         } />
         {claimsOf(e).map((s, i) => (
