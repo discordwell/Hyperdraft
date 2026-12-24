@@ -107,10 +107,14 @@ describe("the first lesson on the page", () => {
     return { store, any, press, draw };
   };
 
-  it("comes to nobody by itself: a first run begins at its lanterns", () => {
-    const first = begun();
-    expect(first.store.lesson()).toBeNull();
-    expect(first.draw()).toContain("Take one with you");
+  // The owner, 2026-12-24: a tutorial "that you can click on". It came by itself until then.
+  it("comes to nobody unasked: a first run begins at its lanterns, and no water lies over its first fight", async () => {
+    const { store, press, draw } = begun();
+    expect(draw()).toContain("Take one with you");
+    await press(/^takeRelic:/);
+    await press(/^travel:/);
+    expect(store.obs()?.screen.view).toBe("encounter");
+    expect([store.inTutorial(), store.lesson()]).toEqual([null, null]);
   });
 
   it("goes through its waters, gives one back that went wrong, and leaves the run as it stood", async () => {

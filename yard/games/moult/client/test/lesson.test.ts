@@ -131,7 +131,7 @@ describe("the lesson", () => {
     }
   });
 
-  it("4: Topple does the 20 in the empty shell and 4 for her Might", () => {
+  it("4: Push It Over does the 20 in the empty shell and 4 for her Might", () => {
     for (const w of right(4)) {
       const [start, after] = w.seen as [Seen, Seen];
       expect((enc(start).mech!["moult"] as unknown as { readonly cast: number }).cast).toBe(20);

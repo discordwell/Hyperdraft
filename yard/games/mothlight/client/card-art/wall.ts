@@ -1,7 +1,7 @@
 // The Wall: cold green water, stone, and white where they meet.
 
-import { billow, oval, type Pen, type Picture, ribbon, spark } from "./kit.ts";
-import { lantern, pines, rope } from "./things.ts";
+import { billow, oval, type Picture, ribbon, spark } from "./kit.ts";
+import { lantern, pines } from "./things.ts";
 
 export const wall: Readonly<Record<string, Picture>> = {
   jetty: (p) => {
@@ -23,10 +23,12 @@ export const wall: Readonly<Record<string, Picture>> = {
   },
   reef: (p) => {
     const { c } = p;
-    // Each rope goes over and under the other by turns, so the second is drawn on the first and the first again where it is on top.
-    const left = rope(p, "M-8 40C24 44 48 42 68 41C90 40 104 28 128 27C146 27 152 38 152 50S146 73 128 73C104 72 90 60 68 59C48 58 24 56-8 60", 12, c.rim, c.own), right = rope(p, "M208 40C176 44 152 42 132 41C110 40 96 28 72 27C54 27 48 38 48 50S54 73 72 73C96 72 110 60 132 59C152 58 176 56 208 60", 12, c.own, c.sea);
-    return p.sky(100, [0, c.low], [0.5, c.sky], [1, c.top]) + p.glow(100, 30, 110, c.haze, 0.55) + p.fill("M-4 96C40 88 80 98 120 92S180 90 204 94V104H-4Z", c.deep, 0.6) + p.at(4, 5, p.line("M-8 40C24 44 48 42 68 41C90 40 104 28 128 27C146 27 152 38 152 50S146 73 128 73C104 72 90 60 68 59C48 58 24 56-8 60M208 40C176 44 152 42 132 41C110 40 96 28 72 27C54 27 48 38 48 50S54 73 72 73C96 72 110 60 132 59C152 58 176 56 208 60", c.deep, 13, 0.45)) +
-      right + left + p.inside("M70 16H130V51H70ZM136 51H172V70H136ZM30 50H66V78H30Z", right);
+    // It breaks out there, and in here the water is flat. The wall bends round the boat as an arm does.
+    const top = (d = 0) => `M-6 ${28 + d}C44 ${43 + d} 156 ${43 + d} 206 ${28 + d}`;
+    const boat = p.solid("M-42-13C-24-7 16-7 45-20C43-4 35 9 25 13H-29C-38 8-42-2-42-13Z", c.ink, { rim: c.haze, from: [0, 2.4], on: p.line("M-40 1C-20 7 20 6 42-5", c.own, 2.6) }) + p.solid("M-19-9V-32H15V-11Z", c.haze, { rim: c.hot, from: [2, 0], on: p.fill("M6-34H17V-8H6Z", c.own) }) + p.solid("M-25-31H21V-38H-20Z", c.ink, { rim: c.haze, from: [0, 1.6] }) + p.fill("M-14-28H2V-13H-14Z", c.warm) + p.fill("M-11.500-25.500H-0.500V-19H-11.500Z", c.hot) + p.line("M23-15V-46M23-44L43-21", c.ink, 2.2);
+    return p.sky(40, [0, c.top], [1, c.sky]) + p.burst(32, 41, -156, -42, 9, 47, c.hot, 0.62) + p.burst(166, 42, -138, -24, 9, 47, c.hot, 0.62) +
+      p.solid(`${top()}V70H-6Z`, p.lin(0, 30, 0, 64, [0, c.body], [1, c.ink]), { rim: c.rim, from: [0, 3], on: p.line(`${top(10)}${top(19)}`, c.ink, 1.8, 0.8) + p.line("M8 35V44M34 41V50M62 44V53M138 44V53M166 41V50M192 35V44M20 48V58M48 52V62M152 52V62M180 48V58", c.ink, 1.8, 0.7) }) +
+      p.sea(61, [0, c.low], [0.5, c.sea], [1, c.deep]) + p.glow(95, 54, 58, c.warm, 0.7) + p.glitter(94, 80, 100, 46, c.warm, 0.95) + p.at(100, 68, boat, -1, 1.06) + p.line("M52 84H78M120 85H150M20 74H40M164 75H188", c.own, 1.6, 0.7);
   },
   shellback: (p) => {
     const { c } = p;
@@ -75,30 +77,32 @@ export const wall: Readonly<Record<string, Picture>> = {
   },
   anchor: (p) => {
     const { c } = p;
-    const iron = "M-4-22H4V34C16 33 26 24 30 12L22 14L38-6L46 18L39 14C34 34 18 46 0 50C-18 46-34 34-39 14L-46 18L-38-6L-22 14L-30 12C-26 24-16 33-4 34ZM-24-20H24V-13H-24ZM-28-16.500a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0M19-16.500a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0";
-    return p.sky(100, [0, c.haze], [0.3, c.low], [1, c.sea]) + p.fill("M60-4H92L52 104H-8ZM112-4H128L132 104H98ZM150-4H176L212 104H170Z", c.glow, 0.13) +
-      p.fill("M-4 84C30 74 60 86 100 82S170 76 204 84V104H-4Z", c.ink) + p.line("M112-6L107 14", c.ink, 4.4, undefined, "6 5") + p.glow(108, 30, 58, c.warm, 0.95) +
-      p.at(96, 44, p.solid(iron, c.ink, { rim: c.haze, from: [1.6, 1.4] }) + p.line(oval(0, -29, 7), c.ink, 4) + p.line("M-6-31A7 7 0 0 1 4-35", c.haze, 1.2), 14, 1.12) + p.at(108, 34, lantern(p), 0, 0.36) +
-      p.fill("M36 88C30 70 42 62 36 44C48 58 40 70 46 88ZM48 88C46 76 54 70 54 58C62 72 54 78 56 88ZM150 86C146 72 156 66 154 52C164 66 156 74 160 86Z", c.sea) + p.line("M38 86C34 72 44 62 38 50M152 84C149 73 158 66 156 57", c.own, 1.4, 0.8) + p.fill("M-4 90C40 84 60 94 104 89S170 86 204 90V104H-4Z", c.deep) + p.specks([[62, 30, 2.4], [66, 20, 1.6], [60, 12, 2], [140, 40, 1.4], [144, 30, 2]], c.glow, 0.7);
+    // The blocks are the light: white where the lantern stands behind them, green where it is far.
+    let blocks = "", edges = "";
+    for (let i = 0; i < 4; i++) for (let x = -32 + (i % 2) * 17, y = 49 + i * 15.500; x < 200; x += 34) { blocks += `M${x + 3} ${y}H${x + 29}Q${x + 31} ${y} ${x + 31} ${y + 2}V${y + 10.500}Q${x + 31} ${y + 12.500} ${x + 29} ${y + 12.500}H${x + 3}Q${x + 1} ${y + 12.500} ${x + 1} ${y + 10.500}V${y + 2}Q${x + 1} ${y} ${x + 3} ${y}Z`; edges += `M${x + 5} ${y + 3}H${x + 27}`; }
+    return p.sky(100, [0, c.deep], [1, c.top]) + p.glow(100, 32, 100, c.own, 0.7) + p.rays(100, 30, 130, 13, -172, -8, c.glow, 0.5) + p.glow(100, 34, 54, c.warm, 1) + p.at(100, 29, lantern(p), 0, 0.68) +
+      p.fill("M-4 46H204V104H-4Z", c.ink) + p.fill(blocks, p.rad(100, 46, 104, [0, c.hot], [0.28, c.glow], [0.5, c.haze], [0.72, c.own], [1, c.sea])) + p.line(edges, c.hot, 2, 0.6) + p.line("M-4 46H204", c.hot, 1.6, 0.8);
   },
   glass: (p) => {
     const { c } = p;
-    // Worn, not blown: a broken piece with a flat face and a thick edge, or it is a drop.
-    const lump = "M44 62C38 50 52 28 70 16C80 9 124 8 136 15C152 24 164 48 158 60C152 74 134 82 108 82C82 82 52 78 44 62Z", top = "M62 50C60 40 72 26 82 21C92 17 116 16 125 20C136 26 144 40 141 48C137 57 124 60 104 60C86 60 66 59 62 50Z";
-    return p.sky(30, [0, c.deep], [1, c.sky]) + p.fill("M0 30H200V100H0Z", p.lin(0, 30, 0, 100, [0, c.ink], [1, c.deep])) + p.line("M0 30H200", c.own, 1.2, 0.5) + p.glow(108, 84, 92, c.low, 1) + p.fill(oval(112, 90, 62, 13), c.own, 0.7) + p.fill(oval(116, 91, 40, 7), c.glow, 0.8) +
-      p.solid(lump, p.lin(60, 20, 140, 84, [0, c.sea], [0.5, c.low], [0.8, c.own], [1, c.glow]), { rim: c.rim, from: [1.6, 2], on: p.fill("M158 60C152 74 134 82 108 82C94 82 80 81 68 77C90 74 130 74 141 48L152 40C158 48 160 54 158 60Z", c.glow, 0.55) + p.fill(top, p.lin(66, 22, 136, 58, [0, c.low], [1, c.own])) + p.line("M62 50C60 40 72 26 82 21C92 17 116 16 125 20", c.rim, 2, 0.8) + p.line("M45 60L62 50M125 20L138 16M141 48L159 58", c.rim, 1.3, 0.5) + p.fill(oval(92, 36, 2.4) + oval(112, 44, 1.6) + oval(104, 28, 1.4) + oval(120, 32, 2), c.glow, 0.7) }) +
-      p.fill("M-4 74C18 66 38 66 52 76C70 88 58 86 40 88S10 88-4 90ZM204 72C184 66 168 68 156 76C148 84 156 86 170 88L204 90Z", c.ink) + p.line("M4 73C20 67 38 67 50 75M158 75C170 68 184 67 198 71", c.low, 1.3, 0.8) + p.specks([[24, 56, 1.6], [34, 46, 1.2], [18, 82, 1.8], [30, 78, 1.3], [174, 48, 1.5], [184, 60, 1.2], [176, 80, 1.8], [188, 42, 1.2]], c.own, 0.7);
+    const shell = (x: number, y: number, r: number, body: string, rib: string, rim: string) => {
+      const at = (i: number, k = 1) => { const a = ((-168 + i * 19.500) * Math.PI) / 180, l = r * (0.84 + 0.16 * Math.sin(-a)) * k; return `${(l * Math.cos(a)).toFixed(1)} ${(l * Math.sin(a)).toFixed(1)}`; };
+      const lobes = Array.from({ length: 9 }, (_, i) => i), bend = (r * 0.2).toFixed(1), fan = `M0 0L${at(0)}${lobes.slice(1).map((i) => `A${bend} ${bend} 0 0 1 ${at(i)}`).join("")}Z`, ears = `M${-r * 0.36} ${r * 0.12}L${-r * 0.32} ${-r * 0.17}H${r * 0.32}L${r * 0.36} ${r * 0.12}Z`;
+      return p.at(x, y, p.solid(ears, body, { rim, from: [1.4, 1.6] }) + p.solid(fan, body, { rim, from: [2.2, 3], on: p.line(lobes.slice(1, -1).map((i) => `M${at(i, 0.12)}L${at(i, 0.98)}`).join(""), rib, r * 0.035) + p.line(`M${at(0, 0.62)}${lobes.slice(1).map((i) => `A${bend} ${bend} 0 0 1 ${at(i, 0.62)}`).join("")}`, rib, r * 0.026, 0.6) }));
+    };
+    return p.sky(100, [0, c.deep], [0.6, c.sky], [1, c.top]) + p.glow(100, 60, 100, c.low, 1) + shell(100, 91, 84, p.rad(100, 91, 84, [0, c.ink], [0.5, c.body], [1, c.low]), c.ink, c.rim) + p.glow(100, 70, 46, c.glow, 0.8) + shell(100, 91, 46, p.rad(0, 0, 46, [0, c.own], [0.6, c.haze], [1, c.hot]), c.low, c.hot) +
+      p.fill("M-4 90C24 82 50 92 84 88S150 84 204 91V104H-4Z", c.ink) + p.line("M-4 90C24 82 50 92 84 88S150 84 204 91", c.own, 1.6, 0.8) + p.specks([[26, 40, 2], [34, 28, 1.4], [172, 36, 1.8], [180, 50, 1.3], [22, 62, 1.4]], c.own, 0.8);
   },
   breakers: (p) => {
     const { c } = p;
-    const face = (d: string, y: number, foot: number) => p.fill(d, p.lin(0, y, 0, foot, [0, c.own], [0.25, c.low], [1, c.deep]));
-    const fall = "M-6 48H118C116 58 110 56 107 68C104 61 99 62 95 76C92 67 86 67 80 82C78 71 71 71 64 88C62 76 54 76 46 92C44 80 36 80 26 95C24 84 14 86 4 98L-6 100Z";
-    // Each breaks at another place: white where it has fallen, green where it still stands.
-    return p.sky(12, [0, c.sky], [1, c.haze]) + p.fill("M0 12H200V100H0Z", p.lin(0, 12, 0, 40, [0, c.low], [1, c.deep])) + p.fill(ribbon("-6 19 3 30 18 6 58 19 3 84 18 1") + ribbon("112 17 1 150 18 5 182 17 6 206 18 5"), c.haze) +
-      face("M-6 40C30 38 60 30 96 29S170 32 206 31V70H-6Z", 28, 56) + p.fill(billow("70 36 78 30 90 27 100 25 114 27 126 24 140 27 152 25 166 27 178 25 192 28 206 26 206 40 194 43 184 40 170 45 158 41 146 46 134 42 120 44 108 40 94 41 84 38"), c.rim) + p.line("M-6 40C20 39 50 33 74 32", c.rim, 2) +
-      face("M-6 58C20 50 50 47 80 48C120 48 150 56 206 60V104H-6Z", 48, 88) + p.line("M124 56C126 66 132 74 142 82M146 59C150 68 156 74 166 82M168 61C173 69 180 75 190 82M188 62C192 67 198 72 204 76", c.own, 1.8, 0.55) + p.line("M110 50.500C140 52 160 57 206 60", c.hot, 2.6) +
-      p.at(5, 6, p.fill(fall, c.haze)) + p.fill(fall + billow("-6 52 4 46 18 44 30 39 46 41 58 37 74 40 86 38 98 43 110 46 124 51 112 58 90 54 60 52 30 54"), c.hot) + p.line("M12 54C10 64 6 72 2 80M34 52C32 62 28 70 24 78M56 50C55 60 51 66 48 74M76 50C75 58 73 62 70 68M94 51C93 56 92 60 90 64", c.own, 2, 0.75) +
-      p.fill(billow("-6 104 -6 88 8 86 20 89 34 84 48 87 60 83 76 87 90 84 104 88 118 85 132 89 146 86 158 89 172 86 188 89 206 87 206 104"), c.hot) + p.fill("M-4 95C30 90 60 98 100 94S170 91 204 96V104H-4Z", c.own) + p.specks([[116, 40, 1.8], [128, 44, 1.4], [100, 34, 1.5], [136, 50, 1.2], [108, 72, 1.6], [98, 84, 1.4], [60, 24, 1.3], [72, 22, 1.1]], c.hot);
+    // The wall is whole on both sides and gone in the middle, and what stood behind it is coming through.
+    const left = "M-6 16H70L65 27L78 30L71 43L83 46L74 61L82 66L66 104H-6Z", right = "M206 16H134L139 28L126 31L132 44L120 48L128 62L119 67L136 104H206Z", joints = "M-6 30H206M-6 45H206M-6 60H206M-6 75H206M-6 90H206M20 30V45M50 30V45M6 45V60M36 45V60M20 60V75M50 60V75M6 75V90M36 75V90M150 30V45M180 30V45M164 45V60M194 45V60M150 60V75M180 60V75M164 75V90M194 75V90";
+    const side = (d: string, x: number) => p.solid(d, p.lin(x, 0, 100, 0, [0, c.ink], [1, c.body]), { rim: c.rim, from: [0, 3], on: p.line(joints, c.deep, 1.8, 0.8) });
+    const block = (x: number, y: number, s: number, turn: number) => p.at(x, y, p.fill("M-13-9H13V9H-13Z", c.ink) + p.solid("M-11.500-7.500H11.500V7.500H-11.500Z", c.own, { rim: c.hot, from: [1.6, 2.4], on: p.fill("M-13 3L13-1V9H-13Z", c.low) }), turn, s);
+    return p.sky(26, [0, c.sky], [1, c.haze]) + p.fill("M50 20H150V60H50Z", c.haze) + side(left, 0) + side(right, 200) +
+      p.fill("M72 22C90 17 112 17 132 22C122 34 124 46 122 58C128 78 152 92 172 104H26C48 92 72 78 78 58C76 46 82 34 72 22Z", c.hot) + p.line("M86 26C92 44 90 66 62 98M100 24C102 48 102 72 98 100M116 26C110 46 112 68 138 98", c.own, 3.4, 0.75) + p.line("M93 34C96 54 94 74 80 96M108 34C106 54 108 74 118 96", c.haze, 2.6) +
+      p.burst(66, 88, -176, -96, 6, 42, c.hot, 0.6) + p.burst(136, 88, -84, -4, 6, 42, c.hot, 0.6) + block(44, 38, 1.05, -24) + block(160, 34, 1.15, 28) + block(102, 40, 0.9, 12) + block(26, 66, 0.8, 38) + block(178, 66, 0.75, -30) + block(82, 8, 0.6, 50) +
+      p.fill(billow("-6 106 -6 92 8 87 22 92 36 84 52 91 68 84 84 92 100 86 116 92 132 84 148 91 164 85 180 92 194 87 206 92 206 106"), c.hot) + p.fill("M-4 98C40 93 70 100 110 96S180 94 204 98V104H-4Z", c.own);
   },
   spray: (p) => {
     const { c } = p;
@@ -131,13 +135,17 @@ export const wall: Readonly<Record<string, Picture>> = {
   },
   keelhaul: (p) => {
     const { c } = p;
-    // They sit as they do on a keel: thick at the forefoot, over and beside each other, open at the top, and every lip sharp.
-    const crust = [[-23, 51, 0.8, 196], [-11, 54, 0.9, 192], [0, 57, 0.7, 188], [12, 59, 1, 196], [25, 61, 0.7, 186], [37, 63, 1.1, 192], [50, 66, 0.8, 184], [61, 68, 1.2, 196], [73, 70, 0.8, 186], [96, 75, 1, 196], [108, 78, 1.5, 188], [124, 81, 1.9, 172], [138, 74, 1.7, 140], [150, 62, 1.3, 122], [158, 49, 1.6, 114], [164, 34, 1, 106], [168, 20, 1.2, 102], [115, 67, 0.8, 180], [134, 62, 0.9, 146], [50, 57, 0.6, 192]] as const;
-    const each = (shape: string) => crust.map(([x, y, s, turn]) => { const a = (turn * Math.PI) / 180; return shape.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, u: string, v: string) => `${(x + (+u * Math.cos(a) - +v * Math.sin(a)) * s).toFixed(1)} ${(y + (+u * Math.sin(a) + +v * Math.cos(a)) * s).toFixed(1)}`); }).join("");
-    const keel = "M-30 45C30 64 90 73 128 77C158 56 166 24 168 -6";
-    return p.sky(100, [0, c.low], [0.6, c.low], [1, c.sky]) + p.glow(204, 4, 120, c.haze, 0.9) + p.fill("M96 104L150 40L176 26L200 6V60L150 104Z", c.haze, 0.16) +
-      p.at(20, -20, p.line("M108 78L206 18", c.body, 4) + p.fill("M164-6H190C186 30 164 62 128 77Z", c.deep) +
-      p.fill("M-30-6H168C166 24 158 56 128 77C90 73 30 64-30 45Z", p.lin(150, 60, 30, 0, [0, c.body], [1, c.ink])) + p.line("M161 2C120 8 60 2-30-8M158 18C120 26 60 17-30 4M153 34C120 42 60 33-30 17M143 50C116 58 60 49-30 31", c.ink, 2.2) + p.line(keel, c.ink, 13) +
-      p.fill(each("M-9 2Q-5 -2 -4 -8L-2 -6L0 -11L2 -6.5L4 -9Q5 -2 9 2Z"), c.hot) + p.line(each("M-3 -4.5L-4.6 0M0.4 -1.5L0.5 1M3.4 -5L5 -0.5"), c.own, 1.4) + p.fill(each("M-2.4 -5.5L0 -8L2.6 -5.5L0 -3.5Z"), c.ink) + rope(p, "M44-6L82 73", 6.4, c.rim, c.sea) + p.line("M78 66L70 76M84 70L88 82M81 72L79 84", c.rim, 1.4)) + p.specks([[186, 62, 2.2], [178, 74, 1.5], [192, 48, 1.5], [188, 84, 1.8], [40, 66, 1.6], [34, 78, 1.2]], c.rim, 0.7);
+    // Two stems as thick as an arm over a wall, and every thorn long enough to see at arm's length.
+    const stem = (at: (t: number) => readonly [number, number], wide: number, count: number, long: number, side: number) => {
+      const line = `M${Array.from({ length: 41 }, (_, i) => at(i / 40).map((v) => v.toFixed(1)).join(" ")).join("L")}`; let thorns = "";
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count, [x, y] = at(t), [u, v] = at(t + 0.01), turn = Math.atan2(v - y, u - x), s = i % 2 === 0 ? side : -side, l = long * (0.85 + ((i * 3) % 4) * 0.09), q = (a: number, b: number) => `${(x + a * Math.cos(turn) - b * s * Math.sin(turn)).toFixed(1)} ${(y + a * Math.sin(turn) + b * s * Math.cos(turn)).toFixed(1)}`;
+        thorns += `M${q(-7, 0)}Q${q(-3, l * 0.5)} ${q(-9, l)}Q${q(6, l * 0.55)} ${q(8, 0)}Z`;
+      }
+      return p.line(thorns, c.ink, 3.4) + p.fill(thorns, c.rim) + p.line(line, c.ink, wide + 3.6) + p.line(line, c.low, wide) + p.at(0, -wide * 0.24, p.line(line, c.own, wide * 0.24));
+    };
+    let joints = ""; for (let i = 0; i < 5; i++) { const y = 28 + i * 16; joints += `M0 ${y}H200`; for (let x = 12 + (i % 2) * 18; x < 200; x += 36) joints += `M${x} ${y}V${y + 16}`; }
+    return p.sky(100, [0, c.haze], [0.3, c.low], [1, c.sky]) + p.glow(100, 0, 90, c.glow, 0.9) + p.solid("M-4 28H204V104H-4Z", p.lin(0, 28, 0, 100, [0, c.body], [1, c.ink]), { rim: c.rim, from: [0, 2], on: p.line(joints, c.ink, 2, 0.75) }) +
+      stem((t) => [-14 + 228 * t, 56 + 24 * Math.sin(t * 7.4 + 0.5)], 9, 10, 20, 1) + stem((t) => [214 - 228 * t, 50 + 25 * Math.sin(t * 6.6 + 0.2)], 11, 10, 24, -1);
   },
 };

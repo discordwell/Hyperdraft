@@ -3,7 +3,8 @@
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
 import { fight, run } from "../content/run.ts";
-import type { Run } from "../play/run/road.mjs";
+import { DOORS } from "../play/run/doors.mjs";
+import type { Run, Ship } from "../play/run/road.mjs";
 import { VERSION } from "../play/run/road.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { ActionKey, Engine, Legal, Log } from "../../../packages/shell/src/engine.ts";
@@ -18,8 +19,8 @@ export type Said =
 
 export type Act = { readonly key: string; readonly kind: string };
 export type Model = { readonly run: Run | null; readonly shell: ShellState };
-/** A run leaves nothing to the next one. */
-export type Profile = Readonly<Record<string, never>>;
+/** What a run leaves to the next one: the ship that was lost last, which The Other One may have (../play/run/road.mjs `start`). */
+export type Profile = { readonly lost: Ship | null };
 export type Shape = {
   readonly state: Run;
   readonly obs: Run;
@@ -48,6 +49,10 @@ function print(x: unknown): string {
 const { cards, drilled, parts, ways, lineups } = fight.ROAD;
 const CONTENT = print([VERSION, Object.keys(fight.NAMES), Object.keys(cards), drilled, Object.keys(parts), ways, [...fight.LINEUPS, ...lineups].map((l) => l.id), shape(run.start(1, "hard")), shape(fight.start(1, fight.LINEUPS[0]!.id, "hard")), shape(fight.start(1, fight.MATCHES[0]!.id, "hard"))]);
 
+const ids = (x: unknown): x is readonly string[] => Array.isArray(x) && x.every((id) => typeof id === "string");
+/** A ship out of the store, which may hold anything. What this build has not of it drops out as the run begins. */
+const ship = (x: unknown): Ship | null => { const { deck, parts } = (x ?? {}) as Partial<Ship>; return ids(deck) && ids(parts) ? { deck, parts } : null; };
+
 const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "e" in x);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
 
@@ -60,7 +65,12 @@ export const engine: Engine<Shape> = {
   },
   variants: [],
   variantOf: () => null,
-  newRun: ({ seed, difficulty }) => run.start(seed, difficulty),
+  newRun: ({ seed, difficulty }, { lost }) => run.start(seed, difficulty, lost),
+  // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
+  // what a real run had when it came to him, another one each time.
+  starts: Object.fromEntries(
+    DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)])),
+  ),
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
@@ -104,5 +114,10 @@ export const engine: Engine<Shape> = {
       return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
-  profiles: { fresh: {}, parse: () => ({}), started: (p) => p, afterRun: (p) => p },
+  profiles: {
+    fresh: { lost: null },
+    parse: (raw) => ({ lost: ship((raw as Partial<Profile> | null)?.lost) }),
+    started: (p) => p,
+    afterRun: (p, { deck, parts }, result) => (result === "lost" ? { lost: { deck, parts } } : p),
+  },
 };

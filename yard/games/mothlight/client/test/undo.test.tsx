@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty } from "../../../../packages/core/src/index.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../engine.tsx";
+import { placesAhead } from "../ahead.ts";
 import client from "../index.tsx";
 
 const begun = (difficulty: Difficulty, seed = 1): Session<Shape> =>
@@ -76,4 +77,10 @@ it("a rest at a cove and an answer in the dark water can be taken back", () => {
     s.undo();
     expect([s.obs().run, s.obs().road]).toEqual([run, road]);
   }
+});
+
+it("the place Undo leads back into stays ready till Pip sails", () => {
+  const s = reach("regular", (x) => at("fence")(x)), shop = `shop-${s.obs().run.act}`;
+  press(s, /^leaveFence/);
+  expect(placesAhead(s.obs())).toContain(shop);
 });
