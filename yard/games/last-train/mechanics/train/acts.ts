@@ -40,13 +40,15 @@ export type ActAt =
 
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
- * that takes something took. `there`: the card of the carriage a `cows` act is putting cows on now.
+ * that takes something took. `there`: the card of the carriage a `cows` act is putting cows on now. `sees`: told of each
+ * act as it comes to be done, for one who reads what the side comes to (plays-now.ts).
  */
-export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; readonly there?: number };
+export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; readonly there?: number; readonly sees?: Sees };
+export type Sees = (act: Act, d: Doing) => void;
 
 /** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
-export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null): number {
-  const d: Doing = { at, chain, about, dealt: 0, took: 0 };
+export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null, sees?: Sees): number {
+  const d: Doing = { at, chain, about, dealt: 0, took: 0, ...(sees === undefined ? {} : { sees }) };
   doAll(ctx, acts, d);
   return d.dealt;
 }
@@ -55,16 +57,18 @@ export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Ch
 export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
   for (const act of acts) {
     const row = actRow(act.do);
-    if (!ctx.port.over() || (row.outlives === true && ctx.port.health() > 0)) row.does(ctx, act as never, d);
+    if (ctx.port.over() && !(row.outlives === true && ctx.port.health() > 0)) continue;
+    d.sees?.(act, d);
+    row.does(ctx, act as never, d);
   }
 }
 
 /** A card is played: it counts among the turn's cards at once, its Play side is done at its tier, and then it is heard. */
-export function playCard(ctx: TrainCtx, card: number, target: number | null): void {
+export function playCard(ctx: TrainCtx, card: number, target: number | null, sees?: Sees): void {
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
-  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  doActs(ctx, playedActs(ctx, card), { face: "played", card, target }, undefined, null, sees);
   settleFoes(ctx);
   hear(ctx, "played", { card }, nth, newChain("hand"));
 }

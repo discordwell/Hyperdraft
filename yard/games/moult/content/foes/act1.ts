@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { DEEP, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, TURN, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -51,7 +51,7 @@ export const beasts1: EnemyDef[] = [
     put: [move("drinks", "Drinks", "bite", past(4))],
     rules: [{ is: "stays", n: 4 }],
   }),
-  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 3 }] }),
+  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 2 }] }),
   beast("snail_hunter", "Snail-hunter", {
     hp: 38,
     moves: [move("nip", "Nip", "bite", strikes(7)), move("squeaks", "Squeaks", null, winds()), move("reaches", "Reaches in", "hook", past(12))],
@@ -105,7 +105,7 @@ export const beasts1: EnemyDef[] = [
     ],
     put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(18)),
-    rules: [{ is: "throws", casts: true }], grows: { shoulders: 5, lands: 3, lunge: 4 },
+    rules: [{ is: "throws", casts: true }, { is: "strikesFirst", name: TURN, deed: "it has thrown you or your old shell", till: ["throws", "tosses"] }], grows: { shoulders: 5, lands: 3, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
@@ -119,7 +119,7 @@ export const beasts1: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(21)), move("worries", "Bites", "bite", strikes(5, 4))],
     put: [move("carries", "Carries you off", "reach", strikes(14), past(24))],
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
-    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: "Not before its turn", deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: TURN, deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
   }),
   beast("dor", "The Dor", {
     hp: 360, role: "boss",
@@ -152,7 +152,7 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
   late(fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"), DEEP, { comes: ["bombardier@refills"], soon: 1 }),
   // One wide blow does for the two, and the Sexton buries what falls. (Nobody ever paid for the three alone: 100 of 100.)
-  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1 }),
+  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1, after: 3 }),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"], soon: 2 }),
   // One big moult does for the pair. These two come for her while she is Soft from it.

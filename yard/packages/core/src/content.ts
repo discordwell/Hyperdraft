@@ -45,7 +45,7 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
-  /** Whenever a step of the case fills, it comes back to your hand from your discard pile, and costs nothing (HandCard.free). */
+  /** Whenever a step of the case fills, the optional one too, it comes back to your hand, from your discard pile or as it is played, and costs nothing (HandCard.free). */
   readonly returns?: "stepFilled";
   /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
   readonly once?: true;
@@ -244,8 +244,8 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  */
 export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
-/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. */
-export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true };
+/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. `acts`: he makes his move all the same, so nothing may say that it stops him. */
+export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true; readonly acts?: true };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -458,7 +458,14 @@ export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | nul
  * 0.17 before staging); `lift` raises it, as a share of the plate's height,
  * for stairs and sills.
  */
-export type Mark = number | { readonly x: number; readonly lift: number };
+export type Mark = number | { readonly x: number; readonly lift: number; /** Of a way into the picture. */ readonly comes?: Comes };
+
+/**
+ * How one comes in by a way that lies above the floor of the picture: he `jumps` down from a sill, a rail or a rung, he
+ * `walks` forward from far back in it, or he steps out of a `door`. `by`: the sill, a spot he walks over, or the door, where
+ * that is not where his wave's tell stands.
+ */
+export type Comes = { readonly how: "jumps" | "walks"; readonly by?: { readonly x: number; readonly lift: number } } | { readonly how: "door"; readonly by: { readonly x: number; readonly lift: number } };
 
 /** A plate in the art catalog: a case's own background, a district's, or an act's. */
 export type PlateKey = `bg/case/${string}` | `bg/district/${string}` | `bg/act/${ActNo}`;
@@ -709,6 +716,8 @@ export type WaveDef = {
   readonly ifQuiet?: true;
   /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
   readonly hardFromTheStart?: true;
+  /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
+  readonly hardTurn?: number;
 };
 
 /**
@@ -1046,6 +1055,12 @@ export type FenceDef = {
   readonly relics: number;
   /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
   readonly ownRelics?: number;
+  /**
+   * What one of its relics costs, always a common one, the first after those only the shop sells; the others are any, at
+   * their rarity's price (Last Train, its test players, 2026-12-24: most shops of its first act sold no fitting the purse
+   * could pay). It stands on the shelf as they do. Absent: every relic costs its rarity's price.
+   */
+  readonly cheapRelic?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   /**

@@ -27,8 +27,9 @@ function pairRows(pairs: NonNullable<Hints["pairs"]>, isRelic: (id: string) => b
     const to: Address = isRelic(id) ? `r:${id}` : `c:${id}`;
     const others = addresses(p);
     put(to, p.line ?? WELL, others);
-    // A line that names the other of the two is written for one page alone.
-    for (const x of others) put(x, p.line === undefined || names(p.line, x) ? WELL : p.line, [to]);
+    // A line is written for the page of the thing it is told of. It stands on the other's only where it says whose it is and
+    // does not name the other: "It counts the Hype you have", over one card on another's page, reads as said of that other.
+    for (const x of others) put(x, p.line !== undefined && names(p.line, to) && !names(p.line, x) ? p.line : WELL, [to]);
   }
   return out;
 }

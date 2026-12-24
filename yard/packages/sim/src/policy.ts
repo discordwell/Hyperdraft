@@ -690,12 +690,14 @@ export function hookKey(t: Trigger): string {
 
 /** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
 export function hookRate(rates: PlayRates, key: string): number | undefined {
-  const own = rates.hooks[key];
+  // "Whenever a step fills" hears the optional step too.
+  const own = key === "playerStepFilled" && rates.hooks[key] !== undefined ? rates.hooks[key] + (rates.hooks["playerStepFilled.optional"] ?? 0) : rates.hooks[key];
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
   // Nor who plays what Paired: the cards played, by the share of plays that are.
   if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
   // Nor whose first symbol it is: four of the five in a case, whenever it is played (passiveFeatures reads half).
   if (own === undefined && key === "symbolSpent") return 8;
+  if (own === undefined && key === "firstHit") return 1;
   if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
@@ -1896,7 +1898,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   }
   shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
-    const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
+    // A common one at the cheap one's price, where a shop always has one (core `FenceDef.cheapRelic`).
+    const price = r.rarity === "common" ? (eco.fence.cheapRelic ?? eco.relicPrice.common) : eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "uncommon" | "rare")];
     if (price > gold) continue;
     const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });

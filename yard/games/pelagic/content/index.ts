@@ -21,7 +21,7 @@ import { SLICE_KEEPSAKES, keepsakeCore } from "./keepsakes.ts";
 import { BASIC, FIGHTS, STARTER } from "./keys.ts";
 import { KIT_DEFS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { sliceCards } from "./pool.ts";
+import { goneCards, sliceCards } from "./pool.ts";
 import { STATUSES } from "./statuses.ts";
 
 /** The content's name. */
@@ -48,7 +48,10 @@ function deckCard(key: string, card: NamedCard): CardDef {
 /** Hard's junk: a hard run's deck starts with it. It carries no fall data, so nothing plays it; Maren can still ink it. */
 export const JUNK: JunkCardDef = { type: "junk", id: cardId("silt"), name: "Silt", rarity: "special", leaves: "never" };
 
-const CARDS: readonly CardDef[] = [...Object.entries(DECK_CARDS).map(([k, c]) => deckCard(k, c)), ...KIT_DEFS, JUNK];
+/** A card that has left is as rare as what a fight brings her: no offer, no shop and no page of the wiki has one. */
+const GONE: readonly CardDef[] = Object.entries(goneCards(NAMED_CARDS)).map(([k, c]) => deckCard(k, { ...c, rarity: "special" }));
+
+const CARDS: readonly CardDef[] = [...Object.entries(DECK_CARDS).map(([k, c]) => deckCard(k, c)), ...GONE, ...KIT_DEFS, JUNK];
 
 // ---- keepsakes ---------------------------------------------------------------------------------------------------
 

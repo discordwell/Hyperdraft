@@ -2,11 +2,11 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { CardUid, DrinkingView, IfClearedView, Statuses } from "@yard/core";
+import type { CardUid, DrinkingView, EndTurnPlan, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim } from "./answer.ts";
-import type { DragState } from "./drag.ts";
+import type { Held } from "./places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
 export type PlayControl =
@@ -26,17 +26,17 @@ export function playControl(options: readonly PlayOption[]): PlayControl {
 }
 
 /** Whether a card let go there is played: over an answer slot, a step or the clip it does something else, and nothing of its play comes. */
-export const playsThere = (drag: Pick<DragState, "zone"> | null): boolean => drag === null || drag.zone === null || drag.zone === "play";
+export const playsThere = (held: Pick<Held, "zone"> | null): boolean => held === null || held.zone === null || held.zone === "play";
 
 /**
  * The plays the page shows beforehand (falling health, statuses, who falls, the energy left): of a card being aimed the one
  * on whoever is in focus, of a card carried over somebody the one on him, else every one it has. Regression (a player,
  * 2026-12-24): over the box that stops him the page showed the stop and the blow at once.
  */
-export function shownPlays(options: readonly PlayOption[], drag: Pick<DragState, "zone" | "target"> | null, focus: number | null, aiming: boolean): readonly PlayOption[] {
-  if (!playsThere(drag)) return [];
+export function shownPlays(options: readonly PlayOption[], held: Pick<Held, "zone" | "target"> | null, focus: number | null, aiming: boolean): readonly PlayOption[] {
+  if (!playsThere(held)) return [];
   if (aiming) return options.filter((o) => o.target === focus);
-  return drag?.target != null ? options.filter((o) => o.target === drag.target) : options;
+  return held?.target != null ? options.filter((o) => o.target === held.target) : options;
 }
 
 /** Each enemy's statuses that the play changes, as they stand after it (the preview's ghost chips, SPEC §6.4). */
@@ -87,16 +87,28 @@ function clearedBy(session: Session | null, o: PlayOption, board: readonly { rea
   return board.every((x) => down.has(x.uid)) ? p.cleared : null;
 }
 
-/** Each enemy's HP after the play, from the preview's kept events. */
+/**
+ * The card the case makes better for good if the next press closes it (a kind of lead's: core run/off-duty.ts): the one held
+ * out, where a play of it does (`options`), else the one the end of the turn does it with. Null where nothing closes it yet.
+ */
+export function betteredNext(session: Session | null, options: readonly PlayOption[], ends: Pick<EndTurnPlan, "betters"> | null): CardUid | null {
+  for (const o of session === null ? [] : options) {
+    const better = session!.previewPlay(o.key)?.betters ?? null;
+    if (better !== null) return better;
+  }
+  return ends?.betters ?? null;
+}
+
+/**
+ * Each enemy's HP after the play, from the preview's kept events: of the one play shown, everybody it hits, so a card that
+ * names nobody too, and whoever a blow goes on to once the man it was aimed at is down (core rule 70's re-aim); of several
+ * choices, each man's as it would be were he the one. Regression (played on Hard, 2026-12-24): Rough Up+ over the room
+ * showed the Exposed it leaves and not the 13 it takes, and Kick Him over a dick nothing of its third blow, on Benny.
+ */
 export function hpCuts(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
   const out = new Map<number, number>();
-  if (session === null) return out;
-  for (const o of options) {
-    if (o.target === null) continue;
-    const p = session.previewPlay(o.key);
-    if (p === null) continue;
-    for (const { e } of eventsOf(p.events)) if (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === o.target) out.set(o.target, e.after);
-  }
+  for (const o of session === null ? [] : options)
+    for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "hp" && e.unit.unit === "enemy" && (options.length === 1 || e.unit.uid === o.target)) out.set(e.unit.uid, e.after);
   return out;
 }
 
@@ -114,7 +126,7 @@ export function sentOff(session: Session | null, options: readonly PlayOption[])
  * what the preview stopped at.
  */
 /** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
+export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -124,15 +136,16 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
+    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
   }
-  let { energy, drunk, spendLimit } = obs.screen;
+  let { energy, block, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
     if (e.e === "energy") energy = e.after;
+    else if (e.e === "block" && e.unit.unit === "player") block = e.after;
     else if (e.e === "drunk") drunk = e.after;
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
-  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
+  return { energy, block, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
 }
 
 /**
@@ -158,7 +171,9 @@ export function aimOf(aiming: number | null, aimAt: number | null, options: read
 export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
   const plays = raisedPlay(m, snap);
   if (plays === null) return null;
-  return plays.find((o) => o.target === uid)?.key ?? (answersHim(m, uid, snap.selected as CardUid) ? answerKey(uid, snap.selected as CardUid) : null);
+  const card = snap.selected as CardUid;
+  const ahead = [false, true].find((later) => answersHim(m, uid, card, later));
+  return plays.find((o) => o.target === uid)?.key ?? (ahead === undefined ? null : answerKey(uid, card, ahead));
 }
 
 /** The raised card's plays, while it waits for its second press; null with none raised, or one spent or being aimed. */

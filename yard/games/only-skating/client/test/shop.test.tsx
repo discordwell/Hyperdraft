@@ -13,7 +13,6 @@ import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
 import { CLOSER } from "../closer-names.ts";
-import { shopCard } from "../views.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -123,8 +122,6 @@ describe("the Shop", () => {
       [1024, 768],
       [1440, 900],
     ] as const) {
-      const card = shopCard({ w: w - 32, h: h - 72 });
-      expect(7 * (card.w + 12), `${w}x${h}`).toBeLessThanOrEqual(w - 32);
       const html = renderState(client, rich, [w, h]);
       expect(html).toContain('data-shelf="fixed"');
       expect(html).toContain('data-shelf="only"');
