@@ -10,7 +10,7 @@ import type { People } from "../client/peoples.ts";
 import { peopleOf as knownOf, standIn } from "../client/peoples.ts";
 import { HULL_F, HULL_V } from "./hull-light.ts";
 import type { Blow, Shield, Whose } from "./shield.ts";
-import { fieldOfPicture, meets } from "./shield.ts";
+import { fieldOfPicture, meets, offHull } from "./shield.ts";
 import { DUST_F, DUST_V, LINE_F, LINE_V } from "./shots.ts";
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
@@ -79,6 +79,8 @@ class Yard {
   busy(now: number): boolean { return this.parts.length > 0 || this.gone.length > 0 || this.slack !== null || [...this.had.values()].some((m) => m.hot > 0.01 || m.blows.length > 0 || m.falls < Infinity || Math.abs(m.left - (m.hull.rope?.left ?? m.left)) > 0.01); }
   /** Its bow, as it was in the last frame, on the canvas; null for one that has not been drawn. */
   gun(id: string): Spot | null { return this.had.get(id)?.gun ?? null; }
+  /** How far a place is from its hull, as that was in the last frame; null for one that has not been drawn, or has no shield to tell it by. */
+  off(id: string, at: Spot): number | null { const s = this.had.get(id)?.shield; return s == null ? null : offHull(s, at); }
   private memory(h: Hull): Memory { let m = this.had.get(h.id); if (m === undefined) { m = { gun: h.at, tie: h.at, ends: { on: h.at, off: h.at }, left: h.rope?.left ?? 0, seen: this.now, hull: h, yaw: 0, hot: 0, hurt: h.hurt, how: h.how ?? -1, shield: null, pressed: 0, blows: [], falls: Infinity }; this.had.set(h.id, m); } return m; }
   falls(id: string, after: number): void { const m = this.had.get(id); if (m !== undefined) m.falls = Math.min(m.falls, this.now + after); }
   breaks(id: string, wreck: string | null): void {
@@ -187,6 +189,7 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
     falls(id, after) { yard.falls(id, after); },
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },
+    off(id, at) { return yard.off(id, at); },
     struck(id, from, what, by, hard, after) { return yard.struck(id, from, what, by, hard, after); },
     shields() { return yard.shields; },
     there(kind) { return yard.there(kind); },
