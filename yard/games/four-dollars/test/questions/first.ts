@@ -255,6 +255,33 @@ export const FIRST: Proofs = {
       expect(never.length).toBeGreaterThan(1);
     },
   },
+  "card-choice": {
+    says: "fact",
+    shows: "A closed case offers as many cards as the economy says. One of them joins the deck and the rest are gone, or none does.",
+    plays: [],
+    pack: () => {
+      const deck = [...SOLVES, ...jabs(3)];
+      const won = solve(followed("a1_five_on_the_stairs", "walk_in", { deck, encounters: dealt("five_on_the_stairs", deck) }));
+      expect(won.screen).toMatchObject({ screen: "reward", queue: [{ choice: "card" }] });
+      const offered = legal(won).filter((a) => a.t === "takeCard");
+      expect(offered.length).toBe(eco.offerSize);
+      expect(deckSize(taken(won, offered[0]!))).toBe(deck.length + 1);
+      const none = take(won, (a) => a.t === "skipCard");
+      expect([none.screen.screen, deckSize(none)]).toEqual(["board", deck.length]);
+    },
+  },
+  "deck-small": {
+    says: "fact",
+    shows: "One Snoop among eight cards is in the first hand of many more fights than one among twenty.",
+    plays: [],
+    pack: () => {
+      const seen = (others: number): number =>
+        Array.from({ length: 100 }, (_, i) => followed(TAR, null, { seed: i + 1, deck: [card("Snoop", "snoop"), ...jabs(others)] })).filter((s) => inFight(s).piles.hand.some((h) => String(s.run.deck[h.uid]!.card) === "snoop")).length;
+      const [small, big] = [seen(7), seen(19)];
+      expect(big).toBeGreaterThan(0);
+      expect(small).toBeGreaterThan(big * 1.5);
+    },
+  },
   "rough-own": {
     says: "no",
     shows: "Rough Up on a Mugger with no Exposed deals its plain number, and a second one, on the Exposed the first left, half as much again.",

@@ -132,6 +132,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:window": [{ id: "window-how", q: "How do I get cards into my window?", a: "Scry. The cards you keep are your window until you draw them, and so is any card you put on top of your draw pile.", also: ["what is a window", "why is my window empty", "why does Canvass say window"] }],
   "t:exhaust": [{ id: "exhaust-back", q: "Do I get Exhausted cards back?", a: "Yes. They are in your deck again for the next case.", also: ["are exhausted cards back after the case", "do I have an exhausted card again in the next fight"] }],
   "t:habit": [{ id: "habit-next", q: "Do my Habits stay in play for the next case?", a: "No. They go back into your deck when a case ends, and you have to play them again.", also: ["does a habit last the whole run", "are habits permanent"] }],
+  "t:deck": [{ id: "deck-small", q: "How big should my deck be?", a: "The smaller it is, the more often you draw each card. You may leave the cards you are offered, and the shop takes a card out for money.", also: ["is a small deck better", "how many cards should I have", "should I take every card", "is it bad to have too many cards"] }],
   "t:upgrade": [{ id: "upgrade-how", q: "How do I upgrade a card?", a: `Take a day off for Study, and pick ${eco.studyUpgrades} cards. A few cases pay an upgrade too, and now and then somebody at your door sells one.`, also: ["where can I make my cards better", "how do I get a better Jab"] }],
   "t:rare-pity": [{ id: "rarity-corner", q: "What does the blue corner on a card mean?", a: "The card is uncommon. A gold corner with a star is a rare card, and an upgraded one has a + after its name.", also: ["what is the star in the corner", "is a card with a diamond upgraded", "why is this card's frame blue"] }],
 
@@ -320,6 +321,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- what you get and keep --------------------------------------------------------------------------------------------------
   "t:card-reward": [
     { id: "card-none", q: "Why did I get no card after that case?", a: `Some leads pay no card, and a lead shows what it pays before you follow it. ${CASH.name} pays its money as you go in, and nothing more when the case closes.`, also: ["Cash Up Front gave me no card", "do all cases pay a card"] },
+    { id: "card-choice", q: "How many cards can I choose from after a case?", a: `${eco.offerSize}, as a rule. You take one of them, or none.`, also: ["how many cards are offered", "how many cards do I get to pick from", "how many cards does a reward show"] },
   ],
   "t:fence": [
     { id: "shop-look", q: "If I only look in the shop, will it have the same things later?", a: "Yes. A look costs no day, and the goods stay the same for the rest of the act until you buy something.", also: ["can I look in the shop without spending a day", "does the shop have the same goods tomorrow"] },
