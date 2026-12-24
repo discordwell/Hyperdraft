@@ -351,7 +351,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         ask={choice === null ? undefined : askOf(choice)}
         places={[...places, { name: HERO, says: "Pip", rect: hero.plate }]}
         ring={(place, lit) => lightOn(place, lit, falls(place))}
-        byMiddle
         heldOver={(place) => (place === TABLE && tried !== null && Object.keys(tried.foes).length > 0 ? { w: CARRIED * card.w, h: CARRIED * card.h } : null)}
         arrow={{ ...ARROW, in: under }}
         kindWord={(c) => c.face.kind === "power"}

@@ -137,7 +137,6 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       card: designRect(e.currentTarget),
       blocked: () => m.shell.replayKind === "other",
       aims: aims(playsOf(m.legal, uid)),
-      middle: !aims(playsOf(m.legal, uid)),
       onDrop: (card, target) => {
         const key = playAt(playsOf(m.legal, card), target);
         if (key !== null) act(key);
