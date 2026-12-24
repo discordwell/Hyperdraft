@@ -1303,7 +1303,7 @@ describe("the course's words: a card's text from its course data, and the course
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
-    expect(text("course.fold-strike")).toMatch(/With two Folds standing, what each gives adds up/);
+    expect(text("course.fold-strike")).toMatch(/With two Ring Walls standing, what each gives adds up/);
     expect(text("course.fold-strike")).not.toMatch(/do not add up/);
     expect(text("course.count")).toMatch(/Temper the Works it has stood/);
     expect(new Set(course.rules.map((r) => r.id)).size).toBe(course.rules.length);

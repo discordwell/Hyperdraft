@@ -55,6 +55,12 @@ describe("what a fight won gives", () => {
     expect([sum(m, "ore:1"), oreWon({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { metal: 1, n: 3, says: "" }).map(oreWonWords)]).toEqual([7, ["You dug 4 stone ore, and the fight paid 3 more."]]);
   });
 
+  // 2026-12-24, as asked: "The gold comes out of whoever falls last, in every won fight ... Its sum is still told once."
+  it("brings the gold out of the one who fell last, and what she dug and got back from her plate", () => {
+    const m = page({ gold: 11, ore: [{ metal: 1, n: 2 }] }, { healed: 3 });
+    expect([...new Set(piecesOf(m).map((p) => `${p.to} ${p.his}`))]).toEqual(["health false", "gold true", "ore:1 false"]);
+  });
+
   it("counts the health it gave back, whose sound is the replay's own", () => {
     const m = page({ gold: 11, ore: [] }, { healed: 12 });
     expect(sum(m, "health")).toBe(12);

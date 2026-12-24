@@ -54,7 +54,8 @@ describe("a game's mark over a card's picture", () => {
     const r = boxOf(phone ? { w: 844, h: 390 } : { w: 1440, h: 900 }, ["desk", "phone"]);
     if (!r.ok) throw new Error("no box");
     const html = render(said, createElement(BoxContext.Provider, { value: r.box }, createElement(Card, { face: { ...face, text: "Deal 9 damage. Loud 2." }, w: 152, h: 212 })));
-    return html.split('class="card-text"')[1]!;
+    // A number a sentence stops on stays on the line of the word before it (keywords.ts `STOPS_ON`).
+    return html.split('class="card-text"')[1]!.replaceAll("\u00a0", " ");
   };
 
   it("may say what the face's words leave out, on a phone too", () => {
@@ -62,7 +63,7 @@ describe("a game's mark over a card's picture", () => {
   });
 
   it("leaves a phone's words whole where the game has no mark to say them", () => {
-    expect(wordsOf({ reads }, true)).toContain("Loud\u00a02.");
+    expect(wordsOf({ reads }, true)).toContain("Loud 2.");
   });
 
   // Regression (2026-12-23): a card with no cost to carry it dropped what its press says it does.

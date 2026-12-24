@@ -32,7 +32,7 @@ import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, PART_KEYS, STARTER, part } from "../content/keys.ts";
+import { BOSSES, FIGHTS, PART_KEYS, STARTER, part } from "../content/keys.ts";
 import type { PartKey } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
@@ -267,6 +267,13 @@ const top = (xs: readonly string[], n: number): string => {
 };
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 
+/** Of the runs that came to each boss, how many went on from him: a run meets one of an act's. */
+const bossesMet = (rs: readonly Run[]): string =>
+  Object.keys(BOSSES).flatMap((k) => {
+    const met = rs.filter((r) => r.fights.some((f) => f[0] === k));
+    return met.length === 0 ? [] : [`${k} ${met.filter((r) => r.won || r.fights.at(-1)![0] !== k).length} of ${met.length}`];
+  }).join(", ");
+
 export function pageOf(runs: readonly Run[]): string {
   const lines: string[] = [];
   for (const row of [...new Set(runs.map((r) => r.row))]) {
@@ -281,6 +288,7 @@ export function pageOf(runs: readonly Run[]): string {
     lines.push(
       `${row.padEnd(8)} won ${rs.length - lost.length} of ${rs.length} (${Math.round((100 * (rs.length - lost.length)) / rs.length)}%)  lost in act 1: ${in_(1)}, 2: ${in_(2)}, 3: ${in_(3)}, 4: ${in_(4)}  at a boss ${tier("boss")}, hard ${tier("elite")}, plain ${tier("normal")}`,
       `         ends: ${ends.join(", ")}`,
+      `         bosses beaten: ${bossesMet(rs)}`,
       `         won decks: ${top(rs.filter((r) => r.won).map((r) => kindOfDeck(r.deck)[0]), 5) || "none"}; all decks: ${top(rs.map((r) => kindOfDeck(r.deck)[0]), 5)}, ${Math.round(100 * mean(rs.map((r) => kindOfDeck(r.deck)[1])))}% of what she took; ${mean(rs.map((r) => r.deck.length)).toFixed(1)} cards, ${mean(rs.map((r) => r.parts.length)).toFixed(1)} parts, ${mean(rs.map((r) => r.gold)).toFixed(0)} coin left, ${mean(rs.map((r) => r.secs)).toFixed(0)} s a run`,
     );
     const met = rs.filter((r) => r.gifts !== undefined);

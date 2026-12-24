@@ -25,8 +25,8 @@ function tiersOf(game: Game, own: OwnEntries, def: CardDef, mark: (s: string) =>
   const top = def.type === "junk" ? 0 : topTier(game);
   const all = Array.from({ length: top + 1 }, (_, tier): Tier => {
     const name = cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
-    const cost = costAt(game, def, tier);
-    return { ...(name === def.name ? {} : { name }), ...(cost === undefined ? {} : { cost }), text: sidesOf(own, cardTextAt(tc, def, tier)).map((s) => ({ ...s, text: mark(s.text) })) };
+    const cost = costAt(game, def, tier), worth = own.worth?.(def.id, tier);
+    return { ...(name === def.name ? {} : { name }), ...(cost === undefined ? {} : { cost }), ...(worth === undefined ? {} : { worth }), text: sidesOf(own, cardTextAt(tc, def, tier)).map((s) => ({ ...s, text: mark(s.text) })) };
   });
   const [first, ...more] = all as [Tier, ...Tier[]];
   const says = (t: Tier): string => JSON.stringify([t.cost, t.text]);

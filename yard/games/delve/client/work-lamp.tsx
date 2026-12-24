@@ -28,14 +28,19 @@ const lamp = cached(4, (key) => {
 const LIGHTS = "@keyframes delve-lamp-lights{0%{opacity:0;transform:scale(.2)}35%{opacity:1;transform:scale(1.6)}100%{transform:none}}";
 const FILLS: CSSProperties = { position: "absolute", inset: 0 };
 
-/** Stands on the top edge of what it is drawn in, as large as the `room` over it lets it be. */
-export function WorkLamp(props: { readonly lit: boolean; readonly room: number }) {
-  const { lit, room } = props;
+/** How large it is with `room` over the button, and how far from the button's side it stands: at the left on a desk; at the right on a phone, where the last foe's plate reaches over the button's left. */
+export const lampAt = (room: number, phone: boolean): { readonly px: number; readonly w: number; readonly side: "left" | "right"; readonly in: number } => {
   const px = Math.max(1, Math.min(3, Math.floor(room / GRID.h)));
+  return { px, w: GRID.w * px, side: phone ? "right" : "left", in: 4 * px };
+};
+
+/** Stands on the top edge of what it is drawn in, as large as the `room` over it lets it be. */
+export function WorkLamp(props: { readonly lit: boolean; readonly room: number; readonly phone: boolean }) {
+  const { lit, room, phone } = props, { px, side, in: from } = lampAt(room, phone);
   const moves = useMoves();
   const halo = 34 * px;
   return (
-    <span aria-hidden="true" data-work-lamp={lit ? "lit" : "dark"} style={{ position: "absolute", left: 4 * px, bottom: "100%", width: GRID.w * px, height: GRID.h * px, pointerEvents: "none" }}>
+    <span aria-hidden="true" data-work-lamp={lit ? "lit" : "dark"} style={{ position: "absolute", [side]: from, bottom: "100%", width: GRID.w * px, height: GRID.h * px, pointerEvents: "none" }}>
       {lit && (
         <>
           <style>{LIGHTS}</style>

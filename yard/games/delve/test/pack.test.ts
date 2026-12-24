@@ -210,8 +210,11 @@ const STORY_FIGHTS: readonly string[] = [
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
   "The Miners", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
 ];
-/** Words of the last story the owner's send-back dropped (story section 11, "Dropped"; the names table of synthesis "What round 3 changed"). */
-const DROPPED = /\b(Fell|Salt|Noon|Stowe|Household|Cage-Tender|Heat-Hungry|Noonman|Maren|Sea Serpent|Road-Crawler|morning|glare|slate|salt-iron|Pail|Daylight|splinter|sun|Hanging House|Kept Rooms|Bread Store)\b/i;
+/**
+ * Words of the last story the owner's send-back dropped (story section 11, "Dropped"; the names table of synthesis "What
+ * round 3 changed"). Salt is a card's word again since 2026-12-24 (Salt the Ice): what is strewn on ice, and no place.
+ */
+const DROPPED = /\b(Fell|Noon|Stowe|Household|Cage-Tender|Heat-Hungry|Noonman|Maren|Sea Serpent|Road-Crawler|morning|glare|slate|salt-iron|Pail|Daylight|splinter|sun|Hanging House|Kept Rooms|Bread Store)\b/i;
 
 /** Every string of the pack's own content a player reads: names, moves, leads, the kit, the statuses, the noise's rules and tells. */
 function packWords(): readonly (readonly [string, string])[] {

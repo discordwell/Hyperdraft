@@ -10,13 +10,14 @@ import { checkClaim, simulateFights } from "../../../packages/wiki/src/simulate.
 import { game } from "../content/index.ts";
 import { FOES } from "../mechanics/course/foes/index.ts";
 import { CALLED, called } from "../wiki/called.ts";
-import { READINGS } from "../wiki/readings.ts";
+import { READINGS, STRONG_DECK } from "../wiki/readings.ts";
 
 const foes: readonly EnemyDef[] = Object.values(game.content.enemies);
 /** A fight each foe whose rule puts a move in is met in. */
 const MET: Readonly<Record<string, string>> = {
   climber: "a2_ravine",
   crawler: "fight_10",
+  geode: "a2_geode",
   hornblower: "a2_horn",
   hungry: "fight_17",
   kinghouse: "fight_308",
@@ -34,7 +35,7 @@ describe("a move a foe's own rule puts in", () => {
     const told = describeEnemy(game, e);
     expect(told.sentences.map(plainSentence).join(" ")).toContain(says);
     expect(foeOrder(game, e)).toContain(says);
-    const tracks = simulateFights(game, 8, [caseId(`delve_${MET[key]}`)], READINGS).enemies.get(e.id)!;
+    const tracks = simulateFights(game, 8, [caseId(`delve_${MET[key]}`)], READINGS, STRONG_DECK).enemies.get(e.id)!;
     expect(checkClaim(told.claims.find((c) => c.kind === "put")!, tracks)).toMatchObject({ ok: true, detail: expect.stringMatching(/^0 of/) });
   });
 

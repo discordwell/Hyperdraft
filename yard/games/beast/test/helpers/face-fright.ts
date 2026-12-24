@@ -12,9 +12,7 @@ export function faceFright(text: string): number | null {
   if (more !== undefined) return (plain ?? 0) + more;
   const now = said.flatMap((s) => s.match(/\((\d+) now\)/)?.[1] ?? []).map(Number)[0];
   if (now !== undefined) return now;
-  // Hits said one by one, or how many there are of the one.
-  const hits = text.match(/: ((?:\d+, )+)then (\d+) Fright/);
-  if (hits !== null) return [...hits[1]!.matchAll(/\d+/g)].reduce((n, x) => n + Number(x[0]), Number(hits[2]));
+  // Hits said by how many there are of the one.
   const times = text.match(/righten a thing (\d+), (twice|three times)/);
   return times === null ? plain : Number(times[1]) * NUMBERS[times[2]!]!;
 }

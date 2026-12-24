@@ -23,8 +23,9 @@ import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, GameClient, GameShape, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
 import { Descent, Garden, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
 import { titleSheet } from "./skin/title-page.ts";
 import { TitlePage, WagersPage } from "./title.tsx";
@@ -66,8 +67,8 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
-import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { LastCorner, RunCorner } from "./frame/corner.tsx";
+import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx";
@@ -581,6 +582,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
+      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
@@ -987,6 +989,19 @@ export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
   return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
+/**
+ * Where a moment of a run stood, for UNDO to say where it leads and for the way back's lines (2026-12-24, as asked: every
+ * line in the game's own words): a turn of a fight, an event by its name, the trader, a night's rest. Her map, where she may
+ * raise a card before she goes on, has no line of its own.
+ */
+export const stood: NonNullable<GameClient<Shape>["stood"]> = (o) => {
+  const { screen } = o.inner;
+  if (screen.view === "reward" && screen.opening === true) return { stop: "the start", before: "you chose your first cards" };
+  if (screen.view === "board" && o.event === undefined && !atBunk(o)) return { stop: "the map", chart: true };
+  const at = stoodAt<GameShape>({ stopGlyphs: mapGlyphs }, o.inner);
+  return at === null || o.event === undefined || "turn" in at ? at : { ...at, stop: o.event.name };
+};
+
 /** A picture filling the page over her belt, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
   const { w, h } = props.box.size;
@@ -1136,9 +1151,12 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
+  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
+  // 331 her plate lay on the first one's rule.
+  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
