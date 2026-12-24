@@ -89,6 +89,8 @@ class Knot {
   }
   /** Nothing is laid out here, so nothing stands in anything. */
   readonly offsetParent = null;
+  readonly offsetLeft = 0;
+  readonly offsetTop = 0;
   getClientRects() { return []; }
   getAnimations() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
