@@ -43,6 +43,8 @@ _SIGN = re.compile(r"(\{[^{}]*\}|\[[^\[\]]*\])")  # `{coin}`, and in Clankers `[
 _SIGNS = re.compile(rf"((?:{_SIGN.pattern[1:-1]})(?:\s?(?:{_SIGN.pattern[1:-1]}))*)")
 _ENDS = re.compile(r"[.!?](?=\s+[\"“A-Z0-9\[])")
 _NO_END = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|No)$")
+_PLAIN_WORDS = frozenset(("nobody", "arrow"))
+"""Cards called by a word that sentences need for themselves: linked as "grows into Nobody", and not as "nobody attacks"."""
 Mark = Callable[..., str]
 FIRST = 8  # so many of a glossary's words are needed first: it begins with them
 
@@ -80,7 +82,8 @@ def _marker(wiki: WikiPayload) -> Mark:
 
         def link(m: re.Match[str]) -> str:
             to = exact[m[1]] if m[1] else loose[m[2].lower()]
-            if not to or to in said:
+            plain_word = m[0].lower() in _PLAIN_WORDS and (m[0][0].islower() or not m.string[:m.start()].rstrip()[-1:].isalpha())
+            if not to or to in said or plain_word:
                 return m[0]
             said.add(to)
             return f"[[{to}|{m[0]}]]"
@@ -195,7 +198,12 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
              "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}",
-                      *(f"how do I beat {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id in helps]
+                      *(f"how do I beat {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id in helps]
+
+
+def _called(wiki: WikiPayload, deck: str) -> list[str]:
+    """What people call a deck who have only seen its cards: the oil deck."""
+    return LOOKS.get(wiki.game, {}).get("called", {}).get(f"d:{slug(deck)}", [])
 
 
 def _short(name: str, wiki: WikiPayload) -> list[str]:
@@ -208,7 +216,7 @@ def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """How each deck wins, out of its own line."""
     return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
              "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
-                      *(f"how do I win with {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id and d.line]
+                      *(f"how do I win with {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id and d.line]
 
 
 def _kinds(game: str, line: str) -> list[str]:

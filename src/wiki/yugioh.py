@@ -130,7 +130,7 @@ MANUAL = (
     ), (
         ("Does a monster that a card summons count as my one?", "No. You still have your one summon of the turn besides.",
          "does marauding captain count as my summon", "is a special summon my one monster"),
-        ("How does a face-down monster turn up?", "By your own hand, from the turn after, and then it stands in attack. Or when it is attacked, and then it stays in defence."),
+        ("How does a face-down monster turn up?", "By your own hand, from the turn after, and then it stands in attack. Or when it is attacked, and then it stays in defence.", "flip my monster i just put face down", "when can i turn my face down monster up", "how do i flip my face down monster", "turn my hidden monster face up", "why cant i flip my monster"),
         ("When does a Flip happen?", "When the monster is turned up: by an attack, by your own hand from the turn after, or by Swords of Revealing Light. After an attack it happens even if the monster fell. Only Ceasefire turns monsters up without it.",
          "does the flip effect still happen when the monster dies", "i attacked a flip monster and killed it", "does flip work when attacked"),
         ("How many monsters can I have?", "Up to {PLACES}. With a full row you can still summon one that costs a Tribute."),

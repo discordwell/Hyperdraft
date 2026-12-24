@@ -124,7 +124,7 @@ MANUAL = (
          "how do i evolve", "how does evolving work", "make my pokemon evolve",
          "how do you evolve", "put the bigger one on top"),
         ("When can I evolve?", "From your second turn on, and only a Pokémon that was in play before this turn. Each evolves once a turn at most.",
-         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card", "why cant i evolve my pokemon", "my pokemon wont evolve", "evolve button does nothing", "can i use rare candy on turn one", "how long must i wait to evolve", "why cant i evolve this turn", "why cant i put charmeleon on charmander"),
+         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card", "why cant i evolve my pokemon", "my pokemon wont evolve", "evolve button does nothing", "can i use rare candy on turn one", "how long must i wait to evolve", "why cant i evolve this turn", "why cant i put charmeleon on charmander", "<basic|stage 1> wont evolve, i have the next one in my hand", "i have the next one in my hand and it wont evolve"),
     ), "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
     ("damage", "Damage and Knock Outs", (
         "Damage stays on a Pokémon until something heals it. When it has no Hit Points left it is Knocked Out: it goes to the discard pile "
@@ -184,7 +184,7 @@ MANUAL = (
         ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn.", "technical machine tool", "what does a tm do"),
         ("What is the difference between an Item and a Supporter?", "You may play as many Items a turn as you like, but only one Supporter. Nobody plays a Supporter on the very first turn.",
          "whats the difference between item and supporter", "why can i only play one of the people cards", "how many supporters can i play",
-         "the cards with people", "what is a supporter", "item or supporter", "what is an item card"),
+         "the cards with people", "what is a supporter", "item or supporter", "what is an item card", "why cant i play another trainer", "why can i play only one trainer", "a second trainer in one turn", "how many trainers can i play"),
         ("Why can’t I play this card?", "You have played your Supporter or your Stadium for this turn, or your Bench is full, or the card finds nothing to do. Rest the mouse on it, or a "
          "finger, and it says why. The cards you can play now have a gold edge.",
          "why cant i play this card", "my card does not work", "cant play my card", "card goes back to my hand", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played"),

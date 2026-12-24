@@ -42,6 +42,12 @@
   "{spool}": ["It takes back what you did last.", "the red spool", "the red thread", "the red reel"]
  },
  "called": {
+  "d:storm": ["the lightning deck", "the sizzle deck"],
+  "d:orchard": ["the tree deck"],
+  "d:fen": ["the ghost deck", "the swamp deck"],
+  "d:thieves": ["the moon deck", "the stealing deck"],
+  "d:tent": ["the circus deck"],
+  "d:dawn": ["the bird deck", "the sun deck"],
   "t:ghost": ["the see through creature above my candles", "the grey bird", "the pale creature on the table"],
   "t:bench": ["the row behind", "the creatures at the back"],
   "t:charm": ["spell", "magic card"],

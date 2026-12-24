@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:34:17Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The strongest creatures stand in front', at: '2026-12-24T17:26:00Z' } },
+    news: { said: 'The cloth unrolls as a match begins', at: '2026-12-24T19:08:03Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
@@ -43,14 +43,14 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The cats you may choose sit up and look', at: '2026-12-24T17:34:17Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'The number over a target is now always true', at: '2026-12-24T18:06:04Z' } },
+    news: { said: 'Both Flagships sail from the door into the match', at: '2026-12-24T19:07:08Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The curtain of the door opens onto the table', at: '2026-12-24T17:27:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The crane brings your robot; small ones strike together', at: '2026-12-24T18:18:19Z' } },
+    news: { said: 'The crane brings your robot; small ones strike together', at: '2026-12-24T18:31:46Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Today’s flag shows the Rate you really pay', at: '2026-12-24T17:55:00Z' } },
+    news: { said: 'Pick a deck and its balloon rises over the street', at: '2026-12-24T18:20:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

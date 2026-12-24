@@ -42,3 +42,14 @@ export function imageOf(name: string, debt = 0): HTMLImageElement {
 export function fetchAll(names: Iterable<string>) {
   for (const name of names) for (const n of Object.keys(sizes[name] ?? {})) imageOf(name, Number(n));
 }
+
+const painted = new Map<string, HTMLImageElement>();
+/** Whether a painting has been here already. It is kept, so that a match does not begin with its street coming out of the dark. */
+export const isPainted = (src: string): boolean => painted.has(src);
+/** A painting, once it can be drawn, or once it is clear that it cannot. */
+export async function paints(src: string): Promise<void> {
+  if (painted.has(src)) return;
+  const img = new Image();
+  img.src = src;
+  await img.decode?.().then(() => void painted.set(src, img), () => {});
+}
