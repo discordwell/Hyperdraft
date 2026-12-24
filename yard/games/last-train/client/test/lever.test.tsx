@@ -116,7 +116,8 @@ describe("a notch of the lever", () => {
             else if (f.sure) expect(then.get(e.uid as unknown as number), `${n} leaves ${e.uid}`).toBe(f.n);
             else expect(then.get(e.uid as unknown as number) ?? 0, `${n} leaves ${e.uid} no more than`).toBeLessThanOrEqual(f.n);
           }
-          if (said.daisy.sure && !said.daisy.falls) expect(client.engine.observe(after).inner.run.hp, `${n}: Daisy`).toBe(said.daisy.n);
+          // A fight this pull wins heals her after it, on the reward's page.
+          if (said.daisy.sure && !said.daisy.falls && after.inner.screen.screen === "encounter") expect(client.engine.observe(after).inner.run.hp, `${n}: Daisy`).toBe(said.daisy.n);
           seen.add(n);
         }
         s = press(s, endsOf(m.legal).endTurn!);
