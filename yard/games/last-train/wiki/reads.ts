@@ -9,11 +9,15 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES, RATTLED, STRENGTH } from "../content/foes.ts";
+import { game } from "../content/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
+import { mostWith } from "../mechanics/train/carriages.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { cardData } from "../mechanics/train/data.ts";
 import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { foeWordOf } from "../mechanics/train/foe-words/table.ts";
+import { numberWord } from "../mechanics/train/say.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Act, ActKind, ActOf, FoeData, Hears, Hold, StandingName, Tally } from "../mechanics/types.ts";
 import { TRAIN, countsOf, flatActs, hearsOf, heldBy } from "../mechanics/types.ts";
 
@@ -24,7 +28,6 @@ export const T = {
   caboose: "caboose",
   carriage: "carriage",
   play: "play",
-  lay: "lay",
   couple: "couple",
   pass: "pass",
   activate: "activate",
@@ -112,7 +115,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   repeatsTurn: T.repeat,
   repeatsSince: T.repeat,
   cardsPlayed: T.play,
-  laid: T.lay,
+  laid: T.couple,
   drawn: T.drawPile,
   drawnPast: T.extraCard,
   heatTurn: T.heat,
@@ -203,9 +206,9 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   playCinders: () => reads(T.cinder),
   cheaper: () => reads(T.energy),
   comesBack: () => reads(T.play),
-  freeLays: () => reads(T.lay),
-  freeBack: () => reads(T.lay),
-  laidTimes: () => ({ ...ACTIVATES, reads: [T.lay] }),
+  freeLays: () => reads(T.couple),
+  freeBack: () => reads(T.couple),
+  laidTimes: () => ({ ...ACTIVATES, reads: [T.couple] }),
   twice: () => ACTIVATES,
   alightTimes: () => ({ ...ACTIVATES, reads: [T.alight] }),
   burnLate: () => reads(T.alight),
@@ -220,7 +223,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   dragSlips: () => reads(T.drag),
   moreCars: (h) => ("n" in h && h.n !== undefined && h.n < 0 ? reads(T.carriage) : makes(T.carriage)),
   boxcars: () => makes(T.carriage, T.dead),
-  swingLay: () => ({ makes: [T.uncouple], reads: [T.lay] }),
+  swingLay: () => ({ makes: [T.uncouple], reads: [T.couple] }),
   highballCost: () => reads(T.highball, T.wide),
   noWideOpen: () => reads(T.wide),
   fewerCinders: () => reads(T.highball, T.ashPan, T.cinder),
@@ -289,12 +292,17 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   turn: NONE,
   bill: reads(T.train),
   pack: NONE,
+  crash: NONE,
   rob: reads(T.money),
   tip: makes(T.loose),
   cut: { makes: [T.loose], reads: [T.highball] },
   kick: makes(T.loose),
   call: NONE,
   halve: reads(T.heat),
+  ash: makes(T.cinder),
+  cast: reads(T.train),
+  copies: reads(T.train),
+  bet: reads(T.highball),
 };
 
 function saysOf(a: Act): Says {
@@ -323,7 +331,7 @@ function fittingRoles(def: RelicDef): RoleOf[] {
 function foeRoles(def: EnemyDef): RoleOf[] {
   const words = def.pattern.actions.flatMap((a) => a.effect).flatMap((o) => (o.op === "mech" && o.id === TRAIN ? [foeWordOf(o.ev)?.word ?? []].flat() : []));
   const data = def.mech?.[TRAIN] as unknown as FoeData | undefined;
-  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE]));
+  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE, data?.bursts !== undefined ? reads(T.ashPan) : NONE]));
 }
 
 /** The pack read for its terms: its cards' acts, its fittings' rules, its foes' words; core's own Block op (a foe's) makes Block. */
@@ -354,6 +362,9 @@ export function fittingNumber(k: FittingKey, what: StandingName): number {
   if (h === undefined || !("n" in h) || typeof h.n !== "number") throw new Error(`last-train/wiki: ${k} holds no number of ${what}`);
   return h.n;
 }
+
+/** How many carriages a train with this fitting and no other can have, in a word. */
+export const limitWith = (k: "old_flatcar" | "flying_switch"): string => numberWord(mostWith(trainTuning(game), FITTINGS[k].rules));
 
 /** The cards with an act of one of these kinds on either line, in the pack's order. */
 export const cardsThat = (...asks: readonly (ActKind | ((a: Act) => boolean))[]): string[] => Object.values(KINDS).filter((k) => flatActs([...k.played[0], ...k.coupled[0]]).some((a) => asks.some((q) => (typeof q === "string" ? a.do === q : q(a))))).map((k) => k.name);

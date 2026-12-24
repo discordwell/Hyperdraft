@@ -48,6 +48,12 @@ export const TEARS_MS = 70;
 /** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
 export const SHOT_MS = 95;
 
+/**
+ * A copy of her carriage gives its share of the hit (rail/copies.ts), in ms at Normal: each so long after the one before
+ * it; it glows before its share leaves it, and that lands on Daisy; and so long after the last of them its caster's own blow.
+ */
+export const GIVES = { each: 90, leaves: 120, lands: 400, blow: 170 } as const;
+
 /** How long a machine takes from its brake to its blow (rail/drives.ts), in ms at Normal: no longer than any other foe's way to the train and his blow. */
 export const DRIVES_MS = 330;
 /** How long any other foe's way to the train and his wind-up take, and how long one who throws a rope stands as he threw it, in ms at Normal. */
@@ -77,6 +83,15 @@ export const LAYS_MS = 110;
 
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
+
+/** The Riverboat Queen calls her bet off at half her health (rail/pot.ts), at Normal: how long her chips take back over onto her own deck, when she has done laughing and sets the next one down, and when that is over. */
+export const NEW_GAME_MS = { rakes: 480, sets: 1000, all: 1450 } as const;
+/** When the train is into the house, from the cue that sets it going (beats.tsx), ms. */
+export const RAMS_MS = 150;
+/** How long the Town gathers itself before the house goes, how long that flies, and how long it falls, ms (beats.tsx holds the page for them). */
+export const HOUSE_MS = { heaves: 600, flies: 650, falls: 230, lands: 600 } as const;
+/** When the Town is back on its wheels, from the start of its heave. */
+export const TOWN_DROPS_MS = 1340;
 
 /**
  * A foe comes aboard: he strikes, goes back along the train over what lies between, and is down on his carriage `after` his

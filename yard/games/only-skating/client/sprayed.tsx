@@ -120,7 +120,7 @@ export function SprayedName(props: { readonly scale: number; readonly style?: CS
   );
 }
 
-/** What a run lost has sprayed over it (glass.tsx): each stroke of the can, and how wide it is. */
+/** Each stroke of the can, and how wide it is. */
 type Strokes = readonly (readonly [wide: number, d: string])[];
 /** A drawing of the can's as a picture of its own, `w` by `h`: printed once by the browser, and moved or uncovered as one. */
 export function picture(w: number, h: number, soft: number, mist: number, strokes: Strokes, paint: string = PALETTE.spray): string {
@@ -129,11 +129,3 @@ export function picture(w: number, h: number, soft: number, mist: number, stroke
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${can}<g fill='none' stroke='${paint}' stroke-linecap='round' stroke-linejoin='round' filter='url(#c)'>${strokes.map(([wide, d]) => `<path stroke-width='${wide}' d='${d}'/>`).join("")}</g></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
-/** Her paint across his glass, from under her board down to the way on, on a desk's page and on a phone's. */
-export const OVER_GLASS = {
-  desk: picture(1728, 934, 2.4, 13, [[17, "M306 520C560 566 900 420 1180 474C1360 508 1402 600 1392 712M1342 660L1391 716L1444 664"], [5, "M560 516v40M1040 462v46"]]),
-  phone: picture(844, 390, 1.2, 7, [[8, "M130 214C250 236 420 176 556 196C640 208 662 234 658 268M636 248L658 271L682 250"], [2.5, "M250 208v18M490 190v20"]]),
-} as const;
-/** The words on the tail there. */
-export const AGAIN_SPRAYED = { w: 580, h: 108 } as const;
-export const DROP_IN_AGAIN = picture(AGAIN_SPRAYED.w, AGAIN_SPRAYED.h, 1.6, 9, [[12.5, word("DROP IN AGAIN", 18, 18, 72, 0.165)]]);

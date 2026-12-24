@@ -1,164 +1,99 @@
-// The game's wiki inside the game (shared/wiki): its pages from the wiki's file, or from the game's terms where a page is
-// served without one, the search over them, and the panel's way back.
+// Harrow in the wiki every game of ours has (shared/wiki, the shell's frame): every way into it leads to an entry it has,
+// every picture and sign it names can be drawn here, and it goes on, back and shut as it does everywhere. What the frame
+// itself does is the shell's to test (packages/shell/test/wiki-frame.test.ts).
 
 import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ModelAnswer } from "../../../shell/src/wiki/ask.ts";
-import { parseAskFile } from "../../../shell/src/wiki/ask.ts";
-import { askFor } from "../../../wiki/bin/ask.ts";
-import { onLook } from "../../src/shared/app/looks.ts";
-import { modelSays, saidOf, wikiSays } from "../../src/shared/wiki/ask.ts";
-import { pagesNamed } from "../../src/shared/wiki/Panel.tsx";
-import { hasPage, pageAt, pagesNow, printedCard, setPagesFile } from "../../src/shared/wiki/pages.ts";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { Entries } from "../../../wiki/src/entries.ts";
+import { ALL_SEEN, coursesIn, isOpen, signsIn } from "../../../wiki/src/entries.ts";
+import { entriesFor } from "../../../wiki/bin/entries.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
-import { forgetPages, reachAct } from "../../../shell/src/wiki/pages.ts";
-import { WikiStore, questionOf } from "../../src/shared/wiki/store.ts";
+import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
+import { onLook } from "../../src/shared/app/looks.ts";
+import { catalogRow } from "../../src/shared/assets/resolve.ts";
+import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
+import { hasPage, pageOfCall, printedCard } from "../../src/shared/wiki/pages.ts";
+import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { assets } from "../encounter/helpers.ts";
 
-/** The wiki's file as the page reads it. */
-const read = async () => parseAskFile(await askFor(readManifest("four-dollars")));
+let e: Entries;
+beforeAll(async () => {
+  await assets();
+  e = await entriesFor(readManifest("four-dollars"));
+}, 60_000);
+afterEach(forgetPages);
 
-afterEach(() => setPagesFile(null));
-
-describe("the wiki's pages in the game", () => {
-  it("hold every term before the file is in, and every card, relic, foe and rule once it is", async () => {
-    expect(GAME_TERMS.terms.filter((t) => !hasPage(`t:${t.id}`))).toEqual([]);
-    expect(hasPage("c:jab")).toBe(false);
-    setPagesFile(await read());
-    expect(Object.keys(noir.content.cards).filter((id) => !hasPage(`c:${id}`))).toEqual([]);
-    expect(Object.keys(noir.content.relics).filter((id) => !hasPage(`r:${id}`))).toEqual([]);
-    expect(Object.keys(noir.content.enemies).filter((id) => !hasPage(`e:${id}`))).toEqual([]);
-    expect(hasPage("u:26")).toBe(true);
-    expect(hasPage("c:no_such_card")).toBe(false);
-    expect(hasPage("e:no_such_foe")).toBe(false);
-  });
-
-  it("keep a foe first met in the last act out of the search, and read it to a player who meets it", async () => {
-    setPagesFile(await read());
-    const hidden = Object.values(noir.content.enemies).filter((d) => !pagesNow().byId.has(`e:${d.id}`));
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const d of hidden) {
-      expect(pagesNamed(d.name, pagesNow()).some((p) => p.id === `e:${d.id}`), d.name).toBe(false);
-      expect(pageAt(`e:${d.id}`)!.text, d.name).not.toBe("");
-      expect(pageAt(`e:${d.id}`)!.title).toBe(d.name);
+describe("a way into the wiki", () => {
+  it("leads to an entry, for every word, card, relic and foe the game explains", () => {
+    const held = { t: e.words, c: e.cards, r: e.relics, e: e.foes }, { cards, relics, enemies } = noir.content;
+    const asked = { t: GAME_TERMS.terms.map((t) => t.id), c: Object.keys(cards), r: Object.keys(relics), e: Object.keys(enemies) };
+    for (const k of ["t", "c", "r", "e"] as const) {
+      const has = new Set(held[k].map((x) => x.id));
+      expect(asked[k].filter((id) => !hasPage(`${k}:${id}`)), k).toEqual([]);
+      expect(asked[k].filter((id) => !has.has(id)), k).toEqual([]);
     }
+    expect(["c:no_such_card", "e:no_such_foe", "t:no_such_word", "v:nobody", null].filter(hasPage)).toEqual([]);
   });
 
-  it("open a later act's foes once a run in this browser has come there, and keep it", async () => {
-    setPagesFile(await read());
-    const [held] = pagesNow().file!.later!;
-    const kept = new Map<string, string>();
-    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
-    let act = 1;
-    let look = (): void => {};
-    const store = { getSnapshot: () => ({ mode: "run", obs: { run: { act } } }), subscribe: (l: () => void) => ((look = l), () => {}) } as unknown as Store;
-    followActs(store, storage);
-    expect(saidOf(wikiSays(`who is ${held!.title}`, pagesNow()), null, pagesNow()).held).toBe(held!.id);
-    act = held!.act;
-    look();
-    expect(pagesNow().byId.has(held!.id)).toBe(true);
-    expect([...kept.values()]).toEqual([String(held!.act)]);
-    // The next time the page is opened.
-    forgetPages();
-    setPagesFile(await read());
-    expect(pagesNow().byId.has(held!.id)).toBe(false);
-    act = 1;
-    followActs(store, storage);
-    expect(pagesNow().byId.has(held!.id)).toBe(true);
-    forgetPages();
+  it("leads from whoever calls at the office, or stands at its door, to what is told of them", () => {
+    expect(e.events.filter((v) => pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`))).toEqual([]);
+  });
+});
+
+// The lead, 2026-12-24 (ADDENDUM-421): every word opens on one plain true sentence, and none is without.
+describe("a word's page", () => {
+  it("opens on a plain sentence, for every word of the game", () => {
+    expect(e.words.length).toBeGreaterThan(100);
+    expect(e.words.filter((w) => !/^[A-Z$].{8,188}[.!?]$/.test(w.plain ?? "")).map((w) => w.id)).toEqual([]);
+  });
+});
+
+describe("what the wiki's pages draw", () => {
+  it("is in the game's own pictures, signs and cards", () => {
+    const keyOf = (pic: string): string | null => (pic.startsWith("e:") ? `char/${pic.slice(2)}/idle` : pic.startsWith("r:") ? `relic/${pic.slice(2)}` : pic.startsWith("c:") ? `card/${pic.slice(2)}` : pic.startsWith("glyph:") ? null : pic);
+    const named = [...JSON.stringify(e).matchAll(/"pic":"([^"]+)"/g)].map((m) => m[1]!);
+    const pics = new Set([...named, ...e.foes.map((f) => `e:${f.id}`), ...e.relics.map((r) => `r:${r.id}`), ...e.cards.map((c) => `c:${c.id}`)]);
+    expect([...pics].filter((p) => keyOf(p) !== null && catalogRow(keyOf(p)!) === null)).toEqual([]);
+    const signs = new Set([...[...pics].filter((p) => p.startsWith("glyph:")).map((p) => p.slice(6)), ...coursesIn(e).flatMap(signsIn).map((s) => s.sign), ...e.signs.map((s) => s.sign)]);
+    expect([...signs].filter((s) => !(s in SYMBOLS))).toEqual([]);
+    expect(e.cards.filter((c) => printedCard(c.id) === null)).toEqual([]);
   });
 
-  it("are found by a title, its start, a word in it, or a word a player brings", async () => {
-    setPagesFile(await read());
-    const first = (q: string): string | undefined => pagesNamed(q, pagesNow())[0]?.id;
-    expect(first("exposed")).toBe("t:exposed");
-    expect(first("exh")).toBe("t:exhaust");
-    expect(first("vulnerable")).toBe("t:exposed");
-    expect(pagesNamed("zzz", pagesNow())).toEqual([]);
-  });
-
-  it("draw a card as a run prints it", () => {
+  it("has a card as a run prints it", () => {
     const deck = firstTurnSession(noir, "ninth_street_shakedown").obs().run.deck.filter((c) => !c.upgraded);
     expect(deck.length).toBeGreaterThan(5);
     for (const { uid: _, ...face } of deck) expect(printedCard(face.card)).toEqual(face);
   });
 });
 
-describe("the ask box", () => {
-  const model = (held: boolean): ModelAnswer => ({ answer: "Exposed makes a hit deal half again as much.", pages: ["t:exposed"], held });
-
-  it("answers the wiki's own questions in their words, and what a word means with its page's", async () => {
-    setPagesFile(await read());
-    const pages = pagesNow();
-    const all = [...pages.byId.values()].flatMap((p) => p.questions ?? []);
-    expect(all.length).toBeGreaterThan(30);
-    for (const x of all) {
-      const said = saidOf(wikiSays(x.q, pages), null, pages);
-      expect([said.from, said.head, said.answer], x.q).toEqual(["wiki", x.q, x.a]);
-      expect(said.pages.length, x.q).toBeGreaterThan(0);
-    }
-    const grit = saidOf(wikiSays("what is grit?", pages), null, pages);
-    expect(grit.head).toBe("Grit");
-    expect(grit.answer).toContain(pageAt("t:grit")!.short);
-    expect(grit.pages[0]).toBe("t:grit");
-  });
-
-  // Regression (2026-12-22): the box asked the model with no word of the act, so of an Act 3 enemy the player had met it
-  // said the wiki held nothing, beside the enemy's own page.
-  it("tells the model how far the player's runs have come, and asks again once they have come further", async () => {
-    const acts: unknown[] = [];
-    vi.stubGlobal("fetch", (_: string, init: { readonly body: string }) => {
-      acts.push((JSON.parse(init.body) as { readonly act?: number }).act);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, ...model(true) }), { status: 200, headers: { "content-type": "application/json" } }));
-    });
-    try {
-      reachAct(2);
-      await modelSays("who is the warden of the pit");
-      await modelSays("who is the warden of the pit");
-      reachAct(3);
-      await modelSays("who is the warden of the pit");
-      expect(acts).toEqual([2, 3]);
-    } finally {
-      vi.unstubAllGlobals();
-      forgetPages();
-    }
-  });
-
-  it("answers from the game's own words before the wiki's file is in", () => {
-    const said = saidOf(wikiSays("what is exposed", pagesNow()), null, pagesNow());
-    expect([said.head, said.pages[0]]).toEqual(["Exposed", "t:exposed"]);
-  });
-
-  it("puts the model's answer in the place of a search's, never of the wiki's own words or a named page's by a model that holds none", async () => {
-    setPagesFile(await read());
-    const pages = pagesNow();
-    const from = (q: string, held: boolean) => saidOf(wikiSays(q, pages), model(held), pages).from;
-    expect(from("does being exposed twice stack with grit", true)).toBe("model");
-    expect(from("does being exposed twice stack with grit", false)).toBe("wiki");
-    expect(from("what is exposed", true)).toBe("wiki");
-    expect(from("xyzzy", false)).toBe("model");
-  });
-
-  it("is a place of the panel: back goes from a page it links to the answer, and the look kept says no word of it", () => {
-    const looks: string[] = [];
-    const off = onLook((l) => looks.push(l));
-    const w = new WikiStore();
-    w.open();
-    w.ask("  how do I block  ");
-    w.ask(" ?! ");
-    w.open("t:block");
-    w.back();
-    off();
-    expect(questionOf(w.get()!.stack.at(-1)!)).toBe("how do I block");
-    expect(looks).toEqual(["wiki:index", "wiki:ask", "wiki:t:block"]);
+describe("a later act's foe", () => {
+  it("is open once a run in this browser has come to its act, and stays so", () => {
+    const held = e.foes.find((f) => f.waits?.act === 3)!.waits;
+    const kept = new Map<string, string>();
+    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    let act = 1;
+    let look = (): void => {};
+    const store = { getSnapshot: () => ({ mode: "run", obs: { run: { act } } }), subscribe: (l: () => void) => ((look = l), () => {}) } as unknown as Store;
+    followActs(store, storage);
+    expect(isOpen(held, reachedNow())).toBe(false);
+    expect(isOpen(held, ALL_SEEN)).toBe(true);
+    act = 3;
+    look();
+    expect(isOpen(held, reachedNow())).toBe(true);
+    // The next time the page is opened.
+    forgetPages();
+    act = 1;
+    followActs(store, storage);
+    expect(isOpen(held, reachedNow())).toBe(true);
   });
 });
 
-describe("the wiki's panel", () => {
-  it("goes on from page to page and back, and closes from the first", () => {
+describe("the wiki over the page", () => {
+  it("goes on from page to page and back, and shuts from the first", () => {
     const w = new WikiStore();
     w.open("t:hunch");
     w.open("t:wild");
@@ -167,5 +102,31 @@ describe("the wiki's panel", () => {
     expect(w.get()?.stack).toEqual(["t:hunch"]);
     w.back();
     expect(w.isOpen()).toBe(false);
+  });
+
+  it("asks the page he is on where it opens, once, and opens once however often its sign is pressed", () => {
+    const w = new WikiStore();
+    const asked: (string | null)[] = [];
+    w.asksFirst((page) => (asked.push(page), page ?? "/how"));
+    w.open();
+    w.open("/how");
+    w.open("t:block");
+    expect(asked).toEqual([null]);
+    expect(w.get()?.stack).toEqual(["/how", "t:block"]);
+    const at = new WikiStore();
+    at.open();
+    at.open();
+    expect(at.get()?.stack).toEqual([null]);
+  });
+
+  it("keeps of what was looked up its place, and no word of a question", () => {
+    const looks: string[] = [];
+    const off = onLook((l) => looks.push(l));
+    const w = new WikiStore();
+    w.open();
+    w.open("q:how do I block");
+    w.open("t:block");
+    off();
+    expect(looks).toEqual(["wiki:page", "wiki:ask", "wiki:t:block"]);
   });
 });

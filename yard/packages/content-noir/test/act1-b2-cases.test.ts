@@ -51,15 +51,15 @@ describe("Night Court (encounter v2 6.6)", () => {
     expect(augie(s)).toMatchObject({ at: 0.26, pose: "lips" });
   });
 
-  it("in order: June's story, then out before the lawyer; June slips out as the second opens, and Augie goes for the side door", () => {
+  it("in order: June's story, then out before the lawyer, both of them said to her; nobody painted with his bench or his desk leaves the picture", () => {
     // Snoop [lens], Sweet Talk [lips], Case File [lens, book], Snoop [lens]: four of lens or lips in one spend (tune-attrition,
     // 2026-12-05: June's story asks 4).
     let s = court(["snoop", "sweet_talk", "case_file", "snoop", ...ducks(12)]);
     expect(beats(s)).toEqual([["open", ["June's story: 4 of lens or lips"]], ["locked", ["Out before the lawyer: 3 of boot or book"]]]);
     s = end(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 2; }), [1, 2, 3, 4]);
     expect(open(s)).toEqual(["Out before the lawyer"]);
-    expect(people(s)).toEqual([]);
-    expect(augie(s)).toMatchObject({ at: 0.24, pose: "boot" });
+    expect(people(s)).toEqual([["The desk sergeant", 0.05], ["June Lacey", 0.34]]);
+    expect(augie(s)).toMatchObject({ at: 0.26, pose: "lips" });
   });
 });
 

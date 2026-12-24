@@ -11,7 +11,7 @@
 //   chain a card sets a given car firing at most once: `claim` asks that once for an act, however many times the act then
 //   fires the car. Under `chain: "none"` a fire made by an activation activates nothing; under `"loop"` it does, and
 //   `claim` is what ends every chain (family/pass.ts keeps two Coupling Rods from firing each other).
-// - `leave`: the one way off the train, however a car goes. Its fire goes out, it answers its own loss with its cows still
+// - `leave`: the one way off the train, however a car goes. Its fire goes out, a foe's copy of it goes, it answers its own loss with its cows still
 //   counted, then its cows climb: onto the next car behind, else ahead, else into the cab. Then the rest hear it.
 //
 // What a pass remembers of a car is kept by its card, never its flatcar: a Coupling Rod swaps cars inside a pass.
@@ -23,6 +23,7 @@
 import type { RunTally, TrainCtx, TurnTally } from "../types.ts";
 import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
+import { copyGoes } from "./foe-words/copies.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow, stays, wear } from "./holds.ts";
 import { isBack } from "./lays.ts";
@@ -252,6 +253,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   delete s.boarders[k];
   delete s.holds[k];
   delete s.alight[card];
+  if (isBoxcar(ctx, uid)) s.shut = [...(s.shut ?? []), flatcar];
   s.order = s.order.filter((x) => x !== uid);
   s.resting = s.resting.filter((x) => x !== uid);
   chain?.pass.rest?.delete(uid);
@@ -270,6 +272,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   if (s.turn.ending !== null) fight.ended += 1;
   delete fight.worn[card];
   port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
+  copyGoes(ctx, uid, flatcar);
   const own = chain ?? newChain("hand");
   const about = { card: uid, flatcar };
   if (side !== null) {

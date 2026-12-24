@@ -9,7 +9,7 @@ import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import type { ReactNode } from "react";
 import { createElement } from "react";
-import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { LONG_TOUCH_MS, TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
 import { ActionButton } from "../src/ui/Button.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
 import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
@@ -279,7 +279,7 @@ describe("a hold on a control whose words are its name alone", () => {
   /** A page where `line` stands under the name of the control that takes `key`, held by a finger and let go; `sends`: the browser's own click after it, at once or late. */
   const held = (key: string, line = "", sends: "none" | "now" | "late" = "none") => {
     const { win, tips } = page();
-    tips.setTakesBack((k) => k.startsWith("play:"));
+    tips.setPutsDown((k) => k.startsWith("play:"));
     let clicks = 0;
     // A click on the control goes by the window first, as every one does.
     const click = (e = new Event("click", { cancelable: true })) => (win.dispatchEvent(e), !e.defaultPrevented && clicks++, true);
@@ -306,13 +306,42 @@ describe("a hold on a control whose words are its name alone", () => {
 
   it("knows what can be taken back from the game's own undo, and takes nothing as it asks", () => {
     const { store } = testStore();
-    expect(store.takesBack("end")).toBe(false);
+    expect(store.putsDown("end")).toBe(false);
     store.newRun("regular");
     const keys = store.getSnapshot().legal.map((l) => l.key), before = store.obs();
-    expect(keys.filter((k) => store.takesBack(k)).sort()).toEqual(keys.filter((k) => k.startsWith("play:")).sort());
+    expect(keys.filter((k) => store.putsDown(k)).sort()).toEqual(keys.filter((k) => k.startsWith("play:")).sort());
     expect(keys).toContain("end");
-    expect(store.takesBack("no such action")).toBe(false);
+    expect(store.putsDown("no such action")).toBe(false);
     expect(store.obs()).toBe(before);
+  });
+});
+
+// Regression (Harrow by finger, 2026-12-24): a finger held on a button to ask what it does pressed it as it lifted, where
+// the button has no words: some browsers send a long touch's click and some none.
+describe("a finger held on a control with no words", () => {
+  /** What becomes of the click a browser sends after a finger stood `ms` on what `on` matches, `px` from where it landed. */
+  const click = (on: readonly string[], ms: number, px = 0): boolean => {
+    const { win } = page();
+    const target = { closest: (sel: string) => (on.some((x) => sel.includes(x)) ? target : null) };
+    const send = (type: string, x: number, timeStamp: number) => {
+      const e = Object.assign(new Event(type, { cancelable: true }), { pointerType: "touch", pointerId: 7, clientX: x, clientY: 100 });
+      for (const [k, value] of Object.entries({ target, timeStamp })) Object.defineProperty(e, k, { value });
+      win.dispatchEvent(e);
+    };
+    send("pointerdown", 100, 1000);
+    if (px > 0) send("pointermove", 100 + px, 1010);
+    send("pointerup", 100 + px, 1000 + ms);
+    const sent = new Event("click", { cancelable: true });
+    win.dispatchEvent(sent);
+    return !sent.defaultPrevented;
+  };
+
+  it("presses nothing as it lifts, and a tap is a tap", () => {
+    expect([click(["button"], 120), click(["button"], LONG_TOUCH_MS - 20), click(["button"], LONG_TOUCH_MS), click(["button"], 3000)]).toEqual([true, true, false, false]);
+  });
+
+  it("leaves alone a card's own presses, a finger that moved, and what is no control", () => {
+    expect([click(["button", "data-card-uid"], 900), click(["button"], 900, TIP_SLOP + 5), click([], 900)]).toEqual([true, true, true]);
   });
 });
 

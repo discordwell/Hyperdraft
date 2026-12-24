@@ -198,6 +198,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   for (const b of beats) {
     if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : pauseOf(b) });
     if (b.beat === "arrive") s.low.delete(b.who);
+    if (b.beat === "pose" && b.lies === true) s.low.add(b.who);
     if (goesBehind(b)) s.gone = Math.max(s.gone, at + tm.dur);
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
     if (b.beat !== "defeat" || d.timing.level === "off" || lying(b)) continue;

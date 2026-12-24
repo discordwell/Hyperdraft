@@ -8,6 +8,7 @@ import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -112,19 +113,7 @@ export const GoOn = (props: { readonly at: string; readonly word: string }) => (
   <ActionButton actionKey={props.at} moveOn="leave" style={{ minWidth: 160, minHeight: 52, fontSize: "var(--fs-lg)" }}>{props.word}</ActionButton>
 );
 
-/** Cards looked at in a drawer: like ones stand once, with how many there are. */
-export function Pile(props: { readonly cards: readonly { readonly id: string; readonly level: number }[]; readonly zone: string }) {
-  const many = new Map<string, number>();
-  for (const c of props.cards) many.set(`${c.id}:${c.level}`, (many.get(`${c.id}:${c.level}`) ?? 0) + 1);
-  const each = [...many].map(([k, n]) => ({ face: faceOf(k.split(":")[0]!, Number(k.split(":")[1])), n })).sort((a, b) => a.face.title.localeCompare(b.face.title));
-  return (
-    <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
-      {each.map(({ face, n }) => (
-        <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Card face={face} w={112} h={156} zone={props.zone} kindWord={false} tips />
-          {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
-        </span>
-      ))}
-    </div>
-  );
-}
+/** Cards looked at in a drawer, by name: the shell's list, each large beside it as it is pointed at. */
+export const Pile = (props: { readonly cards: readonly { readonly id: string; readonly level: number; readonly uid: string }[]; readonly zone: string }) => (
+  <CardsBeside zone={props.zone} cards={props.cards.map((c) => ({ face: faceOf(c.id, c.level, uidOf(c.uid)) })).sort((a, b) => a.face.title.localeCompare(b.face.title))} />
+);
