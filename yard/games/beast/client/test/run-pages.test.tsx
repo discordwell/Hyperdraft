@@ -759,7 +759,7 @@ describe("a way on that walks past a Hard room", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, whose
   // doors that choice shut, and only the bar said so, after it was made.
   it("says on the room it opens, before it is taken, how many Hard rooms it walks past and what that costs", () => {
-    expect([...leavingKinds(game)]).toEqual(["hard"]);
+    expect([...leavingKinds(game, { ...obsOf(PAGES.get("board")!).run.map! } as MapFacts)]).toEqual(["hard"]);
     const o = page("board");
     const real = o.run.map!;
     const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });

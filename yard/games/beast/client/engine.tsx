@@ -14,6 +14,7 @@ import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable,
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
+import { DRAWN } from "../content/act3/ways.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
@@ -23,7 +24,7 @@ import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
-import { CAGE, DARE } from "../mechanics/types.ts";
+import { CAGE, DARE, GATE_WAYS } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt, gameOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
@@ -32,7 +33,9 @@ import { turnFrom } from "./turn.tsx";
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
 
-const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
+/** The ways the Doorman does not come yet stand under every other in the pile a run's last fight is dealt from. */
+const NOT_YET = Object.fromEntries(GATE_WAYS.filter((w) => !DRAWN.includes(w)).map((w) => [BOSSES_LATER.cases.gates[w], Number.MAX_SAFE_INTEGER]));
+const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile: { ...profile, met: { ...profile.met, ...NOT_YET } }, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 

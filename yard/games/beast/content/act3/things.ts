@@ -196,7 +196,7 @@ const HUNDRED = CARDS.hundred_days.name;
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
-  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back with a key for each card you have at work.` },
+  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
   gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
@@ -290,7 +290,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
-    rules: [SWINGS_BACK, OUT_AGAIN],
+    // The keys are the second form's below, and no other's that comes back in his place (ways.ts; 2026-12-24).
+    rules: [SWINGS_BACK, { name: "Ring of Keys", says: "Where he comes back to open the door to everything you walked past, he has a key for each card you have at work." }, OUT_AGAIN],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).

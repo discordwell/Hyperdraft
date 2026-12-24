@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, Profile } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, dealtAct, newRun, profileAfterRun, seed } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, dealtAct, profileAfterRun } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -13,7 +13,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { WAYS } from "../../content/act3/ways.ts";
+import { DRAWN, WAYS } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
 import type { GateWay } from "../../mechanics/types.ts";
 import { GATE_WAYS } from "../../mechanics/types.ts";
@@ -28,16 +28,16 @@ import { phonePlanGeometry, phoneRunLayout } from "../phone/pages.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import type { Model, Shape } from "../shape.tsx";
 
-const run = (n: number, profile: Profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "regular", profile });
+const run = (n: number, profile: Profile = NEW_PROFILE): GameState => engine.newRun({ seed: n, difficulty: "regular", variant: null }, profile) as unknown as GameState;
 const way = (s: GameState): GateWay | null => wayOf(engine.observe(s as never));
 const { gates } = BOSSES_LATER.cases;
 /** A profile as a page opened again reads it: written and read back. */
 const reopened = (p: Profile): Profile => engine.profiles.parse(JSON.parse(JSON.stringify(p)));
 
 describe("how the Doorman comes", () => {
-  it("is one of three from the first map of a run on, and the fight at its end is that one", () => {
+  it("is one of the ways he is drawn in from the first map of a run on, and the fight at its end is that one", () => {
     const dealt = Array.from({ length: 24 }, (_, n) => run(n + 1));
-    expect(new Set(dealt.map(way))).toEqual(new Set(GATE_WAYS));
+    expect(new Set(dealt.map(way))).toEqual(new Set(DRAWN));
     for (const s of dealt) expect(dealtAct(gameOf(s).content.acts[2]!, s.run).boss.fallback).toBe(gates[way(s)!]);
   });
 
@@ -46,18 +46,18 @@ describe("how the Doorman comes", () => {
     for (let n = 1; n <= 12; n++) {
       let profile: Profile = NEW_PROFILE;
       const met: (GateWay | null)[] = [];
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < DRAWN.length; k++) {
         const s = run(100 * n + k, profile), comes = way(s)!;
         met.push(comes);
         s.run.closed.push(gates[comes]);
         profile = reopened(profileAfterRun(profile, s, game));
       }
-      expect(new Set(met), `player ${n}`).toEqual(new Set(GATE_WAYS));
+      expect(new Set(met), `player ${n}`).toEqual(new Set(DRAWN));
     }
   });
 
-  it("is one of the two new ways for one who played before there were three", () => {
-    for (let n = 1; n <= 12; n++) expect(way(run(n, reopened({ runsPlayed: 9, coldOpensSeen: [] })))).not.toBe("queue");
+  it("is a new way for one who played before there were three, once there is one", () => {
+    for (let n = 1; n <= 12; n++) expect(way(run(n, reopened({ runsPlayed: 9, coldOpensSeen: [] }))) === "queue").toBe(DRAWN.length === 1);
   });
 
   it("is today's fight in a run saved before there were three", () => {

@@ -286,7 +286,6 @@ const WAITED = 75;
  * the terminal, the portal and the spider entity, and the flags the script sets.
  */
 const GATE_CHAIN = {
-  risen: foeId("gate_two"),
   door: foeId("door"),
   part: foeId("scp_3125"),
   terminal: foeId("terminal"),
@@ -296,11 +295,16 @@ const GATE_CHAIN = {
   kept: KEPT,
 } as const;
 
+/** Who comes in as his first form is shut in, for each way he fights there. The new two stand on the first's until they have their own. */
+const RISEN: Readonly<Record<GateWay, Foe>> = { queue: "gate_two", chains: "gate_two", fire: "gate_two" };
+/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
+const letsIn = (way: GateWay): boolean => RISEN[way] === "gate_two";
+
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
 
 /** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const GATE_CHAIN_KINDS: readonly EnemyId[] = [GATE_CHAIN.risen, GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
+const GATE_CHAIN_KINDS: readonly EnemyId[] = [...new Set(Object.values(RISEN))].map(foeId).concat([GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider]);
 
 // ---- the cases ----------------------------------------------------------------------------------------------------------
 
@@ -333,10 +337,10 @@ function caseOf(p: Piece): CaseDef {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...hardBlowOf(3, p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
-    ...(p.calls === undefined ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
+    ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { queue: true as const, waited: WAITED, gate: { ...GATE_CHAIN, comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: foeId(RISEN[p.comes]), comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
