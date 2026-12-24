@@ -42,6 +42,10 @@ Most of it needs nothing. Look at these five:
 name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
 
+**A game that holds the chassis's observation inside its own** (Last Train's and Delve!'s is their `inner`) has to say where it is, or the shell finds no place in it: the list
+of the way back is then one line, "Now", UNDO's words name no turn and no stop, and a save keeps no fight's or stop's start for the next build. `sort: { observation: (o) => o.inner }`
+on the `GameClient` says it, for this and for the shared look at the draw pile alike; a game with an observation of another shape gives `stood(obs)`.
+
 **The words.** What stands after "before" is a step told as what was done. The shell turns the engine's name into it (`session/did.ts`): "Play Brace" is "you played Brace",
 "The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,
 the step in three forms, and null for every other: Last Train's lever, Pelagic's followers, a stop on Delve!'s map. "Why did I lose?" has its words from the same place.
