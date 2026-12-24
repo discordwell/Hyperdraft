@@ -21,8 +21,6 @@ export interface Aim {
   loss: number;
   /** If nobody steps in. */
   hull_left: HullLeft;
-  /** Whether the boat that fires can still guard on their turn, if nobody steps in. */
-  steps_in: boolean;
   /** Boats of theirs in the torpedo's way that may take it instead; null for a dark shape, which may be anything. */
   guards: Record<string, Answer | null>;
 }
@@ -80,6 +78,8 @@ export interface Card {
   they_know_it?: boolean;
   /** A boat of the other side that comes to its depth is found. */
   finds_visitors?: boolean;
+  /** Of an order that lies at a depth. */
+  at?: Depth;
   /** What it will do by itself when its side's turn begins or ends next, if nothing changes until then. */
   next?: Next;
   [key: string]: unknown;

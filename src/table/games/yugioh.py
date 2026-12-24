@@ -683,7 +683,7 @@ _BEATS: dict[str, Any] = {
     "play": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "answer": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "use": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
-    "aim": lambda seat, cid, pick: {"seat": seat, "card": cid, "targets": [pick]},
+    "aim": lambda seat, cid, *picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "works": lambda seat, cid: {"seat": seat, "card": cid},
     "nothing": lambda seat, cid: {"seat": seat, "card": cid},
     "negate": lambda seat, cid: {"seat": seat, "card": cid},
