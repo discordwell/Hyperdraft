@@ -62,6 +62,7 @@ const client = {
     update: (l: object) => l,
   },
   stage,
+  views: {},
 } as unknown as GameClient<Shape>;
 
 /** The fight's markup for a state at a box, as the store presents it at rest. */
