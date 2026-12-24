@@ -64,6 +64,8 @@ export type OwnEntries = {
   readonly unhidden?: (state: GameState) => GameState;
   /** Where a fight stands, if not on the road, by its id. */
   readonly where?: Readonly<Record<string, string>>;
+  /** A fight that is told as an event, by its id, and that event's id: a room where nobody trades blows. It gets no turns. */
+  readonly toldIn?: Readonly<Record<string, string>>;
 
   readonly events?: readonly EventEntry[];
   readonly eventKinds?: readonly EventKind[];

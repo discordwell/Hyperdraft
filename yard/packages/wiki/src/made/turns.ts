@@ -33,6 +33,13 @@ export function turnOf(name: string | undefined, all: readonly Meant[]): Turn {
 /** The game with health enough for any fight. */
 export const toughened = (game: Game): Game => ({ ...game, content: { ...game.content, economy: { ...game.content.economy, maxHp: TOUGH } } });
 
+/** The name of the move a foe is about to make, where its page shows none: a move that does nothing has no sign, and still is one. */
+function idleName(game: Game, s: GameState, uid: number): string | undefined {
+  if (s.screen.screen !== "encounter") return undefined;
+  const e = s.screen.enc.enemies.find((x) => (x.uid as unknown as number) === uid);
+  return e === undefined ? undefined : game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.id === e.intent?.action)?.name;
+}
+
 /** A fight played for `TURNS` turns: each foe in the order they stand, those who come later after them. */
 export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number): Played[] {
   const g = toughened(game);
@@ -51,7 +58,7 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
       const was = met.get(uid) ?? { foe: e.enemy as string, from: t, turns: [] };
       met.set(uid, was);
       while (was.turns.length < t - was.from) was.turns.push({ signs: [] });
-      was.turns.push(turnOf(e.intent?.name, read.signs(shown, uid) ?? []));
+      was.turns.push(turnOf(e.intent?.name ?? idleName(g, shown, uid), read.signs(shown, uid) ?? []));
     }
     const end = legalActions(g, s).find((a) => a.action.t === "endTurn");
     if (end === undefined) break;

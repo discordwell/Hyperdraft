@@ -175,6 +175,8 @@ export type FightEntry = {
   readonly kind: "first" | "plain" | "hard" | "boss";
   /** Where, if not on the road: "at the fence", "on the way to the depot". */
   readonly where?: string;
+  /** The event it is told as, by its id: its rows say who stands in it, and hold no turns. */
+  readonly event?: string;
   readonly rows: readonly FightRow[];
   readonly waits?: Waits;
 };
@@ -442,7 +444,7 @@ export function entryFaults(e: Entries): string[] {
   const fights = new Map(e.fights.map((f) => [f.id, f]));
   for (const f of e.fights) {
     if (f.rows.length === 0) out.push(`fight ${f.id}: nobody stands in it`);
-    leads(`fight ${f.id}`, f.rows.map((r) => `e:${r.foe}`));
+    leads(`fight ${f.id}`, [...f.rows.map((r) => `e:${r.foe}`), ...(f.event === undefined ? [] : [`v:${f.event}`])]);
   }
   for (const f of e.foes) {
     const where = `e:${f.id}`;

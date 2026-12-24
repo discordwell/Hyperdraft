@@ -18,9 +18,10 @@ export function fightsOf(game: Game, own: OwnEntries, read: Reader): FightEntry[
   const c = game.content;
   const opens = new Set<string>(c.acts.flatMap((a) => (a.act === 1 ? a.coldOpens : [])));
   return Object.values(c.cases).map((f): FightEntry => {
-    const where = own.where?.[f.id];
+    const [where, event] = [own.where?.[f.id], own.toldIn?.[f.id]];
+    const rows = rowsOf(game, f.id, read);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), rows: rowsOf(game, f.id, read), ...(f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? { rows } : { event, rows: rows.map(({ foe, from }) => ({ foe, ...(from === undefined ? {} : { from }), regular: { turns: [] } })) }), ...(f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }

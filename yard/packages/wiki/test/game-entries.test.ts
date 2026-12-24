@@ -47,7 +47,27 @@ describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
     expect(e.foes.filter((f) => f.rule.trim() === "").map((f) => f.id), "no rule").toEqual([]);
     const course = (c: Course): boolean => c.turns.some((t) => t.signs.length > 0) || (c.then?.moves.length ?? 0) > 0;
     const shown = new Set(e.fights.flatMap((f) => f.rows.filter((r) => course(r.regular)).map((r) => r.foe)));
-    expect(e.foes.filter((f) => !shown.has(f.id) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign").toEqual([]);
+    // One that stands only in rooms told as events has its turns nowhere: the event says what it does.
+    const told = (f: (typeof e.foes)[number]): boolean => f.fights.length > 0 && f.fights.every((id) => e.fights.find((x) => x.id === id)!.event !== undefined);
+    expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign").toEqual([]);
+  });
+
+  it("names a move that shows no sign", () => {
+    const turns = e.fights.flatMap((f) => f.rows.flatMap((r) => [r.regular, r.hard ?? r.regular].flatMap((c) => c.turns.slice(0, 1))));
+    expect(turns.filter((t) => t.name === undefined), "a foe's first turn there").toEqual([]);
+  });
+
+  it("gives no turns to a fight that is told as an event, and leads to that event", () => {
+    const [fight, event] = [e.fights.find((f) => f.kind === "plain")!, e.events[0]!];
+    const told = buildEntries({ ...from, own: { ...from.own, toldIn: { [fight.id]: event.id } } });
+    const its = told.fights.find((f) => f.id === fight.id)!;
+    expect(its.event).toBe(event.id);
+    expect(its.rows.map((r) => r.foe)).toEqual(fight.rows.map((r) => r.foe));
+    expect(its.rows.flatMap((r) => [...r.regular.turns, ...(r.hard?.turns ?? [])])).toEqual([]);
+    expect(told.fights.filter((f) => f.id !== fight.id)).toEqual(e.fights.filter((f) => f.id !== fight.id));
+    expect(entryFaults(told)).toEqual([]);
+    expect(entryFaults({ ...told, fights: [{ ...its, event: "no_such" }] })).toContain(`fight ${fight.id}: nothing stands at v:no_such`);
+    expect(straysOf({ toldIn: { no_such: event.id } }, told)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
   });
 
   it("tells the turns as they are played on any luck", () => {

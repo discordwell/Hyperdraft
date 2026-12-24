@@ -25,6 +25,6 @@ export function straysOf(own: OwnEntries, e: Entries): readonly string[] {
   return [
     ...pics.map((to) => `a picture is of ${to}, which is not there`),
     ...Object.entries(said).flatMap(([where, all]) => all.filter((to) => !there.has(to)).map((to) => `${where} speaks of ${to}, which is not there`)),
-    ...Object.keys(own.where ?? {}).filter((id) => !fights.has(id)).map((id) => `where speaks of the fight ${id}, which is not there`),
+    ...Object.entries({ where: own.where, toldIn: own.toldIn }).flatMap(([where, of]) => Object.keys(of ?? {}).filter((id) => !fights.has(id)).map((id) => `${where} speaks of the fight ${id}, which is not there`)),
   ];
 }
