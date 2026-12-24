@@ -123,6 +123,8 @@ export type TextCtx = {
    * take or change places with. How a counted number is worked out is said beside it (`HandCardView.rule`).
    */
   readonly inHand?: true;
+  /** The thing being worded lowers the spend limit, so one card may be all there is to spend (rule 29). */
+  readonly oneIsEnough?: boolean;
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */

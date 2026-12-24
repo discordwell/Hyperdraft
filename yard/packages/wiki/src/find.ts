@@ -215,7 +215,7 @@ function typed(index: Index, word: string): Typed {
 
 /** `sum`: what it is sorted by. `exact`: the line is its name, or a way it has been asked for before, word for word. */
 export type Hit = { readonly doc: Doc; readonly sum: number; /** How much of the line it answers, of 1. */ readonly base: number; readonly exact: boolean };
-export type AskHit = { readonly ask: Ask; readonly sum: number; readonly exact: boolean };
+export type AskHit = { readonly ask: Ask; readonly sum: number; readonly exact: boolean; /** The line is the question as it stands in the wiki. */ readonly itself: boolean };
 export type Found = {
   readonly hits: readonly Hit[];
   readonly asks: readonly AskHit[];
@@ -225,7 +225,7 @@ export type Found = {
   readonly who: boolean;
   /** The word whose meaning is asked for, and nothing else. */
   readonly means: string | null;
-  /** Whom it asks how to beat, "the town clock", and nothing else. */
+  /** Whom it asks how to beat, "the town clock", and nothing else; null for "a boss", the game's word for any of them. */
   readonly beats: string | null;
   readonly words: readonly string[];
 };
@@ -282,6 +282,13 @@ function meansOf(line: string): string | null {
 const BEATS = /^\s*(?:(?:how|what)\s+(?:do|can|should|would)\s+(?:i|you|we)\s+(?:do\s+)?|how\s+to\s+|(?:tips?|help)\s+(?:for|with|against)\s+)?(?:beat|fight|kill|defeat|win\s+against|against|get\s+past|deal\s+with|handle)\s+(?:the\s+|a\s+|an\s+)?(.+?)\s*\??\s*$/i;
 const beatsOf = (line: string): string | null => BEATS.exec(line)?.[1] ?? null;
 
+/** Whether the wiki has a word that is this ("a boss", "elites"), and nobody of just that name. */
+function anyOf(index: Index, name: string): boolean {
+  const is = (n: string): string => sought(n).map(stem).join(" "), it = is(name);
+  const called = (d: Doc): boolean => [d.name, ...(d.entry?.it.asks ?? [])].some((n) => is(n) === it);
+  return index.docs.some((d) => d.entry?.kind === "t" && called(d)) && !index.docs.some((d) => d.entry?.kind === "e" && is(d.name) === it);
+}
+
 /** "Who is Wheels", "who's the Huntsman": whoever has that name. Null for any other question that asks who. */
 const whoOf = (line: string): string | null => ((m) => (m === null ? null : plain(m[1]!)))(/^\s*who(?:\s+is|\s+are|['’]s|s)\s+(?:the\s+|an?\s+)?(.+?)\s*\??\s*$/i.exec(line));
 
@@ -318,10 +325,11 @@ export function find(index: Index, line: string): Found | null {
   const asks: AskHit[] = [];
   for (const a of index.asks) {
     const sum = asksFor(index, looks, kind, a) * (who && !a.ways.some((w) => w.kind === "who") ? NOT_WHO : 1);
-    if (sum > LEAST.asked) asks.push({ ask: a.ask, sum, exact: [a.ask.q, ...(a.ask.also ?? [])].some((q) => plain(q) === whole) });
+    if (sum > LEAST.asked) asks.push({ ask: a.ask, sum, exact: [a.ask.q, ...(a.ask.also ?? [])].some((q) => plain(q) === whole), itself: plain(a.ask.q) === whole });
   }
-  asks.sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
-  return { hits, asks, asked, who, means: meansOf(line), beats: beatsOf(line), words };
+  asks.sort((a, b) => Number(b.itself) - Number(a.itself) || Number(b.exact) - Number(a.exact) || b.sum - a.sum);
+  const beats = beatsOf(line);
+  return { hits, asks, asked, who, means: meansOf(line), beats: beats === null || anyOf(index, beats) ? null : beats, words };
 }
 
 // ---- what of it is shown ---------------------------------------------------------------------------------------------
@@ -345,12 +353,19 @@ const ENTRY = { asked: 0.7, named: 0.6 } as const;
 /** The questions stand first where one was typed and the best of them answers so much of it, or no entry answers so much more of it; where a name was typed, only where one answers that much more than any entry; and where it asks who, where one answers more than any foe. */
 const FIRST = { sure: 0.8, less: 1.3, more: 0.3 } as const;
 
+/** What a question after a meaning names: a word by its name, else anything by its name or a word by another name for it, where no answer was written for the line itself. */
+function meantBy(f: Found, means: string): Hit | undefined {
+  const said = (name: string): string => stem(tokens(name).join("")), it = said(means);
+  const words = f.hits.filter((h) => h.doc.section === "words"), named = (h: Hit): boolean => h.doc.entry !== null && said(h.doc.name) === it;
+  return words.find(named) ?? (f.asks[0]?.exact === true ? undefined : f.hits.find(named) ?? words.find((h) => h.doc.entry?.it.asks?.some((a) => said(a) === it)));
+}
+
 /** What of the found is worth showing: a few of each section, the best section first, and what answers most of the line before all others. */
 export function shownOf(f: Found): Shown {
   const best = Math.max(0, ...f.hits.map((h) => h.base));
   const topAsk = f.asks[0]?.sum ?? 0, { least, most } = f.asked ? SHOWS.asked : SHOWS.named;
-  // "What does Drag do" wants the word itself; every other question wants its answer.
-  const word = f.means === null ? undefined : f.hits.find((h) => h.doc.section === "words" && stem(tokens(h.doc.name).join("")) === stem(tokens(f.means!).join("")));
+  // "What does Drag do" wants the word itself, and "what is a hangover" the card of that name; every other question wants its answer.
+  const meant = f.means === null ? undefined : meantBy(f, f.means);
   // Whoever asks how to beat somebody wants that foe: the ones all of the words name.
   const whom = f.beats === null ? [] : sought(f.beats).map(stem);
   const isHim = ({ doc: { entry, name } }: Hit): boolean => {
@@ -361,11 +376,12 @@ export function shownOf(f: Found): Shown {
   const him = f.hits.some(isHim);
   const asks = f.asks.filter((a) => a.exact || (!him && a.sum > least && a.sum > topAsk * SHOWS.share)).slice(0, most);
   const leads = f.who ? topAsk > best : f.asked ? topAsk >= FIRST.sure || topAsk * FIRST.less >= best : topAsk > best + FIRST.more;
-  const asksFirst = asks.length > 0 && word === undefined && !him && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads));
+  // A question typed as it stands in the wiki is answered by itself, whatever else the line names.
+  const asksFirst = asks[0]?.itself === true || (asks.length > 0 && meant === undefined && !him && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads)));
   const by = new Map<SectionId, Hit[]>();
   for (const h of f.hits) by.set(h.doc.section, [...(by.get(h.doc.section) ?? []), h]);
-  const groups = [...by].map(([section, hits]) => ({ section, hits: word !== undefined && section === "words" ? [word, ...hits.filter((h) => h !== word)] : hits }))
-    .sort((a, b) => (him ? Number(b.section === "foes") - Number(a.section === "foes") : 0) || (word === undefined ? 0 : Number(b.section === "words") - Number(a.section === "words")) || b.hits[0]!.sum - a.hits[0]!.sum)
+  const groups = [...by].map(([section, hits]) => ({ section, hits: meant?.doc.section === section ? [meant, ...hits.filter((h) => h !== meant)] : hits }))
+    .sort((a, b) => (him ? Number(b.section === "foes") - Number(a.section === "foes") : 0) || (meant === undefined ? 0 : Number(b.section === meant.doc.section) - Number(a.section === meant.doc.section)) || b.hits[0]!.sum - a.hits[0]!.sum)
     .flatMap(({ section, hits }): FoundGroup[] => {
       const fit = hits.filter((h) => h.exact || h.sum > best * (f.asked ? ENTRY.asked : ENTRY.named));
       const cut = fit.slice(0, !f.asked ? MOST[section] : (f.who || him) && section === "foes" ? WHO : FEW);

@@ -40,6 +40,8 @@ import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
+import { unmade } from "./unmade.ts";
+import { unavailable } from "../../../shell/src/cinema/available.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
@@ -307,8 +309,8 @@ export class StageApp {
       // No ticker: the stage renders itself when its picture changes (see the header).
       await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false, manageImports: false });
       return new StageApp(app, deps, size);
-    } catch {
-      return null;
+    } catch (e) {
+      return unavailable() ? null : unmade("stage for the fight", e);
     }
   }
 

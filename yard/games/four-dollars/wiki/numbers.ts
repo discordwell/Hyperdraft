@@ -17,6 +17,10 @@ export const lastWave = has(tune.lastWaveGrows, "last wave that grows");
 
 /** Rule 118: a soured lead's days. The engine keeps the number to itself; test/wiki-questions.test.ts reads it off a board. */
 export const SOUR_DAYS = 2;
+/** The same on Hard, where every lead is open that much shorter, and a day at the least (rule 131). */
+export const SOUR_DAYS_HARD = Math.max(1, SOUR_DAYS - eco.hard.leadLifespan);
+/** How many cards fewer a soured lead offers: what its take adds to a case's own reward (core `offerSlots`), whatever relics do to the two. */
+export const SOUR_FEWER = 2;
 
 const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 
@@ -53,6 +57,9 @@ export const pays = (tier: "normal" | "elite" | "boss"): string => {
   return dollars({ min: lo, max: hi });
 };
 
+/** How many acts a run has. */
+export const ACTS = noir.content.acts.length;
+
 /** The last day a lead can be followed in an act with no late case. */
 export const LAST_FREE = eco.daysPerAct - 1;
 
@@ -73,6 +80,6 @@ const growsIn = (tier: "normal" | "elite"): { readonly acts: string; readonly un
   const acts = noir.content.acts.map((a) => a.act).filter((act) => all.filter((c) => c.act === act).every((c) => c.grows !== undefined));
   return { acts: `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(", ").replace(/, (?=\d$)/, " and ")}`, until: Math.max(...all.filter((c) => acts.includes(c.act)).map((c) => c.grows!.days[1])) };
 };
-/** Where an elite has less health the earlier you go, and where everybody in an ordinary case does. */
+/** Where the man of a hard case has less health the earlier you go, and where everybody in an ordinary case does. */
 export const ELITES_GROW = growsIn("elite");
 export const CASES_GROW = growsIn("normal");

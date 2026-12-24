@@ -17,6 +17,7 @@ import { stageResolution } from "./resolution.ts";
 import { Standing } from "./standing.ts";
 import { DOOR_SPOT, DOOR_TALL, HIS_SPOT, TitleStreet } from "./title-street.ts";
 import { breathAt, windAt } from "./title-night.ts";
+import { unmade } from "./unmade.ts";
 
 const AUGIE = "augie";
 const restOf = (id: string): string => `char.${id}.idle`;
@@ -174,8 +175,8 @@ function takeUp(): Picture | null {
   }
   try {
     kept = { it: new Picture(), leaves: null };
-  } catch {
-    return null;
+  } catch (e) {
+    return unmade("picture for the title", e);
   }
   return kept.it;
 }
