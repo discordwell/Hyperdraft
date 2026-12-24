@@ -4,7 +4,7 @@
 import type { ActionId, EncSim, EnemyUid } from "@yard/core";
 import { showMove } from "@yard/core";
 import { runAtOnce } from "../../steps.ts";
-import { keep, roomOf, ruledFoes } from "../rule.ts";
+import { WAITS, isRuled, keep, roomOf, waitsNoMore } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** What each man behind him adds to the front man's hit, and what the two do: he swings, they wait. */
@@ -15,11 +15,15 @@ const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 type Left = { readonly over: number };
 
 const front = (es: EncSim): EnemyUid | undefined => es.enc.enemies[0]?.uid;
-/** What one of the line does where he stands. Whoever else came along stands in it too, and keeps his own moves: they reach you once he is in front. */
-const place = (es: EncSim, foe: EnemyUid): ActionId | null => (!ruledFoes(es).some((e) => e.uid === foe) ? null : foe === front(es) ? dataOf(es).swings : dataOf(es).waits);
+/** What a man does where he stands. Whoever else came along stands in the line too and waits like the rest; in front he has his own moves (null). */
+const place = (es: EncSim, foe: EnemyUid): ActionId | null => {
+  if (foe === front(es)) return isRuled(es, foe) ? dataOf(es).swings : null;
+  return isRuled(es, foe) ? dataOf(es).waits : WAITS;
+};
 const stand = (es: EncSim, foe: EnemyUid): void => {
   const move = place(es, foe);
   if (move !== null) showMove(es, foe, move);
+  else waitsNoMore(es, foe);
 };
 
 export const stairsRule: RoomRule<Left | null> = {

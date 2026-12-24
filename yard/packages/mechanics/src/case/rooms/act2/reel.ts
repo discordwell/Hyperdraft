@@ -4,7 +4,7 @@
 
 import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
 import { enemyByUid, showMove, toDiscard } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { WAITS, isRuled, keep, roomOf, waitsNoMore } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** What each of them does while he can see you and while he can't, by enemy; the cards left at which the first of them can, the second, and so on; and how many run by between two turns. */
@@ -16,18 +16,27 @@ type Reel = { readonly at: Readonly<Record<string, number>>; readonly up: boolea
 
 const left = (es: EncSim): number => es.enc.piles.window.length + es.enc.piles.unseen.length;
 const sees = (es: EncSim, s: Reel, foe: EnemyUid): boolean => s.at[foe] !== undefined && (s.up || left(es) <= s.at[foe]);
-const doesNow = (es: EncSim, s: Reel, foe: EnemyUid): ActionId => (sees(es, s, foe) ? dataOf(es).finds[enemyByUid(es, foe)!.enemy]! : dataOf(es).looks);
+/** What he does now; null where he can see you and has moves of his own. */
+const doesNow = (es: EncSim, s: Reel, foe: EnemyUid): ActionId | null => {
+  if (sees(es, s, foe)) return dataOf(es).finds[enemyByUid(es, foe)!.enemy] ?? null;
+  return isRuled(es, foe) ? dataOf(es).looks : WAITS;
+};
 
 /** Read after each card drawn: the next one shuffles an empty pile full again. */
 function runs(es: EncSim, was: Reel | null): void {
   let s = was;
   if (s === null) {
-    const men = es.enc.enemies.filter((e) => dataOf(es).finds[e.enemy] !== undefined);
-    s = { at: Object.fromEntries(men.map((e, i) => [String(e.uid), dataOf(es).under[i] ?? 0])), up: false };
+    // One more than the picture has numbers for, he came along with them, sees you once it is out.
+    s = { at: Object.fromEntries(es.enc.enemies.map((e, i) => [String(e.uid), dataOf(es).under[i] ?? 0])), up: false };
   }
   if (!s.up && left(es) === 0) s = { ...s, up: true };
   if (s !== was) keep(es, s);
-  for (const e of [...es.enc.enemies]) if (s.at[e.uid] !== undefined) showMove(es, e.uid, doesNow(es, s, e.uid));
+  for (const { uid } of [...es.enc.enemies]) {
+    if (s.at[uid] === undefined) continue;
+    const move = doesNow(es, s, uid);
+    if (move === null) waitsNoMore(es, uid);
+    else showMove(es, uid, move);
+  }
 }
 
 /** What a card of the picture is worth to a test player, in health, up to so many of them. */
@@ -46,10 +55,10 @@ export const reelRule: RoomRule<Reel | null> = {
     afterDraw: runs, cardDrawn: (es, s) => runs(es, s), cardPlayed: (es, s) => runs(es, s), cardDone: (es, s) => runs(es, s),
   },
   foes: {
-    move: (es, s, foe, picked) => (s === null || s.at[foe] === undefined ? picked : doesNow(es, s, foe)),
+    move: (es, s, foe, picked) => (s === null || s.at[foe] === undefined ? picked : (doesNow(es, s, foe) ?? picked)),
     traits: (es, s, foe) => {
       const n = s?.at[foe];
-      return n === undefined || sees(es, s!, foe) ? [] : [{ id: "cant_see_you", name: "Can't see you", n, says: `With ${n} cards or fewer in your draw pile, he can.` }];
+      return n === undefined || sees(es, s!, foe) ? [] : [{ id: "cant_see_you", name: "Can't see you", n, says: n === 0 ? "Once your draw pile is empty, he can." : `With ${n} cards or fewer in your draw pile, he can.` }];
     },
   },
   value: (es, s) => (s?.up === true ? 0 : A_CARD * Math.min(COUNTED, left(es))),
