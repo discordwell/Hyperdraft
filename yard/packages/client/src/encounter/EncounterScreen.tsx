@@ -50,7 +50,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
+import { asLetGo, fireAsEnds, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -110,7 +110,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none looked focused.
   const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
   const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
-  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: hookAsEnds(now.enc, shown.plan) }) };
+  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -137,7 +137,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     return () => tips.hush(null);
   }, [snap.busy]);
   const cuts = hpCuts(settled ? session : null, shownOptions);
-  const off = sentOff(settled ? session : null, shownOptions);
+  // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
+  // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
+  const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];
+  const off = new Set([...sentOff(settled ? session : null, shownOptions), ...answered]);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
