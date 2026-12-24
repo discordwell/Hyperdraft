@@ -379,7 +379,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, jets: 45, says: "Each turn he eats the smallest creature and strikes with its power." },
-    turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(7)], [light(12), light(10), light(7)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
+    turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(4)], [light(12), light(10), light(5)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
     frenzy: [[light(13), heavy(15), light(9)]], second: { health: 115, each: 10 },
     turned: { turns: [[light(12), light(11), light(10)], [heavy(15), heavy(14), heavy(13)]], frenzy: false } },
 };
