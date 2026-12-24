@@ -57,6 +57,7 @@ function namedOf(es: EncSim, s: FallState, p: Pick): Named {
 const WANTS: Readonly<Record<Ask["of"], string>> = {
   foe: "a foe", kin: "a kin", mine: "a follower", any: "a creature", spent: "a card in your spent pile", hand: "a card in your hand", sources: "a source you have laid", place: "an empty place on your floor", home: "a card you left at home",
 };
+const NOBODY_HOME = "you have no card at home";
 const isPlace = (x: Aim): x is PlaceRef => "place" in x;
 /** Whether an ask takes this one thing. `me`: who asks. */
 function takes(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, x: Aim, t: Thing["t"] | "e"): boolean {
@@ -100,7 +101,7 @@ function takes(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, x: Ai
 function askProblem(es: EncSim, s: FallState, ask: Ask | undefined, me: Follower | CardRef, p: Pick, least: number): string | null {
   const n = (p.target === null ? 0 : 1) + p.things.length;
   if (ask === undefined) return n === 0 ? null : "it asks for nothing";
-  if (n < least) return `it wants ${WANTS[ask.of]}`;
+  if (n < least) return ask.of === "home" && homeOf(es, s).length === 0 ? NOBODY_HOME : `it wants ${WANTS[ask.of]}`;
   if (ask.most !== "any" && n > ask.most) return `it takes ${ask.most} at most`;
   if (ask.of === "place" && n > closable(es, s)) return closable(es, s) === 0 ? noneCloses(es, s) : `only ${closable(es, s)} of your places can close`;
   if (p.target !== null) {
@@ -271,6 +272,7 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: Card
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
   // "A card" would be a lie over a spent pile of tricks and sources.
   if (there === 0 && ask.of === "place") return noneCloses(es, s);
+  if (there === 0 && ask.of === "home") return NOBODY_HOME;
   return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
 }
 

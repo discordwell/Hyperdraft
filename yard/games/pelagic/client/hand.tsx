@@ -203,7 +203,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const hollows = view === null || view.aims.places.length === 0 ? [] : emptyOf(live.spots, b.fish).map((i): Place => {
     const [name, r] = [DROP.hollow(i + 1), hollowRect(u, i)];
     const marked = held!.now.marked.includes(name);
-    return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "It is closed in this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };
+    return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "Closed for this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };
   });
   // The three a card of no colour may do stand over all that swims there.
   const [hers, three] = [ink.slice(0, 1), ink.slice(1)];

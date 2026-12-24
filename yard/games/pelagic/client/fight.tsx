@@ -70,6 +70,7 @@ import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderCho
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
+import { AtHome } from "./athome.tsx";
 import type { PileKind } from "./pile-mark.tsx";
 import { PILES, PileMark } from "./pile-mark.tsx";
 import { Stones } from "./stones.tsx";
@@ -423,6 +424,8 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
   const laysRoom = Math.max(purse.lays, fall.lays);
   const sources = sourcesAt(l.sources, purse.sources.length + laysRoom + purse.stones.n, phone ? 16 : 28, phone);
+  /** The one of hers whose Act asks for a card at home. */
+  const fetcher = t === null || board.acting === null ? undefined : board.fish.find((f) => f.id === board.acting && f.act?.asks?.of === "home");
   /** A ghost out of her ink finds no place free, and she is asked whose it takes. */
   const asksWhose = t !== null && !spending && card === null && placesAsked(fall, m.local.arms).more > 0;
   if (live.scene !== null) {
@@ -543,6 +546,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
+      {fetcher !== undefined && <AtHome o={o} t={t!} fish={fetcher} stage={l.stage} card={phone ? { w: 78, h: 110 } : z.card} phone={phone} send={send} />}
       <MathToggle rect={l.math} phone={phone} />
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length + laysRoom)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />

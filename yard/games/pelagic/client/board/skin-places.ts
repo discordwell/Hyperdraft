@@ -54,6 +54,9 @@ function hollow(g: G, x: number, y: number, r: number, look: Look, swell: number
 }
 
 const WOOD = { board: "#c9b48a", edge: "#8d7347", grain: "#a98e5f" } as const;
+let board: Path2D | null = null;
+/** A board, its ends broken off as driftwood's are. */
+const plank = (): Path2D => (board ??= new Path2D("M-45 22C-20 17 16 23 44 19L47 35L42 46L46 66C16 71 -18 65 -43 69L-47 52L-42 40Z"));
 /**
  * The sign that closes a place: a bit of driftwood on two cords, with the bar that says no way in anywhere. One that has hung
  * since the fight before has a cord gone and hangs askew: it is down when this fight is over.
@@ -88,21 +91,10 @@ function placard(g: G, x: number, y: number, r: number, down: number, old: boole
   g.strokeStyle = C.ink;
   g.lineWidth = 3;
   g.stroke();
-  // The board, its ends broken off as driftwood's are.
-  g.beginPath();
-  g.moveTo(-45, 22);
-  g.bezierCurveTo(-20, 17, 16, 23, 44, 19);
-  g.lineTo(47, 35);
-  g.lineTo(42, 46);
-  g.lineTo(46, 66);
-  g.bezierCurveTo(16, 71, -18, 65, -43, 69);
-  g.lineTo(-47, 52);
-  g.lineTo(-42, 40);
-  g.closePath();
   g.fillStyle = WOOD.board;
-  g.fill();
+  g.fill(plank());
   g.save();
-  g.clip();
+  g.clip(plank());
   g.strokeStyle = WOOD.grain;
   g.lineWidth = 2;
   for (const [a, b] of [[30, 27], [58, 63], [44, 41]] as const) {
@@ -117,7 +109,7 @@ function placard(g: G, x: number, y: number, r: number, down: number, old: boole
   g.restore();
   g.strokeStyle = C.ink;
   g.lineWidth = 3.6;
-  g.stroke();
+  g.stroke(plank());
   g.beginPath();
   g.arc(0, 44, 17, 0, TAU);
   g.fillStyle = C.wine;

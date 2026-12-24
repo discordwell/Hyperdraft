@@ -64,7 +64,7 @@ import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, homes, kinSize, landsAt, nextSeen, nextWays, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
+import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -650,6 +650,8 @@ export function Water(props: Props) {
       {/* Who of hers would stand on the hunt's side, there: what it would be. */}
       {!b.playing && b.fish.map((f) => f.stands !== null && lands.has(f.id) && <Crossed key={f.id} f={f} at={lands.get(f.id)!} k={k} size={size} name={b.hunter?.name ?? "The hunter"} />)}
 
+      {!b.playing && b.floor.signs.map((i, n) => <Hung key={i} at={berth(i, u)} size={hollowOf(u) * 2 * k} k={k} old={n < b.floor.old} read={heldId === null && b.acting === null} />)}
+
       {/* Who would come with what is in the hand: its numbers, where it would stand. */}
       {b.ghosts.map((x, i) => {
         const p = ghosts.get(x.id);
@@ -882,6 +884,13 @@ function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: nu
       </span>
     </>
   );
+}
+
+/** A sign of hers in one of her places (No Vacancy), which the stage draws: what it says as it is pointed at. */
+function Hung(props: { readonly at: Pt; readonly size: number; readonly k: number; readonly old: boolean; readonly read: boolean }) {
+  const { at: p, size, k, old, read } = props;
+  const tip = useTip({ title: "Closed", line: old ? "You closed this place in the last fight. It opens after this one." : "You closed this place for this fight and the next." });
+  return <span data-hung={old ? "old" : "new"} {...(read ? tip : {})} style={{ position: "absolute", left: 0, top: 0, width: size, height: size, transform: placed(p, k), pointerEvents: read ? "auto" : "none", zIndex: 1 }} />;
 }
 
 /** One of hers as it would stand on the hunt's side: its numbers there, under the skin the stage draws. */
