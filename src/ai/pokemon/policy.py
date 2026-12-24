@@ -18,7 +18,7 @@ from operator import itemgetter
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from src.ai.pokemon.facts import FACTS, LORE, Stores, bite, damage_now, fact_names, facts, known, lack, might
+from src.ai.pokemon.facts import FACTS, LORE, Stores, bite, costs_now, damage_now, fact_names, facts, known, lack, might
 from src.engine.pokemon_core import Game, Mon
 
 ROWS = Path(__file__).with_name("policy.bin")
@@ -29,13 +29,14 @@ Mark = tuple
 def _gain(g: Game, m: Mon, letter: str) -> int:
     """What one Energy of this kind does for it: nothing, a step, or it pays for an attack it could not pay before."""
     have = known(g, m).have
-    n = g.cards[m.cards[-1]].n
-    main = LORE.main[n]
+    card = g.cards[m.cards[-1]]
+    costs = costs_now(g, g.owner(m.id), m, card)
+    main = LORE.main[card.n] if costs is LORE.costs[card.n] else costs[0]
     if main:
         before, after = lack(have, main), lack(have + letter, main)
         if after < before:
             return 3 if after == 0 else 2
-    return 1 if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[n]) else 0
+    return 1 if any(lack(have + letter, cost) < lack(have, cost) for cost in costs) else 0
 
 
 class Eyes:

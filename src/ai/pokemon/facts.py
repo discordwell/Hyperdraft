@@ -64,6 +64,11 @@ def lack(have: str, cost: str) -> int:
     return max(short, len(cost) - len(have))
 
 
+def costs_now(g: Game, me: int, m: Mon, card: Card) -> list[str]:
+    """What its attacks cost, and those of what it can still become: Blood Moon by the Prize cards the other side has taken."""
+    return [g.cost(me, m, a) for a in card.attacks] if card.ability is not None and card.ability.name == "Seasoned Skill" else LORE.costs[card.n]
+
+
 # A card whose attacks do what they print and nothing else: by its number, their costs and damage.
 FLAT: list[Optional[tuple[tuple[str, int], ...]]] = [None] * (max(BY_NUMBER) + 1)
 for _card in BY_NUMBER.values():

@@ -60,9 +60,9 @@ def price(door: Card, crew: Card) -> int | None:
 def _use(card: Card) -> Row:
     """What it does and when: its words, and the rule of its kind that they do not say."""
     name, text = card.name, card.text
-    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"what is {name} for", f"is {name} good", f"when is {name} good"]
+    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"what is {name} for"]
     advised = card.key in WHEN or card.key in LAY
-    also += [] if advised else [f"when should i play {name}", f"when can i play {name}"]
+    also += [] if advised else [f"when should i play {name}", f"when can i play {name}", f"is {name} good", f"when is {name} good"]
     if card.kind == C.BOSS:
         return (name, f"What does {name} do?", f"{text} Your leader is there from the start and stays to the end.", *also, f"{name} ability")
     if card.kind == MONSTER:
@@ -131,7 +131,7 @@ RULES: tuple[Row, ...] = (
     ("#site", "Does heat go away by itself?", "No. It stays until the card is opened, stolen, locked up or taken away. Only [The Cold Trail] takes it off.", "does the heat go down", "how do i take heat off", "does heat stay", "heat disappears"),
     ("#guards", "Can I lock up a monster that I swapped in this turn?", "Not with [The Night-Shift Archivist]: the card counts as laid now, so it waits for your next turn. The heat stays in the cell. With [Rotation Drill] each card keeps the time it has lain, so one from an earlier turn can be locked up at once.", "swapped a card in with the archivist cant lock it now",
      "archivist and lock up", "rotation drill lock up at once", "traded card cannot be locked"),
-    ("#guards", "Can I lay a card on a cell that is full?", "No. A cell holds one card. [The Night-Shift Archivist] changes it for another, and [Witness Relocation] takes it back into your hand.", "replace a card in a cell", "take a lie out of a cell", "all my cells are full", "get my card back out of a cell"),
+    ("#guards", "Can I lay a card on a cell that is full?", "No. A cell holds one card. [The Night-Shift Archivist] changes it for another, and [Witness Relocation] takes it back into your hand.", "replace a card in a cell", "take a lie out of a cell", "all my cells are full", "get my card back out of a cell", "take a laid card back into my hand"),
     ("#guards", "They have two actions more or less. What happened?", "[Patient Zero of Yesterday] takes 2 actions from the side that did not get it, in its next turn. [The Midnight Directive] gives the guards 3 more. Nobody has fewer than one.", "why do i have only one match", "why do i have fewer actions", "why do they have so many actions", "only two lamps",
      "less actions this turn", "seven actions"),
     # ---- the break-in
@@ -165,7 +165,7 @@ RULES: tuple[Row, ...] = (
     ("Captain Nora Rem", "Does Captain Nora Rem's heat come when the thieves turn back?", "Yes. It comes when the break-in begins: 1 heat on every laid card but the one they go for. A break-in into the office heats them all.", "nora rem and the office", "nora rem turn back", "why did all cards get hotter", "where does the heat come from"),
     # ---- doors
     ("The Black Vault", "Can Sister Redline walk through The Black Vault?", "Yes, through any closed door, however strong, once a turn. Two of your cards burn at random, so you need two in your hand, and more for what lies behind it.", "sister redline can she walk through the black vault", "sister redline and walls", "sister redline and the front desk", "sister redline twice"),
-    ("The Black Vault", "Why must I pay for The Black Vault again?", "It opens again when the thieves' turn ends. All other doors stay closed.", "black vault opened again", "black vault pay twice", "why is the black vault open"),
+    ("The Black Vault", "Why must I pay for The Black Vault again?", "It opens again when the thieves' turn ends. All other doors stay closed.", "black vault opened again", "black vault pay twice", "why is the black vault open", "black vault keeps opening", "the black vault is open again"),
     ("Last-Door Protocol", "Does a door they have broken still count for Last-Door Protocol?", "Yes. A broken door stays closed, so it counts: 2 stronger for each other closed door before the same place. A wrecked one is gone and counts no more.", "last-door protocol and broken doors", "last-door protocol how strong", "where do i put last-door protocol"),
     ("The Recursive Hallway", "Does The Recursive Hallway stay stronger?", "Yes, 1 for each time it was broken, for the rest of the match. Going past it with [The Borrowed Lock] or [Sister Redline] is no breaking, and it does not grow.", "recursive hallway how strong", "recursive hallway and borrowed lock", "recursive hallway grows"),
     ("The Bureaucratic Labyrinth", "How do I make The Bureaucratic Labyrinth weaker?", "Hold fewer cards when you stand before it: it has strength 1 and 1 more for each card in your hand. Play your cards first. For the guards it holds best while their hand is full.", "bureaucratic labyrinth how strong", "labyrinth and cards in hand", "labyrinth too strong"),
@@ -226,6 +226,34 @@ RULES: tuple[Row, ...] = (
     ("Captain Ferro Kane", "Which door does Captain Ferro Kane wreck?", "The first one you break in each turn, whoever breaks it. Going past a door is no breaking. [The Front Desk] is broken but stays, and it uses up the turn's first.", "ferro kane which door", "ferro kane and the borrowed lock", "ferro kane second door"),
     ("Serpent-Speaker Ilya", "Does Serpent-Speaker Ilya's look take an action?", "No, only 1 money, once a turn. You see the card, not the doors before it. A card that is changed or moved afterwards is unseen again.", "ilya look action", "ilya how often", "how do i look at a card", "ilya and doors"),
     ("Felicity Graves", "Does Felicity Graves pay for a monster from the office too?", "Yes, 3 money for each monster you steal, wherever it was.", "felicity graves office", "felicity graves money"),
+    # ---- what a first evening asks of the rules
+    ("#behind", "Can they see my hand?", "No, only how many cards you hold. The thieves see one card of the guards' hand each time they break into the office, and all of it when [The Cover Story] is played.", "do the guards see my hand", "do the thieves see my cards", "does the other side see my hand", "are my cards secret"),
+    ("#thieves", "Can I break into two cells in one turn?", "Yes, into as many as you have actions: each break-in costs one. The first is over, with all it stole or burned, before the second begins.", "can i open two cells in one turn", "several break-ins in a turn", "can i break in again this turn", "how many cells can i open in a turn", "break in twice in the same turn", "break in more than once a turn", "can i break in twice in the same turn"),
+    ("#behind", "Do burned cards come back?", "They go to your discard pile. When your deck is empty, that pile is shuffled and is your deck again. [The Last Shepherd] takes two back before that.", "what happens to burned cards", "are my burned cards gone for good", "where do burned cards go", "get burned cards back"),
+    ("#break-in", "What does arrested mean?", "One of your crew leaves the table and lies in your discard pile. [The Doorbreaker Team] does it when you walk on through it, and [The Blank Folder] when you open it. The guards choose who.", "why is one of my crew gone", "crew member gone what happened", "my crew disappeared", "they took my agent",
+     "who arrested my guy", "where is my crew", "someone of my crew vanished", "why did one of my crew disappear"),
+    ("#guards", "Why is there heat on a card I did not heat?", "It is warmed from outside: by an alarm that the thieves walk through, by [Captain Nora Rem] at each break-in, by [The Leaked Siren], or when somebody gets [Red Room Static]. With [The Aftercare Ward] a new card may come in warm.", "why did i get heat on a card i didnt touch",
+     "where does the heat come from", "heat came by itself", "why is my card hotter", "why does this card have heat i never put any on it"),
+    ("#break-in", "What does breaking a door cost?", "In money, what the door is stronger than the power of whoever breaks it, and nothing if the power is as high. You pay it each time you come, for the door stays closed.", "how much does it cost to break a door", "price for breaking a door", "why did breaking the door cost money", "how much money do i need for the door", "how much do i pay to get through a door", "what do i pay to open a door"),
+    ("#end", "Do I keep my money for the next turn?", "Yes, all of it, through the whole match. Only actions you have not used are gone.", "do i lose the money at the end of my turn", "does money carry over", "can i save money", "is money lost at the end of the turn"),
+    ("#guards", "Can I put a door before a cell later?", "Yes, in any turn of yours, for one action, also when a card or other doors are there already. The new one stands outside them. Three before each place are the most.", "can i put more doors in front of a cell later", "add a door later", "door after the card", "do i lay the door or the monster first"),
+    ("#break-in", "Can I break in without a crew?", "Yes. An open door lets you through unless the guards pay to close it, and through a closed shot or alarm you may walk and take what it does. Only a closed wall stops you.", "break in with no crew", "do i need a crew to break in", "i have nobody on the table", "can i break in with nobody", "steal without any crew members", "can i steal without a crew"),
+    ("#break-in", "Can one of my crew break several doors?", "Yes, as many as you can pay for, in one break-in and in the next. Nobody of the crew is used up or tired.", "use the same crew member twice", "does my crew get tired", "can i use sato twice", "same agent for two doors", "can one guy break two doors", "one person breaks two doors"),
+    ("#break-in", "What happens to the doors when the cell is empty?", "They stay, and those that are closed stay closed. The next card laid there has them before it.", "do the doors stay after a monster is stolen", "doors of an empty cell", "are my doors gone when they steal it", "do i lose my doors"),
+    ("#behind", "Can the guards get a stolen monster back?", "Only with [The Rewritten Report]: it takes one back with its points and puts it into an empty cell, face up. Otherwise what is stolen stays stolen.", "get a stolen monster back", "steal the monster back", "can i lose points again", "can points be taken away"),
+    ("#guards", "Can I move a door to another cell?", "No. A door stays where you set it for the whole match, unless it is wrecked. With [Rotation Drill] you change the laid cards behind the doors.", "move a door", "take a door back", "door on the wrong cell", "swap two doors", "i put the door before the wrong cell", "can i move a door"),
+    ("#end", "Do I win at once when I have enough points?", "Yes, in the middle of the turn, as soon as the last monster is locked up or stolen.", "do i win right away", "does the match end at once", "do i have to end the turn to win", "when do points count", "do i win immediately with 9 points"),
+    ("#thieves", "Do I have to use all my actions?", "No, you may end the turn whenever you like. What is left is lost, so take 2 money or a card with it.", "can i end my turn early", "action left over what do i do with it", "what do i do with the last action", "can i pass", "end my turn without doing anything", "do i have to play all my cards"),
+    ("#thieves", "Can my leader be arrested or taken away?", "No. The leader is there from the start to the end and is no card of your crew.", "can i lose my leader", "is the boss safe", "can the leader break doors"),
+    ("#guards", "Can I look at my own laid cards?", "Yes, whenever you like: you always see what you laid and set. Only the thieves see its back until they open it or walk up to it.", "do i see my own cards face down", "i forgot what i laid in that cell", "which of my cells has the monster", "look at my own cells", "see my own doors"),
+    ("#behind", "Can I hold more than 6 cards?", "During your turn, yes. At its end you throw away down to 6, and you choose which.", "how do i get a bigger hand", "is there a hand limit", "how many cards can i hold", "why did i have to throw a card away", "hand size limit", "how many cards can i keep in my hand"),
+    ("#break-in", "Can they close the doors when I am already inside?", "Each door only once in a break-in, at the moment you stand before it. Once you are past it, it cannot stop you any more.", "can a door close behind me", "when do the guards close a door", "do they choose before or after i come", "can the guards close a door after i went through"),
+    ("#behind", "Can I do something in their turn?", "As the guards, one thing: when the thieves stand before an open door of yours, you may pay and close it. As the thieves, nothing. All else belongs to your own turn.", "can i play something in their turn", "react to their card", "answer their move", "what can the guards do in the thieves turn"),
+    ("#thieves", "Can a new crew member break doors at once?", "Yes, in the very turn you play them, as often as you can pay for.", "can a new crew member break in at once", "does my crew have to wait a turn", "is my new agent ready", "how many crew members can i have"),
+    ("#thieves", "Do I have to break in?", "No, but only stolen monsters bring points, and the guards need nothing but time. A turn without a break-in should bring you crew, money or cards.", "must i break in every turn", "can i wait as the thieves", "can i skip the break-in"),
+    ("#guards", "Can I swap cards at the start?", "No. You begin with the five you are dealt.", "which cards should i keep at the start", "bad starting hand", "new hand at the start", "mulligan", "put cards back at the start"),
+    ("#guards", "How many copies of a card are in a deck?", "Four at the most, in a deck of 30. The deck pages here show how many of each.", "how many cards are in a deck", "deck size", "do i have that card twice", "is there another one in my deck"),
+    ("#behind", "Where do used cards go?", "To your pile of thrown-away cards, burned and arrested ones too. It becomes your deck again when that is empty.", "where do my used cards go", "can i look at the discard pile", "what is the discard pile", "thrown away cards"),
 )
 
 BREAKERS = {kind: [c.name for c in SERVED if c.kind == CREW and kind in c.breaks] for kind in (WALL, SHOT, ALARM)}
@@ -247,14 +275,14 @@ RULES += (
     ("#guards", "Which cards bring the guards money?", "[The Cover Story] 6, [Witness Relocation] 2 and 2 more for each heat, [The Midnight Budget] 1 a turn for each laid card, [The Auditor] 1 for each break-in, [The Singing Vending Machine] 5 when you lock it up. Else an action gives 2.", "cards that give the guards money", "how do the guards earn money",
      "no money as the guards", "i am out of money as the guards", "i cant pay for my doors"),
     ("#thieves", "How can I see what is in a cell before I break in?", "[The Leaked Photograph] shows a cell and its doors, [The Press Conference] shows it or pays you, [Serpent-Speaker Ilya] looks once a turn, and [Agent Lucid Marr] sees into the cell with each door she breaks. Otherwise you see only the heat and how long it has lain there.",
-     "look at a card before breaking in", "can i peek into a cell", "which cards let me look", "how do i see what is behind the curtain"),
+     "look at a card before breaking in", "can i peek into a cell", "which cards let me look", "how do i see what is behind the curtain", "look at a card without opening it"),
     ("#site", "Which doors grow stronger?", "[Last-Door Protocol] by 2 for each other closed door there, [The Bureaucratic Labyrinth] by 1 for each card in the thieves' hand, and [The Recursive Hallway] by 1 each time it was broken. All others stay as they are.", "why is the door stronger now", "the door got stronger", "why does the door cost more now",
      "why is the number on the door higher", "strongest door", "which wall is the strongest"),
     ("#guards", "Can I lay two monsters in one turn?", "Yes, as many cards as you have actions and empty cells. Each takes one action, monster or lie.", "can i lay two cards in a turn", "how many monsters can i lay", "how many cards can i lay in a turn", "more than one monster"),
     ("#site", "Which monster is worth the most?", "[The Borrowed Moon] with 4 points, then [The Basement Ocean] and [The Clockwork Saint] with 3. The others are worth 2 or 1. The third [The Paperclip Colony] of one owner is worth 3 too.", "best monster", "biggest monster", "how many points are the monsters worth", "which monster should i steal first",
      "which monster gives the most points", "the best card for the guards"),
     ("#behind", "Does a lie give anybody points?", "No. It burns the thieves' cards and is thrown away. Only monsters score, for whoever ends up with them.", "do lies count as points", "points for a lie", "do i get points for burning cards"),
-    ("#game", "What if both sides have enough points?", "It cannot happen. The match ends the moment one side has its points, the guards 6 or the thieves 9.", "what if both reach points at the same time", "is there a draw", "can it end in a tie", "who wins if both have enough points"),
+    ("#game", "What if both sides have enough points?", "It cannot happen. The match ends the moment one side has its points, the guards 6 or the thieves 9.", "what if both reach points at the same time", "is there a draw", "can it end in a tie", "who wins if both have enough points", "can it be a draw", "tie"),
     ("#behind", "Can a post or gear be taken off the table?", "No, no card in these decks does that. Posts and gear stay for the whole match, and so do the leaders. [The Borrowed Lock] goes when it is used. Crew can be arrested, by [The Doorbreaker Team] and [The Blank Folder].", "can i remove their post", "how do i get rid of a post", "destroy their gear", "how do i remove their gear",
      "can i destroy a card on the table", "get rid of their safehouse"),
     ("#thieves", "Does a second one of the same crew help?", "Hardly. One of the crew breaks a door, and their powers are not added. It is a spare in case the first is arrested, or 3 money with [The Broken Auction]. Two of the same gear do add up.", "what do i do with a second sato", "two of the same crew", "i have chief sato twice", "do powers add up", "can two of the crew break a door together",
@@ -319,6 +347,32 @@ WHEN = {
     "rotation": "When a hot lie and a cold monster lie there: after it the monster lies in the heat and can be locked up at once.",
     "drill": "On a monster that was laid last turn: 3 heat and the lock take two actions together.",
     "intake": "In your first turns: it saves you an action every turn from then on.",
+    "zero": "Early, before the cell with your monster: it is strong for its 2 money, and once it is closed it stays closed.",
+    "lattice": "Before a cell that must hold for one turn: 6 strong for 1 money. When it is broken it is gone, so do not lean on it twice.",
+    "hallway": "Early, and where they come often: each time they break it, it is 1 stronger the next time.",
+    "team": "When they have a breaker on the table that they need: if they walk on through it, one of the crew is arrested.",
+    "choir": "When other alarms of yours are closed already: it gives 1 more heat for each. Alone it is still a strong door for 1 money.",
+    "theater": "Before a hot lie: once they are past it they cannot turn back, and must open the card.",
+    "budget": "Early, if you mean to have three or four cells full: it pays 1 money for each laid card in every turn. For one cell it is too slow.",
+    "coverstory": "When you need money for a door or a lock-up in the same turn. Better not with monsters in your hand, for then they know what to look for in the office.",
+    "lowalarm": "At any time: it costs nothing to close, so it still guards a cell when your money is gone.",
+    "desk": "At any time: it costs nothing to close, so it still guards a cell when your money is gone.",
+    "siren": "When several cards of yours lie there: if they walk on through it, each of the others gets 1 heat as well.",
+    "theatre": "Early, in a deck that lies much: each lie they open draws you 2 cards.",
+    "labyrinth": "While they hold many cards, for it is 1 stronger for each. Once their hand is small it is hardly a door any more.",
+    "janitor": "When your doors make them turn back again and again. It is a poor first card, for early on there is little to turn back from.",
+    "auditor": "In your first turns: it pays 1 money for every break-in, and there is one nearly every turn.",
+    "deepwell": "When one card is missing, a door or the monster that ends the match: you see six and take one.",
+    "sato": "When they close a wall that nobody in your crew breaks. If you can choose, wait until you have the money to go on in the same turn.",
+    "cross": "When they close a door that shoots and nobody in your crew breaks it. If you can choose, wait until you have the money to go on in the same turn.",
+    "noname": "When they close an alarm that you do not want to walk through. It is the cheapest of the crew, so have it early.",
+    "defector": "When doors of a kind bar the way that nobody in your crew breaks: he breaks every kind, but he costs 3.",
+    "van": "Early, if you mean to break in more than once a turn: each time you have 2 money more for the doors.",
+    "briefcase": "Early: every turn a card you do not need is 3 money, a second [Chief Sato] for example. Do not sell so many that a lie finds your hand empty.",
+    "sprint": "In your first turns, to find somebody who breaks doors: you see five cards and take two, for one action and no money.",
+    "bell": "When your hand is small: three cards for 1 money. As the Red Rite you may keep it, for when it burns it still draws 2.",
+    "motorcade": "Early. Then go for a cell, let them pay for a door and turn back: that is 3 money for you, once a turn.",
+    "lucid": "When you do not know what lies in the cells: every door she breaks shows her the card, before you decide to go on.",
 }
 LAY = {
     "answerbox": "Where they are sure to open it, even cold: it burns 3 cards. With 2 heat it takes a whole hand.",
@@ -332,6 +386,12 @@ LAY = {
     "mold": "As early as you can: 1 heat is enough, and locked up it draws 3 cards.",
     "moon": "When two or three other cells are warm. Alone it needs 5 heat.",
     "patient": "Behind doors: if they steal it, you lose half of your next turn.",
+    "saint": "Where they will come anyway: they lose 2 cards before they can carry it out, and with fewer than two in the hand they have lost. If they have many, put a door before it, for it is 2 points for them.",
+    "rain": "When they have saved much money: if they steal it, all of that is gone. It is 2 points for them all the same, so put a door before it.",
+    "vending": "Early: it is only 1 point, but it brings you 5 money when you lock it up.",
+    "knife": "When their hand is small: whoever gets it, they lose 2 cards, also when you lock it up. If they hold only one, that wins you the match.",
+    "static": "When other cards of yours lie there: whoever gets it, each of them has 2 more heat. So lock it up first, and the next one is ready.",
+    "heaven": "When something good lies in your discard pile, such as [The Rewritten Report]: whoever gets it takes two cards back, so keep it from them.",
 }
 
 
@@ -371,6 +431,12 @@ ADVICE: tuple[Row, ...] = (
     ("#guards", "Which cards should the guards keep for later?", "[The Amnestic Broadcast] until they have broken in twice in a turn, [The Rewritten Report] until they have a good monster of yours, and [The Reality Anchors] until shots and alarms are closed. Doors and the other posts go first.", "what should i hold back as the guards", "which cards do i save as the guards"),
     ("#guards", "How do I burn out the thieves?", "Count their hand. A lie burns 1 card and 1 more for each heat, [The Answer Box] 2 more, and [The Amnestic Broadcast] up to 3. When they have three cards or fewer, lay hot lies and leave the doors before them open.", "win by burning their hand", "how do i make them lose all cards", "thieves with few cards",
      "they have two cards left"),
+    ("#behind", "How many cards are left in my deck?", "The number on your deck says it. An empty deck is no danger: what you have thrown away is shuffled into a new one.", "cards left in my deck", "how big is my deck still", "how many cards do they have left"),
+    ("#thieves", "How do I finish when I am ahead?", "As the thieves go where the last points surely lie: a card with much heat that has waited, or the office with two or three break-ins. As the guards lay your last monster behind doors you can pay for twice, and lies beside it. Neither side needs to take risks while it leads.", "how do i end the match", "i am ahead what now", "one more monster to win", "how do i get the last points"),
+    ("#behind", "I am behind. How do I come back?", "As the thieves, break in more than once a turn, best where a card has three heat and was laid last turn, and into the office. As the guards, lay lies and heat them: one hot lie can burn half their hand, and they need a turn or two to fill it again.", "i am losing what do i do", "how do i come back", "what do i do when i am behind", "they are far ahead"),
+    ("#game", "How long does a match take?", "Most end between the sixth and the eleventh turn of each side. One in ten goes on for more than sixteen.", "how many turns does a match take", "how long is a game", "when is it over", "short or long match"),
+    ("#game", "What is the strongest card?", "None wins alone, and in 290 matches of the computer against itself no card made a win much more likely. Best is the card that fits what lies there: ask here about one, and it says when it is good.", "what is the best card", "which card is the best", "most powerful card", "which cards are good", "which card wins"),
+    ("#game", "Which deck is the strongest?", "None by much. In 290 matches of the computer against itself the thieves won 153 and the guards 134.", "what is the best deck", "which deck wins most", "strongest deck", "are the decks even", "who wins more often guards or thieves"),
 )
 
 

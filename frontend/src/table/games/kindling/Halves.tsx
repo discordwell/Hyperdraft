@@ -2,15 +2,19 @@
  * What letting a card go on one of your creatures does. Every card is food as well: a creature that is not in halves is only ever fed.
  * Where the card can also be played, on it or on nobody, or is laid beside it, the cups under it are where one feeds and the
  * creature itself is the other, whether or not one may still feed this turn. So the same drop never burns a card once and plays it
- * the next time (a charm meant for the creature in front was lost that way, 2026-12-24), and a charm that aims at nobody is played
- * wherever it is let go over the wall: a vast creature takes up a quarter of that, and ate it with its wings.
+ * the next time (a charm meant for the creature in front was lost that way, 2026-12-24), and what aims at nobody, a charm or a place,
+ * is played wherever it is let go over the wall: a vast creature takes up a quarter of that, and ate it with its wings. (A match was
+ * lost by the Red Tent, let go on the frame that such a wing hung over, 2026-12-24.)
  */
 import { useState, type CSSProperties } from 'react';
 import { Place, usePlay } from '../../kit';
 import { TABLE, hasThings, place, thing } from '../../kit/acting';
-import type { KinBoard } from './types';
+import type { Card, KinBoard } from './types';
 
 type Part = 'body' | 'mouth';
+
+/** What is let go over the wall, and not on the board's own things: it aims at nobody. */
+export const goesOnTheWall = (card: Card | null | undefined): boolean => card?.kind === 'charm' || card?.kind === 'place';
 
 export interface Halves {
   /** What is held can be fed to it. */
@@ -34,7 +38,7 @@ export function useHalves(id: string, own: boolean, front: boolean): Halves {
   const goes = (to: string) => held !== null && play.table.moves.some((m) => m.source === held && m.placement === to);
   const card = held !== null && play.board.you.hand?.includes(held) ? play.card(held) : null;
   const eats = held !== null && play.open(mouth), full = !eats && goes('mouth'), food = eats || full;
-  const takes = food && play.open(thing(id)), wall = food && card?.kind === 'charm' && play.open(TABLE);
+  const takes = food && play.open(thing(id)), wall = food && goesOnTheWall(card) && play.open(TABLE);
   const lays = food && !front && card?.kind === 'creature' && goes('bench');
   const body = takes || wall ? 'play' : lays ? (play.open(place('bench')) ? 'lay' : 'shut') : null;
   const part = over?.hold === hold ? over.part : null;
@@ -49,7 +53,7 @@ export function useHalves(id: string, own: boolean, front: boolean): Halves {
 export function useLets(): 'feed' | 'play' | undefined {
   const { hold, aim, ways, points, card } = usePlay<KinBoard>();
   if (!hold?.source || hold.picked.length || ways || points) return undefined;
-  return aim?.startsWith('place:mouth_') ? 'feed' : aim === TABLE && card(hold.source)?.kind === 'charm' ? 'play' : undefined;
+  return aim?.startsWith('place:mouth_') ? 'feed' : aim === TABLE && goesOnTheWall(card(hold.source)) ? 'play' : undefined;
 }
 
 /** Where one feeds it: all of it, or the lower half. It is bound at its lower end, so that a finger near the half above does not find it. */

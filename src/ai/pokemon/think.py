@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.pokemon.facts import LORE, Stores, damage_now, known, lack, might
+from src.ai.pokemon.facts import LORE, Stores, costs_now, damage_now, known, lack, might
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
 from src.ai.pokemon.value import Value
@@ -56,7 +56,7 @@ def wanted(g: Game, me: int, m: Mon, letter: str) -> bool:
         return True
     if card.name == "Munkidori" and letter == "D":
         return "D" not in have
-    if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[card.n]):
+    if any(lack(have + letter, cost) < lack(have, cost) for cost in costs_now(g, me, m, card)):
         return True
     return m is g.seats[me].active and len(have) < g.retreat_cost(m)
 

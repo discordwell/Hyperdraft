@@ -12,7 +12,7 @@ from src.cards.pokemon.printed.decks import DECKS
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Ability, Card
 from src.table.games.pokemon import STAGES, TYPES
-from src.wiki.about import Row, of
+from src.wiki.about import Row, of, when
 
 SERVED = [CARDS[name] for name in dict.fromkeys(n for deck in DECKS.values() for n in deck)]
 MONS = [c for c in SERVED if c.kind == C.POKEMON]
@@ -121,7 +121,7 @@ def _when(card: Card) -> Row | None:
         also += [f"how long does {short} stay", f"get rid of {short}", f"{short} was replaced"]
     elif card.kind == C.TOOL:
         when = "Put it on any Pokémon of yours that has no Tool yet, before you attack. It stays until that Pokémon leaves play."
-        also += [f"can i take {short} off", f"who gets {short}", f"does {short} stay", f"does {short} stack", f"when does {short} go away"]
+        also += [f"can i take {short} off", f"does {short} stay", f"does {short} stack", f"when does {short} go away"]
     elif card.kind == C.ENERGY:
         return (card.name, f"When can I play {card.name}?", "Once a turn from your hand, onto any Pokémon of yours, in front or on the Bench. Energy that cards and Abilities attach does not count against that.",
                 f"why cant i play {short}", f"where does {short} go", f"how do i use {short}")
@@ -222,7 +222,7 @@ RULES: tuple[Row, ...] = (
     ("Switch", "When should I play Switch?", "When the one in front cannot pay to retreat, is Asleep or Paralyzed, or when another can attack this turn. It costs no Energy, and you may still retreat in the same turn.", "keep switch", "switch and retreat in one turn",
      "switch or retreat"),
     ("Technical Machine: Evolution", "How do I use Technical Machine: Evolution?", "Put it on your Pokémon in front, with any one Energy, and attack with it: up to two Pokémon on your Bench evolve from the deck. That is your attack, so your turn is over. "
-     "Best in your second turn, to make two [Kirlia] or [Drakloak].", "when can i play technical machine", "how long does technical machine stay", "technical machine in the first turn", "the cd", "what is the disc card", "evolve two at once", "technical machine did nothing"),
+     "Best in your second turn, to make two [Kirlia] or [Drakloak].", "when can i play technical machine", "how long does technical machine stay", "technical machine in the first turn", "the cd", "what is the disc card", "evolve two at once", "technical machine did nothing", "when does technical machine go away"),
     ("Rare Candy", "Can I use Rare Candy on a Pokémon I just put down?", "No. The Basic must have been in play since an earlier turn, and it does not work in your first turn. Put the Basic down now and use the candy in your next turn.",
      "rare candy on charmander i just played", "rare candy right away", "skip the stage 1", "do i need the middle one"),
     ("Bravery Charm", "Who can wear Bravery Charm?", "Any Pokémon may hold it, but only a Basic gets the 50 Hit Points. A Basic Pokémon ex counts too, such as [Miraidon ex] or [Iron Hands ex]. When it evolves, the 50 are gone.", "bravery charm on ex", "bravery charm on charizard",
@@ -233,7 +233,7 @@ RULES: tuple[Row, ...] = (
      "revive a pokemon", "get my pokemon back", "can i play a dead pokemon again"),
     ("Electric Generator", "Why did Electric Generator find nothing?", "It looks only at the top five cards of your deck. If no Lightning Energy is among them, you get none, and the cards are shuffled back.", "electric generator gave me no energy", "generator failed"),
     ("Buddy-Buddy Poffin", "Which Pokémon does Buddy-Buddy Poffin find?", "Basic Pokémon with 70 Hit Points or less, two at once, straight onto the Bench: [Charmander], [Frigibax], [Ralts], [Dreepy], [Applin] and other small ones. Not a Pokémon ex. Best in your first turn.", "poffin what can i take", "poffin finds nothing"),
-    ("Charmeleon", "Do I need Charmeleon for Charizard ex?", "No. [Rare Candy] puts [Charizard ex] straight onto [Charmander]. Charmeleon is the way without the candy, one turn slower.", "charmeleon or rare candy", "skip charmeleon"),
+    ("Charmeleon", "Do I need Charmeleon for Charizard ex?", "No. [Rare Candy] puts [Charizard ex] straight onto [Charmander]. Charmeleon is the way without the candy, one turn slower.", "charmeleon or rare candy", "skip charmeleon", "do i need charmeleon"),
     ("Artazon", "How do I use Artazon?", "Press it once in your turn: you take a Basic Pokémon from your deck onto your Bench, but no Pokémon ex and no Radiant one. They may do the same in their turn, whoever played it.", "who can use artazon", "can i use their artazon"),
     ("Energy Switch", "Can I move Energy from the Bench to the front?", "With Energy Switch: it moves one Energy from any of your Pokémon to any other. Your Energy card of the turn is not used up by it.", "move energy to another pokemon", "energy from bench to active"),
     ("Mimikyu", "Why does my attack do nothing to Mimikyu?", "No damage from a Pokémon ex gets through to it. Attack with one that is no ex, put damage counters on it, for example with [Dusknoir] or on the Bench with Phantom Dive, or bring another one to the front.",
@@ -266,7 +266,7 @@ RULES: tuple[Row, ...] = (
     ("Charizard ex", "Does Charizard ex get stronger when I am behind?", "Yes. Burning Darkness does 30 more for each Prize card the other side has taken. The Energy it needs stays the same.", "why does charizard hit so hard", "charizard 330 damage", "burning darkness damage"),
     ("Mew ex", "What can Mew ex copy?", "Any attack of the Pokémon in front of it, for three Energy of any kind. If that attack makes its user discard or rest, Mew ex does so too.", "genome hacking", "mew copies an attack"),
     ("Thwackey", "How do I use Thwackey?", "Put [Dipplin], [Goldeen] or [Seaking] in front. Then each Thwackey finds any card of your deck, every turn, whether Festival Grounds is in play or not.", "thwackey does nothing", "boom boom groove does not work"),
-    ("Iron Bundle", "What happens to Iron Bundle after Hyper Blower?", "It is discarded with everything on it. That is no Knock Out, so they take no Prize card. They choose who comes to the front.", "iron bundle gone", "hyper blower prize card"),
+    ("Iron Bundle", "What happens to Iron Bundle after Hyper Blower?", "It is discarded with everything on it. That is no Knock Out, so they take no Prize card. They choose who comes to the front.", "iron bundle gone", "hyper blower prize card", "do they take a prize when i discard iron bundle"),
     ("#turn", "Can I still attack after changing the Pokémon in front?", "Yes. Retreat once a turn, or play a card like [Switch], and the new one may attack if it has its Energy. Only an attack ends the turn.", "can i still attack after i swap the front guy", "attack after retreating", "retreat and attack in one turn",
      "switch and then attack", "does retreating end my turn"),
     ("#turn", "What if I have only one Pokémon left?", "If it is Knocked Out you lose at once, however many Prize cards are left. Put a Basic on the Bench before you end your turn: from your hand, or with [Nest Ball], [Buddy-Buddy Poffin] or [Ultra Ball].", "only one pokemon left", "my bench is empty",
@@ -284,13 +284,25 @@ RULES: tuple[Row, ...] = (
     ("#conditions", "Does poison Knock Out a Pokémon?", "Yes. Poison and burns take Hit Points between turns, and if none are left it is Knocked Out and the other side takes its Prize cards.", "can poison kill", "die from poison"),
     ("#trainers", "Can a Pokémon hold two Tools?", "No, one. It stays until the Pokémon leaves play, and you cannot take it off.", "two tools on one pokemon", "change the tool", "take a tool off"),
     ("#trainers", "Can I use a Stadium that they played?", "Yes. It holds for both sides, whoever played it, and one that is pressed once a turn, such as [Artazon], may be pressed by each of you.", "their stadium", "does the stadium help me too"),
-    ("#winning", "What if we both take the last Prize card at the same time?", "Then nobody wins, unless one side has no Pokémon left as well: that side loses.", "both take the last prize", "is it a draw", "tie"),
+    ("#winning", "What if we both take the last Prize card at the same time?", "Then nobody wins, unless one side has no Pokémon left as well: that side loses.", "both take the last prize", "is it a draw", "tie", "can it be a draw"),
     ("#retreating", "How do I get my Active Pokémon back to the Bench without Energy?", "Play [Switch] or [Prime Catcher]: they cost no Energy. With [Latias ex] in play your Basic Pokémon retreat for nothing. Or give it the Energy of this turn and retreat with that.", "my active pokemon cannot pay to go back",
      "my pokemon is stuck in front", "cannot retreat no energy", "get out of the active spot", "how do i get him out of the front"),
     ("#conditions", "How do I get rid of Confused, Poisoned or Burned?", "Send the Pokémon to the Bench or evolve it, and all of them are gone. A Confused one may retreat; one that is Asleep or Paralyzed needs a card like [Switch]. Playing [Festival Grounds] also takes them off every Pokémon with Energy, and keeps new ones off.", "how do i get rid of confused",
      "how do i cure poison", "remove burn", "heal confusion", "how do i stop the poison"),
     ("#conditions", "Should I attack while Confused?", "A coin decides: on heads the attack works as always, on tails it does nothing to them and 30 damage to your own Pokémon. Retreat first if you can pay for it.", "attack with a confused pokemon", "my attack failed", "why did my pokemon hurt itself"),
     ("#trainers", "Can I play a Supporter and an Item in the same turn?", "Yes: one Supporter, one Stadium, one Energy card, and as many Items and Tools as you like, all before you attack.", "how many cards can i play in a turn", "how many items", "how many trainers"),
+    # ---- what a first evening asks of the rules
+    ("#turn", "Can I do something in their turn?", "Only choose, when you are asked: above all who comes to the front after a Knock Out. You play no card and block nothing in their turn.", "can i play something in their turn", "react to their card", "answer their move", "defend in their turn"),
+    ("#turn", "How many cards do I draw each turn?", "One, as your turn begins. Supporters such as [Professor's Research] and [Iono] bring many more.", "how many cards do i draw", "when do i draw", "one card a turn"),
+    ("#damage", "Does the Pokémon I attack hit back?", "No. Only the Pokémon whose turn it is does damage. It strikes in their own turn, if it still stands.", "does the defender hit back", "does my pokemon get hurt when it attacks", "do both get damage", "do i take damage when i attack"),
+    ("#damage", "Can I attack more than once a turn?", "No. One attack, by the Pokémon in front, and it ends your turn. So do everything else first.", "attack twice", "second attack this turn", "can two of my pokemon attack", "attack with all my pokemon"),
+    ("#turn", "Do I have to attack?", "No, you may end your turn without it. But attack whenever you can: most attacks use up nothing, and the damage stays.", "can i end my turn without attacking", "can i skip the attack", "must i attack", "do i have to play all my cards"),
+    ("#beginning", "How many Pokémon can I have?", "Six: one in front and five on the Bench. For the next one there is room when one of them is Knocked Out.", "how many pokemon can i put down", "is my bench full", "limit of pokemon", "how big is the bench"),
+    ("#beginning", "Can I swap cards at the start?", "No. You play with the seven you are dealt. Only a hand with no Basic Pokémon is shuffled back and dealt again.", "which cards should i keep at the start", "bad starting hand", "new hand at the start", "can i put cards back at the start"),
+    ("#evolving", "What is a Stage 2?", "The third card of a line. A Basic such as [Charmander] is put down, a Stage 1 such as [Charmeleon] goes on it in a later turn, and a Stage 2 such as [Charizard ex] on that, one more turn later. [Rare Candy] skips the middle one.", "what is a stage 1", "go from basic to stage 2", "what does stage mean", "how do i get charizard out"),
+    ("#evolving", "Can the Pokémon in front evolve too?", "Yes, in front as well as on the Bench. Damage and Energy stay on it, and Poison, Sleep and the like are gone.", "evolve the active pokemon", "evolve the one in front", "can i evolve a hurt pokemon", "does evolving heal poison", "when can the front pokemon evolve"),
+    ("#trainers", "Where do used cards go?", "To the discard pile: played Trainers, spent Energy and whoever was Knocked Out, with all that lay on it. You can open both piles and look through them.", "where do my used cards go", "can i look at the discard pile", "where is my knocked out pokemon", "what have they used"),
+    ("#beginning", "How many copies of a card are in a deck?", "Four at the most, in a deck of 60. Of Basic Energy there can be more.", "how many cards are in a deck", "deck size", "do i have that card twice", "is there another one in my deck"),
 )
 """What follows from the rules when two things meet. The test plays each."""
 
@@ -302,7 +314,7 @@ ADVICE: tuple[Row, ...] = (
      "has Prize cards left.", "which supporter should i play", "iono or professor", "research or iono"),
     ("Iono", "When should I play Iono?", "When they are ahead: with two Prize cards left they draw two cards. When you are ahead yourself it leaves you as few, so first play what you hold.", "save iono for later", "iono now or later", "when is iono good"),
     ("Professor's Research", "What should I do before Professor's Research?", "Play all you can use: put Pokémon down, attach your Energy, play Items. The rest of the hand is thrown away. Pokémon and Energy can come back with "
-     "[Super Rod] or [Night Stretcher].", "does professor throw my cards away", "professor now or later", "keep my hand or professor"),
+     "[Super Rod] or [Night Stretcher].", "does professor throw my cards away", "professor now or later", "keep my hand or professor", "should i use professors research if i still have good cards", "i played the professor lady and all my cards are gone"),
     ("Ultra Ball", "What should I throw away for Ultra Ball?", "What you have twice, or cannot use for some turns. Energy in the discard pile is no loss for Gardevoir and Chien-Pao, whose cards bring it back.", "which cards to discard", "what to discard"),
     ("Fezandipiti ex", "Should I put Fezandipiti ex down or keep it?", "Keep it until one of yours was Knocked Out in their last turn. Then put it down and draw three cards at once. On the Bench without use it is two easy Prize cards for them.",
      "put fezandipiti down now", "when should i play fezandipiti", "hold fezandipiti in hand"),
@@ -312,7 +324,7 @@ ADVICE: tuple[Row, ...] = (
     ("Super Rod", "Super Rod or Night Stretcher?", "Night Stretcher puts one card into your hand, to be used at once. Super Rod shuffles up to three into your deck: that is for later, or when your deck runs low.", "get a pokemon back from the discard pile", "bring back a dead pokemon",
      "get energy back from the discard pile"),
     ("Arven", "What should I take with Arven?", "He finds an Item and a Tool. In most decks that is [Rare Candy] or [Buddy-Buddy Poffin] with [Technical Machine: Evolution] or a [Bravery Charm]; with Miraidon an [Electric Generator].", "what do i search with arven", "arven which cards"),
-    ("Ultra Ball", "Which Pokémon should I take with Ultra Ball?", "The one your deck is named for, or the piece that is missing under it. In your first turn that is the small Basic it grows from, or [Miraidon ex].", "what do i search for", "which pokemon should i search", "how do i find my main pokemon"),
+    ("Ultra Ball", "Which Pokémon should I take with Ultra Ball?", "The one your deck is named for, or the piece that is missing under it. In your first turn that is the small Basic it grows from, or [Miraidon ex].", "what do i search for", "which pokemon should i search", "how do i find my main pokemon", "which card should i take with ultra ball"),
     ("Dragapult ex", "Where should I put the damage counters of Phantom Dive?", "Where they Knock something Out, now or together with the next six: not evenly over all. A small Pokémon with 60 Hit Points falls to all six, and with it goes what it would have become.", "six counters all on one or spread",
      "how do i spread the counters", "which bench pokemon should i hit", "phantom dive target"),
     ("Boss's Orders", "Whom should I bring to the front with Boss's Orders?", "One you can Knock Out in this turn: a hurt Pokémon ex, or the small Pokémon their deck grows from, such as [Ralts] or [Frigibax]. If you cannot Knock anything Out, one that costs much to retreat holds them up.", "best target for boss's orders",
@@ -328,21 +340,71 @@ ADVICE: tuple[Row, ...] = (
     ("Kirlia", "Should I evolve every Kirlia into Gardevoir ex?", "No. One [Gardevoir ex] is enough at first. Each Kirlia left draws you two cards every turn.", "evolve kirlia or keep it", "keep kirlia"),
     ("Squawkabilly ex", "Is Squawkabilly ex of any use later on?", "Hardly. Its Ability works only in your first turn, and later it is two easy Prize cards on your Bench. Throw it away for an [Ultra Ball] or leave it in your hand.", "squawkabilly later"),
     ("#turn", "I am behind in Prize cards. What helps?", "[Counter Catcher] works only then, and [Unfair Stamp] after a Knock Out. [Iono] leaves them few cards. [Charizard ex] and [Bloodmoon Ursaluna ex] get stronger with every Prize card they have taken.", "i am losing what can i do", "how do i come back",
-     "they are far ahead", "catch up"),
+     "they are far ahead", "catch up", "how do i win from behind", "come back from behind"),
     ("#beginning", "Should I go first or second?", "Whoever goes first may evolve a turn sooner, but neither attacks nor plays a Supporter in the first turn. Second you may do both at once. So a deck that needs no evolving, such as Miraidon, likes to go second.", "go first or second", "is it better to go first",
      "is it good to go second"),
     ("#energy", "Which Energy is needed in the dashed circles?", "The one whose sign stands in the circle, and any kind where there is a star. Each dashed circle is an Energy that is still missing. When none is left you can attack.", "dotted circles next to the attack", "empty circles beside my attack"),
     ("#energy", "What if I have no Energy?", "Draw or search for it: [Earthen Vessel] and [Crispin] take it out of the deck, [Night Stretcher] and [Superior Energy Retrieval] out of the discard pile. Until then put in front whom you can best lose.", "no energy in my hand", "i draw no energy", "need more energy cards"),
     ("#damage", "Should a hurt Pokémon stay in front?", "Yes if it Knocks theirs Out now, or cannot get away. If another one can attack in this turn, bring the hurt one to the Bench: there most attacks do not reach it, though [Boss's Orders] can bring it back.", "hurt ex stay or go back", "my pokemon is nearly dead",
      "retreat a hurt pokemon", "save my hurt pokemon"),
-    ("#damage", "Should I attack even if it does not Knock Out?", "Nearly always. Damage stays, and your turn ends anyway. Hold back only if attacking costs Energy you need, or if the attack makes your Pokémon rest in the turn when it could win.", "is a small attack worth it", "attack or wait"),
+    ("#damage", "Should I attack even if it does not Knock Out?", "Nearly always. Damage stays, and your turn ends anyway. Hold back only if attacking costs Energy you need, or if the attack makes your Pokémon rest in the turn when it could win.", "is a small attack worth it", "attack or wait", "when is the right time to attack", "when should i attack"),
     ("#turn", "Which Pokémon should I put on the Bench first?", "Two of the small one your deck grows from, so that one is left if the other falls. With Miraidon, [Miraidon ex], which brings two more.", "what do i put on the bench first", "who should go on the bench", "first turn what to do"),
     ("#turn", "Is a full Bench bad?", "Hardly: five are the most, and a full one means no room for the next you draw. Leave out a Pokémon ex you do not need, because it is two easy Prize cards for them.", "should i fill my bench", "how many on the bench are good"),
     ("#winning", "Should I go for the Pokémon ex or for the small ones?", "Count the way to your last Prize card: three Knock Outs of a Pokémon ex are enough, or six of small ones. Take what you can Knock Out in this turn, first of all a hurt ex.", "attack the ex or the small one", "who should i knock out first", "which one should i attack"),
     ("#turn", "Will the computer pull a weak Pokémon off my Bench?", "Yes, when it holds a card for it, such as [Boss's Orders]. It likes one it can Knock Out in the same turn, a small one you want to evolve, or a Pokémon ex. Have two of what you cannot do without.",
      "will it go for my bench", "does the computer use boss's orders", "will he pull my charmander", "is my bench safe"),
+    ("#turn", "Why does the computer not Knock Out my hurt Pokémon?", "It may lack the Energy, or its Pokémon must rest this turn. If it could and did not, it has found something better: one on your Bench, or leaving one in front that cannot attack. So give the hurt one Energy, or bring it back with [Switch].", "why wont it knock out my hurt charizard",
+     "why did the computer not attack", "why does the computer not finish my pokemon", "the computer could have won", "it leaves my damaged pokemon alone"),
+    ("#turn", "How many cards are left in my deck?", "The number on the deck at your side says it. Watch it: whoever has no card to draw as the turn begins has lost.", "cards left in my deck", "how big is my deck still", "how many cards do they have left"),
+    ("#winning", "I am ahead. How do I finish it?", "Look for the quickest Prize cards left: a hurt Pokémon ex on their Bench gives two, and [Boss's Orders] brings it to the front. Keep that card for the last turn. And draw no more than you need, for an empty deck loses.", "how do i finish when i am ahead", "how do i end the match", "how do i get the last prize card", "one prize card left"),
+    ("#beginning", "My only Pokémon is weak. What do I do?", "Put another Basic on the Bench in this turn, whichever you have: if your only Pokémon is Knocked Out you lose at once. [Nest Ball] and [Buddy-Buddy Poffin] fetch one out of the deck.", "my only pokemon is weak", "i have only one pokemon", "bad pokemon in front at the start", "i have no good pokemon"),
+    ("#winning", "How long does a match take?", "Most end between the fifth and the eighth turn of each side.", "how many turns does a match take", "how long is a game", "when is it over", "short or long match"),
+    ("#winning", "What is the strongest card?", "None wins alone. In 540 matches of the computer against itself whoever had held a [Professor's Research] won a little more often: a new hand helps in every deck. Of the attackers, best is the one that hits their Weakness.", "what is the best card", "which card is the best", "most powerful card", "which cards are good", "which card wins"),
+    ("#winning", "Which deck is the strongest?", "Dragapult and Festival won 56 of 100 when the computer played against itself, Miraidon 46 and Chien-Pao 42. The others won about half.", "what is the best deck", "which deck wins most", "strongest deck", "are the decks even"),
+    ("#turn", "In which order do I do things in my turn?", "First what brings cards: Supporter and search. Then Basics onto the Bench, evolve, give the Energy. Attack last, for an attack ends the turn.", "what should i do first in my turn", "what do i do first", "order of a turn", "when in my turn do i attack"),
 )
 """Which of two, and now or later: out of the guides of the decks and the matches counted for them (`src/table/guides/pokemon`)."""
+
+
+WHEN = {
+    "Arven": "As early as you may: he brings [Rare Candy] or [Buddy-Buddy Poffin], and [Technical Machine: Evolution] with it. Later take what finishes the turn, such as a [Night Stretcher].",
+    "Professor's Research": "When your hand is poor, or when you have played all you can use: the rest is thrown away and you draw seven. If the hand is good, keep it and play another Supporter.",
+    "Irida": "In your first turns: she finds [Baxcalibur] and the [Rare Candy] that brings it down. Later take [Superior Energy Retrieval] when your Energy lies in the discard pile.",
+    "Crispin": "When [Dragapult ex] lacks both kinds of Energy: one comes into your hand and the other goes onto a Pokémon at once, besides the one you attach yourself. So it can attack a turn earlier.",
+    "Black Belt's Training": "In the turn in which 40 more damage Knocks Out the Pokémon ex in front of you. With [Dipplin], which attacks twice, it counts for both attacks.",
+    "Buddy-Buddy Poffin": "In your first turn if you can, while there is room for two: two of the small ones your deck grows from. Late in the match there is seldom one left to find.",
+    "Nest Ball": "In your first turns, for the Basic that is still missing on your Bench. With the Miraidon deck that is [Miraidon ex], which brings two more.",
+    "Rare Candy": "In your second turn if you can: the small one must have been there before that, and the Stage 2 must be in your hand. Do not spend the first one on [Pidgeot ex] or [Dusknoir].",
+    "Super Rod": "Late, when several you need again lie in the discard pile or your deck runs low. For one card at once [Night Stretcher] is better.",
+    "Night Stretcher": "When one card in the discard pile lets you attack or evolve in this turn: a Pokémon that was Knocked Out, or an Energy card. It comes into your hand at once.",
+    "Counter Catcher": "While you are behind in Prize cards, in a turn in which you can Knock Out the one it brings to the front. It is no Supporter, so you may play one besides.",
+    "Superior Energy Retrieval": "Once four Water Energy lie in the discard pile, with [Baxcalibur] in play: it brings them into your hand and you attach all four at once.",
+    "Electric Generator": "In your first two turns, after [Miraidon ex] has put Lightning Pokémon on the Bench: the Energy goes only there. Later it still helps to charge the next attacker.",
+    "Earthen Vessel": "When you lack an Energy card and hold one card you do not need: it finds two. With the Gardevoir deck it brings the Darkness Energy for [Munkidori].",
+    "Bug Catching Set": "In any early turn, before you choose your Supporter: it costs you nothing and may find two Grass Pokémon or Energy among the top seven.",
+    "Energy Switch": "In the turn in which one Energy is missing for the attack and one on your Bench has it to spare.",
+    "Prime Catcher": "In the turn in which it wins you a Knock Out that counts, such as a hurt Pokémon ex or the last Prize cards. There is only one in your deck. It also brings your own out of the front without paying.",
+    "Secret Box": "When you hold three cards you can do without: it finds four that you choose. Psychic Energy is the best to throw away, for [Gardevoir ex] takes it out of the discard pile.",
+    "Hyper Aroma": "When two or three small ones of yours can evolve now: it finds [Dipplin] and [Thwackey] for all of them. There is only one in your deck.",
+    "Defiance Band": "On the one that attacks, once you are behind in Prize cards: it then does 30 more to the one in front. While you are level or ahead it does nothing.",
+    "Bravery Charm": "On a Basic Pokémon that stands in front or will soon, such as [Iron Thorns ex] or [Mimikyu]: 50 more Hit Points. If it evolves, the Charm does nothing any more.",
+    "Vitality Band": "On [Dipplin] or [Seaking], when 10 more makes the Knock Out: with [Festival Grounds] it counts for both attacks.",
+    "Artazon": "Early: once a turn it finds a Basic Pokémon that is no ex and puts it on your Bench. It serves them as well, so use it yourself in the turn you play it.",
+    "Festival Grounds": "In the turn in which [Dipplin], [Goldeen] or [Seaking] attacks, for only with it do they attack twice. Hold a second one, for they will put another Stadium in its place.",
+    "Battle Cage": "Against Dragapult before its first Phantom Dive, and against [Dusknoir] and [Munkidori]: no damage counters reach the Bench while it is in play. It keeps yours off theirs as well.",
+    "Technical Machine: Evolution": "In your second turn, with two on the Bench that can evolve, when you have no better attack: both evolve at once. It is an attack, so it ends your turn.",
+    "Mew ex": "When your hand is nearly empty: once a turn you draw until you hold three cards. As long as your hand is full, keep it, because on the Bench it is two easy Prize cards.",
+    "Radiant Greninja": "Early, for two cards a turn in exchange for one Energy card. Attack with it when two of theirs have 90 Hit Points or less left: it hits both, on the Bench too.",
+    "Iron Bundle": "In the turn in which you want the one in front of you gone, before you attack: they choose who comes. After that Iron Bundle is gone too, without a Prize card.",
+    "Bloodmoon Ursaluna ex": "Late: when they have taken four Prize cards it attacks for one Energy, and for nothing after five. It does 240 and then rests a turn.",
+    "Chi-Yu": "In the first turns in front, while your [Charmander] wait on the Bench: it attacks for one Energy and gives only one Prize card. It also throws out their Stadium.",
+    "Raikou": "When you do not want to give two Prize cards at once. With four Lightning Energy in play it does 120 for two Energy.",
+    "Iron Thorns ex": "In front by the end of your second turn, but use Tandem Unit of [Miraidon ex] before that, for it silences your own Pokémon ex as well.",
+    "Latias ex": "When your Pokémon in front would have to pay much to retreat: with it in play all your Basic Pokémon retreat for nothing.",
+    "Mimikyu": "In front from the start, against decks that attack with Pokémon ex: they cannot hurt it, and your [Kirlia] have time to draw cards.",
+    "Munkidori": "As soon as you have a Darkness Energy for it: every turn it takes three damage counters off one of yours and puts them on one of theirs.",
+}
+"""When a card is best, out of the guides of the decks (`src/table/guides/pokemon`)."""
 
 
 def about() -> Iterator[Row]:
@@ -359,4 +421,7 @@ def about() -> Iterator[Row]:
             if any(a.damage or a.amount or a.most for a in card.attacks):
                 yield _strong(card, prey)
         yield from filter(None, (_does(card), _reaches(card), _rests(card)))
+    mons = {name for name in WHEN if CARDS[name].kind == C.POKEMON}
+    yield from when({k: v for k, v in WHEN.items() if k in mons}, "when do i put {} down", "should i bench {}", "is {} good")
+    yield from when({k: v for k, v in WHEN.items() if k not in mons}, "who gets {}", "{} on whom", "is {} good")
     yield from (*RULES, *ADVICE)

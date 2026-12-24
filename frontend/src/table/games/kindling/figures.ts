@@ -11,6 +11,8 @@ interface Measure {
   /** Its face, in shares of the figure: across, down, and how wide by its height. */
   face?: number[];
   looks?: string;
+  /** One of the vast: from where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
+  edge?: number[][];
 }
 
 const files = import.meta.glob('./figures/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -22,6 +24,15 @@ export const shadow = (form: string) => files[`./figures/${form}.shadow.webp`];
 export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
+
+/** The outline of one of the vast as a path to clip by, its figure being so `tall`; below it, all goes on as its foot does. */
+export function outline(form: string, mirror: boolean, tall: (share: number) => string): string | undefined {
+  const rows = measure(form).edge;
+  if (!rows) return undefined;
+  const from = rows.map(([l, r]) => (mirror ? [100 - r, 100 - l] : [l, r]));
+  const side = (x: 0 | 1) => from.flatMap((row, i) => [`${row[x]}% ${tall(i / rows.length)}`, `${row[x]}% ${i + 1 < rows.length ? tall((i + 1) / rows.length) : '100%'}`]);
+  return `polygon(${[...side(0), ...side(1).reverse()].join(', ')})`;
+}
 
 /** How wide and how tall a form's shadow is where there is so much room: one with wide wings is not so tall. */
 export function shade(form: string, height: number, widest: number): { wide: number; tall: number } {

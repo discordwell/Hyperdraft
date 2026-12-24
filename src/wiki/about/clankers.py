@@ -28,9 +28,9 @@ AT_ONCE = ("Apex Hulk", "Heavy Assembly", "Quickforge Drudge")
 def _use(card: Card) -> Row:
     """What it does, and the rule of its kind that its words do not say."""
     name, text = card.name, C.says(card).replace("Once a turn: exhaust it: ", "Once a turn you may exhaust it: ")
-    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", f"is {name} good"]
+    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for"]
     advised = name in WHEN
-    also += [] if advised else [f"when should i play {name}", f"should i keep {name}"]
+    also += [] if advised else [f"when should i play {name}", f"should i keep {name}", f"is {name} good"]
     if card.kind == CORE:
         return (name, f"What does {name} do?", f"{text} It leads its side for the whole match, and nothing can remove it.", *also)
     if card.kind == CHASSIS:
@@ -201,6 +201,26 @@ RULES: tuple[Row, ...] = (
     ("Workshop Sprinkler", "Do robots that break on Workshop Sprinkler still hit?", "No. They are hit for 1 on the way, and whoever has 1 body left breaks before anybody can block. A part on top takes the hit for the robot.", "workshop sprinkler small robots", "workshop sprinkler 1 body", *on("Workshop Sprinkler", ("Tinkerling", "Magenta Buzzer", "Joybuzzer"))),
     ("Repair Subroutine", "Why can I not run Repair Subroutine?", "One of your robots must be damaged. Then it also hits every robot of theirs for 1. So block or attack first.", "repair subroutine grey", "repair subroutine no damage"),
     ("Sentinel Crane", "What does Sentinel Crane weld on?", "One part of your choice from the yard, theirs too, on any robot of yours with a free mount, as your turn begins. It costs nothing.", "sentinel crane which part", "sentinel crane yard"),
+    # ---- what a first evening asks of the rules
+    ("#turn", "Who goes first?", "Chance says, before each match. Whoever goes second has one more compute on each of their first two turns.", "who starts", "who begins", "can i choose who starts", "do i go first", "why do they have more compute than me"),
+    ("#turn", "How many cards do I draw each turn?", "As many as you need to hold six. If you played three cards, you draw three as your next turn begins.", "how many cards do i draw", "when do i draw cards", "do i draw one card a turn", "how do i get new cards"),
+    ("#turn", "Do I keep compute for the next turn?", "No, what you do not spend is gone. Your next turn begins with all of it again, and one more than before, up to 10.", "do i keep energy", "does compute carry over", "save compute", "compute left over", "how much energy do i have", "how much compute do i get each turn"),
+    ("#turn", "Is there a hand limit?", "No, nothing is ever thrown away. But you draw only up to six, so with a full hand you get no new cards.", "how many cards can i hold", "max hand size", "do i have to discard", "too many cards in my hand"),
+    ("#turn", "Can I see their hand?", "No, only how many cards they hold. What lies in the yard and which programs they have run, both of you see.", "can they see my cards", "look at their cards", "do they know what i have"),
+    ("#attack", "Do I have to attack?", "No. A robot that stays at home can stand in the way in their turn. One that attacks cannot.", "must i attack every turn", "do my robots have to attack", "can i skip the attack", "stay at home and block"),
+    ("#attack", "Do they choose who blocks before or after I attack?", "After. You send all your attackers at once, and they see them all before they put anyone in the way.", "can they block after i choose", "do they see who attacks before they block", "when do they block", "who decides first"),
+    ("#attack", "Two robots are equally strong. What happens?", "They hit at the same moment. If each has as much power as the other has body, both break.", "what if both robots have the same power", "same strength fight", "do both break", "both robots died"),
+    ("#attack", "They have more robots than I do. Can I still hold?", "Each of yours stops one of theirs, and the others get through. So keep all of yours at home, let the weakest attacker go by, and build a new robot every turn: it can block at once.", "they have 4 robots and i have one", "too many robots against me", "they have more robots than me",
+     "i am outnumbered", "i only have one robot left"),
+    ("#robots", "Can I weld several parts on one robot in one turn?", "Yes, as many as it has free mounts and you have compute for. The last one lies outermost.", "can i weld two parts on one robot", "two parts in one turn", "more than one part at once"),
+    ("#robots", "Has a part a body of its own?", "Yes, the blue number on its card. A hit has to use that up before the part comes off, and only then does it reach the next one below.", "do parts have their own health", "how much does a part take", "health of a part", "does armour take the damage first"),
+    ("#robots", "Is a part whole again when it comes out of the yard?", "Yes, as good as new, with all its body. And it costs only 1 compute, whatever is printed on it.", "is a part from the yard damaged", "what is the yard good for", "why take parts from the yard", "price of a part in the yard"),
+    ("#turn", "Can I do something in their turn?", "Only say who blocks, when they attack. A machine and what a robot does by itself work without your doing. All else belongs to your own turn.", "can i play something in their turn", "react to their card", "answer their move", "run a program in their turn"),
+    ("#attack", "Can I attack more than once a turn?", "No. There is one attack a turn, with as many robots as you like. Only [Swarm Surge] and [Reactor Shell] give a second one.", "attack twice", "second attack this turn", "how many times can i attack", "attack with one and later with another"),
+    ("#attack", "What happens when nobody blocks?", "The robot hits their workshop with all its power, and nothing hits back.", "where does the damage go if nobody blocks", "unblocked robot", "does it hit the workshop directly"),
+    ("#yard", "Where do used cards go?", "A program is gone once it has run, and its photograph hangs on the wall. Parts fall into the yard, and there either side may take them. A chassis that breaks is gone.", "where do my used cards go", "can i look at the discard pile", "where is my program", "what have they used"),
+    ("#turn", "How many copies of a card are in a deck?", "Three at the most, in a deck of 40.", "how many cards are in a deck", "deck size", "do i have that card twice", "is there another one in my deck"),
+    ("#turn", "Can I end my turn without doing anything?", "Yes, at any time. But compute you do not spend is gone, and with a full hand you draw nothing next turn.", "do i have to play all my cards", "end my turn without doing anything", "can i skip my turn", "can i pass", "do i have to use everything"),
 )
 
 # What each deck keeps in its first hand and puts back, and how it wins: the guides in src/table/guides/clankers.
@@ -254,6 +274,57 @@ WHEN = {
     "Apex Coilgun": "On a robot they cannot block well, once their workshop is at twenty or less.",
     "Sacrificial Plating": "Over the guns, and before you attack with [Forge-Cannon]: what comes off pays 2 compute and is welded on again for 1.",
     "Containment Lattice": "On their strongest robot when they are short of compute or it has no other free mount: anything welded over it frees the robot.",
+    "Carbon-Steel Drudge": "Early, as the robot that carries your guns: it has four mounts, and what they knock off comes back to your hand. Put it back at the start only if you have a cheaper robot already.",
+    "Salvager-7": "When good parts lie in the yard: they cost you nothing as long as it stands. Leave it at home, for with 4 body it does not live through a fight.",
+    "Smelter Frame": "Early, and before the parts: each part you weld on it makes the robot itself 1 stronger in power and body, for good.",
+    "Ironclad Foreman": "Before you weld something dear: the first part of each turn costs 2 less, on whichever robot.",
+    "Tungsten Walker": "In the middle of the match, when parts lie in the yard: it costs 1 less for each. In the first hand it is too dear.",
+    "Apex Hulk": "When they have no ready robot to block, for it can attack in the turn you build it. In the first hand it is too dear.",
+    "Buzzsaw Arm": "Early, on the robot that attacks: it costs 1, and after it breaks a robot it is ready again and can block. Weld something over it, for if it is knocked off in the same fight it does nothing.",
+    "Modular Railgun": "On a robot that attacks, and then move it: once a turn it hops to another robot of yours. On [Smelter Frame] each hop counts as a weld.",
+    "Anvil Drone": "As early as you can, on a robot that attacks every turn: it gets 2 power more with each attack, for good.",
+    "BUZZSAW MK-III": "Against a robot with one strong part outermost: it cuts that off before the fight. Against robots without parts it is only a gun.",
+    "Forge-Cannon": "When you want to break through now: 11 power. Each attack takes the outermost other part off its robot, so weld something cheap over it first, best [Sacrificial Plating].",
+    "Tungsten Carapace": "Against Ethos, whose programs then do nothing to that robot. Against decks with few programs it is only 8 body for 3.",
+    "Lugnut Cradle": "First of all on the robot you mean to make tall: it gives two more mounts than it takes, for 1 compute.",
+    "Reactor Shell": "Late, on your strongest robot: for 3 compute it is ready again and you may attack a second time in the turn.",
+    "Heuristic Sentry": "In any early turn: it draws a card as you build it, and blocks.",
+    "Bulwark Frame": "In your first turns, to block: the first program you run each turn repairs it completely.",
+    "Subroutine Core": "In your first or second turn. Then attack with it in the turn in which you run two or three programs: each gives it 2 more power.",
+    "Containment Scribe": "Early, before the programs: each one you run takes 2 from their workshop. Leave it at home, for it has only 1 power.",
+    "Loop Engine": "Before the turn in which you run several programs: it runs one of the old ones again, and that gets cheaper with each program too.",
+    "Recursive Sentinel": "In the middle of the match. Then begin each turn with your strongest program, for only the first one runs twice.",
+    "Endurance Frame": "Late: it costs 1 less for each program you have run in the match. In the first hand put it back.",
+    "Decoder Spike": "Early, on any robot: the first program you run in each turn draws you a card.",
+    "Logic Lance": "Against a robot that hides behind much armour: it hits the chassis past every part, and a robot whose chassis breaks is gone.",
+    "Heuristic Lance": "Early, before your programs: each one makes it 1 stronger for good.",
+    "Cipher Rotor": "On a robot that will break parts off theirs: they come into your hand. Weld something over it, for if it is knocked off in the same fight it does nothing.",
+    "Soft-Cycle Ridge": "Over a gun that you want to keep: when it is knocked off you draw a card.",
+    "Logic Buffer": "On your best robot, against one large attack in a turn: the first hit does nothing. Against many small robots it helps little.",
+    "Whirring Initiate": "As the second robot, not the first: it draws a card only if another robot of yours stands there.",
+    "Linked Crawler": "Early: it has 1 power more for each other robot of yours, so it grows with every one you build after it.",
+    "Affection-Bot": "Before you weld a part on it or let a drone climb on, and before you attack: all your other robots then have 1 more power in this turn.",
+    "Skitterswarm": "When you want three robots for one card, best before [Hum-Swarm Alpha] or [Joybomb].",
+    "Crowd Marcher": "When you can attack with four robots or more: it has 1 more power for each that attacks beside it. In the first turns it is weak.",
+    "Joyful Walker": "Once several robots of yours stand and will break in fights: each one that breaks takes 1 from their workshop.",
+    "Quickforge Drudge": "First in a turn in which you build others: it can attack at once, and so can all you build after it.",
+    "Joybuzzer": "In your first turns, on a robot that attacks: 2 power for 1 compute. After the attack it climbs down and can block.",
+    "Scout Drone": "Early, on a robot that they cannot block well: each time that one gets through you have 1 more compute in your next turn.",
+    "Tickle-Saw": "Against robots with one good part outermost: it cuts that off before the fight. In the first hand put it back.",
+    "Affection Module": "After your attack, on a robot that is exhausted: it is ready again and can block. It gives no second attack, and a new robot rests all the same.",
+    "Embankment": "In your first turn: 6 body for 1 compute. It cannot attack, so it is always at home to block.",
+    "Bastion Frame": "In your first turns: it has 9 body and blocks even when it has attacked.",
+    "Containment Sergeant": "Before a large fight, [Burnout Protocol] or [Containment Recall]: every part that comes off a robot, yours or theirs, takes 1 from their workshop.",
+    "Vault Chassis": "Against Ethos: as long as it is ready, their programs cost 1 more, so leave it at home. Against the others it is a robot with 10 body.",
+    "Sentinel Crane": "When good parts lie in the yard: at the start of each turn of yours it welds one for nothing. In the first hand it is too dear.",
+    "Riot Baton": "On a robot that stays at home: it has 5 power while that one blocks, and only 2 in an attack.",
+    "Stunner Arm": "On a robot that blocks or attacks their strongest one: whoever trades hits with it stays exhausted for a turn. On [Mortar Lieutenant] it makes the shot stronger.",
+    "Riot Mortar": "Early, on a robot that does not attack, such as [Embankment]: as long as that one is ready it takes 2 from their workshop every turn.",
+    "Vault Bracer": "Over the gun of a robot that has no mount left, for it takes none.",
+    "Reactive Shielding": "Outermost on a robot that they want to attack: whoever knocks it off is hit for 5.",
+    "Containment Lining": "Against many small robots: every hit is 2 smaller, so a robot with 2 power does nothing. Against one tall robot it helps little.",
+    "Bunker Cradle": "Late, against one robot with very much power: what is left of the hit that knocks it off is lost. For 4 compute it is dear in the first turns.",
+    "Coolant Cradle": "On a robot with much body that blocks every turn: it is repaired completely at the start of your turn.",
 }
 
 
@@ -278,14 +349,21 @@ ADVICE: tuple[Row, ...] = (
     ("#attack", "Does the computer block?", "More the weaker its workshop is. If your attack would take half of what the workshop has left, it uses about three of four blocks it could make, otherwise less than half of them. So early hits often get through. (Counted on Regular.)", "when does the computer block", "will the computer block my attack", "does the computer let me through"),
     ("#robots", "Which robot should carry my parts?", "One with many mounts that you can protect: [Smelter Frame] grows with every part, [Carbon-Steel Drudge] and [Bastion Frame] have room for four, and on the Drudge what comes off returns to your hand. Small ones with one mount take a drone or a cheap saw at most.", "which robot do i put the guns on", "where do i put my best gun", "do i weld on the hulk or the smelter", "what robot is good for parts"),
     ("#turn", "What do I do with compute that is left over?", "Weld something out of the yard for 1, best after your attack, when what you knocked off lies there. Or build a drone alone. What you do not spend is gone when the turn ends.", "what do i do with spare compute", "one compute left", "i have compute left"),
+    ("#turn", "Is it better to go first?", "It makes no difference: in 400 matches on Regular whoever went first won 202. Whoever goes second has 1 compute more in each of the first two turns.", "first or second", "who has it better first or second", "is it bad to go second"),
     ("#turn", "What do I play in the first turn?", "A robot, for it rests this turn anyway and blocks in theirs. With Mirth [Mass-Production Line], one small robot more every turn. With Forge or Bulwark a cheap one that takes parts later: [Carbon-Steel Drudge] or [Embankment]. With Ethos [Heuristic Sentry] or [Bulwark Frame].", "which robot is best for the first turn", "what do i build first", "best start"),
     ("#attack", "I am behind. How do I come back?", "Stop attacking with what you need at home, and block with the most body against the hardest hit. Take the parts that fall in your turn. One big hit is held off with [Diagnostic Sweep] or [Containment Recall], many small ones with what hits all of them.", "i am losing what do i do", "i am losing what now", "how do i come back", "my workshop is low", "they are stronger than me", "they have more robots than me"),
     ("#attack", "They will win next turn. What can I do?", "Look at the number their attack would leave. Keep every ready robot at home, put armour on them, and build more: a new robot can block at once. Each stops as much as it has body. If yours is enough to win now, attack instead.", "they will kill me next turn", "how do i survive the next turn", "how do i not die", "last chance"),
     ("#hits", "How do I protect my gun?", "Weld armour over it: what lies outermost comes off first. A plate for 1 is enough for a small hit. On a [Carbon-Steel Drudge] a gun that comes off returns to your hand, and [Foundryman] keeps it from them in their turn.", "how do i keep my gun", "they take my parts every turn what can i do", "how do i stop them from taking my parts", "my gun always falls off", "they always take my gun", "stop them from taking my gun"),
     ("#turn", "Should I save cards for later?", "Rarely. Your hand is filled up to six every turn, so a card you hold is one you do not draw, and compute you do not spend is gone. Worth keeping are [Joybomb] and [Big Swing] for the end, and with Ethos the programs for one big turn.", "should i keep cards", "hold back or play everything", "is it good to save cards", "save cards"),
-    ("#turn", "How do I get more compute?", "It grows by 1 each turn, up to 10. [Sacrificial Plating] brings 2 when it comes off, [Forge Stoke] 2 for a part in the yard, [Scout Drone] 1 when it gets through, and [Foundryman] 1 for each part they knock off.", "more compute", "how do i get more mana", "not enough compute", "cards that give compute"),
+    ("#turn", "How do I get more compute?", "It grows by 1 each turn, up to 10. [Sacrificial Plating] brings 2 when it comes off, [Forge Stoke] 2 for a part in the yard, [Scout Drone] 1 when it gets through, and [Foundryman] 1 for each part they knock off.", "more compute", "how do i get more mana", "not enough compute", "cards that give compute", "how to get more points to spend each turn", "round clock thing says 2 and next turn 3"),
     ("#turn", "How do I draw more cards?", "Play what you hold: your hand is filled to six each turn. [Heuristic Loop], [Heuristic Sentry], [Decoder Spike], [Soft-Cycle Ridge] and [Whirring Initiate] draw besides.", "more cards", "cards that draw", "i have no cards left"),
     ("#hits", "Which cards repair?", "[Coolant Cradle] its robot each turn, [Repair Subroutine] one completely, [Bulwark Frame] itself with your first program each turn, [BULWARK-9] every ready robot by 2, and [Hammer-On] one part. A part out of the yard is whole too.", "cards that repair", "how do i heal my robot", "fix my robot", "repair my robot"),
+    ("#turn", "How many cards are left in my deck?", "The number on the crate at your side says it. Theirs is on the wall of their workshop. An empty deck costs nothing: you only draw no more.", "cards left in my deck", "how big is my deck still", "how many cards do they have left"),
+    ("#attack", "I am ahead. How do I finish it?", "Count what their ready robots can stop: each only one of yours, and as much as it has body. When the rest is enough, send everybody. Else attack with those you do not need at home, every turn: from turn 25 on overtime helps whoever has more workshop left.", "how do i finish when i am ahead", "how do i end the match", "their workshop is almost gone", "how do i get the last points"),
+    ("#turn", "How long does a match take?", "Most end between the fifth and the seventh turn of each side.", "how many turns does a match take", "how long is a game", "when is it over", "short or long match"),
+    ("#turn", "What is the strongest card?", "None wins alone. In 1,000 matches of the computer against itself whoever had held [Diagnostic Sweep], [Containment Sergeant] or [Containment Recall] won a little more often than the others.", "what is the best card", "which card is the best", "most powerful card", "which cards are good", "which card wins"),
+    ("#turn", "Which deck is the strongest?", "They are close together. In 1,000 matches of the computer against itself each of the four won between 47 and 53 of 100.", "what is the best deck", "which deck wins most", "strongest deck", "are the decks even"),
+    ("#robots", "How do I stop many small robots?", "With what hits all of them: [Subroutine Cascade], [Repair Subroutine], and [Workshop Sprinkler] against those that attack. Two or three robots of yours with 2 power break one each time they block. A single big robot stops only one of them.", "how do i deal with many small ones", "they have many small robots", "swarm of robots", "too many tinkerlings"),
 )
 
 
