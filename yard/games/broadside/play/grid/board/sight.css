@@ -34,7 +34,7 @@
 .tb-info.column{width:212px;box-sizing:border-box;max-width:212px}.phone .tb-info.column{width:240px;max-width:240px}
 /* behind "?" */
 .key{display:block;overflow:visible;font-family:"Barlow Condensed";font-weight:700}.box.how .tag:is(.less,.next){position:static;display:inline-block;font-size:19px;border-width:2px;border-radius:5px;corner-shape:bevel;transform:none;font-style:normal}.box.how .next.paper{background:#dfe9f7}.box.how .left{font-size:30px;color:#dfe9f7}.box.how .left small{font-size:15px;color:#a9b4c4}
-.box.how .way{display:block;width:44px;height:20px;background:none;border:0}.box.how .way.pale{clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%);background:#b9c9dcb0}.box.how .way.turns{clip-path:none;border:2px solid var(--way);border-radius:3px 10px 10px 3px}.box.how .way.idle{width:26px;height:26px;border:1.8px solid #dfe9f7;border-radius:50%}
+.box.how .way{display:block;width:44px;height:20px;background:none;border:0}.box.how .way.pale{clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%);background:#b9c9dcb0}.box.how .way.turns{clip-path:none;border:2px solid var(--way);border-radius:3px 10px 10px 3px}.box.how .way.idle{background:none;width:26px;height:26px;border:1.8px solid #dfe9f7;border-radius:50%}
 /* a place that comes later than the turn after: its small picture, with its number of turns */
 .tag.needs.far{opacity:.7}
 @media(prefers-reduced-motion:reduce){.ending .tag.idling s,.tb-him.lone .rooms s.half,.rooms i.goes::before,.rooms i.can::before{animation:none}}
