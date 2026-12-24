@@ -45,5 +45,5 @@ export const votesRule: RoomRule = {
   },
   counter: (es, s) => living(es) - dead(s),
   value: (es, s) => (living(es) > dead(s) ? WON : 0),
-  observe: (es, s) => ({ short: `The living ${living(es)}, the dead ${dead(s)}` }),
+  observe: (es, s) => ({ short: `The living ${living(es)}, the dead ${dead(s)}`, sign: { n: `${living(es)}:${dead(s)}` } }),
 };

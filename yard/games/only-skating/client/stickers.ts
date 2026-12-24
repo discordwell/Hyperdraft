@@ -9,6 +9,7 @@
 //
 // The outline is measured in shares of the card's width (`cqw`, the card being the container), so one rule cuts every size.
 
+import type { CSSProperties } from "react";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { STICKER } from "./skin/inks.ts";
@@ -75,10 +76,25 @@ export const tallIn = (h: number, cost: number | null): number => Math.round((h 
 /** How far askew a card lies, in degrees: up to 1.2 either way, always the same for the same card. */
 export const askew = (uid: number): number => ((((uid * 2654435761) >>> 0) % 25) - 12) / 10;
 
+/**
+ * One line for the names of a row (the owner, 2026-12-23: "Names jump in the hand"): what a card has on itself, or on
+ * what stands round it. Its words, or its signs (hand-slim.tsx), have this much room over its foot whatever they say, its
+ * strip lies on that, and its picture has the rest. A card with no words has its strip there too, and its picture goes on under it.
+ */
+export const oneLine = (line: OneLine, style: CSSProperties = {}) => ({ "data-one-line": "", style: { ...style, "--words": `${line.words}px`, "--strip": `${line.strip}px` } as CSSProperties });
+/** How much of a card, in px, is for its words, and how high the strip with its name is over them. */
+export type OneLine = { readonly words: number; readonly strip: number };
+/** High enough for a name of two lines at the size of one. */
+const STRIP = 33;
+/** The line of cards `w` wide, whose words are to be read at `px`: room for the longest rule there is, at that or a size under it. */
+export const lineFor = (w: number, px: number): OneLine => ({ strip: STRIP, words: Math.round((60 * px * px) / w + 1.2 * px) });
+
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
 /** One drawn by its spine: what it gives stands on it as signs. */
 const SPINE = `${CARD}:has(> [data-card-marks])`;
+/** One of a row whose names lie on one line, and one of those with no words. */
+const LINED = `:is([data-one-line] > ${CARD}, ${CARD}[data-one-line]):not(:has(> [data-card-marks]))`, BARE = ":has(~ .card-text > div:empty)";
 
 export const STICKERS = `
 .card { --cut: ${cutPath([])}; --cut-top: ${topPath([])}; }
@@ -87,9 +103,10 @@ ${CARD} { --card: var(--game-tape); --on-card: var(--game-tape-ink); --card-fram
 ${CARD}[data-rarity="uncommon"] { --edge: var(--rarity-uncommon); }
 ${CARD}[data-rarity="rare"] { --edge: var(--rarity-rare); }
 ${CARD}[data-selected="true"] { outline: none; --edge: var(--focus); }
-${CARD}[data-selected="true"]:not([data-upgraded]) > div:has(> .card-bar) { inset: 3.4cqw !important; }
 /* The edge is the cut in its ink, and the face the same cut a little smaller on it. A shadow lies under its square part. */
 ${CARD}::before { content: ""; position: absolute; inset: 0; background: var(--edge); clip-path: var(--cut); }
+/* Held, its edge is wider outwards: the face keeps its size, and the words that were fitted to it. */
+${CARD}[data-selected="true"]:not([data-upgraded])::before { inset: -1.4cqw; }
 ${CARD} > svg:first-child { inset: 24cqw auto auto 1cqw !important; width: 98cqw !important; height: calc(100% - 24cqw) !important; border-radius: 6cqw; box-shadow: 0 2cqw 4cqw var(--shadow); z-index: -1; }
 ${CARD} > svg:first-child > path, ${CARD} > [data-rarity-mark] { display: none; }
 ${FACE} { inset: 2cqw !important; gap: 0 !important; background: var(--card); clip-path: var(--cut); }
@@ -102,6 +119,26 @@ ${CARD}[data-upgraded] .card-text { background: var(--card); border-radius: 0 0 
 ${CARD} .card-window { order: 0; border: none; border-radius: 0 !important; margin-bottom: 0 !important; background: var(--game-ink); }
 ${CARD} .card-window img { width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 40%; }
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
+/* What it adds stands at the strip's end, and the name keeps clear of it, in another ink: white and gold are the number's (signs.tsx). */
+${CARD} [data-card-name] { color: var(--game-pearl); }
+${CARD}:has(> [data-card-points]) .card-bar { padding-right: calc(4.5cqw + var(--points, 0px)) !important; }
+${CARD} > [data-card-points] { right: 5cqw; z-index: 2; }
+${CARD}[data-upgraded] > [data-card-points] { right: 7cqw; }
+/* One with no words is its picture down to its name. */
+${CARD}:not(:has(> [data-card-marks])) .card-window:has(~ .card-text > div:empty) { flex: 1 1 0 !important; height: auto !important; }
+/* Its strip is the card's foot, and holds the number whole: one that hangs over it stands cut on the card's edge. */
+${CARD}:not(:has(> [data-card-marks])) .card-bar:has(~ .card-text > div:empty) { min-height: calc(var(--points-high, 0px) + 1.5cqw); }
+${CARD} .card-text:has(> div:empty) { flex: none !important; padding: 0 0 2cqw !important; }
+/* The names of a row on one line, at one height over the cards' feet: one that is fixed has its face further in. */
+${LINED} { --in: 0cqw; --pad: 0cqw; }
+${LINED}[data-upgraded] { --in: 2.4cqw; --pad: 1.7cqw; }
+${LINED} .card-window { flex: 1 1 0 !important; height: auto !important; min-height: 0; }
+${LINED} .card-bar { flex: none !important; box-sizing: border-box; height: var(--strip); min-height: 0 !important; padding-block: 0 !important; }
+${LINED} .card-bar [data-card-name] { line-height: 1 !important; padding-block: 0.2em !important; }
+${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box-sizing: border-box; height: calc(var(--words) - var(--in)); }
+${LINED} .card-window${BARE} { position: absolute !important; inset: var(--pad); }
+${LINED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
+${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
@@ -110,18 +147,30 @@ ${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
+/* One she can't play this turn whatever she pays has its picture out. */
+[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.45); }
+[data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }
 /* One with no room for its rule, in a fan or on a phone, has its picture all the same, and on the cream what it gives, as signs. */
 ${SPINE} .card-window { visibility: visible !important; height: 46% !important; }
-${SPINE} > :is([data-spine-picture], [data-card-signs]) { display: none; }
+${SPINE} > :is([data-spine-picture], [data-card-signs], [data-card-points]) { display: none; }
+/* What it takes is in its words, where it has them. */
+${CARD} > [data-card-takes] { display: none; z-index: 2; }
+${SPINE} > [data-card-takes] { display: flex; }
+[data-close] > [data-takes] { gap: 0 !important; padding: 1px !important; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
 /* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
 [data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
 [data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
-/* A kind's sign on cream is its ink, darker. */
-${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is: a plain card's isn't. */
+${CARD}[data-slim]:not([data-card-kind="plain"]) [data-adds] { color: ${STICKER.ink.spin}; }
+${SPINE}:has(> [data-card-points="line"]) > [data-card-marks] > :first-child .display { color: ${STICKER.ink.spin}; }
+${KINDS.map((k) => `${CARD} :is([data-card-marks], [data-card-signs]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+${CARD} [data-card-marks] [data-glyph="times"] g { color: ${STICKER.ink.spin}; }
+${CARD} [data-card-marks] [data-glyph="health"] path { fill: var(--game-verdigris-deep); }
+${KINDS.map((k, i) => `${CARD} [data-card-marks] [data-glyph="otherkind"] path:nth-of-type(${i + 1}) { stroke: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
 @media (hover: hover) {
   [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }

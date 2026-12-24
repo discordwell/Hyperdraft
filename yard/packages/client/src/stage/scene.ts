@@ -5,7 +5,7 @@
 // in the canvas's pixels, which are the design box's (the canvas is the whole
 // screen).
 
-import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
+import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, StepKey, View } from "@yard/core";
 import { windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
 import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
@@ -114,7 +114,7 @@ export type StageScene = {
   /** His pose as drawn: the step's, or its left-facing painting ("lips.left") where the step faces left and the art has it. */
   /** The detective, `lies` where the fight has him on his back. */
   /** `as`: the figure he is drawn as, in a fight he is dressed otherwise for (assets `dressed`). */
-  readonly augie: { readonly as?: string; readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true };
+  readonly augie: { readonly as?: string; readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true; readonly to?: DoneTo };
   readonly enemies: readonly StageActor[];
   readonly people: readonly StagePerson[];
   readonly waiting: readonly StageWaiting[];
@@ -124,6 +124,12 @@ export type StageScene = {
   /** The breaths left of so many, in a fight had under water: Augie is in a diving dress (`augie.as`, diver.ts). */
   readonly air?: Air;
 };
+/**
+ * What the step he works is done to, which answers as each symbol comes home in it (director.ts `work`): whom, or a thing
+ * the plate paints, where a hand is laid on it (`hand`: it is worked by hand, and not only looked at or read). Absent where
+ * it is done to nobody: he reads what he has, or searches the floor.
+ */
+export type DoneTo = { readonly who: readonly (number | `p:${string}`)[] } | { readonly thing: Point; readonly hand: boolean };
 export type Air = { readonly n: number; readonly of: number };
 
 export type SceneInput = {
@@ -142,6 +148,7 @@ export type SceneInput = {
   /** The pose of Augie's step as presented, and the way it faces (core StepView.faces). */
   readonly pose: AugiePose;
   readonly faces: Facing;
+  readonly step: StepKey;
   /** The stage as presented (shared/app/stage.ts); null before an encounter's first observation. */
   readonly stage: PresentedStage | null;
   /** The room's intent as presented (store `intents`' "scene"): who it brings in stands at its spot's opening. */
@@ -176,6 +183,29 @@ export function wokenIn(enc: EncounterView, content: Content): PresentedStage["p
 function dressedIn(caseId: string, height: number): { readonly as?: string; readonly height: number } {
   const dress = DRESSED_IN[caseId];
   return dress === undefined || !isReal(`char/${dress}/idle`) ? { height } : { as: dress, height: height * dressShare(dress) };
+}
+
+/** Which work of his is on somebody who stands before him, where the step names nobody: he talks to them, or runs them off. */
+const ON_THEM: ReadonlySet<AugiePose> = new Set(["boot", "force", "lips"]);
+/** How high up himself he looks at a thing that stands on the floor; on his knees with the glass, at the floor itself. */
+const LOOKS_AT = { lens: 0.08, else: 0.5 } as const;
+
+function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: DoneTo } {
+  const step = i.content.cases[i.enc.case.id]?.beats.flatMap((b) => b.steps).find((s) => s.key === i.step);
+  if (step?.subject !== undefined && "thing" in step.subject) {
+    const { x, y, scale } = standAt(i.layout.picture, step.subject.at);
+    return { to: { thing: { x, y: y - (i.pose === "lens" ? LOOKS_AT.lens : LOOKS_AT.else) * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };
+  }
+  const person = step?.subject?.person;
+  if (person !== undefined) {
+    const who = people.filter((p) => p.who === person).map((p) => p.key as `p:${string}`);
+    return who.length === 0 ? {} : { to: { who } };
+  }
+  const all = i.presented.enemies.map((e) => e.uid);
+  const name = step?.names;
+  // One who goes off as the step fills is on the stage still and in the observation no more.
+  const named = name === undefined ? [] : all.filter((uid) => (typeof name === "string" ? i.kindOf(uid) === name : (i.enc.enemies.find((e) => e.uid === uid)?.cast ?? name.cast) === name.cast));
+  return named.length > 0 ? { to: { who: named } } : ON_THEM.has(i.pose) && all.length > 0 ? { to: { who: all } } : {};
 }
 
 /** The breaths left in his tank, where the fight's own rule is a tank (`air`, mechanics case/rooms/act2/tank.ts). */
@@ -434,7 +464,7 @@ export function sceneOf(i: SceneInput): StageScene {
     unit: layout.unit,
     bandTop: layout.bottom.y,
     floor: layout.floor,
-    augie: { ...dressedIn(enc.case.id, layout.augie.height), feet: layout.augie.feet, ...(ON_HIS_BACK_IN.has(enc.case.id) ? { pose: "idle", lies: true as const } : { pose: drawnPose(i.pose, i.faces) }) },
+    augie: { ...dressedIn(enc.case.id, layout.augie.height), feet: layout.augie.feet, ...(ON_HIS_BACK_IN.has(enc.case.id) ? { pose: "idle", lies: true as const } : { pose: drawnPose(i.pose, i.faces) }), ...doneTo(i, standers.people) },
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");

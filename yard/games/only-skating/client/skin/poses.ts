@@ -35,18 +35,35 @@ export function ride(pose: Move, t: number, a: number, h: number): Ride {
 
 // Grip, angle from upright, lunge, and recoil. The forearm follows the grip.
 // The forward hand on long weapons rides along the shaft.
+// The last is drawn back for the blow: a thrust from the hip, a chop from over the shoulder.
 export type Hold = [Pt, number];
-type Swing = [Hold, Hold, Hold];
+type Swing = [idle: Hold, strike: Hold, recoil: Hold, drawn: Hold];
 const swings: Record<string, Swing> = {
-  levy: [[[-2, 52, 17], .83], [[-17, 60, 18], 1.6], [[9, 60, 17], 1.04]],
-  attendant: [[[-24, 47, 10], .205], [[-28, 55, 16], 1.79], [[-18, 59, 15], .46]],
-  unbending: [[[-22, 44, 20], .146], [[-30, 51, 20], 1.79], [[-22, 62, 23], .87]],
-  greedygut: [[[-32, 44, 20], .51], [[-54, 41, 20], 1.81], [[-34, 63, 19], .31]],
-  bailiff: [[[-22, 43, 13], .41], [[-36, 48, 17], 1.86], [[-17, 57, 16], -.23]],
-  alabaster: [[[-15, 49, 15], 0], [[-49, 70, 12], 1], [[-9, 68, 19], -.1]],
-  plain: [[[-16, 45, 9], 0], [[-36, 51, 11], 1], [[-13, 54, 11], 0]],
+  levy: [[[-2, 52, 17], .83], [[-17, 60, 18], 1.6], [[9, 60, 17], 1.04], [[17, 55, 15], 1.36]],
+  attendant: [[[-24, 47, 10], .205], [[-28, 55, 16], 1.79], [[-18, 59, 15], .46], [[-12, 69, 10], -.62]],
+  unbending: [[[-22, 44, 20], .146], [[-30, 51, 20], 1.79], [[-22, 62, 23], .87], [[-8, 72, 16], -.84]],
+  greedygut: [[[-32, 44, 20], .51], [[-54, 41, 20], 1.81], [[-34, 63, 19], .31], [[-13, 76, 15], -.82]],
+  bailiff: [[[-22, 43, 13], .41], [[-36, 48, 17], 1.86], [[-17, 57, 16], -.23], [[-3, 68, 12], -.74]],
+  alabaster: [[[-15, 49, 15], 0], [[-49, 70, 12], 1], [[-9, 68, 19], -.1], [[7, 88, 11], -.55]],
+  plain: [[[-16, 45, 9], 0], [[-36, 51, 11], 1], [[-13, 54, 11], 0], [[4, 66, 9], -.6]],
 };
+/** `a`: 0 at rest, 1 as the blow lands, -1 drawn back for it. */
 export function swing(who: string, a: number, h: number): Hold {
-  const [idle, strike, recoil] = swings[who] ?? swings['plain']!;
-  return [blend(blend(idle[0], strike[0], a), recoil[0], h), mix(mix(idle[1], strike[1], a), recoil[1], h)];
+  const [idle, strike, recoil, drawn] = swings[who] ?? swings['plain']!;
+  const to = a < 0 ? drawn : strike, k = Math.abs(a);
+  return [blend(blend(idle[0], to[0], k), recoil[0], h), mix(mix(idle[1], to[1], k), recoil[1], h)];
+}
+/** How much of a body goes back with its weapon as it draws back: it leans into its blow far more than out of it. */
+export const bent = (a: number): number => a < 0 ? .45*a : a;
+
+/** Legs under way: how many steps are done, how much of the gait they are in, 0 standing to 1, and how far the near one is into a kick, -1 its knee up for it to 1 as it lands. */
+export type Steps = { readonly at: number; readonly by: number; readonly kick: number };
+/** Takes a foot (`s`: -1 the near one, 1 the far) to where it is in its step or its kick, in the rig's units, and gives how far its knee goes with it. A foot in the air goes forward, to the left. */
+export function treads(steps: Steps, s: number, ankle: Pt): Pt {
+  const at = -steps.at*Math.PI, up = Math.max(0, s*Math.cos(at))*14*steps.by, knee: Pt = [-.55*up, .3*up, 0];
+  ankle[0] += (s*(4+19*Math.sin(at))-ankle[0])*steps.by; ankle[1] += up;
+  if (s > 0 || steps.kick === 0) return knee;
+  const by = Math.abs(steps.kick), [x, y, kx, ky] = steps.kick < 0 ? [-3, 21, -17, 13] as const : [-46, 33, 2, 6] as const;
+  ankle[0] += (x-ankle[0])*by; ankle[1] += (y-ankle[1])*by;
+  return [knee[0]+kx*by, knee[1]+ky*by, 0];
 }

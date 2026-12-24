@@ -131,7 +131,7 @@ function opensPart(id: string): readonly OwnPart[] {
   });
   const late = Object.values(content.cases).flatMap((c) => {
     const l = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
-    return Object.entries(l?.opens ?? {}).flatMap(([i, b]) => (c.enemies[Number(i)]!.enemy === foe.id ? [`On Hard, from stop ${l!.from} on, one of them begins the fight with ${begins(b)} in **${c.name}**.`] : []));
+    return Object.entries(l?.opens ?? {}).flatMap(([i, b]) => (c.enemies[Number(i)]!.enemy === foe.id ? [`On Hard, from stop ${l!.from} on, ${c.enemies.filter((e) => e.enemy === foe.id).length === 1 ? "it" : "one of them"} begins the fight with ${begins(b)} in **${c.name}**.`] : []));
   });
   return lines.length + late.length === 0 ? [] : [{ title: "How it opens", lines: [...(lines.length === 0 ? [] : ["These fights open in one of two ways, by chance."]), ...lines, ...late] }];
 }

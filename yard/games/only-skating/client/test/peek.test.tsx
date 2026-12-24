@@ -13,8 +13,10 @@ import type { CardFaceView, GameState } from "../../../../packages/core/src/inde
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { pointsSaid } from "../../mechanics/line/glance.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
+import { pinnedOf } from "../signs.tsx";
 import type { Model } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
 import { upgradesOf } from "../turn.tsx";
@@ -36,6 +38,17 @@ function offered(s: GameState): readonly CardFaceView[] {
   return [];
 }
 
+/** What a card says of itself: its own points, on its name's strip and no longer in its words (signs.tsx, 2026-12-23), and the rest of its words. */
+const said = (text: string) => {
+  const own = pointsSaid(text);
+  return own === null ? { n: null, plain: false, rest: text } : { n: own.n, plain: own.plain, rest: own.rest };
+};
+/** The same read off a face as it is drawn. */
+const shown = (f: CardFace) => {
+  const { points } = pinnedOf(f.pinned ?? "");
+  return { n: points?.n ?? null, plain: points?.plain ?? false, rest: f.text };
+};
+
 const shellUpgrades = (face: CardFace) => client.upgradesOf!(face, null as unknown as Model);
 
 describe("a card's upgrades in its held explanation", () => {
@@ -45,10 +58,10 @@ describe("a card's upgrades in its held explanation", () => {
       for (const card of offered(frame(id))) {
         const ups = shellUpgrades(faceOf(card, 7));
         expect(ups, `${id}: ${card.name}`).not.toBeNull();
-        expect(ups!.map((u) => u.text), `${id}: ${card.name}`).toEqual(upgradesOf(card).map((u) => u.text));
+        expect(ups!.map(shown), `${id}: ${card.name}`).toEqual(upgradesOf(card).map((u) => said(u.text)));
         if (card.upgrade === null) continue;
         seen++;
-        expect(ups![0]!.text, `${id}: ${card.name}`).toBe(card.upgrade.to.text);
+        expect(shown(ups![0]!), `${id}: ${card.name}`).toEqual(said(card.upgrade.to.text));
         expect(ups!.every((u) => u.upgraded && u.id === card.card), `${id}: ${card.name}`).toBe(true);
         expect(ups!.map((u) => u.tier), `${id}: ${card.name}`).toEqual(ups!.map((_, i) => card.tier + 1 + i));
       }

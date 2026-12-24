@@ -325,7 +325,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
         {phone && <RunDid o={o} best={best} phone />}
         {/* On a phone the ways on take their whole row, so her wall hangs here. */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, alignSelf: "stretch" }}>
-          <p data-region="wheels-says" style={{ ...P, flex: "1 1 0", minWidth: 0, fontStyle: "italic", fontSize: phone ? 18 : 30, lineHeight: phone ? 1.1 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
+          <p data-region="wheels-says" style={{ ...P, flex: "1 1 0", minWidth: 0, fontSize: phone ? 18 : 30, lineHeight: phone ? 1.1 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
           {phone && <span style={{ flex: "none" }}>{wall}</span>}
         </div>
       </div>
