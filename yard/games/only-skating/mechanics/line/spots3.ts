@@ -153,7 +153,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
-    says: "Land exactly three tricks of three kinds: the one you don't hit leaves.",
+    says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     passes: "He isn't in the play: your three tricks don't send him away.",
@@ -251,7 +251,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
-    says: (h) => `Your damage fills the ditch. At ${ditch(h)} it floods: they're gone, you take ${flood(h)}.`,
+    says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and hits you for ${flood(h)}.`,
     rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The water hits you for ${flood(h)}, which Block stops, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
     more: "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry.",
     passes: "The flood doesn't take him.",

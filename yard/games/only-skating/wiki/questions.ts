@@ -1346,7 +1346,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "plate-by-felling",
       q: "If I drop one of his men, does a plate still come off?",
-      a: `No. A plate comes off only when your Block stops a man's whole hit: ${plateOf(false)} off the Wagon each time, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
+      a: `No. A plate comes off only when your Block stops all of a man's hit, and then the Wagon loses ${plateOf(false)} health, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
       also: ["Do I get a plate for killing a man?", "How do I get the plates off the Wagon?", "What tears a plate off the Pay Wagon?"],
     },
   ],

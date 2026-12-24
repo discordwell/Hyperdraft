@@ -388,7 +388,7 @@ const FELLED = { desk: 240, phone: 64 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
 /** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
-const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
+const PRINTS: ReadonlySet<string> = new Set(["town_clock", "pay_wagon"]);
 const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.62, up: 0 } } as const;
 
 /**
