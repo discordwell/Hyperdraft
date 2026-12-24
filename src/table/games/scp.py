@@ -298,6 +298,7 @@ class SCP(TableGame):
             boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
             return {"side": SEATS[who], "score": s.score[who], "target": C.TARGET[who], "money": s.money[who],
                     "actions": s.acts if s.seat == who and s.over is None else 0, "actions_each": C.ACTIONS[who],
+                    "actions_next": s.acts_due(who) if s.seat != who and s.over is None else 0,
                     "boss": show(boss, used=boss in s.once), "hand": [show(c) for c in known], "hand_size": len(hand),
                     "hand_limit": s.hand_limit(who), "library": len(s.deck[who]), "graveyard": [show(c) for c in s.gone[who]],
                     "won": [show(c) for c in s.won[who]],
@@ -310,6 +311,13 @@ class SCP(TableGame):
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": unseen(s, me),
                 "run": None if run is None else self._run(s, run, me, show),
                 "question": self._question(s, me, show), "cards": cards}
+
+    def at_end(self, game: Any, seat: str) -> dict[str, Any]:
+        """The match is over and nothing is hidden any more: the doors, what lay behind the curtains, and both hands."""
+        s = game.site.clone()
+        s.seen.update(s.hand[GUARDS], *([x.card, *x.doors] for x in s.cells))
+        s.watch = [True, True]
+        return self.board(type(game)(s), seat)
 
     @staticmethod
     def _run(s: Any, run: Any, me: int, show: Any) -> dict[str, Any]:
@@ -461,7 +469,8 @@ class _Told:
         piled = lambda zone: ", ".join(f"{n} {name}" if n > 1 else name for name, n in Counter(  # noqa: E731
             self.name(c).split(" [")[0] for c in p[zone]).items()) if isinstance(p[zone], list) else "?"
         said = [f"{'You' if mine else 'They'} are the {p['side']}: {value(p['score'])} of {value(p['target'])} points, "
-                f"{value(p['money'])} money, {value(p['actions'])} of {value(p['actions_each'])} actions left, "
+                f"{value(p['money'])} money, " + (f"{value(p['actions_next'])} actions next turn, " if p.get("actions_next") else
+                                                 f"{value(p['actions'])} of {value(p['actions_each'])} actions left, ") +
                 f"{value(p['hand_size'])} cards in hand (keeps {value(p['hand_limit'])}), {value(p['library'])} in the deck"]
         if p["hand"]:
             said.append(f"  {'your hand' if mine else 'known in their hand'}: {names('hand')}")
