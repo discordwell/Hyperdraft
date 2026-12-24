@@ -127,6 +127,23 @@ describe("the boxes of a hunt", () => {
     expect(box(s, /^Rockfish$/)).toMatch(/^Strikes Thread for \d+ and takes \d+ back\. Then its Sting takes \d+ as your next turn starts, and it sinks\.$/);
   });
 
+  it("of one of Gloves' pack say whom it bites and for how much, and his rule for how much each does", () => {
+    // Regression (2026-12-24): of a Silky with nobody to bite, and of one that bites Gloves, it said "it strikes you for 2". (A stranger, 2026-12-23: "HOW MUCH more the pack bites. Not written.")
+    const s: PgState = { inner: new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] }).state, draft: NO_DRAFT, spending: false };
+    const to = (at: PgState, follower: number, kind: "s" | "g", guards?: string): PgState => {
+      const r = engine.step(at, engine.observe(at).turn!.choices[follower]!.find((c) => c.key !== null && c.order.kind === kind && c.order.guards === guards)!.key!);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const { fall } = mechOf(engine.observe(s))!;
+    const [a, b] = fall.followers.map((f) => f.id);
+    const [h, h2] = fall.strikes.filter((x) => typeof x.ref === "string").map((x) => x.ref as string);
+    const silky = (at: PgState): string => box(at, /^Silky$/).split(". Then ")[1]!;
+    const guarded = to(to(s, a!, "g", h), b!, "g", h2);
+    expect([silky(s), silky(to(s, a!, "s")), silky(guarded)]).toEqual(["it strikes you for 2.", "it bites the hunter for 2, and strikes you for 2.", "it bites nobody, for nobody bleeds this turn."]);
+    expect(box(s, /^Its own rule$/)).toMatch(/^His pack bites whoever bled this turn, even him, for 2\./);
+  });
+
   const dir = process.env["BOXES"] ?? "";
   it.skipIf(dir === "")("of a folder of saved runs, listed", () => {
     const saves = readdirSync(dir).filter((f) => f.endsWith(".json")).flatMap((f) => { const s = JSON.parse(readFileSync(join(dir, f), "utf8")) as PgState; return s.inner?.screen?.screen === "encounter" && s.inner.schema === 13 ? [s] : []; });

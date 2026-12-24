@@ -269,12 +269,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(10), heavy(13), light(4)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", several: true, health: 52,
-    own: { word: "bites", says: "The small ones bite your biggest, and the holes never close." },
+    own: { word: "bites", says: "The small ones bite your biggest, and what they bite off is gone for this fight." },
     turns: [[grow(1)], [light(6), light(4)], [heavy(9), light(5), light(3)], [light(7), light(5), light(4)], [heavy(10), light(5), light(4)]],
     frenzy: [[light(8), heavy(9), light(3)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
-    own: { word: "tires", says: "Each turn it tires, and on turn 5 it runs again." },
+    own: { word: "tires", says: "It strikes weaker each turn, and on turn 5 at full strength again." },
     turns: [[rest("Circle")], [light(14), light(7)], [light(11), light(6), light(3)], [light(6), light(4)], [light(17), light(9), light(4)], [light(13), light(7), light(3)], [light(7), light(5)]],
     frenzy: [[light(17), light(9), light(4)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
@@ -299,7 +299,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[swallow, light(11), heavy(12), light(3)]] },
   // Who is her smallest as the turn ends: whoever that is stands opposite, and a third comes only when one of two is gone.
   "a2-phronima": { name: "Pram Bug", health: 74,
-    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it makes your smallest its Pram, until it has two." },
+    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it takes your smallest to fight for it, until it has two." },
     turns: [[grow(1)], [light(6), light(5), light(2)], [light(10), light(5), light(3)], [light(8), light(6), light(4)], [light(11), light(6), light(4)], [light(9), light(7), light(4)]],
     frenzy: [[light(10), heavy(10), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
@@ -373,7 +373,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "A guard that lives through its first strike costs it a breath." },
+    own: { word: "breath", at: 7, says: "You win once it is out of breath, and a guard that lives through its first strike costs it one." },
     turns: [[grow(1)], [light(14), light(13)], [heavy(19), light(15)], [light(15), light(13), light(11)], [heavy(20), light(15), light(12)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
     frenzy: [[heavy(18), light(13), light(12), light(10)], [heavy(21), light(14), light(13), light(11)]] },
