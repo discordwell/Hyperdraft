@@ -150,7 +150,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'status': return [{ voice: 'status', pan }];
     case 'shrug': case 'well': return [{ voice: 'heal', pan, gain: -4 }];
     case 'ko': return [{ voice: 'fall', pan }];
-    case 'prize': return [...(b.last && b.seat === 'you' ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
+    case 'prize': return [...(b.last && (b.seat === 'you' || !still()) ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000, pitch: b.seat === 'you' ? 0 : -2 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
     case 'draw': return draws(b.n ?? 1);
     case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread', gain }];

@@ -35,7 +35,7 @@ function cracksOf(court: Court, who: Side): string {
 }
 
 export function Ruin() {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), who = fallen(board, table.over);
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), who = fallen(board, table.over), dark = fallen(board, true); // the light over that half goes as the life does
   const own = useRef<HTMLDivElement>(null), stood = useRef(false); // only a side that was seen standing is seen to fall
   const cracks = useMemo(() => who && cracksOf(court, who), [court, who]);
   const shown = !!who && stood.current && !still();
@@ -81,8 +81,8 @@ export function Ruin() {
   }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
   const [x, y] = who ? court.project(court.life[who].x, 0, court.life[who].z) : [0, 0], water = court.project(0, 0, 0)[1];
   return (
-    <div ref={own} className="yg-ruin" data-side={who ?? undefined} data-shown={shown ? '' : undefined} aria-hidden style={{ '--x': `${x}px`, '--y': `${y}px`, '--water': `${water}px` } as CSSProperties}>
-      {who && <><i /><svg><path className="yg-ruin-light" d={cracks!} /><path d={cracks!} /></svg></>}
+    <div ref={own} className="yg-ruin" data-side={dark ?? undefined} data-seen={stood.current ? '' : undefined} data-shown={shown ? '' : undefined} aria-hidden style={{ '--x': `${x}px`, '--y': `${y}px`, '--water': `${water}px` } as CSSProperties}>
+      {dark && <i />}{who && <svg><path className="yg-ruin-light" d={cracks!} /><path d={cracks!} /></svg>}
     </div>
   );
 }
