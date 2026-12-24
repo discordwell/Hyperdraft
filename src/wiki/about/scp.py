@@ -285,7 +285,7 @@ RULES: tuple[Row, ...] = (
     ("#thieves", "Is there a limit for crew, gear and posts?", "No. They lie beside each other and take no place from anything. You only need the money and an action for each.", "do gear cards take a place", "how many crew can i have", "how many posts can i have", "do posts take up a cell", "is there room for more crew"),
     ("#thieves", "How do I stop the guards from locking up a monster?", "Steal it before their turn, or take its heat away with [The Cold Trail]. In their own turn nothing stops them.", "is there something that stops locking up", "can i stop them from locking it up", "how do i keep them from getting points", "they lock up a monster every turn"),
     ("#end", "Can I see what was burned?", "Yes. Burned cards lie in the thieves' pile of thrown-away cards, and both sides can look through it.", "which cards did i lose", "where do i see the burned cards", "what did they burn", "what cards are gone"),
-    ("#break-in", "How do I steal a monster?", "Drag a match onto its cell, get past the doors and open the card. If it is a monster, its points are yours at once. The office works the same way with a card of the guards' hand.", "how do i take a monster", "how do i get points as the thieves", "how do i break in", "what do i do with a match",
+    ("#break-in", "How do I steal a monster?", "Drag a match onto its cell, get past the doors and open the card. If it is a monster, its points are yours at once. The office works the same way with a card of the guards' hand.", "how do i take a monster", "how do i get points as the thieves", "what do i do with a match",
      "how do thieves score"),
 )
 
