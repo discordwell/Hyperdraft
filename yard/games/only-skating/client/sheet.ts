@@ -6,7 +6,9 @@ import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
+import { KINDS } from "../mechanics/types.ts";
 import { STICKERS } from "./stickers.ts";
+import { STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 
@@ -200,6 +202,8 @@ ${OVER}:active { transform: translateY(2px); }
 /* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
 [data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
 [data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
+/* The last step asks her to read the place's sentence: they hang under the whole of that, which unrolls from its sign (2026-12-24: they lay on its second line). */
+[data-region="lesson"][data-form="desk"][data-low] { top: 14%; }
 /* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
 [data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
 [data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -226,10 +230,30 @@ ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 
 [data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper, there only while there is something to take back. */
 [data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
-[data-undo] button svg { width: var(--sign); height: var(--sign); }
+[data-undo] button svg:not([data-way-arrow]) { width: var(--sign); height: var(--sign); }
 [data-undo] button:disabled { visibility: hidden; }
 @media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 [data-undo] button:active { transform: translateY(2px); }
+`;
+
+/** An explanation: a slip of paper, its name on a band of ink (the owner's sheet, 2026-12-24). Its size, `--u`, and its paper are skin.tsx's. */
+const SLIP = `
+.tip[data-slip] { --fs-sm: calc(var(--u) * 18); background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
+[data-form="phone"] .tip[data-slip] { --fs-sm: calc(var(--u) * 15); }
+.tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 calc(var(--u) * 22)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
+.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+.tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
+/* A finger's controls are 44 high and their band is not: they reach a little over the body. */
+[data-form="phone"] .tip[data-slip] [data-tip-head] { align-items: center; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] { padding-block: 0; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] .display { padding-block: calc(var(--u) * 8) calc(var(--u) * 7) !important; }
+[data-form="phone"] .tip[data-slip] [data-tip-band] button { margin: 0 0 -7px !important; }
+.tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
+.tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
+.tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
+.tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 `;
 
 /**
@@ -248,4 +272,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, title, newRun, picture, story, TURNS].join("\n");

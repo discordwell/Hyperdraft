@@ -34,10 +34,11 @@ const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 
 /** What stands over a foe of what an end takes: beside a landing's number stands what riding makes of it. */
 const its = (b: Over, e: Pick<End, "kind">): Seen => (e.kind === "ride" ? (b.ride ?? b) : b);
 /** What the page's own numbers come to for one end, read as anybody reads them: all that shines is hers to lose, less her Block; what her Block holds whole lies pale, and then, as where nothing comes that Block stops, what shines is all of it. */
-function byEye(c: Costs, e: Pick<End, "kind" | "bill">, block: number): number {
+function byEye(c: Costs, e: Pick<End, "kind" | "bill" | "key">, block: number): number {
   const n = (x: number | string | null): number => Number(x ?? 0), lit = <T extends { readonly pale: boolean }>(xs: Iterable<T>): T[] => [...xs].filter((x) => !x.pale);
-  const shines = lit([...c.blows.values()].map((b) => its(b, e))).reduce((a, b) => a + n(b.n as number | null), 0) + lit(c.tail).reduce((a, p) => a + (SIGN[p.part.why] ?? 1) * n(p.n as number), 0) + (e.kind === "ride" || c.place === null || c.place.pale ? 0 : n(c.place.n as number));
-  const shield = lit(c.tail).reduce((a, p) => a + (p.part.why === "block" ? 1 : p.part.why === "bares" ? -1 : 0) * n(p.n as number), block);
+  const own = e.kind === "ride" ? c.tail : (c.strips.get(e.key) ?? []);
+  const shines = lit([...c.blows.values()].map((b) => its(b, e))).reduce((a, b) => a + n(b.n as number | null), 0) + lit(own).reduce((a, p) => a + (SIGN[p.part.why] ?? 1) * n(p.n as number), 0) + (e.kind === "ride" || c.place === null || c.place.pale ? 0 : n(c.place.n as number));
+  const shield = lit(own).reduce((a, p) => a + (p.part.why === "block" ? 1 : p.part.why === "bares" ? -1 : 0) * n(p.n as number), block);
   return heldByBlock(e.bill, block) || metByBlock(e.bill) === 0 ? shines : shines - Math.max(0, shield);
 }
 /**
@@ -74,6 +75,7 @@ function misread(turn: LineTurn, hp: number, block: number): readonly string[] {
     const e = asked === null ? turn.ends.find((x) => x.kind === "ride") : turn.ends.find((x) => x.key === asked);
     if (e === undefined || e.after === null || e.after.bail !== undefined || e.after.takes >= hp) return [];
     const c = costsOf(turn, null, asked, { hp, block }, null), sum = byEye(c, e, block), is = e.after.takes - (e.gains ?? 0), price = c.prices.get(e.key)!.comes;
+    if (e.kind !== "ride" && c.tail.some((p) => !p.pale || !turn.ends.some((x) => x.kind === "ride" && x.bill.parts.some((q) => q.why === p.part.why)))) return [`${asked}: RIDE ON has a part of the landing's, or one that shines`];
     const written = price === "hidden" || "stands" in price ? null : "gains" in price ? -price.gains : (price.n as number);
     return sum === is && written === is ? [] : [`${asked ?? "at rest"}: the page adds up to ${sum}, ${e.key} says ${written} and takes ${is}`];
   });
@@ -97,7 +99,7 @@ function misreadWith(state: GameState, turn: LineTurn, key: string): readonly st
     // All she will have is written as the whole of what comes, and who goes down.
     if (takes >= then.hp && (price === undefined || price === "hidden" || !("fatal" in price) || !price.fatal)) out.push(`${key}, ${end}: takes all of the ${then.hp} she has then, and doesn't say so`);
     if (end !== END.ride || takes >= then.hp) continue;
-    const sum = byEye(c, { kind: "ride", bill }, then.block), lost = takes - Number(is.gains);
+    const sum = byEye(c, { kind: "ride", key: END.ride, bill }, then.block), lost = takes - Number(is.gains);
     const written = price === undefined || price === "hidden" || "stands" in price ? null : "gains" in price ? -price.gains : price.n;
     if (sum !== lost || written !== lost) out.push(`${key}: the page adds up to ${sum}, the way on says ${written} and takes ${lost}`);
   }

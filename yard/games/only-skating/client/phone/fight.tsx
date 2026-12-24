@@ -31,7 +31,7 @@ import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_STANDS, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
@@ -39,7 +39,7 @@ import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over } from "../costs.ts";
 import { OverHim, overSays, overWide, rowsApart } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook } from "../land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook, nearest } from "../land.tsx";
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
@@ -59,10 +59,10 @@ import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
-import { NextIn, asksFirst, landings, offSign, skateEnd } from "../line.tsx";
+import { asksFirst, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, landsWith, useWould } from "../would.ts";
-import { herOf, holdsPart, stampOf, stamped } from "../fight.tsx";
+import { BESIDE_HIM, Body, figureRect, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
 import { Hung } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp } from "../line.tsx";
@@ -82,6 +82,7 @@ import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
 import { Line, LineHeld } from "../kerb-line.tsx";
+import { NextIn } from "../next-in.tsx";
 import { CROWDED, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
@@ -133,7 +134,7 @@ function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; rea
   const { intent, over, stops, k, h, deed } = props;
   const tip = useTip({ title: props.name, line: overSays(intent, stops) }, { focusable: false });
   return (
-    <span data-goes="out" style={{ position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+    <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
       <OverHim figure={props.figure} uid={props.uid} intent={intent} over={over} stops={stops} h={h} deed={deed} whole={tip} style={{ minWidth: PHONE.tap, justifyContent: "center", paddingBottom: Math.max(0, PHONE.tap - h * k), marginBottom: -Math.max(0, PHONE.tap - h * k) }} />
       <PaysHere traits={props.traits} phone />
       {props.asks}
@@ -154,8 +155,8 @@ function asksAt(at: Point, wide: number): CSSProperties | null {
   return cornered ? null : { position: "absolute", top: "100%", left: "50%", transform: "translateX(-50%)" };
 }
 
-/** What who is next in may take of a phone's stage left of the foes' part. */
-const PHONE_NEXT = 130;
+/** What who is next in may take of a phone's top, between the place's sign and the foes' part, in px of the page as drawn. */
+const PHONE_NEXT = 224;
 /** Who is next in, over the middle of the stage, comes and goes as their turn begins and ends. */
 const ASIDE = { transition: "opacity 120ms linear" } as const;
 
@@ -178,15 +179,15 @@ function draggingLine(): boolean {
 }
 
 /** A picked-up card's play on a foe by a tap on the foe's figure, its drop's whole box under its plate (the plate takes the same tap). */
-function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
-  const tip = useTip({ title: props.foe, line: `Tap to play ${props.card} on ${props.foe}.` });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" }}>{null}</ActionButton>;
+function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly body: Rect }) {
+  const him = useRef<HTMLSpanElement>(null), tip = useTip({ title: props.foe, line: `Tap to play ${props.card} on ${props.foe}.` }, { anchor: () => him.current });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" }}><Body el={him} at={props.body} from={props.rect} /></ActionButton>;
 }
 
 /** All of a foe's column over his stone, tapped while there is a line to land on him and nothing held for him, lands it on him, as his strip does (../fight.tsx `LandAt`). */
-function LandAt(props: { readonly actionKey: ActionKey; readonly name: string; readonly line: string; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control="land-at" attrs={{ tabIndex: "-1", "data-own-touch": "" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" }}>{null}</ActionButton>;
+function LandAt(props: { readonly actionKey: ActionKey; readonly name: string; readonly line: string; readonly rect: Rect; readonly body: Rect }) {
+  const him = useRef<HTMLSpanElement>(null), tip = useTip({ title: props.name, line: props.line }, { anchor: () => him.current });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="land-at" attrs={{ tabIndex: "-1", "data-own-touch": "" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" }}><Body el={him} at={props.body} from={props.rect} /></ActionButton>;
 }
 
 /**
@@ -312,7 +313,7 @@ export function PhoneFight(props: Props) {
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe });
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs));
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u);
   // What each will do, over his head: nobody's over another's.
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
   const does = new Map(foes.map((e) => {
@@ -378,7 +379,8 @@ export function PhoneFight(props: Props) {
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   const fresh = mech !== null && nothingDone(enc, mech.line, held);
   return (
-    <div data-region="fight" {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}>
+    <div data-region="fight"
+      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
@@ -409,8 +411,8 @@ export function PhoneFight(props: Props) {
         return (
           <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
-            {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
-            {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} />}
+            {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} body={figureRect(f.feet, f.height, l.kerb.y)} />}
+            {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} name={whoHeIs(e)} at={{ x: rows.get(uid)!, y: f.intent.y }} k={l.u} h={high * does.get(uid)!.of} deed={deed * does.get(uid)!.of} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
             <div style={{ ["--iron" as string]: `${l.kerb.iron}px`, ...at(f.plate) }}>
@@ -432,7 +434,7 @@ export function PhoneFight(props: Props) {
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} phone />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
-        {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone style={{ left: foesPart(box.size.w).from - PHONE.gap, top: Math.max(TOP.foot, fresh && trick !== null ? saidOn(trick, box, l).foot : 0) + 2, transform: "translateX(-100%)" }} />}
+        {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone at={{ left: foesPart(box.size.w).from - PHONE.gap, transform: "translateX(-100%)", ...(fresh && trick !== null ? { top: saidOn(trick, box, l).foot + 2 } : {}) }} />}
       </div>
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
@@ -479,6 +481,8 @@ export function PhoneFight(props: Props) {
         {/* What a finger went down on is what it presses, though the row has made way since. */}
         <div
           data-zone={ZONE.hand}
+          // A held card's words stand on the stage at her side, over neither the hand nor the foes (the owner's sheet, 2026-12-24).
+          {...{ [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` }}
           ref={on.zone.ref}
           onPointerDownCapture={(e) => {
             pressed.current = on.finger(e);

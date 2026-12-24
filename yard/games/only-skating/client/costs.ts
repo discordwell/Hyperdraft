@@ -28,7 +28,7 @@ export type Costs = {
   readonly blows: ReadonlyMap<number, Over>;
   /** What each end comes to, by its key: with the card looked at, where there is one. */
   readonly prices: ReadonlyMap<string, Priced>;
-  /** On the way on. */
+  /** On the way on: what riding adds; pale while a landing is pointed at. */
   readonly tail: readonly SeenPart[];
   /** In the place's sign: what every landing costs there. Null where landing costs nothing there, or not the same on each. */
   readonly place: Seen | null;
@@ -123,10 +123,8 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
 
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
-  // While a landing is pointed at, what of the ride's own it costs her too stays lit, with the landing's number.
-  const rides = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") }));
-  const its = landing ? (strips.get(at.key) ?? []) : [];
-  const tail = [...rides.filter((p) => !its.some((x) => x.key === p.key)), ...its].sort(inOrder);
+  // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
+  const tail = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") })).sort(inOrder);
   const prices = new Map([...new Set([...bills.keys(), ...Object.keys(would?.then.ends ?? {})])].flatMap((key): [string, Priced][] => {
     const e = bills.get(key)?.end ?? undefined, w = endThen(would, key), then = w === undefined ? landsWith(would, key) : w.then;
     const now = e === undefined ? null : comesOf({ ...e, gains: e.gains ?? 0 }, e.bill, her.hp, her.block);

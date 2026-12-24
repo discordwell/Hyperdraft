@@ -46,7 +46,7 @@ const LINE = { from: 166, high: 38, before: 12 } as const, JOINT = 416 / 844;
 /** Along the grip: her cards from here on, past Energy, the draw pile and UNDO, and to here off the page's right edge, before the played ones and the tail. */
 const HAND = { from: 150, off: 180 } as const;
 /** The middles of the two piles there, the played one's off the page's right edge, and where UNDO ends. */
-export const PILES = { draw: 108, played: 152, undo: 150 } as const;
+export const PILES = { draw: 108, played: 152, undo: 148 } as const;
 /** The kerb over it: its iron, which the line runs on. */
 export const KERB = { iron: 30 } as const;
 /** How far over the iron the floor of a place stands: a figure's soles are drawn a little under it. */

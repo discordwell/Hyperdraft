@@ -18,7 +18,8 @@ export function LessonLayer(props: { readonly covered: boolean }) {
   }, [said?.good, said?.at, props.covered]);
   if (said === null || props.covered) return null;
   return (
-    <aside data-region="lesson" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-low={said.low} data-shown={said.shown} data-form={phone ? "phone" : "desk"} aria-live="polite">
+    // No explanation lies over what it asks (2026-12-24: a sign's words covered the sentence that sent her to the sign).
+    <aside data-region="lesson" data-tip-clear="" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-low={said.low} data-shown={said.shown} data-form={phone ? "phone" : "desk"} aria-live="polite">
       <span>
         <small>{`${said.at + 1} of ${said.of}`}</small>
         <b className="display">{said.over}</b>

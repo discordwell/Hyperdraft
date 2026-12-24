@@ -387,44 +387,47 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
   const last = n - 1, empty = then === null ? v.cards.length === 0 && tally.total === 0 : then.cards !== UNSURE && then.cards.length === 0 && then.total === 0;
   return (
-    <div
-      {...tip}
-      ref={row}
-      onPointerDown={lift}
-      data-goes=""
-      data-zone={ZONE.line}
-      data-control={CONTROL.line}
-      data-lies={ground}
-      data-line-cards={v.cards.length}
-      data-tip-clear="others"
-      role="group"
-      aria-label={words.title}
-      style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
-    >
-      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: u(-g.wax.before), width: u(long + g.wax.after), bottom: u(below - g.wax.down - g.wax.h), height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
-      <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
-        {held === 1 && (
-          <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0, step)}>
-            <span style={drawn}><Loose put={loose} room={last === 0 ? CARD.w : seen} /></span>
-          </Told>
-        )}
-        {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(held, step), zIndex: 1 }} drawn={drawn} room={seen} />}
-        {rest.map((c, i) => (
-          <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
-        ))}
-        {/* Where the next one flies to. */}
-        {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(cards.some((c) => c.uid === gets.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step), transition: "none", pointerEvents: "none" }} />}
-      </span>
-      {props.dealt && (
-        <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
-          {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} /> : (
-            <TotalTold words={{ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` }}>
-              <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} />
-            </TotalTold>
+    <>
+      {/* It is the kerb's: it stays while a landing takes the line off it. */}
+      <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: lies.x - g.wax.before * k, width: u(long + g.wax.after), top: lies.y + lies.h + g.wax.down * k, height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
+      <div
+        {...tip}
+        ref={row}
+        onPointerDown={lift}
+        data-goes=""
+        data-zone={ZONE.line}
+        data-control={CONTROL.line}
+        data-lies={ground}
+        data-line-cards={v.cards.length}
+        data-tip-clear="others"
+        role="group"
+        aria-label={words.title}
+        style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+      >
+        <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
+          {held === 1 && (
+            <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0, step)}>
+              <span style={drawn}><Loose put={loose} room={last === 0 ? CARD.w : seen} /></span>
+            </Told>
           )}
+          {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(held, step), zIndex: 1 }} drawn={drawn} room={seen} />}
+          {rest.map((c, i) => (
+            <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
+          ))}
+          {/* Where the next one flies to. */}
+          {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(cards.some((c) => c.uid === gets.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step), transition: "none", pointerEvents: "none" }} />}
         </span>
-      )}
-    </div>
+        {props.dealt && (
+          <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
+            {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} /> : (
+              <TotalTold words={{ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` }}>
+                <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} />
+              </TotalTold>
+            )}
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 

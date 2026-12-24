@@ -76,13 +76,15 @@ function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip:
   return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title}${none ? "" : ` ${blow.n}`}. ${line}` }} />;
 }
 
+/** How high the number of the turns he waits is, of his splash. */
+const TURNS = 0.62;
 /** He doesn't hit her this turn: his splash struck out, and for how many turns where that is more than one. */
 function Spares(props: { readonly chip: IntentChip; readonly uid: number; readonly h: number }) {
   const { chip: c, h } = props, title = useGlyphTitle(c.glyph), tip = useOwn({ title, line: c.tip });
   return (
     <span {...tip} {...chipAttrs(c)} role="img" aria-label={`${title}. ${c.tip}`} style={{ display: "inline-flex", alignItems: "center", gap: u(4) }}>
       <Splash w={(h * 78) / 68} h={h} f={h * 0.6} star={props.uid} struck />
-      {(c.n ?? 1) > 1 && <Deed h={h * 0.62}>{c.n}</Deed>}
+      {(c.n ?? 1) > 1 && <Deed h={h * TURNS}>{c.n}</Deed>}
     </span>
   );
 }
@@ -110,12 +112,19 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
 /** All of it in words, where it is one thing to touch. */
 export const overSays = (i: Intent | null, stops: boolean): string => (i === null ? "" : i.unread ? UNREAD_TIP.line : [...i.chips.map((c) => c.tip), ...(stops ? [STOPS] : [])].join(" "));
 const between = (h: number): number => (h > 50 ? 8 : 5);
-/** How wide all of it stands, in the px it is drawn in. */
+/** How wide a deed is (cost.tsx `Deed`), `h` px high, with so many signs and a number so many letters long. */
+const deedWide = (h: number, signs: number, letters: number): number => (h < 40 ? 14 : 18) + 3 + signs * h * 0.72 + (letters === 0 ? 0 : (signs > 0 ? 5 : 0) + letters * h * 0.32);
+/**
+ * How wide all of it stands, in the px it is drawn in. Regression (2026-12-24, three Troopers on a phone, five against her at a
+ * desk): a small deed was reckoned narrower than it is and the turns somebody waits not at all, so a blow lay on the last sign
+ * of the one before him.
+ */
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
   const signs = [...about.map((b) => b.says.length), ...does.map((c) => said(c).length)], ifs = does.filter((c) => IF_SHE_RIDES.has(c.glyph)).length;
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0) + ifs * deed * 0.86;
+  const turns = blow === undefined && !i.unread && spares !== undefined && (spares.n ?? 1) > 1 ? 4 + deedWide(h * TURNS, 0, String(spares.n).length) : 0;
+  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 + turns : -between(h)) + signs.reduce((w, x) => w + between(h) + deedWide(deed, 1, x), 0) + ifs * (5 + deed * 0.72);
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
