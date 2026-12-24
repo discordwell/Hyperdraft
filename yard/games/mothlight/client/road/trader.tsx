@@ -185,7 +185,7 @@ export function Trader(props: Berth & { readonly act: number; /** Which of the r
   useGutters(root, pace);
   return (
     <Drawn.Provider value={painted}>
-    <div ref={root} className="trader" data-moves={pace > 0 ? "" : undefined} data-goes={goes === null ? undefined : ""} style={{ left: props.x, top: props.y, width: BOAT.w * props.scale, height: BOAT.h * props.scale }}>
+    <div ref={root} className="trader" data-moves={pace > 0 ? "" : undefined} data-goes={goes === null ? undefined : ""} data-dark={props.aboard.covered && !painted ? "" : undefined} style={{ left: props.x, top: props.y, width: BOAT.w * props.scale, height: BOAT.h * props.scale }}>
       <style>{traderStyle}</style>
       <div className="trader-boat" style={{ transform: `scale(${props.scale})` }}>
         <div className="trader-comes trader-layer">

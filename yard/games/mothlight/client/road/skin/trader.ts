@@ -78,6 +78,8 @@ export const traderStyle = `
 .trader-slot:not([data-out]) .trader-shade{opacity:0}
 .trader-price{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font-display);line-height:1;color:${LIT.ink};pointer-events:none}
 .trader-price[data-short]{color:var(--pale);opacity:.82}
+/* Till her cloths are there the price stands on the dark. */
+.trader[data-dark] .trader-price:not([data-tag]){color:var(--pale)}
 .trader-price[data-tag]{left:auto;right:-5px;padding:0 9px 0 7px;rotate:3deg;border-radius:3px 9px 9px 3px;background:${LIT.heart};border:1.5px solid ${LIT.hem};box-shadow:0 3px 6px ${night(0.5)}}
 .trader-price[data-tag][data-short]{background:${night(1)};border-color:var(--soft);opacity:1}
 .trader-peg{position:absolute;top:-10px;width:14px;height:30px;margin-left:-7px;transform-origin:50% 9px}
