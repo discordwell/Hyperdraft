@@ -335,13 +335,15 @@ test("a container taken from her back stands where a shot comes, and before its 
   expect(goes(at([], { foes: [{ kind: "seenAndNotHeard", acts: [{ t: "shot", n: 9, rib: null, always: true }] }] }), 1)).toBe(1);
 });
 
-test("a hand pulled off a ship that it has not caught comes alone, and it is the hand that is spoken of", () => {
+test("a hand pulled off a ship comes alone, and it is the hand that is spoken of", () => {
   const s = board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "picket" }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 }), f = s as unknown as Fight;
   expect(taken(f, moves(s), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" });
-  // Pulled at itself, the ship goes to the hand that takes it over; and a caught one comes along with its hand.
+  // Pulled at itself, the ship goes to the hand that takes it over. A caught one stays as well when it is the hand that is pulled, and comes along when it is pulled itself (2026-12-24: "I pulled at a hand, and I had the ship").
   expect(taken(f, moves(s), "f1").id).toBe("f1");
   const caught = tamed({ hand: ["palm:9", "palm:3"], foes: [{ kind: "picket", caught: true }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 });
-  expect(taken(caught as unknown as Fight, moves(caught), "a0").id).toBe("f1");
+  const verbs = (id: string): ReadonlySet<string> => new Set(taken(caught as unknown as Fight, moves(caught), id).moves.map((m) => m.verb));
+  expect(taken(caught as unknown as Fight, moves(caught), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" }); expect([...verbs("a0")].sort()).toEqual(["drop", "pass", "throw"]);
+  expect(taken(caught as unknown as Fight, moves(caught), "f1").id).toBe("f1"); for (const verb of ["throw", "put"]) expect(verbs("f1")).toContain(verb);
 });
 
 test("a lesson stands by the thing it was said of, for its time, and no longer", () => {
