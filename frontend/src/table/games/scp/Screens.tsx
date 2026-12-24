@@ -5,8 +5,8 @@ import type { Deck } from '../../types';
 import { Painting } from '../../kit';
 import { Life, Sign } from './marks';
 import { Cloth } from './Reveal';
-import { personOf } from './Face';
-import { paintingAhead, useHouseAhead } from './ahead';
+import { SMALL, personOf } from './Face';
+import { deckAhead, paintingAhead, useHouseAhead } from './ahead';
 import { closeFore, leaveFore, openFore, sewFore } from './fore';
 
 const art = (name: string) => `scp/${name}.png`;
@@ -70,6 +70,11 @@ export function DeckPicture({ deck }: { deck: Deck }) {
     if (was.current === deck.id) return;
     was.current = deck.id;
     if (!own.current?.closest('.t-seat-face')) return;
+  useEffect(() => { // whoever stays with it a moment will play it, or against it
+    if (!own.current?.closest('.t-seat-face')) return;
+    const timer = setTimeout(() => deckAhead(deck.id, [SMALL]), 1200);
+    return () => clearTimeout(timer);
+  }, [deck.id]);
     const [, voice, gain] = HEARD.find(([who]) => who.test(deck.art ?? '')) ?? [null, 'play', 0];
     say(deck.side === 'thieves' ? 'strike' : 'lamp', { gain: -3 });
     say(voice, { gain, after: 0.1 });

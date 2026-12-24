@@ -447,7 +447,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-card { container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
 .scp-card-in { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 3.4cqw; box-sizing: border-box; overflow: hidden; border-radius: 3.4cqw; background: #f3efe2; box-shadow: 0 5px 12px rgb(0 0 0 / .4); color: #26241c; font-family: var(--t-display); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-align: left; }
 /* The painting runs down to what stands on the card, and only a card that has more gives it less room (2026-12-24: a hundred pixels of every card were empty paper). */
-.scp-card-art.t-painting { flex: 1 1 0; min-height: 0; border-radius: 1.6cqw; filter: brightness(1.32); }
+.scp-card-art { position: relative; flex: 1 1 0; min-height: 0; overflow: clip; border-radius: 1.6cqw; background: #34322c; filter: brightness(1.32); }
+.scp-card-art > .t-painting { position: absolute; inset: 0; border-radius: 0; }
 .scp-card-cost { position: absolute; left: -.5cqw; top: -.5cqw; display: grid; place-items: center; width: 25cqw; height: 25cqw; border: 2.4cqw solid #8b7419; outline: 1.6cqw solid #ffe873; outline-offset: -4cqw; border-radius: 50%; background: #ffe873; font-size: 16cqw; }
 .scp-hand .scp-card[data-short] .scp-card-cost { border-color: #b3122c; outline-color: #fffaf0; background: #fffaf0; color: #b3122c; }
 .scp-card-foot { flex: none; padding: 0 1.1cqw; }
