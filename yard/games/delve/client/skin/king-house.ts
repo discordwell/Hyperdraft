@@ -288,13 +288,13 @@ export class KingHouse extends Boss {
     const [px, py] = this.place(g, x-2, Math.min(0, up));
     v.stamp(dark, (Math.round(px/v.unit)-Math.floor(dark.width/2))*v.unit, (Math.round(py/v.unit)-Math.round(dark.height*.55))*v.unit, dark.width*v.unit, dark.height*v.unit, alpha*SHADE*(1-clamp(high/60)*.6));
   }
-  /** Out of the chimney, while it has one. */
+  /** Out of the chimney, while it has one, and off to the right: his marks stand over his roofs, and nothing changes beside those (test/alive-stage.test.tsx). */
   private smokes(v: View, g: Ground, b: Walk) {
     if (this.lost > PIECES.indexOf("chimney")) return;
     const [x, y] = this.place(g, ...onHouse(b, 20, 31));
     for (let i = 0; i < 6; i++) {
       const s = (v.t/2100+i/6)%1, n = Math.floor(v.t/2100+i/6);
-      chip(v, i%2 ? I.slateLight : I.stone, [x+(6*s+3*Math.sin(3*s+i))*v.unit+(chance(n, i)-.5)*3*v.unit, y-(1+15*s)*v.unit], 1+Math.round(2.4*Math.sin(Math.PI*Math.min(1, s*1.4+.2))), .55*(1-s));
+      chip(v, i%2 ? I.slateLight : I.stone, [x+(2+26*s+2*Math.sin(3*s+i))*v.unit, y-(1+9*s+4*s*chance(n, i))*v.unit], 1+Math.round(2.4*Math.sin(Math.PI*Math.min(1, s*1.4+.2))), .55*(1-s));
     }
   }
   /** What comes down raises dust: on the stage's floor, and off a block of hers. */

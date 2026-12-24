@@ -56,6 +56,7 @@ import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
+import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
 import { BELT, LIP, WALL } from "./frame/room.ts";
 
@@ -234,6 +235,8 @@ const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefine
  * undefined for a figure the art run has not built (a stand-in, sized as a foe is).
  */
 export function tallOf(enemy: string): number | undefined {
+  // The King's house has no final of its own: as tall as it is built beside her (skin/walker.ts; 2026-12-24).
+  if (enemy === HOUSED) return figure(`enemy/${enemy}`).h / figure("hero").h;
   const hero = CHARACTERS["player"]?.height;
   const it = CHARACTERS[enemy]?.height;
   return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
@@ -2450,8 +2453,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
   return lookOfData(card === null ? null : cardData(playedGame(o), card));
 }
 
-/** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
+/** What stands on a block as the look draws it: what fell off the King's house as that, a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
+  if (s.piece !== undefined) return `house:${PIECES[s.piece]!}`;
   const own = standsLook(card, o);
   if (!s.wall || own.startsWith("body:")) return own;
   if (own === "turf") return s.flat ? "turf-flat" : "turf";
