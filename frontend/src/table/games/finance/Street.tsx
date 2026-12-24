@@ -5,9 +5,9 @@ import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { fly } from './bits';
-import { BREATH, OPENS_MS, holdsBack } from './blow';
+import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
-import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
+import { billSays, fightSays, flagSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
 import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
@@ -31,7 +31,7 @@ const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out t
 /** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
-  const { tape: days } = telling(board, preview);
+  const { tape: days, after } = telling(board, preview);
   // A day is over: its flag has come off the line, and the others are drawn along by one place.
   const line = useRef<HTMLDivElement | null>(null), hung = useRef(new Map<string, number>());
   const today = days[0]?.day;
@@ -53,19 +53,19 @@ export function Tape() {
   return (
     <div className="fi-tape" ref={ref} role="group" aria-label="The Rate, today and the next three days">
       {days.map((d, i) => {
-        const rate = rateOn(d) ?? rateOn(board.tape[i]) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
-        /** A Rate of its own, for a side that pays another than the flag says. */
-        const other = (r: unknown) => { const own = num(r); return own === null || own === rate ? null : <em>Rate {own}</em>; };
-        const pays = { you: num(d.your_bill) ?? 0, foe: num(d.their_bill) ?? 0 };
+        const by = i ? undefined : board.active, rate = rateOn(d, by) ?? rateOn(board.tape[i], by) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
         return (
-          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
+          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, d)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
-                <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
-                  <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
-                </span>
-              ))}
+              {i > 0 && (['you', 'foe'] as const).map((who) => {
+                const pays = num(who === 'you' ? d.your_bill : d.their_bill) ?? 0, own = num(who === 'you' ? d.your_rate : d.their_rate), other = own !== null && own !== rate, gone = d[who === 'you' ? 'you_out' : 'they_out'] === true;
+                return (pays > 0 || other) && (
+                  <span key={who} className="fi-pays" data-who={who} data-say={pays > 0 ? `${slipSays(who, d, i, after[who].debt)}${gone ? ` ${out(who)}` : ''}` : ownSays(who, i, own!)}>
+                    {pays > 0 && <Slip>{minus(-pays)}</Slip>}{other && <em><Weather rate={own} />{own}</em>}{pays > 0 && gone && <Star />}
+                  </span>
+                );
+              })}
             </span>
           </div>
         );
@@ -137,22 +137,33 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   );
 }
 
-/** A card that stays beside the floor: a machine on a plank, or an order in its envelope. What never sprang of theirs comes out of it when the match is over. */
-export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id)), inside = useRef<HTMLSpanElement>(null), hid = useRef(!!card?.face_down);
-  const known = order && !!card && !card.face_down, out = known && card.side === 'foe';
+/** Whether an order of theirs that never sprang lies open: when the match is over, and their banner or yours has fallen. */
+function useOpened(theirs: boolean) {
+  const [out, open] = useState(theirs), inside = useRef<HTMLSpanElement>(null), was = useRef(out);
+  useEffect(() => {
+    if (!theirs) return open(false);
+    const soon = setTimeout(() => open(true), OPENS_AFTER);
+    return () => clearTimeout(soon);
+  }, [theirs]);
   useLayoutEffect(() => {
-    const was = hid.current, it = inside.current;
-    hid.current = !!card?.face_down;
-    if (!was || !out || !it || still() || typeof it.animate !== 'function') return;
+    const it = inside.current, opens = out && !was.current;
+    was.current = out;
+    if (!opens || !it || still() || typeof it.animate !== 'function') return;
     it.previousElementSibling?.animate([{ scale: '1 1', easing: 'cubic-bezier(.3,.4,.6,1)' }, { scale: '.05 1.06', offset: 0.45, easing: 'cubic-bezier(.4,0,.9,.6)' }, { scale: '1 1' }], { duration: OPENS_MS });
     it.animate([{ translate: '0 60%', scale: '.2', opacity: 0 }, { translate: '0 40%', scale: '.4', opacity: 1, offset: 0.1 }, { translate: '0 -8%', scale: '1.12', offset: 0.65 }, { translate: '0 0', scale: '1' }], { duration: OPENS_MS, delay: OPENS_MS * 0.45, fill: 'backwards', easing: 'ease-out' });
-  }, [card?.face_down, out]);
+  }, [out]);
+  return { out, inside };
+}
+
+/** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
+export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id)), known = order && !!card && !card.face_down;
+  const { out, inside } = useOpened(known && card.side === 'foe');
   if (!card) return null;
   return (
     <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-out={out ? '' : undefined} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
-      {known && <span ref={inside} className="fi-inside"><Fitted name={card.draw} /></span>}
+      {known && (out || card.side !== 'foe') && <span ref={inside} className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
       <span className="fi-name">{card.name}</span>
     </Thing>

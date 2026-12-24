@@ -12,12 +12,13 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import re
+from collections import Counter
 from collections.abc import Iterable
 
 from src.wiki.schema import About
 
 Row = tuple[str, ...]
-NOW = re.compile(r"(?:When should I (?:play|use|lay|build|run|break|weld|set up|burn)|Should I (?:keep|burn|play)) (.+?)(?: early| or keep it| or play it)?(?: now)?\?|(.+): on the table or in the hearth\?")
+NOW = re.compile(r"(?:(?:Where and when|When) should I (?:play|use|lay|build|run|break|weld|set up|burn|cast|fire)|Should I (?:keep|burn|play)) (.+?)(?: early| or keep it| or play it)?(?: now)?\?|(.+): on the table or in the hearth\?")
 """A question whether to use a card now or later."""
 
 
@@ -32,12 +33,29 @@ def later(ask: str) -> list[str]:
     if not (found := NOW.fullmatch(ask)):
         return []
     name = found[1] or found[2]
-    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "when is {} good", "is {} worth it", "when do i use {}", "best time for {}", "save {} or use it now", "hold {} for later")]
+    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "is {} worth it", "best time for {}", "save {} or use it now", "hold {} for later", "{} on what or on whom",
+                                          "who should get {}")]
 
 
 def when(said: dict[str, str], *ways: str) -> Iterable[Row]:
     """A row for each card of which a guide or a count says when it is best. `ways`: more ways to ask it, "{}" for the name."""
     return ((name, f"When should I play {name}?", answer, *(way.format(name) for way in ways)) for name, answer in said.items())
+
+
+_MANY = 5  # a question asked of so many cards in the same words was made out of their data
+
+
+def in_general(rows: list[Row]) -> list[Row]:
+    """The same rows, where the first one written for a card alone is found by "is X good" and "how do I use X" too: they mean
+    what is said of that card, and not one of the rows that are there for all cards alike."""
+    same = Counter(ask.replace(card, "") for card, ask, *_ in rows)
+    said, out = set(), []
+    for card, ask, *rest in rows:
+        if not card.startswith("#") and card not in said and same[ask.replace(card, "")] < _MANY:
+            said.add(card)
+            rest += [f"how do i use {card}", f"when should i play {card}", f"what is {card} good for", f"is {card} good"]
+        out.append((card, ask, *rest))
+    return out
 
 
 def listed(names: Iterable[str], last: str = "and") -> str:

@@ -48,7 +48,7 @@ CASTING = (
          "dragging a spell does nothing", "dragging my lightning does nothing", "a grey card with enough lands", "i have the lands and it wont go",
          "why wont my creature play i have 3 lands", "why cant i play my big creature in my own turn", "why cant i play my dragon"),
     ("Can I play cards on their turn?", "Instants, and cards with flash. You are asked when you hold one you can pay for.",
-     "when can i play cards on their turn", "play something in their turn", "act in the enemy turn",
+     "when can i play cards on their turn", "can i respond to his spell", "answer their spell", "play something in their turn", "act in the enemy turn",
          "play a card while they are attacking", "how do i play a card while the other one is attacking"),
     ("What is the difference between an instant and a sorcery?", "An instant can be cast at any time, on their turn too. A sorcery only on your own turn, "
      "before or after the attack.",
@@ -56,7 +56,7 @@ CASTING = (
     ("I went to the attack. Can I still play a land?", "Yes. After the fight your second main phase comes: there you can lay your land and cast creatures and sorceries as before.",
      "pressed to combat now i cant play my land", "play a land after attacking", "cast a creature after the attack", "i attacked too early", "second main phase", "forgot to play my land before the attack"),
     ("Why did my spell do nothing?", "They answered it: they countered it, or what it was aimed at was gone.",
-     "my spell got cancelled", "my card did nothing", "they stopped my spell", "my creature never came"),
+     "my spell got cancelled", "why did my spell not work", "my spell didnt work", "my card did nothing", "they stopped my spell", "my creature never came"),
 )
 FIGHT = (
     ("How do I attack?", "Drag your creatures to the middle, or press All attack. Then press Attack. They go for the player.",
@@ -66,6 +66,8 @@ FIGHT = (
     ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that "
      "it cannot.",
      "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack"),
+    ("Why is my creature tapped?", "It attacked, or you used what it can do, or one of their cards tapped it. It stands up when your next turn begins, unless a card says otherwise.",
+     "why is my creature sideways", "my creature lies on its side", "how do i untap my creature", "when does my creature untap"),
     ("Can I attack a creature?", "No. You attack the player, and they choose who blocks. To hit a creature you need a spell or an ability.",
      "can i attack a creature directly", "hit their creature", "kill their creature with mine", "choose who i attack"),
     ("How do I block?", "When they attack, drag your creature onto the attacker. Only creatures that are not tapped can block.",
@@ -74,7 +76,7 @@ FIGHT = (
     ("Why can’t I block?", "Your creature is tapped, because it attacked or was used. Or the attacker has something against it: only flying and reach can block "
      "one that flies, and menace takes two blockers.",
      "why cant my creature block", "it does not block", "blocker cant block the bird", "cannot block",
-         "i attacked and now it cant block",
+         "i attacked and now it cant block", "i attacked with it and now it cant block",
          "attacked with all of them and then i had nobody to defend"),
     ("Why did my creature die?", "It took damage as high as its second number, in a fight or from a spell, or a card destroyed it. In a fight both hit at once, so both can die. The"
          " clock at the top of the table shows what it was.",

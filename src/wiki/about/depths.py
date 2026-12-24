@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
 
 _N = {name: card.n for name, card in CARDS.items()}
 _FINDERS = "a look, Periscope Sweep, Sea Scout, Recon Drone or Listening Post"
@@ -25,8 +25,43 @@ def _twice() -> list[Row]:
     return [(name, f"Does a second {name} add up?", answer, f"does {name} stack", f"two {name} at once") for name, answer in said.items()]
 
 
+#: No boats one fires at as at others, or with a row by hand.
+_OWN_WAY = ("Rubber Decoy", "Magnetic Mine", "Phantom")
+
+
+def beaten() -> list[str]:
+    return [n for n in _boats(lambda c: True) if n not in _OWN_WAY]
+
+
+def sinks(name: str) -> list[str]:
+    """From each fleet the cheapest boat whose shot sinks it at its own depth; none whose power hangs on something."""
+    plain = [n for n in _boats(lambda c: c.power >= CARDS[name].hull and not c.keys & {"pressure", "pack", "aircraft"}) if n != name and n not in _OWN_WAY]
+    fleets = [{c.name for c, _ in f.list} for f in FLEETS.values()]
+    return [n for n in plain if any(n == next((x for x in plain if x in fleet), None) for fleet in fleets)]
+
+
+def _beat(name: str) -> Row:
+    card, by = CARDS[name], sinks(name)
+    says = [f"It has a hull of {card.hull}. " + (f"One shot of {listed(by, 'or')} sinks it from the same depth." if by else "No boat sinks it with one shot of its own, but damage stays on it, so fire with two or finish it next turn.")]
+    says.append("It cannot leave the Surface, so it can hardly hide." if card.top == card.floor else f"It can go down to {C.DEPTH_NAMES[card.floor]}, so find it first.")
+    if "aircraft" in card.keys:
+        says.append("It never fires back.")
+    elif card.power:
+        back = "harder the deeper it lies" if "pressure" in card.keys else f"with {card.power}"
+        says.append(f"If it is loaded, it fires back {back}. Once it has fired in its own turn, it cannot.")
+    return (name, f"How do I sink {name}?", " ".join(says), f"how do i beat {name}", f"what sinks {name}", f"how do i get rid of {name}", f"how do i destroy {name}", f"how do i kill {name}")
+
+
 def about() -> list[Row]:
-    return [
+    return in_general([
+        *(_beat(n) for n in beaten()),
+        ("Drone", "How do I stop their Drones?", "Any shot sinks one, but with Flagship Aurora they get a Torpedo back for each. So sink the boat they come from first, Light Carrier or Fleet Carrier, and fire at Drones only with shots left over. "
+         "Drones never guard and never fire back.",
+         "how do i get rid of drones", "how do i kill drones", "how do i sink a drone", "too many drones", "drones keep hitting me"),
+        ("#firing", "What can my Flagship do?", "All that a boat does: it fires, dives, rises and guards, but it cannot lie at every depth. A shot shows where it lies, and when it sinks you have lost.",
+         "can my flagship shoot", "can my flagship attack", "can the flagship guard", "can i move my flagship"),
+        ("#dark", "Why did I lose Sonar?", "You found a Rubber Decoy: it is gone, and 2 Sonar with it. Or a Patrol Bomber of theirs fired, which takes 1. A look, a dive and some orders cost Sonar too.",
+         "my sonar is gone", "where did my sonar go", "they took my sonar"),
         # ------------------------------------------------ finding is not the same as seeing
         ("Hunter-Killer", "When does Hunter-Killer do its 2 damage?", f"Each time you find a boat that was dark: by {_FINDERS}. It costs no torpedo and nobody can guard against it. "
          "A boat that the light or a Star Shell shows is seen and not found, so it takes nothing.",
@@ -110,7 +145,7 @@ def about() -> list[Row]:
         ("Implosion", "Which boat can I use for Implosion?", "Any boat of yours that lies at Crush, also one that you launched there this turn or that has fired, but not the Flagship. The damage is the hull it still has: 8 with an unhurt Triton, 6 with Black Demon. "
          "Nobody can guard against it, and their Flagship need not be seen.",
          "can they use implosion on a boat they launched this turn", "implosion on a new boat", "implosion took 8 from my flagship", "how do i stop implosion", "why cant i play implosion", "how much damage does implosion do"),
-        ("Charge Pattern", "Does Charge Pattern hit boats I cannot see?", f"Yes, every boat of theirs at that depth, mines and the Flagship too: {_N['Charge Pattern']} damage each, and nobody can guard. It does not show you what lies there. Against it, spread your boats over two depths.",
+        ("Charge Pattern", "Does Charge Pattern hit boats I cannot see?", f"Yes, every boat of theirs at that depth, mines and the Flagship too: {_N['Charge Pattern']} damage each, and nobody can guard. It cannot be sent to the Surface, and does not show you what lies there. Against it, spread your boats over two depths.",
          "is it safer to put everything at crush", "all my boats at one depth", "should i keep my boats together", "charge pattern hit all my boats", "charge pattern flagship"),
         ("Heavy Torpedo", "Can they guard against Heavy Torpedo?", f"No. It is an order and no shot: {_N['Heavy Torpedo']} damage at any depth, to the Flagship too, and distance takes nothing off. You only have to see the boat.",
          "heavy torpedo on the flagship", "heavy torpedo distance", "why cant i play heavy torpedo"),
@@ -139,7 +174,7 @@ def about() -> list[Row]:
         ("Wolf Cub", "How does Pack count?", "Each shot your side has already fired this turn gives 1 power, so fire the boats without Pack first. On their turn it does nothing: a boat that guards has its plain power.",
          "wolf cub power", "why is my wolf cub only 1", "pack when guarding", "which boat should fire first"),
         ("Coastal Raider", "Where should Coastal Raider lie?", "At the Surface it has 4 power, at Periscope only 2. In the light they see it, though, so rise in the turn in which you fire: rising is free.",
-         "coastal raider power", "why did coastal raider get weaker"),
+         "coastal raider power", "why did coastal raider get weaker", "coastal raider wont go down", "coastal raider wont go to the bottom"),
         ("Deep Lurker", "How strong is Deep Lurker?", "1 at the Surface and 1 more for each depth below it: 5 at Crush. Fired from there at a boat higher up, the shot still loses 1 for each depth on the way.",
          "deep lurker power", "deep lurker at crush"),
         ("Flagship Umbra", "Which boats does Flagship Umbra make stronger?", "All your other boats while they are dark: 2 more power, in the shot that shows them too. A boat they have found has to dive to get it back.",
@@ -170,4 +205,4 @@ def about() -> list[Row]:
         ("Resupply Run", "Is Resupply Run worth its Sonar?", "It turns 2 Sonar into 2 Torpedoes and a card. That is good in a turn in which you need not look or dive, and it lets you pay for a boat one turn earlier.",
          "when to play resupply run", "sonar into torpedoes"),
         *_twice(),
-    ]
+    ])

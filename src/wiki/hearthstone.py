@@ -41,7 +41,7 @@ MANUAL = (
         "With every turn in the hearth a card costs {LESS} less, down to {ZERO}. It stays that cheap when you take it back.",
     ), (
         ("How do I get more mana?", "Burn a card every turn. Each stone in your hearth gives {ONE} mana, now and in every later turn.",
-         "get more mana faster", "not enough mana, only a little mana", "my mana is too low", "mana ramp"),
+         "get more mana faster", "not enough mana, only a little mana", "my mana is too low", "mana ramp", "not enough mana", "i never have enough mana", "need more mana", "where does mana come from", "why do i have so little mana", "out of mana", "how to get mana faster", "too little mana"),
         ("Why can't I burn or take back another card?", "One card a turn goes into your hearth or out of it. If you burned one this turn, you can take none back, and the "
          "other way round. A full hand can take none back either.",
          "cant burn another card", "burn two cards in a turn", "why can i only burn one card", "wont let me take a card back out of the fire", "cant take my stone back", "once a turn",
@@ -58,7 +58,7 @@ MANUAL = (
          "in one go.",
          "get a burned card back", "drag a stone out", "take a stone out of the fire", "return a card from the hearth to my hand",
          "can i get a burned card back", "get it back out of the fire",
-         "can i get a card back again and how"),
+         "can i get a card back again and how", "get a card back to my hand", "return a card to hand", "put my minion back in my hand", "pick my card up again"),
         ("Can I play a card straight from the hearth?", "Yes. Drag it onto the table: it is taken back and played in one go.",
          "play a burned card", "use a card in the fire", "play a stone"),
         ("When does a card get cheaper?", "At the start of each of your turns.",
@@ -102,12 +102,12 @@ MANUAL = (
         "Mana you have not spent is lost when the turn ends.",
     ), (
         ("How do I draw more cards?", "You draw {DRAWS} at the start of every turn. More come only from cards that say so.",
-         "get more cards", "i have no cards in hand", "how many cards do i draw", "card draw", "how many cards do i draw each turn", "why did i draw two cards"),
-        ("Does mana I do not spend stay for the next turn?", "No, it is lost.", "do unspent mana carry over", "save mana", "keep mana for later", "leftover mana"),
+         "get more cards", "i have no cards in hand", "how many cards do i draw", "card draw", "how many cards do i draw each turn", "why did i draw two cards", "how many cards per turn", "when do i draw", "do i draw every turn", "cards each turn", "do i get a new card every turn", "how often do i draw"),
+        ("Does mana I do not spend stay for the next turn?", "No, it is lost.", "do unspent mana carry over", "save mana", "keep mana for later", "leftover mana", "can i save mana", "do i lose mana i dont use", "is unused mana lost", "what happens to mana i dont spend", "save up mana for a big turn"),
         ("What if my hand is full?", "It holds {HAND} cards. One drawn into a full hand goes to the graveyard.",
-         "how many cards can i hold", "hand size limit", "drew a card and it went straight to the graveyard", "card went to the discard", "my card was burned when i drew it"),
+         "how many cards can i hold", "hand size limit", "drew a card and it went straight to the graveyard", "card went to the discard", "my card was burned when i drew it", "hand size", "maximum hand size", "hand limit", "too many cards in my hand", "my hand is full", "what if my hand is full", "do i have to throw cards away at the end of the turn", "is there a maximum number of cards in hand"),
         ("What if my deck is empty?", "Every draw takes back your oldest stone instead. Without a stone it hurts your hero: {ONE} the first time, then {TWO}, then "
-         "{THREE}, and so on.", "ran out of cards in my deck now what", "no cards left to draw", "deck runs out", "why do i lose life when i draw", "what happens when my deck is empty"),
+         "{THREE}, and so on.", "ran out of cards in my deck now what", "no cards left to draw", "deck runs out", "why do i lose life when i draw", "what happens when my deck is empty", "i have no more cards to draw", "deck ran out", "no cards left to draw do i lose", "my deck is empty", "what if i run out of cards to draw", "do i lose if my library is empty", "deck is at 0"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("playing", "Playing cards", (
         "A card costs the mana in its corner. A minion joins your side of the table. A spell does what it says and goes to the graveyard. "
@@ -115,11 +115,11 @@ MANUAL = (
     ), (
         ("Why can't I play this card?", "It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it. The cards you can "
          "play now are bright, the others dull.",
-         "card wont play", "card goes back to my hand", "why was my card refused", "cant play anything", "cant afford a card"),
+         "card wont play", "card goes back to my hand", "why was my card refused", "cant play anything", "cant afford a card", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played"),
         ("Why does a spell say 'Nothing to use it on'?", "It needs something to aim at, such as a minion, and there is none it may choose now.",
-         "spell says nothing to use it on", "spell has no target", "why cant i use my spell"),
+         "spell says nothing to use it on", "spell has no target", "why cant i use my spell", "nothing to aim at", "can i play it without a target", "card needs a target", "no valid target", "can i waste a card without a target"),
         ("How many minions can I have?", "Up to {BOARD}. With a full side you can play no other, and what a card would summon does not come.",
-         "no room for more minions", "my side is full", "maximum minions", "board limit"),
+         "no room for more minions", "my side is full", "maximum minions", "board limit", "is there a limit of minions", "no more room on my side", "maximum minions on the table", "no space for another minion", "how many minions fit on the board", "why cant i put down another minion"),
         ("What is the round picture under my hero?", "The hero power. Pay the mana on it, once a turn, and it does what it says.",
          "how do i use my hero power", "the circle below my portrait", "round button under my hero", "hero ability"),
         ("What if I take up a second weapon?", "The first one breaks.", "two weapons", "new weapon while i have one", "what happens to my old weapon"),
@@ -134,22 +134,22 @@ MANUAL = (
         "Your hero can attack once a turn too, while it has Attack.",
     ), (
         ("Why can't my minion attack?", "It came this turn, it has attacked already, it is frozen, or it has no Attack. One with Rush or Charge can attack in the turn it comes.",
-         "my minion wont attack", "why cant my new minion attack", "minion cant attack yet", "it arrived this turn", "summoning sickness"),
+         "my minion wont attack", "why cant my new minion attack", "minion cant attack yet", "it arrived this turn", "summoning sickness", "it wont let me attack", "the minion is grey", "attack button does nothing", "nobody of mine can attack", "my minion just stands there", "minion cannot attack this turn"),
         ("Why can't I attack their hero?", "A minion of theirs has Taunt: attack that one first. A minion with Rush can attack only minions in the turn it comes.",
          "cant hit the enemy hero", "cant attack the face", "something stands in the way", "a taunt stands in the way", "it cannot attack that", "why must i attack this minion"),
         ("Why did their minion attack at once?", "It has Charge, or Rush, which lets it attack minions in the turn it comes.",
          "why did their minion attack right away", "their minion attacked the turn it came"),
         ("Why did my minion die?", "It had no health left. When minions fight, both are hurt, the one that attacks as well: look at the Attack of the other one first.",
-         "why did my minion die when i attacked with it", "my attack hurt my own minion", "do they hit back", "does the other one strike back", "my minion was killed", "attacked his guy and mine died too", "my minion died when it attacked"),
+         "why did my minion die when i attacked with it", "my attack hurt my own minion", "do they hit back", "does the other one strike back", "my minion was killed", "attacked his guy and mine died too", "my minion died when it attacked", "where did my minion go", "my minion is gone", "what killed my minion", "my minion disappeared", "why was my minion destroyed", "what happened to my minion"),
         ("Do minions heal after the turn?", "No. Damage stays until something heals it.",
-         "does damage heal", "does health come back", "do minions regenerate", "does damage stay"),
+         "does damage heal", "does health come back", "do minions regenerate", "does damage stay", "do minions heal at the end of the turn", "is damage permanent", "does a hurt minion get better", "why is my minion still damaged", "does a wounded minion stay wounded", "do they recover next turn"),
         ("Why did my hit do nothing?", "The minion had a Shield, and the first damage it takes does nothing. The next hit counts.",
          "hit it for 4 and nothing happened", "my attack did no damage", "damage did not work", "why did my minion lose its shield", "what does a shield do", "shield is gone"),
-        ("Can a minion attack twice?", "Only one with Windfury. All others attack once a turn.", "attack two times", "can i attack again", "it has attacked", "can i attack more than once a turn", "attack twice", "how many times can a minion attack"),
+        ("Can a minion attack twice?", "Only one with Windfury. All others attack once a turn.", "attack two times", "can i attack again", "it has attacked", "can i attack more than once a turn", "attack twice", "how many times can a minion attack", "can i attack twice", "how often can i attack", "why only one attack per turn", "can the same minion attack again", "how many attacks do i have", "one attack per turn"),
         ("Can my hero attack?", "Yes, once a turn, while it has Attack from a weapon, a card or its power.",
          "can my hero hit too", "how do i attack with my hero", "your hero has no attack", "how do i use a weapon"),
         ("How do I get health back?", "Some cards heal, and what a minion with Lifesteal deals heals your hero. A hero never has more than {LIFE}.",
-         "how do i heal my hero", "get life back", "restore health", "heal myself"),
+         "how do i heal my hero", "get life back", "restore health", "heal myself", "how do i heal", "can i heal", "i am low on life what can i do", "restore life", "get my life up again", "is there any healing", "how to recover life"),
         ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it.", "does my hero attack hurt me", "do i lose life when my hero attacks", "does my hero get hurt when he attacks", "does my hero lose life when he attacks"),
         ("Can healing give more health than before?", "No. A minion heals up to its own health, a hero up to {LIFE}.", "heal above the maximum", "how much life can a hero have", "can i have more than 30 life", "overheal"),
         ("Two minions die at once, and both do something then. Which is first?", "Those of the player whose turn it is, from left to right.", "order of last words", "which death effect happens first", "both minions die what comes first"),
@@ -167,7 +167,7 @@ MANUAL = (
         ("Does Taunt stop spells?", "No. It only stops attacks, of minions and of heroes.", "cast a spell past taunt", "can my spell hit behind a taunt minion", "does the hero power care about taunt"),
         ("Does a minion with Taunt and Stealth stand in the way?", "Not before it has attacked and is seen.", "taunt and stealth together", "hidden taunt minion"),
         ("Does Stealth keep a minion safe from everything?", "From being attacked or chosen by the enemy. What hits all minions hits it too, and you can "
-         "choose it yourself.", "how do i kill a stealth minion", "hit a hidden minion", "can i attack a minion in stealth"),
+         "choose it yourself. It ends when the minion attacks.", "how do i kill a stealth minion", "hit a hidden minion", "can i attack a minion in stealth", "is roof runner still hidden after it attacked", "when does stealth end", "does stealth stay after an attack"),
         ("Does Poison work through a Shield, or on a hero?", "Neither. It must hurt a minion.", "poison and shield", "does poison kill my hero", "poison on a hero"),
         ("Does Lifesteal count damage the minion had no health for?", "Yes, all of it.", "how much does lifesteal heal", "lifesteal on a small minion"),
         ("When does a frozen minion thaw?", "At the end of its owner's next turn.", "my guy is frozen how long", "how long does freeze last", "unfreeze my minion"),
@@ -175,7 +175,7 @@ MANUAL = (
     ("winning", "Winning", (
         "Each hero has {LIFE} life. Bring the other one to {ZERO} and you win. Armor is lost before life.",
     ), (
-        ("What if both heroes fall at once?", "Nobody wins.", "can it be a draw", "both heroes dead", "tie", "who wins when both die"),
+        ("What if both heroes fall at once?", "Nobody wins.", "can it be a draw", "both heroes dead", "tie", "who wins when both die", "what if we both lose at the same time", "can we tie", "is there a tie", "what if both of us are at zero", "both dead at the same time who wins", "nobody won what happened"),
         ("Is there a limit to Armor?", "No.", "how much armor can i have", "most armor"),
     ), "test_winning_as_the_wiki_tells_it"),
     ("start", "The start", (
@@ -183,7 +183,7 @@ MANUAL = (
         "mana in the first turn. Each may put back any of the cards, once, and draws as many new ones.",
         "A deck is {DECK} cards, no more than {COPIES} of each. Every class has one, and a hero power of its own.",
     ), (
-        ("How many cards are in a deck?", "{DECK}, no more than {COPIES} of each.", "deck size", "how big is my deck", "how many copies of a card", "how many cards in a deck"),
+        ("How many cards are in a deck?", "{DECK}, no more than {COPIES} of each.", "deck size", "how big is my deck", "how many copies of a card", "how many cards in a deck", "how many of the same card", "is there a second one of this card in my deck", "do i have another one of these", "duplicates in the deck", "how often is a card in the deck"),
         ("Can a card I put back come straight back?", "No. The new ones are drawn first. If your deck holds a second copy, that one can come.", "do i get the same card again", "mulligan same card"),
     ), "test_the_start_as_the_wiki_tells_it"),
     ("signs", "The signs", (

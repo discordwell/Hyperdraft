@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
-import type { LitThing, Stands } from "../lit-thing.ts";
+import type { LitThing, Pile, Reason, Stands } from "../lit-thing.ts";
 import type { WikiForm } from "../room.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
@@ -52,6 +52,8 @@ export type LitPage = {
         readonly turn: number;
     } | null;
     readonly over: (who: string) => readonly TurnSign[] | null;
+    readonly piles?: readonly Pile[];
+    readonly reasons?: readonly Reason[];
 };
 export type Frame = {
     readonly w: Wiki;
@@ -62,6 +64,7 @@ export type Frame = {
     readonly close: () => void;
     readonly form: WikiForm;
     readonly box: Size;
+    readonly leaf: number;
     readonly hard: boolean;
     readonly reached: Reached;
     readonly home: string;

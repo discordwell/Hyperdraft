@@ -664,6 +664,30 @@ describe('a match in the page', () => {
       expect(sent.filter((x) => x.path.endsWith('/undo'))).toEqual([]);
     });
 
+    // "+1/+1 counter on up to two creatures", and two cards to throw away, were asked one after the other (Magic's draft, 2026-12-24).
+    it('where each takes one, a second press takes it back, and fewer than could be are ended with "no more"', async () => {
+      const none = move('none', { kind: 'choose' }), upTo = (b: Board & { due?: number }, laid: ReadonlyMap<string, number>) => (b.due ? { due: b.due, ready: true, once: true, stop: 'none', word: laid.size ? `Put ${laid.size}` : 'None' } : null);
+      vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, Board: Laid, lays: upTo } as unknown as Parameters<typeof defineGame>[0]));
+      first = page([step(0, asks(2))], { moves: [put('imp'), put('orc'), none] });
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/move')) moved = moves().length ? page([step(2, board({}, { units: ['imp', 'orc'] }))], { moves: [MOVES[2]] }) : page([step(1, asks(1))], { moves: [put('orc'), none] });
+        return answer(url, init);
+      });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await screen.findByRole('button', { name: 'None' });
+      await act(() => new Promise((done) => { setTimeout(done, 20); }));
+      touch('Orc');
+      touch('Imp');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '1']);
+      await act(() => new Promise((done) => { setTimeout(done, 400); })); // two quick ones on one thing are one
+      touch('Orc');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '0']);
+      expect(screen.queryByRole('button', { name: 'none' })).toBeNull(); // the big button says that, and no choice with one answer comes up
+      fireEvent.click(screen.getByRole('button', { name: 'Put 1' }));
+      await waitFor(() => expect(moves()).toEqual(['put imp', 'none']));
+    });
+
     it('is made as it lies once the rest can change nothing', async () => {
       await start();
       touch('Orc');
@@ -710,14 +734,15 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'), { timeout: 4000 });
   });
 
-  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
+  // Turning a monster up took three touches: on it, on the only button there was, and on that again (Yu-Gi-Oh! on a phone, 2026-12-24).
+  it('the only line of a touched thing\'s menu shows at once what it does, and the next touch takes it', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    touch(line);
+    await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move)).toEqual(['roar']));
     expect(moves()).toEqual([]);
     touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
@@ -1183,6 +1208,30 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
     point('pointercancel', window, 40, 120, 'touch');
     expect(moves()).toEqual([]);
+  });
+
+  // One's own figure, no card: rested on, its number was explained, and from then on it stayed where it was however far the finger went (Minecraft, 2026-12-24).
+  it('what is no card comes along too when it is pulled while a sign on it is explained', async () => {
+    const strike = move('strike', { kind: 'attack', source: 'me', targets: ['imp'] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Figure() {
+      const { bind } = usePlay();
+      return <><Small /><div ref={bind('thing:me')} data-thing="me"><i className="fist" data-say="You strike for 1">1</i></div></>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, strike] });
+    await sit();
+    const fist = document.querySelector('.fist')!;
+    under(fist);
+    document.elementsFromPoint = () => [fist];
+    point('pointerdown', fist, 200, 400, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).toHaveTextContent('You strike for 1'));
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 190, 300, 'touch');
+    expect(document.querySelector('.t-read')).toBeNull();
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 180, 200, 'touch');
+    point('pointerup', window, 180, 200, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['strike']));
   });
 
   // Taken up on a phone, the first card of the hand lay over one's own life, and the reason why another cannot be played over the button beside it (2026-12-23).
@@ -2052,6 +2101,23 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.getByLabelText('Rock').dataset.held).toBe('drag'));
     point('pointerup', window, 50, 20);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
+  });
+
+  // Minecraft on a phone: "Loses Spider" lay over the "-2" of the blow before it, a number that game draws in its own world (2026-12-24).
+  it('what is said of a move stands under a number that still floats there, whoever drew it', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    const number = Object.assign(document.createElement('span'), { className: 't-float', textContent: '−2' }), y = window.innerHeight * 0.42;
+    Object.assign(number.style, { left: `${window.innerWidth / 2 + 20}px`, top: `${y + 4}px` });
+    document.querySelector('.t-play')!.append(number);
+    moved = page([step(1, board(), { source: 'bolt', targets: [], beats: [{ kind: 'lose', words: 'Loses Spider', lasts: 2 }] as unknown as Beat[] })]);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    const said = await screen.findByText('Loses Spider');
+    expect(parseFloat(said.style.top)).toBeGreaterThanOrEqual(y + 4 + 40);
+    number.remove();
   });
 
   // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was

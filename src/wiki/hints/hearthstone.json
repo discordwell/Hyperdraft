@@ -84,7 +84,11 @@
     "which card do i burn",
     "what goes into the fire",
     "what do i put in the hearth",
-    "burn cheap or expensive cards"
+    "burn cheap or expensive cards",
+    "which cards should i never burn",
+    "what should i not burn",
+    "which card do i keep in my hand",
+    "what do i keep"
    ]
   },
   {
@@ -106,7 +110,12 @@
     "giant monster",
     "how do i deal with a huge minion",
     "how do i stop a big minion",
-    "their minion is too strong"
+    "their minion is too strong",
+    "they have a huge minion",
+    "how do i kill something that big",
+    "i cant get rid of their big minion",
+    "what to do against a giant minion",
+    "one big minion is killing me"
    ]
   },
   {
@@ -131,7 +140,12 @@
     "which class should i play first",
     "easiest deck",
     "which deck should i start with",
-    "best class"
+    "best class",
+    "good deck for new players",
+    "i am new which deck",
+    "simple deck to learn",
+    "which deck do i take first",
+    "recommended deck for first time"
    ]
   },
   {

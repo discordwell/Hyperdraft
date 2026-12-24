@@ -5,6 +5,7 @@ import { withSigns } from './mana';
 import { TERMS } from './signs';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
+import { between, lays } from './lay';
 import { heldSays, keepsSays } from './says';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
@@ -89,7 +90,9 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+  lays,
+  between,
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read

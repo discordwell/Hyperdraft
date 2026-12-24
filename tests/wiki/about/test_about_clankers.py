@@ -712,7 +712,7 @@ def test_what_happens_when_parts_come_off():
     assert any(m[0] == "yard" for m in C.moves(count.s))
 
 
-@plays("clankers", "How strong is Counterweight Walker?", "Does Riot Baton help in an attack?", "Can Vault Bracer go on a full robot?", "Does Bunker Cradle protect the workshop?")
+@plays("clankers", "How much power does Counterweight Walker have?", "Does Riot Baton help in an attack?", "Can Vault Bracer go on a full robot?", "Does Bunker Cradle protect the workshop?")
 def test_bulwarks_parts():
     at = At("Counterweight Walker", "Counterweight Walker: Bunker Cradle")
     assert [at.power(r) for r in at.mine] == [6, 11]
@@ -857,6 +857,36 @@ def test_one_attack_a_turn():
     at = At("Sparkbot", "Bastion Frame", theirs=("Bastion Frame",))
     at.attack(at.mine[0])
     assert at.lost == (0, at.power(at.mine[0])) and not any(m[0] == "send" for m in C.moves(at.s))
+
+
+@plays("clankers", "Can a robot without a gun attack?", "Can I block a robot that carries a drone?", "Can I attack a drone?")
+def test_robots_without_guns_and_drones():
+    for c in (c for c in SERVED if c.kind == CHASSIS):
+        at = At(c.name)
+        assert (("send", at.mine[0].id) in C.moves(at.s)) == (c.name != "Embankment"), c.name
+    assert {c.name for c in SERVED if c.kind == CHASSIS and not c.power} == {"Linked Crawler", "Counterweight Walker"}
+    at = At("Linked Crawler")
+    assert at.attack(at.mine[0]).lost == (0, 0)
+    at = At("Smelter Frame: Joybuzzer", theirs=("Bastion Frame",))
+    at.attack(at.mine[0], blocks=((at.theirs[0], at.mine[0]),))
+    assert at.yard == ["Joybuzzer"] and at.lost == (0, 0)
+    assert max(c.body for c in SERVED if c.drone) == 2
+
+
+@plays("clankers", "Does a mount come free when its part comes off?", "Why does the power of my robot change?", "Should I block, or take the damage?")
+def test_a_part_comes_off_and_another_goes_on():
+    small = min((c for c in SERVED if c.kind == CHASSIS and c.mounts), key=lambda c: c.mounts)
+    at = At(f"{small.name}: " + ", ".join(["Riot Baton"] * small.mounts), hand="Garbage Collector, Buzzsaw Arm")
+    r = at.mine[0]
+    before = at.power(r)
+    assert not C.free_mounts(r) and not at.can("Buzzsaw Arm")
+    at.play("Garbage Collector", r)
+    assert at.power(r) == before - 2
+    at.play(SAW, r)
+    assert not C.free_mounts(r) and at.power(r) == before
+    at = At("Bastion Frame", theirs=("Sparkbot",))
+    at.attack(at.mine[0])
+    assert at.lost == (0, 1) and names(at.s.seats[1].floor) == ["Sparkbot"]
 
 
 def test_every_rule_is_played():

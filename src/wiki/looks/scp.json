@@ -18,7 +18,7 @@
   "{opened}": ["Monsters the thieves have stolen.", "the open lock", "the open padlock"],
   "{brick:4}": ["", "the bricks with a number", "the brick wall"],
   "{target:3}": ["", "the crosshair with a number", "the target sign", "the aim sign"],
-  "{siren:2}": ["", "the siren with a number", "the siren", "what does the siren do", "the alarm light", "the bell with rays"],
+  "{siren:2}": ["", "the orange light with a number", "the orange light", "the siren with a number", "the siren", "what does the siren do", "the alarm light", "the bell with rays"],
   "{price:2}": ["What it costs the guards to close this door.", "the golden coin with a number at a door", "the price at a door"],
   "{crowbar} At a door": ["Break this door. It costs the thieves money.", "the crowbar", "the stick at a door", "the iron bar"],
   "{person}": ["One of the thieves' crew, who breaks this door.", "the person at a door", "the little man"],
