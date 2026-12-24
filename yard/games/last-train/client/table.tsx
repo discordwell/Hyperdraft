@@ -9,6 +9,7 @@ import { cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
+import { flungAt } from "../mechanics/train/fling.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
@@ -652,9 +653,17 @@ export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly {
   return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.over === true ? { over: true as const } : {}) }] : []));
 }
 
-/** The plays of a hand card: each key with its target (null: none). */
+/** The Cinder on top of the ash pan, where a card of the hand is named by its uid: picked up, held and thrown as one of those is (fling.tsx). */
+export const PAN_LUMP = -2;
+
+/** The plays of a hand card, or of the pan's Cinder: each key with its target (null: none). */
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly { readonly key: ActionKey; readonly target: number | null }[] {
-  return legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === uid ? [{ key: l.key, target: l.action.action.target as number | null }] : []));
+  return legal.flatMap((l) => {
+    const a = l.action.t === "inner" ? l.action.action : null;
+    if (a?.t === "play" && a.card === uid) return [{ key: l.key, target: a.target as number | null }];
+    const foe = uid === PAN_LUMP && a?.t === "mech" ? flungAt(a.payload) : null;
+    return foe === null ? [] : [{ key: l.key, target: foe }];
+  });
 }
 
 /** The ends of the turn the page offers: the lever at End turn, at Highball and at Wide open, by their keys. */

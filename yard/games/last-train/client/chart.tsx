@@ -15,7 +15,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseDef, CaseId, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -185,10 +185,10 @@ export const UNKNOWN_SAYS = "you see what it is when you get there";
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
-export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
+export function chartWords(map: MapFacts, act: number | null = null, bosses?: Bosses): MapFacts {
   // The last stop says who waits there, under its kind, which the chart's key explains. Regression (a player's look,
   // 2026-12-21): it said "End of the line" alone on the Devil's own chart, even when pointed at.
-  const boss = act === null ? undefined : bossName(act);
+  const boss = act === null ? undefined : bossName(act, bosses);
   return {
     ...map,
     stops: map.stops.map((s) => {
@@ -199,11 +199,14 @@ export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
   };
 }
 
+/** Who this run was dealt at the end of each act (`LtObs.bosses`); where nothing says, each act's own. */
+export type Bosses = LtObs["bosses"];
+
+/** The fight with whoever waits at the end of an act's line. */
+export const bossFight = (act: number, bosses?: Bosses): CaseDef | undefined => game.content.cases[(bosses?.[act - 1] ?? game.content.acts.find((x) => x.act === act)?.boss.fallback) as CaseId];
+
 /** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
-export function bossName(act: number): string | undefined {
-  const a = game.content.acts.find((x) => x.act === act);
-  return a === undefined ? undefined : game.content.cases[a.boss.fallback]?.name;
-}
+export const bossName = (act: number, bosses?: Bosses): string | undefined => bossFight(act, bosses)?.name;
 
 /** The trouble marks a stop can carry (content/fights.ts, a case's `marks`: story strings chart/mark/*), by trouble. */
 const TROUBLES: readonly Trouble[] = ["ahead", "alongside", "aboard"];
@@ -220,10 +223,10 @@ const marksOf = (s: object): readonly string[] => (s as { readonly marks?: reado
 export const foesOf = (s: object): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
 
 /** Who waits at the end of an act's line: his picture's key, his name and his page (null for a foe the wiki keeps to itself). */
-export function waitingAt(act: number): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {
-  const boss = game.content.acts.find((x) => x.act === act)?.boss.fallback;
-  const foe = String(boss === undefined ? "" : (game.content.cases[boss]?.enemies[0]?.enemy ?? ""));
-  return { foe, art: `char/${foe}/idle`, name: bossName(act) ?? "", page: foePage(foe) };
+export function waitingAt(act: number, bosses?: Bosses): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {
+  const boss = bossFight(act, bosses);
+  const foe = String(boss?.enemies[0]?.enemy ?? "");
+  return { foe, art: `char/${foe}/idle`, name: boss?.name ?? "", page: foePage(foe) };
 }
 
 /** Which of the open stops of one kind it is: a row's stops stand over each other. "" for the only one. */
@@ -251,10 +254,10 @@ export type Planned = Parameters<SheetProps["said"]>[2];
  * What a stop of the chart says (`map` as `chartWords` has it): what is won there, where its foes stand and how it stands
  * for her now, in its tooltip and to a screen reader.
  */
-export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned): StopSaid {
+export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned, bosses?: Bosses): StopSaid {
   const s = map.stops.find((x) => x.id === id)!;
   const last = s.kind === LAST_STOP;
-  const boss = last ? waitingAt(act) : null;
+  const boss = last ? waitingAt(act, bosses) : null;
   const word = boss !== null ? boss.name : (map.kinds[s.kind] ?? s.kind);
   const foes = marksOf(s);
   // What a fight pays stands beside its name; what any other stop is, in the line under it.
@@ -292,7 +295,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
 }
 
 /** What stands one stop on from here, on each way there is, the upper first: its sign's kind and foes, and its name as the chart says it. */
-export function oneOn(o: Observation): readonly { readonly id: string; readonly kind: string; readonly foes: Trouble | null; readonly name: string }[] {
+export function oneOn(o: Observation, bosses?: Bosses): readonly { readonly id: string; readonly kind: string; readonly foes: Trouble | null; readonly name: string }[] {
   const map: MapFacts | null = mapOf(o);
   if (map === null || map.at === null) return [];
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
@@ -300,7 +303,7 @@ export function oneOn(o: Observation): readonly { readonly id: string; readonly 
   return map.stops
     .filter((s) => to.has(s.id) && s.been === undefined && s.lifted === undefined)
     .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
-    .map((s) => ({ id: s.id, kind: s.kind, foes: foesOf(s), name: s.kind === LAST_STOP ? waitingAt(o.run.act).name : KNOWN(s) ? s.name! : (map.kinds[s.kind] ?? s.kind) }));
+    .map((s) => ({ id: s.id, kind: s.kind, foes: foesOf(s), name: s.kind === LAST_STOP ? waitingAt(o.run.act, bosses).name : KNOWN(s) ? s.name! : (map.kinds[s.kind] ?? s.kind) }));
 }
 
 /** Whether a stop is one of the road's that says its own name: an Unknown the run knows. */
@@ -812,7 +815,8 @@ export const OWES_SAID = { title: "What you owe", line: "What waits for you up t
 /** What the act's chart is drawn from, on a desk or a phone: the page's map in its words, her way on it, and the stop she runs to while the step that takes her there plays. */
 export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: number | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
   const { act } = o.run;
-  const said = chartWords(map, act);
+  const bosses = pageObs(m)?.bosses;
+  const said = chartWords(map, act, bosses);
   const now = m.shown === null ? null : (m.obs?.inner ?? null);
   const to = now !== null && now.run.act === act ? (mapOf(now)?.at ?? null) : null;
   return {
@@ -821,9 +825,9 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     map: said,
     open: parts.stops,
     phone,
-    boss: { ...waitingAt(act), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
+    boss: { ...waitingAt(act, bosses), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
-    said: (id, state, plan) => stopSaid(said, act, id, state, plan),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),

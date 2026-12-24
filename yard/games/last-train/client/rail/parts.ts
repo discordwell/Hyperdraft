@@ -126,6 +126,12 @@ export type Going = {
 
 /** The engine and tender's length at the train's largest size on the desk (layout.tsx `ENGINE_MOST`): `scale` 1. */
 export const FULL_ENGINE = 557;
+/**
+ * How far past the page's sides the land is drawn, for a heavy blow shoves the whole picture aside for a moment (the
+ * shell's director.ts `punch`, 49 px at its most). Regression (a player's look, 2026-12-24): the page's dark ground showed
+ * down its edge in that moment.
+ */
+export const SHOVED = 56;
 /** Px a ms the rail goes by at `scale` 1 while the player thinks. */
 export const CRUISE = 0.4;
 /** A highball's pace at its height, and a run's as the turn's cars fire. */

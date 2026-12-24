@@ -26,8 +26,10 @@ import { BOARDS } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
-import { presentedHand } from "../table.tsx";
+import { slice } from "../slice.tsx";
+import { PAN_LUMP, presentedHand } from "../table.tsx";
 import { hurryShows } from "../taught.tsx";
+import { COAL, COAL_MS, poursFor } from "../thrown.tsx";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -143,6 +145,22 @@ describe("the Cinders of the ash pan", () => {
     const end = laid.reduce((v, c) => (c.cue.t === "event" ? engine.fold(v, c.cue.event) : v), engine.present(s));
     expect([end.pan, engine.present(state).pan, engine.observe(state).fight!.ash!.pan]).toEqual([0, 0, 0]);
     expect(beats(laid).filter(({ b }) => b.beat === "card" && b.from === ZONE.deck)).toEqual([]);
+    // They are seen to be poured, and the first card off the new pile waits for the last of them.
+    const pours = first(laid, (b) => b.beat === "status" && b.glyph === COAL.pours);
+    expect(pours.b).toMatchObject({ who: FIG.engine, delta: 3 });
+    const deals = laid.slice(pours.i + 1).find((c) => c.beats.some((b) => b.beat === "card" && b.to === ZONE.hand))!;
+    expect(deals.at - laid[pours.i]!.at).toBeGreaterThanOrEqual(poursFor(3));
+  });
+
+  it("go up to the carriage that burns them, each before the carriage throws for it", () => {
+    const own = fightStart(game, EXAMPLE.fight);
+    own.inner.run.deck[SHOVEL as CardUid] = { ...own.inner.run.deck[SHOVEL as CardUid]!, card: card("ash_hopper") };
+    const { laid } = stepLaid(panned(steps(own, [layKey({ card: SHOVEL, flatcar: 1 })]).state, 3), "endTurn:");
+    const outs = beats(laid).filter(({ b }) => b.beat === "status" && b.glyph === COAL.out);
+    const shots = beats(laid).filter(({ b }) => b.beat === "scenery" && b.cue.startsWith("shot:"));
+    expect(outs.length).toBeGreaterThan(1);
+    expect(new Set(outs.map(({ b }) => (b as { who: string }).who))).toEqual(new Set([FIG.car(1)]));
+    expect(shots.map(({ i }) => outs.filter((o) => o.i < i).length)).toEqual(outs.map((_, n) => n + 1));
   });
 
   it("are thrown at a foe with the Slingshot on the train: a step with a name, which hits it and is taken back like a play", () => {
@@ -153,8 +171,17 @@ describe("the Cinders of the ash pan", () => {
     const key = `mech:${TRAIN}:cinder:${foe}`;
     expect(engine.observe(s).legal.map((l) => l.key as string)).toContain(key);
     expect(engine.name(engine.observe(s), key as ActionKey)).toMatch(/^Throw a Cinder from your ash pan at /);
+    // Picked up, it waits for as long as one can be thrown.
+    const aims = (at: LtState) => slice.onSettle!(engine.observe(at), slice.update(slice.init(), { t: "aim", card: PAN_LUMP }, null)).aim;
+    expect([aims(s), aims(panned(s, 0))]).toEqual([PAN_LUMP, null]);
     const { state, laid } = stepLaid(s, key);
-    expect(first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe)).b).toMatchObject({ blocked: false });
+    // It is the shot itself: it sets out at the press, and the blow lands as it gets there.
+    const out = first(laid, (b) => b.beat === "status" && b.glyph === COAL.out);
+    const hit = first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe));
+    expect([laid[out.i]!.at, laid[hit.i]!.at]).toEqual([0, COAL_MS.out]);
+    expect(out.b).toMatchObject({ who: FIG.foe(foe) });
+    expect(beats(laid).filter(({ b }) => b.beat === "scenery" && b.cue.startsWith("shot:"))).toEqual([]);
+    expect(hit.b).toMatchObject({ blocked: false });
     expect(engine.present(state).pan).toBe(1);
     const r = engine.step(s, key as ActionKey);
     expect(r.ok && engine.undoable!({ t: "inner", action: { t: "mech", id: TRAIN, payload: `cinder:${foe}` } } as never, r.log)).toBe(true);
@@ -273,7 +300,7 @@ describe("the cue table on the train's whistle", () => {
     expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
   });
 
-  it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {
+  it("leaves a felled foe behind, at its weight, the win heard with his fall, and no cut after it", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
@@ -282,7 +309,10 @@ describe("the cue table on the train's whistle", () => {
     const fell = first(laid, (b) => b.beat === "defeat");
     expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
     expect(beats(laid).some((x) => x.b.beat === "cut")).toBe(false);
-    for (const sound of ["case.closed", "scrip.in"]) expect(beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i), sound).toEqual([fell.i]);
+    const heardAt = (sound: string): readonly number[] => beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i);
+    expect(heardAt("case.closed")).toEqual([fell.i]);
+    // Regression (the look at the wagon, 2026-12-23): the money was heard a second before it was there. The page says when (going.ts `PAID_HEARD`; touch.test.tsx).
+    expect(heardAt("scrip.in")).toEqual([]);
   });
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {

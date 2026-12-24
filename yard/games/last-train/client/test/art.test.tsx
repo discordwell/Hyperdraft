@@ -370,7 +370,8 @@ describe("the glyphs", () => {
     for (const name of names) {
       const g = glyphs[name]!;
       expect(g.svg, name).toMatch(/<(path|circle|rect)\b/);
-      expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
+      // In the ink of the words beside it, but for money, had or taken: that is her card, in its own paint (the owner, 2026-12-23).
+      if (name !== "gold" && name !== "rob") expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
       expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat))*$|^Cash Cow$/);
     }
     expect(new Set(names.map((n) => glyphs[n]!.svg)).size).toBe(names.length);
