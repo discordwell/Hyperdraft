@@ -491,7 +491,7 @@ export class FightStage {
       if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null, ends(act.who));
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene), n: b.n });
-      if (b.beat === "own" && (b.move === KING_COMES || b.move === HOUSE_COMES || b.move === ADDER_COMES)) this.entrance = { who: b.who, t, ms: dur };
+      if ((b.beat === "own" && (b.move === KING_COMES || b.move === HOUSE_COMES)) || (b.beat === "arrive" && b.by?.pose === ADDER_COMES)) this.entrance = { who: b.who, t, ms: dur };
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) {
         this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
         endMusic();

@@ -1153,7 +1153,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
       // The King comes out of his gate, or in his house from beyond the stage, and the first stamps of the fight wait for him. A press goes on to where he stands.
       if (isKing(e.def) && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: KING_COMES, ms: COMES.ms } }, { beat: "own", move: (e.def as string) === HOUSED ? HOUSE_COMES : KING_COMES, who: foeFigure(e.enemy), ms: 0 }, { beat: "hold", ms: COMES.ms, press: "ends" }];
-      if ((e.def as string) === ADDER && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: ADDER_COMES, ms: SLIDES.ms, waits: SLIDES.waits } }, { beat: "own", move: ADDER_COMES, who: foeFigure(e.enemy), ms: 0 }];
+      if ((e.def as string) === ADDER && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: ADDER_COMES, ms: SLIDES.ms, waits: SLIDES.waits, behind: true } }];
       // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       if (HEAVES_UP.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "own", move: TOR_RISES, who: foeFigure(e.enemy), ms: HOLD.rises }];
@@ -1206,7 +1206,7 @@ function onPaws(def: string, uid: number, at: At): { readonly by?: OwnMove } {
   if (("level" in at && at.level === "off") || !onFours(def) || BOSS_MOVES[def] !== undefined) return {};
   const before = (at.view.inner.encounter?.enemies ?? []).filter((x) => (x.uid as unknown as number) < uid && onFours(standing(x.uid as unknown as number, at)?.id ?? "")).length;
   const goes = LIGHT.has(def) || (!HEAVY.has(def) && before % 2 === 1) ? "quick" : "heavy", { ms, waits } = GAITS[goes];
-  return { by: { pose: walksAs(goes), ms, waits } };
+  return { by: { pose: walksAs(goes), ms, waits, behind: true } };
 }
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */

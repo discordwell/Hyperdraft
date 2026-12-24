@@ -293,8 +293,6 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [CRACKS_OPEN]: () => [ask("body.stone", { gain: -9, rate: 1.5 })],
   [MASON_HAULS]: () => [ask("move.drag")],
   [MASON_RINGS]: () => [ask("course.rang", { rate: 0.7, gain: -3 })],
-  // The ground it breaks out of is the boss's own sound, which its event has; it hisses as it turns to her.
-  [ADDER_COMES]: () => [ask("wind.breath", { after: SLIDES.turns[0], rate: 1.8, gain: 1.5 })],
   // His gate goes open and stops, his staff is on the sill, his steps, and his staff again where he stands.
   [KING_COMES]: () => [
     ask("move.drag", { rate: 0.6 }), ask("course.stood", { after: COMES.open, rate: 0.6 }), ask("king.staff", { after: COMES.stands }),
@@ -360,10 +358,12 @@ const PAWS: Readonly<Record<"heavy" | "quick", { readonly rate: number; readonly
 const pawsOf = (goes: "heavy" | "quick"): readonly Ask[] =>
   landings(GAITS[goes]).map(({ ms, first }) => ask("foe.paw", { after: ms, rate: PAWS[goes].rate * (first ? 1 : 1.12), gain: PAWS[goes].gain - (first ? 0 : 4) - 5 * (1 - ms / GAITS[goes].ms) }));
 
-/** One comes in. A boss is heard as a boss and not as any foe beside it (2026-12-24: each of them asked for both at one moment); the King by his gate, the Adder by the ground it breaks and its hiss (`MOVES`). */
+/** One comes in. A boss is heard as a boss and not as any foe beside it (2026-12-24: each of them asked for both at one moment); the King by his gate (`MOVES`), the Adder by the ground it breaks and its hiss. */
 function arrivesAs(b: Extract<Beat, { readonly beat: "arrive" }>, h: Heard): readonly Ask[] {
   const foe = h.foe(b.who) ?? "", first = h.off ? undefined : COMES_FIRST[foe];
   if (first !== undefined) return [...first, ask("foe.arrive.boss", { after: THEN_STANDS })];
+  // The ground it breaks out of is the boss's own sound, which its event has; it hisses as it turns to her.
+  if (b.by?.pose === ADDER_COMES) return [ask("wind.breath", { after: SLIDES.turns[0], rate: 1.8, gain: 1.5 })];
   if (bodyOf(foe) === "boss") return [];
   const goes = goesOf(b.by?.pose);
   return goes === null || goes === "creeps" ? [ask("foe.arrive")] : pawsOf(goes);
