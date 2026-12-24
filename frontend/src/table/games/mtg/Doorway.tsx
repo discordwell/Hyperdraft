@@ -49,7 +49,7 @@ function Hangs({ l, dyes, onLies }: { l: Layout; dyes: Dyes; onLies: () => void 
       c.drawImage(of, -from, 0);
       // Darker where something is written; painted in, for a shade over all of it would be laid over every picture anew.
       const { width: w, height: h } = of;
-      for (const [x0, y0, x1, y1, ...stops] of [[0, h, 0, h * 0.76, 0.85, 0], [-from, h * 0.3, w - from, h * 0.55, 0.65, 0.38, 0.1, 0.1]] as const) {
+      for (const [x0, y0, x1, y1, ...stops] of (innerHeight > 500 ? [[0, h, 0, h * 0.8, 0.7, 0]] : [[0, h, 0, h * 0.76, 0.85, 0], [-from, h * 0.3, w - from, h * 0.55, 0.65, 0.38, 0.1, 0.1]])) {
         const shade = c.createLinearGradient(x0, y0, x1, y1);
         stops.forEach((dark, k) => shade.addColorStop(k / (stops.length - 1), `rgb(23 13 34 / ${dark})`));
         c.fillStyle = shade;
@@ -105,7 +105,7 @@ const WEAVES = 420, ROWS = 14, BEATS = 220;
 
 /** Of the deck that is chosen: what it wins with. */
 export function DeckStands({ deck: { id }, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
-  const own = useRef<HTMLSpanElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), grain = innerWidth < 700 ? 1.4 : 2;
+  const own = useRef<HTMLSpanElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), grain = innerWidth < 700 ? 1.4 : 2.6;
   const [{ now, was }, setNow] = useState<{ now: string; was: string | null }>({ now: id, was: null });
   // The next one is on the loom before the one that stands there goes.
   useEffect(() => {

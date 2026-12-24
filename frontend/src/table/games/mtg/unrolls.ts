@@ -60,6 +60,7 @@ export function unrolls(door: HTMLElement | null | undefined, l: Layout, dyes: R
     return [[one, `translate(${innerWidth * x - r.left - r.width / 2}px, ${top + y * l.u - r.bottom}px) scale(${k.toFixed(3)})`] as const];
   });
   document.body.append(layer);
+  door.dataset.left = ''; // they are on the cloth now, and nobody stays behind under it
   layer.getBoundingClientRect(); // for one moment all is where it was, or nobody would see it come
   layer.dataset.down = '';
   for (const [one, to] of steps) one.style.transform = to;
@@ -94,6 +95,7 @@ export function rolledOut(): void {
   const layer = hung;
   if (!layer) return;
   hung = null;
+  document.querySelector<HTMLElement>('.t-door[data-left]')?.removeAttribute('data-left');
   turnsBehind(null);
   layer.dataset.gone = '';
   if (layer.dataset.now === undefined) say('unravel', { gain: -4 });
