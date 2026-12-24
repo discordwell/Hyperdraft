@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@kit': path.resolve(__dirname, './src/wiki/kit'),
     },
   },
   // Serve card art assets from project root

@@ -124,6 +124,12 @@
 .mx-heaps { display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 6px 20px; }
 .mx-heaps .t-pile { width: 6.4cqh; }
 .mx-heaps .t-pile[data-empty] > :first-child { opacity: .16; }
+/* What you know lies on top of a library: face up on it, the next in front and the others out from behind it (`known.tsx`). */
+.mx-known { position: absolute; inset: 0; isolation: isolate; --out-x: -46%; --out-y: 0%; }
+.mx-known > span { position: absolute; inset: 0; cursor: pointer; transform: translate(calc(-9% + var(--out-x) * var(--nth)), calc(-7% + var(--out-y) * var(--nth))) rotate(calc(-2deg - 2deg * var(--nth))); transition: transform .3s cubic-bezier(.2, .8, .25, 1); animation: mx-known .32s cubic-bezier(.2, .8, .25, 1) backwards; }
+.mx-known > span > span { display: block; width: 100%; height: 100%; }
+@media (max-width: 700px) { .mx-known { inset: -24% 0 0 -24%; --out-x: 0%; --out-y: -38%; } } /* large enough for a finger */
+@keyframes mx-known { from { opacity: 0; translate: 0 -34%; } }
 .mx-heaps .t-pile-count { font-size: 15px; background: var(--mx-ink); color: #fff; }
 
 .mx .mx-low .t-pile-count, .mx[data-dress] .mx-low .t-pile-count { background: var(--t-bad); color: #fff; }
@@ -165,6 +171,11 @@
 .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
+/* What a card keeps in exile looks out from behind it (`under.tsx`). */
+.mx-under { position: absolute; right: 7%; top: calc(var(--w) * -.17); display: flex; gap: 4px; }
+.mx-under > span { display: block; width: calc(var(--w) * .25); aspect-ratio: 5 / 7; cursor: pointer; filter: saturate(.6) brightness(.86); animation: mx-under .4s cubic-bezier(.2, .8, .25, 1) backwards; }
+.mx-under > b { align-self: flex-start; min-width: 1.4em; padding: .1em .3em; border-radius: 1em; background: var(--mx-paper, #fff); color: var(--mx-ink, #21172a); font-size: 13px; text-align: center; }
+@keyframes mx-under { from { opacity: 0; translate: 0 40%; } }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
@@ -173,7 +184,10 @@
 .mx-comes { position: relative; display: grid; grid-template-rows: 1fr auto; width: calc(var(--w) * .62); aspect-ratio: 1; overflow: hidden; border: 3px dashed var(--mx-paper); border-radius: 10px; background: var(--mx-paper); color: var(--mx-ink); opacity: .86; }
 .mx-comes .t-painting { height: 100%; min-height: 0; } .mx-comes b { padding: .25em .4em; font: 700 max(11px, calc(var(--w) * .08))/1.1 var(--t-font); text-align: center; }
 /* Who will fall is torn from its upper edge to the middle (`Rip`), and shivers. */
-:is(.mx-unit, .mx-other):is([data-doom], [data-away]) > .t-fate { display: none; }
+:is(.mx-unit, .mx-other):is([data-doom], [data-away], [data-crosses]) > .t-fate { display: none; }
+/* Who changes sides has an arrow over the edge that is turned to where it will stand. */
+.mx-crosses { position: absolute; left: 50%; bottom: 0; z-index: 7; display: grid; place-items: center; width: max(34px, min(76px, calc(var(--w) * .36))); aspect-ratio: 1; translate: -50% 62%; border-radius: 50%; background: var(--t-good); color: #fff; box-shadow: 0 0 0 4px var(--mx-paper), 0 6px 14px rgb(0 0 0 / .45); animation: t-in .12s; }
+.mx-crosses svg { width: 68%; height: 68%; } .mx-crosses[data-to=foe] { bottom: auto; top: 0; translate: -50% -62%; background: var(--t-bad); } .mx-crosses[data-to=foe] svg { rotate: 180deg; }
 /* Who is exiled grows pale and leaves its frame. */
 .mx-gone { position: absolute; left: 50%; top: 42%; z-index: 4; display: grid; place-items: center; width: max(26px, min(58px, calc(var(--w) * .3))); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--mx-ink); color: var(--mx-paper); box-shadow: 0 0 0 2.5px var(--mx-paper), 0 4px 10px rgb(0 0 0 / .4); } .mx-gone svg { width: 66%; height: 66%; }
 :is(.mx-unit, .mx-other)[data-away]:not(.t-moving > *) > .mx-unit-in { opacity: .5; filter: grayscale(.8); }
@@ -201,6 +215,8 @@
 /* ---- blows and spells where they land: `--late` when they do, `--flew` how long they were in the air */
 .mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Before the last blow of a match (`stepsBack`): over all but whoever strikes, with a hole where it lands. */
+.mx-veil { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), #0a0f2200 58px, #0a0f22aa 150px, #0a0f22d9 360px); }
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
@@ -278,12 +294,12 @@
 .t-hand.mx-hand { position: absolute; left: 200px; right: 250px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 14px); }
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
 .mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
+.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; } .mx-small.mx-no { flex: none; min-width: 72px; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
 .mx-asked { right: 14px; bottom: 154px; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: 344px; padding: 9px 16px 10px 10px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); animation: mx-asks .26s cubic-bezier(.2, .9, .3, 1.2) backwards; }
-@keyframes mx-asks { from { opacity: 0; translate: 40px 0; } }
+@keyframes mx-asks { from { opacity: 0; translate: var(--mx-from, 40px 0); } }
 [data-busy] :is(.mx-asked, .ty-offer) { pointer-events: none; } /* answered: it only stands there until what comes of it does */
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
@@ -343,7 +359,7 @@
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
-  .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); } @keyframes mx-asks { from { opacity: 0; translate: 0 18px; } } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
+  .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); --mx-from: 0 18px; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { margin-bottom: 2px; font-size: 14px; line-height: 17px; }
   .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }

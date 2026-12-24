@@ -1,14 +1,14 @@
 {
- "commit": "21aa53d23891c0dd7f1b450d1e5138e1ab26a00c",
+ "commit": "4baa010a2d9d8457afc1a5ddc22e0834b4df3174",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-24T07:28:33Z",
+ "moved": "2026-12-24T09:49:42Z",
  "news": {
-  "said": "On a slow line the title answers a second sooner",
-  "at": "2026-12-24T06:08:49Z"
+  "said": "The title stands sooner on a slow line",
+  "at": "2026-12-24T09:49:42Z"
  }
 }

@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import random
+from itertools import count
 
-from src.ai.draft import sure
+from src.ai.draft import combat, quick, registry, sure
 from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
@@ -34,7 +35,32 @@ def test_hard_does_not_attack_itself_into_a_deadly_answer():
                       "Gorging Vulture", "Young Pyromancer", "Solemn Simulacrum"))
     s.g.obj[s.id("Vampire Nighthawk")].tapped = True
     D.apply(s.g, D.PASS)
-    assert Player(0, "hard", random.Random(3)).move(s.g) == ("attack", (s.id("Dauthi Marauder"),))
+    move = Player(0, "hard", random.Random(3)).move(s.g)
+    assert move[0] == "attack" and s.id("Dauthi Marauder") in move[1]
+    D.apply(s.g, move)
+    while s.g.active == 0:
+        D.apply(s.g, ("block", ()) if s.g.ask.kind == "block" else D.PASS)
+    while s.g.ask.kind != "attack":
+        D.apply(s.g, D.PASS)
+    theirs = combat.units(s.g, D.can_attack(s.g, 1))
+    assert combat.best_blocks(theirs, combat.ready_blockers(s.g, 0), s.g.life[0], s.g.life[1]).through < s.g.life[0]
+
+
+def test_hard_counts_what_comes_with_a_blow_when_it_blocks():
+    """Critic 9c, 2026-12-24: it let Ninja of the Deep Hours through four turns running, a card each time, with a Midnight
+    Reaper standing there. Blocked, both die, and the Reaper's side draws."""
+    s = Scene(hand=("Mortify", "Hero of Bladehold"), colours="WB", lands=4, life=21, their_life=16, theirs=("Ninja of the Deep Hours", "Pestermite+2"),
+              mine=("Midnight Reaper", "Soul Warden", "Ayli, Eternal Pilgrim"), their_hand=("Island",) * 5)
+    for name in ("Soul Warden", "Ayli, Eternal Pilgrim"):
+        s.obj(name).tapped = True
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    ninja = s.id("Ninja of the Deep Hours")
+    D.apply(s.g, ("attack", (ninja, s.id("Pestermite"))))
+    while s.g.ask.kind != "block":
+        D.apply(s.g, D.PASS)
+    assert Player(0, "hard", random.Random(3)).move(s.g) == ("block", ((s.id("Midnight Reaper"), ninja),))
 
 
 def _turn(s: Scene) -> None:
@@ -96,3 +122,21 @@ def test_the_look_for_a_win_ends_in_the_middle_of_a_long_list_of_moves(monkeypat
     monkeypatch.setattr(D, "clone", counted)
     assert sure.winning(s.g, 0, 10_000, lambda: copies[0] >= 20) is None
     assert copies[0] == 20
+
+
+def test_with_no_time_left_hard_finishes_its_turn_and_does_not_give_it_away():
+    """On a busy machine its time was up at the first look, and that is "end the turn": 18 turns of 43 in played matches (2026-12-24)."""
+    seen = 0
+    for seed in range(1, 9):
+        dice = random.Random(seed)
+        g = D.new_game((registry.deck_list("WG"), registry.deck_list("WU")), seed)
+        g.log = None
+        while g.over is None and not (g.turn > 6 and g.ask.kind == "main"):
+            D.apply(g, quick.move(g, dice))
+        if g.over is not None:
+            continue
+        hurried = Player(g.ask.seat, "hard", random.Random(1), count(0, 10).__next__)      # ten seconds have gone at every look
+        if Player(g.ask.seat, "hard", random.Random(1), lambda: 0.0).move(D.clone(g)) != D.PASS:
+            seen += 1
+            assert hurried.move(D.clone(g)) != D.PASS, (seed, g.turn)
+    assert seen >= 3

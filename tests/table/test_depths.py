@@ -12,7 +12,7 @@ import pytest
 
 from src.ai.depths.bot import LEVELS, Bot
 from src.ai.depths.port import PORT, DepthsGame, heard, move_id, turned_up
-from src.ai.depths.think import Effort, Thinker, answered, quick_move, redeal, shapes_of
+from src.ai.depths.think import Effort, Thinker, answered, quick_move, redeal, shapes_of, value, weighed
 from src.ai.depths.win import EACH, OFTEN, Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
@@ -189,6 +189,18 @@ def test_a_sunk_flagship_ends_the_match():
     s.boats["f1"].loaded = False
     C.do(s, Move("fire", "Triton", ("f1",)))
     assert s.winner == 0 and C.moves(s) == [] and PORT.outcome(DepthsGame(s)).winner == "p1"
+
+
+def test_a_flagship_sinks_once_whatever_still_stands_in_line():
+    """Two Black Sea Doctrines at the end of a turn: the first sank the Flagship, then it lay there whole, was struck and broke in
+    two again (a critic, 2026-12-24)."""
+    s = sea({"Stalker": DEEP})
+    s.sides[0].standing = [Held(f"o{i}", CARDS["Black Sea Doctrine"]) for i in range(2)]
+    s.boats["f1"].damage = 24
+    s.events = []
+    C.do(s, Move("end"))
+    assert s.winner == 0 and s.cause == "Black Sea Doctrine"
+    assert [e["kind"] for e in s.events] == ["hurt", "sunk"]
 
 
 def test_twin_screws_do_what_a_dive_does_twice():
@@ -674,6 +686,32 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
     assert doomed(s, 5000), "to end the turn at once is to lose"
     for seed in range(3):
         assert not doomed(_turn_of("hard", s, seed)[1], 5000)
+
+
+def test_hard_does_not_rise_into_the_light_that_it_makes_itself():
+    """In a match on 2026-12-24 its Carrier rose to Periscope in the first round and then lit it for good with Dawn Sortie: it took 5 for it."""
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)
+    s.sides[0].hand = [Held(name, CARDS[name]) for name in ("Periscope Sweep", "Dawn Sortie", "Drone Swarm", "Hunter-Killer", "Escort Frigate")]
+    after, _ = _turn_of("hard", s, 1)
+    assert after.turn == s.turn + 1 and not after.seen(after.boats["f0"])
+
+
+@pytest.mark.parametrize("deck", list(FLEETS))
+def test_a_hidden_flagship_is_worth_no_less_than_the_same_one_in_the_light(deck):
+    """The judge had learned it the other way round, for every fleet but one."""
+    s = _stands((deck, "deep"), 7, SURFACE, ((3, 3), (3, 3)), ((), ()), ((), ()), ((0, "f0", PERISCOPE, 15, "seen"), (1, "f1", CRUSH, 15, "seen")))
+    dark = s.copy()
+    dark.boats["f0"].found = False
+    assert value(dark, 0) >= value(s, 0)
+
+
+def test_a_flagship_goes_up_to_fire_and_not_after_it_has_fired():
+    """In the same match it lay at the Surface with its torpedo spent."""
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)
+    for loaded in (True, False):
+        s.boats["f0"].loaded = loaded
+        assert ("rise", "f0") in {(m.kind, m.source) for m in C.moves(s)}, "the rules let it either way"
+        assert (("rise", "f0") in {(m.kind, m.source) for m in weighed(s)}) is loaded
 
 
 @pytest.mark.parametrize("decks", [("wolfpack", "deep"), ("carrier", "silent"), ("deep", "carrier")])

@@ -301,7 +301,6 @@
 /* ---- pictures outside a match */
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .cats-intro { --k: 1; background: #2f716c; border-radius: inherit; min-height: 160px; }
-@media (max-width: 699px) { .wiki-pictures .t-intro-picture:has(.cats-intro) { height: 288px; } }
 .cats-intro-floor { position: absolute; inset: 40% -900px -400px; background: repeating-linear-gradient(90deg, #83698b 0 78px, #795f84 78px 80px, #8d7192 80px 156px, #6d547a 156px 158px); }
 .cats-intro-token { position: absolute; }
 .cats-intro-plate { position: absolute; translate: -50% -50%; }
@@ -331,7 +330,7 @@
 /* The door is the room, an hour before the match: its words are lettered as those of the last page, its decks are patches, and what one presses is sewn to the blanket. */
 .t-table[data-game=cats] .t-door :is(h1, strong) { color: #fff; font-weight: 800; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
 .t-table[data-game=cats] .t-door :is(.t-door-nav, .t-door-head > :not(h1), .t-seat-words > :not(strong)) { color: #fff6e2; opacity: 1; font-weight: 700; text-shadow: 0 1px 2px #2a2236, 0 0 5px #2a2236, 0 0 12px rgb(42 34 54 / .8); }
-.t-table[data-game=cats] .t-door-nav a { color: inherit; }
+.t-table[data-game=cats] .t-door-nav a:not(.t-button) { color: inherit; }
 .t-table[data-game=cats] .t-door-v { color: #fff; opacity: 1; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
 .t-table[data-game=cats] .t-seat-face { position: relative; border-radius: 18px; box-shadow: 0 8px 22px rgb(15 10 50 / .5); }
 .t-table[data-game=cats] .t-seat-face::after { content: ''; position: absolute; inset: 7px; width: auto; height: auto; border: 2px dashed rgb(255 246 226 / .8); border-radius: 12px; pointer-events: none; }
@@ -382,8 +381,24 @@
 /* The light goes out in the house that lost: over theirs, or everywhere but in the window. */
 .cats-veil { position: absolute; inset: 0; z-index: 60; background: var(--t-ground); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease-out, visibility 0s .35s; }
 .cats-veil[data-veils] { opacity: 1; visibility: visible; transition: none; }
-.cats-out { position: absolute; pointer-events: none; animation: cats-came .8s .7s ease-in both; background: rgb(24 16 58 / .56); }
-.cats-out[data-who=you] { background: none; box-shadow: 0 0 0 3000px rgb(24 16 58 / .5); }
+.cats-out { position: absolute; pointer-events: none; animation: cats-came .3s ease-out backwards; background: rgb(24 16 58); opacity: .64; transition: opacity .09s linear; }
+.cats-out[data-who=you] { background: none; box-shadow: 0 0 0 3000px rgb(24 16 58); opacity: .6; }
+.cats-out[data-light=low] { opacity: .42; }
+.cats-out[data-light=on] { opacity: 0; }
+/* The end of a match is a count (Tally.tsx): the heads of the two houses sit on the sill, each behind the plate with its points. Their shelves are empty as long. */
+.cats[data-tells] :is(.cats-boss, .cats-score) { visibility: hidden; }
+.cats-tally { position: absolute; inset: 0; z-index: 39; pointer-events: none; }
+.cats-tally-one, .cats-tally-boss, .cats-tally-plate { position: absolute; width: 0; height: 0; }
+.cats-tally-one[data-who=you] { z-index: 1; }
+.cats-tally-boss > i { position: absolute; }
+.cats-tally:is([data-act=told], [data-act=falls]) :is(i, .cats-plate) { pointer-events: auto; }
+.cats-tally-grows { position: absolute; left: 0; bottom: 0; translate: -50% 0; scale: var(--grown); transform-origin: 50% 100%; }
+.cats-tally .cats-plate { transform-origin: 50% 100%; }
+.cats-tally-plate { transition: rotate .42s cubic-bezier(.3, 1.8, .5, 1), translate .3s ease-in; }
+/* the last number stands in the light; who has less has none any more, and then lets go of it */
+.cats-tally-one[data-does=won] .cats-tally-grows { scale: calc(var(--grown) * 1.12); }
+.cats-tally-one[data-does=lost] :is(.cats-act, .cats-plate) { filter: brightness(.56) saturate(.7); }
+.cats-tally[data-act=falls] [data-does=lost] .cats-tally-plate { rotate: 9deg; translate: 6px 7px; }
 @keyframes cats-sick-word { 0% { transform: scale(.3); opacity: 0; } 9% { transform: scale(1.25); opacity: 1; } 16%, 88% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
 /* ---- the last page (Ending.tsx): the garden says it; on the blanket lies how it went, and the ways on */
 /* The room behind it stands as it stood, and tells of every cat, place and number as before: only what lies on the page itself is in the way. */
@@ -393,6 +408,7 @@
 .cats-end > * { position: absolute; }
 .cats-end-garden { display: flex; align-items: center; justify-content: center; gap: calc(34px * var(--s)); pointer-events: none; }
 .cats-end-garden :is(h2, p) { font-family: var(--t-display); font-weight: 800; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: .16em #2a2236; paint-order: stroke fill; }
+.cats-end-garden > span { position: absolute; } /* what the plates on the sill say, for who hears the page */
 .cats-end-garden h2 { display: flex; gap: .26em; }
 .cats-end-garden h2 > span { display: flex; }
 .cats-end-garden h2 i { display: block; font-style: normal; transform-origin: 50% 86%; }
