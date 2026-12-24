@@ -30,7 +30,7 @@
 /* The court makes room: it sinks and is seen from a little further off; the hand is put down. */
 .pk-field { transition: transform .62s cubic-bezier(.3, .1, .2, 1); transform-origin: 50% 0; }
 .t-table:has(.pk-final) .pk-field { transform: translateY(calc(447 * var(--u))) scale(.655); }
-.t-table:has(.pk-final) :is(.pk-chalk, .pk-conditions em, .pk-spread, .pk-asked, .pk-looked, .pk-tray) { visibility: hidden; } /* no place waits for anybody any more, and nothing is asked */
+.t-table:has(.pk-final) :is(.pk-conditions em, .pk-spread, .pk-asked, .pk-looked, .pk-tray) { visibility: hidden; } /* no place waits for anybody any more, and nothing is asked */
 .pk-hand, .pk-end { transition: transform .4s cubic-bezier(.5, 0, .8, .5), opacity .4s; }
 .t-table:has(.pk-final) :is(.pk-hand, .pk-end) { transform: translateY(60%); opacity: 0; pointer-events: none; }
 

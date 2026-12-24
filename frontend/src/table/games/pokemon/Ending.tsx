@@ -1,17 +1,23 @@
 /** The last page: the court sinks, and the big screen of the stadium is let down over it. It shows the words, why, and the Pokémon that did it. */
-import type { EndingProps } from '../../module';
+import { nameOf, toYou } from '../../Log';
+import type { EndingProps, GameModule } from '../../module';
+import { lastBlow } from './beat';
+import { withSigns } from './manual';
 import { Scan } from './Mon';
 import type { PokemonBoard } from './types';
 import './ending.css';
 
-export function Ending({ won, words, cause, told, did, record, again, decks, back }: EndingProps<PokemonBoard>) {
+export function Ending({ won, words, cause, told: said, did, record, again, decks, back, table, tell }: EndingProps<PokemonBoard> & { tell: NonNullable<GameModule<PokemonBoard>['tell']> }) {
+  // The last move may have been the answer to what the attack asked: it has no card of its own, and tells only of the Prize card.
+  const blow = did || !said ? null : lastBlow(table.steps), name = blow && nameOf(table.page!, blow.step.by!), line = blow && tell(blow.step, blow.before);
+  const card = did?.card ?? blow?.card, told = line ? <><b className="t-who" data-who={blow!.step.by}>{name}</b> {withSigns(name === 'You' ? toYou(line) : line)}</> : said;
   return (
     <div className="pk-final" data-mood={won === null ? 'none' : won ? 'won' : 'lost'}>
       <div className="pk-screen">
         <i className="pk-screen-ropes" aria-hidden />
-        <div className="pk-screen-glass" data-alone={did ? undefined : ''}>
+        <div className="pk-screen-glass" data-alone={card ? undefined : ''}>
           <i className="pk-screen-rays" aria-hidden /><i className="pk-screen-dots" aria-hidden />
-          {did && <span className="pk-screen-did"><Scan card={did.card} width={340} /></span>}
+          {card && <span className="pk-screen-did"><Scan card={card} width={340} /></span>}
           <div className="pk-screen-says">
             <h2 data-long={words.length > 9 ? '' : undefined}>{words}</h2>
             <p>{cause}</p>

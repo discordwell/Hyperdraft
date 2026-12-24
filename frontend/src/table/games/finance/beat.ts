@@ -12,6 +12,8 @@ const n0 = (v: unknown): number => num(v) ?? 0;
 const OWN = 546, THEIRS = 390;
 /** What strikes them all at once has struck, and the first of them bursts, after this many ms. */
 const HIT = 300;
+/** What ends the match without a blow is there at once: soon after it the match is over, and the banner falls a breath after it (`BREATH` in blow.ts). */
+const ENDS = 0.4;
 /** Whoever has eaten several is told of all of it. */
 const GULP = 400;
 /** Debt that brings no Attack this turn: the event after it takes the Attack away again, and that is no event to be seen. */
@@ -184,7 +186,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
         const after = falling(at, 1), paid = [raw, ...after.filter(ours)], sum = paid.reduce((all, r) => all - Number(r.n), 0);
         const { capital, capital_after_bill: left } = board[seat], string = [...falling(at, -1), ...after].filter(dies).length > 1 && !all.some((r) => r.what === 'clash');
         const then = after.some((r) => due(r) && r.seat !== seat) ? 0.25 : after.some((r) => tolls(r) && !due(r)) ? 0.3 : all[at + after.length + 1]?.ate ? 0.6 : null; // the other banner is torn right after this one, or who has eaten or takes his own is waiting
-        return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), ...(all[at + after.length + 1] || after.some((r) => tolls(r) && !due(r)) ? { [`${seat}.capital_after_bill`]: left - sum } : { [`${seat}.capital_after_bill`]: step.board[seat].capital_after_bill, tape: step.board.tape }) /* what they owed is no longer in the bill */ }, good: false, by: seat, says: `loses ${sum} Capital for the Debt of ${both(paid.map((r) => r.by!))}`, lost: sum, ends: endsIt(board, seat, sum), ...(then ? { lasts: then } : string && { lasts: 1 }) };
+        return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), ...(all[at + after.length + 1] || after.some((r) => tolls(r) && !due(r)) ? { [`${seat}.capital_after_bill`]: left - sum } : { [`${seat}.capital_after_bill`]: step.board[seat].capital_after_bill, tape: step.board.tape }) /* what they owed is no longer in the bill */ }, good: false, by: seat, says: `loses ${sum} Capital for the Debt of ${both(paid.map((r) => r.by!))}`, lost: sum, ends: endsIt(board, seat, sum), ...(endsIt(board, seat, sum) ? { lasts: ENDS } : then ? { lasts: then } : string && { lasts: 1 }) };
       }
       const left = board[seat].capital_after_bill;
       const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : { [`${seat}.capital_after_bill`]: left + n }) };
@@ -196,7 +198,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const debt = raw.why === 'rate'; // its red slips have flown there: no line is drawn to say who did it
       const says = raw.why === 'rate' ? `pays the bill of ${-n} Capital` : `${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} Capital${why}`;
       const words = raw.why === 'dry' ? 'No cards left' : undefined;
-      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: debt ? seat : source, doers: source ? [source] : [], targets: [seat], set, words, good: n > 0, by: seat, says, lost: Math.max(0, -n), ends: n < 0 && endsIt(board, seat, -n) };
+      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: debt ? seat : source, doers: source ? [source] : [], targets: [seat], set, words, good: n > 0, by: seat, says, lost: Math.max(0, -n), ends: n < 0 && endsIt(board, seat, -n), ...(n < 0 && endsIt(board, seat, -n) && { lasts: ENDS }) };
     }
     case 'bill':
       return { kind: 'owing', owes: board[seat].floor.flatMap((c) => { const its = (board.cards[c]?.debt ?? 0) * Number(raw.rate); return its > 0 ? [{ id: c, n: its }] : []; }), to: seat, lasts: 1.2 };
