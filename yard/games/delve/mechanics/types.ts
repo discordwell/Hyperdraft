@@ -679,6 +679,8 @@ export type FoeSign = {
     | "heaves" | "holds"
     /** He sets his staff on a block, for his next move. */
     | "sets"
+    /** A hit on the piece of it over this block leaves the piece `n` health; 0, the piece falls. */
+    | "piece"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -714,6 +716,8 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
+  /** It lies along the course: the health of the piece of it over each block, 0 where that has fallen (course/foes/adder.ts). */
+  pieces?: readonly number[];
   /** What one card must take from it in a Work, now, for it to give something up. */
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
@@ -746,7 +750,7 @@ export type AtBlock = {
 export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
 
 /** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */
-export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true };
+export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true; /** The block of the piece it strikes, of a foe that lies along the course. */ readonly piece?: number };
 
 /** What a hit took from a foe, for the tally: the health it had to lose, and the Guard struck off (by Break Guard too, which is no hit). */
 export type Tallied = { readonly foe: FoeRef; readonly card: number; readonly block: number; readonly width: number; readonly health: number; readonly guard: number };
@@ -769,6 +773,8 @@ export type FoesInWork = {
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
   readonly most: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
+  /** The pieces of a foe that lies along the course that a hit from blocks `from` to `to` strikes, each with the whole hit; with `every`, all it has left. Null for a foe that is one body. */
+  readonly pieces: (foe: FoeRef, from: number, to: number, every: boolean) => readonly number[] | null;
   /** Whether the foe's snap goes past any wall. */
   readonly snapsPast: (foe: FoeRef) => boolean;
   /** A card took Guard off a foe with no hit (Break Guard). */

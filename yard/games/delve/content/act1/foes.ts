@@ -32,6 +32,8 @@
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
 //   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
+// - The Adder (2026-12-24, course/foes/adder.ts): a boss of the act, as long as her row of blocks. A card strikes the piece
+//   over its own block, and it bites once for each piece left. In the hole in the mountain.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
 //   In Marl's old diggings, and where the mule is cornered.
@@ -56,7 +58,7 @@ const move = (name: string, how: HowDone | null, ...does: Op[]): Move => (how ==
 /** A foe of the act: its moves once in order (`first`, core's opener), then its cycle. */
 type Foe = {
   readonly name: string;
-  readonly role: "regular" | "elite";
+  readonly role: "regular" | "elite" | "boss";
   readonly hp: number;
   readonly night: boolean;
   /** It snaps back at Wren for this much when a card strikes it while no wall stands (CourseFoeData `snaps`). */
@@ -80,6 +82,9 @@ const SETTLE = move("Settle", null, guard(4), rise(1));
 const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
+/** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
+export const BITE = 3;
+
 const FOES = {
   stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
   // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
@@ -95,6 +100,8 @@ const FOES = {
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
+  // Her first turn sets up and her second lands. Each bite is 2 harder than the turn before, so it is no foe to wait with.
+  adder: { name: "The Adder", role: "boss", hp: 80, night: true, first: [move("Rear Up", null, rise(2))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(2))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 

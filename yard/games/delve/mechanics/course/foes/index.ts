@@ -15,6 +15,7 @@ import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
+import { adder } from "./adder.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
@@ -50,6 +51,7 @@ import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
 export const FOES: { readonly [key: string]: Foe } = {
+  adder,
   bear,
   bearer,
   climber,
@@ -432,6 +434,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     most: (foe, hit) => {
       const a = on(foe);
       return a?.foe.most?.(a.x, hit) ?? Infinity;
+    },
+    pieces: (foe, from, to, every) => {
+      const a = on(foe);
+      return a?.foe.pieces?.(a.x, from, to, every) ?? null;
     },
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });

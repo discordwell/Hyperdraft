@@ -223,7 +223,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       for (const f of all) {
         if (!x.port.foes().includes(f)) continue;
         const amount = amountAt(x.r.t, op.per, x.tier, x.s.tier) * x.port.stacks(f, op.status);
-        x.hit([f], () => amount, { ...(op.clear ? { spends: op.status } : {}), sweeps: all.length > 1 });
+        x.hit([f], () => amount, { ...(op.clear ? { spends: op.status } : {}), ...x.sweep(all) });
         if (x.port.over()) return;
       }
     },
@@ -246,7 +246,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         const k = x.port.statuses(f);
         for (let i = 0; i < k; i++) {
           if (!x.port.foes().includes(f) || x.port.over()) break;
-          x.hit([f], each, { sweeps: all.length > 1 });
+          x.hit([f], each, x.sweep(all));
         }
         if (x.port.over()) return;
       }
