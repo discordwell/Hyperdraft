@@ -1195,7 +1195,7 @@ const RING_OUT = 6;
  * go while it is held.
  */
 export function AimRing(props: { readonly figure: FigureId | "cage"; readonly box: Rect; readonly over: boolean; readonly runs?: boolean }) {
-  return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} data-aim-runs={props.runs === true ? "" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: props.over ? "var(--stroke-heavy) solid var(--focus)" : `var(--stroke) ${props.runs === true ? "solid" : "dashed"} var(--focus)`, pointerEvents: "none", zIndex: "var(--z-live)", transition: "background-color 90ms ease-out, box-shadow 90ms ease-out", ...(props.over ? { background: "color-mix(in srgb, var(--focus) 7%, transparent)", boxShadow: "0 0 26px 4px color-mix(in srgb, var(--focus) 60%, transparent), inset 0 0 40px color-mix(in srgb, var(--focus) 30%, transparent)" } : {}) }} />;
+  return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} data-aim-runs={props.runs === true ? "" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: props.over || props.runs === true ? "var(--stroke-heavy) solid var(--focus)" : "var(--stroke) dashed var(--focus)", pointerEvents: "none", zIndex: "var(--z-live)", transition: "background-color 90ms ease-out, box-shadow 90ms ease-out", ...(props.over ? { background: "color-mix(in srgb, var(--focus) 7%, transparent)", boxShadow: "0 0 26px 4px color-mix(in srgb, var(--focus) 60%, transparent), inset 0 0 40px color-mix(in srgb, var(--focus) 30%, transparent)" } : {}) }} />;
 }
 
 /**
@@ -1214,11 +1214,12 @@ const touched = (x: CageView["things"][number], then: ThingAfter | undefined): b
 /**
  * The room above the hand while a card that aims at no thing is held or dragged: a click anywhere in it plays the card
  * held (`roomClick`), and a drag let go in it plays the card dragged. Lit in his chalk to its edges for a card that is for
- * all of it (`whole`). Never a control of its own: he and the cage carry the play for a key.
+ * all of it (`whole`). Its edge alone for one that goes to the one thing there (`takes`): the thing stands clear in it.
+ * Never a control of its own: he and the cage carry the play for a key.
  */
-export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; readonly whole: boolean; readonly onClick?: () => void }) {
+export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; readonly whole: boolean; readonly takes?: boolean; readonly onClick?: () => void }) {
   if (!props.whole) return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={at(props.rect)} />;
-  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${props.over ? 14 : 7}%, transparent)`, boxShadow: `inset 0 0 ${props.over ? 120 : 90}px color-mix(in srgb, var(--focus) ${props.over ? 70 : 55}%, transparent)`, borderRadius: "var(--radius)" }} />;
+  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, borderRadius: "var(--radius)", ...(props.takes === true ? { boxShadow: props.over ? "inset 0 0 36px color-mix(in srgb, var(--focus) 45%, transparent)" : undefined } : { background: `color-mix(in srgb, var(--focus) ${props.over ? 14 : 7}%, transparent)`, boxShadow: `inset 0 0 ${props.over ? 120 : 90}px color-mix(in srgb, var(--focus) ${props.over ? 70 : 55}%, transparent)` }) }} />;
 }
 
 /** Whether a press lands on a card itself, which has its own handler, and not on a mark drawn over it. */
@@ -2010,6 +2011,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       card: designRect(cardOf((uid === pressed ? undefined : cardEls.current.get(uid)) ?? e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
       ...aimsAt(uid),
+      middle: !takesThing(playsOf(m.legal, uid)),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -2040,6 +2042,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card is over the room, where it would be played.
   const overRoom = drag !== null ? drag.over !== null : carries !== null && carries.y < l.bandTop;
   const hero = l.stands.get(HERO)!;
+  /** Whether the card would be played on this thing here, over it or over what takes it for that one. */
+  const isOver = (uid: number): boolean => (on !== null ? overRoom : playsOn !== null && uid === (landsOn(preview)?.to ?? playsOn));
   // The order of the hand's cards this turn (`keepPlaces`).
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
   // What comes with its first use, and has come (first-use.ts).
@@ -2147,7 +2151,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], runs: fates.runs, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], runs: fates.runs, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, goesTo, on, overRoom, isOver }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
@@ -2198,7 +2202,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       }}>
       <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={overRoom} whole={on!.things.length > 0} />}
-      {takesAll !== null && <RoomLit {...takesAll} whole />}
+      {takesAll !== null && <RoomLit {...takesAll} whole takes />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
@@ -2306,7 +2310,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
-            {t.stand === "loose" && (goesTo.includes(uid) || on?.things.includes(uid) === true) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} runs={fates.runs.includes(uid)} over={on !== null ? overRoom : playsOn !== null && uid === (landsOn(preview)?.to ?? playsOn)} />}
+            {t.stand === "loose" && (goesTo.includes(uid) || on?.things.includes(uid) === true) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} runs={fates.runs.includes(uid)} over={isOver(uid)} />}
           </div>
         );
       })}

@@ -415,7 +415,7 @@ describe("a card picked up, before it is over anything", () => {
     const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone"));
     expect(t.draw()).not.toMatch(/data-aim-at|data-gate="lit"/);
     const page = dragged(t, card, null);
-    expect([one, two, three].map((uid) => /border:var\(--stroke\) (\w+)/.exec(ringOf(page, thingFigure(uid!)) ?? "")?.[1])).toEqual(["solid", "dashed", "dashed"]);
+    expect([one, two, three].map((uid) => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(ringOf(page, thingFigure(uid!)) ?? "")?.[1])).toEqual(["solid", "dashed", "dashed"]);
     expect(page.match(/data-gate="lit"/g)).toHaveLength(1);
     // Over the other, it says what it does to that one.
     const on = dragged(t, card, DROP.thing(two!));
@@ -424,10 +424,14 @@ describe("a card picked up, before it is over anything", () => {
     expect(ringOf(on, thingFigure(one!))).toContain("data-aim-runs");
   });
 
-  it("lights the bare stage where that takes it, for the one thing there is, and with two of them no more than their rings", () => {
+  it.each(["desk", "phone"] as const)("lights the bare stage where that takes it, for the one thing there is, and with two of them no more than their rings, on a %s", (form) => {
+    /** Whether the stage is lit, and how many things are. */
+    const lit = (s: BeastState, over: string | null) => {
+      const page = dragged(table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone")), cardIn(s, "surprise"), over);
+      return [/data-room-lit="(\w+)"/.exec(page)?.[1], page.match(/data-aim-over/g)?.length ?? 0];
+    };
     const [one, two] = [oneThing(), twoThings()];
-    const lit = (s: BeastState, over: string | null) => /data-room-lit="(\w+)"/.exec(dragged(table(s), cardIn(s, "surprise"), over))?.[1];
-    expect([lit(one, null), lit(one, DROP.stage), lit(two, null), lit(two, DROP.stage)]).toEqual(["false", "true", undefined, undefined]);
+    expect([lit(one, null), lit(one, DROP.stage), lit(two, null), lit(two, DROP.stage)]).toEqual([["false", 0], ["true", 1], [undefined, 0], [undefined, 0]]);
   });
 
   it("knows whom its plays get in, whom they miss, and which follower none of them takes along", () => {
