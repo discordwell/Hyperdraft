@@ -432,6 +432,12 @@ def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
     return out
 
 
+def strikes(st: State, side: int, a: Attack) -> bool:
+    """Whether this attack of the front would do anything but take the turn, and lights of its own: a candle, a wound, or what else it says."""
+    b, foe = st.sides[side].front, st.sides[1 - side].front
+    return foe is None or any(blows(st, side, b, a)) or any(d.op != "harder" and (d.op, d.who) != ("unlight", "self") for d in a.does)
+
+
 def mirrored(st: State, side: int) -> int:
     """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
     return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
