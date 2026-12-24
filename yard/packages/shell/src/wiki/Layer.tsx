@@ -26,8 +26,16 @@ import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
 
-/** What the panel says: its pages, its search and its ask box. */
-export const PANEL = later(() => import("./Panel.tsx"));
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_YARD_FRAMED?: boolean;
+  }
+}
+/**
+ * What the panel says: its pages, its search and its ask box. A game with the frame has none of it: its build leaves the
+ * panel's script out (vite.config.ts), which it can tell only while the switch is written with a dot.
+ */
+export const PANEL = later(() => (import.meta.env.VITE_YARD_FRAMED === true ? Promise.reject(new Error("this game has the wiki's frame")) : import("./Panel.tsx")));
 
 /** The panel's own words (brand.md: few, said aloud). */
 export const LAYER_WORDS = { title: "Rules", plan: "Plan a run", noPlan: "No page for that here.", coming: "Loading the rules", lost: "The rules did not load.", again: "Try again" } as const;

@@ -37,32 +37,32 @@ export const CARD_H = { share: 0.3, least: 102, most: 128 } as const;
 const CARD_W_LEAST = 106;
 /**
  * The lines of a phone's page about the grip's top, in px of the page as drawn (../unit.ts; the owner's sheet, 2026-12-24):
- * how high the stone over it is, and where on that a foe's health has its foot and the landing on him its top; how far under
+ * how high the stone over it is, and where on that a foe's health and hers have their foot and the landing on him its top; how far under
  * it her cards begin, and what is left under them.
  */
-const LINES = { floor: 264, stone: 58, stands: 34, land: 28, hand: 2, foot: 7 } as const;
+const LINES = { floor: 264, stone: 58, stands: 34, hers: 19, land: 28, hand: 2, foot: 7 } as const;
+/** Her line on that stone: from here on, so high, and to so far before the joint, which is where a foe's stones begin (the owner's sheet, section 12). */
+const LINE = { from: 166, high: 38, before: 12 } as const, JOINT = 416 / 844;
 /** Along the grip: her cards from here on, past Energy, the draw pile and UNDO, and to here off the page's right edge, before the played ones and the tail. */
 const HAND = { from: 150, off: 180 } as const;
 /** The middles of the two piles there, the played one's off the page's right edge, and where UNDO ends. */
-export const PILES = { draw: 108, played: 152, undo: 150 } as const;
+export const PILES = { draw: 108, played: 152, undo: 148 } as const;
 /** The kerb over it: its iron, which the line runs on. */
 export const KERB = { iron: 30 } as const;
 /** How far over the iron the floor of a place stands: a figure's soles are drawn a little under it. */
 const FLOOR_OVER = 8;
-/**
- * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the points', which carries
- * more; and how far along the page it reaches, what she owes and her parts coming after it.
- */
-export const LINE_CELL = { points: 52, count: PHONE.tap } as const;
-const LINE_TO = 0.72;
 /** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
 export const TOP = { edge: 8, foot: 48 } as const;
 /** How high her hair stands over her wheels where she stands tallest, as a share of what she is drawn at (measured on the page). */
 const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
-/** The least a foe's part is wide: three figures of health and a little of its bar. */
-const PLATE_HOLDS = 62;
+/**
+ * The least of it each has where all of them have the room: LAND in letters with a price of three figures (land.tsx
+ * `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips had LAND's
+ * sign alone, which she had not been told yet.
+ */
+const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
 export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
@@ -104,9 +104,10 @@ export function phoneKerb(box: DesignBox): Omit<FightLayout["kerb"], "joints"> {
 /** Where the landing's strip has its top on a phone. */
 export const landTop = (l: Pick<FightLayout, "bandTop" | "u">): number => Math.round(l.bandTop - LINES.land * l.u);
 
-/** The line's rect on a phone box: the iron, from the page's margin. */
-export function phoneLine(box: DesignBox): Rect {
-  return { x: PHONE.edge, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - PHONE.edge, h: KERB.iron };
+/** Where her line lies on a phone box: on her stone, between her health and the joint. */
+function phoneLine(box: DesignBox): FightLayout["line"] {
+  const k = unitOf(box), high = Math.round(LINE.high * k), x = Math.round(LINE.from * k);
+  return { x, y: Math.round(floorOf(box) - LINES.hers * k) - high, w: Math.round(box.size.w * JOINT - LINE.before * k) - x, h: high, on: "stone" };
 }
 
 /**
@@ -128,11 +129,8 @@ function leads(enemy: string): boolean {
 /** The stage between Scuff and the foes' part, under what hangs from the top: where nobody stands and no intent is drawn. */
 export function besideHer(l: Pick<FightLayout, "hero" | "kerb">, box: DesignBox): Rect {
   const x = Math.round(l.hero.feet.x + l.hero.height * 0.55), y = TOP.foot + 2;
-  return { x, y, w: foesPart(box.size.w).from - PHONE.gap - x, h: Math.max(0, l.kerb.y - LINE_PRESS - y) };
+  return { x, y, w: foesPart(box.size.w).from - PHONE.gap - x, h: Math.max(0, l.kerb.y - y) };
 }
-/** How far over the iron the line's cells are pressed (phone/line.tsx). */
-export const LINE_PRESS = PHONE.tap - KERB.iron;
-
 /** The foes' part of a phone box, on the stage and on the stone: to the box's edge. */
 export function foesPart(w: number): { readonly from: number; readonly to: number } {
   return { from: Math.round(w * FOES_FROM), to: w - PHONE.edge };
@@ -328,7 +326,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const stoneY = kerb.y + kerb.iron;
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
-  const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
+  const apart = foes.length > 3 ? 3 : PHONE.gap;
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
   const heads = new Map(foes.map((f) => [f.uid, f.head ?? 1]));
@@ -345,22 +343,24 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
     return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };
   };
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
-  const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
-  const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
-  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
+  const joint = Math.round(W * JOINT), each = Math.min(PLATE_HOLDS + apart, (part.to - joint) / Math.max(1, order.length));
+  const mids = spread(order.map((p) => p.x), each, part.to - each / 2, joint + each / 2);
+  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? joint : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
+  // Of a crowd all are as narrow as the narrowest.
+  const most = order.length >= CROWDED ? Math.min(...[...bounds.values()].map((b) => b.hi - b.lo)) : Infinity;
   const handX = Math.round(HAND.from * k), handTo = Math.round(W - HAND.off * k);
   const places = foes.map((f) => {
     const p = byUid.get(f.uid)!, { lo, hi } = bounds.get(f.uid)!;
-    const w = Math.round(Math.max(PHONE.tap, Math.min(Math.max(PLATE_W * k, PLATE_ONE_ROW + PLATE_CHIP * (f.chips ?? 0)), hi - lo - apart)));
-    return { x: Math.round(clamp(p.x - w / 2, Math.max(part.from - PHONE.gap, lo + apart / 2), Math.min(part.to, hi - apart / 2) - w)), y: stoneY, w, h: kerb.stone - Math.round(LINES.stands * k) };
+    const w = Math.round(Math.max(PHONE.tap, Math.min(Math.max(PLATE_W * k, PLATE_ONE_ROW + PLATE_CHIP * (f.chips ?? 0)), Math.min(most, hi - lo) - apart)));
+    return { x: Math.round(clamp(p.x - w / 2, Math.max(joint + apart / 2, lo + apart / 2), Math.min(part.to, hi - apart / 2) - w)), y: stoneY, w, h: kerb.stone - Math.round(LINES.stands * k) };
   });
   const row = [...places].sort((a, b) => a.x - b.x);
   return {
     u: k,
     stage,
     bandTop,
-    kerb: { ...kerb, joints: row.map((c, i) => (i === 0 ? part.from - PHONE.gap : (row[i - 1]!.x + row[i - 1]!.w + c.x) / 2)) },
-    hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: part.from - PHONE.gap, h: kerb.stone } },
+    kerb: { ...kerb, joints: row.map((c, i) => (i === 0 ? joint : (row[i - 1]!.x + row[i - 1]!.w + c.x) / 2)) },
+    hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: line.x, h: kerb.stone } },
     foes: foes.map((f, i) => {
       const p = byUid.get(f.uid)!, plate = places[i]!;
       const landX = clamp(p.x, plate.x + LAND_HALF, plate.x + plate.w - LAND_HALF);

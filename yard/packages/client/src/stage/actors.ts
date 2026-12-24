@@ -8,9 +8,9 @@
 // on the feet, so its idle stands at the manifest's height and a pose swap
 // never moves the figure. A drawing or stand-in has its alpha measured once at
 // load instead: the feet go on the middle of the bottom rows, and one scale
-// per character, from its idle pose, makes it its height share. Nothing is
+// per character, from its idle pose, makes it its height share. No painting is
 // mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the
-// upper left in screen space).
+// upper left in screen space); two bodies are, for the length of a blow or of a run (`OTHER`, `AWAY`).
 
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset, undrawn } from "../shared/assets/resolve.ts";
@@ -32,8 +32,10 @@ import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
-import { bodyOf, bodyState, canAct, isMade, reachIn } from "./body.ts";
-import type { Body, Sample, Stride, Wound } from "./rig.ts";
+import { bodyOf, bodyState, canAct, isMade, lastOf, reachIn } from "./body.ts";
+import type { Bends, Body, Sample, Stride, Wound } from "./rig.ts";
+import type { Holds, Struck } from "./things.ts";
+import { askThings, endOf, struckIn } from "./things.ts";
 import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
@@ -134,6 +136,18 @@ export function poseShape(id: string, pose: string, act: number, kind: "char" | 
 /** The detective's blow at a foe on the floor: his only in a fight that has one (`ActorView.stoops`). */
 export const LOW = "low";
 
+/**
+ * The detective's blow with his other fist. It is the body made of his blow painted facing left, seen the other way round:
+ * there he strikes with his bandaged left and keeps the right at his chin, so both hands stay the ones they are.
+ */
+export const OTHER = "other";
+/** On the run from them: his standing body, the only one with legs of its own, seen the other way round. */
+export const AWAY = "away";
+const TURNED: Readonly<Record<string, string>> = { [OTHER]: "boot.left", [AWAY]: "idle" };
+
+/** A painting's measures seen the other way round. */
+const turned = (a: PoseArt): PoseArt => ({ ...a, left: a.width - a.right, right: a.width - a.left, feetX: a.width - a.feetX, headLeft: a.width - a.headRight, headRight: a.width - a.headLeft, ends: { left: a.ends.right, right: a.ends.left } });
+
 /** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
 export function posesOf(id: string, role: string): readonly string[] {
   if (role === "person") return ["idle"];
@@ -144,6 +158,7 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 /** The file of a figure's painting in `pose`, without its ending. */
 export function paintingFile(id: string, role: string, pose: string): string {
+  if (TURNED[pose] !== undefined) return enemyFile(id, TURNED[pose]);
   if (role !== "person") return enemyFile(id, pose);
   const row = catalogRow(`person/${id}`);
   // Someone who stands by with no painting of his own (Benny at the Gilded Bell) is the man he fights as, at rest.
@@ -276,11 +291,20 @@ export type Stance = {
   readonly from: { readonly left: number } | null;
   /** Where he is in his walk (rig.ts `strideAt`). */
   readonly stride?: Stride | null;
+  /** How deep he crouches, 0 to 1. */
+  readonly crouch?: number;
   /** The pose he is asked for that has no painting: his standing body does it by its joints (body.ts `Act`). Absent or "" for none. */
   readonly does?: string;
-  /** The blow he is winding up for (rig.ts `Wound`), and how many he has thrown. */
+  /** The blow he is winding up for (rig.ts `Wound`). */
   readonly winds?: Wound | null;
-  readonly blows?: number;
+  /** Which blow he is throwing or taking, so that one after another in the same pose starts anew. */
+  readonly blow?: number;
+  /** He is seen the other way round (`OTHER`, `AWAY`). */
+  readonly flipped?: boolean;
+  /** What his joints do over the body he stands in, as a card is played. */
+  readonly bends?: Bends | null;
+  /** What he has in his hand (things.ts), and how he strikes with it in this pose. */
+  readonly holds?: (Holds & { readonly strikes: Struck | null }) | null;
 };
 
 /** A painting's height from the floor to the crown: one who hangs off the floor is as tall as his head is high. */
@@ -365,6 +389,7 @@ export class ActorView {
       if (art === null) return true;
       this.arts.set(pose, art);
       if (pose === "idle") this.idle = art;
+      if (id === "augie" && this.solid) for (const [as, of] of Object.entries(TURNED)) if (pose === of) this.arts.set(as, turned(art));
       return false;
     }).map((pose) =>
       loadPose(id, pose, act, kind).then((art) => {
@@ -581,7 +606,7 @@ export class ActorView {
    */
   acts(pose: string): boolean {
     if (this.begun.pose === pose) return this.begun.joints;
-    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
+    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle")), lastOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
   }
 
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */
@@ -713,6 +738,7 @@ export class ActorView {
 
   /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
   askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void, role = ""): void {
+    if (this.id === "augie") askThings();
     for (const [pose, art] of this.arts) {
       if (this.asked.has(pose) || art.status !== "real") continue;
       this.asked.add(pose);
@@ -751,10 +777,14 @@ export class ActorView {
       body: s.drain > 0 ? null : s.body,
       from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
       stride: s.stride ?? null,
+      crouch: s.crouch ?? 0,
       does: act ? s.pose : "",
       // Whoever strikes is drawn back for it first, by the joints of the body he stands in: a painted blow has none of its own.
-      winds: s.winds == null ? null : this.acts(s.winds.pose) ? s.winds : { ...s.winds, pose: "attack" },
-      blows: s.blows ?? 0,
+      winds: s.winds == null ? null : (/^attack/.test(s.winds.pose) && this.acts(s.winds.pose)) || bodyOf(paintingFile(this.id, r.role, pose))?.acts[s.winds.pose] !== undefined ? s.winds : { ...s.winds, pose: "attack" },
+      blow: !can && !act ? 0 : ((/^(hit|hurt|stagger)$/.test(s.pose) ? s.taken : /^(attack\d?|contact|boot|other|low)$/.test(s.pose) ? s.blows : 0) ?? 0),
+      flipped: TURNED[pose] !== undefined,
+      bends: s.bends ?? null,
+      holds: s.holds == null ? null : { ...s.holds, strikes: struckIn(pose) },
     };
   }
 
@@ -768,8 +798,8 @@ export class ActorView {
   }
 
   /**
-   * Where what he strikes with ends toward the other side, as drawn this frame (his lean included): his fist, what it
-   * holds, or the boot of a kick, where his blow's mark sits. Of a painting with no body yet, where it reaches furthest;
+   * Where what he strikes with ends toward the other side, as drawn this frame (his lean included): his fist, or what it
+   * holds, where his blow's mark sits. Of a painting with no body yet, where it reaches furthest;
    * null until loaded.
    */
   tip(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
@@ -782,9 +812,16 @@ export class ActorView {
     // Augie at a step on his left is painted facing it.
     const toward = (r.side === 1) !== s.pose.endsWith(".left") ? "right" : "left";
     const own = this.acts(s.pose) ? null : bodyOf(paintingFile(this.id, "", s.pose));
-    const end = (own !== null ? reachIn(own, s.pose, this.faces, true) : this.reach(s.pose))?.strikes[toward];
+    // His other fist strikes to the left in its own body, which is seen the other way round.
+    const flipped = own !== null && s.pose === OTHER;
+    const end = (own !== null ? reachIn(own, s.pose, this.faces, true) : this.reach(s.pose))?.strikes[flipped ? "left" : toward];
     const up = (end?.up ?? ay - art.ends[toward]) * ks * s.sy;
-    const over = end?.x ?? art[toward] - ax;
+    const over = end === undefined ? art[toward] - ax : flipped ? -end.x : end.x;
+    const strikes = s.holds == null ? null : struckIn(s.pose);
+    if (own !== null && strikes !== null) {
+      const far = endOf(own, s.holds!.thing, strikes);
+      return { x: s.x + far.x * ks * s.sx + Math.sin(s.skew) * far.up * ks * s.sy, y: s.y - far.up * ks * s.sy };
+    }
     return { x: s.x + over * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
   }
 

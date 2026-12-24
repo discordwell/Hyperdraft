@@ -473,7 +473,13 @@ export function startScript(root: HTMLElement): void {
   const link = files?.querySelector<HTMLLinkElement>(`link[${LATER}]`);
   if (files === undefined || link == null) return;
   let begun = false;
-  const ask = () => document.head.append(files);
+  // The import map goes in by itself, first. Put in together with them, a script the browser has kept is read before the map
+  // counts, and asks for its parts by names no file has: whoever came a second time had a title that answered nothing (2026-12-24).
+  const ask = () => {
+    const map = files.querySelector('script[type="importmap"]');
+    if (map !== null) document.head.append(map);
+    document.head.append(files);
+  };
   const begin = () => {
     if (begun) return;
     begun = true;

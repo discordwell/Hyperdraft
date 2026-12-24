@@ -178,6 +178,10 @@ const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", 
 
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
 const IN_TITLE = 40;
+
+/** What a dark figure on the map says of itself. */
+export const UNMET = "You find out who it is when you get there.";
+
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
  * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, and what he does.
@@ -196,7 +200,9 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const helps = trick !== null ? trick.says : kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
   const held = s.holds === undefined ? null : quitterOf(s.holds);
   const long = says.length > IN_TITLE;
-  const line = [long ? `${capitalize(says)}.` : "", stopLine(s), who ?? "", held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
+  // A dark figure (stop-figure.tsx): a fight dealt only as she comes to it.
+  const unmet = who === null && s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true ? UNMET : "";
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
