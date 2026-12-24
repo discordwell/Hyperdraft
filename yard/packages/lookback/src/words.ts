@@ -139,8 +139,9 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
   /** Whether it is more than is told step by step. */
   const long = (steps: readonly Said<G>[]): boolean => new Set(told(steps).map((x) => x.did.do)).size > SAID_MOST;
   /**
-   * Steps in a row: one done with several cards of a name is said once, and so is a verb that goes on ("played both Cocoons,
-   * and Keelhaul on Barnacle"; the comma keeps what follows a card from the ones before it).
+   * Steps in a row: one done with several cards of a name is said once, and so is a verb that goes on, where nothing but
+   * cards follows it ("played Cocoon and Keelhaul, and ended the turn") or it is the only one ("played both Cocoons, and
+   * Keelhaul on Barnacle"; the comma keeps what follows a card from the ones before it).
    */
   const all = (steps: readonly Said<G>[], form: "do" | "did" | "done", both = false): string => {
     const once = eachOnce(told(steps).map(({ did, name }) => ({ says: did[form], name })), (x) => x.says).map(({ x: { says, name }, n }) => {
@@ -148,8 +149,15 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
       return { says: n === 1 ? says : cards === null ? `${says} ${times(n)}` : says.replace(name!, () => cards), bare: cards !== null && says.endsWith(name!) };
     });
     const verb = (says: string): string => says.slice(0, says.indexOf(" ") + 1);
-    const goesOn = once.map(({ says }, i) => i > 0 && verb(says) !== "" && verb(says) === verb(once[i - 1]!.says));
-    return listed(once.map(({ says }, i) => (goesOn[i] ? says.slice(verb(says).length) : says)), goesOn.includes(true) && !once.every((x) => x.bare) ? ", and " : " and ");
+    const runs: (typeof once)[] = [];
+    for (const x of once) {
+      const run = runs.at(-1);
+      if (run !== undefined && verb(x.says) !== "" && verb(x.says) === verb(run[0]!.says)) runs[runs.length - 1] = [...run, x];
+      else runs.push([x]);
+    }
+    const goesOn = (run: typeof once): boolean => run.length > 1 && (runs.length === 1 || run.every((x) => x.bare));
+    const parts = runs.flatMap((run) => (goesOn(run) ? [listed(run.map(({ says }, i) => (i === 0 ? says : says.slice(verb(says).length))), run.every((x) => x.bare) ? " and " : ", and ")] : run.map((x) => x.says)));
+    return listed(parts, parts.length > 1 && runs.some(goesOn) ? ", and " : " and ");
   };
   const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
 
