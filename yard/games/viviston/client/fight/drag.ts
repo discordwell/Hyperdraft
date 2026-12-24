@@ -66,6 +66,8 @@ function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
 export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rules): number {
   const b = handOf(then, a.id), gone = b === undefined || (b.on === null && (a.on !== null || a.id === m.who));
   if (m.verb === "stow" && b !== undefined && stowedIn(b) !== null && stowedIn(a) === null) return rules.power(then, b);
+  // One that slips with its last grip gone says so: a hand on a ship that is dragged to the last bay (Keelhaul: asked for so, 2026-12-24).
+  if (gone && b?.grip === 0) return 0;
   return gone ? rules.power(before, a) : rules.power(then, b, m.to !== null && b.id === m.who && holds(b, m.to) ? m.to : undefined);
 }
 
