@@ -12,7 +12,7 @@ const begun = (group: string): Fight => {
   const s = engine.starts![group]!(1), r = engine.step(s, engine.legal(engine.observe(s))[0]!.key);
   if (!r.ok) throw new Error(r.reason);
   const { page } = engine.observe(r.state);
-  if (page.at !== "fight") throw new Error(page.at);
+  if (page === undefined || !("at" in page) || page.at !== "fight") throw new Error("no fight");
   return page.fight as Fight;
 };
 const plays = (was: Fight, fight: Fight, ev: Ev) => movesOf(l, was, was.h, { fight, ev, ms: when(ev).ms } as Shown, () => null, new Map());

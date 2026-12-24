@@ -2,13 +2,15 @@
 // (board.tsx draws them, between the two layers here), its doors, and over them the sign that says how full it is. How it moves is
 // ../client/moving.ts.
 
+import { useEffect } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { NAIL, OutOfOrder, figureOf, painted, whole } from "../client/art.tsx";
 import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
-import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, risesOf, signOf, stopAt } from "./beam.ts";
+import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, people, risesOf, signOf, stopAt } from "./beam.ts";
 import { CAGE, KINDS, TRIPS } from "./foes.ts";
 import { setsDown } from "./times.ts";
 import { CABIN, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
@@ -82,6 +84,20 @@ function Him({ l }: { readonly l: Lay }) {
   );
 }
 
+/** Any press ends the scene that closes the act. The shell hurries only what follows on a turn's end, and the last one may go down at a throw of one's own. */
+function EndsAtAPress() {
+  const store = useStore();
+  useEffect(() => {
+    const ends = (e: Event): void => {
+      if (!store.getSnapshot().shell.busy) return;
+      e.stopImmediatePropagation(), e.preventDefault(), store.skipToEnd(), store.goOn();
+    };
+    for (const on of ["pointerdown", "keydown"]) addEventListener(on, ends, true);
+    return () => { for (const on of ["pointerdown", "keydown"]) removeEventListener(on, ends, true); };
+  }, [store]);
+  return null;
+}
+
 /** The doors, the frame round them and the sign: before the people. `now`: with the held act done. `end`: when the turn ends. `was`: the moment before. */
 export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null; readonly fit: Fit }) {
   const lift = f.lift!, { x, w } = cabinIn(l);
@@ -114,7 +130,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
           {ends && <OutOfOrder w={SIGN} data-his-sign="" style={{ left: hisIn(l).nail - SIGN * NAIL[0], top: 14 }} />}
         </div>
       </div>
-      {ends && <Him l={l} />}
+      {ends && <><Him l={l} /><EndsAtAPress /></>}
       {!lift.here && !goes && ev === null && (
         <div {...away} data-lift="away" role="img" aria-label={`The lift is away: back at the turn's end, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: `rotate(-2deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, boxShadow: `0 4px 10px ${INK.lacquer}` }}>
           <Trips lift={lift} />
@@ -205,6 +221,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
           <Dark w={w} is={0} />
         </div>
       </div>
+      {people(f).length === 0 && cage.lit >= all && <EndsAtAPress />}
     </>
   );
 }
