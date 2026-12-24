@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { crewRow, cubicleWide, fighting, harderCard, lightsCard } from "../client/bar.ts";
-import { apart } from "../client/fight/chains.ts";
+import { apart, winds } from "../client/fight/chains.ts";
 import { moved } from "../client/mouse.ts";
 import { stopName, whoOf } from "../client/stop.ts";
 import { GROUPS } from "../content/groups.ts";
@@ -41,6 +41,11 @@ test("an act ends at the way out, the last at the berth, and of four of a kind t
 
 test("what makes a boss fast to her is not listed at its stop as a ship of its own", () => {
   for (const boss of ["capstan", "properDistance"] as const) expect(whoOf(GROUPS[boss]!.foes.map((id) => ({ id, parts: [] })))).toEqual([{ id: boss, n: 1 }]);
+});
+
+test("a length of the chain goes in tooth by tooth, and all that ran out is out at the end", () => {
+  const seen = [0, 0.3, 0.6, 0.9, 1.2].map((t) => winds(t, 1)); expect(seen).toEqual([1, 0.75, 0.5, 0.25, 0]);
+  expect([winds(0, -4), winds(9, -4) === 0]).toEqual([-4, true]);
 });
 
 test("each hand on the chain of the Capstan has a part of its own, from her up to the press", () => {

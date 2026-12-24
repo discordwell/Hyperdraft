@@ -27,21 +27,26 @@ const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
 /** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of four falls off it, the others so long after each other; and what is left goes back behind the row. */
 const MUSTER = { sets: 0.2, there: 1.45, opens: 2.2, parts: 2.45, apart: 0.2, falls: 0.5 } as const;
-/** The Capstan throws its hook first (asked for so, 2026-12-23): that is in her after so long, and jerks her; then the ship comes in along its chain. */
-const CASTS = { flies: 0.35, bites: 0.62 } as const;
+/** The Capstan comes as it fights (asked for so, 2026-12-23): its hook is thrown out of the dark, and is in her; then the ship winds itself in, one length at a time, and stands still at once whenever one is in, until five are left.
+ *  Each is in as its link is heard to go tight (TIGHT in client/sound/capstan.ts), so long after the ship is heard; `far`: how many lengths go with it, for before the first it is out of the picture. Then its press opens as wide as it can, and shuts on nothing: that is what waits at the end of them. */
+const CASTS = { flies: 0.35, bites: 0.62, heard: 1.15, tight: [0.06, 0.2, 0.41, 0.69, 1.05], far: [2.4, 1, 1, 1, 1], goes: 0.11, opens: [2.4, 2.85], shuts: 3.0, over: 3.45 } as const;
+/** So many lengths of the chain are out before the first is in, beside those that stay out. */
+export const OUTSIDE = CASTS.far.reduce<number>((sum, n) => sum + n, 0);
 /** Appeal: when it is heard, and its wall stands so long after that; when each of its niches is light, as its ship is heard behind it (client/sound/appeal.ts), and how long that takes; and when the first ship comes out. */
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 /** Sentence (asked for so, 2026-12-24): when it is heard, from when to when its line is drawn, and the joints over it; and when the stone is there, with the first beat of what hangs in it (client/sound/sentence.ts). */
 const LINES = { heart: 0.2, heard: 0.5, line: [0.55, 1.3], joints: [1.15, 1.7], stone: [1.76, 1.9], over: 2.5 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
   sentence: { light: "lines", comes: LINES.stone[0], heard: LINES.heard, stiff: false, over: LINES.over },
-  capstan: { light: "none", comes: 1.15, heard: 1.15, stiff: false, over: 1.15 + Math.PI / GIVES },
+  capstan: { light: "none", comes: CASTS.heard, heard: CASTS.heard, stiff: false, over: CASTS.over },
   muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
   everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false, over: OVER },
 };
+/** How far the jaws of the Capstan stand open with all of its chain out (`hauls` in look/corvettes.ts). */
+const AJAR = 0.35;
 /** One that comes with a shadow is the only thing heard as it comes. */
 export const drowns = (kind: string): boolean => WAYS[kind]?.light === "shadow";
 /** Whoever comes with it sets out so long after it. */
@@ -74,12 +79,14 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : this.way.light === "lines" ? LINES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : this.way.light === "lines" ? LINES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const, ...CASTS.tight.map((at, i) => [CASTS.heard + at, { t: "tugs", id, n: i + 1 }] as const), [CASTS.shuts, { t: "clacks", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
     for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
   /** How far a hook that is thrown ahead of its ship is on its way into her, 0 to 1. */
   casts(now: number): number { return this.kind === "capstan" ? share((this.t(now) - CASTS.flies) / (CASTS.bites - CASTS.flies)) ** 1.6 : 1; }
+  /** How many lengths of its chain are still to come in before a ship that winds itself in is in its place; null: it comes in another way. */
+  hauled(now: number): number | null { if (this.kind !== "capstan") return null; const t = this.t(now) - CASTS.heard; return CASTS.tight.reduce<number>((left, at, i) => left - CASTS.far[i]! * share((t - at + CASTS.goes) / CASTS.goes) ** 2, OUTSIDE); }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
   /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0; how far its seams are open; and how many of them have fallen off it. Null: it is one ship. */
@@ -97,6 +104,11 @@ export class Entry {
   }
   /** What the Harrow does when it is there: how far it leans over her, 0 to 1, and how wide its rake stands open. Null: it hangs in its place. */
   rears(now: number): { readonly near: number; readonly open: number } | null {
+    if (this.kind === "capstan") {
+      // Its jaws snap at each link that goes in between them.
+      const t = this.t(now), { heard, tight, goes, opens, shuts, over } = CASTS, last = tight.findLast((at) => t >= heard + at - goes), snaps = last === undefined ? 0 : 0.55 * (1 - share((t - heard - last) / 0.13));
+      return { near: 0, open: t >= shuts ? AJAR * ease((t - shuts - 0.16) / (over - shuts - 0.16)) : Math.max(AJAR + snaps, AJAR + (1.35 - AJAR) * ease((t - opens[0]) / (opens[1] - opens[0]))) * (t < shuts - 0.07 ? 1 : 1 - ((t - shuts + 0.07) / 0.07) ** 2) };
+    }
     if (this.way.light !== "shadow") return null; const t = this.t(now), { leans, opens, shuts, back } = HARROW, part = ([a, b]: readonly [number, number]): number => ease((t - a) / (b - a));
     // It bends back a little before it shuts, and goes on a little as it does.
     const bites = share((t - shuts + 0.09) / 0.09) ** 2; return { near: part(leans) * (1 - part(back)) - 0.10 * ease((t - shuts + 0.35) / 0.25) * (1 - bites) + 0.10 * bites * (1 - ease((t - shuts) / 0.35)), open: part(opens) * (1 - bites) };
