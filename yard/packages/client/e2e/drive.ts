@@ -20,6 +20,13 @@ export async function byFinger(page: Page): Promise<void> {
   fingers.set(page, await finger(page, "chromium"));
 }
 
+/** The finger that works this page, or undefined where a mouse does. */
+export const fingerOf = (page: Page): Finger | undefined => fingers.get(page);
+
+/** The pages whose next action is pressed twice, one press right after the other (fidget.ts): its control's own press, and none before it. */
+const twices = new WeakSet<Page>();
+export const twice = (page: Page, on: boolean): void => void (on ? twices.add(page) : twices.delete(page));
+
 const once = (page: Page, what: Locator, position?: Point): Promise<void> => (fingers.has(page) ? what.tap(position === undefined ? {} : { position }) : what.click(position === undefined ? {} : { position }));
 
 /**
@@ -69,7 +76,12 @@ async function pressKey(page: Page, key: string): Promise<void> {
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
   // What has just come up takes no press yet (client shared/ui/aim.ts).
   await waitIdle(page);
+  if (!twices.delete(page)) return press(page, enabled);
+  const box = await enabled.boundingBox();
   await press(page, enabled);
+  if (box === null) return;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await (fingers.has(page) ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
 }
 
 async function visible(page: Page, css: string): Promise<boolean> {
@@ -187,7 +199,11 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       }
       if (sp.optionalFirst) await press(page, page.locator("[data-control=optional-first]"));
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
-      if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
+      if (await visible(page, `${sel(key)}[data-arms]`)) {
+        await pressKey(page, key);
+        // Pressed twice at once it has gone already.
+        if (!(await visible(page, sel(key)))) return;
+      }
       await pressKey(page, key);
       return;
     }
@@ -280,7 +296,17 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    case "chooseStep":
+      // A symbol comes off its step by a press on the step.
+      return press(page, page.locator(stepSel(action.step)));
     case "chooseCard": {
+      // A card asked onto the case is raised, and goes there by its SPEND, or by a press on the step it is for.
+      if (await visible(page, `[data-hand-uid="${action.card}"][data-asked="now"]`)) {
+        const at = key.split(">")[1];
+        if (!(await visible(page, `[data-hand-uid="${action.card}"][data-selected="true"]`))) await press(page, page.locator(fingers.has(page) ? `[data-hand-uid="${action.card}"]` : `[data-select="${action.card}"]`));
+        await waitIdle(page);
+        return at === undefined ? pressKey(page, key) : press(page, page.locator(stepSel(at)));
+      }
       // On a phone a card of the hand is chosen by its tab, which is no button of its own.
       const tab = page.locator(`[data-hand-uid="${action.card}"]`);
       if (fingers.has(page) && !(await visible(page, sel(key))) && (await tab.count()) > 0) await press(page, tab);
@@ -297,6 +323,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
   }
 }
+
+/** A step of the case. */
+const stepSel = (key: string): string => `[data-step-key="${key}"]`;
 
 /** A card of the deck to pick up; the press that works on it is on the card picked up. */
 const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g, "\\$&")}"]`;

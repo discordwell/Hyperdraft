@@ -169,7 +169,8 @@ export type Land = {
 /**
  * The running gear: wheels and rods on each figure's own drawing, `turned` where that is drawn left for right; true for
  * one it draws whole. `man`: where his feet are drawn this frame, and where in his drawing they are. `loop`: how the rope
- * over his head is held as he throws it, null while it is out of his hand (ropes.ts).
+ * over his head is held as he throws it, null while it is out of his hand (ropes.ts). `trips`: how far his forelegs have
+ * gone from under him, a share of his height (stumble.ts).
  */
 export type Gear = {
   /** The painted horses, cut in pieces, once they are in. */
@@ -178,7 +179,7 @@ export type Gear = {
   strideOf(art: string): Stride | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number }, loop?: Loop | null): boolean;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number; readonly struck?: number | null }, loop?: Loop | null, trips?: number): boolean;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;
   destroy(): void;

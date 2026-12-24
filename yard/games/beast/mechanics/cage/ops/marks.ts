@@ -6,7 +6,7 @@
 // - Jittery N (`jitter`, `jitterLoose`): a mark of the cage's. Each card aimed at the thing frightens it N more, once a
 //   card, at the cage's `aim` point; the stacks add, and stay until it is caged (synthesis 7). The Fright lands through
 //   the cage's own `frighten`, so it panics and runs things in as any Fright does.
-// - Starstruck's readers (`starLoose`, `scareByStar`, `unstar`): its stacks are core's (`STARSTRUCK`, content/statuses.ts:
+// - Starstruck's readers (`scareByStar`, `unstar`): its stacks are core's (`STARSTRUCK`, content/statuses.ts:
 //   no tick, no cap, B6); Meet and Greet reads them and takes them off.
 // - Cornered and the count answered (`uncount`): the times it got out are the cage's (`CageState.cornered`); Cornered's
 //   stacks are sized from them at each turn's start. The count is core's hit bonus under `COUNTED`. Both come off whole
@@ -92,9 +92,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "jitterLoose":
       for (const th of kit.reached()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
       return;
-    case "starLoose":
-      for (const th of kit.reached()) port.setStars(th.uid, th.stars + 1);
-      return;
     case "scareByStar":
       if (aim === undefined) return;
       if (aim.stars === 0) port.emit("marks:noStar", 0, aim.uid);
@@ -152,9 +149,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "jitterLoose":
       // Exact wording asked for, 2026-12-24.
       return `this fight, loose things take ${num} more Fright when aimed at`;
-    case "starLoose":
-      // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
-      return "make every loose thing Starstruck";
     case "scareByStar":
       return `frighten ${who} ${num} for each Starstruck on it`;
     case "unstar":
@@ -222,8 +216,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * k.aimed);
     case "jitterLoose":
       return fright(n * k.aimed) * LOOSE;
-    case "starLoose":
-      return HIT * (1 - STARSTRUCK_BPS / 10000) * LOOSE * MOVES;
     case "scareByStar":
       return fright(n);
     case "unstar":
@@ -300,11 +292,11 @@ function counts(): readonly CountDef[] {
       set: (es, _s, n, foe) => {
         for (const e of named(es, foe)) changeStacks(es, { unit: "enemy", uid: e.uid }, STARSTRUCK, whole(n) - starsOf(e));
       },
-      // Synthesis 7's sentence (B6: no tick, no cap). Raised by Selfie and Free Samples; Meet and Greet takes
+      // Synthesis 7's sentence (B6: no tick, no cap). Raised by Selfie; Meet and Greet takes
       // it off. Taken away, its hits land harder. Its makers named from the pack (A3 r2, TT-7). A3 r2 measured a second
       // job, a lighter push in the cage: content.count-twice read it as the bars' job (raising bars gave back what taking
       // it away took on 25 of 30 steps), so it was taken out again.
-      says: `${makersOf(["star", "starLoose"], { one: "puts", many: "put" })} it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Meet and Greet cashes it in.`,
+      says: `${makersOf(["star"], { one: "puts", many: "put" })} it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Meet and Greet cashes it in.`,
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "guards", when: "foes" }] },
       mechanic: "the cage",
     },

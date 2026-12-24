@@ -8,13 +8,13 @@ import { INK } from "../skin.tsx";
 /** How long a leaf takes, ms at normal speed: from place to place, and to the end of a run and the title. */
 export const LEAF_MS = 400, LAST_LEAF_MS = 620;
 
-/** What lies over a page and is a page itself: the story, and what an event answered. */
+/** What lies over a page and is a page itself: the story, and what an event answered, which comes about on the event's own leaf (answering.ts) and is a leaf to turn as she goes on. */
 const STORY = "over:scene", ANSWER = "over:came";
 const small = (name: string): boolean => /^(drawer|over):/.test(name) && !name.startsWith(STORY) && name !== ANSWER;
 const FRONT = ["title", "newRun"];
 
 export function turn(from: string, to: string): { readonly ms: number } | null | undefined {
-  if (FRONT.includes(from) && FRONT.includes(to)) return null;
+  if ((FRONT.includes(from) && FRONT.includes(to)) || to === ANSWER) return null;
   if (small(from) || small(to)) return undefined;
   return { ms: to === "ending" || to === "title" ? LAST_LEAF_MS : LEAF_MS };
 }

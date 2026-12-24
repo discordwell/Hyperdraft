@@ -24,7 +24,8 @@ const weeps: readonly ActionDef[] = [
   stoppedBy({ symbol: "boot", does }, action("such_nice_shoes", "Such Nice Shoes", [])),
   stoppedBy({ symbol: "key", does }, action("so_near_the_door", "So Near the Door", [])),
 ];
-const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
+/** Shown a turn ahead, on whoever is in his chair now and on his feet next turn. */
+const stands: ActionDef = { ...action("pays_his_respects", "Pays His Respects", [attack(13)], "fist"), ahead: true };
 
 const people: readonly EnemyDef[] = [
   {

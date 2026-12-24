@@ -24,6 +24,8 @@ export const IDLES = {
   sees: { adds: { head: { faces: 8, down: 9 } }, face: "mind", long: 1.9, in: 0.3, every: [4.5, 8] },
   /** What he bears held up before him, and at her through it. */
   frames: { adds: { hips: { ahead: 0.02, faces: -6 }, trunk: { bent: 9, turned: -8 }, head: { faces: -8, down: 3 }, other: { out: 0.08 }, bears: { ahead: 0.13, up: 0.07, tips: 5 } }, long: 2.8, in: 0.6, every: [6, 11] },
+  /** The hand he points with to his temple, and what he thinks of all this with it; and out at her again. */
+  wipes: { adds: { trunk: { bent: 4, turned: -4 }, head: { faces: -4, down: 14 }, other: { at: 62, out: -0.62 } }, face: "worry", long: 2.4, in: 0.45, every: [5, 9] },
 } as const satisfies Readonly<Record<string, Idle>>;
 export type IdlesBy = keyof typeof IDLES;
 

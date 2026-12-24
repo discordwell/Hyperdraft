@@ -58,7 +58,7 @@ export type Words = {
    * states every other word need not state it.
    */
   readonly eliteLead?: string;
-  /** What a sort of fight is called before the word for a fight, where a relic is for that sort alone (content `RelicDef.against`): "hard", for "your next hard case". */
+  /** What a sort of fight is called before the word for a fight: "hard", for "your next hard case" of a relic that is for that sort alone (content `RelicDef.against`), and for "a hard case" wherever else one is said. */
   readonly sorts?: Readonly<Partial<Record<CaseTier, string>>>;
   /**
    * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
@@ -396,6 +396,8 @@ export const blockWord = (w: Words): string => w.block ?? "Block";
 
 /** What the game calls a fight, mid-sentence (Words.encounter). */
 export const encounterWord = (w: Words): string => w.encounter ?? "encounter";
+/** A harder fight by the game's own word for one, "hard case"; undefined where it has none, and the engine's "elite" is said. */
+export const hardFight = (w: Words): string | undefined => (w.sorts?.elite === undefined ? undefined : `${w.sorts.elite} ${encounterWord(w)}`);
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
