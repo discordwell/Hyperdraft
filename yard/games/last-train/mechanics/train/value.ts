@@ -36,7 +36,7 @@
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
 // - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
-//   flatcar is free.
+//   flatcar is free; and the card a lay over a loaded carriage gives back to play for less (All Change!), at one more too.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -48,9 +48,9 @@
 //   it adds to the next. What the hand of a later turn would keep is not read: there it spends all it has.
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
-// - What the fight carries into the run is nothing under the built arms (promise 17: lingering earns nothing), so
-//   `runWorth` multiplies only the hooked cards' worth to the deck under fork F6's arms `run` and `flatcar` (`hooked`),
-//   and nothing else.
+// - What the fight carries into the run (promise 17: lingering earns nothing): each carriage that starts the next fight
+//   coupled (carry.ts) at `RIDES`, and under fork F6's arms `run` and `flatcar` the hooked cards' worth to the deck
+//   (`hooked`). `runWorth` multiplies both, and nothing else.
 //
 // Its size is checked by behaviour (test/value.test.ts): with it the reference player lays Coal Shovel ahead of Steam
 // Hammer on turn 1 of section 9's fight and a car behind the Hammer to take the Drag on turn 2 (a player without it finds
@@ -64,13 +64,14 @@ import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, Tra
 import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
+import { ridesOn } from "./carry.ts";
 import { besideStays } from "./foe-words/beside.ts";
 import { keepsAll, lightOn } from "./foe-words/moon.ts";
 import { enemyOpApply, foeOwn, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
-import { holding } from "./holds.ts";
+import { held, holding } from "./holds.ts";
 import { laysCost, openFlatcars } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf, trainIn } from "./port.ts";
@@ -95,6 +96,8 @@ const CHASSIS_COMMON = 50;
 /** The Cinder's kind in a `HandCard` and in the port's `card` (port.ts), and the card one taken out of the copy's ash pan is: below every one of the copy's hand. */
 const CINDER_KEY = "cinder";
 const PAN_CINDER = -1_000_000;
+/** A carriage that starts the next fight coupled: the energy it won't cost there, and the pass it does before another would. */
+const RIDES = 3;
 
 /**
  * The hand's play a turn, read from the fight's cards that are not on the train (and not junk): a play's damage and Block
@@ -172,8 +175,9 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
  * (`playRuns`). `standing`: the foes standing now.
  */
 export function needless(standing: readonly FoeView[], uid: number): boolean {
-  const role = standing.find((f) => f.uid === uid)?.role;
-  return role === "herd" || (role === "model" && standing.some((f) => f.role === "town"));
+  const foe = standing.find((f) => f.uid === uid);
+  const role = foe?.role;
+  return role === "herd" || foe?.flees === true || (role === "model" && standing.some((f) => f.role === "town"));
 }
 
 /** A foe on the copy: its health and Block, and the turns it is Flagged for. */
@@ -207,6 +211,8 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     at.discard = at.discard.filter((c) => c !== uid);
   };
   const herdOf = (uid: number): boolean => foes.some((f) => f.uid === uid && f.role === "herd");
+  /** The cards upgraded on the copy. */
+  const better = new Set<number>();
   return {
     foes: views,
     names: real.names,
@@ -223,8 +229,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     money: real.money,
     turn: () => real.turn() + at.turns,
     // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
-    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
+    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : better.has(uid) ? { ...real.card(uid), tier: 1 } : real.card(uid)),
     cost: real.cost,
+    better: (uid) => void better.add(uid),
+    hers: (uid) => uid >= 0 && real.hers(uid),
     topCard: () => null,
     discarded: () => at.discard,
     inDrawPile: () => false,
@@ -402,10 +410,12 @@ function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: nu
 }
 
 /**
- * The plays a train adds by doing the Play lines of the first cards laid each turn (language.ts `bothLines`): one of the
- * hand's on average for each, while a flatcar is free for the one that turn lays.
+ * The plays a train adds by what it makes of the cards laid each turn. By doing the Play lines of the first of them
+ * (language.ts `bothLines`): one of the hand's on average for each, while a flatcar is free for the one that turn lays. And
+ * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
-const linesAdd = (c: Copy, leaf: Leaf, k: number): number => (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0);
+const linesAdd = (c: Copy, leaf: Leaf, k: number): number =>
+  (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0) + (Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
 
 /** A turn's Block from a run: its own, and the added plays' (`extraPlays`) at the hand's Block a play. */
 const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.energy, r.draws) * h.block;
@@ -714,7 +724,7 @@ export function herds(foes: readonly FoeView[], foeBlock: (uid: number) => numbe
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
-  const carried = runWorth * hooked(es, s, ctx.t);
+  const carried = runWorth * (hooked(es, s, ctx.t) + RIDES * ridesOn(es, s).length);
   if (es.enc.outcome !== null) return carried;
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
   return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);

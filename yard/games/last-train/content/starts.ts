@@ -1,8 +1,9 @@
 // Fights the game opens by themselves, each a whole start: the run as it stands, its deck, the carriages coupled before
 // the first turn, and the fight. A link opens one (the page), and the text game by `--start <id>`; `startState` makes its
-// state with no client. There are three: the Slag Run, nine cards, four of them coupled, against a fight that sets
-// carriages alight; Milk It, Moove Over and Go Down Swinging, against a fight that goes for carriages; and the tutorial, a
-// run's own first fight with the lesson on it (client/lesson.ts).
+// state with no client. There are four: the Slag Run, nine cards, four of them coupled, against a fight that sets
+// carriages alight; Milk It, Moove Over and Go Down Swinging, against a fight that goes for carriages; Twice Cooked, All
+// Change! and Carry On, against the one that sets carriages alight again; and the tutorial, a run's own first fight with
+// the lesson on it (client/lesson.ts).
 //
 // The run is a real one: Act 2's chart is made for its seed and the fight stands on its first stop, so it is started as
 // any fight is (core `startDay`) and a run that wins it goes on up the line. The coupled carriages are on the train before
@@ -29,7 +30,7 @@ export type Start = {
   readonly rest: readonly CardKey[];
 };
 
-export type StartId = "slag" | "milk" | "tutorial";
+export type StartId = "slag" | "milk" | "cook" | "tutorial";
 
 /**
  * The Slag Run's train and deck, chosen so the first turns show what is new.
@@ -47,6 +48,10 @@ export type StartId = "slag" | "milk" | "tutorial";
  * turns, so with Go Down Swinging coupled one carriage always shows what it does as it is destroyed: Buffalo Wings hits
  * every foe, the Bull Bar gives Block and hits. The Powder Car stands last, for the Go Down Swinging in the hand: its Play
  * line twice and its own blast. Milk It has Buckshot to go before, two empty carriages, and Moove Over changes who is hit.
+ * Twice Cooked's has a carriage of each of its cards' uses: the Ladles set the front carriage alight and the one that hit
+ * hardest, and Twice Cooked stands last, so both are back a turn later, upgraded and for nothing. Dead Man's Switch in front
+ * goes first when All Change! takes the train off, and sends the rest once more. Carry On, coupled, keeps what stands ahead
+ * of it: the run goes on up the line from here, and the next fight starts with it.
  * The tutorial is the fight a player's first run opens on, with the deck and the four empty carriages he has there and one
  * of Buck's cards: a hammer that hits by itself every turn once it is laid, so the first thing taught is seen to work. It
  * is in the first hand, with cards to play at a foe and one to keep him whole.
@@ -65,6 +70,13 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
     coupled: ["buffalo_wings", "go_down_swinging", "bull_bar", "powder_car"],
     hand: ["milk_it", "moove_over", "go_down_swinging", "buckshot", "headbutt"],
     rest: ["milk_it", "moove_over", "cowhand", "straw_cow", "cowcatcher", "rivet_gun", "trip_hammer", "headbutt", "headbutt", "brace", "brace", "brace"],
+  },
+  cook: {
+    fight: "a2_slag",
+    flatcars: 6,
+    coupled: ["dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
+    hand: ["all_change", "carry_on", "twice_cooked", "trip_hammer", "headbutt"],
+    rest: ["all_change", "carry_on", "cowhand", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
   },
   tutorial: {
     fight: "a1_heelers",
@@ -104,7 +116,7 @@ function standing(game: Game, start: Start): Game {
 }
 
 /** Each start as the text game opens it (`--start <id>`): its state on a seed and a difficulty. */
-export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty), milk: (game, runSeed, difficulty) => startState(game, "milk", runSeed, difficulty), tutorial: (game, runSeed, difficulty) => startState(game, "tutorial", runSeed, difficulty) };
+export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty), milk: (game, runSeed, difficulty) => startState(game, "milk", runSeed, difficulty), cook: (game, runSeed, difficulty) => startState(game, "cook", runSeed, difficulty), tutorial: (game, runSeed, difficulty) => startState(game, "tutorial", runSeed, difficulty) };
 
 /** The start's run as it comes to its fight, on a seed and a difficulty: its deck, its train and its act's map, with nothing met yet. */
 export function startRun(game: Game, id: StartId, runSeed: number, difficulty: Difficulty = "regular"): GameState {

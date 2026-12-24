@@ -207,6 +207,8 @@ export function fakePort(f: FakeFight): TrainPort {
       const c = f.cards.get(uid)!;
       give(c.key, c.tier, c.cinder, n);
     },
+    better: (uid) => void f.cards.set(uid, { ...f.cards.get(uid)!, tier: 1 }),
+    hers: (uid) => f.cards.get(uid)?.cinder === false,
     gainEnergy: (n) => {
       f.energy += n;
       f.log.push({ e: "energy", n });

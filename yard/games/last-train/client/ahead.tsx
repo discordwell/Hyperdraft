@@ -567,8 +567,8 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   );
 }
 
-/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand. */
-export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean };
+/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand, and upgraded. */
+export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean; readonly better?: true };
 /**
  * When a card's carriage will be gone, by the turn the page shows; a carriage alight now keeps its mark while nothing is
  * forecast (`alight`: how many of the player's turns' ends it has left, the train's own count).
@@ -579,7 +579,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
+export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? `, and its card comes back to your hand${better === true ? " upgraded" : ""}` : ""}. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -592,7 +592,7 @@ const MARK = { desk: { h: 20, px: 15.5 }, phone: { h: 16, px: 12 } } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number, a part of the card it lies on: a
  * flame, hot for one that burns up as this turn ends, an hourglass by it for next turn's, a hand for a card that comes
- * back to it; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
+ * back to it, with a "+" for one that comes back upgraded; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
  */
 export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; readonly times: number; readonly chip: Rect }) {
   const { chip, gone } = props;
@@ -605,6 +605,23 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
+      {gone.back && gone.better === true && <span data-gone-better="" className="display" style={{ fontSize: look.px, marginLeft: -2 }}>+</span>}
+    </span>
+  );
+}
+
+/**
+ * The luggage label on a carriage that starts the next fight coupled, hung at the top right corner of its card, clear of
+ * the cows' and of its fire's mark; with the draw pile's sign on one that will find no carriage there and goes into that pile.
+ */
+export function StaysMark(props: { readonly stands: boolean }) {
+  const look = MARK[useForm()];
+  const said = { title: "Luggage label", line: props.stands ? "When you win, this carriage starts the next fight coupled." : "When you win, there is no carriage for it in the next fight: its card goes into your draw pile." };
+  const tip = useTip(said, { focusable: false, page: "c:carry_on" });
+  return (
+    <span {...tip} data-stays={props.stands ? "train" : "draw"} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -9, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)", lineHeight: 1, zIndex: 1 }}>
+      <Glyph name="label" size={look.px} />
+      {!props.stands && <Glyph name="draw" size={look.px} />}
     </span>
   );
 }

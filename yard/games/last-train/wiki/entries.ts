@@ -114,7 +114,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "spider reel wire legs metal drum",
   },
   fence: {
-    rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops.`,
+    rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops. Once every other foe is down, it leaves.`,
     looks: "scarecrow coat hat barbed wire gate cloak",
   },
   repo_man: {
@@ -219,7 +219,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "cannon gift ribbon gun present",
   },
   mail_van: {
-    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger.",
+    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger. Once every other foe is down, it leaves.",
     looks: "present box parcel gift wagon",
   },
   drover: {

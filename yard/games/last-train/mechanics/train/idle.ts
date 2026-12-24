@@ -55,6 +55,7 @@ function lacks(ctx: TrainCtx, a: Act, d: Doing, card: number): string | null {
     case "sitOut":
     case "light":
     case "tune":
+    case "carry":
     case "copy":
     case "cows":
     case "gather": {
@@ -63,6 +64,8 @@ function lacks(ctx: TrainCtx, a: Act, d: Doing, card: number): string | null {
       if (carriages(ctx, a.who, { flatcar: null, card: null, heard: null }).length === 0) return a.who === "cowed" ? "No carriage has a cow aboard" : a.who === "heaters" ? "No carriage has just generated Heat" : null;
       return a.do === "light" ? "What it would set alight is alight already" : null;
     }
+    case "change":
+      return Object.keys(loadedCars(ctx)).length === 0 ? "No carriage is coupled yet" : null;
     case "couple":
       return noneToCouple(ctx, a.from);
     case "burn":

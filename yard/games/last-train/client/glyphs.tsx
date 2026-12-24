@@ -129,6 +129,10 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   "play-line": { svg: `${fill("M4.500 2h15v9.500H4.500Z")}${line("M5.600 15v6h12.800v-6", 2.2)}${line("M4.800 13.200h.1M9.600 13.200h.1M14.400 13.200h.1M19.200 13.200h.1", 1.8)}`, title: "Play line" },
   // A carriage moved to another place.
   move: { svg: `${FLATCAR}${line("M5 7.5h14M8 4L4.500 7.500 8 11M16 4l3.500 3.500L16 11", 2.2)}`, title: "Move a carriage" },
+  // Up into the hand and down onto the train.
+  change: { svg: `${FLATCAR}${line("M8 12V2.500M4.500 6L8 2.500L11.500 6M16 2.500V12M12.500 8.500L16 12L19.500 8.500", 2.2)}`, title: "Hand and train change places" },
+  // A luggage label on its string: a carriage that stays coupled for the next fight.
+  label: { svg: `<path d="M8 6.500h13.500v11H8l-4.700-5.500Z" fill="currentColor"/><circle cx="7.800" cy="12" r="1.500" fill="var(--plate)"/>${line("M7.800 12C5 9 3.500 6 2 2.500", 1.6)}`, title: "Stays for the next fight" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).

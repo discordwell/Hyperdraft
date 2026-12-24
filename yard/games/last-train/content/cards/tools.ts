@@ -198,8 +198,9 @@ export const TOOLS_CARDS = {
       [{ do: "on", hears: "turnStart", then: [{ do: "couple", from: "draw", n: 2 }] }],
     ],
   },
+  // All Change! has its place in the offers since 24 December 2026.
   loading_dock: {
-    name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
+    name: "Loading Dock", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
@@ -208,6 +209,29 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "laidTimes", n: 3 }],
       [{ do: "while", what: "laidTimes", n: 4 }],
     ],
+  },
+  all_change: {
+    name: "All Change!", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "change" }],
+      [{ do: "change", less: 1 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "swingLay", less: 1 }],
+      [{ do: "while", what: "swingLay", less: "all" }],
+    ],
+  },
+  carry_on: {
+    name: "Carry On", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "activate", who: { first: 1 } }, { do: "carry", who: { first: 1 } }],
+      [{ do: "activate", who: { first: 2 } }, { do: "carry", who: { first: 2 } }],
+    ],
+    coupled: [
+      [{ do: "while", what: "carriesOn", who: "ahead" }],
+      [{ do: "while", what: "carriesOn", who: "allAhead" }],
+    ],
+    own: { played: ["Your front carriage activates, and starts the next fight coupled.", "Your two front carriages activate, and start the next fight coupled."] },
   },
   golden_calf: {
     name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",

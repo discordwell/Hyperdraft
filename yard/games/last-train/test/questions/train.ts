@@ -154,7 +154,7 @@ export const PROOFS: Proofs = {
   // ---- the train --------------------------------------------------------------------------------------------------------
   "train-keeps": {
     says: "no",
-    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw.",
+    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw. With a Carry On coupled behind it, both start the next fight coupled.",
     plays: [
       {
         setup: bull([c("Head", "headbutt"), ...spares(4), ...BLAST, ...many("Back", "brace", 4)]),
@@ -166,6 +166,10 @@ export const PROOFS: Proofs = {
           nextFight,
           now(seen("free", t.startFlatcars), car(1, null), outOfDraw()),
         ],
+      },
+      {
+        setup: bull([c("Head", "headbutt"), c("Carry", "carry_on"), ...spares(3), ...BLAST, ...many("Back", "brace", 4)]),
+        script: [end("{Head}@1,{Carry}@2"), ...blast("Bull"), now({ check: "ended", result: "victory" }), nextFight, now(car(1, "headbutt"), car(2, "carry_on"), outOfDraw("Head", "Carry"))],
       },
     ],
   },

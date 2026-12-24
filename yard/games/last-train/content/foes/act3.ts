@@ -94,7 +94,7 @@ export const ACT3_FOES = {
   // It stops the third carriage for the turn the engine delivers in; it has no hit of its own. What it posts is worth most
   // to the Gun Van's many. grown: 64; 9, and +1 for all
   mail_van: {
-    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside" },
+    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside", flees: true },
     cycle: [move("Dead Letter", null, [word("freeze:third")]), move("Postage Paid", null, [everyFoe(2), block(6)])],
   },
   // ---- the hard fights ----

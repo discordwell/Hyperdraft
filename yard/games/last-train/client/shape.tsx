@@ -162,6 +162,8 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
+  /** The cards that start the next fight coupled if this one is won, the cards laid coupled first, each on its carriage; `stands` false: there is no place for it there, and it goes into the draw pile. Absent: none (carry.ts `ridesNext`). */
+  readonly stays?: readonly { readonly card: number; readonly flatcar: number; readonly stands: boolean }[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -587,7 +589,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
