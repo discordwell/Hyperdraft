@@ -21,6 +21,8 @@ const wiki: Entries = {
   fights: [{ id: "beach", name: "The Beach", act: 1, kind: "boss", rows: [{ foe: "crab", regular: { turns: [{ name: "Snap", signs: [{ sign: "hit", n: "9", say: "Hits you for 9" }] }] } }] }],
   pages: [{ id: "offers", name: "What you are offered", text: ["Each card after a fight is 60% common, 35% uncommon and 5% rare."], asks: ["how rare", "odds"] }],
   aims: { back: "your back carriage" },
+  plans: [{ name: "Behind a wall", text: ["Let them tire themselves out."], begins: ["c:low_wall"] }],
+  mistakes: [{ head: "You burn all the coal at once.", text: "Every shovel adds [[t:drag|weight]]." }],
   asks: [
     { id: "take-back", on: "t:drag", q: "Can I take back a card I laid?", a: "Yes, until you end your turn.", also: ["I laid the wrong card", "how do I take a card back off a carriage"] },
     { id: "lose-back", on: "t:drag", q: "If two of them go for my back carriage, do I lose two?", a: "No.", also: ["do two hits destroy two carriages"] },
@@ -76,6 +78,14 @@ describe("what a player types", () => {
   it("answers what a word means with the word itself", () => {
     const s = shown("what is drag")!;
     expect([s.asksFirst, s.groups[0]?.section, s.groups[0]?.hits[0]?.doc.to]).toEqual([false, "words", "t:drag"]);
+  });
+
+  // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
+  it("finds a hint by its own words, and by the name of what it is about beside that thing itself", () => {
+    const hints = (line: string) => shown(line)!.groups.find((g) => g.section === "hints")?.hits.map((h) => h.doc.to);
+    expect([hints("coal"), hints("shovel"), hints("tire themselves out")]).toEqual([["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=behind-a-wall"]]);
+    expect([hints("low wall"), hints("drag")]).toEqual([["/hints?hint=behind-a-wall"], ["/hints?hint=you-burn-all-the-coal-at-once"]]);
+    expect([first("low wall"), first("drag")]).toEqual(["c:low_wall", "t:drag"]);
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {

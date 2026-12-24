@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { Course, FightEntry, FightRow, FoeEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import { Copy, Door, Exact, Ground, HardSwitch, Head, Pic, Plain, SmallAsks, To, TurnSigns, Txt, WordList, cls, useShut } from "../bits.tsx";
-import { actName, actsOf, courseOf, entry, gangsOf, groundOf, headOf, neighbours, openings, pct } from "../made.ts";
+import { actName, actsOf, apartIn, courseOf, entry, gangsOf, groundOf, headOf, neighbours, openings, pct } from "../made.ts";
 import type { LitPage } from "../state.ts";
 import { reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
@@ -19,7 +19,7 @@ const TALL = { desk: { plain: 130, helper: 104, hard: 168, boss: 226 }, phone: {
 const BADGE: Readonly<Record<FightEntry["kind"], string | null>> = { first: null, plain: null, hard: "Hard fight", boss: "Boss" };
 
 export function FoesPage() {
-  const { w, form, reached, lost } = useFrame();
+  const { w, form, hard, reached, lost } = useFrame();
   const { opened } = useReading();
   const shut = useShut();
   return (
@@ -29,7 +29,8 @@ export function FoesPage() {
       </Head>
       {lost != null && lost.fight === null && <lost.Button />}
       {actsOf(w).map((act) => {
-        const ahead = act > reached.act && !opened.has(`act:${act}`);
+        const ahead = act > reached.act && !opened.has(`act:${act}`), gangs = gangsOf(w, act);
+        const apart = apartIn(w, gangs.flatMap((g) => g.foes.map(({ id }) => `e:${id}`)), hard);
         return (
           <section key={act} className="wk-act">
             <Ground pic={groundOf(w, act)} />
@@ -38,19 +39,21 @@ export function FoesPage() {
               {actName(w, act)}
             </h2>
             <div className="wk-gangs">
-              {gangsOf(w, act).map((g, i) => {
+              {gangs.map((g, i) => {
                 const badge = g.fight === null ? null : BADGE[g.fight.kind];
                 return (
                   <div key={g.fight?.id ?? i} className="wk-gang">
                     {g.foes.map(({ id, n }) => {
                       const f = entry(w, "e", id)!, hidden = shut(w.at.get(`e:${id}`));
                       const size = TALL[form][f.role];
+                      const beside = hidden === null ? apart.get(`e:${id}`) : undefined;
                       const drawn = (name: string) => (
                         <>
                           <Pic pic={`e:${id}`} w={size} h={size} alt={hidden === null ? f.name : ""} />
                           <b>
                             {name}
                             {n > 1 && <i> ×{n}</i>}
+                            {beside !== undefined && <i className="wk-apart">{beside}</i>}
                           </b>
                         </>
                       );
