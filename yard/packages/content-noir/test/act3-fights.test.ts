@@ -1017,6 +1017,17 @@ describe("the Reading Room", () => {
     expect(lost(start("the_reading_room", PUNCH))).toBe(0);
   });
 
+  // Regression (2026-12-24): a card that would go off in your hand was the one burned, and the fire's own blow was called that card's.
+  it("on Hard what the fire hits for is the fire's, and what goes off in your hand is each card's own", () => {
+    const s = start("the_reading_room", noir.content.cards["lit_stick" as CardDef["id"]]!, [], 900, [], "hard");
+    const { hand, incoming } = seen(s);
+    const each = incoming.fromHand![0]!.total;
+    expect(incoming.fromHand!.map((x) => [x.card, x.total])).toEqual(hand.slice(1).map((c) => [c.uid, each]));
+    const heat = seen(start("the_reading_room", NOTHING, [], 900, [], "hard")).incoming.early!.total;
+    expect(incoming.early!.total).toBe(heat);
+    expect(s.run.hp - act(s, "endTurn:").run.hp).toBe(incoming.lost);
+  });
+
   it("pays ten for every book left, and the burned card is out of the deck", () => {
     let s = start("the_reading_room", PUNCH);
     const before = size(s);
