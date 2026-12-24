@@ -290,7 +290,7 @@ export type Told = {
   readonly felled?: { readonly ms: number; readonly left: number; readonly up?: number; readonly back?: true };
   /** What it will strike with next, as the scene has it (game.ts StageFigure `ready`). */
   readonly ready?: string;
-  /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`), for one that answers with its own body. */
+  /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`). */
   readonly mood?: Readonly<Record<string, number>>;
   /** The picture it has up for all to see, by its address (game.ts StageFigure `shows`). */
   readonly shows?: string;
@@ -353,6 +353,8 @@ const RIDES_FROM = 0.6, RIDES_CLEAR = 0.3;
 const GUARDED_MS = 240;
 /** A body going home on its own legs takes this much longer over each stride than on its way to a blow. */
 const HOMEWARD = 1.4;
+/** The longest a stride is on the way in, ms, and how much harder than those before it the last of them jolts the ground. */
+const LONG_STRIDE = 240, LAST_JOLT = 1.3;
 /** How long it is told of a way it has come to the end of. */
 const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
@@ -1600,7 +1602,9 @@ export class Director {
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
-    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    // On legs of its own it takes two strides at the least, each as long as they are.
+    const gait = this.env.gait?.(r.who) ?? null;
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width), gait === null || r.looks.enters !== undefined ? 0 : 2 * Math.min(gait.stride, LONG_STRIDE));
     if (r.looks.enters === "slides") {
       // On from the edge with no step, slowing as it comes to its place (a car coupled on).
       r.slot.place(start);
@@ -1611,10 +1615,9 @@ export class Director {
       return;
     }
     const glides = r.looks.enters === "glides";
-    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-    const gait = glides ? ease.soft : strides(steps);
+    const steps = Math.max(gait === null ? 1 : 2, Math.round(ms / this.strideMs(r)));
     r.slot.place(start);
-    r.slot.to(t, ms, x, gait);
+    r.slot.to(t, ms, x, glides ? ease.soft : strides(steps));
     if (glides) r.walked = { t0: t, of: ms };
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
@@ -1746,6 +1749,7 @@ export class Director {
         return;
       case "arrive":
         this.arrive(b.who, b.from, t, b.out, b.by);
+        if (b.drops !== undefined) this.punch(t, 1, 0.01, b.drops);
         return;
       case "defeat": {
         // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
@@ -2122,7 +2126,9 @@ export class Director {
     if (gait !== null) {
       r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: 0, own: true };
       if (gait.jolt > 0) for (let k = 1; k <= steps; k++) {
-        this.punch(t0 + (k * ms) / steps, r.side, 0.3 * gait.jolt, gait.jolt);
+        // It comes down on the last of them with all it has, and stands.
+        const jolt = gait.jolt * (k === steps ? LAST_JOLT : 1);
+        this.punch(t0 + (k * ms) / steps, r.side, 0.3 * jolt, jolt);
         this.dust(r, t0 + (k * ms) / steps, 0.7);
       }
       return;
@@ -2586,7 +2592,7 @@ export class Director {
 
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
-    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
+    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood;
     const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
     const ready = !r.staysReady && r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
     const body = ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(ready === null ? {} : { ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };

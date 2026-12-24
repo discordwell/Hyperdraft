@@ -28,7 +28,7 @@ import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { energyOver, onceOff, readerNow, staleKind } from "./cardop.ts";
-import { comesHidden, fixedByNow, GOLDER, listens, plainCounts, wouldFix } from "./effects.ts";
+import { comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
@@ -196,7 +196,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   else if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
-  const fixes = hand === null ? null : fixesNow(es, s);
+  const fixes = hand === null ? null : fixWords(es, wouldFix(es, s));
   if (hand !== null) words.push(handWords(hand), ...(fixes === null ? [] : [fixes.says]));
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
@@ -257,22 +257,12 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   if (costs !== null) words.push(costs.says);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
-  const fixes = hand === null ? null : fixesNow(es, s);
+  const fixes = hand === null ? null : fixWords(es, wouldFix(es, s));
   if (hand !== null) words.push(handWords(hand), ...(fixes === null ? [] : [fixes.says]));
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
-}
-
-/** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed by now has more points, each time it is asked for. */
-function fixesNow(es: EncSim, s: LineState): { readonly of: readonly number[]; readonly says: string } | null {
-  const all = wouldFix(es, s), of = [...new Set(all)], not = of.filter((uid) => !fixedByNow(es, uid));
-  const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (not.includes(uid) ? 1 : 0));
-  const sizes = [...new Set(of.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: of.filter((uid) => more(uid) === n) }));
-  const names = (uids: readonly number[]): string => andList(uids.map((uid) => cardName(es, uid)));
-  const says = [...(not.length === 0 ? [] : [`${names(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...sizes.map(({ n, uids }) => `${names(uids)} ${uids.length === 1 ? "has" : "have"} ${n} more points for good`)];
-  return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. Not of one whose debt she lets go with it: he leaves (`go`). */

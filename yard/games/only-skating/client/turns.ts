@@ -3,6 +3,7 @@
 // right, and going back runs the other way. Each turn's time is here and its look; the times are ms at Normal.
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { CURVE, PACE } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 
@@ -66,14 +67,31 @@ const RIDE_SHEET = `
 
 /** Off the map the next page opens out of the ring she has stopped in (ride.tsx sets where that is). */
 const RING_MS = 300;
-const intoRing = `html[data-turn-from="run"]:not([data-turn-to^="drawer:"], [data-turn-to^="over:"])`;
+const intoRing = `html[data-turn-from="run"]:is(:not([data-turn-to^="drawer:"], [data-turn-to^="over:"]), [data-turn-to^="over:${SCENE_OVER}"])`;
 const OLD = "::view-transition-old(root)";
+
+/**
+ * A picture of the story is a page of its own, and is never faded in: it stands whole behind the page that goes, which
+ * rides off to the left as one sheet and uncovers it from the right. So goes the last of them too, down to its lower edge,
+ * and what comes stands still under it; two after one another cross in their own place (story-page.tsx).
+ */
+const PASSES_MS = 300;
+/** How a page rides off as one sheet: off at once, and slower as its last edge goes. */
+const SHEET = "cubic-bezier(.3,.35,.4,1)";
+const isPicture = (page: string): boolean => page === "intro" || page.startsWith(`over:${SCENE_OVER}`);
+const ofPicture = (end: "from" | "to"): string => `:is([data-turn-${end}="intro"], [data-turn-${end}^="over:${SCENE_OVER}"])`;
+const elsewhere = (end: "from" | "to"): string => `:not(${["title", "newRun", "run", "intro"].filter((p) => end === "from" || p === "title" || p === "newRun").map((p) => `[data-turn-${end}="${p}"]`).join(", ")}, [data-turn-${end}^="over:"], [data-turn-${end}^="drawer:"])`;
+const passes = `
+html${ofPicture("from")}${elsewhere("to")}${OLD}, html${ofPicture("to")}${elsewhere("from")}${OLD} { animation: skate-passes var(--turn-ms) ${SHEET} both; }
+@keyframes skate-passes { to { translate: var(--off, -100vw) 0; } }
+@keyframes skate-slips { from { opacity: 0; translate: -64px 0; } }
+`;
 
 /**
  * Every other page of a run: what is over goes off to the left and what comes rides in from the right; out of a shop's or a
  * Rest's own page it runs the other way. The kerb stands still through all of it.
  */
-const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
+const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="intro"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
 /** What stands still: the kerb with the way on over it, the signs at the corner, and UNDO's list, over which each page she points at is shown. */
 const PAGE = '[data-region="app"]', LIST = '[data-region="way-back"]', BAR = `:is([data-region="kerb"], [data-region="tail"], [data-region="corner"], ${LIST})`;
@@ -84,6 +102,9 @@ ${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
 ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
 ${within}${BACK}${OLD} { --off: 72px; }
+/* Where the ground itself is another, it goes as one sheet, and what stands behind it is uncovered from the side it comes from. */
+${within}:is([data-turn-from="fight"], [data-turn-to="run"])${OLD} { --off: -100vw; animation: skate-passes var(--turn-ms) ${SHEET} both; }
+${within}${BACK}[data-turn-to="run"]${OLD} { --off: 100vw; }
 ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
 /* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
@@ -101,6 +122,8 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
 const TURNED = 240;
+/** How long the page after a fight has been coming when the first of them sets out for it: they ride in with it. */
+export const DEALT_AFTER = 60;
 export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
 /** A card's back: a wheel, seen from its side, as large on a card of any size. */
 const WHEEL = "radial-gradient(circle closest-side, var(--card-frame) 0 7%, transparent 8% 19%, var(--card-frame) 20% 22.5%, transparent 23.5% 48%, var(--card-frame) 49% 53%, transparent 54%)";
@@ -147,6 +170,7 @@ html[data-waits] body::after { content: ""; position: fixed; inset: auto auto 0 
 export const TURNS = `
 ${RIDE_SHEET}
 ${waits}
+${passes}
 ${pages}
 ${back}
 ${deals}
@@ -165,5 +189,7 @@ export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (fro
   if (to.startsWith("drawer:")) return { ms: PACE.flip };
   if (from.startsWith("drawer:")) return { ms: PACE.letGo };
   if (from === "newRun" || from === "title") return { ms: BEHIND_MS };
-  return from === "run" && !to.startsWith("over:") ? { ms: RING_MS } : undefined;
+  if (isPicture(from) && isPicture(to)) return null;
+  if (from === "run" && (isPicture(to) || !to.startsWith("over:"))) return { ms: RING_MS };
+  return (isPicture(from) && to !== "title" && !to.startsWith("over:")) || isPicture(to) ? { ms: PASSES_MS } : undefined;
 };

@@ -7,6 +7,7 @@ import type { BlowBy, Falls, GoesBy, HurtBy, IdlesBy, Strikes } from "../../../p
 import { fallBack, liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
+import type { SkateSound } from "../audio/patches.ts";
 import { game } from "../content/index.ts";
 import type { DebtFoeEv } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
@@ -193,6 +194,21 @@ export const aboardOf = (key: string): Rider | null => ABOARD[nameOf(key)] ?? nu
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
 export const whoseBody = (key: string): Wears | null => WHOSE[nameOf(key)] ?? null;
+
+/** What a foot of his is heard as where it comes down; `grows`: each one louder than the last by so much, dB. */
+export type Tread = { readonly sound: SkateSound; readonly rate?: number; readonly gain?: number; readonly grows?: number };
+/** Those that are drawn in code: an officer's heels ring a little higher than his men's, a nun has felt on, and a cathedral comes down with all of its weight. */
+const TREADS: Readonly<Partial<Record<string, Tread>>> = {
+  provost: { sound: "foe.step.man", rate: 1.12 }, marshal: { sound: "foe.step.man", rate: 1.06 }, sister: { sound: "foe.step.felt" }, wright: { sound: "foe.step.man", rate: 0.9 },
+  privateer: { sound: "foe.step.man" }, huntsman: { sound: "foe.step.man", rate: 0.94 }, seer: { sound: "foe.step.felt", rate: 0.9 },
+  prizefighter: { sound: "foe.step.heavy" }, brother: { sound: "foe.step.heavy", rate: 1.1 },
+  shrine_walker: { sound: "case.floor", rate: 0.6, gain: -5, grows: 3 },
+};
+/** How whoever is drawn under a key is heard to walk, or null for one on no feet of his own: he is heard to come (heard.ts). */
+export function treadOf(key: string): Tread | null {
+  const row = whoseBody(key), foot = row === null ? null : (row.foot ?? (BODIES[row.body] as ByItself).foot ?? null);
+  return foot !== null ? { sound: foot } : (TREADS[nameOf(key)] ?? null);
+}
 
 /** How high whoever is drawn under a key stands under what hangs over his head, with who stands on him, in heights of his from sole to crown, or null for one drawn in code. */
 export function topOf(key: string): number | null {
