@@ -99,7 +99,7 @@ function Night() {
 export default defineGame<McBoard>({
   id: 'minecraft',
   name: 'Minecraft',
-  line: 'Dig by day, hold your base by night.',
+  line: 'Dig for materials, build, and send your mobs at their base. At night, monsters can come onto any square you left dark.',
   theme: {
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
