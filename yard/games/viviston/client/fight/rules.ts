@@ -144,7 +144,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   }
   // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (2026-12-22; the words were asked for so by the lead).
   if (a !== undefined && a.on === null) { const d = e.def(a); if (d.on.canGrab?.(e, a, d.n, "w0") === false) return foe !== undefined && barred(s, foe.id).hit ? no(HAD[foe.kind] ?? said(foe.kind), others) : no("This hand holds nothing. It only hits.", others); }
-  // "Pull it to a ship, a wound or a container." sent Overdrive, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
+  // "Pull it to a ship, a wound or a container." sent Squeeze Engine, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
   if (a !== undefined && rules.forHand(a as unknown as Hand) && e.hand(to)?.on === null) return no("That hand is empty. Let it hold something first, then put this one on it.", s.arms.filter((q) => q.id !== who && q.on !== null).map((q) => q.id));
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);

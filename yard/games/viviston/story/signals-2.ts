@@ -1,0 +1,202 @@
+// The new events, each whole in itself: nobody in them comes back (asked for so, 2026-12-24). What stands at the head of `signals.ts` holds here as well.
+// Look first at what there is at the gate of a city under siege, and already funny, strange or frightening; then say what you do about it with your hands. The reasons: story/REASONS.md.
+// An event of several pages: a choice leads to them (`leads`, `risk`), and each says whose page it is (`inside`). The first answer of such a page is what the choice before it promises, in the same numbers.
+
+import type { Signal } from "./signals.ts";
+
+export const NEW_TALES = {
+  // The Approach.
+  bet: {
+    acts: [1],
+    picture: "A Raider with all four engines burning, and one of your hands shut round its bow.",
+    says: ["A Melk crew bets that no hand of yours can hold their ship for two days.", "The stronger the hand, the more they put up."],
+    choices: [
+      { id: "hold", label: "Hold their ship with one hand", price: [{ v: "away", days: 2, whose: "chosen" }], gain: [{ v: "wins", per: 2 }] },
+      { id: "lose", label: "Let them win, and hear them boast", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+    ],
+  },
+  gangs: {
+    acts: [1],
+    picture: "A Slick and a Boarder locked together in front of you, and neither looks at you.",
+    says: ["Two Melk gangs have found you at the same time.", "They have begun to fight over who may rob you."],
+    choices: [
+      { id: "slick", label: "Hold the Slick for the other gang", price: [{ v: "hurt", n: 6 }], gain: [{ v: "wreck", foes: ["greaser"] }] },
+      { id: "boarder", label: "Hold the Boarder for the other gang", price: [{ v: "hurt", n: 6 }], gain: [{ v: "wreck", foes: ["limpet"] }] },
+      { id: "wait", label: "Wait a day; pick up what falls off", price: [{ v: "days", n: 1 }], gain: [{ v: "containers", n: 2 }] },
+    ],
+  },
+  sprout: {
+    acts: [1],
+    picture: "One of your containers, burst open, and a new arm out of it that holds on to your side.",
+    says: ["One of your containers got too warm, and what was in it has grown into an arm.", "It has taken hold of you."],
+    choices: [
+      { id: "grow", label: "Let it grow on to you", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: null, n: 1 }] },
+      { id: "eat", label: "Eat it", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 16 }] },
+    ],
+  },
+  hisPiece: {
+    acts: [1, 2],
+    needs: "taken",
+    picture: "Somebody in a small open craft, pointing at the piece of a warship that has grown into you.",
+    says: ["The captain of a ship you broke has come to you alone.", "He wants back the piece of it that you wear."],
+    choices: [
+      { id: "sell", label: "Sell it back to him", price: [{ v: "giveBack" }], gain: [{ v: "containers", n: 4 }] },
+      { id: "swap", label: "Swap it for one he has brought", price: [{ v: "giveBack" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
+      { id: "learn", label: "Pay him to show you its use", price: [{ v: "pay", n: 1 }, { v: "days", n: 1 }], gain: [{ v: "further", taken: true }] },
+    ],
+  },
+  thief: {
+    acts: [1],
+    picture: "One of your hands, half shut, and in it a clock, a flag and somebody's supper.",
+    says: ["One of your hands has been stealing from other ships while you slept.", "You have found what it took."],
+    choices: [
+      { id: "keep", label: "Keep it; one of the owners strikes you", price: [{ v: "hurt", n: 6 }], gain: [{ v: "containers", n: 3 }] },
+      { id: "send", label: "Send it out again for three days", price: [{ v: "away", days: 3, whose: "chosen" }], gain: [{ v: "brings", gives: [[{ v: "containers", n: 3 }], [{ v: "heal", n: 15 }], [{ v: "parts", family: "taken", rarity: "common" }]] }] },
+    ],
+  },
+  twoIntoOne: {
+    acts: [1, 2, 3],
+    picture: "A surgeon in an army coat between two of your hands, holding their wrists together.",
+    says: ["An army surgeon has found out how to make one hand out of two.", "He is looking for somebody with hands to spare."],
+    choices: [
+      { id: "fuse", label: "Let him make one out of two", price: [{ v: "days", n: 2 }, { v: "hurt", n: 6 }], gain: [{ v: "fuse" }] },
+      { id: "give", label: "Let him have one for his patients", price: [{ v: "home" }], gain: [{ v: "heal", n: 10 }] },
+    ],
+  },
+  bait: {
+    acts: [1],
+    picture: "Four stacks of cargo adrift, close together, with nobody near them.",
+    says: ["The Melk have set four stacks of cargo adrift as bait.", "One of the four blows up when it is moved."],
+    choices: [{ id: "pull", label: "Pull one of the four out", price: [{ v: "risk", to: "baitBlast", of: 4 }], gain: [{ v: "leads", to: ["baitOne"] }] }],
+  },
+  baitOne: {
+    inside: "bait",
+    picture: "One stack in your hand, and three still adrift.",
+    says: ["Two containers are out.", "One of the three stacks that are left blows up."],
+    choices: [
+      { id: "go", label: "Go, with what is out", must: true, price: [], gain: [{ v: "containers", n: 2 }] },
+      { id: "pull", label: "Pull another one out", price: [{ v: "risk", to: "baitBlast", of: 3 }], gain: [{ v: "leads", to: ["baitTwo"] }] },
+    ],
+  },
+  baitTwo: {
+    inside: "bait",
+    picture: "Two stacks in your hands, and two still adrift.",
+    says: ["Two containers and a cold store full of blood are out.", "One of the two stacks that are left blows up."],
+    choices: [
+      { id: "go", label: "Go, with what is out", must: true, price: [], gain: [{ v: "containers", n: 2 }, { v: "heal", n: 14 }] },
+      { id: "pull", label: "Pull another one out", price: [{ v: "risk", to: "baitBlast", of: 2 }], gain: [{ v: "leads", to: ["baitAll"] }] },
+    ],
+  },
+  baitAll: {
+    inside: "bait",
+    picture: "Three stacks in your hands, and the last one alone behind you.",
+    says: ["All three good stacks are out, and the last had weapons in it.", "Only the one that blows up is left."],
+    choices: [{ id: "take", label: "Take it all", must: true, price: [], gain: [{ v: "containers", n: 2 }, { v: "heal", n: 14 }, { v: "parts", family: "taken", rarity: "rare" }] }],
+  },
+  baitBlast: {
+    inside: "bait",
+    picture: "Your open hand, burnt, and pieces of cargo flying off on every side.",
+    says: ["It was the one that blows up.", "Whatever you had pulled out went with it."],
+    choices: [{ id: "let", label: "Let go", must: true, price: [{ v: "hurt", n: 10 }], gain: [] }],
+  },
+  // The Cordon.
+  nest: {
+    acts: [2],
+    picture: "A ship of the Bitaxi with ice on its inside, and rows of eggs behind the windows.",
+    says: ["The heating of a Bitaxi nest ship has failed, and its eggs are getting cold.", "They need four days in something warm."],
+    choices: [
+      { id: "hold", label: "Keep them in your strongest hand", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "brings", gives: [[{ v: "lights", n: 6 }]] }] },
+      { id: "push", label: "Push the ship home to its fleet", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 4 }] },
+    ],
+  },
+  calf: {
+    acts: [2],
+    picture: "A whale calf in a suit made for it, close against your side, and its keeper holding on to its tail.",
+    says: ["Viviston can no longer feed its zoo, and has sent the whale calf away with a keeper.", "It takes you for its mother, and will not touch its feed."],
+    choices: [
+      { id: "feed", label: "Open a wound and let it drink", price: [{ v: "hurt", n: 12 }], gain: [{ v: "containers", n: 5 }] },
+      { id: "hand", label: "Leave it a hand to hold on to", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }] },
+    ],
+  },
+  wantsOff: {
+    acts: [2, 3],
+    needs: "person",
+    picture: "A small pod with six seats behind one window, five of them taken.",
+    says: ["A pod on its way to Viviston has one seat left.", "Whoever came aboard you first asks to have it."],
+    choices: [
+      { id: "mirror", label: "Let them go and work a mirror", price: [{ v: "off" }], gain: [{ v: "lights", n: 9 }] },
+      { id: "swap", label: "Swap them for somebody in the pod", price: [{ v: "off" }], gain: [{ v: "person", n: 3 }] },
+    ],
+  },
+  // The Shadow.
+  before: {
+    acts: [3],
+    picture: "Another freighter as large as you, cold and grey, all of her hands shut round one container.",
+    says: ["A freighter grown like you lies here dead.", "Her hands are still shut round her last container."],
+    choices: [
+      { id: "arm", label: "Take one of her arms", price: [{ v: "days", n: 2 }, { v: "hurt", n: 6 }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
+      { id: "drink", label: "Drink the blood left in her", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 26 }] },
+      { id: "open", label: "Open her fingers one by one", price: [{ v: "days", n: 1 }], gain: [{ v: "leads", to: ["beforeCrew", "beforeCargo"] }] },
+    ],
+  },
+  beforeCrew: {
+    inside: "before",
+    picture: "The open container, and in it a bunk, a heater still warm, and somebody asleep.",
+    says: ["One of her crew is asleep in it.", "She kept them alive with the last of her blood."],
+    choices: [{ id: "wake", label: "Wake them", must: true, price: [], gain: [{ v: "person" }] }],
+  },
+  beforeCargo: {
+    inside: "before",
+    picture: "The open container, full to the top, every seal on it still good.",
+    says: ["It is full.", "All she had for Viviston is still good."],
+    choices: [{ id: "take", label: "Take it the rest of the way", must: true, price: [], gain: [{ v: "containers", n: 4 }] }],
+  },
+  trial: {
+    acts: [3],
+    picture: "A ship of the Court with its long table turned to you, and at the end of it a chair as large as a house.",
+    says: ["The Court has tried your strongest hand, and not the rest of you, for holding its ships.", "It is to work for them for five days, for pay."],
+    choices: [
+      { id: "serve", label: "Let it serve the five days", price: [{ v: "away", days: 5, whose: "strongest" }], gain: [{ v: "brings", gives: [[{ v: "containers", n: 5 }]] }] },
+      { id: "appeal", label: "Appeal", price: [{ v: "risk", to: "trialLost", of: 2 }], gain: [{ v: "leads", to: ["trialWon"] }] },
+    ],
+  },
+  trialWon: {
+    inside: "trial",
+    picture: "Three weapons on the long table, each with a label tied to it.",
+    says: ["The hand is cleared.", "The Court pays for its mistake with a weapon."],
+    choices: [{ id: "take", label: "Choose one", must: true, price: [], gain: [{ v: "parts", family: "taken", rarity: "rare" }] }],
+  },
+  trialLost: {
+    inside: "trial",
+    picture: "The large chair, and your hand in it with its fingers folded.",
+    says: ["The sentence stands, and is longer now.", "It is eight days, without pay."],
+    choices: [{ id: "hand", label: "Hand it over", must: true, price: [{ v: "away", days: 8, whose: "strongest" }], gain: [] }],
+  },
+  shadow: {
+    acts: [3],
+    picture: "One of your hands in a beam of light, and behind it, on the cloud of ice, its shadow as large as a fleet.",
+    says: ["A mirror of Viviston lights up a supply ship of the siege.", "A hand held into that light throws a shadow as large as a fleet."],
+    choices: [
+      { id: "scare", label: "Borrow the mirror; scare them off their cargo", price: [{ v: "lights", n: -3 }], gain: [{ v: "containers", n: 5 }] },
+      { id: "bask", label: "Lie in its light for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 22 }] },
+    ],
+  },
+  sunk: {
+    acts: [3],
+    picture: "A long printed list of ships, and yours on it, crossed out with a ruler.",
+    says: ["On the lists of the Court you have already been sunk.", "Nobody has claimed the reward for it."],
+    choices: [
+      { id: "claim", label: "Leave a cubicle as proof; claim the reward", price: [{ v: "racks", n: -1 }], gain: [{ v: "containers", n: 5 }] },
+      { id: "drift", label: "Drift for a day like a wreck", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "rested" }] },
+    ],
+  },
+  stuck: {
+    acts: [3],
+    picture: "A Raider with its bow deep in the side of a Conclave, both with their engines on, turning on the spot.",
+    says: ["A Raider has rammed a Conclave by mistake, and neither gets free.", "Both ask you to pull."],
+    choices: [
+      { id: "pull", label: "Lend them a hand to pull", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 4 }] },
+      { id: "push", label: "Push until both of them break", price: [{ v: "hurt", n: 13 }], gain: [{ v: "wreck", foes: ["picket", "oyster"] }] },
+    ],
+  },
+} as const satisfies Record<string, Signal>

@@ -87,7 +87,7 @@ test("a lifeboat of an older build with nobody in it who costs nothing can be le
   expect(quick.legal(there).map((a) => a.key)).toEqual([...who.map((id) => `yes:${id}`), "nobody"]);
 });
 
-// Asked for so, 2026-12-23: Hauling Hook grown to Second Cast can come in act 1 already, and with her aboard it would rest every other turn.
+// Asked for so, 2026-12-23: Ship Hook grown to Second Cast can come in act 1 already, and with her aboard it would rest every other turn.
 /** Whether they are met in that act of this run once everybody else has been. */
 const metLast = (who: string, act: number, s: RunState): boolean => {
   const others = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && p !== who), last = { ...s, act, shown: { ...s.shown, people: [...s.shown.people, ...others] } };

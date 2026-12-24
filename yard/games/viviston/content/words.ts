@@ -2,7 +2,7 @@
 
 import { RULES } from "../fight/engine.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin, Came, Coming, Known, Meets } from "../rules/types.ts";
+import type { Begin, Came, Coming, Known, Meets, Use } from "../rules/types.ts";
 import { type Back, SIGNALS, type Signal as Tale } from "../story/signals.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
@@ -48,6 +48,30 @@ export const COMES_BACK = {
   any: (id: string): string => `${backs(id).who} will be ${COMES_BACK.there(id)}`,
   there: (id: string): string => { const { when, at } = backs(id); return `${AT[at[0]]} ${when === "act" ? "in the next act" : `${many(when, "day")} later or a little more, or in the next act`}`; },
 };
+const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** The same words in the middle of a sentence, without their full stop. */
+const small = (s: string): string => (/^[A-Z][a-z]+ [A-Z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)).replace(/\.$/, "");
+const either = (of: readonly string[]): string => (of.length < 2 ? of.join("") : `${of.slice(0, -1).join(", ")} or ${of.at(-1)}`);
+const both = (of: readonly string[]): string => (of.length < 2 ? of.join("") : `${of.slice(0, -1).join(", ")} and ${of.at(-1)}`);
+const aShip = (name: string): string => `a${/^[AEIOU]/.test(name) ? "n" : ""} ${name}`;
+type Page = { readonly choices: readonly { readonly price: readonly Use[]; readonly gain: readonly Use[] }[] };
+/** What a page of an event comes to, for the choice that may lead there: what its first answer takes and gives, and whether one can go on from it. */
+const outcome = (id: string): string => {
+  const { choices } = (SIGNALS as Readonly<Record<string, Page>>)[id] as Page, [first] = choices as [Page["choices"][number]];
+  return `${both([...first.price, ...first.gain].map(inFew))}${choices.some((c) => c.gain.some((u) => u.v === "leads")) ? ", and you may go on" : ""}`;
+};
+const inFew = (u: Use): string => {
+  const n = Number(u["n"]);
+  switch (u.v) {
+    case "hurt": return `you lose ${n} blood`;
+    case "containers": return many(n, "container");
+    case "heal": return `${n} blood`;
+    case "person": return "somebody who asks to come aboard";
+    case "parts": return `one of three ${String(u["rarity"])} parts${u["family"] === "taken" ? " off wrecks" : ""}`;
+    case "away": return `your strongest hand is away for ${many(Number(u["days"]), "day")}`;
+    default: throw new Error(`a page of an event has no words for "${u.v}"`);
+  }
+};
 
 export const RUN_WORDS: RunWords = {
   containers: (n, came) => {
@@ -74,12 +98,22 @@ export const RUN_WORDS: RunWords = {
   },
   card: (name, way, came) => `${name}${further(way)} joins you${(now(came)?.over ?? 0) > 0 ? `: no cubicle is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves you`,
-  further: () => "One part gets better",
+  further: (taken, name) => (taken ? `${name ?? "The part you took off a wreck last"} gets better` : "One part gets better"),
+  fuse: () => "One part gets better in both ways. Another one, which you choose, is used up for it",
   twin: () => "You also keep the old one",
   home: () => "You leave one part here, and choose which",
-  parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of your own"}`,
-  person: (came) => {
+  away: (n, whose, name) => `${name ?? (whose === "strongest" ? "Your strongest hand" : "One hand, which you choose,")} is away for ${many(n, "day")}`,
+  brings: (gives) => `When it is back: ${gives.length === 1 ? small(gives[0] ?? "") : `${either(gives.map(small))}. Nobody knows which`}`,
+  wins: (per, came) => { const got = now(came)?.containers; return got === undefined ? `Take on 1 container for every ${per} of its grip` : got === 0 ? `${now(came)?.free === 0 ? "No cubicle is free: no" : "Its grip is too small: no"} container` : `Take on ${many(got, "container")}`; },
+  giveBack: (name) => `${name ?? "The part you took off a wreck last"} leaves you`,
+  wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part ${names.length === 1 ? "it" : "they"} can have`,
+  leads: (to) => (to.length === 1 ? `Else ${outcome(to[0] as string)}` : `${sentence(either(to.map(outcome)))}. Nobody knows which`),
+  risk: (to, of) => `1 in ${of}: ${outcome(to)}, and you get nothing`,
+  off: (name) => `${name ?? "Whoever came aboard first"} leaves you`,
+  parts: (family, rarity, n) => (n === 1 ? `One part${family === null ? "" : family === "taken" ? " off a wreck" : " of your own"}. You see it first, and may say no` : `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of your own"}`),
+  person: (n, came) => {
     const it = now(came);
+    if (n > 1 && (it === null || it.people > 0)) return "Three ask to come aboard, and one can. If you take none, the price stays paid";
     if (it === null || it.people > 0) return asks("Somebody");
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no cubicle is free: nothing";
   },

@@ -62,7 +62,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
       const n = Math.min(MOST, e.n), strips: readonly Ask[] = NEW_LOOK && at === "wrecks" ? [{ sound: "strips.look" }] : [];
       return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
     }
-    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : NEW_LOOK ? /* that it is set into her strip is heard with the picture of that (`joins` in look/her.ts) */ [{ sound: "grow", dip: 3, gain: -4, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
+    case "part": return e.what === "home" || e.what === "out" ? [{ sound: "home", dip: 6 }] : NEW_LOOK ? /* that it is set into her strip is heard with the picture of that (`joins` in look/her.ts) */ [{ sound: "grow", dip: 3, gain: -4, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // They come alongside, and one hears who it is; a boss is heard as it comes, and the board knows when (`fight/voice.ts`, "pushes"). The last ship has a page of its own before that, with one tone (`her-page.tsx`).

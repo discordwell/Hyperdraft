@@ -75,14 +75,14 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Loading Fibre:** a bundle comes in each time a hand has lifted something into a cubicle.
 - **Metal, Raking Release:** a slate bar lies along the edge of the palm, and as the hand leaves a ship it takes a strip of plate along.
 
-### Lash (`whip`)
+### Sweeping Lash (`whip`)
 - **Is:** a broad, flat band of muscle, square at the end, rolled up at the shoulder behind the hand.
 - **Moves:** the hand lets go. The band unrolls across the whole fight, touches every ship once, and rolls up again.
 - **Outline:** a wide flat band in one long wave out of a roll.
 - **Own, Gathering Lash:** each hand that let go before it this turn has added a layer to the roll, and the band strikes harder.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
-### Relay Muscle (`goodRiddance`)
+### Release Muscle (`goodRiddance`)
 - **Is:** a second long muscle, joined to all shoulders, thick in the middle and thin at both ends.
 - **Moves:** another hand lets go, its arm goes slim, and the strength runs as a swelling down the long muscle into this arm. When the turn is over, it is slim again.
 - **Outline:** a long spindle lying down, a short arm on one end of it.
@@ -96,14 +96,14 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Swelling Clot:** the pad goes on swelling and presses the cut wider, by half each turn.
 - **Metal, Drain:** two slate channels come in from the ribs on either side, whose wounds run empty into this one and shut.
 
-### Stall Grip (`hug`)
+### Engine Choke (`hug`)
 - **Is:** a broad forearm, padded on the inner side to fit across a row of engines.
 - **Moves:** the forearm is laid across a ship's engines. The hull is not touched, and turn by turn the flames get shorter, for good.
 - **Outline:** a wide forearm lying level, short flames under it.
 - **Own, Full Stall:** the pad grows into the engines and stays in them, and when the last flame is out the arm can go.
 - **Metal, Smothered Blows:** a slate band goes on from the wrist round the ship's weapon, whose stroke gets shorter too.
 
-### Nerve Block (`holdStill`)
+### Lasting Hold (`holdStill`)
 - **Is:** a hand with a row of small full glands under the skin of the wrist, and a duct from there to each fingertip.
 - **Moves:** five fingertips are set on a caught ship, and one gland runs empty. The hand opens and goes away, and the ship hangs there dark this turn and the next.
 - **Outline:** a hand standing on its five fingertips, a row of round swellings along the wrist.
@@ -242,7 +242,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Scar Memory:** the new arm goes straight out and takes hold of the ship that made the wound.
 - **Metal, Any Scar:** a slate line runs along the ribs, and a wound that closes under any other hand brings an arm as well.
 
-### Shared Vein (`badBlood`)
+### Blood for Blood (`badBlood`)
 - **Is:** a round valve beside her heart, with one long clear vessel to the nearest ship and hair-thin ones to all the others.
 - **Moves:** she bleeds. As much as leaves the wound runs out through every one of the vessels, and where they touch a hull it is eaten away.
 - **Outline:** a round valve, one thick vessel going out of it, a few hair-thin ones beside it.
@@ -256,14 +256,14 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Full Memory:** muscle is doubled as well as nerve, and the clear hand holds as hard as the living one did at first.
 - **Metal, Cold Spot:** slate grains at the fingertips draw the heat out of a ship, and its flame gets shorter each turn.
 
-### Spasm (`tantrum`)
+### Throwing Reflex (`tantrum`)
 - **Is:** a large knot of nerve under the skin, with one straight cord to each shoulder.
 - **Moves:** another hand opens. Before the thing has drifted off, the knot jerks, that arm snaps straight, and the thing is thrown.
 - **Outline:** a large round knot, straight cords going out of it on all sides.
-- **Own, Slip Spasm:** if the hand had slipped, the arm snaps twice as far.
-- **Metal, Full Spasm:** slate contacts beside it touch everything adrift as the hand closes, and all of that flies too.
+- **Own, Slip Reflex:** if the hand had slipped, the arm snaps twice as far.
+- **Metal, Full Reflex:** slate contacts beside it touch everything adrift as the hand closes, and all of that flies too.
 
-### Startle Reflex (`ticklishBit`)
+### Change of Hands (`ticklishBit`)
 - **Is:** a flat band of nerve under all the shoulders, with one hand joined to it.
 - **Moves:** that hand opens. The band turns white from end to end, all hands open and fold away together, and a whole fresh set rises, one more than before.
 - **Outline:** a row of hands on one band, all wide open.
@@ -347,7 +347,7 @@ The first four are in every run from its first turn. The next five are common an
 | 4 | Great Arm | closed round a whole corvette, root across two shoulders | the scale of everything |
 | 5 | Bone Plate | the plate half risen under the hand, a hammer on its way | bone, as she makes it |
 | 6 | Clot | the pad swollen on the end of a cut vessel | a wound that is calm to look at |
-| 7 | Nerve Block | five fingertips on a dark ship, one gland empty | an enemy that is out |
+| 7 | Lasting Hold | five fingertips on a dark ship, one gland empty | an enemy that is out |
 | 8 | Pouch | a container half in the pouch | smooth skin with a strong colour in it |
 | 9 | Feeder Artery | one hand round another wrist, one arm twice the other | two of her hands together, which half the rare parts need |
 | 10 | Phantom Limb | the living hand folding away, the clear one still closed on a wreck | if a hand of clear lines can be read at 60 pixels, the manner carries everything |

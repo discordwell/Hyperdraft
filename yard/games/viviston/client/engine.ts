@@ -20,7 +20,7 @@ import { BOSS_STARTS } from "./boss-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -113,7 +113,7 @@ function goesOn(s: RunState): boolean {
   try {
     const { place } = s, fight = place.at === "fight" ? (place.fight as Fighting | null) : null;
     return (
-      known(book.cards, ...s.deck.map((c) => c.id)) && known(book.people, ...s.people.map((p) => p.id)) && known(book.arms, ...s.arms.filter((k) => k !== "plain")) && known(book.groups, ...s.chart.stops.map((x) => x.group)) && known(book.signals, ...[...s.promises, ...s.returns].map((p) => p.id)) &&
+      known(book.cards, ...[...s.deck, ...(s.out ?? []).map((o) => o.card)].map((c) => c.id)) && known(book.people, ...s.people.map((p) => p.id)) && known(book.arms, ...s.arms.filter((k) => k !== "plain")) && known(book.groups, ...s.chart.stops.map((x) => x.group)) && known(book.signals, ...[...s.promises, ...s.returns].map((p) => p.id)) &&
       (fight === null || (known(book.cards, ...[...fight.arms, ...fight.deck, ...fight.gone].map((c) => c.card)) && known(book.foes, ...fight.foes.map((x) => x.kind)))) &&
       run.observe(s).legal.every((a) => run.step(s, a.key).ok)
     );
@@ -145,10 +145,12 @@ const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<P
 
 /** What is offered, by its name. */
 const offered = (id: string, of: readonly CardOffer[] | undefined): string => { const c = of?.find((x) => x.id === id); return c === undefined ? nameOf(id) : cardName(c); };
+/** One of hers by its uid, or undefined where none is asked for. */
+export const partNamed = (obs: Observation, uid: string | undefined): string | undefined => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? undefined : cardName(c); };
 /** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
 function said(obs: Observation, a: Act): string {
   const { page } = obs;
-  const cardOf = (uid: string): string => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? "" : cardName(c); };
+  const cardOf = (uid: string): string => partNamed(obs, uid) ?? "";
   switch (a.do) {
     case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
     case "feed": return CHART.feed.title;
@@ -160,7 +162,7 @@ function said(obs: Observation, a: Act): string {
     case "none": return PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
-    case "goHome": return `${HOME.bye}: ${cardOf(a.uid)}`;
+    case "goHome": return `${("ask" in page && page.ask === "home" ? goesWords(page.days, page.into) : HOME).bye}: ${cardOf(a.uid)}`;
     case "over": return `${ROOM.goes}: ${a.uid === null ? ROOM.container : cardOf(a.uid)}`;
     case "back": return "Back";
     case "deal": { const d = "at" in page && page.at === "port" ? page.deals[a.deal] : undefined; return d === undefined ? "" : nameOf(d.who); }

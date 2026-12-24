@@ -177,7 +177,7 @@ function Choices({ id }: { readonly id: string }) {
         <dl>
           <dt>{STOPS_SAY.costs}</dt><dd>{price === "" ? STOPS_SAY.nothing : <Say text={price} own={`u:${id}`} />}<Notes of={dear} own={`u:${id}`} /></dd>
           <dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? follows.length > 0 ? STOPS_SAY.nothingYet : STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}<Notes of={more} own={`u:${id}`} /></dd>
-          {follows.map((f) => <Fragment key={f.signal}><dt>{STOPS_SAY.follows}</dt><dd>{f.when}: <To to={`u:${f.signal}`} quiet className="hb-word">{signalName(f.signal)}</To></dd></Fragment>)}
+          {follows.map((f) => <Fragment key={f.signal}><dt>{STOPS_SAY.follows}</dt><dd>{FOLLOWS_SAY.when(f)}: <To to={`u:${f.signal}`} quiet className="hb-word">{signalName(f.signal)}</To></dd></Fragment>)}
         </dl>
         {follows.map((f) => <div key={f.signal} className="hb-follows"><Story id={f.signal} /></div>)}
       </li>

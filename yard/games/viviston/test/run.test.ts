@@ -294,6 +294,8 @@ describe("what a fight pays", () => {
         for (const c of choices) {
           const less = c.price.reduce((n, u) => n - (u.v === "racks" ? (u as unknown as { n: number }).n : 0), 0);
           if (less <= 0) continue;
+          // What is paid for in containers alone cannot be chosen where none has room.
+          if (c.gain.every((u) => u.v === "containers")) { expect(quick.legal({ ...laden(s, less), place: { at: "signal", id: signal } }).map((a) => a.key)).not.toContain(`choose:${c.id}`); continue; }
           const { gone, state } = answer({ ...laden(s, 0), place: { at: "signal", id: signal } }, `choose:${c.id}`);
           expect(gone, `${signal}, ${c.id}`).toBe(less);
           expect(state.racks).toBe(s.racks - less);
@@ -480,7 +482,9 @@ describe("the stops", () => {
   test("no trader is met in two ports", () => {
     for (const seed of seeds(12)) {
       const who: string[] = [];
-      wander(seed, (s, events) => void (events.some((e) => e.e === "stop" && e.kind === "port") && who.push(...at(s, "port").deals.map((d) => d.who))));
+      let there = "";
+      // Whoever has come back is met at a dock before its trade.
+      wander(seed, (s) => { const now = s.place.at === "port" ? `${s.act} ${s.at}` : ""; if (now !== "" && now !== there) who.push(...at(s, "port").deals.map((d) => d.who)); there = now; });
       expect(new Set(who).size).toBe(who.length);
     }
   });
@@ -535,7 +539,8 @@ describe("what an offer says before the press is what comes of it", () => {
   const STANDS = [[0, 0, 0], [1, 5, 1], [2, 30, 8], [6, 60, 12]] as const;
   const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
   /** What the words promise, read as a player reads them. */
-  const promised = (text: string) => ({
+  // What a hand brings when it is back comes on that day, and not with this press.
+  const promised = (whole: string, text = whole.replace(/When it is back: .*$/, "").replace(/away for \d+ days?/, "away")) => ({
     containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
     blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
@@ -554,7 +559,8 @@ describe("what an offer says before the press is what comes of it", () => {
     let pressed = 0;
     for (const [free, missing, dark] of STANDS) {
       for (const signal of Object.keys(book.signals)) {
-        const s: RunState = { ...stand(at, free, missing, dark), place: { at: "signal", id: signal } };
+        // What a risk may cost is asked for before it is taken: the page it leads to is only met with that.
+        const there = stand(at, free, missing, dark), s: RunState = { ...there, blood: book.signals[signal]?.inside === undefined ? there.blood : Math.max(30, there.blood), place: { at: "signal", id: signal } };
         const page = pageOf(s);
         if (!("at" in page) || page.at !== "signal") return expect.fail("no signal");
         for (const c of page.choices.filter((x) => x.open)) {
@@ -576,7 +582,8 @@ describe("what an offer says before the press is what comes of it", () => {
           for (const x of home.cards) {
             const then = came(state, `home:${x.uid}`);
             expect(promised(x.gives), `${what} -> ${x.gives}`).toEqual({ ...then.got, over: 0 });
-            if (!/as far as/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
+            // What hangs on which one goes is only said at each of them.
+            if (!/as far as|of its grip/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
           }
         }
       }

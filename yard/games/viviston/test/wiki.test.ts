@@ -27,6 +27,7 @@ import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
+import { NEW_TALES } from "../story/signals-2.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
@@ -279,7 +280,7 @@ describe("the wiki", () => {
     const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Blow Catcher", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -977,7 +978,8 @@ describe("a signal's page", () => {
     "that somebody left before": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, tally: { ...s.tally, home: 1 } }),
     "with every stop behind her": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, been: s.chart.stops.filter((x) => x.kind !== "boss").map((x) => x.id) }),
   };
-  for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
+  // The new ones are pressed one by one in `tales.test.ts`.
+  for (const id of Object.keys(book.signals).filter((x) => !(x in NEW_TALES))) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
     const says = [o.price, ...o.dear, o.gain, ...o.more].join(" ");
     for (const [ship, of] of Object.entries(ships)) {
       const s = meets(of(opens(actOf(id))), id);
@@ -1016,18 +1018,18 @@ describe("a signal's page", () => {
 
   it("says what follows, all the way down, and each signal that follows says from where", () => {
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows) {
-      expect(toldAt(id)).toContain(`${f.when} ${signalName(f.signal)} ${toldAt(f.signal)}`);
-      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else expect(book.signals[f.signal]?.after).toBe(id);
+      expect(toldAt(id)).toContain(`${FOLLOWS_SAY.when(f)} ${signalName(f.signal)} ${toldAt(f.signal)}`);
+      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else if (f.at === undefined) expect(book.signals[f.signal]?.after).toBe(id); else expect(rootOf(f.signal)).toBe(rootOf(id));
     }
-    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? "")}`);
+    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
   it("says when and where whoever comes back stands as the run does it: at a stop of the next act, of the kind it names, and never at a signal", () => {
     const kinds = { port: "At a dock", quiet: "In the drift", fight: "At a fight", lifeboat: "At an escape pod" } as Readonly<Record<string, string>>;
     let seen = 0;
-    for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows) {
-      const s = play({ ...opens(1), place: { at: "seam" }, promises: [{ id: f.signal, act: 1 }] }, "on"), stop = s.chart.stops.find((x) => x.id === s.returns[0]?.stop)!;
-      if (s.chart.stops.some((x) => kinds[x.kind] === f.when.slice(0, kinds[x.kind]?.length))) expect(f.when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} in the next act`));
+    for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows.filter((x) => x.at === undefined)) {
+      const when = FOLLOWS_SAY.when(f), s = play({ ...opens(1), place: { at: "seam" }, promises: [{ id: f.signal, act: 1 }] }, "on"), stop = s.chart.stops.find((x) => x.id === s.returns[0]?.stop)!;
+      if (s.chart.stops.some((x) => kinds[x.kind] === when.slice(0, kinds[x.kind]?.length))) expect(when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} in the next act`));
       expect(sailsTo(s, stop.id).place).toEqual({ at: "signal", id: f.signal });
       expect(sailsTo(s, signalsOn(s)[0] as string).place).not.toEqual({ at: "signal", id: f.signal });
       seen++;
@@ -1041,6 +1043,8 @@ describe("a signal's page", () => {
     const can = (s: RunState, choice: string): boolean => quick.legal(s).some((a) => a.key === `choose:${choice}`);
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) {
       const signal = book.signals[id]!, rich = ships["with room"]!;
+      // One that asks for somebody aboard, or for a part off a wreck, never comes to a ship that has none.
+      if (signal.needs !== undefined) continue;
       if (signal.after !== undefined || (signal.acts ?? [LAST]).includes(LAST)) expect(can(meets(rich(opens(LAST)), id), o.id), `${id} ${o.id}`).toBe(!o.more.some((m) => m.includes("no act comes after")));
       if (o.dear.includes(FOLLOWS_SAY.fewer)) {
         const s = rich(opens(actOf(id))), parts = Array.from({ length: s.racks - joinedLater(s) }, (_, i): CardInDeck => ({ uid: `x${i}`, id: "sling", level: 0, way: null, from: "port" }));

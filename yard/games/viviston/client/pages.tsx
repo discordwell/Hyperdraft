@@ -10,7 +10,7 @@ import { Holding } from "./holding.tsx";
 import { Backs } from "./back.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, InRow, PartCard, PartFits, PartTile, most } from "./card.tsx";
-import { nameOf } from "./engine.ts";
+import { nameOf, partNamed } from "./engine.ts";
 import type { Pile, Says } from "./face.ts";
 import { briefOf, faceOf, linesOf, named, piles, saysAt, saysOn } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
@@ -24,7 +24,7 @@ import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
-import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 export const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -221,7 +221,7 @@ export function FurtherPage(props: Props) {
   const phone = isPhone(box);
   const can = new Set(page.cards);
   const card = obs.deck.find((c) => c.uid === page.uid);
-  const pays = FURTHER.pays(page.days, page.price);
+  const pays = page.fuses === true ? FURTHER.fuses : FURTHER.pays(page.days, page.price);
   const will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
   const [w, h] = phone ? [200, 176] : [270, box.size.h - restOf(box) - 122];
   const of = card === undefined ? piles(obs.deck.filter((c) => can.has(c.uid))) : [];
@@ -284,12 +284,12 @@ export function HomePage(props: Props) {
   const gives = [...new Set(page.cards.map((c) => c.gives))];
   // What was promised for it is said once when it is the same for everybody, else on each of them.
   const [all] = gives.length === 1 ? gives : [""];
-  const pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {};
+  const pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {}, words = goesWords(page.days, partNamed(obs, page.into));
   const of = piles(obs.deck.filter((c) => at.has(c.uid)), (c) => `${at.get(c.uid)?.frees}${at.get(c.uid)?.gives}`);
   const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box), undefined, 84, (i) => (all === "" ? at.get(of[i]?.card.uid ?? "")?.gives ?? "" : ""));
   return (
     <Page {...props} at="home" rest={table.top} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
-      <Head under={<>{HOME.pays(page.price)}{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}<Backs of={page.brings} phone={isPhone(props.box)} /></>}>{HOME.title}</Head>
+      <Head under={<>{HOME.pays(page.price)}{words.frees}{all !== "" && <b className="hf-promised">{all}</b>}<Backs of={page.brings} phone={isPhone(props.box)} /></>}>{words.title}</Head>
       <Many props={props} of={of} table={table} k={(uid) => `home:${uid}`} control="home" each={(c) => {
         const it = at.get(c.uid);
         return { over: { maybe: { is: "home", uid: c.uid }, will: { ...(it?.frees === true ? { rack: "free" } : {}), ...pays } }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: it.gives } : {}) };
