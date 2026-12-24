@@ -214,6 +214,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   the place under its middle takes it, then the nearest that takes it within half its shorter side, and one that refuses it is no place.
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
+- Escape, the mouse's other button, a window that loses the focus, the wiki opened over it and a pointer let go outside the window
+  send it home with nothing spent. A game that carries something by code of its own calls the same rule, `untilTakenAway` in
+  `src/ui/taken-away.ts`. A second finger beside the one that holds it does nothing.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
