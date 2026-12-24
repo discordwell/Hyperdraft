@@ -5,7 +5,9 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Committed } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { basicOf } from "../mechanics/fall/button.ts";
-import type { Colour, PgObs, Shape, Went } from "./shape.tsx";
+import { lostOf } from "../skin/arms.ts";
+import { fallPayload } from "./hub.ts";
+import type { Colour, PgObs, Shape, Took, Went } from "./shape.tsx";
 
 /**
  * What a step between two hunts changed of what she holds, or the catch a hunt that is over has paid (`hunt`). `cards`: each
@@ -65,6 +67,14 @@ function offeredAs(o: PgObs | null, card: string): { readonly uid: number; reado
   }
   const i = s?.view === "fence" ? s.cards.findIndex((c) => !c.sold && c.card.card === card) : -1;
   return i < 0 ? null : { uid: 2000 + i, from: "shop" };
+}
+
+/** The way of an Unknown a step took, or the one it goes on with (mechanics/fall/gang.ts: `way:<piece>:<n>`, then `give:<uid>` before what it gives); null once it is done. */
+export function tookAfter(was: Took | null, { key, before }: Pick<Committed<Shape>, "key" | "before">): Took | null {
+  const [verb, a, b] = fallPayload(key as string)?.split(":") ?? [];
+  if (verb === "way" && a !== undefined && b !== undefined) return { piece: a, way: Number(b), lost: Math.round(10 * lostOf(before.run.hp, before.run.maxHp)) / 10 };
+  const left = verb === "give" ? before.run.deck.find((c) => c.uid === Number(a))?.card : undefined;
+  return was === null || left === undefined ? null : { ...was, left };
 }
 
 const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));

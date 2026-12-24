@@ -693,6 +693,8 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     }),
   ];
   const all = things();
+  // One that is pressed as soon as it is pointed at is on its way up still: its copy is made of the whole card.
+  for (const a of app.querySelector("[data-pair]")?.getAnimations?.({ subtree: true }) ?? []) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
   const pair = b.bettered.length === 0 ? null : app.querySelector(`[data-pair="${b.bettered[0]}"]`);
   const first = all[0]?.el ?? pair?.querySelector(".card") ?? null;
   const lay = first === null ? null : boxOf(app, first);
