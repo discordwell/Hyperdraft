@@ -101,6 +101,8 @@ export type Sculpt = {
   readonly hair?: { readonly wide: number; readonly lies: (p: Place) => V3; /** How long it is at a place, 0 to 1. */ readonly long?: (p: Place) => number };
   /** Where a place goes as it is filled, melted or squashed all the way (`Skin.morph`). */
   readonly morph?: (p: Place) => V3;
+  /** What goes with one bone whatever lies near it, and how far, 0 to 1: a face, so that its eyes stay in their sockets. */
+  readonly holds?: (p: Place) => readonly [bone: number, far: number];
   /** How sharply one bone's skin ends and the next one's begins, as a share of a lump's thickness. */
   readonly stiff?: number;
 };
@@ -111,7 +113,7 @@ const SHAPED = new Map<string, THREE.BufferGeometry>();
 export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   const had = SHAPED.get(name);
   if (had !== undefined) return had;
-  const it = make(), { cell, relief, paint, hair, morph, stiff = .3 } = it, lumps = it.lumps.map(ready), solid = it.lumps.filter(l => !l.cut);
+  const it = make(), { cell, relief, paint, hair, morph, holds, stiff = .3 } = it, lumps = it.lumps.map(ready), solid = it.lumps.filter(l => !l.cut);
   const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
   for (const l of solid) for (const [p, r] of [[l.a, l.r], [l.b, l.s]] as const) for (let k = 0; k < 3; k++) { const far = r * (k === 2 ? l.wide : 1) + cell * 3; low[k] = min(low[k]!, p[k]! - far); high[k] = max(high[k]!, p[k]! + far); }
   const B = 4, blocks = [0, 1, 2].map(k => Math.ceil((high[k]! - low[k]!) / cell / B)) as [number, number, number], [nx, ny, nz] = blocks.map(b => b * B + 1) as [number, number, number];
@@ -183,6 +185,7 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
     let least = 1e9;
     const far = lists[v]!.filter(l => !l.cut).map(l => { const d = farFrom(l, p.x, p.y, p.z); least = min(least, d); return [l, d] as const; });
     for (const [l, d] of far) { const w = exp(-(d - least) / (stiff * .5 * (l.of.r + l.of.s))); if (w > .02) by.set(l.of.on, max(by.get(l.of.on) ?? 0, w)); }
+    if (holds !== undefined) { const [bone, k] = holds(p), all = [...by.values()].reduce((s, w) => s + w, 0); if (k > 0) { for (const [n, w] of by) by.set(n, w / all * (1 - k)); by.set(bone, (by.get(bone) ?? 0) + k); } }
     const best = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = best.reduce((s, [, w]) => s + w, 0);
     best.forEach(([n, w], k) => { on[v * 4 + k] = n; share[v * 4 + k] = w / sum; });
   }

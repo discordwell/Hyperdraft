@@ -85,19 +85,20 @@ const folded = (t: number): number => { const f = t - floor(t); return 1 - (2 * 
 function creased(x: number, y: number, z: number): number {
   const far = abs(z), ear = smooth(far, 9.6, 11) * smooth(y, 31, 33), fine = (cloud(x * .9, y * .9, z * .9) - .5) * .26;
   if (ear > .99) return fine;
-  const warp = 2.6 * cloud(x * .13, y * .13, far * .16) + .9 * cloud(x * .4, y * .4, z * .4), eye = hypot(x - EYE[0], (y - EYE[1]) * 1.15, (far - 5.3) * .8), hx = x + 11.4, hy = y - 29.6;
+  const warp = 4.6 * cloud(x * .12, y * .12, far * .15) + 1.5 * cloud(x * .34, y * .34, z * .34), eye = hypot(x - EYE[0], (y - EYE[1]) * 1.15, (far - 5.3) * .8), hx = x + 11.4, hy = y - 29.6;
   const face = smooth(-hx - .3 * hy, 0, 5) * smooth(hy, -11, -8), front = smooth(-x, -1, 2), legs = smooth(15 - y, 0, 3) * smooth(far, 5, 7) * smooth(-x, -13, -11), feet = smooth(y, 1.6, 3.4), hangs = mix(.4, 1, smooth(26 - y, -4, 9));
   // Over its back they go down and forward, as it leans; on its legs round them; on its face round its eyes and across its snout.
   const down = folded((.8 * x + .62 * (y - 12) + warp) / 5.2), across = folded((y + .2 * x * front + .5 * warp) / 2.3), round = folded(eye / 1.55 + .1 * warp), lips = folded((x - .5 * y + .4 * warp) / 1.9);
   // And round its jaws and down its throat, one bag of skin under the next.
   const jaws = hypot((x + 21) * .92, y - 32, .4 * far), bags = smooth(jaws, 8.6, 10.6) * (1 - smooth(jaws, 24, 28)) * smooth(36 - y, 0, 5) * smooth(-x, -3, 3) * (1 - .7 * legs) * smooth(y, 6, 10) * (1 - smooth(-x, 15, 18) * smooth(y, 16.6, 18.4));
-  return (1 - ear) * feet * (bags * (folded((jaws + 1.1 * warp) / 3.9) - .6) * 2.5 + (1 - .8 * bags) * ((down - .62) * 2.2 * hangs * (1 - legs) * (1 - face) + (across - .6) * .85 * legs) + face * ((round - .6) * .75 * (1 - smooth(eye, 5.6, 8)) * smooth(eye, 1.7, 2.4) + (lips - .6) * .55 * smooth(-hx, 7, 10) * (1 - smooth(-hx, 14.6, 15.8)))) + fine;
+  return (1 - ear) * feet * (bags * (folded((jaws + 1.1 * warp) / 3.9) - .6) * 2.5 + (1 - .8 * bags) * ((down - .62) * 2.2 * hangs * mix(1, .3, smooth(x, -3, 7)) * (1 - legs) * (1 - face) + (across - .6) * .85 * legs) + face * ((round - .6) * .75 * (1 - smooth(eye, 5.6, 8)) * smooth(eye, 1.7, 2.4) + (lips - .6) * .55 * smooth(-hx, 7, 10) * (1 - smooth(-hx, 14.6, 15.8)))) + fine;
 }
+const LIP = 24.2;
+const inMouth = ({ x, y, z, ny }: Place): boolean => x < -11 && x > -28.2 && abs(z) < 5.4 && (abs(y - LIP) < 1.3 || abs(y - LIP) < 2.3 && abs(z) < 4.6 && (ny < -.2 && y > LIP || ny > .2 && y < LIP));
 function skinned(p: Place): Rgb {
   const { x, y, z, of } = p, patch = smooth(cloud(x * .16 + 7, y * .16, z * .16), .42, .7), fine = cloud(x * .8, y * .8, z * .8), eye = hypot(x - EYE[0], y - EYE[1], abs(z) - 5.6);
   // In its mouth.
-  const lip = 24.2, within = x < -11.4 && x > -27.6 && abs(y - lip) < 2.3 && abs(z) < 4.6 && (p.ny < -.2 && y > lip || p.ny > .2 && y < lip);
-  if (within) return mixed(MOUTH, RAW, smooth(-x, 21, 27) * .8 + .2 * fine);
+  if (inMouth(p)) return mixed(MOUTH, RAW, smooth(-x, 21, 27) * .7 * smooth(abs(y - LIP), .6, 1.6) + .16 * fine);
   let c = mixed(mixed(FLESH, DARK, .5 * patch), PALE, .55 * smooth(-p.ny, .1, .9) + .25 * fine);
   if (of.tint === SNOUT) c = mixed(c, PINK, .35 + .5 * smooth(-x, 23, 27.6));
   if (of.tint === EARS) c = mixed(c, PINK, .5 + .2 * fine);
@@ -113,9 +114,11 @@ function skinned(p: Place): Rgb {
   return mixed(c, DARK, .4 * crease);
 }
 const shape = (): THREE.BufferGeometry => sculpt('squonk', () => ({
-  lumps: flesh(), cell: .88, relief: creased, paint: skinned, coat: [-.1, .035, -.25], stiff: .42,
+  lumps: flesh(), cell: .88, relief: creased, paint: skinned, coat: p => (inMouth(p) ? [-.7, 0, -1] : [-.1, .035, -.25]), stiff: .46,
+  // Its face goes with its skull and its chin with its jaw, however far it throws its head back.
+  holds: ({ x, y }) => (y > 24.2 || x > -13.4 ? [SKULL, smooth(-x - .25 * (y - 29.6), 11.6, 16) * smooth(y, 23.4, 25)] : [JAW, smooth(-x, 13.4, 18) * smooth(y, 15.4, 18)]),
   // Full of tears: every fold of it out, and its belly round.
-  morph: ({ x, y, z, nx, ny, nz, open }) => { const body = smooth(x, -20, -5) * smooth(y, 4, 9) * (1 - smooth(abs(z), 12, 14)), k = (.62 - creased(x, y, z)) * .9 * (1 - .8 * smooth(-x, 12, 17)) * smooth(y, 3, 8) * (1 - smooth(abs(z), 13, 15)) + 3 * body * mix(.3, 1, smooth(open, .15, .6)) * (1 - smooth(16 - y, 0, 4) * smooth(abs(z), 5, 9)); return [x + nx * k, y + ny * k * .9, z + nz * k]; },
+  morph: ({ x, y, z, nx, ny, nz, open }) => { const body = smooth(x, -20, -5) * smooth(y, 4, 9) * (1 - smooth(abs(z), 12, 14)), k = (.62 - creased(x, y, z)) * .9 * (1 - .8 * smooth(-x, 12, 17)) * smooth(y, 3, 8) * (1 - smooth(abs(z), 13, 15)) * mix(.3, 1, smooth(open, .1, .5)) + 3 * body * mix(.3, 1, smooth(open, .15, .6)) * (1 - smooth(16 - y, 0, 4) * smooth(abs(z), 5, 9)); return [x + nx * k, y + ny * k * .9, z + nz * k]; },
 }));
 
 // ---- how it stands -----------------------------------------------------------------------------------------------------
@@ -159,7 +162,7 @@ const runs = (beat: number): Stand<P> => {
 };
 
 // ---- what it has wept --------------------------------------------------------------------------------------------------
-const ROUND = 72, RINGS = 14;
+const ROUND = 168, RINGS = 14;
 /** How far its puddle goes to each side: the rough shape of a pig that lies there, once it is all of it. */
 const spread = (a: number): readonly [far: number, pig: number] => {
   const c = cos(a), s = sin(a), wave = 1 + .09 * sin(3 * a + 1) + .06 * sin(5 * a + 2.2) + .03 * sin(9 * a);
@@ -196,10 +199,10 @@ function puddle(kit: Kit, on: Piece) {
   return uniforms;
 }
 
-const white = coat(0xe9ddcf, .1, .05), pupil = coat(0x1a0d0c, .35, .02), glint = coat(0xffffff, 0, .9), rim = coat(0x9a4c46, .1, .05, .3), brow = coat(0x8f6a60, -.1, .04, .3), lash = coat(0x2a1210, 0, .02), tongue = coat(0xc05f62, .2, .06), tooth = coat(0xdccb9c, .1, .06);
+const white = coat(0xe9ddcf, .1, .05), pupil = coat(0x1a0d0c, .35, .02), glint = coat(0xffffff, 0, .9), rim = coat(0x8c4741, -.1, .04, -.6), brow = coat(0x80625a, -.2, .03, -.6), crease = coat(0x5a3f39, -.4, .01, -.8), iris = coat(0x54362a, .1, .04), tongue = coat(0x8e3f43, -.1, .03, -.8), tooth = coat(0xdccb9c, .1, .06);
 
 /** Light in threads, down through what is water of it. */
-const THREADS = `.75 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .34, vRest.y * .13 + clock4 * .5, vRest.z * .2)) - 1.), 14.) + .5 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .8 + 9., vRest.y * .3 + clock4 * .8, vRest.z * .4)) - 1.), 16.)`;
+const THREADS = `.6 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .34, vRest.y * .13 + clock4 * .5, vRest.z * .2)) - 1.), 14.) + .5 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .8 + 9., vRest.y * .3 + clock4 * .8, vRest.z * .4)) - 1.), 16.)`;
 
 export const squonk: Build = kit => {
   const { mood } = kit, TURN = .42, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = shape(), other = kit.who % 2;
@@ -211,11 +214,11 @@ export const squonk: Build = kit => {
     place: 'transformed += goes * fill;',
     leans: 'objectNormal.y /= 1. - squash * .42;',
     // It goes to water from its feet and its behind on; what is water sinks, and its outline swims a little always, as every film of it does.
-    posed: `float low4 = (1. - clamp(transformed.y / 34., 0., 1.)) * .34 + clamp((transformed.x + 34.) / 60., 0., 1.) * .66; vWater = low4 + melt * 1.35 - 1.;
-      float gone4 = smoothstep(-.05, .45, vWater); transformed.y *= (1. - .22 * gone4) * (1. - squash * .42); transformed.xz *= 1. + squash * .1;
+    posed: `float low4 = (1. - clamp(transformed.y / 34., 0., 1.)) * .34 * smoothstep(-15., 2., transformed.x) + clamp((transformed.x + 34.) / 60., 0., 1.) * .66; vWater = low4 + melt * 1.35 - 1.;
+      float gone4 = smoothstep(-.05, .45, vWater); transformed.y *= (1. - mix(.4, .22, squash) * gone4) * (1. - squash * .42); transformed.xz *= 1. + squash * .1;
       transformed.x += (.22 + .5 * gone4) * sin(transformed.y * .5 + clock4 * 5.); transformed.y += .3 * gone4 * sin(transformed.x * .4 + clock4 * 6.);`,
     both: true,
-    tone: 'if (!gl_FrontFacing && vWater > .02) discard; diffuseColor.rgb *= tint4; waters = smoothstep(-.03, .07, vWater + .2 * (fleshCloud(vRest * .22) - .5) + .06 * (skinFine - .5));',
+    tone: 'if (!gl_FrontFacing && vWater > .02) discard; diffuseColor.rgb *= tint4; waters = smoothstep(-.03, .07, vWater + .1 * (fleshCloud(vRest * .22) - .5) + .06 * (skinFine - .5));',
     still: 'waters',
     rough: 'roughnessFactor = mix(roughnessFactor, .16, waters);',
     light: `vec3 totalSpecular2 = reflectedLight.directSpecular; ${WATERY('waters', '1.', `(1. - .6 * squash) * (${THREADS})`)} outgoingLight += vec3(.3,.42,.46) * (1. - abs(waters * 2. - 1.)) * .35;
@@ -230,16 +233,15 @@ export const squonk: Build = kit => {
   const skull = bones.piece(SKULL), jaw = bones.piece(JAW), lids: Piece[] = [], looks = kit.joint(skull, EYE[0], EYE[1] - .25, 0), asleep = kit.joint(skull, EYE[0], EYE[1] - .25, 0);
   for (const s of sides) {
     const at: V3 = [0, 0, s * 5.4];
-    asleep.ball(brow, ...at, 1.75); looks.ball(white, ...at, 1.62, 1.5, 1.5); looks.ball(pupil, at[0] - .35, at[1], at[2] + s * .5, 1.3, 1.25, 1.12); looks.ball(glint, at[0] - .8, at[1] + .55, at[2] + s * 1.3, .2);
-    looks.cord(rim, .42, [at[0] - 1.7, at[1] - .1, at[2] + s * .7], [at[0], at[1] - 1.35, at[2] + s * 1.05], [at[0] + 1.7, at[1], at[2] + s * .6]);
+    asleep.ball(brow, ...at, 1.75); looks.ball(white, ...at, 1.62, 1.5, 1.5); looks.ball(iris, at[0] - .3, at[1], at[2] + s * .42, 1.24, 1.2, 1.18); looks.ball(pupil, at[0] - .4, at[1], at[2] + s * .68, .86, .84, .9); looks.ball(glint, at[0] - .82, at[1] + .56, at[2] + s * 1.24, .17);
+    looks.shape(rim, new THREE.TorusGeometry(1.5, .34, 7, 16, PI).rotateZ(PI).rotateY(s > 0 ? -.42 : PI + .42), at[0] - .1, at[1] - .1, at[2] + s * .55);
     const lid = kit.joint(looks, ...at);
     lid.shape(brow, new THREE.SphereGeometry(1.75, 18, 10, 0, PI * 2, 0, PI * .5), 0, 0, 0);
-    lid.shape(rim, new THREE.TorusGeometry(1.72, .22, 6, 20).rotateX(PI / 2), 0, 0, 0);
-    lid.shape(lash, new THREE.TorusGeometry(1.8, .13, 6, 20).rotateX(PI / 2), 0, -.16, 0);
+    lid.shape(rim, new THREE.TorusGeometry(1.7, .16, 6, 20).rotateX(PI / 2), 0, -.02, 0); for (const y of [.5, .95]) lid.shape(crease, new THREE.TorusGeometry(sqrt(1.75 ** 2 - y * y), .07, 5, 20).rotateX(PI / 2), 0, y, 0);
     lids.push(lid);
   }
   kit.lids(looks, asleep);
-  jaw.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(6, 1, 2.4), -19.8, 23, 0, .1);
+  jaw.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(5.4, .9, 2), -19.6, 22.9, 0, .1);
   for (const s of sides) { jaw.tuft(tooth, -24.8, 23.6, s * 1.9, .42, 1.3, .1); jaw.tuft(tooth, -22.2, 23.6, s * 2.6, .4, .9, 0); skull.tuft(tooth, -24.6, 24.8, s * 2.5, .42, 1.2, PI); }
   const tears = new Drops(stage, 46, water(kit, 'drop', {}, '1.5', '.3').material);
 
@@ -287,7 +289,7 @@ export const squonk: Build = kit => {
     bones.steady(TURN * (1 - lens) * (1 - out) + PI * out * .92, .24);
     stage.position.set(-2 * blow, flees * .6 + (w2 > .3 ? 0 : 1.6 * second), 0);
 
-    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens), blow, 1.4 * hit, .8 * second, .62 * first) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? 1 : -1) * mix(-.02, -1.2, open); lid.scale.setScalar(1); });
+    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens) * (1 - third), blow, 1.4 * hit, .7 * second, .62 * first) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? -1 : 1) * mix(.8, -.42, open); lid.scale.setScalar(1); });
     skull.visible = jaw.visible = melted < .8;
 
     // Its puddle: about as wide as itself, all of it once it is water; a wave goes out over it to him.
