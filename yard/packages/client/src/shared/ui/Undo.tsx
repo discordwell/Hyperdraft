@@ -1,24 +1,42 @@
 // UNDO: its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), left of the way on. A fight draws it at the
 // foot of the case's file, always; App.tsx draws the same one, at the same place, over every page between two cases, and
-// beside the way on where a run was lost, once there is a step to take back.
+// beside the way on where a run was lost, once there is a step to take back. Where his last step stands it is pale and says why.
 
 import type { PointerEvent } from "react";
 import { useEffect, useRef } from "react";
 import { holdPress } from "../../../../shell/src/ui/hold.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Snapshot } from "../app/store.ts";
-import { behindPictures } from "../app/store.ts";
+import { beatOf } from "../app/seam.ts";
 import type { EncounterLayout } from "../layout/encounter.ts";
 import { encounterLayout } from "../layout/encounter.ts";
 import { undoAtEnd } from "../layout/end.ts";
 import type { Frame, Rect } from "../layout/screens.ts";
+import { STANDS } from "../session/lines.ts";
 import { words } from "../theme/symbols.ts";
 import { Sym } from "./Sym.tsx";
 import { tips, useTip } from "./Tip.tsx";
 
-/** Whether a page that is no fight has it: there is a step to take back, and the page is not behind pictures. */
-export const undoThere = (s: Pick<Snapshot, "screen" | "mode" | "undoDepth" | "wayThere" | "seam" | "cutscene" | "actCard" | "prologue">): boolean =>
-  (s.undoDepth > 0 || s.wayThere) && s.mode !== "guided" && ["board", "reward", "fence", "study", "room9", "over"].includes(s.screen) && !behindPictures(s);
+/** Pictures over a fight, whose own UNDO is under them. */
+const overFight = (s: Pick<Snapshot, "beatPanel" | "actCard">): boolean => s.beatPanel !== null || s.actCard !== null;
+
+const playedAgain = (s: Pick<Snapshot, "seam" | "cutscene">): boolean => {
+  const beat = beatOf(s.seam, s.cutscene);
+  return beat?.at === "cutscene" && beat.again;
+};
+
+const PAGES: ReadonlySet<Snapshot["screen"]> = new Set(["board", "reward", "fence", "study"]);
+
+/** Nothing goes back, and it says why: pale, on a page he stays on, not on the pictures that pass over one. */
+const pale = (s: Pick<Snapshot, "stands" | "screen" | "seam" | "cutscene" | "actCard">): boolean => s.stands !== null && PAGES.has(s.screen) && s.seam === null && s.cutscene === null && s.actCard === null;
+
+/**
+ * Whether a page that is no fight has it: there is a step to take back, or a reason why there is none. The pictures
+ * between two acts and what lies over a fight have it too, at the same place, for they came of his last step. Not the
+ * run's opening, before his first, nor a scene the notebook plays again; and a run won is won.
+ */
+export const undoThere = (s: Pick<Snapshot, "screen" | "mode" | "undoDepth" | "wayThere" | "stands" | "seam" | "cutscene" | "actCard" | "beatPanel" | "prologue">): boolean =>
+  (s.undoDepth > 0 || s.wayThere || pale(s)) && s.mode !== "guided" && s.prologue === null && !playedAgain(s) && (PAGES.has(s.screen) || s.screen === "room9" || s.screen === "over" || (s.screen === "encounter" && overFight(s)));
 
 type Beside = Pick<EncounterLayout, "endTurn" | "u" | "phone">;
 
@@ -66,11 +84,11 @@ function useHold(on: boolean, open: () => void) {
 /** The press itself, at `at`. */
 function Press(props: { readonly at: Rect; readonly reduced?: boolean; readonly zIndex?: string }) {
   const store = useStore();
-  const { undoDepth, undoTakes, wayThere, obs, mode } = useSnap();
+  const { undoDepth, undoTakes, wayThere, stands } = useSnap();
   const { at } = props;
   const w = words("undo");
   const some = undoDepth > 0;
-  const none = obs !== null && obs.run.difficulty === "regular" && obs.run.act > 1 && mode === "run" ? "The last boss stays beaten: this is as far back as you can go." : w.line;
+  const none = stands === null ? w.line : STANDS[stands];
   const takes = undoTakes === null ? w.line : `Takes back: ${undoTakes}`;
   const tip = useTip(some ? { ...w, line: wayThere ? `${takes}. Hold it for the whole way back.` : takes } : { title: "Nothing to undo", line: none }, { reduced: props.reduced === true });
   const hold = useHold(wayThere, () => store.openWay(true));

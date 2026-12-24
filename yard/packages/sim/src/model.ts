@@ -138,7 +138,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       placeScried(es, a.window);
       return;
     case "chooseCard":
-      chooseCard(es, a.card, a.on);
+      chooseCard(es, a.card, a.on, a.to);
       return;
     case "chooseStep":
       chooseStep(es, a.step);

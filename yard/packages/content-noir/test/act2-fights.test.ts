@@ -251,6 +251,14 @@ describe("The Wire Chief", () => {
     expect(shown(two).every((h) => h.counts.join() === "lens" && h.dead.length === 0)).toBe(true);
     expect(caseShape(pitch(two, "snoop"))[0]).toBe(`2/${caseShape(s)[0]!.split("/")[1]}`);
   });
+
+  // Regression (a player, 2026-12-24): what The Old One-Two spends in the middle of a turn went unheard.
+  it("hears a card spent in the middle of the turn too", () => {
+    const t = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("the_old_one_two") }), (x) => void (x.run.hp = 999));
+    const [card, beside] = view(t).hand;
+    const s = act(noir, play(noir, t, card!.uid, enc(t).enemies[0]!.uid), { t: "chooseCard", card: beside!.uid }).state;
+    expect(view(pitch(s)).hand.every((h) => h.struck?.join() === "boot")).toBe(true);
+  });
 });
 
 describe("What you hear on the Wire Chief's line", () => {

@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../../../shell/src/app/box.ts";
 import type { Form } from "../../../shell/src/layout/screens.ts";
+import { beforeItMoves } from "../shared/app/spare.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { feetOf } from "../shared/assets/shapes.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -75,7 +76,7 @@ export class Picture {
     this.theirs.add(new THREE.HemisphereLight(0xff6a86, 0x2a0414, 0.7), this.other.root);
     falling(this.theirs, 0xffb070, 1.2, 4, 3, 0.6);
     this.passing = [falling(this.his, 0xfff0d2, 0, 0, 1, 4), falling(this.theirs, 0xfff0d2, 0, 0, 1, 4)];
-    this.ready = Promise.all([TitleStreet.load(), loadBody(restOf(AUGIE), feetOf(restOf(AUGIE)))]).then(([street, body]) => {
+    this.ready = Promise.all([TitleStreet.load(), loadBody(restOf(AUGIE), feetOf(restOf(AUGIE))), beforeItMoves()]).then(([street, body]) => {
       if (this.gone) return street.destroy();
       this.street = street;
       if (body !== null) street.standsIn(body, TITLE_AUGIE.tall * 941);
