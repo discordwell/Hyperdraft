@@ -187,7 +187,7 @@ export function sentShare(key: string, pose: string, w: number): number {
 export const RAIL_ROW = 0.39;
 
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
-const POSES = ["idle", "attack", "hit", "contact", "burst", "cast"] as const;
+const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink"] as const;
 
 // ---- the drawing kit ------------------------------------------------------------------------------------------------
 

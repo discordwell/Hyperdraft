@@ -14,6 +14,7 @@ import { BOTTLES, card, fight } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
 import { idleOf, shownAhead } from "../ahead.tsx";
 import { comingOf } from "../arrival.ts";
+import { stage } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { client } from "../index.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
@@ -85,6 +86,7 @@ describe("Doctor Sulfur on the page", () => {
     expect(drunk.beats.filter((b) => b["beat"] === "scenery" && b["cue"] === "bows")).toMatchObject([{ who: HIM }]);
     const leaves = played(s, ends(s)), [next] = bottles(leaves.state);
     expect(leaves.beats.filter((b) => b["beat"] === "pose" && b["pose"] === "drink")).toMatchObject([{ who: HIM }]);
+    expect(stage.poses("enemy/medicine_show")).toContain("drink");
     expect(leaves.beats.filter((b) => b["beat"] === "card" && b["uid"] === next)).toMatchObject([{ from: ZONE.foe(1) }]);
     expect(played(drunk.state, ends(drunk.state)).beats.some((b) => b["pose"] === "drink")).toBe(false);
   });
