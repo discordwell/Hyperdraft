@@ -47,9 +47,9 @@ function opened(name: string, n: number, first: readonly KindKey[], { room, then
 }
 
 const firstHand = (n: number, k: keyof typeof TRIES, better: boolean): GameState => opened(nameOf(k, better), n, [k, ...TRIES[k].beside], TRIES[k], better ? [k] : []);
-/** The D-Class of D Block, who all go in as one breaks: something to catch him, to calm, to run out and to shut in from the second hand on. */
+/** The D-Class of D Block, who all go in as one breaks: something to catch him, to calm and to shut in from the second hand on, and Help Me Out there, whose bars Fire Drill has them put up again. */
 const theEight = (n: number, better: boolean): GameState =>
-  opened(nameOf("the_eight", better), n, EIGHT_FIRST, { room: fightId("moths"), then: [...EIGHT_THEN, "hello", "put_up_bars"], deck: [], gold: 20 }, better ? [...EIGHT_FIRST, ...EIGHT_THEN] : []);
+  opened(nameOf("the_eight", better), n, EIGHT_FIRST, { room: fightId("moths"), then: [...EIGHT_THEN, "hello", "help_me_out"], deck: ["pile_in"], gold: 20 }, better ? [...EIGHT_FIRST, ...EIGHT_THEN] : []);
 
 /** The game's starts for a look at a card, by the names the page's address says. */
 export const TRY_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries([false, true].flatMap((better) => [

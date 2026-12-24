@@ -25,6 +25,6 @@ describe("a start for a look at a card", () => {
     expect(named(engine.observe(start)).sort()).toEqual(["crowd_barrier", "monster_vents", "stage_dive", "trick_or_treat", "turn_it_up"].map((k) => `${k}${tier}`));
     const next = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
     if (!next.ok) throw new Error("the first turn does not end");
-    expect(named(engine.observe(next.state)).sort()).toEqual([`dinner_gong${tier}`, `final_round${tier}`, "hello0", "put_up_bars0", `reaction_shot${tier}`]);
+    expect(named(engine.observe(next.state)).sort()).toEqual([`dinner_gong${tier}`, `final_round${tier}`, "hello0", "help_me_out0", `reaction_shot${tier}`]);
   });
 });
