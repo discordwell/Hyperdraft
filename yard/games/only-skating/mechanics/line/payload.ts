@@ -76,7 +76,7 @@ export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
  */
 export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.every((c) => c.kept === true);
 /** Why such a line does not land yet: it takes a card that goes into the line, and many a card goes into none. */
-export const PLAY_FIRST = "Put a card in the line first.";
+export const PLAY_FIRST = "Put another card in the line first.";
 /** Why the line does not land now, whoever she would land it on, or null. */
 export const landRefusal = (es: EncSim, s: LineState): string | null => (crowdAsks(es, s) ? ANSWER_FIRST : !holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
 
