@@ -311,6 +311,7 @@ const STAYS = 19;
 const SAYS = { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", background: INK.ivory, color: INK.lacquer, borderRadius: 14, boxShadow: `0 2px 0 ${INK.shade}` } as const;
 /** From his mouth to what he says: `aside`, how far it was moved to a side; `up`, how far up; beside his head it comes out of its edge. */
 function Tail({ at, q }: { readonly at: Talk; readonly q: number }) {
+  if (at.beside * at.aside < 0) return <span aria-hidden="true" style={{ position: "absolute", [at.beside > 0 ? "left" : "right"]: Math.max(10, Math.min(at.w / q - 24, (Math.abs(at.aside) - BESIDE) / q - 6)), bottom: "calc(100% - 2px)", borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderBottom: `9px solid ${INK.ivory}` }} />;
   if (at.beside !== 0) return <span aria-hidden="true" style={{ position: "absolute", top: `calc(50% + ${Math.max(12 - at.h / q / 2, Math.min(at.h / q / 2 - 12, at.up / q))}px)`, [at.beside > 0 ? "right" : "left"]: "calc(100% - 2px)", marginTop: -6, borderTop: "5px solid transparent", borderBottom: "8px solid transparent", [at.beside > 0 ? "borderRight" : "borderLeft"]: `${13 + Math.abs(at.aside) / q}px solid ${INK.ivory}` }} />;
   const x = -at.aside / q, y = (OVER + 3 + at.up) / q, half = at.w / q / 2, foot = Math.max(-half + 16, Math.min(half - 16, x));
   return <svg aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: "50%", top: "calc(100% - 2px)", overflow: "visible" }}><path d={`M${foot - 6} 0H${foot + 8}L${x} ${y}Z`} fill={INK.ivory} /></svg>;
@@ -341,7 +342,7 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
   // All the numbers are in front of all the people: the next one's body stood on the signs of who sat beside him (a phone, 12-24). One whose words are held up over another's says them
   // behind his, so that what points down to his head goes behind that one's number too; and a crate on the floor stands behind everybody. What flies (5, ../client/moving.ts) goes behind
   // every number that is worn or said over the lid or from under it, and a number that falls (9) before all of them. The bar is 7, and a key that is held or read stands over all of it (10).
-  const own = props.inside !== null || props.worn !== null, behind = props.talk.up > 24 ? 1 : 0, [body, words] = props.worn !== null ? [2, 6] : own ? [2, 3] : w.place >= 0 ? [high && !isThing(w) && !props.shy ? 8 : 2, 9 - behind] : [isThing(w) ? 1 : 2, (w.hung === true ? 6 : 4) - behind];
+  const own = props.inside !== null || props.worn !== null, behind = props.talk.up > 24 ? 1 : 0, [body, words] = props.worn !== null ? [2, 6] : own ? [2, 3] : w.place >= 0 ? [high && !isThing(w) && !props.shy ? 8 : 2, 9 - behind] : [isThing(w) ? 1 : 2, /* Under his face it stands where the signs of those who land beside him are, and over them. */ props.talk.beside * props.talk.aside < 0 ? 9 : (w.hung === true ? 6 : 4) - behind];
   return (
     <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(pose), transition: glide }} />
@@ -600,7 +601,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 && <Pale key={w.uid} w={x} pose={to} />)(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {/* Whom one of them runs into, or falls on, and who does: there where it happens. */}
       {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s, by) => (
-        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, top: signAt(x, s), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
+        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, /* Who says it under his face has it under what he says. */ top: ((t) => (t !== undefined && t.beside * t.aside < 0 ? s.y - BODY - over(x, null) + 53 + t.h + 20 * q : signAt(x, s)))(talk.get(x.uid)), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
           {by.slice(0, 2).map((w) => <span key={w.uid} style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={w.id} size={34} /></span>)}
           <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="hitBy" size={26} /></span>
         </span>

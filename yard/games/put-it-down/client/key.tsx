@@ -102,9 +102,11 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     if (it === null) return;
     // And in a full hand until all its lines do: the third of LONG WAY DOWN was cut off.
     const wide = (): boolean => it.scrollWidth > it.clientWidth, tall = (): boolean => sight !== undefined && it.offsetHeight > it.parentElement!.clientHeight;
-    it.style.hyphens = "none";
-    for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
-    if (wide()) it.style.hyphens = "manual";
+    for (const parts of ["none", "manual"]) {
+      it.style.hyphens = parts;
+      for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
+      if (!wide()) break;
+    }
   }, [said]);
   const fitted = useRef("");
   useLayoutEffect(() => {
@@ -118,7 +120,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   });
   /** On a phone a raised key says how it is dragged, until one was. */
   const hints = phone && zone === "peek" && playable && !dragged;
-  const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
+  const title = parted(face.title.replace(/\++$/, "")), /** Where the piece begins that keeps the + beside it: a long name can still be parted before it ("COUNTERWEIG", a stranger, 12-24). */ last = Math.max(title.lastIndexOf(" "), title.lastIndexOf("\u00ad")) + 1;
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
   const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);

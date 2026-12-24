@@ -29,6 +29,13 @@ test("nor off the side of the page", () => {
   expect(faults(all, [sign])).toEqual([]);
   for (const [from, , to] of placed(all, talks(all, MOST, 1, [sign]))) expect([from >= 1140, to <= 1385]).toEqual([true, true]);
 });
+// The cage hangs over him and the page ends beside him: his "445 → 403" went past its edge, and "445 → 40" was read (a stranger, 12-24).
+test("one alone at the page's edge says it under his face, whole and off nobody's sign", () => {
+  const all: Says[] = [{ ...says("aunt", 1310, 250, 130, 80), from: 1210, to: 1384, ends: true }], sign: Box = [1210, 96, 1420, 190], out = talks(all, MOST, 1, [sign]);
+  expect(faults(all, [sign])).toEqual([]);
+  const [from, top, to] = placed(all, out)[0]!;
+  expect([from >= 1210, to <= 1385, top >= 250 + 44]).toEqual([true, true, true]);
+});
 test("where nobody's words touch another's each stays where he was", () => {
   const out = talks([says("a", 500, 200, 80, 60), says("b", 900, 200, 80, 60)], MOST);
   expect([...out.values()].map(({ aside, up, beside }) => [aside, up, beside])).toEqual([[0, 0, 0], [0, 0, 0]]);

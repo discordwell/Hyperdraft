@@ -18,7 +18,8 @@ export const OVER = 8;
  */
 export function talks(all: readonly Says[], most: number, q = 1, /** What stands there already and is read as well. */ taken: readonly Box[] = []): ReadonlyMap<string, Talk> {
   const out = first(all, most, q), boxes = all.map((w) => boxOf(w, out.get(w.uid)!, most));
-  if (boxes.every((b, i) => taken.every((o) => !lies(b, o)) && boxes.every((o, k) => k <= i || !lies(b, o)) && all.every((o, k) => k === i || !lies(b, faceOf(o))))) return out;
+  const past = all.some((w, i) => w.ends === true && (boxes[i]![0] < w.from - 1 || boxes[i]![2] > w.to + 1));
+  if (!past && boxes.every((b, i) => taken.every((o) => !lies(b, o)) && boxes.every((o, k) => k <= i || !lies(b, o)) && all.every((o, k) => k === i || !lies(b, faceOf(o))))) return out;
   // Somebody's words lie on another's: those who say it beside their heads were set down without a look at the rest, and one stood on his neighbour's number (a stranger, 12-24).
   const best = orders(all).map((order) => cleared(order, all, out, most, q, taken)).reduce((a, b) => (b.cost < a.cost ? b : a));
   return new Map(best.at.map(({ w, talk }) => [w.uid, talk]));
@@ -49,6 +50,9 @@ function cleared(order: readonly Says[], all: readonly Says[], was: ReadonlyMap<
       const asides = [0, ...there.flatMap((b) => [b[2] + APART - left, b[0] - APART - right])].filter((x) => Math.abs(x) <= ASIDE_MOST * q && (beside === 0 || x * beside >= 0));
       const ups = [0, ...there.flatMap((b) => [low - b[1] + APART, top - b[3] - APART])].filter((y) => (beside === 0 ? y >= 0 : Math.abs(y) <= w.h + ASIDE_MOST * q));
       for (const aside of asides) for (const up of ups) tries.push({ ...plain, aside, up, beside });
+      // Where the page ends beside him, under his face: "445 → 40" and the rest past the edge (a stranger, 12-24).
+      const back = beside === 0 || w.ends !== true ? 0 : beside > 0 ? Math.min(0, w.to - right) : Math.max(0, w.from - left);
+      if (back !== 0) tries.push({ ...plain, aside: back, up: -(w.h / 2 + 44 - CHEEK + APART), beside });
     }
     const one = tries.map((talk) => {
       const box = boxOf(w, talk, most), tail: Box | null = talk.beside === 0 && talk.up > 4 ? [w.x - 4, box[3], w.x + 4, w.head] : null, over = (talk.beside === 0 ? (w.top ?? most) : most) - box[1];
