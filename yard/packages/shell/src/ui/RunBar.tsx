@@ -54,7 +54,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
     );
   const pressed = props.here === true || props.open === true;
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(pressed ? { "aria-pressed": true } : {})} {...(props.here === true ? {} : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(pressed ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } : {}), ...(props.here === true ? { cursor: "default" } : {}) }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(pressed ? { "aria-pressed": true } : {})} {...(props.here === true ? {} : { onClick: props.onClick })} style={{ ...style, ...(props.n === undefined ? { justifyContent: "center" } : {}), minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(pressed ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } : {}), ...(props.here === true ? { cursor: "default" } : {}) }}>
       {body}
     </button>
   );

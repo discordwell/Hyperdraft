@@ -87,8 +87,8 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   );
 }
 
-/** How fast a spread drawer comes up, in ms: there with the first frame, and whole well within a quarter of a second. */
-const SPREAD_MS = 120;
+/** How fast a spread drawer comes up, in ms: it is asked for again and again, and in the middle of something. */
+const SPREAD_MS = 90;
 
 /**
  * A drawer that is one picture (a map), whole over the page it was opened from, which stands under it as it was. It has no
@@ -101,7 +101,7 @@ export function SpreadDrawer(props: { readonly title: string; readonly kind: str
   // The second of the two quick presses that opened it does not shut it.
   useOpenedByPress();
   useEffect(() => {
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
   }, []);
   const { at, bar } = props.spread;
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
