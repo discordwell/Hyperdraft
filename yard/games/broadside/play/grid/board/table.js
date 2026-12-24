@@ -542,7 +542,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const to = (f) => { const [a, b] = [V.me.at, V.me.at.map((n, i) => n + sc.g.dirs[(f + sc.g.dirs.length) % sc.g.dirs.length][i])].map((c) => sc.px(sc.flat(c))), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d] }, [a, b] = [to(V.me.face), to(V.me.face + by)], p = (k, m) => `${(13 - b[0] * 4 + a[0] * k + b[0] * m).toFixed(1)} ${(13 - b[1] * 4 + a[1] * k + b[1] * m).toFixed(1)}`, tip = (k, m) => `${p(4 + k, m)}`
     return `<svg class="comes" viewBox="0 0 26 26" aria-hidden="true"><path d="M${p(-9, 0)}Q${p(4, 0)} ${p(4, 9)}"/><path class="tip" d="M${tip(-4.6, 7.5)}L${tip(4.6, 7.5)}L${tip(0, 14)}Z"/></svg>`
   }
-  const hit = presses(root, sc); explains(root)
+  const hit = presses(root, sc), boxes = explains(root)
   const cardsOf = dealer(hand, { below, over: root, voice: sc.voice, her: () => sc.px(sc.flat(V.me.at)) }); addEventListener('keydown', () => cardsOf.rest(), true)
   // A press while cards are on their way ends that, and falls on what then lies under it: nobody waits for a card, and no press goes by.
   addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target || (e.target.closest?.('.card') && !on.closest('button'))) return; /* a card caught on its way is the card that was meant, but over a button it was the button: 23 December, End turn went by */ e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
@@ -868,7 +868,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const n = Number(k); if (n >= 1 && n <= row.length) { const uid = row[n - 1].uid; if (!V.hand.some((c) => c.uid === uid)) return hit.balks(null); lifted = lifted === uid ? null : uid; peek = null; byKey = true; dress(); draw(); picked(hand.querySelector(`.card[data-uid="${uid}"]`)); return }
     if (lifted && ['ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(k)) { e.preventDefault(); const all = spots().filter((t) => t.key), i = all.findIndex((t) => t.key === peek?.key); if (all.length) look(all[(i + (k === 'ARROWLEFT' ? all.length - 1 : 1) + (i < 0 && k === 'ARROWLEFT' ? 1 : 0)) % all.length].key); return }
     if (k === 'ENTER') { e.preventDefault(); if (lifted) { if (peek) press(peek.key); return } hit.gives(right.querySelector('.tb-end')); return does.end() }
-    const o = standing.find((q) => keyOf(q) === k); if (!o) return; if (legal.some((q) => q.key === o.key) && !left.querySelector(`[data-key="${o.key}"]`)?.matches('.early')) press(o.key); else return hit.balks(left.querySelector(`[data-key="${o.key}"]`)); hit.gives(left.querySelector(`[data-key="${o.key}"]`))
+    const o = standing.find((q) => keyOf(q) === k); if (!o) return; const b = left.querySelector(`[data-key="${o.key}"]`), early = b?.matches('.early'); if (legal.some((q) => q.key === o.key) && !early) press(o.key); else { hit.balks(b); if (early) boxes.opens(b); return } hit.gives(left.querySelector(`[data-key="${o.key}"]`))
   })
 
   const formed = (id) => options.form?.(id) ?? 'mount'
