@@ -24,6 +24,7 @@
 import type { ActDef, ActNo, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -304,7 +305,7 @@ export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: En
 const FLAGS: readonly FlagDef[] = [
   ...ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const what = foeName(p.things[0]);
-    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
   // 2026-12-24: it named O-5, whom a run may not meet now.
   { id: RUTH_HELD, name: "Ruth, held", meaning: "Ruth was held in a cell, from the middle of the Offices to their end." },

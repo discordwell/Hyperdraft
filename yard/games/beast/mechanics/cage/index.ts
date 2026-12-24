@@ -499,7 +499,7 @@ export const cage: Mechanic = {
     if (holdsOne(es.game) && st.inCage.length === 0) return null;
     const evs = cageOps(face.effect).map((o) => o.ev);
     if (holdsOne(es.game)) return refusedByPool(es, st, face);
-    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty();
+    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty(st.inCage.length === 0);
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
@@ -627,6 +627,7 @@ export const cage: Mechanic = {
       if (w === "") return BARE;
       if (/^press\b/.test(w)) return "press";
       if (/^(shut|the door shuts)\b/.test(w)) return "shut";
+      if (/^the bars (hold|give)\b/.test(w)) return "press";
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },

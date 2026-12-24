@@ -17,6 +17,7 @@ import { crawler } from "./crawler.ts";
 import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { gateFire } from "./gate_fire.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
 import { guard } from "./guard.ts";
@@ -34,6 +35,7 @@ import { scp049 } from "./scp_049.ts";
 import { scp1471 } from "./scp_1471.ts";
 import { scp173 } from "./scp_173.ts";
 import { scp1048 } from "./scp_1048.ts";
+import { scp2317 } from "./scp_2317.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
 import { scp939 } from "./scp_939.ts";
@@ -81,6 +83,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
+  gate_fire: gateFire,
   kennel_dog: kennelDog,
   lab_rat: labRat,
   pole,
@@ -99,6 +102,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_173: scp173,
   scp_096: scp096,
   scp_1048: scp1048,
+  scp_2317: scp2317,
   scp_939: scp939,
   scp_1471: scp1471,
 };
@@ -334,6 +338,13 @@ export function foesHalve(s: CageState, caged: () => readonly { readonly uid: nu
   }
   return null;
 }
+
+/** Whether a thing is in the cage for good (`Foe.stays`), by its kind and by its uid. */
+export const staysIn = (enemy: string): boolean => FOES[keyOf(enemy)]?.stays === true;
+export const foeStays = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.stays === true;
+
+/** The bars have given: what each thing that stays in the cage does to him, the first in there first. */
+export const foesBreakIn = (p: PointCtx): void => each(p, "breaksIn", (hook, x) => hook(x, x.kit.pushOf(x.th)));
 
 /** Who of the loose things leans on the bars from outside. */
 export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly ThingView[] =>

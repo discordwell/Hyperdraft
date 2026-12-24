@@ -20,7 +20,7 @@ import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
-import { cageSay, thingName } from "./words.ts";
+import { biggestOn, cageSay, thingName } from "./words.ts";
 
 /** A thing with no cage data plays as a Safe thing that pushes with nothing (the cage's check reports it). */
 const NO_DATA: ThingData = { push: 0, cls: "safe" };
@@ -332,6 +332,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     deck: real.deck,
     take: () => touch(true),
     remake: () => (touch(true), true),
+    biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
@@ -480,6 +481,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
+    biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
       for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
     },

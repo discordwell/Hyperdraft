@@ -51,7 +51,7 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  */
 const HARD_NERVE = {
   2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25 },
-  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
+  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
 } as const;
 
 /** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */

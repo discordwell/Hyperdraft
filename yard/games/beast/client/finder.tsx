@@ -8,13 +8,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { CORNER_KEYS } from "../../../packages/shell/src/app/keys.ts";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { DressMark, OPENS_ONLY, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { DressMark, OPENS_ONLY, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -124,7 +123,7 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
 type DeckThen = { readonly from: number; readonly to: string };
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+export function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -135,7 +134,7 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
     </g>
   );
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at({ ...rect, y: rect.y - reach, h: rect.h + 2 * reach }), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={props.control} aria-label={props.label} onClick={props.open} className="display" style={{ ...at({ ...rect, y: rect.y - reach, h: rect.h + 2 * reach }), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
       {/* The front one is as teal as every other thing one presses: with a paper label it was not taken for a button (a first look, 2026-12-23). */}
       <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", left: 0, top: reach, overflow: "visible" }}>
         {spine(-6, 7, PALETTE.chalk)}
@@ -178,7 +177,7 @@ export function RouteLine(props: { readonly word: string; readonly parts: readon
 }
 
 /** A key of the camera: a square one, as large as a finger. */
-const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 9, border: `2px solid ${PALETTE.paper}`, fontSize: 22, fontWeight: 700 };
+export const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 9, border: `2px solid ${PALETTE.paper}`, fontSize: 22, fontWeight: 700 };
 
 /**
  * The lesson's sentence keeps clear of his health, which stands in the corner in a lesson too (asked for so, 2026-12-23:
@@ -215,7 +214,6 @@ export function Finder(props: {
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
   readonly counts: ReactNode;
-  readonly map: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void } | null;
 }) {
   const { o, size } = props;
   const act = props.act ?? o.run.act;
@@ -242,13 +240,6 @@ export function Finder(props: {
         ))}
         {unsaved && <span style={{ textTransform: "none" }}>{NOT_SAVING}</span>}
       </div>
-      <div style={{ position: "absolute", right: size.w - place.battery.x + 10, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
-        {/* The four signs of the corner, in this order on every page of a run of every game (asked for so, 2026-12-24): deck, map, wiki, menu. */}
-        <DeckKey {...props.deck} />
-        {props.map !== null && <MapKey {...props.map} />}
-        <RulesButton style={KEY} />
-        <SettingsButton style={KEY} />
-      </div>
       <span data-battery="" style={{ pointerEvents: "auto" }}>
         <Battery plate={props.plate} rect={place.battery} />
       </span>
@@ -258,29 +249,10 @@ export function Finder(props: {
       </div>
       <span style={{ pointerEvents: "auto" }}>
         <TapeCounter {...props.money} rect={place.money} />
-        <Tapes {...props.deck} rect={place.deck} />
+        <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
       </span>
       {bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
     </div>
-  );
-}
-
-/** His deck's sign beside the map's: a second way to it, with no number. The tapes at the lower left keep that, and are where a card flies to. */
-function DeckKey(props: { readonly label: string; readonly tip: TipWords; readonly open: () => void }) {
-  const tip = useTip({ ...props.tip, key: CORNER_KEYS.deck });
-  return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deckKey} aria-label={props.label} onClick={props.open} style={KEY}>
-      <Glyph name="deck" size={22} />
-    </button>
-  );
-}
-
-function MapKey(props: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void; readonly style?: CSSProperties }) {
-  const tip = useTip(props.here ? props.tip : { ...props.tip, key: CORNER_KEYS.map });
-  return (
-    <button type="button" {...tip} data-control={CONTROL.map} aria-label="Map" {...(props.here ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.open })} style={{ ...KEY, ...props.style, ...(props.here ? { background: PALETTE.paper, color: PALETTE.ink } : {}) }}>
-      <Glyph name="map" size={22} />
-    </button>
   );
 }
 
@@ -304,7 +276,6 @@ export function PhoneFinder(props: {
   readonly variant: string | null;
   /** UNDO in a fight, his cells between fights. */
   readonly first: ReactNode;
-  readonly map: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void } | null;
 }) {
   const { size } = props;
   const folds = new Set(props.bar.folds);
@@ -314,7 +285,6 @@ export function PhoneFinder(props: {
   const right = rightCorner(size.w);
   const deck = rect("deck");
   const unsaved = useSnap().shell.saveError !== null && !folds.has("unsaved");
-  const key: CSSProperties = { ...KEY, width: PHONE.tap, height: 38, fontSize: 18 };
   const spot = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: 0, width: r.w, height: r.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto", color: PALETTE.paper });
   return (
     <div data-region="run-bar" className="display" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: PHONE.bar, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
@@ -327,7 +297,7 @@ export function PhoneFinder(props: {
         </div>
         <span style={{ pointerEvents: "auto" }}>
           <TapeCounter {...props.money} rect={drawn(rect("prize"), 34)} />
-          <Tapes {...props.deck} rect={drawn(deck, 34)} reach={7} px={16} />
+          <Tapes {...props.deck} control={CONTROL.deck} rect={drawn(deck, 34)} reach={7} px={16} />
         </span>
         <div style={{ position: "absolute", left: deck.x + deck.w + BAR_GAP, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: BAR_GAP, pointerEvents: "auto", ...ON_PICTURE }}>
           {props.held}
@@ -338,17 +308,6 @@ export function PhoneFinder(props: {
           {unsaved && <span style={{ width: BAR_ITEM.unsaved, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>{NOT_SAVING}</span>}
         </div>
         <div style={{ ...spot(right.first), justifyContent: "flex-end" }}>{props.first}</div>
-        {props.map !== null && (
-          <div style={spot(right.map)}>
-            <MapKey {...props.map} style={key} />
-          </div>
-        )}
-        <div style={spot(right.rules)}>
-          <RulesButton style={key} />
-        </div>
-        <div style={spot(right.settings)}>
-          <SettingsButton style={key} />
-        </div>
         <span data-battery="" style={{ pointerEvents: "auto" }}>
           <Battery plate={props.plate} rect={{ ...drawn(right.health, 44), w: right.health.w - NUB }} u={PHONE.u} />
         </span>

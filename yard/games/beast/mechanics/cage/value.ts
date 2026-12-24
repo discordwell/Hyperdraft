@@ -40,6 +40,7 @@ import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
+import { foeStays } from "./foes/index.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
@@ -188,6 +189,10 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
 
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
   v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+
+  // And those standing against what stays in the cage, which asks for its push again at the next turn's end (cage/foes `stays`).
+  const huge = things.find((th) => foeStays(s, th.uid));
+  if (huge !== undefined) v += BAR * Math.min(s.bars, 2 * (pushOf(s, port, ctx, huge) + (s.foes?.[huge.uid]?.chains?.each ?? 0)));
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
