@@ -407,8 +407,8 @@ describe("the drawings made in code", () => {
   });
 
   // Synthesis 2.4, packet section 9: one open cage, a frame and four thick bars standing apart (never mesh across a
-  // figure), his pink tag, its gate swung open; the cell over a caught figure is the same cage shut.
-  it("draws the open cage with its bars apart, its gate open and his tag, and the shut cell with its gate to, sized to its box", () => {
+  // figure), its gate swung open; the cell over a caught figure is the same cage shut, with his pink tag.
+  it("draws the open cage with its bars apart, its gate open, and the shut cell with its gate to and his tag, sized to its box", () => {
     const open = draw(look.cage, 300, 260);
     const shut = draw(look.cell, 160, 220);
     expect(open).toContain('width="300" height="260"');
@@ -424,7 +424,7 @@ describe("the drawings made in code", () => {
       expect(s).not.toContain(PALETTE.ink);
       expect(s).toContain("var(--lamp");
     }
-    for (const s of [open, shut]) expect(s).toContain(PALETTE.pink);
+    expect(shut).toContain(PALETTE.pink);
   });
 });
 

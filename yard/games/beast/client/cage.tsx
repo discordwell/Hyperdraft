@@ -387,6 +387,7 @@ export function CagePlate(props: CagePlateProps) {
       {missing !== null && <Count glyph="push" chip pale={c.stampede !== true} n={`+${missing}`} size={14} attrs={{ "data-to-burst": String(missing), ...(c.stampede === true ? {} : { "data-preview": "" }) }} tip={{ title: `${missing} more push`, line: "Then the cage bursts as your turn ends, and frightens everything." }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
+      {props.children}
     </div>
   );
 }

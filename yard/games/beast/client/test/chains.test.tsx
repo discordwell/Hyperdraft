@@ -32,7 +32,6 @@ import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import type { FightLayout } from "../table.tsx";
 import { layoutOf } from "../table.tsx";
-import { CAGE_BODY } from "../shares.ts";
 import { BAR_H } from "../phone/rect.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -119,9 +118,10 @@ describe("SCP-2317 on the page", () => {
       expect(markup.split('data-lock="off"').length - 1).toBe(off);
       expect(/data-next-chain="(\d+)"/.exec(markup)?.[1]).toBe(off === of ? undefined : String(each));
       expect(markup).not.toContain(`data-plate-of="${thingFigure(huge)}"`);
-      // What the cage pays hangs on the open gate, clear of the locks.
-      const tag = /data-cage-pays="\d+"[^>]* style="([^"]*)"/.exec(markup)![1]!;
-      expect(Number(/(?:^|;)left:([\d.]+)px/.exec(tag)![1]), tag).toBeGreaterThan(l.cage.x + CAGE_BODY * l.cage.w);
+      // What the cage pays hangs on the foot rail, on the plate's top edge and far under the locks.
+      const slips = /data-cage-slips="" style="([^"]*)"/.exec(markup)![1]!, over = Number(/bottom:calc\(100% \+ ([\d.]+)px\)/.exec(slips)?.[1]);
+      expect(l.plate.y - over, slips).toBeGreaterThan(l.cage.y + 0.9 * l.cage.h);
+      expect(markup.indexOf('data-cage-slips=""')).toBeGreaterThan(markup.indexOf('data-region="cage"'));
     }
   });
 
