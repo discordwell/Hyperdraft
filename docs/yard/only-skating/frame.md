@@ -388,6 +388,8 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
   the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
+  On a phone it is whole at the left, over the kerb, on a dark soft copy of itself, with the slips beside it over the way on:
+  nothing that tells of it lies under a word (`besideOf`).
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
