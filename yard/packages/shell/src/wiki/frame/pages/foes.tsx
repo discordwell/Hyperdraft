@@ -282,7 +282,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
       </div>
       <section>
         <div className="wk-trh">
-          <h2>Turn by turn</h2>
+          <h2>{rows.length === 0 ? "How the fight goes" : "Turn by turn"}</h2>
           {fights.length > 1 && (
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
@@ -302,7 +302,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               ))}
             </div>
           )}
-          <HardSwitch />
+          {rows.length > 0 && <HardSwitch />}
         </div>
         {told !== null && (
           <p className="wk-big">
