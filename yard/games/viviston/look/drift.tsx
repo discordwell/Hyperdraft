@@ -37,7 +37,7 @@ const LARGE = { desk: { further: [0.76, 1], grow: [0.6, 0.92] }, phone: { furthe
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** The part of hers that she shows, the first that is painted in a hand and has not grown further yet; an empty hand, where none is. */
-const shows = (obs: Observation): NonNullable<InHand['whole']> => obs.deck.flatMap((c) => { const own = c.level === 0 ? partIn(c.id) : null; return own === null ? [] : [own]; })[0] ?? EMPTY;
+export const shows = (obs: Observation): NonNullable<InHand['whole']> => obs.deck.flatMap((c) => { const own = c.level === 0 ? partIn(c.id) : null; return own === null ? [] : [own]; })[0] ?? EMPTY;
 
 /** The way of the hand that is laid on her flank, all of it measured by how far two of her lanes lie apart. */
 function flankOf(): { readonly root: Spot; readonly wide: number; readonly over: Spot; readonly on: Spot } | null {

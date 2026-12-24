@@ -12,6 +12,7 @@ import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY, isMachine, SEATS } from '
 import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, pictureFirst, url } from './art.ts';
+import { fetched } from './fetched.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { LIFTS, plateOver } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
@@ -21,7 +22,7 @@ import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
-import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
+import { FOOT, machineOf, machinesOn, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
 import { crossed } from './plus.ts';
 import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
@@ -156,8 +157,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her containers as they stand now, each in the cubicle that is its own by its number, also those that are away. */
   const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, elsewhere[`box:${n}`] ?? own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
   /** The halves of her bays that have become machines, from her tail on: the parts in each, and whose make it is. */
-  type Half = { readonly bay: number; readonly low: boolean; readonly parts: readonly Part[]; readonly whose: ReturnType<typeof machineOf> };
-  const halves = (): readonly Half[] => { const all = cells(), those = seated(); return Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).flatMap((bay) => [false, true].flatMap((low) => { if (!isMachine(all, bay, low)) return []; const its = [0, 1].flatMap((i) => { const c = all[bay * IN_BAY + (low ? 2 : 0) + i]!; return c.is === 'part' ? (those[c.part] ?? []) : []; }); return [{ bay, low, parts: its, whose: machineOf(its.map((q) => q.what ?? '')) }]; })); };
+  const halves = () => { const those = seated(); return machinesOn(racks, those.map((q) => q.what ?? '')).map((m) => ({ ...m, parts: m.parts.map((n) => those[n]!) })); };
   /** Her back so far along her, 0 the end of her stern. */
   function back(t: number, l = F.back): readonly [number, number] { const x = t * F.w; return [x, along(l, x)]; }
   function aim(): void {
@@ -219,10 +219,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
     lamped(b);
-    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const theirs: string[] = [], runs = new Set<string>();
-    for (const { bay, low, parts: its, whose } of halves()) {
-      const own = `${whose} ${low}`, { above, below, mirrored } = machineIn(whose, theirs.filter((q) => q === own).length); theirs.push(own); if (its.some((q) => away(q) || closed(q.id).shut < 1 || /* its picture is still on its way: the machine woke before the piece was there */ unheard.has(q.id))) continue;
-      const im = drawn(url(low ? below : above)); if (im === null) continue; const room = bays.at[bay]!.storeys[low ? 0 : 1], wakes = woken(`${bay} ${low}`, its); runs.add(`${bay} ${low}`);
+    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const runs = new Set<string>();
+    for (const { bay, low, parts: its, picture: at, mirrored } of halves()) {
+      if (its.some((q) => away(q) || closed(q.id).shut < 1 || /* its picture is still on its way: the machine woke before the piece was there */ unheard.has(q.id))) continue;
+      const im = drawn(url(at)); if (im === null) continue; const room = bays.at[bay]!.storeys[low ? 0 : 1], wakes = woken(`${bay} ${low}`, its); runs.add(`${bay} ${low}`);
       b.globalAlpha = wakes; painted(b, room, im, { low, mirrored }); b.globalAlpha = 1; if (wakes === 1) continue;
       // It is warm as it wakes.
       const { x, y, wide } = room, warm = b.createRadialGradient(x, y, 4, x, y, wide * 0.7); warm.addColorStop(0, `rgba(${LAMP.css},${0.7 * Math.sin(Math.PI * wakes)})`); warm.addColorStop(1, `rgba(${LAMP.css},0)`); b.globalCompositeOperation = 'lighter'; b.fillStyle = warm; b.fillRect(x - wide / 2, y - wide / 2, wide, wide); b.globalCompositeOperation = 'source-over';
@@ -282,7 +282,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const come = new Map<string, HTMLImageElement | null>();
   function drawn(at: string): HTMLImageElement | null {
     const had = come.get(at); if (had !== undefined) return had; come.set(at, null);
-    owed.set(at, () => true); const im = new Image(); im.src = at; im.decode().then(() => { come.set(at, im); }, (e: unknown) => console.warn('a picture in her did not come', e)).then(() => { owed.delete(at); void anew(); }); return null;
+    owed.set(at, () => true); fetched(at).then((im) => { come.set(at, im); }, (e: unknown) => console.warn('a picture in her did not come', e)).then(() => { owed.delete(at); void anew(); }); return null;
   }
   /** The piece of a part, once it is here. */
   const pieceIn = (what: string): HTMLImageElement | null => drawn(pieceOf(what));
