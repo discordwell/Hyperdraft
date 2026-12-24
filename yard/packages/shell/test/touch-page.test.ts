@@ -70,6 +70,15 @@ describe("the page under a finger", () => {
     expect(hovering.map((m) => m.body.trim())).toContain("button:hover:not(:disabled) { outline: 2px solid var(--focus); }");
   });
 
+  it("draws no frame round a place in the hand whose card is still on its way", () => {
+    expect(blocks(skinCss(tinySkin)).media.map((m) => m.body.trim())).toContain("button:hover:has([data-flying]) { outline: none; }");
+    const { store } = testStore();
+    const draw = () => render(store, createElement(Card, { face: faceOf(7, "hit"), w: 152, h: 212 }));
+    expect(draw()).not.toContain("data-flying");
+    vi.spyOn(store.fx, "flying").mockReturnValue(true);
+    expect(draw()).toContain("data-flying");
+  });
+
   it("gives a card a press drags no pan, and a card it does not the page's", () => {
     const { store } = testStore();
     const dragged = render(store, createElement(Card, { face: faceOf(7, "hit"), w: 152, h: 212, onPointerDown: () => undefined }));

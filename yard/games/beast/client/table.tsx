@@ -279,9 +279,14 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
+/** Whether the blow that ends the run has landed on him, in the step that is told and on the page it comes to (`Local.lost`). */
+export const fell = (m: Pick<Model, "obs" | "view" | "lost">): boolean => m.lost != null && (m.view?.hp ?? m.obs?.run.hp ?? 1) <= 0;
+
 /** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
 export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
   wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;
+/** Whether the door that wins the fight has slammed, until the page turns: there is nothing left to play. */
+export const fightWon = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => lastShut(m) !== null || (wonByThisStep(m) && m.told?.won === true);
 /** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
 export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
 
@@ -1308,7 +1313,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
+  // One on its way out of the hand is not in the newest any more, and goes as it stood there. Regression (filmed, 2026-12-23):
+  // at END TURN the cards left went grey at once, and each came back in its colours as it was put away.
+  const playable = new Map([...page.hand, ...(newest?.hand ?? [])].map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
   // Until the replay has folded the fight's start in, nothing is dealt.
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
