@@ -32,6 +32,7 @@ const ODD: Readonly<Record<string, readonly [did: string, done: string]>> = {
   feed: ["fed", "fed"],
   fight: ["fought", "fought"],
   find: ["found", "found"],
+  fly: ["flew", "flown"],
   get: ["got", "got"],
   give: ["gave", "given"],
   go: ["went", "gone"],
@@ -97,17 +98,18 @@ const NEXT = /((?: and |; |: |\())([a-z]+)\b/g;
 /**
  * A name of the engine's told as what was done: "End turn" is "ended the turn". What it tells after its order of what comes
  * is left out ("Land on Trooper: 5 × 3 = 15" is "landed on Trooper"). Where a stop's name stands before the order, the order
- * is told alone: "The Tinker: Walk on" is "walked on". A name that is no order is quoted, without its price: `chose "A warm bed"`.
+ * is told alone: "The Tinker: Walk on" is "walked on". A name that is no order is quoted, without its price: `chose "A warm bed"`; what is said is said.
  */
 export function didOf(name: string): Did {
   const said = name.replace(/^end turn\b/i, "end the turn").replace(/^leave behind: ([^,]+)/i, "leave $1 behind").replace(/\.( .*)?$/, "");
   const verb = first(said), past = pastOf(verb), colon = said.indexOf(": "), after = colon < 0 ? "" : said.slice(colon + 2);
   if (past === null) {
     if (pastOf(first(after)) !== null) return didOf(after);
+    if (/^["“].*["”]$/.test(name)) return { do: `say ${name}`, did: `said ${name}`, done: `said ${name}` };
     const told = `"${name.split(/: |\. |, for /)[0]!}"`;
     return { do: `choose ${told}`, did: `chose ${told}`, done: `chosen ${told}` };
   }
-  const rest = said.slice(verb.length, colon < 0 || pastOf(first(after)) !== null ? undefined : colon);
+  const rest = said.slice(verb.length, colon < 0 || (/^[a-z]/.test(after) && pastOf(first(after)) !== null) ? undefined : colon);
   const then = (i: 0 | 1): string => rest.replace(NEXT, (all, join: string, next: string) => ((p) => (p === null ? all : join + p[i]))(pastOf(next)));
   return { do: verb.toLowerCase() + rest, did: past[0] + then(0), done: past[1] + then(1) };
 }

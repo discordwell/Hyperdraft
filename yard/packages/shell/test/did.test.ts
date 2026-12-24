@@ -34,6 +34,7 @@ describe("a step told as what was done", () => {
   it("leaves out what comes of it", () => {
     expect(did("Land on Trooper 1: 5 × 3.5 = 17. Trooper 1 stands at 7.")).toBe("landed on Trooper 1");
     expect(did("Ride on: you take nothing. Decay takes a flip.")).toBe("rode on");
+    expect(did("Work: Pick on 1, Brace on 2")).toBe("worked");
     expect(did("End turn: the cage bursts (2 get out)")).toBe("ended the turn");
     expect(did("Leave behind: a long rope, for 3 gold")).toBe("left a long rope behind, for 3 gold");
   });
@@ -41,7 +42,7 @@ describe("a step told as what was done", () => {
   it("quotes a name that is no order", () => {
     expect(did("Loophole, for Land 3 flips in one line. Until then he is in every fight.")).toBe('chose "Loophole"');
     expect(did("A warm bed")).toBe('chose "A warm bed"');
-    expect(did("“No.”")).toBe('chose "“No.”"');
+    expect(did('"No."')).toBe('said "No."');
     expect(did("Sleep's end")).toBe("chose \"Sleep's end\"");
   });
 
