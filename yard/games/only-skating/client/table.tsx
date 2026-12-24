@@ -525,6 +525,8 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   clearOfSigns(up, (now) => deskLaid(box, up, place, (low = new Set(now))), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
   return deskLaid(box, foes, place, low);
 };
+/** What the place's sign takes of the stage. */
+export const placeSignRect = (place: FightPlace, u: number): Rect => ({ x: 0, y: 0, w: signTo(place) * u, h: SIGN.foot * u });
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
 
