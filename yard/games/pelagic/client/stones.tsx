@@ -24,6 +24,7 @@ import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { jumps } from "./jumps.ts";
 import { paceOf } from "./pace.ts";
 import type { FallView, Model } from "./shape.tsx";
 import { THING } from "./shape.tsx";
@@ -158,13 +159,12 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   useEffect(() => {
     if (waits && inputKind() === "keys") focusQuietly(root.current?.querySelector<HTMLElement>("button") ?? null);
   }, [waits]);
-  // Until they are chosen nothing else can be done, and a press on a card has them jump. Regression (a stranger, 2026-12-24):
-  // he pressed a card first, with no mana, and nothing answered.
+  // Until they are chosen nothing else can be done.
   useEffect(() => {
     if (!waits || pace === 0) return;
     const pressed = (e: Event): void => {
       if (!(e.target instanceof Element) || e.target.closest(`[data-card-zone="hand"]`) === null) return;
-      root.current?.querySelectorAll("[data-stone-offered]").forEach((el, i) => el.animate([{}, { translate: "0 -18px", scale: "1.16" }, {}], { duration: 420, delay: i * 70, easing: "cubic-bezier(.3,.1,.3,1)" }));
+      jumps(root.current?.querySelectorAll("[data-stone-offered]") ?? [], 18);
     };
     document.addEventListener("pointerdown", pressed, true);
     return () => document.removeEventListener("pointerdown", pressed, true);

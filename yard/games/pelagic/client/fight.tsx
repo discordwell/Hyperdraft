@@ -407,7 +407,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card);
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card, paceOf(m.shell.settings) > 0);
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);

@@ -31,6 +31,7 @@ import { berth, giveSeat, hollowOf, openPlaces, placesOfSix, restOf, seatBack, s
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
+import { jumps } from "./jumps.ts";
 import { inkPlaces } from "./ink.tsx";
 import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
@@ -87,6 +88,9 @@ export function useCardHeld(m: Model): CardHeld | null {
 /** Whether the card held has to be told whose place it takes, and the open water takes it nowhere. */
 export const wantsPlace = (card: CardHeld | null): boolean => card !== null && card.view.places.length > 0 && [...card.plays.at.keys(), ...(card.plays.any?.of ?? [])].length > 0;
 
+/** Whether it wants something named that is not named yet, so that the open water does not take it. */
+const wantsMore = (card: CardHeld | null, marked: CardHeld["now"]["marked"]): boolean => card !== null && !card.plays.at.has(DROP.stage) && (card.plays.any === undefined ? card.plays.at.size > 0 : card.plays.any.go(marked) == null);
+
 /**
  * Whom the card held means by "your biggest follower", and after that one who it would be without it: of two the same nobody
  * could tell which. Nobody while it would be ink, or while she has still to say whom of hers it takes: a ring would say it was that one.
@@ -99,9 +103,9 @@ export function meansBiggest(card: CardHeld | null): readonly number[] {
 }
 
 /** Where a card is let go over the water: the fish it brings swims from there. Heard on the window before the hand hears it, and plays the card. */
-export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean, card: CardHeld | null): void {
-  const latest = useRef({ stage, phone, waits, card });
-  latest.current = { stage, phone, waits, card };
+export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean, card: CardHeld | null, /** Whether anything on the page moves. */ moves: boolean): void {
+  const latest = useRef({ stage, phone, waits, card, moves });
+  latest.current = { stage, phone, waits, card, moves };
   useLayoutEffect(() => {
     const up = (e: PointerEvent): void => {
       const { stage: s, phone: small } = latest.current;
@@ -109,11 +113,12 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean,
       if (s === null || live.scene === null || latest.current.waits || (handNow.get()?.by ?? "read") === "read") return;
       const [p, u] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
       const { k } = u;
-      // Let go in the open water with every place taken: they answer, and the card is up.
+      // Let go in the open water before what it wants is named: that answers, her six places where it wants one, and the card is up.
       const now = handNow.get()!;
       const open = (now.over === null || now.over === DROP.stage) && p.y > s.y && p.y < s.y + s.h && (now.by === "drag" || (e.target as Element).closest?.("button, [data-hand-card], [data-raised]") == null);
-      if (open && wantsPlace(latest.current.card) && latest.current.card!.plays.any?.go(now.marked) == null) {
-        live.scene.refused = live.scene.clock;
+      if (open && wantsMore(latest.current.card, now.marked)) {
+        if (wantsPlace(latest.current.card)) live.scene.refused = live.scene.clock;
+        else if (latest.current.moves) jumps(document.querySelectorAll("[data-spot]:not([data-exact], [data-control=play-here])"), 10);
         sayTouch("refused", { kind: "card", id: `${now.uid}`, zone: "hand" });
       }
       live.letGo = p;
