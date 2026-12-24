@@ -197,6 +197,8 @@ const runsOff: FoeAct = {
  */
 export const LEAPS = "leaps";
 const OVER = 0.3, ARC = 0.34, REACHES = 0.72;
+/** How long after its last blow it is on its feet again where it stood, in ms: the stage takes it home over the blow's window and a walk of that way (packages/shell/src/stage/director.ts `act`), which is 1010 at a desk and 910 on a phone. */
+export const LEAPT_HOME = 950;
 const leapsAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {

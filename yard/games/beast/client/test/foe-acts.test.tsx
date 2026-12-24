@@ -509,6 +509,16 @@ describe("the rules as they are played", () => {
     expect(goes(f, "off")).toEqual([]);
   });
 
+  // Asked for so (2026-12-24): "A creature that lives by hearing must be heard itself."
+  it("have SCP-939 heard as it leaps and as it is back on its feet, once each however often it bites, and as it listens for him after a quiet turn", () => {
+    const f = foeFight(["scp_939"], ["hello", "hello", "duck"], { hp: 60 }), last = foeFight(["scp_939"], ["hello"], { hp: 5 });
+    const heard = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && /^hunts|lunge|^hit/.test(b.sound) ? [b.sound] : [])));
+    expect(heard(playIn(playIn(f, 0), 1))).toEqual(["hunts.leaps", "hit.beast", "hit.beast", "hunts.lands"]);
+    expect(heard(playIn(playIn(f, 0), 1), "off")).toEqual(["thing.lunge", "hit.beast", "hit.beast"]);
+    expect(heard(playIn(f, 2))).toEqual(["hunts.listens"]);
+    expect(heard(playIn(last, 0)), "the blow that ends the run").toEqual(["hunts.leaps", "hit.beast"]);
+  });
+
   it("have the Typewriter type before its noise lands", () => {
     const f = playIn(foeFight(["typewriter", "monitor"], ["encore"], { bars: 14 }), 0);
     const laid = cuesOf(f, "endTurn:press");
