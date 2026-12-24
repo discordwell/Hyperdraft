@@ -10,6 +10,7 @@ import { Ending } from './Ending';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
+import type { Lesson } from '../../lesson';
 import TERMS from './terms.json';
 import WORDS from './words.json';
 import './depths.css';
@@ -59,7 +60,7 @@ export default defineGame<DepthsBoard>({
     { title: 'Find a boat before you fire at it', text: 'Their boats are shadows until you pay Sonar to look at one. Then you can fire at it. When a boat of yours fires, they can see it too, until it dives.', picture: <Hidden /> },
     { title: 'Sink their Flagship', text: 'A torpedo does 1 damage less for each depth between your boat and its target. A loaded boat of theirs that lies on the way can take the hit instead, and fire back.', picture: <Path /> },
   ],
-  lesson,
+  lesson: lesson as Lesson, // a step of it ends with their turn: who does it is only a word to the file
   terms: { ...TERMS, ...WORDS },
   plain: Object.keys(WORDS), // they are in most sentences: one that is held open says them, one after another
   wiki: true,

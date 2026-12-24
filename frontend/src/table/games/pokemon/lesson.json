@@ -1,6 +1,6 @@
 {
   "seed": 35,
-  "later": "That is all for now, so end your turn.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Choose Miraidon ex to fight first, and it stands in front.", "do": { "kind": "pick", "card": "Miraidon ex", "at": "active" }, "or": [{ "kind": "pick", "at": "active" }] },
     { "say": "Give it an Energy card, which you may do once each turn.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
