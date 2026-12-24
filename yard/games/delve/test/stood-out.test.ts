@@ -20,11 +20,11 @@ const PROTECTS: ReadonlySet<string> = new Set([...STARTS, ...PICKS].map(kindId))
 const BLOCKS = 12;
 
 /**
- * Fights one who only protects herself still stands out, each waiting for a word on what is to end it. Whoever gives one
- * its end takes it off this list, and this test holds it from then on. The Miners: once the Rise of the King's Miner is
- * past the most his pick can be, the pick strikes for nothing (mechanics/course/foes/household.ts `struck`).
+ * What a deck full of walls and Guard still stands out, waiting for a word on what is to end it. The Miners on Regular:
+ * one King's Miner at a time, and his pick is never more than 30 a turn (content/act3/foes.ts `MINERS_PICK`), which nine
+ * more such cards hold. Whoever gives it its end takes it off this list, and this test holds it from then on.
  */
-const STANDS_STILL: readonly string[] = ["delve_fight_15"];
+const STANDS_STILL: readonly string[] = ["delve_fight_15, regular"];
 
 const fights = Object.values(game.content.cases);
 
@@ -63,11 +63,11 @@ describe("no fight can be stood out for ever", () => {
     expect(stoodOut([], false)).toEqual([]);
   });
 
-  it.each([["what she starts with", []], ["nine more she has picked", PICKS]] as const)("by one who lays only walls and Guard: %s", (_, picks) => {
-    expect(stoodOut(picks, true).filter((x) => !STANDS_STILL.includes(x.split(",")[0]!))).toEqual([]);
+  it("by one who lays only walls and Guard: what she starts with", () => {
+    expect(stoodOut([], true)).toEqual([]);
   });
 
-  it("lists as still open only fights the game has", () => {
-    expect(STANDS_STILL.filter((id) => !fights.some((c) => c.id === id))).toEqual([]);
+  it("by one who lays only walls and Guard: nine more she has picked", () => {
+    expect(stoodOut(PICKS, true)).toEqual(STANDS_STILL);
   });
 });
