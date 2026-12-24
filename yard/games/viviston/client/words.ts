@@ -30,6 +30,8 @@ export const TITLE_WORDS = {
   regular: { title: "Regular", line: `Ships strike for less. ${UNDOES}` },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
+  /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
+  lost: { title: "Go back into the run you lost", line: `You stand one step before the end of it. ${UNDOES}`, where: (act: number, day: number): string => `act ${act}, day ${day}` },
   /** `start`: the way it set out, unless it is the usual one. */
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
