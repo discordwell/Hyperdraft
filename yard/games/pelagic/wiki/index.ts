@@ -59,7 +59,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "Whatever sinks leaves food",
-      text: `When a creature sinks, yours or theirs, it leaves food for its toughness, ${numberWord(t.deathMost)} at most. All of it lies in one heap, the fall. A follower told to eat takes up to ${numberWord(t.eat)} and grows 1 for each, and it stays that big. The hunt eats from the same heap, after you.`,
+      text: `When a creature sinks, yours or theirs, it leaves food for its toughness, ${numberWord(t.deathMost)} at most. All of it lies in one heap on the sand. A follower told to eat takes up to ${numberWord(t.eat)} and grows 1 for each, and it stays that big. The hunt eats from the same heap, after you.`,
       rules: rules("sink", "eat", "fed", "hunt-eats"),
     },
     {

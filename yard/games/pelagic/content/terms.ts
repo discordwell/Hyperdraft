@@ -231,8 +231,8 @@ export function termsOf(g: Game): GameTerms {
       "A follower grows 1 for each food it eats.",
     ], "grow fed"),
     // ---- food
-    row(TERM.fall, "The fall", "term", ["the fall", "food"], "The heap of food both sides eat from. Whatever sinks leaves food in it.", [
-      "Cards that drop food put it in the fall too.",
+    row(TERM.fall, "Food", "term", ["food"], "What both sides eat to grow. It lies in one heap on the sand, and whatever sinks leaves more.", [
+      "Cards that drop food put it on the same heap.",
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, your followers can eat it the same turn."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
@@ -254,7 +254,7 @@ export function termsOf(g: Game): GameTerms {
       "Gulps from several places do not add up: the largest counts.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
-      "What you Vent is gone from the fall, so nobody eats it.",
+      "What you Vent is gone from the heap, so nobody eats it.",
     ], "vent"),
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [

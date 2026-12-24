@@ -228,7 +228,7 @@ export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard
 export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: CardFace): string | null {
   if (waits(s)) return WAITS;
   const card = cardByUid(es, uid);
-  if (card === null) return "it is no card of the fall's";
+  if (card === null) return "nothing plays it";
   const face = faceAt(card.data, card.tier);
   const whole = wayProblem(es, s, uid, card.data, face, WHOLE);
   const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
@@ -257,7 +257,7 @@ export const fallPlays: Plays<FallState> = {
   problem: (es, s, uid, { target, how }) => {
     if (waits(s)) return WAITS;
     const card = cardByUid(es, uid);
-    if (card === null) return "it is no card of the fall's";
+    if (card === null) return "nothing plays it";
     const parsed = parseHow(how);
     if (isRefused(parsed)) return parsed.refused;
     const face = faceAt(card.data, card.tier);

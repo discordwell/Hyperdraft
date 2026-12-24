@@ -173,7 +173,7 @@ describe("a hunter's page", () => {
   });
 
   it("of one that swims away once it has eaten so much says how much, and that is the hunt won", () => {
-    expect(linesOf("a1-tiger", "What it eats")).toEqual(["The fall opens on 3 food.", "If there is food in the fall as a turn starts, from turn 2 on, it eats up to 2, and from the next turn its strikes are 1 stronger for each."]);
+    expect(linesOf("a1-tiger", "What it eats")).toEqual(["The fight opens with 3 food on the sand.", "If there is food on the sand as a turn starts, from turn 2 on, it eats up to 2, and from the next turn its strikes are 1 stronger for each."]);
     const at = Number(/When it has eaten (\d+) food, it swims away and you win/.exec(linesOf("a1-tiger", "Its own rule")[0]!)![1]);
     const w = new Alone({ hunt: "a1-tiger" });
     w.s.fall = at;
