@@ -93,7 +93,7 @@ export const hints: Hints = {
     crater_attendant: "After Rope It Off you can't play grinds for a turn. Have Block from other cards, and if you ride into his Polish, play your poorest trick last.",
     huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready.",
     swarm_mother: "Land on this one before the small ones. It calls more Crawlers as long as it stands.",
-    cook: "Land on the pot as soon as your line reaches its heat. Anything over that is lost, so play Block with the rest of your energy before you land. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.",
+    cook: "Land on the pot as soon as your line reaches its heat, or build on until it reaches the next one's too. Tipping a pot also gets you out of a grab. After the last pot have Block ready and finish him fast.",
     prizefighter: "Play Block in the same turn as points, enough for the number over his head. Every turn he stands costs you that number, so bring him down in as few as you can.",
     deep_attendant: "Land on the turn he shows Polish, or play two poor tricks last.",
     mummer: "Land on the turn he shows Your Cue. When he shows Take a Bow he doesn't hit, and that is the turn to ride.",

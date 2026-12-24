@@ -50,7 +50,8 @@ import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
-import { saidOn, signFoot } from "../spot-sign.tsx";
+import { saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { phoneNext } from "../phone/fight.tsx";
 import { LAND_TO_END, RideOn } from "../tail.tsx";
 import { costsOf } from "../costs.ts";
 import { signOf, spotOfFight } from "../spots.ts";
@@ -61,8 +62,8 @@ import { mechChips } from "../../wiki/signs.ts";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
-const boxOf = (w: number, h: number) => {
-  const b = boxFor({ w, h });
+const boxOf = (w: number, h: number, form: "desk" | "phone" = "desk") => {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
 };
@@ -408,6 +409,24 @@ describe("the replay of their turn", () => {
       expect([key, nextShown(line, nextAt(box, layoutFor(box, enc).foes, line).room / unitOf(box), false)]).toEqual([key, { each: true, lots: line.nextThen.length }]);
       for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), headOf(x.foe)]));
     }
+  });
+
+  // Regression (2026-12-24): on a phone who is next in lay over the coin a landing costs in the Private View.
+  it("hangs who is next in beside the whole of a phone's sign, or under it", () => {
+    const under: string[] = [], box = boxOf(844, 390, "phone");
+    for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
+      const s = edit(game, fightOf(game, fight(key), STARTER, { seed: SEED, act } as never), (es) => void (es.run.gold = 30)), o = engine.observe(tricksFor(s, [[3, "hands"]])), enc = encounterOf(o), line = mechOf(o)?.line;
+      if (enc === null || line === undefined || line.next.length === 0) continue;
+      const l = layoutFor(box, enc), end = signEnd(line, null, box), { room, at } = phoneNext(line, null, box, l, false);
+      const left = Number(at.left) - nextWide(line, nextShown(line, room, true), true);
+      if (at.top === undefined) expect(left, key).toBeGreaterThan(end);
+      else {
+        expect(Number(at.top), key).toBeGreaterThan(signFoot(box));
+        under.push(key);
+      }
+    }
+    expect(under).toContain("a3-private");
+    expect(under.length).toBeLessThan(Object.keys(FIGHTS).length / 2);
   });
 
   // The owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."
