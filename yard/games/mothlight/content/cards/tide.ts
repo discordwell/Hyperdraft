@@ -1,7 +1,7 @@
 // The Tide: part of this turn given up for a larger next one, and what counts the lines that wait.
 
 import type { CardDef, Op } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, feeds, onTop, pause, atLeast, energy, plays, own, scale, just, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, status, next, nextTurns, does, feeds, onTop, pause, atLeast, energy, plays, own, scale, just, rule, card, habit } from "./kit.ts";
 
 const lines = own("lines");
 /** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
@@ -28,7 +28,11 @@ export const tideCards: CardDef[] = [
   card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 14, 10)), ...(up ? [next(hit(scale(lines, 14, 10)))] : [])],
     ["Deal $0.",
     "Deal $0. @1, deal it again."]),
-  card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 11), up ? scale(own("pileEmpty"), 1) : 1)],
+  card("sandbar", "Sandbar", "common", 1, (up) => [block(scale(lines, 7, 6 + 3 * up)), next(block(5))],
+    "Gain $0. @1, gain $1.0."),
+  card("current", "Cold Current", "common", 1, (up) => [status("bleeding", 7, "allEnemies"), nextTurns(1 + up, does("bleedAll"))],
+    "Apply $0. @1, every foe bleeds at once."),
+  card("low", "Deep Water", "common", 1, (up) => [hit(scale(own("pile"), 11), up ? scale(own("pileEmpty"), 1) : 1)],
     ["Deal $0. Costs nothing while your draw pile is empty.",
     "Deal $0~once. While your draw pile is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
   card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend", 0), sweep(poured), ...(up ? [next(sweep(poured))] : [])],

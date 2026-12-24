@@ -55,3 +55,16 @@ describe("a figure's size on the stage drawn without WebGL", () => {
     expect(stillBox(f, null, idle, down).height).toBeCloseTo(stillBox(f, null, idle, idle).height, 5);
   });
 });
+
+describe("a backdrop raised on the stage drawn without WebGL", () => {
+  // Regression (Last Train's shop, looked at 2026-12-23): the page's shade lay as a flat band under the picture's foot.
+  it("has its ground go on to the stage's foot", () => {
+    const drawn = (raised?: number) => renderToStaticMarkup(createElement(StageFallback, { scene: { ...scene, figures: [], ...(raised === undefined ? {} : { raised }) }, table: { ...base, backdrop: () => ({ picture: "land" }) }, art: { ...art, picture: () => "land.png" }, tokens: tinySkin.tokens.stage })).match(/<img[^>]*>/g) ?? [];
+    const topOf = (img: string): number => Number(/top:(-?[\d.]+)(?:px)?[;"]/.exec(img)![1]);
+    expect(drawn().map(topOf)).toEqual([0]);
+    const [under, land] = drawn(70);
+    expect(topOf(land!)).toBe(-70);
+    expect(topOf(under!)).toBe(scene.rect.h - 70);
+    expect(under).toContain("scaleY(-1)");
+  });
+});

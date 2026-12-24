@@ -34,6 +34,8 @@ const useCarryRule = (never: boolean): string => {
 
 /** "1", "1 or 2", "0, 1 or 2". */
 export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} or ${ns.at(-1)}`);
+/** The same for a sign, as short as it goes: "1–2". */
+export const numbersShort = (ns: readonly number[]): string => (ns.length > 1 && ns.every((n, i) => n === ns[0]! + i) ? `${ns[0]}–${ns.at(-1)}` : ns.join(", "));
 
 type Won = NonNullable<WickView["won"]>;
 export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
@@ -47,21 +49,22 @@ export function onOneTip(wick: WickView | null, act: number): { readonly title: 
 }
 
 /** `on`: which way it goes, for the lesson, which shows no win before its last water (lesson/page.tsx). `sums`: what it is worth there. */
-type Line = { readonly on: "end" | "win" | "other"; readonly sums: readonly Sum[]; readonly now: boolean };
+type Line = { readonly on: "end" | "win"; readonly sums: readonly Sum[]; readonly now: boolean };
 
 /**
  * What 1 energy is worth, in one sign: on the turn's end, and on a win (at a beacon, the most health it gives for the
- * lights; a win on any other energy, the health the lights give as they go out). In one order always, so only the light on
- * the lines moves. They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
+ * lights). In one order always, so only the light on the lines moves. What a win on any other energy heals stands in its
+ * note, and here only while a card is held that would win so: beside the 1 it read as "win with 1 and heal" (a stranger,
+ * 2026-12-23, who won two hard fights for it). They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
  * stranger, 2026-12-23); and then words, which the owner asked to have as signs and numbers on every page (2026-12-23).
  */
 export function onOne(wick: WickView | null, lantern: Lantern, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon, warms } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
   const win: Line = { on: "win", sums: [["win"], beacon > 0 ? ["most", `+${most}`] : ["flame", `+${flame}`]], now };
-  return warms === 0 ? [end, win] : [end, win, { on: "other", sums: [["dark"], ["health", `+${warms}`]], now: false }];
+  return [end, win];
 }
 
 /** The same place while a card is held that would win the fight: what that win leaves, and nothing of what another would. */
@@ -83,7 +86,7 @@ export function OnOne({ lantern, wick, would, energy, act, small = false }: { re
   const { kept, turns, lines } = signOf(wick, would, lantern, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
-      <b className="display">{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbers(wick?.ones ?? [1])}</>}</b>
+      <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
       <span className="on-one-gives">
         {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}><Sums of={sums} size={size} /></span>)}
       </span>
@@ -105,6 +108,9 @@ export function LostCard({ rect, over, small = false }: { readonly rect: { reado
   );
 }
 
+/** Over the hand and between Pip's marks and the first foe's: in the middle of the hand it lay over a foe's marks. */
+export const handFullAt = ({ figures: [pip, foe], stage }: { readonly figures: readonly { readonly plate: { readonly x: number; readonly w: number } }[]; readonly stage: { readonly w: number } }): number => (pip!.plate.x + pip!.plate.w + (foe?.plate.x ?? stage.w / 2)) / 2;
+
 /** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). */
 export function HandFull({ hand, x, y, small = false }: { readonly hand: number; readonly x: number; readonly y: number; readonly small?: boolean }) {
   const cap = game.content.economy.handCap;
@@ -124,6 +130,9 @@ export const ASKS: Readonly<Record<string, string>> = {
   moth_coal: "Burn your own cards.",
   moth_storm: "Wait, and end your turns on 1.",
   moth_paper: "Play many small cards.",
+  moth_port: "Come to 1 energy often, and let them bleed.",
+  moth_turning: "Hold out for every third turn.",
+  moth_bullseye: "Grow Flame, and strike with 1 left.",
 };
 
 const urls = new Map<string, string>();

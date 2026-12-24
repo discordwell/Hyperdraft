@@ -62,7 +62,7 @@ export const NOTES: readonly Note[] = [
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
-  { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get a Hunch: ${count(hunch.wilds)} ${hunch.wilds === 1 ? "wild, which fits" : "wilds, which fit"} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
+  { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get ${hunch.wilds === 1 ? "a wild, which fits" : `${count(hunch.wilds)} wilds, which fit`} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },
 ];
 

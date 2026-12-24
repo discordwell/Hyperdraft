@@ -52,6 +52,6 @@ export const fireRule: RoomRule = {
   observe: (es, s) => {
     const by = feeder(es);
     const left = { n: booksOf(es, s), of: dataOf(es).books };
-    return by === undefined ? { left, short: "The fire is out" } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", small: "Burns" } };
+    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire" } };
   },
 };

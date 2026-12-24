@@ -160,8 +160,14 @@ type Asked = { readonly foe: Foe; readonly me: FoeState; readonly uid: number };
 
 /** Every thing that asks a question and has not gone, front to back; `s.foes` alone says who they are. */
 function asking(s: CageState): readonly Asked[] {
-  if (s.foes === undefined) return [];
-  return Object.entries(s.foes).flatMap(([uid, me]) => (FOES[me.ask] === undefined ? [] : [{ foe: FOES[me.ask]!, me, uid: Number(uid) }]));
+  const all: Asked[] = [];
+  if (s.foes === undefined) return all;
+  for (const uid of Object.keys(s.foes)) {
+    const me = s.foes[uid as unknown as number]!;
+    const foe = FOES[me.ask];
+    if (foe !== undefined) all.push({ foe, me, uid: Number(uid) });
+  }
+  return all;
 }
 
 const selfOf = (s: CageState, { me, uid }: Asked): FoeSelf => ({ s, uid, me, inside: s.inCage.includes(uid) });

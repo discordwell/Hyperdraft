@@ -18,7 +18,7 @@ export const iceHouse: Fight = {
   case: {
     id: CASE, name: "The Ice House", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Nothing melts in here: Block stays from turn to turn. Theirs too.", "Block stays", { rule: { id: "block_stays" } }),
+    mech: says("Nothing melts in here: Block stays from turn to turn. Theirs too.", "Block stays", { pic: "ice" }, { rule: { id: "block_stays" } }),
     place: { plate: "bg/case/the_ice_house", mirror: false, ways: [] },
     opening: null,
     people: [],

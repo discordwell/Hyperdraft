@@ -11,7 +11,7 @@ import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
-import { CHORISTER, FINDS_YOUR_PAGE, GRAVES, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
+import { CHORISTER, FINDS_YOUR_PAGE, GRAVES, GUEST_FROM_BELOW, HOLDS_THE_LAMP, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
 export const MAN_IN_THE_RAIN = caseId("the_man_in_the_rain");
 export const LAMPLIGHTERS_ROUND = caseId("the_lamplighters_round");
@@ -101,7 +101,7 @@ const THE_FOREMAN = stepKey("the_foreman");
  */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
-  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
+  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { pic: "newspaper" }, { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: null,
   people: [{ who: FOREMAN, at: 0.05 }],
@@ -207,7 +207,7 @@ export const everyDeath: CaseDef = {
   // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
   people: [{ who: BLACK_CANDLE, at: 0.46 }],
   enemies: [{ ...slot(PENHALLOW), hardAtIt: FINDS_YOUR_PAGE.id }, slot(LAMPLIGHTER)],
-  waves: [wave([slot(LAMPLIGHTER), cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
+  waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }, cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
   scene: { name: "The Recorder's Office", pattern: null },
   beats: [
     together(step("the_october_ledgers", "Find the October books", [symbols(5, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } } })),

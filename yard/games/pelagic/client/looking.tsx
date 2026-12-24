@@ -52,6 +52,9 @@ export function lookOf(m: Pick<Model, "obs" | "view" | "shell">): Look | null {
   return { id: `${session}:${revision}`, session, cards, letGo: mechOf(m.obs)?.fall.look?.letGo ?? "bottom", asks: true };
 }
 
+/** What she is asked, and under the pointer where the others go, in the shell's words. */
+export const asksOf = (look: Pick<Look, "letGo" | "cards">) => ({ title: "Take one", line: sortWords(LET_GO[look.letGo]).take(look.cards.length) });
+
 type To = "hand" | "draw" | "spent";
 /** A card on its way out of the water, from where it stood. */
 type Going = { readonly look: string; readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To };
@@ -106,13 +109,13 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
   }, [id, m.shell.busy]);
   if (look === null && going.length === 0) return null;
   const places = look === null ? [] : placesFor(look);
-  const words = look === null ? null : sortWords(LET_GO[look.letGo]);
+  const asks = look?.asks === true ? asksOf(look) : null;
   return (
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
-      {look?.asks === true && words !== null && (
-        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace}>
-          {words.take(look.cards.length)}
+      {look !== null && asks !== null && (
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace} tip={asks}>
+          {asks.title}
         </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (

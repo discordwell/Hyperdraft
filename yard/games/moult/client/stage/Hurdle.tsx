@@ -1,4 +1,4 @@
-// The Wattle Hurdle, the relic she starts with. As long as it halves what the foes do it stands on the ground before her and
+// The Bit of Fence, the relic she starts with. As long as it halves what the foes do it stands on the ground before her and
 // is not among her belongings: it goes there from its place in the margin, and back again. So whoever looks at the fight
 // sees why the numbers are half as large, and no word under her health has to say it.
 
@@ -14,7 +14,7 @@ import { INK } from "../inks.ts";
 /** From the margin to the ground and back, ms at normal speed. */
 const GOES_MS = 420;
 /** Its place among her belongings, or where all of them are if the margin has no room for each. */
-const HOME = '[data-region="relics"]', MINE = `${HOME} [aria-label^="Wattle Hurdle"]`;
+const HOME = '[data-region="relics"]', MINE = `${HOME} [aria-label^="Bit of Fence"]`;
 /** What of its square picture is the hurdle itself, shares of the square. */
 const DRAWN = { x: 0.02, y: 0.17, w: 0.96, h: 0.65 } as const;
 /** Cut out with a rim of bare leaf, as everybody on the ground is. */
@@ -48,6 +48,6 @@ export function Hurdle(props: Pick<StageProps, "scene">) {
 
 /** What it says when it is pointed at: over the figures, which its picture is under. */
 export function HurdleSays(props: { readonly at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean }) {
-  const tip = useTip({ title: "Wattle Hurdle", line: "Foes do half damage this turn, as long as you stay Soft." }, { page: "r:wedge" });
-  return <span {...tip} data-region="hurdle" role="img" aria-label="Wattle Hurdle: foes do half damage this turn, as long as you stay Soft." style={{ ...at(props.at), pointerEvents: props.held ? "none" : "auto" }} />;
+  const tip = useTip({ title: "Bit of Fence", line: "Foes do half damage this turn, as long as you stay Soft." }, { page: "r:wedge" });
+  return <span {...tip} data-region="hurdle" role="img" aria-label="Bit of Fence: foes do half damage this turn, as long as you stay Soft." style={{ ...at(props.at), pointerEvents: props.held ? "none" : "auto" }} />;
 }

@@ -31,6 +31,7 @@ import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
 import { ENEMIES, STATUSES } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";
+import { firstOffer } from "./first-offer.ts";
 import { offerWeight } from "./lean.ts";
 import { trainTunings } from "../variants/index.ts";
 
@@ -43,11 +44,11 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight; Water heals (section 11). Between acts the heal is full on Regular and near-full
+  // Health carries from fight to fight; a station heals (section 11). Between acts the heal is full on Regular and near-full
   // on Hard (the story's seams).
   healAfterCase: { regular: 6, hard: 3 },
   bossHealMissing: { regular: 10000, hard: 9000 },
-  // Section 11: Water heals a third, or takes one card a tier.
+  // Section 11: a station heals a third, or takes one card a tier.
   restHeal: 3333,
   // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },
@@ -133,8 +134,8 @@ const content: Content = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
-/** The train, and how this pack's offers lean (lean.ts). */
-const defining = held({ ...train, offerWeight });
+/** The train, how this pack's offers lean (lean.ts), and what the first of them leaves out (first-offer.ts). */
+const defining = held({ ...train, offerWeight: firstOffer(offerWeight) });
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash,

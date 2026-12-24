@@ -3,7 +3,7 @@
 // (mechanics/road/steps.ts), so nothing is promised that is not done. "Keep rolling" stands beside them all and does nothing.
 
 import type { Term } from "../../mechanics/types.ts";
-import type { ActNo } from "../keys.ts";
+import type { ActNo, FightKey } from "../keys.ts";
 import type { OwedKey, RiderKey } from "../riders.ts";
 import type { CastFight } from "./cast.ts";
 
@@ -46,6 +46,6 @@ export type StepOf<K extends StepKind> = Step & { readonly do: K };
  */
 export type Choice = { readonly key: string; readonly name: string; readonly steps: readonly Step[]; readonly was?: string; readonly not?: string };
 
-/** One happening of an Unknown stop. `after`: only once this one has been met, and then at the next stop it can stand at. */
-export type EventRow = { readonly act: ActNo; readonly choices: readonly Choice[]; readonly after?: string };
+/** One happening of an Unknown stop. `after`: only once this one has been met, and then at the next stop it can stand at. `boss`: only in a run whose act ends on this boss, for what it gives works on no other. */
+export type EventRow = { readonly act: ActNo; readonly choices: readonly Choice[]; readonly after?: string; readonly boss?: FightKey };
 export type EventRows = Readonly<Record<string, EventRow>>;

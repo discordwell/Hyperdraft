@@ -2050,7 +2050,7 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
   const n = ends.reduce((sum, s) => sum + (s.kind === "harder" && "thing" in s.on && s.on.thing === uid ? (s.n ?? 0) : 0), 0);
   // What the Doorman winds up for has the card in it that burns now, and not the one that burns before he hits (mechanics/cage/foes/gate_fire.ts).
   if (i !== null && ends.some((s) => s.kind === "feeds" && s.foe === uid)) return { ...i, chips: i.chips.map((c) => (c.glyph === "winds" ? { ...c, tip: `${c.tip} The card that burns then adds to it.` } : c)) };
-  return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, adds: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
+  return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, plus: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
 }
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */

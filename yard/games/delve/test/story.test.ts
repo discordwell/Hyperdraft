@@ -48,7 +48,8 @@ describe("the story nobody says", () => {
   it("opens and closes every fight of the three acts in silence, but for one line of the Mason's and one of the King's", () => {
     expect(cases.filter((c) => c.opening !== null).map((c) => [c.name, c.opening!.who.by, c.opening!.says])).toEqual([
       ["The Mason", "enemy", "This stair comes up under your house."],
-      ["The King", "enemy", "You’re building on my roof."],
+      // Whichever of his three ways he comes (content/act3/ways.ts).
+      ...["The King", "The King in His House", "The King in Gold"].map((name) => [name, "enemy", "You’re building on my roof."]),
     ]);
     expect(cases.filter((c) => c.told !== undefined).map((c) => c.name)).toEqual([]);
   });

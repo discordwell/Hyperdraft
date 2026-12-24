@@ -33,6 +33,9 @@ export async function standingIn(picture: string, svg: string): Promise<readonly
   return all.filter((s) => s !== null);
 }
 
+/** The chart's, which a press on the title may ask for, comes behind all that the page itself waits for. */
+if (typeof Image !== "undefined") Object.assign(new Image(), { fetchPriority: "low", src: FILES["mark"] });
+
 const share = (n: number): string => `${(100 * n).toFixed(2)}%`;
 const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y)}`;
 

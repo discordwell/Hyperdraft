@@ -25,7 +25,7 @@ function turnOf(given: Given, turn: number, strikers: number): Told {
     const fall = mechOf(engine.observe(state))!.fall;
     const orders: FallPayload["orders"] = i < turn ? [] : fall.followers.filter((f) => f.ready).slice(0, strikers + 1).map((f, n) => (n < strikers ? { follower: f.id, kind: "s" } : { follower: f.id, kind: "g", guards: "h" }));
     const draft: FallPayload = { orders, spend: fall.hand.map((c) => c.card as number).slice(0, Math.max(0, fall.hand.length - 8)) };
-    const before: PgState = { ...state, draft };
+    const before: PgState = { ...state, draft, spending: draft.spend.length > 0 };
     const key = `endTurn:${payloadText(draft)}` as unknown as ActionKey;
     const r = engine.step(before, key);
     if (!r.ok) throw new Error(r.reason);

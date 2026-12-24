@@ -4,7 +4,7 @@
 //
 // - The text: the lays in flatcar order, "<card uid>@<flatcar>" joined by commas, then ":hb" for a highball or ":wo" for
 //   Wide open: "12@1,17@3", "12@1:hb", ":wo", "". `parsePayload` reads any order back, or null for text that is not one.
-// - The price: each card's lay (lays.ts `layCost`), and `leverCost`, a highball's energy, and `wideOpen` more for Wide
+// - The price: the cards' lays (lays.ts `laysCost`), and `leverCost`, a highball's energy, and `wideOpen` more for Wide
 //   open.
 // - `whistleProblem`: why the train does not take an end now, in words a player reads. Wide open needs a carriage to set
 //   alight; a highball with nothing to run is taken, and the menu does not offer it.
@@ -24,7 +24,7 @@ import { LEVERS, TRAIN, at } from "../types.ts";
 import { cindersThrown } from "../ash/tuning.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Namer } from "./lays.ts";
-import { layCost, openFlatcars, placeProblem } from "./lays.ts";
+import { laysCost, openFlatcars, placeProblem } from "./lays.ts";
 import { dataOfCard } from "./side.ts";
 import { whistle } from "./whistle.ts";
 
@@ -105,12 +105,11 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
   const shape = shapeFault(w.lays, name);
   if (shape !== null) return shape;
   const lays = byFlatcar(w.lays);
-  let laying = 0;
-  for (const [nth, l] of lays.entries()) {
+  for (const l of lays) {
     const place = placeProblem(ctx, l, name);
     if (place !== null) return place;
-    laying += layCost(ctx, l.card, nth);
   }
+  const laying = laysCost(ctx, lays);
   if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "Wide open sets your carriages alight: none holds a card";
   if (w.lever === "wide" && holdsNow(ctx, "noWideOpen")) return "the lever has no Wide open on this train";
   const lever = leverCost(ctx, w.lever);
@@ -245,9 +244,9 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 
 /** What `w` costs on this fight (`WhistlePrice`). */
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
-  const laying = w.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
+  const laying = laysCost(ctx, w.lays);
   if (w.lever === "end") return { energy: laying, cinders: null };
-  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), ctx.ash, holding(ctx, "fewerCinders", 0)) };
+  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), holding(ctx, "fewerCinders", 0)) };
 }
 
 /** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */

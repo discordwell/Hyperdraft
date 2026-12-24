@@ -26,6 +26,8 @@ export const times = (n: number, make: (i: number) => void): void => { for (let 
 export const dice = (seed: number) => (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 /** Shut for a blink's length now and then. */
 export const blink = (time: number, seed = 0): number => max(0, sin(time * 1.48 + seed)) ** 180;
+/** How far all that a part belongs to is thrown over: what lies in the sea beside a foe takes that back, and stays level. */
+export const thrownOver = (part: THREE.Object3D): number => { let z = 0; for (let on = part.parent; on !== null; on = on.parent) z += on.rotation.z; return z; };
 
 /** Which lamp of a body its eyes are: they go out as it falls and shut as it sleeps. */
 export const EYES = 1;

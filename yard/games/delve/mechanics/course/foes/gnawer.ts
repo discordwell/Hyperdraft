@@ -27,10 +27,10 @@ const look = (x: FoeCtx): void => {
 };
 
 export const gnawer: Foe = {
-  says: () => "It brings down what has stood longest on your course; with nothing there, it bites you.",
+  says: () => "It brings down what has stood longest on your blocks; with nothing there, it bites you.",
   more: [
     "One thing each turn, as its turn comes, and then it does not bite. Of two set in one Work it takes the one further left. The thing goes to your discard pile, whatever its health.",
-    "A wall that is down and what lies beside the course are safe from it.",
+    "A wall that is down and what lies beside the blocks are safe from it.",
     "Two Root Gnawers bring down a thing each, the two that have stood longest. With one thing between them, the second bites.",
     "If another foe breaks what it was after, it brings down the next, and with none left it does nothing that turn.",
   ],

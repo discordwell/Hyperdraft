@@ -7,13 +7,14 @@ import type { Foe } from "./foe.ts";
 import { giveBack, intoArms } from "./holds.ts";
 
 /** The stuck cards that split it. */
-const SPLITS = 3;
+export const SPLITS = 3;
 
 export const stone: Foe = {
-  says: () => "The first card to strike it each Work sticks in it and does nothing. Three stuck cards split it.",
+  says: () => "The first card to strike it each Work sticks in it and does nothing. Three stuck cards split it, and it gives every card back.",
+  brief: () => "The first card to strike it each Work sticks in it and does nothing; three stuck cards split it, and it gives every card back.",
   more: [
     "Every hit of that card on it is stopped for this Work; all else the card does still happens. As the Work ends the card goes into the stone, until the stone falls. The third to stick splits it at once, and what activates after it strikes the next foe.",
-    "Only a card you lay sticks. What stands on the course strikes it freely, on the Work it is laid too, and so does a card that activates from your hand. A card that digs on the last block does not strike. Burst the Vein strikes after the Work, so it sticks only if no card did before it.",
+    "Only a card you lay sticks. What stands on the blocks strikes it freely, on the Work it is laid too, and so does a card that activates from your hand. A card that digs on the last block does not strike. Burst the Vein strikes after the Work, so it sticks only if no card did before it.",
     "When it falls, the cards in it are in your hand as your next turn starts; the third goes to your discard pile. A card that is used up fills its place and is gone. Cracks bite it.",
   ],
   has: (me, thing) => {

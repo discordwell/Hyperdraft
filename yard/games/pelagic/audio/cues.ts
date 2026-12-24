@@ -54,7 +54,7 @@ export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.fold
 export type EndSound = (typeof ENDS)[number];
 
 /** A boss comes into its hunt (client/looms.ts `loomsHeard`): the hush while the light goes, its shape as it passes, and each in its own way. */
-export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets"] as const;
+export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets", "boss.rolls", "boss.flashes", "boss.sails", "boss.kindles"] as const;
 export type LoomSound = (typeof LOOMS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
@@ -63,7 +63,7 @@ export type Gather = (typeof GATHERS)[number];
 
 /** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
-  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.slope", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.over", "ui.sand", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.slope", "ui.down", "ui.picture", "ui.lift", "ui.back",
   "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put", "ui.teeth",
 ] as const;
 export type Hand = (typeof HANDS)[number];
@@ -192,6 +192,9 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   mouth: "boss.jaws",
   "light-out": "boss.dark",
   meal: "boss.meal",
+  // The card itself is heard as it goes.
+  steals: "boss.jaws",
+  drops: "boss.mad",
   // The one it lets go is heard as it joins.
   frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
@@ -216,6 +219,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   blood: "silent",
   circles: "silent",
   mad: "boss.mad",
+  bare: "boss.mad",
+  dry: "boss.mad",
+  covers: "ink.small",
+  clears: "silent",
   clasp: "boss.holds",
   "lets-go": "boss.closes",
 };

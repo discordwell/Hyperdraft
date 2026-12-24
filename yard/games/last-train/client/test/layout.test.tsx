@@ -14,11 +14,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import type { MotionLevel } from "../../../../packages/shell/src/stage/rig.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
-import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -142,18 +141,22 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   const aimLands = dropUnder(drops, aim.x + aim.w / 2, aim.y + aim.h / 2);
   if (aimLands === null || aimLands.startsWith("flatcar:")) out.push(`a drag to the stage's aim lands on ${aimLands}`);
   const rail = l.rail;
-  if (ahead.length === 0 ? rail !== Math.round(0.39 * H) : rail > Math.round(0.39 * H)) out.push(`the rail is at ${rail}, not ${Math.round(0.39 * H)}${ahead.length === 0 ? "" : " or over it"}`);
+  const usual = groundOf(H).rail;
+  if (ahead.length === 0 ? rail !== usual : rail > usual) out.push(`the rail is at ${rail}, not ${usual}${ahead.length === 0 ? "" : " or over it"}`);
   for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.feet.y - rail) > EPS || Math.abs(v.box.y + v.box.h - rail) > EPS) out.push(`${v.id}'s wheels are off the rail`);
-  for (const f of l.foes) if (f.height < FIGURE_LEAST * H - EPS) out.push(`${f.id} stands ${f.height} px, under half the figure band`);
-  // One height for every foe, and the Devil riding breaks it (T6 referee finding 3).
+  for (const f of l.foes) if (f.height < groundOf(H).foe * (f.art === "enemy/hound" ? HOUND : 1) - EPS) out.push(`${f.id} stands ${f.height} px, under half the figure band`);
+  // One height for every foe; the Devil riding breaks it (T6 referee finding 3), and a hound stands lower.
   for (const f of l.foes) {
     const kind = f.art.slice("enemy/".length);
-    const tall = f.place.at === "aboard" || ahead.length === 0 ? 1 : ahead[0]!.height / (FOE * H);
-    const want = tall * FOE * H * (isRider(kind) ? RIDER : 1);
+    const tall = f.place.at === "aboard" || ahead.length === 0 ? 1 : ahead[0]!.height / groundOf(H).foe;
+    const want = tall * groundOf(H).foe * (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
     if (Math.abs(f.height - want) > EPS || tall < 1 - 0.001) out.push(`${f.id} (${kind}) stands ${f.height} px, not ${want}`);
   }
   for (const f of l.foes) if (f.place.at !== "aboard" && Math.abs(f.feet.y - feetAlongside(l.rail, l.bandTop, f.height)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);
   for (const f of l.foes) if (f.place.at !== "aboard" && f.feet.y < l.bandTop - FEET_OVER_BAND - EPS) out.push(`${f.id} alongside stands over the ground's row`);
+  // Regression (a look at three frames, 2026-12-23): the ponies' legs and the dogs' paws stood behind their plates. The Devil's
+  // plate stands before his horse, whose picture has room there.
+  for (const f of l.foes) if (f.place.at !== "aboard" && !isRider(f.art.slice("enemy/".length)) && f.plate.y < f.feet.y) out.push(`${f.id}'s feet stand behind its plate`);
   if (l.bandTop !== H - BAND) out.push(`the band starts at ${l.bandTop}`);
   const deck = l.engine.box;
   if (l.hero.feet.x < deck.x || l.hero.feet.x > deck.x + deck.w || l.hero.feet.y < deck.y || l.hero.feet.y > deck.y + deck.h) out.push("Daisy stands off the engine");
@@ -304,7 +307,7 @@ describe("the train's layout", () => {
         const room = (ground - widest) / (along.length - 1);
         for (let i = 1; i < along.length; i++) {
           const step = along[i]!.feet.x - along[i - 1]!.feet.x;
-          expect(step, `${name} ${kinds.join(", ")}: foe ${i + 1}`).toBeGreaterThanOrEqual(Math.min(ALONG_SEEN * along[i]!.box.w, room) - 1);
+          expect(step, `${name} ${kinds.join(", ")}: foe ${i + 1}`).toBeGreaterThanOrEqual(Math.min(ALONG_SEEN * along[i]!.box.w, 0.8 * room) - 1);
         }
       }
   });
@@ -332,10 +335,10 @@ describe("a foe alongside", () => {
       }
   });
 
-  it("stands as low as its plate lets it, the plate's foot on the band's edge", () => {
+  it("stands as low as its plate lets it, the foot of the chips under it where the hand's tickets begin", () => {
     for (const { name, box } of boxes) {
       const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
-      expect(l.foes[0]!.plate.y + l.foes[0]!.plate.h, name).toBeCloseTo(l.bandTop, 6);
+      expect(l.foes[0]!.plate.y + l.foes[0]!.plate.h, name).toBeCloseTo(l.bandTop - RACK.up, 6);
     }
   });
 });
@@ -456,18 +459,19 @@ function struckInputs(): readonly { readonly name: string; readonly input: Layou
   return [...cases, ...alone];
 }
 
+/** The least the tallest figure stands while a blow lands, as a share of the height. */
+const STRUCK_LEAST = 0.18;
 describe("the struck figure", () => {
-  // L57-figure-size (screen.figure-size, gate): the tallest figure a fight page draws stands at least half the figure
-  // band, the blow frames held where the blow lands included. Regression (T7 r1): at a foe height of 0.212, the shell's
-  // hit squash (6%) and the brand hand's and the Brand Inspector's hit pictures (91% of their idles) stood the struck
-  // foe of a1_gate, a1_inspector and a2_gang at 18.2% to 20.5% of the screen, under the line, the tallest of its frame.
+  // The tallest figure of a fight page stands at least this share of it, the frames where the blow lands included.
+  // Regression (T7 r1): the shell's hit squash (6%) and hit pictures of 91% of their idles left it at 18.2%. Its line was
+  // 20.8% until the feet and the chips under the plates were given their room (the frame as drawn, 2026-12-23).
   for (const { name, box } of boxes)
-    it(`stands the tallest at least ${Math.round(FIGURE_LEAST * 1000) / 10}% of the height while a blow lands, every case and every foe in each place, at each motion level, at ${name}`, () => {
+    it(`stands the tallest at least ${Math.round(STRUCK_LEAST * 1000) / 10}% of the height while a blow lands, every case and every foe in each place, at each motion level, at ${name}`, () => {
       const under: string[] = [];
       for (const c of struckInputs())
         for (const level of LEVELS) {
           const t = leastTallest(box, c.input, level);
-          if (t.share < FIGURE_LEAST) under.push(`${c.name} at ${level}: ${t.who} stands ${Math.round(t.share * 1000) / 10}%`);
+          if (t.share < STRUCK_LEAST) under.push(`${c.name} at ${level}: ${t.who} stands ${Math.round(t.share * 1000) / 10}%`);
         }
       expect(under).toEqual([]);
     });

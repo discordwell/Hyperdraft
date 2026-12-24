@@ -128,11 +128,11 @@ describe("the statistics drawer", () => {
 // Regression (G2 r1 p1, looker-first-timer F11): on the run's first choice the depth chip read "1 · 0", and its tooltip
 // said only "Where you are in the run.", leaving the 0 unexplained.
 describe("the depth chip before the act's map", () => {
-  it("says what its second number is while it reads 0", () => {
+  it("says she has gone down no row before the act's map is offered", () => {
     const o = engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh));
     expect(o.inner.run.map).toBeUndefined();
     expect(runCounts(o).row).toBe(0);
-    expect(depthWords(o).line).toBe("The second number is how many rows down you are. You haven't gone down yet.");
+    expect(depthWords(o).line).toBe("You haven't gone down yet.");
   });
 });
 

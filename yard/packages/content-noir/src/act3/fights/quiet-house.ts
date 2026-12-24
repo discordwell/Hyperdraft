@@ -18,9 +18,9 @@ const WOKEN_ON_HARD = 8;
 const BEDS = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-/** The way out of the ward for the sleepers. On Hard she is at its door as you walk in. */
+/** The way out of the ward for the sleepers. On Hard she is at its door as you walk in, and what keeps it open is what the door itself takes: a foot in it. */
 const LINEN = "the_linen_room";
-const locks = onTheCase("lips", action("locks_the_linen_room", "Locks the Linen Room", [asksMore(2, LINEN)]));
+const locks = onTheCase("boot", action("locks_the_linen_room", "Locks the Linen Room", [asksMore(2, LINEN)]));
 const sleeps = action("sleeps", "Sleeps", []);
 const walks = onHard([attack(WOKEN_ON_HARD)], action("walks_in_his_sleep", "Walks in His Sleep", [attack(WOKEN)], "reach"));
 const asleep = (hits: number): string => `He does nothing until he is woken, by a hit or by a card too many. Then he hits for ${hits} as the turn ends, and lies down again.`;
@@ -28,8 +28,9 @@ const asleep = (hits: number): string => `He does nothing until he is woken, by 
 const lightsOut = stoppedBy({ symbol: "key" }, action("lights_out", "Lights Out", [attack(18)], "club"));
 
 const people: readonly EnemyDef[] = [
+  // On Hard an empty ward gives her nothing to lie still for, so there is no turn in it with nobody to face.
   {
-    id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000, soonWithout: SLEEPER }, triggers: [],
     pattern: also(cycle([], [lightsOut, action("tucks_you_in", "Tucks You In", [attack(16)], "reach")], [onceFilled("the_charts", lightsOut)]), locks),
   },
   {
@@ -43,7 +44,7 @@ const people: readonly EnemyDef[] = [
 export const quietHouse: Fight = {
   kase: {
     id: CASE, name: "The Quiet House", act: 3, tier: "elite", street: false,
-    mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
+    mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { pic: "asleep" }, { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
     place: { plate: "bg/case/the_quiet_house", mirror: false, ways: [] },
     opening: null,
     people: [],

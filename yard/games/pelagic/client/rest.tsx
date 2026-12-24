@@ -210,6 +210,7 @@ function Practise(props: Props) {
       {finish !== null && <MoveOn k={finish} word={back ? STOP_WORDS.back : STOP_WORDS.done} moveOn={back ? "back" : "done"} tip={back ? STOP_WORDS.backTip : STOP_WORDS.doneTip} box={props.box} />}
     </Foot>
   );
-  const title = <Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>;
+  const asks = STOP_WORDS.practiseNow(s.left);
+  const title = <Title word={asks.title} line={asks.line} thing={THING.term(TERM.practised)} box={props.box} />;
   return <YardPage m={m} box={props.box} send={props.send} region="study" zone="study" all={each} title={title} under={26} foot={foot} behind={{ art: ART.stop(denArt(o)) }} />;
 }
