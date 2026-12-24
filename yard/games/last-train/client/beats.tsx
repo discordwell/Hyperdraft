@@ -493,6 +493,15 @@ const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain
 /** Whether an event is part of a carriage's burning up, told before it. */
 const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
 
+/**
+ * The house she runs into, where `e` is told of that: what she takes is seen to land on it. Regression (a player's look,
+ * 2026-12-24): the star burst on her cab, far from the house, which went to pieces at the same moment under her cowcatcher.
+ */
+const intoHouse = (e: LtEvent, parent: Block<LtEvent> | undefined): { readonly on?: FigureId } => {
+  const foe = beside(e, parent).before.find((x): x is Mech => isTrain(x) && x.ev === "crash")?.about?.foe;
+  return foe === undefined ? {} : { on: FIG.foe(foe as number) };
+};
+
 /** Whether a blow told by `e` fells the one it lands on, a foe or Daisy: the health told just after it is gone. */
 const fells = (e: LtEvent, who: FigureId, parent: Block<LtEvent> | undefined): boolean => beside(e, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === who);
 
@@ -533,7 +542,7 @@ function soakBeats(e: Soak, parent: Block<LtEvent> | undefined, at: At): readonl
   return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
 }
 /** What is left of a hit for Daisy, `held` of it by her Block just before. */
-const throughBeats = (e: Through, parent: Block<LtEvent> | undefined, at: At, held = 0): readonly Beat[] => [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, parent)), ...(held > 0 ? { held } : {}) }, ...comesAboard(e, parent, at)];
+const throughBeats = (e: Through, parent: Block<LtEvent> | undefined, at: At, held = 0): readonly Beat[] => [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, parent)), ...(held > 0 ? { held } : {}), ...intoHouse(e, parent) }, ...comesAboard(e, parent, at)];
 
 /**
  * A hit of the train on a foe: the blow it is part of lands whole with its first (a hit on every foe is one blow, and was
@@ -986,7 +995,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
         if (past?.e === "through") return throughBeats(past, within.at(-1), at, g.absorbed);
         return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, ...(past === null ? [] : soakBeats(past, within.at(-1), at))] : [];
       }
-      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g, fells(g, FIG.hero, within.at(-1))), ...comesAboard(e, within.at(-1), at)];
+      return g.target.unit === "enemy" ? strikes(g, within, at) : [{ ...landed(g, fells(g, FIG.hero, within.at(-1))), ...intoHouse(e, within.at(-1)) }, ...comesAboard(e, within.at(-1), at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];

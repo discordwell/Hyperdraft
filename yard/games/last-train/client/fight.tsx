@@ -708,12 +708,12 @@ function notchesOf(fight: FightObs | null, then: LeverThen | null, foes: readonl
     // fitting says "You can't go Wide open."
     const gives = then?.end == null || fight?.pulls[n].barred === true ? [] : givesInAll(would);
     const fells = fellsOf(would, foes);
-    const inAll = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells)}\n`;
+    const inAll = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells, would?.won)}\n`;
     return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, shuts: shuts.includes(n), burns: burns(n), gives, fells, lights: would?.lit ?? 0, title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${inAll}${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
   };
   const fells = fellsOf(then?.end ?? null, foes);
   return {
-    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, shuts: false, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
+    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, shuts: false, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells, then?.end?.won).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
     highball: pull("highball", "Highball", highballLine(makes.passes, fight?.train.drag ?? 0), "H"),
     wide: pull("wide", "Wide open", wideLine(makes), "O"),
   };
@@ -1013,8 +1013,9 @@ export function Fight(props: Props) {
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
   // Nobody speaks over an empty line: it waits for the first foe to stand there, drawn, as the fight does.
   // A boss says his line as he stands beside her, the board with his name gone by, before the train runs (views.tsx `waits`);
-  // with the motion off he stands there under his board, and says it once that is gone. A foe that falls with something
-  // to say says it over everything else.
+  // with the motion off he stands there under his board, and says it once that is gone. It is over as the Company Town
+  // gathers itself to throw: regression (a player's look, 2026-12-24), it stood where the house was to come down, and
+  // jumped 330 px aside as that flew. A foe that falls with something to say says it over everything else.
   const caseId = enc.case.id as string;
   // The foe the sight stands on: where the player set it, else the weakest the train can reach.
   const shownFoes = v?.enemies.filter((e) => !isUp(m.view, e.uid as unknown as number)).map((e) => ({ uid: e.uid as unknown as number, hp: e.hp, kind: foes.get(e.uid as unknown as number)?.enemy })) ?? null;
@@ -1026,7 +1027,7 @@ export function Fight(props: Props) {
   /** Whether it is on the ground, or a house on its way to it: its plate and its signs stand where that comes down. */
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid)) || isUp(m.view, uid);
   const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
-  const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
+  const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || m.view?.thrown != null || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
   const working = phone === null ? comesPlace(l, comes) : null;
   const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, working === null ? [] : [working.rect]);
   // What a foe says as it falls stays where it began to be said. Regression (a player's run, 2026-12-22): the Devil's last

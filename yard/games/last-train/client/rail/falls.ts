@@ -430,6 +430,19 @@ const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => 
 /** Whoever has a way of his own is cut up before it is wanted. */
 const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : art === TOWN.art ? [TOWN_TWO, FOLDS, RUN_INTO] : art === FOLDS.art ? [RUN_INTO] : art === BESSEMER.art ? [BESSEMER_TWO] : [])].filter((w): w is Way => w !== undefined);
 
+/**
+ * Whether she leaves it behind where a fight is won: all but the last of them, whom the dark keeps, and one who gets up.
+ * Regression (a player's look, 2026-12-24): only what lay whole was reckoned, and of a fight won by running into the
+ * house, or by shooting it to pieces, its walls stood among the prizes.
+ */
+export const isLeftBehind = (w: Way): boolean => w !== LAST && w.stands === undefined;
+/**
+ * How many times as quick as the land it goes by, for all of it to be off the page as she stands: it has `needs` px of her
+ * way to go, and she goes `goes`. A long train is slow to gather speed, and at her hardest pull does not come past what
+ * lies at the page's far end.
+ */
+export const quickerBy = (needs: number, goes: number): number => (needs <= goes ? 1 : (1.03 * needs) / Math.max(1, goes));
+
 /** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
 const DARK = { from: 620, by: 1400 } as const;
 /** How far under the rail he lies who fell from her train, by his own height. */
@@ -441,7 +454,13 @@ const HISS_EVERY = 90;
 /** A part cut out: its picture, and where the picture's painted part lies in it. */
 type Cut = { readonly texture: Texture; readonly art: PoseArt };
 type Base = { readonly x: number; readonly y: number; readonly turn: number; readonly k: number };
-type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly drop: number; readonly rail: number; readonly room: number; shook: number; ran: number };
+type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly drop: number; readonly rail: number; readonly room: number; shook: number; ran: number; /** Once she comes to a stand and would not come past it (`quickerBy`): all of it goes by so much quicker. */ quick: number | null };
+
+/** The page something lies on, as `goesBy` (land.ts) has it, and its right edge. */
+type Lies = { readonly rail: number; readonly height: number; readonly scale: number; readonly right: number };
+
+/** How far what she runs into goes before her cowcatcher until it bursts, `now` ms after she sets out for it. */
+const pushedBy = (u: Pick<Under, "room">, now: number): number => u.room * EASE.in(over(now, 0, RAMS_MS));
 
 const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom - art.top);
 
@@ -520,6 +539,12 @@ export class Falls {
     return this.under.some((u) => u.who === who);
   }
 
+  /** How far her train has pushed `who` before it at `t`, px: what lands on it lands there. Null for one she doesn't run into. */
+  pushed(who: FigureId, t: number): number | null {
+    const u = this.under.find((x) => x.who === who && x.way.how === "run");
+    return u === undefined ? null : pushedBy(u, t - u.from);
+  }
+
   /** Whether `who` falls from her train, with no car of his own under him. */
   offHers(who: FigureId): boolean {
     return this.under.some((u) => u.who === who && u.drop > 0);
@@ -540,12 +565,25 @@ export class Falls {
   /** How far the land has yet to take it until all of it is off the page, px. The dark over the last one stays, and he with it. */
   private onPage(u: Under, right: number): number {
     if (u.way === LAST) return Number.POSITIVE_INFINITY;
-    return right + this.unit(u) - u.base.x - Math.min(...u.way.parts.flatMap((p) => (p.left === undefined ? [] : [u.far.get(p.name) ?? 0])));
+    return right + this.unit(u) - u.base.x - u.ran - Math.min(...u.way.parts.flatMap((p) => (p.left === undefined ? [] : [u.far.get(p.name) ?? 0])));
   }
 
-  /** The same of everything that lies there and is left behind, as px of her way at scale 1. */
-  behind(g: { readonly rail: number; readonly height: number; readonly scale: number; readonly right: number }): number {
-    return Math.max(0, ...this.under.filter((u) => u.way.lies > 0 && u.way !== LAST).map((u) => this.onPage(u, g.right) / goesBy(Math.max(u.base.y, u.rail), { ...g, rail: u.rail })));
+  /** The same as px of her way at scale 1. */
+  private needs(u: Under, g: Lies): number {
+    return this.onPage(u, g.right) / goesBy(Math.max(u.base.y, u.rail), { ...g, rail: u.rail });
+  }
+
+  /** The most of it that anything has that she leaves behind. */
+  behind(g: Lies): number {
+    return Math.max(0, ...this.under.filter((u) => isLeftBehind(u.way)).map((u) => this.needs(u, g)));
+  }
+
+  /** She comes to a stand `goes` px of her way on: what would lie on the page then goes by quicker. */
+  stands(g: Lies, goes: number): void {
+    for (const u of this.under) {
+      const by = isLeftBehind(u.way) ? quickerBy(this.needs(u, g), goes) : 1;
+      if (by > 1) u.quick = by;
+    }
   }
 
   private unit(u: Under): number {
@@ -578,7 +616,7 @@ export class Falls {
     const high = at.k * (1 - way.parts[0]!.about[1]) * (a.bottom - a.top);
     const lead = way === THROWN && this.saddle !== null ? { x: this.saddle.x - at.x, y: this.saddle.y - at.y + high } : { x: 0, y: 0 };
     const drop = way.drops === undefined ? 0 : Math.max(0, rail + BESIDE * at.k * (a.bottom - a.top) - at.y);
-    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, drop, rail, room, shook: 0, ran: 0 });
+    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, drop, rail, room, shook: 0, ran: 0, quick: null });
     return true;
   }
 
@@ -663,10 +701,10 @@ export class Falls {
       root.y = feet + g.rail - u.rail;
       const by = goesBy(Math.max(feet, g.rail), { rail: g.rail, height: g.view.height, scale: g.scale });
       const land = g.speed * by;
-      if (u.way.how === "run") u.ran = u.room * EASE.in(over(now, 0, RAMS_MS));
+      if (u.way.how === "run") u.ran = pushedBy(u, now);
       for (const p of u.way.parts) {
         const c = u.sprites.get(p.name)!;
-        const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : gone * by * over(now, p.left[0], p.left[1] - p.left[0]));
+        const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : gone * by * (u.quick ?? over(now, p.left[0], p.left[1] - p.left[0])));
         u.far.set(p.name, far);
         const { art: a } = this.cuts.get(Falls.key(u.way, p))!;
         const parent = p.on === undefined ? null : u.way.parts.find((q) => q.name === p.on)!;

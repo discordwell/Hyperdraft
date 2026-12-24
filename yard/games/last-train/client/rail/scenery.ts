@@ -446,8 +446,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       land.back.visible = land.front.visible = light.root.visible = seen === null;
       travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
-      // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
-      if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
+      // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss and of the house.
+      if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) {
+        const lies = { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right };
+        travel.pulls(falls.behind(lies));
+        falls.stands(lies, travel.toRest);
+      }
       const down = s.figures.find((f) => f.kind === "down");
       if (down === undefined) fell = null;
       else if (fell?.who !== down.id) {
@@ -712,6 +716,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
     },
     carry(who) {
+      const pushed = falls.pushed(who, stage);
+      if (pushed !== null) return { ...STILL, dx: pushed, past: true };
       const f = scene?.figures.find((x) => x.id === who);
       return f === undefined ? null : carryOf(f);
     },

@@ -30,7 +30,7 @@ import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
 import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Badge } from "./table.tsx";
+import type { Badge, Half } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { often } from "./words.tsx";
 
@@ -197,9 +197,14 @@ export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[
  * what is to come. Regression (a player's run, 2026-12-23): "11, 1 and a skull" was read as 1 lost, where 11 came: the
  * skull stood right of the Strength's 1 as if it were its sign. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
  * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
+ * The house her train runs into has it too. Regression (a player's look, 2026-12-24): with that alone left, ending the
+ * turn won the fight, and nothing on the page said so.
  */
-export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
-  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: "then-falls", n: null, times: 1, tip: goesBroke(a, uid) ? "She can't pay, and she falls." : burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }] : chips;
+export function strikesFirst<C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] {
+  const falls = a?.foes[String(uid)]?.falls;
+  if (falls !== "after" && falls !== "leaves") return chips;
+  return [...chips, { glyph: "then-falls", n: null, times: 1, tip: falls === "leaves" ? "You run into it, and then it is gone." : goesBroke(a, uid) ? "She can't pay, and she falls." : burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }];
+}
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -738,16 +743,20 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small house on the line across its bar (table.tsx `halfOf`): lit
- * where the turn as it is laid out brings it there, and cracked as it goes. A finger finds more round it than is drawn.
+ * What a foe does once it is down to half its health, as a small house on the line across its bar with the health that
+ * comes with beside it (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
+ * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
-export function HalfMark(props: { readonly half: { readonly glyph: string; readonly title: string; readonly line: string }; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
+export function HalfMark(props: { readonly half: Half; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
   const { half, lit, goes, u } = props;
   const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.title} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
-      <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-10 * u}px ${-14 * u}px` }} />
+    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={`${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+      <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
       <Glyph name={half.glyph} size={17 * u} />
+      {/* Beside the house, which stands on its line. */}
+      <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />

@@ -81,14 +81,14 @@ const listed = (xs: readonly string[]): string => xs.join(" and ");
 export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
   `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
-/** The signs on a notch for who falls by it, in words. */
-export const fellsLine = (fells: readonly string[]): string =>
+/** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
+export const fellsLine = (fells: readonly string[], wins = false): string =>
   ([["falls", "before it acts", "before they act"], ["then-falls", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
     .flatMap(([glyph, one, all]) => {
       const n = fells.filter((x) => x === glyph).length;
       return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];
     })
-    .join("");
+    .join("") + (wins ? " That wins the fight." : "");
 
 // ---- the tutorial's lesson --------------------------------------------------------------------------------------------
 
