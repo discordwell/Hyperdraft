@@ -8,17 +8,18 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Action, BoardLead, CaseDef, CaseStepDef, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { buildRunExampleState, dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, BoardLead, CaseDef, CaseStepDef, Difficulty, GameState, RunExample } from "../../../packages/core/src/index.ts";
+import { buildRunExampleState, dealtAct, enemiesOfCase, enemyMaxHp, leadId, legalActions, newRun, observe, relicId, runRunExample, seed, spendAction, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
-import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
+import { act, after, card, endTurn, expect as check, play } from "../../../packages/wiki/src/examples/dsl.ts";
 import { boss as bossRun } from "../../../packages/wiki/src/examples/run.ts";
-import { DEAD_FROM, MISS_FROM, REST_HP, SOUR_DAYS, eco, floor, tune } from "../wiki/numbers.ts";
+import { DEAD_FROM, HARD_HP, MISS_FROM, REST_HP, eco, floor, tune } from "../wiki/numbers.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Play, Proof, Proofs } from "./helpers/proof.ts";
-import { AGAINST, asItCloses } from "./questions/against.ts";
+import { SOURED_FOR, bothWays, hitOf, inCase, level, playedOn } from "./helpers/proof.ts";
+import { AGAINST, afterTheLoft, asItCloses } from "./questions/against.ts";
 import { FIRST } from "./questions/first.ts";
 import { TOGETHER } from "./questions/together.ts";
 
@@ -41,6 +42,8 @@ const MIDPOINT = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), d
 const SAL = "a1_9_big_sal";
 
 const JS = ["J1", "J2", "J3", "J4", "J5"];
+/** What the Torpedo of Act 2 takes with each of his three hits. */
+const SPRAY = hitOf("torpedo", "spray");
 /** The same five cards every turn. */
 const again = (order: readonly string[], turns = 4) => Array.from({ length: turns }, () => order);
 /** Three rats and a Goon in the wine cellar, and nobody behind them. */
@@ -61,7 +64,7 @@ const viaduct = inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk"
 /** Visiting Hours: the case takes boot or lips, and the optional step lens or book. */
 const ward = inCase("visiting_hours", { deck: [card("Snoop", "snoop"), ...jabs(4)], shuffles: [["Snoop", "J1", "J2", "J3", "J4"]] });
 /** A morning's map with the act's big lead on it, and what the run has done so far. */
-const board = (more: Partial<RunExample["setup"]>): Play["setup"] => ({ difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp: 40, board: [open(MIDPOINT, 11)], offDutyLeft: 3, ...more });
+const board = (more: Partial<RunExample["setup"]>): Play["setup"] => ({ difficulty: level.now, seed: 1, start: { at: "board", day: 6 }, hp: 40, board: [open(MIDPOINT, 11)], offDutyLeft: 3, ...more });
 /** Miss Toole, whom no card touches, and a Torpedo: her four boxes are full as turn 2 ends. */
 const vera = inCase("the_other_detective", { act: 2, day: 5, deck: jabs(5), shuffles: again(JS), enemies: { Vera: 1, Torpedo: 2 } });
 const daysOff = (is: boolean): RunExample["script"] => [check({ check: "can", do: { do: "rest" }, is }, { check: "can", do: { do: "study" }, is }, { check: "can", do: { do: "fence" }, is })];
@@ -209,7 +212,7 @@ const RULES: Proofs = {
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
-        script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular }, { check: "gold", is: 99 + 20 }, { check: "offer", cards: eco.offerSize })],
+        ...bothWays((d) => [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase[d] }, { check: "gold", is: 99 + 20 }, { check: "offer", cards: eco.offerSize })]),
       },
     ],
     pack: () => {
@@ -224,7 +227,7 @@ const RULES: Proofs = {
     says: "fact",
     shows: "Big Sal's boy and Big Sal beaten close his case with the ledger unread. The Professor beaten before his last steps are open closes nothing.",
     plays: [
-      { setup: bridges("big_sals_back_office", { Goon: 1, Sal: 2 }), script: [play("Bourbon"), play("B1", "Goon"), check({ check: "case", steps: [[0, 2], [0, 4], "open"] }), play("B2", "Sal"), check({ check: "ended", result: "victory", way: "cracked" })] },
+      { setup: bridges("big_sals_back_office", { Goon: 1, Sal: 2 }), script: [play("Bourbon"), play("B1", "Goon"), check({ check: "case", steps: [[0, 2], [0, 4], "open"] }), play("B2", "Sal"), check({ check: "ended", result: "victory", way: "cracked" })], hard: [play("Bourbon"), play("B1", "Goon"), check({ check: "case", steps: [[0, 2], [0, 4], "open"] }), play("B2", "Sal"), play("B3", "Sal"), check({ check: "ended", result: "victory", way: "cracked" })] },
       { setup: bridges("the_school_on_cable_street", { Stanley: 1, Professor: 2, Boy: 3 }), script: [play("Bourbon"), play("B1", "Stanley"), play("B2", "Professor"), play("B3", "Professor"), check({ check: "enemies", are: ["Boy"] }, { check: "screen", is: "encounter" })] },
     ],
   },
@@ -321,11 +324,21 @@ const RULES: Proofs = {
   },
   "first-turn": {
     says: "no",
-    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn.",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn. Of all the cases there are, turn 1 ended with nothing done costs HP in the ones the answer names and in no other.",
     plays: [
       { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
       { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] },
     ],
+    // Regression (2026-12-24): the answer said that nothing hits you before turn 2.
+    pack: () => {
+      const costs = cases.filter((c) => [2, 9].some((day) => {
+        const s = buildRunExampleState(noir, starts(inCase(String(c.id), { act: c.act, day, deck: jabs(5), shuffles: [] }))).state;
+        return s.screen.screen === "encounter" && taken(s, spendAction([])).run.hp < s.run.hp;
+      }));
+      const [both, hard] = ["The Powder Shed", "The Reading Room"];
+      expect(costs.map((c) => c.name).sort()).toEqual(level.now === "hard" ? [both, hard] : [both]);
+      expect(Object.values(QUESTIONS).flat().find((x) => x.id === "first-turn")!.a).toContain(`Only ${both} and, on Hard, ${hard} can take HP on turn 1.`);
+    },
   },
   "justin-acts": {
     says: "no",
@@ -397,13 +410,13 @@ const RULES: Proofs = {
   },
   "hp-back": {
     says: "fact",
-    shows: "The coal cellar closed at 60 HP, the wine cellar on Hard at 40, and a rest at 40 HP and one a point under full: what each heals, never past full.",
+    shows: "The coal cellar closed at 60 HP, the wine cellar at 40, and a rest at 40 HP and one a point under full: what each heals, never past full.",
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
-        script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular })],
+        ...bothWays((d) => [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase[d] })]),
       },
-      { setup: wine([...solved, ...jabs(3)], { difficulty: "hard", hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase.hard })] },
+      { setup: wine([...solved, ...jabs(3)], { hp: 40 }), ...bothWays((d) => [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[d] })]) },
       ...[40, eco.maxHp - 1].map((hp): Play => ({ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp, board: [open(MIDPOINT, 11)], offDutyLeft: 3 }, script: [act({ do: "rest" }), check({ check: "hp", is: Math.min(eco.maxHp, hp + REST_HP) })] })),
     ],
   },
@@ -416,7 +429,7 @@ const RULES: Proofs = {
     says: "yes",
     shows: "Big Sal's lead, last open on day 4, is back on day 5 for its days. His case soured asks for one more symbol on its biggest step and nowhere else, and has every wave with a turn a turn sooner.",
     plays: [
-      { setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 5 }, board: [open(SAL, 4), open(MIDPOINT, 11)] }, script: [check({ check: "lead", lead: leadId(SAL), soured: true, lastDay: 5 + SOUR_DAYS - 1 }, { check: "can", do: { do: "follow", lead: leadId(SAL) }, is: true })] },
+      { setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 5 }, board: [open(SAL, 4), open(MIDPOINT, 11)] }, ...bothWays((d) => [check({ check: "lead", lead: leadId(SAL), soured: true, lastDay: 5 + SOURED_FOR[d] - 1 }, { check: "can", do: { do: "follow", lead: leadId(SAL) }, is: true })]) },
     ],
     pack: () => {
       const at = (soured: boolean) => {
@@ -536,9 +549,9 @@ const RULES: Proofs = {
   },
   "intent-more": {
     says: "fact",
-    shows: "The Torpedo's 4×3 takes 12. The Mugger's friend shows 8 and the heart 12, for two of them hit: 12 go, and 2 more by Bleeding as the next turn starts.",
+    shows: "The Torpedo's 4×3 takes 12. The Mugger's friend shows 8, and two of them hit for 12: 12 go, and 2 more by Bleeding as the next turn starts. The heart said 14.",
     plays: [
-      { setup: vera, script: [check({ check: "intent", actor: "Torpedo", is: "Spray: 4 damage 3 times and gains 1 Grit" }, { check: "incoming", is: 12 }), endTurn(), after({ check: "hp", is: 58 })] },
+      { setup: vera, ...bothWays((d) => [check({ check: "intent", actor: "Torpedo", is: `Spray: ${SPRAY[d]} damage 3 times and gains 1 Grit` }, { check: "incoming", is: 3 * SPRAY[d] }), endTurn(), after({ check: "hp", is: eco.maxHp - 3 * SPRAY[d] })]) },
       {
         setup: ninth(brawl, { shuffles: again(brawl.map((d) => d.label)), enemies: { ...FOES, Mack: 3, Second: 4 } }),
         script: [
@@ -547,17 +560,26 @@ const RULES: Proofs = {
         ],
       },
     ],
+    // Regression (2026-12-24): the answer said that the number by the heart leaves Bleeding out.
+    pack: () => {
+      const s = stateAfter({ setup: ninth(brawl, { shuffles: again(brawl.map((d) => d.label)), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [play("Shot"), play("BrawlA"), play("BrawlB"), endTurn(), play("Haymaker", "Mugger"), endTurn()] });
+      const { screen } = observe(noir, s);
+      if (screen.view !== "encounter") throw new Error("no fight on the screen");
+      expect(screen.incoming.lost).toBe(s.run.hp - taken(s, spendAction([])).run.hp);
+      expect(screen.incoming.lost).toBe(screen.incoming.afterBlock + 2);
+    },
   },
   "wave-when": {
     says: "fact",
-    shows: "Ninth Street's next two are shown on turn 3 and are in as it ends, and nothing is shown on turn 2. Fulton Street's Pickpocket beaten on turn 1 brings the next man then, and a step filled under the viaduct does too, with no sign before it.",
+    shows: "Ninth Street's next two are shown on turn 3 (on Hard 2) and are in as it ends, and nothing is shown the turn before. Fulton Street's Pickpocket beaten on turn 1 brings the next man then, and a step filled under the viaduct does too, with no sign before it.",
     plays: [
       {
         setup: ninth(jabs(5), { shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }),
-        script: [
-          endTurn(), check({ check: "turn", is: 2 }, { check: "tell", is: null }), endTurn(), check({ check: "turn", is: 3 }, { check: "tell", is: "1 Mack and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
+        ...bothWays((d) => [
+          ...(d === "hard" ? [] : [endTurn()]), check({ check: "turn", is: d === "hard" ? 1 : 2 }, { check: "tell", is: null }),
+          endTurn(), check({ check: "turn", is: d === "hard" ? 2 : 3 }, { check: "tell", is: "1 Mack and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
           endTurn(), after({ check: "enemies", are: ["Mugger", "Pickpocket", "Mack", "Second"] }),
-        ],
+        ]),
       },
       { setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["Mugger"] })] },
       { setup: viaduct, script: [check({ check: "tell", is: null }, { check: "enemies", are: ["Buzzard", "Kid"] }), endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] })] },
@@ -618,11 +640,12 @@ const RULES: Proofs = {
   },
   "boss-heal": {
     says: "yes",
-    shows: "The Ledger Cage closed at 17 HP: 22 as it pays, and 70 when Act 2 starts. On Hard it is a share of what is lost.",
-    plays: [bossRun],
+    shows: "The Ledger Cage closed at 17 HP on Regular: 22 as it pays, and 70 when Act 2 starts. The Ragman's Loft closed at 30 on both: Act 2 starts at 70, and on Hard with 90% of what was lost given back.",
+    plays: [{ ...bossRun, regularOnly: true }],
     pack: () => {
+      const paid = 30 + eco.healAfterCase[level.now];
+      expect(afterTheLoft(30).run).toMatchObject({ act: 2, hp: paid + Math.floor(((eco.maxHp - paid) * eco.bossHealMissing[level.now]) / 10_000) });
       expect(eco.bossHealMissing.regular).toBe(10000);
-      expect(eco.bossHealMissing.hard).toBeLessThan(10000);
       expect(noir.content.acts.length).toBe(3);
     },
   },
@@ -644,22 +667,44 @@ const RULES: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: "The same cases on both: the Ragman's HP, the turn the next two are shown, a lead's last day, what a case heals, and the Hangover in a new deck.",
+    shows: "The same cases on both: the Ragman's HP, the turn the next two are shown, a lead's last day, what a case heals, the Hangover in a new deck, and a Torpedo's hits and what the steps ask in Act 2. Over the whole pack: every man of a hard case and every boss has more HP, by a tenth in Act 1 and most by more after it; in Act 2 whoever is in an ordinary case has the same; nobody hits harder and no step asks for more in Act 1, and from Act 2 on most do.",
     plays: [
       ...(["regular", "hard"] as const).flatMap((difficulty): Play[] => {
         const hard = difficulty === "hard";
-        return [
+        const both: readonly Play[] = [
           { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 264 : 240 })] },
           { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "1 Mack and 1 Mugger come in" : null })] },
           { setup: { difficulty, seed: 6, start: { at: "morning", day: 2 } }, script: [check({ check: "lead", lead: leadId("a1_8_sorkin_writes_everything_down"), lastDay: hard ? 4 : 5 }, { check: "deck", size: hard ? 11 : 10 })] },
           { setup: wine([...solved, ...jabs(3)], { difficulty, hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[difficulty] })] },
+          { setup: { ...vera, difficulty }, script: [check({ check: "intent", actor: "Torpedo", is: `Spray: ${SPRAY[difficulty]} damage 3 times and gains 1 Grit` }, { check: "case", steps: [[0, hard ? 5 : 3], "open", "open"] })] },
         ];
+        return both.map((p) => (hard ? p : { ...p, regularOnly: true }));
       }),
     ],
     pack: () => {
       expect(eco.healAfterCase.hard).toBeLessThan(eco.healAfterCase.regular);
       expect(eco.bossHealMissing.hard).toBeLessThan(eco.bossHealMissing.regular);
       expect(eco.hard.elites).toBeGreaterThan(2);
+      const men = cases.flatMap((c) => [...enemiesOfCase(noir.content, c)].map((id) => {
+        const e = noir.content.enemies[id]!, hp = (difficulty: Difficulty): number => enemyMaxHp(noir, { difficulty, day: c.act === 1 ? 1 : 2 }, e, c);
+        const hits = (effect: unknown): number[] => [...JSON.stringify(effect).matchAll(/"op":"attack","amount":(\d+)/g)].map((m) => Number(m[1]));
+        return { act: c.act, tier: c.tier, own: e.role === "elite" || e.role === "boss", more: hp("hard") / hp("regular"), hits: e.pattern.actions.map((a) => [hits(a.effect), hits(a.hardEffect ?? a.effect)] as const).filter(([x]) => x.length > 0) };
+      }));
+      const most = <T,>(xs: readonly T[], is: (x: T) => boolean, share = 0.5): void => expect(xs.filter(is).length / xs.length).toBeGreaterThan(share);
+      const his = men.filter((m) => m.own);
+      expect(his.filter((m) => m.more <= 1)).toEqual([]);
+      const tenth = 1 + Number.parseInt(HARD_HP, 10) / 100;
+      // Rounded, so that a man of 8 has 9.
+      expect(his.filter((m) => m.act === 1 && (m.more < tenth - 0.02 || m.more > tenth + 0.1))).toEqual([]);
+      most(his.filter((m) => m.act > 1), (m) => m.more > tenth + 0.01);
+      expect(men.filter((m) => !m.own && (m.act === 1 || (m.act === 2 && m.tier === "normal")) && m.more !== 1)).toEqual([]);
+      most(men.filter((m) => m.act === 3), (m) => m.more > 1, 0.85);
+      const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
+      expect(men.filter((m) => m.act === 1).flatMap((m) => m.hits).filter(([a, b]) => sum(a) !== sum(b))).toEqual([]);
+      most(men.filter((m) => m.act > 1).flatMap((m) => m.hits), ([a, b]) => sum(b) > sum(a), 0.8);
+      const asked = (late: boolean) => cases.filter((c) => c.act > 1 === late).flatMap(stepsOf).flatMap((x) => x.goals).filter((g) => g.goal === "symbols");
+      expect(asked(false).filter((g) => (g.hardCount ?? g.count) !== g.count)).toEqual([]);
+      most(asked(true), (g) => (g.hardCount ?? g.count) > g.count);
     },
   },
 };
@@ -687,16 +732,20 @@ describe("the questions the wiki answers, each answer played", () => {
     it(`${page} ${id}: ${q} ${a}`, () => {
       expect(proof.says, "the way the answer goes").toBe(saysOf(a));
       expect(proof.plays.length > 0 || proof.pack !== undefined, "it plays something").toBe(true);
-      proof.pack?.();
-      for (const p of proof.plays) {
-        expect(p.script.some((s) => "expect" in s || "afterEnemyTurn" in s), "it checks something").toBe(true);
-        const ran = runRunExample(noir, { kind: "run", id, title: q, teaches: [], setup: p.setup, script: p.script });
-        expect(ran.failures).toEqual([]);
-        if (p.saved !== undefined) {
-          const { screen } = ran.trace.at(-1)!.after;
-          expect(screen.screen === "encounter" ? screen.enc.progress.held.symbols : null, "saved for the next steps").toEqual(p.saved);
+      // On both: an answer that held on Regular alone was wrong for whoever plays Hard (2026-12-24: seven of them were).
+      for (const on of ["regular", "hard"] as const) playedOn(on, () => {
+        proof.pack?.();
+        for (const p of proof.plays.filter((x) => (x.setup.difficulty === "hard" ? on === "hard" : on === "regular" || x.regularOnly !== true))) {
+          const script = on === "hard" ? (p.hard ?? p.script) : p.script;
+          expect(script.some((x) => "expect" in x || "afterEnemyTurn" in x), "it checks something").toBe(true);
+          const ran = runRunExample(noir, { kind: "run", id, title: q, teaches: [], setup: { ...p.setup, difficulty: on }, script });
+          expect(ran.failures, `on ${on}`).toEqual([]);
+          if (p.saved !== undefined) {
+            const { screen } = ran.trace.at(-1)!.after;
+            expect(screen.screen === "encounter" ? screen.enc.progress.held.symbols : null, "saved for the next steps").toEqual(p.saved);
+          }
         }
-      }
+      });
     });
   }
 });

@@ -2,16 +2,20 @@
 // a line each, read off the numbers the game plays by. The wiki's page on Hard, a click further, has all of it.
 
 import type { Content } from "@yard/core";
+import { enemiesOfCase } from "@yard/core";
 
 const some = (n: number, of: string): string => (n === 1 ? `a ${of}` : `${n} ${of}s`);
 
 export function hardDoes(content: Content): string {
   const { healAfterCase: heal, hard } = content.economy;
-  const more = (hard.eliteBossHp - 10_000) / 100;
+  // From which act on they hit harder, by what each does on Hard in place of what it does on Regular (core `hardEffect`).
+  const from = Math.min(...Object.values(content.cases).filter((c) => [...enemiesOfCase(content, c)].some((e) => content.enemies[e]!.pattern.actions.some((a) => a.hardEffect !== undefined))).map((c) => c.act));
   return [
     heal.hard < heal.regular ? `You heal ${heal.hard} after a case, not ${heal.regular}.` : null,
     hard.waveEarlier > 0 ? `Enemies come in ${some(hard.waveEarlier, "turn")} sooner.` : null,
     hard.leadLifespan > 0 ? `Leads go cold ${some(hard.leadLifespan, "day")} sooner.` : null,
-    more > 0 ? `Elites and bosses have ${more}% more HP.` : null,
+    // Not how much: a tenth in Act 1, and from there on each his own.
+    hard.eliteBossHp > 10_000 ? "Hard cases and bosses have more HP." : null,
+    Number.isFinite(from) ? `From Act ${from} on enemies hit harder.` : null,
   ].filter((x) => x !== null).join("\n");
 }

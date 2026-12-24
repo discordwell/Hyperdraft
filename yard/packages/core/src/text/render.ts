@@ -469,7 +469,9 @@ function opText(tc: TextCtx, op: Op): string {
 
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives): string {
-  return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(tc, t))].join(" ");
+  // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
+  const oneIsEnough = passives.statics.some((m) => m.mod === "spendLimitAlways" && m.delta < 0);
+  return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(oneIsEnough ? { ...tc, oneIsEnough } : tc, t))].join(" ");
 }
 
 /** The turn's next card, said as a turn starts. */
@@ -543,7 +545,7 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
     case "hunch":
       return `Whenever you get a Hunch, ${cond}${body}.`;
     case "floor":
-      return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards and none fits, ${cond}${body}.`;
+      return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards${tc.oneIsEnough === true ? " (1 at a limit of 1)" : ""} and none fits, ${cond}${body}.`;
     case "symbolLost":
       return `Whenever a symbol you spend fits nothing, ${cond}${body}.`;
     case "drinkPlayed":
