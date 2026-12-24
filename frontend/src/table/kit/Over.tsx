@@ -160,9 +160,10 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
     const draw = () => {
       const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
-      const p = pointer.current;
-      if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
-      if (a0 && (b0 || (follow && p))) {
+      const at = follow ? pointer.current : null, strip = at && own.current?.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect();
+      const p = strip && at.y >= strip.top && at.y < strip.bottom ? null : at; // up in the bar, on the wiki's button, it points at nothing
+      if (own.current) own.current.style.visibility = a0 && (b0 || p) ? '' : 'hidden';
+      if (a0 && (b0 || p)) {
         const parts = (b0 && ends.current.under?.()) || [];
         own.current?.toggleAttribute('data-under', parts.length > 0);
         const a = b0 && parts.length ? leavesAt(parts, middle(b0)) : middle(a0);
