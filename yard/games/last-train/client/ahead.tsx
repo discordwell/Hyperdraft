@@ -404,11 +404,19 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
   ];
 }
 
-/** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
-export const COMES = { w: 400, row: 24, pad: 8 } as const;
+/**
+ * The working as it stands on a desk, px: the most its table is wide (the longest name whole: "The Hangman Express"), its
+ * type, its row's height, its rim, the least a name takes, and its gap to all round it; on lines, a line's height and rim.
+ * `fewest`: the rows it keeps where the room is short, the rest summed in the last.
+ */
+export const COMES = { w: 400, px: 16, row: 24, pad: 8, least: 90, gap: 8, line: 21, rim: 2, fewest: 3 } as const;
+type ComesForm = Readonly<Record<keyof typeof COMES, number>>;
+/** The same on a phone: small enough for the ground between the train and the hand, and its lines for the sky over the cards. */
+export const COMES_PHONE: ComesForm = { w: 400, px: 13, row: 18, pad: 4, least: 70, gap: 3, line: 18, rim: 1, fewest: 2 };
 /** About how wide it stands for these rows: its longest name, and its four columns. */
-const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length)) + 4 * 6 + 22);
-const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
+const comesWidth = (rows: readonly ComesRow[], form: ComesForm): number =>
+  Math.min(form.w, (Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length))) * (form.px / COMES.px) + 4 * 6 + 22);
+const comesHeight = (rows: number, form: ComesForm): number => (rows === 0 ? 0 : form.row * (rows + 1) + 2 * form.pad);
 
 /** What the carriages took of a hit between them. */
 const tookOf = (r: ComesRow): number => r.cars.reduce((n, c) => n + c.n, 0);
@@ -421,8 +429,8 @@ export const COMES_MOST = 6;
 export const comesFit = (rows: readonly ComesRow[], most = COMES_MOST): readonly ComesRow[] =>
   rows.length <= most ? rows : [...rows.slice(0, most - 1), rows.slice(most - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: together([...s.cars, ...r.cars]), reached: s.reached + r.reached }))];
 
-/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows, `line` its height. */
-export const STRIP = { px: 14, gap: 8, apart: 22, line: 21, pad: 2 } as const;
+/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows. */
+export const STRIP = { px: 14, gap: 8, apart: 22 } as const;
 /** About how wide a row stands so: its name, its hit, and what Block, each carriage and she take. */
 const stripWidth = (r: ComesRow): number => {
   const n = (x: number): number => STRIP.gap + 18 + String(x).length * 8.2;
@@ -445,40 +453,41 @@ function stripLines(rows: readonly ComesRow[], w: number): readonly (readonly Co
 }
 
 /** Where the working stands, and how: its table's rows, or its rows on lines (`strip`). */
-export type ComesPlace = { readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null };
+export type ComesPlace = { readonly form: ComesForm; readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null };
 
 /**
  * Where what comes at Daisy stands on a desk: its table in the clear ground or sky nearest her plate's foot; where none
  * holds it, its rows on a line or two in the sky, which three foes on the ground leave open. Regression (played,
- * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one.
+ * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one. A phone has its
+ * own sizes and its own list of what is `taken` (phone/fight.tsx `phoneTaken`).
  */
-export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace | null {
+export function comesPlace(l: TrainLayout, of: readonly ComesRow[], form: ComesForm = COMES, taken: readonly Rect[] = groundTaken(l)): ComesPlace | null {
   const rows = comesFit(of);
   if (rows.length === 0) return null;
-  const taken = groundTaken(l);
   const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
   const table = (kept: readonly ComesRow[]): ComesPlace | null => {
-    const rect = clearPlace(l, taken, { w: comesWidth(kept), h: comesHeight(kept.length) }, near, 8);
-    return rect === null ? null : { rect, rows: kept, strip: null };
+    const rect = clearPlace(l, taken, { w: comesWidth(kept, form), h: comesHeight(kept.length, form) }, near, form.gap);
+    return rect === null ? null : { form, rect, rows: kept, strip: null };
   };
   const whole = table(rows);
   if (whole !== null) return whole;
   const wide = l.stage.w - 2 * EDGE - 20;
-  let first: ComesPlace | null = null;
+  /** Where no place is clear: the lowest of its lines, along the sky's top. */
+  let lowest: ComesPlace | null = null;
   // Fewer rows, the rest summed, where the sky is too low for all: on lines there, or in a lower table.
-  for (let most = COMES_MOST; most > 2; most--) {
+  for (let most = COMES_MOST; most >= form.fewest; most--) {
     const kept = comesFit(of, most);
     for (const share of [1, 0.75, 0.5]) {
       const strip = stripLines(kept, wide * share);
-      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
+      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * form.line + 2 * form.rim };
       const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
-      first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
-      if (rect !== null) return { rect, rows: kept, strip };
+      if (lowest === null || size.h < lowest.rect.h) lowest = { form, rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
+      if (rect !== null) return { form, rect, rows: kept, strip };
     }
     const lower = table(kept);
     if (lower !== null) return lower;
   }
-  return first;
+  return lowest;
 }
 
 /** What the working says of itself: its heads, in the order they stand. */
@@ -489,13 +498,13 @@ export const COMES_SAID = { title: "What comes at Daisy", line: "Of each hit: it
  * is left for her.
  */
 export function Comes(props: { readonly place: ComesPlace }) {
-  const { rect, rows, strip } = props.place;
+  const { form, rect, rows, strip } = props.place;
   const tip = useTip(COMES_SAID, { focusable: false, page: "t:block" });
   const box: CSSProperties = { position: "absolute", left: rect.x, top: rect.y, width: "max-content", boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" };
   if (strip === null)
     return (
-      <div {...tip} data-region="comes" className="plate" style={{ ...box, maxWidth: COMES.w, padding: `${COMES.pad}px 10px` }}>
-        <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+      <div {...tip} data-region="comes" className="plate" style={{ ...box, maxWidth: form.w, padding: `${form.pad}px 10px` }}>
+        <ComesTable rows={rows} least={form.least} row={form.row} px={form.px} />
       </div>
     );
   const part = (glyph: string, title: string, n: number, bold = false): ReactNode => (
@@ -505,9 +514,9 @@ export function Comes(props: { readonly place: ComesPlace }) {
     </span>
   );
   return (
-    <div {...tip} data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${STRIP.pad}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+    <div {...tip} data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${form.rim}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
       {strip.map((line, i) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: STRIP.line }}>
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: form.line }}>
           {line.map((r, k) => (
             <span key={k} role="row" style={{ display: "inline-flex", alignItems: "center", gap: STRIP.gap }}>
               <span>{r.from}</span>

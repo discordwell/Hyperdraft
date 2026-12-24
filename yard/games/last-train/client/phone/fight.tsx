@@ -778,6 +778,24 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
   return phoneBarRoom(l, said, fittings);
 }
 
+/**
+ * What the working of what comes at Daisy (ahead.tsx `comesPlace`) keeps clear of on a phone; it stands under the bar, whose
+ * controls all stay. Regression (by finger at 844 by 390, 2026-12-24): it lay over the whole bar and the upper half of every
+ * carriage's card for as long as the details were on, so no turn could be taken back and neither the deck, the map nor the
+ * wiki opened.
+ */
+export const phoneTaken = (l: PhoneTrainLayout): readonly Rect[] => [
+  l.hero.plate,
+  l.hero.box,
+  l.heat,
+  l.drag,
+  l.phone.gauge,
+  ...l.phone.piles,
+  ...leverRows(l.phone.lever),
+  ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]),
+  ...l.cars.flatMap((c) => [c.chip, c.box]),
+];
+
 /** The same on the run bar, or in the sky under it where the bar has no room. */
 function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0): CaptionRoom {
   const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });

@@ -21,8 +21,6 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
-import type { ComesRow } from "../ahead.tsx";
-import { COMES_SAID, ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { Does } from "../../mechanics/train/plays-now.ts";
@@ -237,26 +235,6 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
 }
 
 // ---- the band's controls ---------------------------------------------------------------------------------------------
-
-/**
- * The turn's working on a phone (the desk's DETAILS): what comes at Daisy, hit by hit, in the room a card's sheet takes,
- * over the bar and the cards' row; what each carriage does stands on the carriages under it.
- */
-export function PhoneDetails(props: { readonly room: Rect; readonly rows: readonly ComesRow[]; readonly close: () => void }) {
-  const tip = useTip({ title: "Hide the details", line: "Back to the train." });
-  const said = useTip(COMES_SAID, { focusable: false, page: "t:block" });
-  const rows = comesFit(props.rows);
-  // One column of three rows, or two.
-  const cols = rows.length <= 3 ? [rows] : [rows.slice(0, 3), rows.slice(3)];
-  return (
-    <div data-region="comes" role="dialog" aria-label="What comes at Daisy this turn" style={{ ...at(props.room), boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--game-band)", borderBottom: "var(--stroke-hair) solid var(--line)", borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8, color: "var(--paper)", padding: "4px 8px 4px 12px", display: "flex", alignItems: "flex-start", gap: 20 }}>
-      {rows.length === 0 ? <span style={{ alignSelf: "center", fontSize: 14 }}>Nothing comes at Daisy this turn.</span> : <span {...said} style={{ display: "flex", gap: 20 }}>{cols.map((col, i) => <ComesTable key={i} rows={col} least={70} row={Math.floor((props.room.h - 8) / 4)} px={13} />)}</span>}
-      <button type="button" {...tip} data-control="details-close" aria-label="Hide the details" onClick={props.close} style={{ marginLeft: "auto", flex: "none", minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
-        ×
-      </button>
-    </div>
-  );
-}
 
 /**
  * What a notch does, while a finger is held on it: over the bar, a strip as wide as the phone, clear of every carriage,

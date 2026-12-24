@@ -19,15 +19,16 @@ import { fight } from "../../content/keys.ts";
 import { Pot } from "../rail/pot.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
-import { chipsAt } from "../ahead.tsx";
+import { COMES_PHONE, chipsAt, comesPlace } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
+import { boxOf, drawnAt, redraw, scripted, tagsWith } from "./page-at.tsx";
 import { CAR, COUPLING, goesUnder, leverPress, leverRows, runsBeside } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTaken, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
 import { tabGhost } from "../phone/band.tsx";
 import { firstWide, standsIn } from "../ticket.tsx";
@@ -599,6 +600,42 @@ describe("a held card's sheet and the bar", () => {
   it("leaves the money and the day whole beside a line said on the bar", () => {
     const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
     for (const [money, day] of [["20", "2/12"], ["112", "2/12"], ["112", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
+  });
+});
+
+// Regression (by finger at 844 by 390, 2026-12-24): the details, once on, lay over the whole bar and the upper half of every
+// carriage's card for the rest of the fight and into the next: no UNDO, no deck, no map, no wiki, no settings.
+describe("what comes at Daisy, while the details are on", () => {
+  it("stands under the bar, clear of every carriage's card, plate, intent and count, at any length of the train", () => {
+    const hits = (n: number) => Array.from({ length: n }, (_, i) => ({ from: i % 2 === 0 ? "Heeler (middle)" : "Buckshot Heeler", glyph: "hit", amount: 14, blocked: i % 2 === 0 ? 5 : 0, cars: i % 2 === 0 ? [{ flatcar: 1, n: 6 }] : [], reached: 8 }));
+    // On the smallest phone the last fight's moon leaves neither ground nor sky: there it lies over one of them.
+    const full = (name: string, h: number): boolean => name.startsWith("a3_devil_moon") && h <= 340;
+    const covered: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights())
+        for (const n of [1, 3, 5]) {
+          const l = phoneTrainLayout(box(size), input, aspectOf);
+          const { rect: r } = comesPlace(l, hits(n), COMES_PHONE, phoneTaken(l))!;
+          const id = `${name}, ${n} hits, at ${size.w} by ${size.h}`;
+          expect(inside(r, size), id).toBe(true);
+          expect(r.y, id).toBeGreaterThanOrEqual(BAR_H);
+          const over = [...l.cars.map((c) => c.chip), l.hero.plate, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), l.phone.gauge, ...l.phone.piles, ...leverRows(l.phone.lever)].filter((x) => meets(r, x));
+          if (over.length > (full(name, size.h) ? 1 : 0)) covered.push(`${id}: ${over.length}`);
+        }
+    expect(covered).toEqual([]);
+  });
+
+  it("is drawn there, with the bar's controls left to a finger", () => {
+    const on = (store: Parameters<typeof redraw>[0]): void => void store.send({ kind: "local", msg: { t: "details", on: true } } as never);
+    let shown = 0;
+    for (const id of scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id)) {
+      const { markup } = drawnAt(id, PHONE_SIZES[0]!, "phone", "touch", on);
+      for (const table of tagsWith(markup, { "data-region": "comes" })) {
+        shown++;
+        expect(boxOf(table).y, id).toBeGreaterThanOrEqual(BAR_H);
+      }
+    }
+    expect(shown).toBeGreaterThan(0);
   });
 });
 
