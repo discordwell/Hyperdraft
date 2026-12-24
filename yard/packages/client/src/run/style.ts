@@ -36,9 +36,9 @@ ${PAGE_CSS}
 .fight { position: absolute; inset: 0; }
 .fight[data-under] { isolation: isolate; }
 .fight[data-under] [data-region="closed-stamp"] { visibility: hidden; }
-.fight[data-under] ~ .run-screen { background: none; }
-.fight[data-under] ~ .run-screen > .run-room > * { visibility: hidden; }
-.fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
+.fight[data-under] ~ .paid > .run-screen { background: none; }
+.fight[data-under] ~ .paid > .run-screen > .run-room > * { visibility: hidden; }
+.fight[data-under] ~ .paid > .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
 @keyframes lamp-down { from { opacity: 0; } }
 /* What is left on its table goes off by the nearest edge, and what is his comes in by its own. */
 .fight[data-under] .enc-case { --off: 420px 0 0; }
@@ -47,11 +47,20 @@ ${PAGE_CSS}
 .fight[data-under] .fight-kept { --off: -80px 0 0; }
 .fight[data-under] :is(.enc-case, [data-region="player-plate"], [data-region="his-health"], .fight-kept) { animation: slides-off calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
 @keyframes slides-off { to { margin: var(--off); } }
-.fight[data-under] ~ .run-screen :is(.his-leaf, .his-block-at, .deck-strip) { animation: slides-on calc(160ms * var(--pace)) var(--ease-out) backwards; }
-.fight[data-under] ~ .run-screen .his-leaf { --from: 0 -110%; }
-.fight[data-under] ~ .run-screen .his-block-at { --from: -240px 0; }
-.fight[data-under] ~ .run-screen .deck-strip { --from: 0 120px; }
+.fight[data-under] ~ .paid > .run-screen :is(.his-leaf, .his-block-at, .deck-strip) { animation: slides-on calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.fight[data-under] ~ .paid > .run-screen .his-leaf { --from: 0 -110%; }
+.fight[data-under] ~ .paid > .run-screen .his-block-at { --from: -240px 0; }
+.fight[data-under] ~ .paid > .run-screen .deck-strip { --from: 0 120px; }
 @keyframes slides-on { from { translate: var(--from); } }
+/* What a case paid, left for the page after it, which lies there already (shared/app/App.tsx usePaid): its room goes as light, and
+   its file, once it is shut, off the table by the lower edge, or to the case's own pin on the way home (hub/Close.tsx). */
+.paid { display: contents; }
+.paid[data-over] > .run-screen { background: none; pointer-events: none; }
+.paid[data-over] [data-region="run-bar"] { visibility: hidden; }
+.paid[data-over] .run-room { animation: sheet-fades calc(240ms * var(--pace)) linear forwards; }
+.paid[data-over] .run-body { animation: file-goes calc(160ms * var(--pace)) var(--ease-in) calc(98ms * var(--pace)) forwards; }
+[data-hub-at="walk"] ~ .paid[data-over] .run-body { animation: none; }
+@keyframes file-goes { to { translate: 0 110vh; } }
 ${WORDS_CSS}
 
 /* Controls on paper: ink fill; knocked out to paper with a dashed ink frame when disabled (SPEC §9.2: a state is a shape). */
@@ -133,12 +142,13 @@ ${WORDS_CSS}
    gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
 .lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
-.lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
+/* Its words are sized on the card itself, which may have them smaller than the page does (LeadCard.tsx). */
+.lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: ${asText(24)}; line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
    and the ring's left arc stands in the margin it leaves. */
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: ${asText(15)}; line-height: 1.35; }
 .lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
@@ -168,8 +178,11 @@ ${WORDS_CSS}
 .lead-foot:empty { display: none; }
 /* The one that was pressed takes no second press while the card goes, and keeps its paint. */
 .lead .lead-go:not([data-split]) button:disabled { background: var(--ink); color: var(--paper); border-style: solid; }
-.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
-.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
+.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; container-type: inline-size; }
+.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: min(12px, 6cqi); font-size: min(var(--fs-xl), 34cqi); }
+/* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
+.lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
+@container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -424,13 +437,21 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file .tag-out { transform-origin: calc(-1000 * var(--tag)) 50%; }
 .open-file [data-region="options"] > * { animation: none; }
 @keyframes file-opens { from { translate: 0 100vh; scale: 0 1; } 55% { translate: 0 0; scale: 0 1; } }
-.open-file:has([data-goes])::before, .open-file:has([data-goes]) > .col, .open-file:has([data-goes]) .tag-out { animation: file-shuts calc(170ms * var(--pace)) var(--ease-in) calc(60ms * var(--pace)) forwards; }
+.open-file[data-sheet="side"]:has([data-goes])::before, .open-file[data-sheet="side"]:has([data-goes]) > .col, .open-file[data-sheet="side"]:has([data-goes]) .tag-out { animation: file-shuts calc(85ms * var(--pace)) var(--ease-in) calc(60ms * var(--pace)) forwards; }
+/* What has folded in as far as its back comes over the other side as its front; a file that lies there in one sheet has it fall over all of it. */
+.open-file > .file-cover { position: absolute; inset: 0; z-index: 3; pointer-events: none; transform-origin: 0 50%; background: linear-gradient(260deg, color-mix(in srgb, var(--manila-dark) 30%, transparent), color-mix(in srgb, var(--manila-lit) 45%, transparent) 60%, color-mix(in srgb, var(--manila-dark) 40%, transparent)), var(--file) 0 0 / 260% 100%; animation: file-covers calc(170ms * var(--pace)) var(--ease-out) calc(60ms * var(--pace)) backwards; }
+[data-form="desk"] .open-file > .file-cover { grid-area: 1 / 1 / 2 / 2; }
+.open-file[data-sheet="side"] > .file-cover { transform-origin: 100% 50%; animation-duration: calc(85ms * var(--pace)); animation-delay: calc(145ms * var(--pace)); }
+@keyframes file-covers { from { scale: 0 1; } }
 .open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes file-shuts { to { scale: 0 1; } }
 @keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px 18px; padding: 16px 16px 16px 8px; }
 .fence-shelves { justify-content: center; min-height: 0; }
 .fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
+/* While the wares are laid out, or his cards dealt, they come over the list's edges (goods.ts). */
+:is(.fence-list, .study-grid)[data-laying] { overflow: visible; }
+[data-laying] button:not(:focus-visible) { outline-color: transparent !important; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
@@ -450,6 +471,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
+[data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
 [data-form="phone"] .remove-dialog > .card-room-list { grid-area: list; }
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }
@@ -476,9 +498,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .fence-relics .relic-face { padding: 8px; gap: 6px; }
   .fence-relics .relic-face .emblem { width: 44px; height: 44px; }
   .fence-relics .tx { font-size: var(--fs-sm) !important; }
-  .lead-hook { font-size: var(--fs-sm); }
+  .lead-hook { font-size: ${asText(14.5)}; }
   .lead-body { padding: 8px 8px 10px; gap: 6px; }
-  .lead-title { font-size: var(--fs-lg); }
+  .lead-title { font-size: ${asText(18)}; }
   .lead-facts { gap: 6px; }
   .duty .ttl { font-size: var(--fs-lg); }
 }
@@ -576,15 +598,15 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-body { padding: 8px 8px 9px; gap: 5px; }
 [data-form="phone"] .lead-face { gap: 4px; }
 [data-form="phone"] .lead-pin { left: auto; right: 6px; transform: none; }
-[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 34px; aspect-ratio: auto; }
+[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 28px; aspect-ratio: auto; }
 [data-form="phone"] .lead-corner-at { width: auto; max-width: none; height: calc(100% + 4px); max-height: 76px; flex-direction: row; }
 [data-form="phone"] .lead-corner { width: auto; height: 100%; }
 [data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
 [data-form="phone"] .lead-marks .fact { padding: 1px; }
 [data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
-[data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
+[data-form="phone"] .lead-title { font-size: ${asText(18)}; line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
-[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: ${asText(12)}; line-height: 1.3; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; min-height: 0; font-size: ${asText(12)}; line-height: 1.3; }
 [data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }

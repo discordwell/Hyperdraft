@@ -11,7 +11,7 @@
 
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import type { ActNo, BoardView, KitPieceView, LeadId, Observation, RunView } from "@yard/core";
-import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
+import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage, Poly } from "@yard/content-noir";
 import { arrivalShow, leadCorners, nameOf, noirCity, noirStory, witnessOf } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -22,6 +22,7 @@ import { usePace } from "../../shared/app/pace.ts";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { WIDE, isPhone, spare } from "../../shared/layout/screens.ts";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
@@ -175,6 +176,84 @@ function OnTheDoor(props: { readonly id: OfficeProp; readonly at: Rect; readonly
 /** The office picture's box in the design box: the whole painting, or on a wide window from wall to wall, the chair's back cut (`placeRect`). */
 export const officeRect = (frame: Frame): Rect => placeRect(frame, 1440, 900);
 
+/** Where on a page his pad hangs at home and his deck lies, in the page's px. */
+export function hisHome(frame: Frame): Readonly<Record<"calendar" | "deck", Rect>> {
+  const pic = officeRect(frame);
+  const at = (thing: "calendar" | "deck"): Rect => {
+    const r = thingRect(pic, thing);
+    return { ...r, x: pic.x + r.x, y: pic.y + r.y };
+  };
+  return { calendar: at("calendar"), deck: at("deck") };
+}
+
+/** A piece of the painted room, `of` in the picture's px, cut out along `edge` where it has one, with what lies on it. */
+function Cut(props: { readonly pic: Rect; readonly of: Rect; readonly act: ActNo; readonly edge?: Poly; readonly children?: ReactNode }) {
+  const { pic, of } = props;
+  const edge = props.edge?.map(([x, y]) => `${((x * pic.w - of.x) / of.w) * 100}% ${((y * pic.h - of.y) / of.h) * 100}%`).join(", ");
+  return (
+    <span style={{ position: "absolute", inset: 0, clipPath: edge === undefined ? undefined : `polygon(${edge})` }}>
+      <span style={{ position: "absolute", inset: 0, overflow: "hidden", filter: OFFICE_GRADE[props.act] }}>
+        <span style={{ position: "absolute", left: -of.x, top: -of.y, width: pic.w, height: pic.h }}>
+          <Art assetKey={noirCity.office.picture} act={props.act} fit="fill" />
+        </span>
+      </span>
+      {props.children}
+    </span>
+  );
+}
+
+/** What the wall's calendar says, its paper as the painting has it, on a piece of the room that begins at `of`. */
+function WallSays(props: { readonly pic: Rect; readonly of: Rect; readonly day?: number | undefined; readonly children?: ReactNode }) {
+  const { pic, of } = props;
+  return (
+    <span className="his-leaf wall-leaf" style={{ ...pos({ x: PAPER.x * pic.w - of.x, y: PAPER.y * pic.h - of.y, w: PAPER.w * pic.w, h: PAPER.h * pic.h }), ["--his-k" as string]: pic.w / DRAWN_W }}>
+      <LeafSays wall day={props.day} />
+      {props.children}
+    </span>
+  );
+}
+
+/** His pad or his deck as it is at home, to be laid over the place `hisHome` gives it. */
+export function AtHome(props: { readonly thing: "calendar" | "deck"; readonly frame: Frame; readonly act: ActNo; readonly day?: number | undefined }) {
+  const pic = officeRect(props.frame);
+  const of = thingRect(pic, props.thing);
+  return (
+    <Cut pic={pic} of={of} act={props.act} edge={officeNow().things[props.thing]}>
+      {props.thing === "calendar" ? (
+        <WallSays pic={pic} of={of} day={props.day} />
+      ) : (
+        <span style={{ position: "absolute", left: -of.x, top: -of.y, width: pic.w, height: pic.h }}>
+          <DeckSlip className="desk-slip" />
+        </span>
+      )}
+    </Cut>
+  );
+}
+
+/** The wall and the desk where they lie bare while his pad and his deck are not at home: each a piece of the painting beside it. */
+const BARE = [
+  { thing: "calendar", from: { x: 0.42, y: 0.53, w: 0.2, h: 0.11 }, more: 0.3 },
+  { thing: "deck", from: { x: 0.342, y: 0.768, w: 0.05, h: 0.06 }, more: 0.14 },
+] as const;
+
+function Bare(props: { readonly pic: Rect; readonly act: ActNo }) {
+  const { pic, act } = props;
+  return BARE.map(({ thing, from, more }) => {
+    const r = thingRect(pic, thing);
+    // More than the thing by its shadow, and soft at the edge.
+    const m = r.w * more;
+    const [w, h] = [r.w + 2 * m, r.h + 2 * m];
+    const of = { x: from.x * pic.w, y: from.y * pic.h, w: from.w * pic.w, h: from.h * pic.h };
+    return (
+      <span key={thing} className="room-bare" style={pos({ x: r.x - m, y: r.y - m, w, h })}>
+        <span style={{ position: "absolute", left: 0, top: 0, width: of.w, height: of.h, transformOrigin: "0 0", transform: `scale(${w / of.w}, ${h / of.h})` }}>
+          <Cut pic={pic} of={of} act={act} />
+        </span>
+      </span>
+    );
+  });
+}
+
 /** The room left under a paper on the floor at a screen's foot, in design pixels. */
 const FLOOR_FOOT = 6;
 
@@ -285,10 +364,10 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
  * The wall calendar's pad: today's number written on it in ink over a strip of the act's twelve days, today's marked
  * and the last, the boss's, dark (first-run.new.md 18: the strip in place of the printed "of 12").
  */
-function CalendarPad(props: { readonly day: number; readonly leaf?: boolean }) {
+function CalendarPad(props: { readonly day: number }) {
   const w = 76 / DAYS_PER_ACT;
   return (
-    <svg className="cal-pad" data-pad-day={props.leaf === true ? undefined : props.day} viewBox={props.leaf === true ? `0 ${LEAF_TOP} 100 ${100 - LEAF_TOP}` : "0 0 100 100"} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="cal-pad" data-pad-day={props.day} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <text x="50" y="62" textAnchor="middle" fontSize="44">
         {props.day}
       </text>
@@ -307,7 +386,7 @@ const DESK_BACK = 0.71;
 const NEW_DAY = { leaf: 80, pins: 240, apart: 90, lands: 110, knocks: 640, face: 1000, rings: 1500 } as const;
 
 /** Yesterday's leaf comes off the wall calendar, down behind the desk. */
-function CalendarLeaf(props: { readonly day: number; readonly at: number; readonly pic: Rect }) {
+function CalendarLeaf(props: { readonly day: number; readonly at: number; readonly pic: Rect; readonly act: ActNo }) {
   const pace = usePace();
   useRow(1, props.at, 0, () => sound("leaf"));
   if (pace === 0) return null;
@@ -317,7 +396,9 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
   return (
     <span className="cal-fall" aria-hidden="true" style={{ left: box.x - box.w * 1.6, top: box.y, width: box.w * 2.7, height: props.pic.h * DESK_BACK - box.y }}>
       <span className="cal-leaf" style={{ left: box.w * 1.6, top: top - box.y, width: box.w, height: h, ["--at" as string]: `${props.at}ms` }}>
-        <CalendarPad day={props.day} leaf />
+        <Cut pic={props.pic} of={{ x: box.x, y: top, w: box.w, h }} act={props.act}>
+          <WallSays pic={props.pic} of={{ x: box.x, y: top, w: box.w, h }} day={props.day} />
+        </Cut>
       </span>
     </span>
   );
@@ -338,15 +419,14 @@ function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; reado
       <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h) * pic.h }}>
         <Owed run={run} />
       </span>
-      <span className="his-leaf wall-leaf" style={{ ...pos({ x: PAPER.x * pic.w, y: PAPER.y * pic.h, w: PAPER.w * pic.w, h: PAPER.h * pic.h }), ["--his-k" as string]: pic.w / DRAWN_W }}>
-        <LeafSays wall />
+      <WallSays pic={pic} of={{ x: 0, y: 0, w: pic.w, h: pic.h }}>
         {props.board.noDaysOff !== true && (
           <span className="wall-off">
             <DaysOff board={props.board} size={Math.round((34 * pic.w) / DRAWN_W)} ground="paper" />
           </span>
         )}
         {teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={props.act} />}
-      </span>
+      </WallSays>
       <Kept run={run} size={size} style={{ position: "absolute", left: SILL.x * pic.w, bottom: (1 - SILL.y) * pic.h, flexWrap: "nowrap", alignItems: "flex-end", gap: 0, minHeight: props.phone ? 44 : size }} />
     </>
   );
@@ -437,10 +517,11 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const snap = useSnap();
   const his = useHis();
   const [following, setFollowing] = useState<string | null>(null);
+  const more = useTextFactor();
   const n = Math.max(1, props.board.leads.length);
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle.
+  // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle. They grow with his words too.
   const wide = spare(props.frame) / WIDE.w;
   const must = props.board.mustFollow?.lead ?? null;
   const on = dayWayOn(props.obs, store.game.content, snap.dayCase);
@@ -449,8 +530,8 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   // On a phone the cards stand from under his tabs down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
-  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - his.column - 16 - (n - 1) * 12) / n);
-  const deskH = Math.min(430 * (1 + wide), H - 180);
+  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide) * more, (W - his.column - 16 - (n - 1) * 12) / n);
+  const deskH = Math.min(430 * (1 + wide) * more, H - 180);
   const top = phone ? 56 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
   const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
   const x0 = Math.max(his.column, (W - (n * w + (n - 1) * 12)) / 2);
@@ -578,8 +659,8 @@ function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect |
   return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
-/** `under`: the map is on its way up to the wall as the office comes. `dawn`: he comes to it out of a night. */
-export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean; readonly dawn?: boolean }) {
+/** `under`: the map is on its way up to the wall as the office comes. `bare`: his pad and his deck are on their way over it. `dawn`: he comes to it out of a night. */
+export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean; readonly bare?: boolean; readonly dawn?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const pace = usePace();
@@ -714,11 +795,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         </Hot>
         {!props.file && <OnTheWall pic={pic} board={board} run={obs.run} act={act} phone={isPhone(props.frame)} />}
         {newDay !== null && visited && <Calls key={`knock.${obs.run.day}`} by="knock" after={(newDay.from + NEW_DAY.knocks) * pace} />}
-        {newDay !== null && <CalendarLeaf key={obs.run.day} day={newDay.was} at={newDay.from + NEW_DAY.leaf} pic={pic} />}
+        {newDay !== null && <CalendarLeaf key={obs.run.day} day={newDay.was} at={newDay.from + NEW_DAY.leaf} pic={pic} act={act} />}
         {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
         {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
         <Hot thing="deck" pic={pic} label="DECK" aria="Deck" says="Every card you have." control={props.file ? undefined : "deck"} onClick={() => store.openDrawer("deck")} />
         {!props.file && <DeckSlip className="desk-slip" />}
+        {(props.under === true || props.bare === true) && <Bare pic={pic} act={act} />}
         <Hot thing="notebook" pic={pic} label="CASEBOOK" aria="Casebook" says="What you have found out." control={props.file ? undefined : "casebook"} onClick={() => store.openDrawer("casebook")} />
         {board.leads.length > 0 && <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" says="The cases you can follow today." onClick={() => store.goHub({ at: "file" })} />}
         {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
