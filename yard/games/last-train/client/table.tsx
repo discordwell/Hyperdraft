@@ -528,7 +528,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       const glyph = foeSign(p.ev)?.glyph ?? "act";
       // Every bottle of his has been drunk: there is nothing for him to drink.
       if (p.ev === "drinks" && p.n === 0) return { glyph, n: 0, times: 1, idle: true, tip: said("you drank every bottle, so he drinks nothing") };
-      const comes = act === null ? null : comesOfWord(p.ev, act);
+      const comes = act !== null ? comesOfWord(p.ev, act) : takes.none === true ? 0 : null;
       if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? `\n${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;
       const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(glyph) ? takes.says : ""}`;
@@ -550,18 +550,20 @@ export function townWork(turn: TurnAhead | null, uid: number): number | null | u
   return turn!.arrives.find((x) => foeRole(x.key) === "model")?.came;
 }
 
-/** What becomes of a carriage a foe means to take, where the turn does not go by the move's own words: a sentence more, and the damage a carriage that stands takes of it. */
-type Taking = { readonly says: string; readonly n: number | null };
+/** What becomes of a carriage a foe means to take, where the turn does not go by the move's own words: a sentence more, and the damage a carriage that stands takes of it; `none`: it would find none. */
+type Taking = { readonly says: string; readonly n: number | null; readonly none?: true };
 const AS_SAID: Taking = { says: "", n: null };
 
 /**
  * A foe that takes a carriage takes none where another has taken it first, or where the carriage stands. Regressions (a
  * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went; (a look
- * at the Devil, the same day): he said he destroys the carriage he stands on, a Cowlossus, for eleven turns.
+ * at the Devil, the same day): he said he destroys the carriage he stands on, a Cowlossus, for eleven turns; (a stranger's
+ * look, 2026-12-24): a Sawyer's sign was lit with the lever at rest on the turn the Foreman would fell her before he saws.
  */
 function takingOf(turn: TurnAhead | null, uid: number): Taking {
   const i = turn?.acts.findIndex((a) => a.foe === uid) ?? -1;
-  if (i < 0 || turn!.acts[i]!.takes !== null) return AS_SAID;
+  if (i < 0) return turn?.misses.includes(uid) === true ? { ...AS_SAID, none: true } : AS_SAID;
+  if (turn!.acts[i]!.takes !== null) return AS_SAID;
   const { wears } = turn!.acts[i]!;
   if (wears !== null) return wears.n === 0 ? { says: ` Carriage ${wears.flatcar} can't be destroyed now.`, n: null } : { says: ` Carriage ${wears.flatcar} takes ${wears.n} damage of it and isn't destroyed yet.`, n: wears.n };
   const first = turn!.acts.slice(0, i).find((a) => a.takes !== null);
@@ -678,7 +680,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, drags: string | 
 }
 
 /** What a word that counts something comes to now, as its own clause ends: "(9 now)". */
-const NOW = / \((\d+) now\)/;
+export const NOW = / \((\d+) now\)/;
 
 /**
  * The signs over a foe with what each says of itself alone, the rule of a hit on a carriage and what a Drag will hold left

@@ -20,7 +20,7 @@ function tip(ctx: TrainCtx, { by }: Said): void {
   if (flatcar !== null) wreck(ctx, flatcar, "tip");
 }
 
-/** The carriage a `cut` is for: the back one of a train that has Highballed this turn, and none of one that has not. */
+/** The carriage a `cut` is for: the back one of a train that has Highballed this turn, by Wide open or a card too, and none of one that has not. */
 const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? foesCar(ctx, "rear", null) : null);
 
 /** Whether the kicker, on this flatcar (null: on none), has nowhere left to go but the cab. */
@@ -72,7 +72,9 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
       const flatcar = overTheCut(ctx);
       if (flatcar !== null) wreck(ctx, flatcar, "cut");
     },
-    says: () => "destroys your back carriage, if you Highball this turn",
+    // Both are named: a Highball's own words say one more pass for 1 energy, and nothing of Wide open. Regression (a stranger's
+    // look, 2026-12-24): "if you Highball this turn" read as though Wide open were safe from it.
+    says: () => "destroys your back carriage, if you Highball or go Wide open this turn",
     names: overTheCut,
   },
   kick: {

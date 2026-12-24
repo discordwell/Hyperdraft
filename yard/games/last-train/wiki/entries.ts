@@ -228,11 +228,11 @@ const FOES: OwnEntries["foes"] = {
     looks: "three riders skeleton smoke fog horses",
   },
   trestle_foreman: {
-    rule: "He hits you every turn, and while both his Sawyers stand each Highball costs you your back carriage.",
+    rule: "He hits you every turn, and while both his Sawyers stand each Highball or Wide open costs you your back carriage.",
     looks: "two man saw apron moustache paper hat old man carpenter",
   },
   sawyer: {
-    rule: "Every second turn it cuts off your back carriage, but only if you Highball that turn. The two take turns.",
+    rule: "Every second turn it cuts off your back carriage, but only if you Highball or go Wide open that turn. The two take turns.",
     looks: "beaver wood teeth",
   },
   hangmans_widow: {
