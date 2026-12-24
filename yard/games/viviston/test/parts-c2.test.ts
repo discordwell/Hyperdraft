@@ -189,25 +189,29 @@ describe("Paperweight", () => {
 });
 
 describe("Quick Spur", () => {
-  it("squeezes a ship once as it grabs it and three times as the turn ends, and catches it once", () => {
-    const s = press(board({ hand: ["politeCough:2"], foes: [{ pull: 3 }] }), "grab:a0:f1");
-    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 98]);
-    const t = press(s, "end");
-    expect(hull(t, "f1")).toBe(92);
-    // The next turn it only goes on holding.
-    expect(hull(press(t, "end"), "f1")).toBe(92 - 3);
+  it("squeezes its ship once for each hand that holds a ship, and catches it once", () => {
+    const o = { hand: ["politeCough:2", "palm", "palm", "palm"], foes: [{ pull: 3 }, {}], crates: 1 }, alone = press(board(o), "grab:a0:f1");
+    expect([caught(alone, "f1"), hull(alone, "f1"), hull(press(alone, "end"), "f1")]).toEqual([false, 100, 98]);
+    // One on its ship, one on the other, one on a container: three squeezes, and the Palm's own beside them.
+    const many = press(alone, "grab:a1:f1", "grab:a2:f2", "grab:a3:c0", "end");
+    expect([hull(many, "f1"), hull(many, "f2")]).toEqual([100 - 3 * 2 - 3, 97]);
+    expect(hull(press(many, "end"), "f1"), "each with the grip it has left").toBe(91 - 3 - 2);
+  });
+  it("by the third turn it has done a container more than a Palm in its place", () => {
+    const by = (card: string): number => { const s = press(board({ hand: [card, "palm", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end", "grab:a2:f1", "end", "end"); return 100 - hull(s, "f1")!; };
+    expect(by("politeCough") - by("palm")).toBeGreaterThanOrEqual(7);
   });
   it("on a container it does nothing at once", () => {
     const s = press(board({ hand: ["politeCough"], foes: [{}], crates: 1 }), "grab:a0:c0");
     expect([thing(s, "c0")?.n, hull(s, "f1")]).toEqual([7, 100]);
   });
   it("In Step: once more for each other hand on that ship", () => {
-    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 2 - 4 * 2 - 3);
+    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - (2 + 1) * 2 - 3);
   });
   it("Passing Cuts: a different ship each time, and round again", () => {
-    const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };
-    expect(after(3)).toEqual([98, 96, 98]);
-    expect(after(2)).toEqual([98, 94]);
+    const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2", "palm:1", "palm:1"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "grab:a1:f2", "grab:a2:f2", "end"); return foes(t).map((id) => hull(t, id)); };
+    expect(after(3)).toEqual([98, 98 - 2, 98]);
+    expect(after(2)).toEqual([98, 96 - 2]);
   });
 });
 describe("Sunday Best", () => {
@@ -476,8 +480,8 @@ describe("grown both ways", () => {
     const pump = press(board({ hand: ["bilgePump+both:3"], foes: [{}], crates: 2, blood: 5, wounds: { 2: 20 } }), "grab:a0:w2", "end");
     expect([pump.blood, hull(pump, "f1"), back(pump)]).toEqual([7, 93, 1]);
     const cough = press(board({ hand: ["politeCough+both:2", "palm"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f1", "end");
-    // Alone on the ship as it grabs: one. As the turn ends: four, and the Palm's.
-    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 2 - 4 - 3, 100 - 4]);
+    // Two hands on ships, and one more on its own: three, by turns, and the Palm's.
+    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 4 - 3, 100 - 2]);
     const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
     const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
