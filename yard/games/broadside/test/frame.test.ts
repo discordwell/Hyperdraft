@@ -19,7 +19,7 @@ for (const size of ["", "narrow", "column", "phone"])
         expect(all).toHaveLength(of);
         expect(all.filter((q) => q.is === "on")).toHaveLength(hull);
         for (const [i, q] of all.entries()) {
-          expect(q.width).toBeGreaterThanOrEqual(5);
+          expect(q.width).toBeGreaterThan(size === "phone" ? 4 : 5); // the corner with its four signs took the hulls some room on a phone
           if (i > 0) expect(q.left).toBeCloseTo((all[i - 1]?.left ?? 0) + (all[i - 1]?.width ?? 0), 0);
         }
         expect((all.at(-1)?.left ?? 0) + (all.at(-1)?.width ?? 0)).toBeLessThan(Number(/class="rooms" style="width:(\d+)px/.exec(html)?.[1]));
