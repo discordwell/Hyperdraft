@@ -237,12 +237,14 @@ export class FightStage {
       const x = this.placeOf(r), wide = r.height*figureAspect(r.art);
       return { x, near: x-wide*.34, tall: r.height, wide };
     };
+    const den = hollowOf(this.scene);
     const ore = this.boss.holdsOre ? [...rigs.values()].find(r => this.boss.is(r.who) && r.leaveAt === null) : undefined;
     return {
       home: hero?.slot.final() ?? 0,
       tall: height,
       cell: unit*this.scale(height),
       spots: spotsOf(this.scene),
+      ...(den === null || den === undefined ? {} : { den }),
       ...(ore === undefined ? {} : { holds: standing(ore).near }),
       burns: x => {
         const wide = this.gapWide(), first = Math.min(...[...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter").map(r => r.slot.final()-r.height*figureAspect(r.art)*.42));

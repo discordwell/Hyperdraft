@@ -31,7 +31,7 @@ import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
-import { KICKED, PATS } from "./skin/motions.ts";
+import { KICKED, PATS, TOSSED } from "./skin/motions.ts";
 import { LEANS } from "./skin/pieces.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
 
@@ -394,6 +394,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
     // Her match struck, and the block as it takes (Burn That Bridge).
     if (plan?.burns === true) out.push(ask("swing.light", { after: Math.round(plan.lead * 0.5), rate: 1.7, gain: -3 }), ask("night.burn", { after: plan.lead, rate: 0.9, gain: -1 }));
+    // The bone let go of.
+    if (plan?.tosses !== undefined) out.push(ask("swing.light", { after: Math.max(0, Math.round(plan.lead * TOSSED) - PEAK["swing.light"]), rate: 0.85 }));
     // Her boot on the cart, and its wheels.
     if (plan?.rolls !== undefined) out.push(ask("fire.wood", { after: Math.round(plan.lead * KICKED), rate: 0.7, gain: 2 }), ask("move.roll", { after: Math.round(plan.lead * KICKED), rate: 1.25, gain: -2 }));
     if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));

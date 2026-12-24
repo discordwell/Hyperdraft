@@ -11,7 +11,7 @@ import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
 import { blank, solid, surface } from "./paint.ts";
 import { Model, Raster, cached } from "./voxels.ts";
-import { KICKED, PATS } from "./motions.ts";
+import { KICKED, PATS, TOSSED } from "./motions.ts";
 import { headOf } from "./wren.ts";
 
 /** When a piece is drawn: behind every figure, over them, or over the whole picture. */
@@ -186,6 +186,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
     case "glow": if (layer !== "front") glow(v, r, actor, p, layer === "over"); return;
     case "beam": if (layer === "front") beam(v, r, actor, p); return;
     case "throw": if (layer === "front") thrown(v, r, actor, p); return;
+    case "toss": if (layer === "over") tossed(v, r, actor, p); return;
     case "fall": if (r.plan.falls === true) falling(v, r, actor, p, layer); return;
     case "roof": if (layer === "front") roof(v, r, actor, since); return;
     case "ore": if (layer === "front") ore(v, r, actor, p, since); return;
@@ -294,6 +295,19 @@ function thrown(v: View, r: Running, actor: Actor, p: Of<"throw">) {
     const after = v.t-c, x = -2-after*.02, up = foe.tall*.6-(after < 90 ? 0 : ((after-90)/80)**2*9);
     if (up > 0 && after < 420) put(v, thing(p.item, -90-after*.3, v.k), point(v, foe.x, x, up), 1-clamp((after-250)/170));
   });
+}
+
+/** How long (ms) a bone is in the air after her act has done what it does, at the most: he may come out for it at once. */
+const TOSS_MS = 90;
+/** The bone, over and over in one high arc into the hollow by the seam, or to him who is up already; over the heads of the others. */
+function tossed(v: View, r: Running, actor: Actor, p: Of<"toss">) {
+  const { den, cell } = actor.ground, { tosses } = r.plan, hit = r.contacts[0]!, from = r.began+(hit-r.began)*TOSSED, u = (v.t-from)/(hit+TOSS_MS-from);
+  if (tosses === undefined || u < 0 || u >= 1) return;
+  const up = tosses === "den" ? null : actor.ground.foe(tosses), last = actor.ground.foes().at(-1);
+  const a = point(v, stood(r), 16, 30);
+  const b = up !== null ? point(v, up.near, 0, up.tall/cell*.6) : den !== undefined ? [den.x, den.y] as const : point(v, (last?.x ?? r.mark)+40*cell, 0, 0);
+  const high = Math.min((a[1]+b[1])/2-14*cell, Math.max(34*cell, Math.abs(b[0]-a[0])*.16));
+  put(v, thing(p.item, Math.round(u*24)*30, v.k), [a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u-high*4*u*(1-u)]);
 }
 
 /** A thing that stands, as it stands. */

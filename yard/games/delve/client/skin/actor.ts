@@ -10,7 +10,7 @@ import type { Plan, Spot } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import { moveOf, type Move } from "./acts.ts";
 import type { Item } from "./held.ts";
-import { MOTIONS, poseAt, type Motion } from "./motions.ts";
+import { MOTIONS, TOSSED, poseAt, type Motion } from "./motions.ts";
 import { REST, between, headOf, type Body, type Hands } from "./wren.ts";
 
 // How far an act is, is the shell's own `Act`, and means the same here, but for one thing: a card that strikes nobody is
@@ -29,6 +29,8 @@ export type Ground = {
   readonly spots: readonly number[];
   /** Where a block at `x` burns out: there, but always between her and the first of the foes. Absent: there. */
   burns?(x: number): number;
+  /** Where who sleeps by the seam lies in his hollow. Absent: on no such page. */
+  readonly den?: { readonly x: number; readonly y: number };
   /** The near side of who has the ore of this fight in it, where one has: she digs it there, and there is none at her row's end. */
   readonly holds?: number;
   /** Where a foe stands, where its near side is and how tall it is, or null once it has gone. */
@@ -400,6 +402,7 @@ export class Actor {
     if (motion === "thumb") return { lead: a.at < .5 ? { ...lead!, ink: r.plan.metal ?? lead!.ink! } : null, off };
     if (motion === "match") return { lead: burning(lead!, a.at < .18 ? null : I.flame), off };
     const gone = motion === "throw" ? (a.at > .36 && a.at < .5) || a.at === .5 && (a.blows.next === 0 || a.blows.next > .86) || a.at > .5
+      : motion === "toss" ? a.at >= TOSSED/2
       : motion === "plant" || motion === "stack" ? a.at >= .5
       : motion === "build" ? a.at > .9
       : false;

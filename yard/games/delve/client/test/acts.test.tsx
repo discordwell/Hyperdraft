@@ -47,7 +47,7 @@ describe("the table of acts", () => {
   });
 
   it("has an act of its own for the fire of each card that works only once the row has fired", () => {
-    const later = pool.filter((id) => cardData(game, id)?.ops.some((op) => "after" in op && op.after === true));
+    const later = pool.filter((id) => cardData(game, id)?.ops.some((op) => op.op === "roll" || ("after" in op && op.after === true)));
     expect(later.length).toBeGreaterThan(0);
     expect(Object.keys(SETS).sort()).toEqual(later.sort());
   });

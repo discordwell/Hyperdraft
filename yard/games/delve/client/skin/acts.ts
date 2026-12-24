@@ -26,6 +26,8 @@ export type Piece =
   | { readonly of: "beam"; readonly ink?: string }
   /** What is in her hand flies to each it is done to. */
   | { readonly of: "throw"; readonly item: Item; readonly spin?: number }
+  /** It goes from her hand in a high arc to who sleeps by the seam (`Plan.tosses`). */
+  | { readonly of: "toss"; readonly item: Item }
   /** The course's own wall or cairns come down toward the foes. */
   | { readonly of: "fall"; readonly what: "wall" | "stones" }
   /** A hole in the rock face, and what she put there in it from then on. */
@@ -196,7 +198,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_putback: ["thumb", "face", in_("lump"), null, { of: "hole" }, sparks],
   delve_bridge: ["match", "block", in_("match"), null, { of: "burns" }],
   delve_runaway: ["kick", "block", null, null, { of: "roll", item: in_("cart", 1.35), over: true }, dust],
-  delve_bone: ["throw", "here", in_("bread", 1.1), null, { of: "throw", item: in_("bread", 1.1), spin: 2 }],
+  delve_bone: ["toss", "here", in_("bone", 1.1), null, { of: "toss", item: in_("bone", 1.1) }],
   delve_downstairs: ["pry", "foe", in_("bar", 1.5), null, crack, dust],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],

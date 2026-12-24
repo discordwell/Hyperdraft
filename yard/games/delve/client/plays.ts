@@ -18,7 +18,7 @@ import type { DelveEvent, DelveObs, DelveView } from "./shape.tsx";
 import { HERO, foeFigure } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { METAL } from "./skin.tsx";
-import { courseOf } from "./table.tsx";
+import { courseOf, noiseOf } from "./table.tsx";
 
 type At = { readonly view: DelveView; readonly obs: DelveObs | null; readonly before?: DelveObs | null };
 type Mech = Extract<DelveEvent, { readonly e: "mech" }>;
@@ -171,6 +171,13 @@ function rollsOf(fired: Mech, does: readonly DelveEvent[], at: At): NonNullable<
   return { to, over: blocks.flatMap((b) => ((card) => (b.at <= from || (to !== null && b.at >= to) || card === null ? [] : [{ card, spot: b.at }]))(cardOf(b.stands?.uid, at))) };
 }
 
+/** Whom she throws a bone: the first the noise has up as the Work begins, or who sleeps by the seam yet. */
+function tossedTo(does: readonly DelveEvent[], at: At): FigureId | "den" | null {
+  if (!does.some((e) => e.e === "mech" && e.by === "noise" && e.ev === "bone")) return null;
+  const up = at.view.inner.encounter?.enemies.map((e) => e.uid as unknown as number) ?? [], his = noiseOf(at.obs)?.bone?.foes.find((uid) => up.includes(uid));
+  return his === undefined ? "den" : foeFigure(his as never);
+}
+
 /** The pose beat of a `fired` or an `acted` event of the Work whose events are `list`, or null where nobody knows its card. */
 export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | null {
   const fires = firesOf(list);
@@ -180,7 +187,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const { does } = fires[i]!;
   const job = jobOf(fired, card, list, at), by = greaseOf(fired, at), rubs = by !== null && firstGrease(fires, at) === i ? LEAD.rubs : 0;
   const spot = job?.spot ?? spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does), sets = setsOf(fired, card);
-  const move = moveOf(card, digs > 0, sets), rolls = rollsOf(fired, does, at);
+  const move = moveOf(card, digs > 0, sets), rolls = rollsOf(fired, does, at), tosses = tossedTo(does, at);
   let on = onOf(does);
   if (on.length === 0 && move.stand === "foe") {
     const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
@@ -198,7 +205,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const answered = last >= 0 && sent === null && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
-    ...(job === null ? {} : { thing: job.thing }), ...(move.pieces.some((p) => p.of === "burns") ? { burns: true as const } : {}), ...(rolls === null ? {} : { rolls }), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
+    ...(job === null ? {} : { thing: job.thing }), ...(move.pieces.some((p) => p.of === "burns") ? { burns: true as const } : {}), ...(rolls === null ? {} : { rolls }), ...(tosses === null ? {} : { tosses }), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (rubs + (job !== null ? LEAD.pats : nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 && rubs === 0 ? LEAD.chained : LEAD.far) : LEAD.block)))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null, ...(firstGrease(fires, at) === i + 1 ? { rubs: true as const } : {}) },

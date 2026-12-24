@@ -72,6 +72,8 @@ const level = (angle: number, low = 0): Partial<Body> => {
 
 /** When her boot is on what she kicks off, as a share of the way in: it is at the first of them as the blow lands. */
 export const KICKED = .72;
+/** When she lets go of the bone, as a share of the way in. */
+export const TOSSED = .56;
 /** When her two pats are on the stone, as shares of the way in: she stays on the second a moment, and the light in it is up. */
 export const PATS = [.44, .84] as const;
 
@@ -352,6 +354,16 @@ export const MOTIONS = {
     [.7, { lean: 10, nod: 0, x: 2, y: 0, fx: 8, fy: 0, ft: 0, hx: 9, hy: 30, hz: -6, gx: -5, gy: 13, gz: -1 }, out],
     [1, { yaw: 50, look: 84, lean: 13, hx: 9, hy: 31, bx: -5, bt: 0 }],
   ], once: true },
+  /** Up on her toes, one low swing and it is let go of, high and far; then a finger to her lips, and not a sound (Throw It a Bone, 2026-12-24; its picture: "tiptoeing back to the seam"). */
+  toss: { keys: [
+    [0, { yaw: 44, look: 56, lean: 8, y: 1, hx: 7, hy: 13, hz: -6, ta: 0, gx: 2, gy: 15, gz: -4 }],
+    [.15, { yaw: 26, twist: -26, look: 62, lean: 20, x: -3, y: -1, hx: -11, hy: 10, hz: -4, ta: -70, gx: 12, gy: 20, gz: -4, fx: 7, bx: -5, bt: 20 }, out],
+    [TOSSED/2, { yaw: 66, twist: 14, look: 66, lean: -6, x: 3, y: 2, hx: 16, hy: 25, hz: -5, ta: 70, gx: -7, gy: 14, gz: 3, fx: 7, bx: -7, bt: 44 }, fall],
+    [.5, { lean: -14, nod: -12, y: 4, hx: 11, hy: 34, ta: 110, bt: 56 }, out],
+    [.68, { yaw: 40, twist: 0, look: 26, lean: 10, nod: 6, x: 0, y: 3, hx: 9, hy: 14, hz: -6, ta: 0, gx: 8, gy: 27, gz: -7, fx: 2, bx: -3, bt: 0 }, both],
+    [.86, { look: 20, gx: 8, gy: 27.5, y: 3 }],
+    [1, { yaw: 40, look: 50, lean: 6, nod: 0, y: 1, hx: 9, hy: 13, hz: -5, gx: -6, gy: 13, gz: 0, fx: 1, bx: -1 }, out],
+  ] },
   /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
   rub: { keys: [
     [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],
