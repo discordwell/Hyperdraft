@@ -21,6 +21,7 @@ export const GROWN = {
   greenThumb: { name: "Growth Gland", is: "a gland in the palm: what it holds puts on mass" },
   growingPains: { name: "Mimic Bud", is: "a limb that has not set, and copies the one it touches" },
   itStuck: { name: "Settling Copy", is: "the copy, once it has set" },
+  gullet: { name: "Gullet", is: "a throat behind an empty bay, as wide as a corvette" },
   handMeDown: { name: "Handover Reflex", is: "a wrist that takes over a load and wakes the next arm" },
   heaveHo: { name: "Linked Shoulder", is: "a shoulder tied to its neighbours, so that they swing as one" },
   holdStill: { name: "Numbing Palm", is: "a hand with a gland under the nails that numbs what it has held" },

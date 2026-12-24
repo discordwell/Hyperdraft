@@ -837,6 +837,11 @@ export class Fight implements C {
     this.ev.push({ t: "leave", id: f.id });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
   }
+  swallow(a: Hand, g: SeenFoe): void {
+    this.ev.push({ t: "swallow", id: g.id, arm: a.id, rib: g.rib });
+    this.drops(g);
+    this.leave(g);
+  }
   seize(g: SeenFoe, y: SeenThing): void {
     const f = g as Foe;
     const x = y as Thing;
@@ -1476,6 +1481,13 @@ export class Fight implements C {
   private empties(): readonly number[] {
     const full = new Set(racksIn(this.s).values());
     return cubiclesIn(this.s).filter((n) => !full.has(n));
+  }
+  emptyBays(): readonly number[] {
+    const full = new Set(this.s.things.map((x) => x.home));
+    return [...new Set(cubiclesIn(this.s).map(bayAt))].filter((rib) => !full.has(rib));
+  }
+  fills(rib: number): void {
+    for (const n of this.empties().filter((q) => bayAt(q) === rib)) this.stow(this.crate(), n);
   }
   /** The cubicle a thing goes to when nobody says which: its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away. */
   rackFor(x: Thing): number | undefined {

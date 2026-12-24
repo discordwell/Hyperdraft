@@ -377,6 +377,11 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "Then it drifts.",
     metal: "All the grip that was on it, as one hurt.",
   },
+  gullet: {
+    as: "The ends of turns are added up: those at which the ship is caught, stands before a bay that is empty and is held by this hand. Whoever else holds it makes no difference. Before another bay it begins anew. A bay is empty when no container and no wreck is stored in it and it has a cubicle for one: a bay whose cubicles your parts have all taken is none. What the ship had taken drifts. There is no wreck, and no parts from it.",
+    own: "It is this hand that must have had the first one, in this fight. It may have let go since.",
+    metal: "The pull it has at that moment.",
+  },
   hush: {
     as: "The ends of turns are added up for every ship by itself. A ship that comes later starts at none. This hand must hold something only at that last moment. Each ship is then a wreck in the hand that holds it. One that stays caught with no hand on it leaves you nothing.",
     own: "It is its wreck then, in the hand that holds it.",

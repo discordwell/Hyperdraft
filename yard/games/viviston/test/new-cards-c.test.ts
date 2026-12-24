@@ -2,10 +2,27 @@
 
 import { describe, expect, test } from "vitest";
 import type { Act, State } from "../fight/types.ts";
-import { board, end, night } from "./board.ts";
+import { board, end, night, press } from "./board.ts";
 
 const shot = (rib: number, n: number, blunt = true): Act => ({ t: "shot", rib, n, blunt });
 const wounds = (s: State): number[] => s.wounds.map((w) => w.n);
+
+describe("Gullet", () => {
+  const before = (way: string, foes: NonNullable<Parameters<typeof board>[0]["foes"]>, crates = 0): State => press(board({ hand: [`gullet${way}:60`], foes, crates, blood: 900, on: { a0: "f1" } }), "put:f1:2");
+  test("the first ship of a fight takes two turns, also with Appetite, and the next one with it only one", () => {
+    for (const way of ["", "+own"]) {
+      const one = end(before(way, [{ pull: 5, hull: 900 }, { pull: 5, hull: 900 }]));
+      expect(one.foes.length, `${way} after one turn`).toBe(2);
+      const two = end(one); expect(two.foes.map((f) => f.id)).toEqual(["f2"]);
+      const again = night(press(two, "grab:a0:f2", "put:f2:3")); expect(again.foes.length, `${way} the second`).toBe(way === "+own" ? 0 : 1);
+    }
+  });
+  test("before another bay it begins anew, and what the ship had taken comes back", () => {
+    const one = end(before("", [{ pull: 5, hull: 900 }, { hull: 900 }], 1)); expect(end(press(one, "put:f1:3")).foes.length).toBe(2);
+    const had = { ...one, foes: one.foes.map((f, i) => (i === 0 ? { ...f, has: [{ ...one.things[0]!, id: "c900", home: null, left: null }] } : f)) };
+    expect(end(had).things.map((x) => x.id)).toContain("c900");
+  });
+});
 
 describe("Thin Skin", () => {
   const under = (hand: readonly string[], acts: readonly Act[], more: Partial<Parameters<typeof board>[0]> = {}): State =>

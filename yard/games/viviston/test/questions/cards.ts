@@ -194,6 +194,28 @@ export const PROOFS: Proofs = {
       expect(own + fed).not.toBe((grip("seam") + fed) * of("seam", "x"));
     },
   },
+  "gullet-hull": {
+    says: "yes", shows: "A Gullet has a real ship of the way out before the empty middle bay for two turns, with three times its hull and with thirty times as much.",
+    run: () => {
+      const { pull = 0 } = KINDS["usualChannels"]!;
+      for (const hulls of [3, 30]) {
+        const s = on({ hand: [`gullet:${pull + 4}`], foes: ["usualChannels"], hulls, blood: 900, turn: 4, on: { a0: "f1" } }), t = end(press(s, "put:f1:2"));
+        expect([caught(t), hull(t) > 100]).toEqual([true, true]);
+        const u = night(t);
+        expect([hull(u), u.things.filter((x) => x.kind === "wreck").length, u.things.filter((x) => x.home === 2).length > 0]).toEqual([0, 0, true]);
+      }
+    },
+  },
+  "gullet-hand": {
+    says: "yes", shows: "The one container of a bay goes into a second hand, and the ship before that bay is swallowed two turns later: every cubicle of the bay is full, and the container in the hand has gone to another bay as it is brought back.",
+    run: () => {
+      const s = on({ hand: ["gullet:60", "palm:9"], foes: [{ pull: 5, hull: 900 }, { hull: 900 }], cubicles: [8, 9, 0, 1], crates: 1, on: { a0: "f1" } }), t = press(s, "put:f1:2", "grab:a1:c0", "put:c0:0");
+      const fed = end(end(t));
+      expect(end(end(press(s, "put:f1:2"))).foes.length, "with the container in the bay").toBe(2);
+      expect([fed.foes.length, fed.things.filter((x) => x.home === 2).length]).toEqual([1, 2]);
+      expect(press(fed, stowKey(fed, "c0")).things.find((x) => x.id === "c0")?.home).toBe(0);
+    },
+  },
   "thin-when": {
     says: "no", shows: "A blunt blow under Thin Skin: no blood is gone as that turn ends, and the wound bleeds as the next one does.",
     run: () => {

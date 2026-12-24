@@ -160,6 +160,13 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "And again next turn", acts: ["end"], during: true, arrow: ["f", "g"], hits: ["g"], by: "f" },
     ] },
   },
+  gullet: {
+    as: { cast: { f: [40, 3], w: 0 }, steps: [
+      { says: "Catch a ship", acts: ["grab:me:f"], caught: ["f"] },
+      { says: "Pull it to an empty bay", acts: ["put:f:2", "end"], arrow: ["f", "w"], caught: ["f"] },
+      { says: "Two turns: swallowed", acts: ["end"], now: { f: "gone" } },
+    ] },
+  },
   hush: {
     as: { cast: { b: "palm", f: [24, 2], g: [24, 2], blow: { by: "f", ns: [6] } }, steps: [
       { says: "Catch every ship", acts: ["grab:b:g", "grab:me:f"], caught: ["f", "g"] },

@@ -543,6 +543,35 @@ export const welcomeAboard = part({
   },
 });
 
+/** The ship that this Gullet has before an empty bay, and in how many turns it goes down: 1 is this one. null: nothing would. */
+const swallows = (c: C, a: Hand, n: { readonly turns: number }): { readonly f: SeenFoe; readonly rib: number; readonly left: number } | null => {
+  const f = c.foe(a.on), rib = f?.rib ?? null;
+  if (f === undefined || rib === null || !c.stayed(f) || !c.emptyBays().includes(rib)) return null;
+  const stood = a.memo["ship"] === f.id && a.memo["bay"] === rib && a.memo["on"] === c.s.turn - 1 ? 1 : 0;
+  return { f, rib, left: has(a, "gullet", "own") && a.ever["fed"] === 1 ? 1 : n.turns - stood };
+};
+export const gullet = part({
+  id: "gullet", name: "Gullet", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
+  text: "Swallows a ship it holds that has stayed caught {turns:word} turns in front of the same empty bay, and fills that bay with containers.",
+  job: "takes a ship whole, however much hull it has, for one empty bay",
+  on: {
+    // Before the look at whether the fight is won, for it may be by this.
+    after: (c, a, n) => {
+      const it = swallows(c, a, n);
+      if (it === null) return;
+      if (it.left > 1) { c.memo(a, "ship", it.f.id); c.memo(a, "bay", it.rib); c.memo(a, "on", c.s.turn); return; }
+      if (has(a, "gullet", "metal")) c.heal(c.pullOf(it.f));
+      c.ever(a, "fed", 1);
+      c.swallow(a, it.f);
+      c.fills(it.rib);
+    },
+  },
+  now: { text: "Swallowed in {turns|turn|turns}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left }; } },
+  seat: { bays: (c) => c.emptyBays(), text: "Swallowed in {turns|turn|turns}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left }; } },
+  own: { name: "Appetite", grip: 5, text: "After the first ship of a fight, each one needs only {few:word} turn." },
+  metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the ship's pull, too." },
+});
+
 /** The words a hand keeps when Growing Pains, grown her own way, has become something else. No deck holds it. */
 export const itStuck = part({
   id: "itStuck", name: "Settling Copy", family: "grown", rarity: "burden", looks: "arm", grip: 1, places: 1, n: {},

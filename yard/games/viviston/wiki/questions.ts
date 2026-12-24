@@ -41,7 +41,7 @@ const of = (part: string, key: string): number => Number(PARTS[part]!.n[key]);
 
 const [great, suture, sling, ram, stopper, parting] = [nameOf("greatArm"), nameOf("seam"), nameOf("sling"), nameOf("bootScraper"), nameOf("coldHands"), nameOf("sorryGun")];
 const [engine, perch, feeder, command, plate, rebuttal] = [nameOf("goodBoots"), nameOf("hatStand"), nameOf("mother"), nameOf("oneWithButtons"), nameOf("frontDoor"), nameOf("sundayBest")];
-const [triple, flaying, rod, hook, clot, cradle, joint, thin] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit"), nameOf("softSpot")];
+const [triple, flaying, rod, hook, clot, cradle, joint, thin, gullet] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit"), nameOf("softSpot"), nameOf("gullet")];
 const [cramp, phantom, shears, submission, override] = [nameOf("lastGasp"), nameOf("phantomLimb"), nameOf("tinOpener"), nameOf("hush"), nameOf("captainsChair")];
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
 const looter = nameOf("lighter");
@@ -211,6 +211,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:seam": [
     { id: "suture-and-feeder", q: `Does ${suture} triple the grip it gets from ${feeder}?`, a: `No. Only its own grip is worth ${times(of("seam", "x"))} as much on a wound, and the rest is added after that: ${grip("seam")} grip closes ${grip("seam") * of("seam", "x")}, and a ${feeder} with ${grip("mother")} grip adds ${of("mother", "x") * grip("mother")}.`, also: ["what comes first, adding grip or tripling it", `does ${suture} times three count extra grip`, `does ${feeder} work on a wound`] },
+  ],
+  "c:gullet": [
+    { id: "gullet-hull", q: `Can ${gullet} swallow a ship with a very large hull, too?`, a: "Yes. The hull makes no difference, at the way out neither. The ship only has to stay caught before that bay for two turns, so you need hands for its pull.", also: [`does ${gullet} work on a boss`, "is there a limit to how large a ship it can swallow", `does ${gullet} kill at once`] },
+    { id: "gullet-hand", q: "Is a bay empty when I hold its only container in a hand?", a: `Yes. Only what is stored in the bay makes it full. ${gullet} puts a new container into that cubicle, too, and the one in your hand goes to another free cubicle.`, also: ["how do I get an empty bay", `where does ${gullet} work`, "how do I empty a bay"] },
+    { id: "gullet-prisoner", q: `If ${gullet} swallows a prison ship, is whoever was in it lost?`, a: "No. They ask to come aboard once the fight is won. Only the wreck is lost, with its parts.", also: [`do I still get the person if I use ${gullet}`, "what do I lose when a ship is swallowed"] },
   ],
   "c:softSpot": [
     { id: "thin-when", q: `Does a wound from ${thin} bleed on the turn it opens?`, a: "No. Your wounds have bled before the blows come. You have the whole next turn to close it or to use it, and what is left bleeds as that turn ends.", also: ["how long do I have to close the new wound", `does ${thin} only put the damage off`] },

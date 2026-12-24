@@ -72,6 +72,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   readingLamp: "Every blow goes where it holds",
   seam: "{x:times} its grip on a wound",
   secondBreakfast: "You get as blood what it squeezes",
+  gullet: "Swallows its ship in two turns",
   softSpot: "Blunt blows open a wound of half",
   sling: { as: "Throws in the turn it grabs", own: "Throws at once, and again", metal: "Throws at once, a caught ship too" },
   somebodysAnchor: "On a hand: throws the chain",

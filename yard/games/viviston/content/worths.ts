@@ -62,6 +62,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   greatArm: [0.6, 2.3, 1.4],
   greenThumb: [2, 3.6, 2.8],
   growingPains: [0.3, 0.9, 2],
+  gullet: [2, 2.6, 2.8],
   halfABridge: [0, 0.9, 1.2],
   handMeDown: [0.1, 1.6, 1.8],
   hatStand: [1.4, 2, 2.3],

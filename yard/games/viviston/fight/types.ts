@@ -657,6 +657,8 @@ export interface C {
   openWounds(): readonly number[];
   /** A rib with no wound and nothing in front of it, then one with no wound; null when there is none. */
   bareRib(): number | null;
+  /** Her bays that hold no container and no wreck, and have a cubicle for one. What a hand has out of there leaves its bay empty. */
+  emptyBays(): readonly number[];
   /** What drifts. */
   adrift(): readonly SeenThing[];
   /** What every wound would bleed now, added up. */
@@ -707,6 +709,8 @@ export interface C {
   enter(kind: string): SeenFoe | undefined;
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
+  /** This hand puts it into the bay it stands before: it is gone, with no wreck, and what it had taken drifts. */
+  swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
   comesIn(slot: number, turns: number, harder?: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
@@ -805,6 +809,8 @@ export interface C {
   stand(x: SeenThing, rib: number | null, ends?: number): void;
   /** It stands in a cubicle again, its own if that is free. There, a wreck counts as held when the fight ends. With no cubicle free nothing happens, and the answer is false. */
   stow(x: SeenThing): boolean;
+  /** A new container in every free cubicle of this bay. */
+  fills(rib: number): void;
   /** Its hands throw it up: it comes down on this rib or this foe as the turn ends, or `later` ends of turns after. */
   loft(x: SeenThing, on: number | string, later?: number): void;
   /** It carries this hand's words from now on. */
