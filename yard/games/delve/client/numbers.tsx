@@ -203,10 +203,10 @@ function place(said: NumberSaid, taken: readonly NumberStands[]): Rect | null {
   const wound = said.of === "guard" || said.of === "heal" ? { x: said.at.x, y: said.at.y - size.h / 2 - GAP.page - 1 }
     : said.of === "blocked" ? { ...over, x: over.x + (said.who === HERO || said.who === HERO_OUT ? 1 : -1) * BEFORE * tall } : over;
   const room = page === null ? { x: 0, y: 0, w: 1440, h: 900 } : { x: 4, y: 40, w: page.w - 8, h: page.h - 44 };
-  // As this one comes down, those of the blows before it on the same body step back, and so have those over another's.
-  const isHit = (t: NumberStands): boolean => t.of === "hit", mine = (t: NumberStands): boolean => said.of === "hit" && isHit(t) && t.who === said.who;
-  const stand = taken.map((t, i) => (isHit(t) && (mine(t) || taken.slice(i + 1).some((x) => isHit(x) && x.who === t.who)) ? { ...stepped(t), who: t.who, of: t.of } : t));
-  if (said.of === "hit") return standsOn(size, { ...wound, w: body?.w ?? wren?.w ?? tall / 2 }, room, seen(KEEPS), stand.filter((t) => !mine(t)), stand.filter(mine));
+  // As this one comes down, those of the blows before it on the same body step back, and so have those over another's. What Guard held keeps its size (stage/fx/FxLayer.tsx).
+  const blow = said.of === "hit" || said.of === "blocked", mine = (t: NumberStands): boolean => blow && t.of === said.of && t.who === said.who;
+  const stand = taken.map((t, i) => (t.of === "hit" && (mine(t) || taken.slice(i + 1).some((x) => x.of === "hit" && x.who === t.who)) ? { ...stepped(t), who: t.who, of: t.of } : t));
+  if (blow) return standsOn(size, { ...wound, w: body?.w ?? wren?.w ?? tall / 2 }, room, seen(KEEPS), stand.filter((t) => !mine(t)), stand.filter(mine));
   return standsAt(size, wound, room, seen(KEEPS), stand, Math.max(tall * REACH, 2.2 * size.w));
 }
 
