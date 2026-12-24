@@ -14,6 +14,8 @@ import { DEALS_OFFERED, LAST_STOP, NEW_PROFILE, actionKey, bossCase, cloneState,
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KING, MINERS_PICK, stepOf } from "../../content/act3/foes.ts";
+import type { DigKey } from "../../content/digs.ts";
+import { DIGS } from "../../content/digs.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import type { FoeKey } from "../../content/foes.ts";
 import { foeId } from "../../content/foes.ts";
@@ -74,6 +76,7 @@ function onMap(act: ActNo, at: (stops: readonly MapStop[]) => MapStop | undefine
   s.run.day = stop.row + 1;
   return s;
 }
+const playedOn = (s: GameState, difficulty: Difficulty): GameState => ({ ...s, run: { ...s.run, difficulty } });
 const quiet = (s: GameState) => ({ game: pack, state: s, log: createLog(false) });
 
 /** A run at a stall of Act 1, its shelves as the run rolls them. */
@@ -135,12 +138,13 @@ async function page() {
   const { client, other, also } = await (loaded ??= loadPage());
   const own = { id: client.id, ns: client.ns, engine: client.engine }, { fresh } = client.engine.profiles;
   return {
-    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `took`: what undo had to take back once the card was taken. */
+    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `first`: its first page, `took`: what undo had to take back once the card was taken. */
     begun(difficulty: Difficulty) {
       const store = also!.memoryStore();
       const run = other.Session.newRun(own, { seed: 3, difficulty, variant: null }, { mode: "run", store, profile: fresh });
+      const first = run.obs();
       press(run, run.legal().find((l) => l.key.startsWith("takeCard:"))!.key);
-      return { run, store, took: run.undoDepth() };
+      return { run, store, first, took: run.undoDepth() };
     },
     /** The run another page opens on what the browser kept. */
     opened(store: object): PageRun {
@@ -618,43 +622,77 @@ export const PROOFS: Proofs = {
   },
   "undo-how-far": {
     says: "fact",
-    shows: "on the page, on Regular and on Hard alike: two cards laid are taken back one by one and no further, and so are thirty lays and lifts, twice over; with a card laid and Work pressed there is nothing to undo",
+    shows: "on the page: cards laid go back one by one, thirty of them too; past a Work that is pressed Hard goes back no further and Regular to the run's first page; a fight won goes back on Regular, and an act's boss beaten does not",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
-        const { run } = at.begun(difficulty), before = run.obs();
-        expect([layOne(run), layOne(run), run.undoDepth()]).toEqual([true, true, 2]);
-        expect([run.undo(), run.undo(), run.undo()]).toEqual([true, true, false]);
+        const { run, first, took } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
+        expect(took > 0, difficulty).toBe(!hard);
+        for (let i = 0; i < 30; i++) expect(layOne(run)).toBe(true);
+        expect(run.undoDepth(), difficulty).toBe(took + 30);
+        for (let i = 0; i < 30; i++) expect(run.undo()).toBe(true);
         expect(run.obs()).toEqual(before);
-        for (let round = 0; round < 2; round++) {
-          for (let i = 0; i < 30; i++) expect(layOne(run)).toBe(true);
-          expect(run.undoDepth(), difficulty).toBe(30);
-          while (run.undo());
-          expect(run.obs()).toEqual(before);
-        }
         layOne(run);
         press(run, "work");
         const after = run.obs();
-        expect([run.undoDepth(), run.undo()], difficulty).toEqual([0, false]);
-        expect(run.obs()).toEqual(after);
+        expect(run.undoDepth() > 0, difficulty).toBe(!hard);
+        while (run.undo());
+        expect(run.obs(), difficulty).toEqual(hard ? after : first);
       }
+      /** How far a run goes back once the fight at this stop is won with one Pick. */
+      const beaten = (kind: "boss" | "fight"): number => {
+        let s = onMap(1, (stops) => stops.find((x) => x.row === (kind === "boss" ? 5 : 2)), { deck: Array.from({ length: 6 }, () => "pick" as const) })!;
+        endDay(quiet(s));
+        s = take(s, keysOf(s).find((k) => k.startsWith("travel:"))!);
+        if (s.screen.screen !== "encounter") throw new Error("no fight here");
+        for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
+        const run = at.at(s);
+        for (let i = 0; i < 9 && run.legal().some((l) => l.action.t === "work"); i++) {
+          layOne(run);
+          press(run, "work");
+        }
+        return run.undoDepth();
+      };
+      expect([beaten("boss"), beaten("fight") > 0]).toEqual([0, true]);
     },
   },
   "undo-bought": {
-    says: "no",
-    shows: "on the page: the first morning's card taken, and at a stall a keepsake bought, a card bought and a card traded for, leave nothing to undo, and each is hers",
+    says: "yes",
+    shows: "on the page, on Regular and on Hard: at a stall a keepsake bought, a card bought and a card traded for go back, all as it stood; once she has set out they stand on Hard, and on Regular go back still; a swing at an Event that tells what lay in a block stands on Hard and goes back on Regular",
     play: async () => {
       const at = await page();
-      expect(at.begun("regular").took).toBe(0);
-      const s = atStall([...STARTER, "wedge", "hone", "sledge", "drive", "temper", "fold"], 900);
-      for (const kind of ["buyRelic", "buyCard", "tradeCard"]) {
-        const run = at.at(s), before = run.obs();
-        const key = run.legal().find((l) => l.key.startsWith(`${kind}:`));
-        if (key === undefined) throw new Error(`the stall offers no ${kind}`);
-        press(run, key.key);
-        expect([kind, run.undoDepth(), run.undo()]).toEqual([kind, 0, false]);
-        expect(run.obs(), kind).not.toEqual(before);
+      for (const difficulty of ["regular", "hard"] as const) {
+        const stall = atStall([...STARTER, "wedge", "hone", "sledge", "drive", "temper", "fold"], 900);
+        // On its act's map, so that leaving it leads there and setting out is a step of its own.
+        const map = makeMap(pack, stall.run, 1), stop = map.stops.find((x) => x.row === 2)!;
+        map.at = stop.id;
+        const s = playedOn({ ...stall, run: { ...stall.run, map, day: stop.row + 1 } }, difficulty);
+        for (const kind of ["buyRelic", "buyCard", "tradeCard"]) {
+          const run = at.at(s), before = run.obs();
+          const go = (start: string): void => {
+            const key = run.legal().find((l) => l.key.startsWith(start));
+            if (key === undefined) throw new Error(`the stall offers no ${start}: ${run.legal().map((l) => l.key).join(" ")}`);
+            press(run, key.key);
+          };
+          go(`${kind}:`);
+          expect(run.obs(), kind).not.toEqual(before);
+          expect([kind, run.undo(), run.undoDepth()]).toEqual([kind, true, 0]);
+          expect(run.obs(), kind).toEqual(before);
+          go(`${kind}:`);
+          go("leaveFence");
+          expect(run.undoDepth(), kind).toBe(2);
+          go("travel:");
+          expect([kind, difficulty, run.undoDepth() > 0]).toEqual([kind, difficulty, difficulty === "regular"]);
+        }
       }
+      const swung = (difficulty: Difficulty): number[] =>
+        (Object.keys(DIGS) as DigKey[]).flatMap((key) => ([1, 2, 3] as const).flatMap((act) => atDigs(key, act, 4))).map((s) => {
+          const run = at.at(playedOn(s, difficulty)), swing = run.legal().find((l) => /:b\d+$/.test(l.key));
+          if (swing === undefined) return 1;
+          press(run, swing.key);
+          return run.undoDepth();
+        });
+      expect([new Set(swung("hard")), new Set(swung("regular"))]).toEqual([new Set([0, 1]), new Set([1])]);
     },
   },
   "crusher-twice": {
@@ -684,7 +722,9 @@ export const PROOFS: Proofs = {
       const again = at.opened(store);
       expect(again.obs()).toEqual(run.obs());
       expect((again.obs() as { inner: { screen: { view: string; turn: number } } }).inner.screen).toMatchObject({ view: "encounter", turn: 2 });
-      expect([again.undoDepth(), again.undo(), run.undo()]).toEqual([2, true, true]);
+      const depth = run.undoDepth();
+      expect(depth).toBeGreaterThanOrEqual(2);
+      expect([again.undoDepth(), again.undo(), run.undo()]).toEqual([depth, true, true]);
       expect(again.obs()).toEqual(run.obs());
     },
   },

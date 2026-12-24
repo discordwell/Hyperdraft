@@ -118,7 +118,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back can I undo?",
-      a: "To your last Work. Undo takes back the cards you have laid or moved since then, one step at a time and as often as you like, on Hard too. Once you press Work the turn stands.",
+      a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
       also: ["Can I undo after I press Work?", "Can I take back a turn?", "How far back does undo go?", "Why can't I press Undo?", "Is undo different on Hard?", "Do I get fewer undos on Hard?", "How many undos do I have?", "Does undo run out?"],
     },
     {
@@ -1345,7 +1345,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-bought",
       q: "Can I undo a card I picked or bought?",
-      a: "No. Undo takes back only cards you laid in a fight. What you take after a fight, or buy or trade for at a stall, is yours as you press it.",
+      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Regular you can go back even after that. On Hard a choice that showed you something new, such as how a gamble went, stands.",
       also: ["I took the wrong card after the fight", "Can I take back a trade at the stall?", "Can I give back a keepsake?"],
     },
   ],
