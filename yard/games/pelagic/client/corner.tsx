@@ -22,8 +22,8 @@ import { saidOf } from "./stirs.ts";
 
 /** Each sign's place in the corner, by the window alone. Without a map, as in a hunt opened by itself, her cards stand in its place, so that there is no hole. */
 export function cornerAt(form: DesignBox["form"], map: boolean): { readonly deck: Rect; readonly map: Rect; readonly wiki: Rect; readonly menu: Rect } {
-  const { each, gap, top, wide } = cornerRoom(form === "phone");
-  const from = (i: number): Rect => ({ x: wide - i * (each + gap) + gap, y: top, w: each, h: each });
+  const { each, gap, top, right, wide } = cornerRoom(form === "phone");
+  const from = (i: number): Rect => ({ x: wide - right - i * (each + gap) + gap, y: top, w: each, h: each });
   return { menu: from(1), wiki: from(2), map: from(3), deck: from(map ? 4 : 3) };
 }
 

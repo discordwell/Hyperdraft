@@ -1208,8 +1208,12 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const word = ruleLetter(u);
   const over = fallen(b);
   const sign = h.own === null || h.boss || over ? null : signOf(b);
+  // Carmine's row on a phone lies over his own mantle, at the page's edge: left of him are the numbers of those who strike, and over them
+  // it hid what they would do (2026-12-24). So it is short where more stands beside it: her cards under his ink, or what he has eaten.
+  const carmine = h.own !== null && ["smallest", "whale", "inks"].includes(h.own.word);
+  const row = h.fate?.word === "inks" && h.fate.lie.length > 0 ? "His ink takes these" : h.own?.word === "whale" && !h.own.turned ? "He eats of the whale" : undefined;
   const rule = h.own === null || over ? null
-    : h.boss ? <OwnRule own={h.own} blind={h.blind} line={ruleSaid(h.own, b)} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
+    : h.boss ? <OwnRule own={h.own} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
     : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
@@ -1237,7 +1241,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets && !carmine ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{grown}</span>
         </div>
@@ -1298,8 +1302,8 @@ function useWaits(telling: boolean): boolean {
   return now;
 }
 
-/** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; readonly line: string; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
+/** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row, in the words of `row` where they are given; a tap says the rest. */
+function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; readonly line: string; readonly row: string | undefined; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
   const { count, then, turns } = props.own;
   const { says, later } = plateOf(props.own);
   const waits = useWaits(props.telling);
@@ -1307,7 +1311,7 @@ function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; r
   if (props.width === null) {
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? rowOf(props.own) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+        {props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? (props.row ?? rowOf(props.own)) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }

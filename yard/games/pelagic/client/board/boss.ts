@@ -15,7 +15,7 @@ import type { Measure, Pt } from "./measure.ts";
 import { clamp, lerp } from "./measure.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import { hunterSize } from "./stand.ts";
+import { hunterSize, inkedAt } from "./stand.ts";
 import { lampOf } from "./end.ts";
 
 /** One of Carmine's long arms, and whom it is after: where it points, and how much of the way there it has gone. `grabs`: it has it. */
@@ -132,14 +132,6 @@ export function holdsPiece(s: Pick<Scene, "boss" | "board" | "marks">, i: number
   return s.board.hunter?.fate?.word === "whale" && s.boss.arms[i]?.grabs === true ? (s.marks.get(`arm${i}`) ?? null) : null;
 }
 
-/** How far apart the two under his ink stand, from middle to middle, in px. */
-const BESIDE = { desk: 144, phone: 64 } as const;
-/** Where the `i`th card under his ink has its middle: out before him over the whale's side of the water, the next to be drawn nearest to her. */
-export function inkedAt(b: Pick<Board, "hunter">, m: Pick<Measure, "hunter" | "k" | "phone">, i: number): Pt {
-  const his = hunterSize(b);
-  const step = (m.phone ? BESIDE.phone : BESIDE.desk) / m.k;
-  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y - his.h * (m.phone ? 0.04 : 0.11) + 8 * i };
-}
 /** His two long arms go out to the cards under his ink, one to the top of each, and hold it there. */
 function holdsUnder(s: Scene, H: Actor, n: number, dt: number): void {
   const { boss: now, board: b, m } = s;

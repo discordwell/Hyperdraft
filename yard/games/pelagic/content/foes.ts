@@ -231,15 +231,15 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[sword(21), light(7), light(4)]],
     turned: { turns: [[light(7), light(6), light(6)], [heavy(10), light(6), light(5)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
-  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. From turn 3
-  // he strikes three times: with two strikes the two ghosts of one ink stopped all he had, nobody ever bled of him, and his
-  // pack bit only him (1.4 health a hunt, 2026-12-24). So one is let through, or a guard more stands in its way. Once he cannot
+  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. He strikes
+  // three times, from turn 2 on: with two strikes the two ghosts of one ink stopped all he had, nobody ever bled of him, and
+  // his pack bit only him (4.3 health a hunt before 19 decks, 2026-12-24). So one is let through, or a guard more stands in its way. Once he cannot
   // stop bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
   "boss-1b": { name: "Gloves", health: 58,
     own: { word: "blood", at: 32, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
-    turns: [[grow(1)], [light(3), light(3)], [heavy(9), light(3)], [light(6), light(4)], [heavy(11, "through"), light(4), light(2)], [light(8), light(5), light(2)], [heavy(13, "through"), light(5), light(3)]],
-    frenzy: [[heavy(12), light(7), light(3)]],
-    turned: { turns: [[heavy(11, "through"), light(6), light(4)]], frenzy: true } },
+    turns: [[grow(1)], [light(4), light(4), light(3)], [heavy(9), light(5), light(3)], [light(6), light(4), light(3)], [heavy(12, "through"), light(4), light(3)], [light(8), light(5), light(3)], [heavy(14, "through"), light(5), light(3)]],
+    frenzy: [[heavy(13), light(7), light(4)]],
+    turned: { turns: [[heavy(12, "through"), light(5), light(4)]], frenzy: true } },
   // What to leave in her hand: he takes the dearest card she has not played, so she plays the dear one now, or keeps one dearer
   // than the one she cannot do without, or inks what he would have. All he took comes back at half his health and costs
   // nothing, so that is best done early in a turn of hers, with a trick or a Vent, and not as it ends. He stands alone, and
