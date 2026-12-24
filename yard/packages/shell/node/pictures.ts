@@ -175,8 +175,9 @@ const STILL_QUALITY = 45;
 const STILLS_PIXELS = 500_000;
 /** How many pixels each of a page's `n` stills has, at most. */
 export const stillPixels = (n: number): number => Math.min(STILL_PIXELS, STILLS_PIXELS / n);
-/** A still's edge in this many steps, from clear to whole: a WebP holds that part of a picture without loss, and it was most of a cut-out's still. */
-const STILL_EDGE = 5;
+/** A still's edge in this many steps, from clear to whole: a WebP holds that part of a picture without loss, and it was most of a cut-out's still. In five
+ *  the glow round a lamp was a disc with a hard rim (seen 2026-12-24); sixteen weigh a seventh more. */
+const STILL_EDGE = 16;
 
 /** A still's size: of the widths a little under the widest it may have, the one that keeps the picture's shape best in whole pixels, for the picture comes over it in its place (src/app/early.ts). */
 export function stillSize(of: Size, across: number, pixels = STILL_PIXELS): Size {
