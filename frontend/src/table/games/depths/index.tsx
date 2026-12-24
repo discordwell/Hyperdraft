@@ -42,7 +42,7 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
 export default defineGame<DepthsBoard>({
   id: 'depths',
   name: 'Depths',
-  line: 'You cannot shoot what you cannot see.',
+  line: 'Sink their Flagship. You can only shoot at a boat you have found, and shooting shows them yours.',
   theme: {
     '--t-ground': '#0b222c', '--t-ink': '#f1ead3', '--t-panel': '#e9e1ca', '--t-panel-ink': '#14242b', '--t-accent': '#a33a25', '--t-accent-ink': '#fff4dc',
     '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-turn-foe': '#b8602a', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',

@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 W = "Warlock"
 
-hero(W, "Enma the Unburnt", "kamigawa/kitsune_tsuki", "Burn more cards than anyone. Pay in blood, win in fire.",
-     across="They burn more cards than anyone. They pay in blood, win in fire.")
+hero(W, "Enma the Unburnt", "kamigawa/kitsune_tsuki", "Burn several cards in one turn. Many of your cards hurt you too, so you must win early.",
+     across="They burn several cards in one turn. Many of their cards hurt them too, so they must win early.")
 
 
 def _deal(g, me, src, t):
