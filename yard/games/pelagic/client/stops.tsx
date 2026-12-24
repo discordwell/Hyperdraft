@@ -413,7 +413,7 @@ const OFFERED = `
 [data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
 [data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
 [data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
-[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; }
+[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: var(--radius-card); }
 [data-zone="unknown"] > [data-offered] { animation: pelagic-offered 340ms cubic-bezier(.2,.9,.3,1.15) backwards; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }

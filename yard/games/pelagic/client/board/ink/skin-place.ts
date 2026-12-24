@@ -8,7 +8,7 @@ import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { p as C } from "../../../skin/palette.ts";
 import { FACE } from "../../../skin/type.ts";
-import { sign } from "../skin-paint.ts";
+import { TAKES, sign } from "../skin-paint.ts";
 import { eyesOf, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
 type G = CanvasRenderingContext2D;
@@ -125,7 +125,8 @@ export function place(g: G, act: Act, q: Box, o: { readonly show: number; readon
   g.lineWidth = (5.5 + 2 * lit) * Math.max(0.6, k);
   g.stroke(path);
   g.globalAlpha = show * lerp(lerp(0.86, 0.6, o.sleep), 1, lit);
-  g.strokeStyle = C.foam;
+  // Green like every place that takes what is held.
+  g.strokeStyle = o.told > 0.5 ? TAKES : C.foam;
   g.lineWidth = (2.2 + 1 * lit) * Math.max(0.8, k);
   // As the other places: dots at rest, a whole line once a card may go there.
   if (lit < 0.5 && o.sleep < 0.5) g.setLineDash([2.4 * k, 8 * k]);
