@@ -72,6 +72,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   energyPerTurn: { makes: ["energy"] },
   energyCarry: { reads: ["energy"] },
   roomCarry: { reads: ["spend-limit"] },
+  bribe: { makes: ["hesitate"], reads: ["spend"] },
   spendLimitAlways: { makes: ["spend-limit"] },
   firstDrinkFree: { reads: ["drink"] },
   floorRule: { reads: ["floor"] },

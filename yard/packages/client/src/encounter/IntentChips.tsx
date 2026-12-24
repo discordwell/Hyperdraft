@@ -46,9 +46,9 @@ import type { ScreenPlan } from "./plan.ts";
 import type { ComingMove } from "./band.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
-import { AnswerSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
+import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
-import { answerFor, keepsHim } from "./answer.ts";
+import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import { AHEAD } from "./ways.ts";
 
@@ -214,7 +214,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const drag = dragOf(store);
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // The card over him would stop him: his move is struck out while it hangs there.
-  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn)) || (justIn && intent?.answered === true);
+  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn, dragged.uid)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
@@ -231,6 +231,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
   const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
+  const bribe = !justIn && acts && bribeFor(m, uid) !== null ? <BribeSlot m={m} uid={uid} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);
@@ -257,8 +258,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
-      tail={stops === null && ahead === null ? undefined : <>{stops}{ahead !== null && <Ahead m={m} uid={uid} next={ahead} ctx={ctx} reduced={props.reduced} />}</>}
-      tailKey={`${stops === null ? "" : "slot"}${ahead === null ? "" : ahead.action}`}
+      tail={stops === null && bribe === null && ahead === null ? undefined : <>{stops}{bribe}{ahead !== null && <Ahead m={m} uid={uid} next={ahead} ctx={ctx} reduced={props.reduced} />}</>}
+      tailKey={`${stops === null ? "" : "slot"}${bribe === null ? "" : "bribe"}${ahead === null ? "" : ahead.action}`}
     />
   );
 }

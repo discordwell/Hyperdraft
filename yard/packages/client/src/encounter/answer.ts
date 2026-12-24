@@ -2,7 +2,7 @@
 // and a card dragged to them (drag.ts) read the same view and press the same key. `ahead`: the move he shows for the turn
 // after, which can be stopped as he shows it.
 
-import type { AnswerView, CardUid } from "@yard/core";
+import type { AnswerView, BribeView, CardUid } from "@yard/core";
 import type { EncounterModel } from "./model.ts";
 
 /** The legal key that gives enemy `uid` this card, or his gold (core step.ts `keyText`). */
@@ -33,8 +33,18 @@ export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead 
   return a !== null && a.symbol !== null && answerTakes(m, uid, card, ahead) && !m.playsOf(card).some((o) => o.target === uid);
 }
 
-/** Whether what he is given keeps him from the move he means to make: a room's own deed may leave him to it (core `AnswerDoes.acts`). */
-export function keepsHim(m: EncounterModel, uid: number, ahead = false): boolean {
+/** What any card spent on him does, with Every Man Has His Price in play: null once his times are used up, for one just in, for Hesitate, and where his move comes to nothing by itself. */
+export const bribeFor = (m: EncounterModel, uid: number): BribeView | null => (m.idle?.has(uid) === true ? null : (m.enc.enemies.find((x) => x.uid === uid)?.bribe ?? null));
+
+/** Whether this card can be spent on him so now. One that shows what he asks for himself goes in his own box, and costs none of his times. */
+export function bribeTakes(m: EncounterModel, uid: number, card: CardUid): boolean {
+  const b = bribeFor(m, uid);
+  return b !== null && b.open && b.cards.includes(card);
+}
+
+/** Whether what he is given keeps him from the move he means to make: a room's own deed may leave him to it (core `AnswerDoes.acts`), and a bribe never does. */
+export function keepsHim(m: EncounterModel, uid: number, ahead: boolean, card: CardUid): boolean {
+  if (!ahead && bribeTakes(m, uid, card)) return true;
   const a = answerFor(m, uid, ahead);
   return a === null || a.symbol === null || a.does?.acts !== true;
 }
