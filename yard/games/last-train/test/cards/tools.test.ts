@@ -64,16 +64,16 @@ describe("the tools", () => {
       plus: "Play: Your three front carriages work as if upgraded for this fight. Draw a card. Couple: Every other carriage works as if upgraded.",
     },
     copycow: {
-      says: "Play: Put a copy of your front carriage's card in your hand this fight. Couple: Does what the carriage ahead of it does.",
-      plus: "Play: Put # copies of your front carriage's card in your hand this fight. Couple: Does what the carriage ahead of it does, twice.",
+      says: "Play: Put a copy of your front carriage's card in your hand. It lasts only this fight. Couple: Does what the carriage ahead of it does.",
+      plus: "Play: Put # copies of your front carriage's card in your hand. They last only this fight. Couple: Does what the carriage ahead of it does, twice.",
     },
     yardmaster: {
-      says: "Play: Couple the top # cards of your draw pile on your empty carriages. Couple: As your turn starts, couple the top card of your draw pile on an empty carriage.",
-      plus: "Play: Couple the top # cards of your draw pile on your empty carriages. Couple: As your turn starts, couple the top # cards of your draw pile on your empty carriages.",
+      says: "Play: Couple the top # cards of your draw pile on empty carriages. Couple: As your turn starts, couple the top card of your draw pile on an empty carriage.",
+      plus: "Play: Couple the top # cards of your draw pile on empty carriages. Couple: As your turn starts, couple the top # cards of your draw pile on empty carriages.",
     },
     loading_dock: {
-      says: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
-      plus: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate four times as they couple.",
+      says: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
+      plus: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you lay activate four times as they couple.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
@@ -105,7 +105,7 @@ describe("the tools", () => {
     }
   });
 
-  it("Sand the Rails: played, no Drag and Block; coupled, 1 Drag (2) goes each time it activates", () => {
+  it("Release the Brakes: played, no Drag and Block; coupled, 1 Drag (2) goes each time it activates", () => {
     for (const [card, [gains, clears, each]] of [["sand_the_rails", [4, 1, 2]], ["sand_the_rails+", [7, 2, 3]]] as const) {
       const { s, hand } = stand({ hand: [card] });
       const after = playsAsSaid(still, withTrain(s, (t) => (t.drag = 3)), at(hand[0]!));

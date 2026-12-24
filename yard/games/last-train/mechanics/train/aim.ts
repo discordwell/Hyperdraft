@@ -10,17 +10,22 @@
 import type { FoeView, TrainCtx } from "../types.ts";
 
 /** The foes a car's hit can land on, of those given. */
-function reached(foes: readonly FoeView[]): readonly FoeView[] {
+function reached<F extends Pick<FoeView, "inWay">>(foes: readonly F[]): readonly F[] {
   const way = foes.filter((f) => f.inWay);
   return way.length > 0 ? way : foes;
 }
 
 /** The foe a car's hit lands on now, or null. `past`: the foes already felled by this hit, skipped (fork town's `carry`). */
 export function aimOf(ctx: TrainCtx, past: readonly number[] = []): number | null {
-  const foes = reached(ctx.port.foes().filter((f) => !past.includes(f.uid)));
-  if (foes.some((f) => f.uid === ctx.s.aim)) return ctx.s.aim;
+  return aimAmong(ctx.port.foes().filter((f) => !past.includes(f.uid)), ctx.s.aim);
+}
+
+/** The foe a hit lands on among `standing`, the sight set on `aim` or on none. */
+export function aimAmong(standing: readonly Pick<FoeView, "uid" | "hp" | "role" | "inWay">[], aim: number | null): number | null {
+  const foes = reached(standing);
+  if (foes.some((f) => f.uid === aim)) return aim;
   const wanted = foes.filter((f) => f.role !== "herd");
-  return (wanted.length > 0 ? wanted : foes).reduce<FoeView | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
+  return (wanted.length > 0 ? wanted : foes).reduce<(typeof foes)[number] | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
 }
 
 export const aimPayload = (foe: number): string => `aim:${foe}`;

@@ -6,7 +6,7 @@ import { at } from "../../types.ts";
 import { foeOwn } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { reaches } from "../holds.ts";
-import { leave, newChain } from "../run.ts";
+import { newChain, wreck } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { boardsAt, foesCar, metCars } from "./cars.ts";
 import { FIRST_WORDS } from "./first.ts";
@@ -17,7 +17,7 @@ const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(metCars(
 
 function tip(ctx: TrainCtx, { by }: Said): void {
   const flatcar = foesCar(ctx, "mine", by);
-  if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "tip");
+  if (flatcar !== null) wreck(ctx, flatcar, "tip");
 }
 
 /** The carriage a `cut` is for: the back one, and none once a Highball has been thrown this turn. */
@@ -40,7 +40,7 @@ function kick(ctx: TrainCtx, { n, by }: Said): void {
     return;
   }
   if (on === null) return FIRST_WORDS.board.does(ctx, { n: 0, by, car: "rear" });
-  if (leave(ctx, on, "discard", undefined, "kick") === null) return;
+  if (!wreck(ctx, on, "kick")) return;
   // What its loss set off can fell the foe, and destroy the carriage ahead.
   const next = ahead(ctx, on).find((f) => s.boarders[at(f)] === undefined && !reaches(ctx, "safe", f));
   if (next === undefined || foeOwn(ctx, by) === null) return;
@@ -70,7 +70,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   cut: {
     does: (ctx) => {
       const flatcar = overTheCut(ctx);
-      if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "cut");
+      if (flatcar !== null) wreck(ctx, flatcar, "cut");
     },
     says: () => "destroys your back carriage, unless you Highball this turn",
     names: overTheCut,
@@ -93,14 +93,19 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps" | "twice">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
-      `Don't hurt them: if the herd falls it stampedes, and you lose ${herd!.stampede} health. You win once every other foe has fallen, and then ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run. Your carriages leave it alone while another foe stands, unless you set your sight on it.`,
+      `If it falls it stampedes, and you lose ${herd!.stampede} health. Beat every other foe, and ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run.`,
+    more: "Your carriages leave it alone while another foe stands, unless you set your sight on it.",
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
-  // What comes is met, not told: the page of what comes says it, once it has stood before the player.
-  then: { says: () => "When it falls, the fight isn't over." },
-  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
+  // Where the one it becomes will stand is said before it falls: that carriage sits out, and a train of one has no other.
+  // Regression (a look at the Devil, 2026-12-23): a train that felled the horse in three turns with one carriage coupled
+  // read only that the fight wasn't over, and was dead a turn later.
+  then: { says: ({ then }) => `When it falls, the fight isn't over: it climbs aboard your back carriage with ${then!.hp} health.` },
+  // Every foe of that kind has it, the one that holds among them where it is of the kind itself.
+  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!).replace(/^an? /, "every ")} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
+  twice: { says: () => "It makes two moves each turn." },
 };

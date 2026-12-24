@@ -6,6 +6,7 @@
 
 import { installAudio } from "../../../packages/shell/src/audio/install.ts";
 import type { AudioWorld } from "../../../packages/shell/src/audio/player.ts";
+import { foldTail } from "../../../packages/shell/src/audio/player.ts";
 import { Store } from "../../../packages/shell/src/app/store.ts";
 import type { ActionKey, AudioSound, GameClient } from "../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../packages/shell/src/stage/clock.ts";
@@ -21,8 +22,8 @@ const RATE = 48_000;
 /** The music alone before the pull, and what rings on after the turn, s. */
 const BEFORE = 1.2;
 const AFTER = 1.5;
-/** Where in the track a turn is heard, s: with the whole band in, which covers more than the track's quiet first bars. */
-const INTO = 30;
+/** How long the page has stood before that, s: the fight's music is past its first bars, and covers more. */
+const INTO = 24;
 
 type Offline = new (channels: number, length: number, rate: number) => OfflineAudioContext;
 /** What the player has set: how loud each is, and how fast a turn goes by. */
@@ -33,19 +34,16 @@ export type Turn = { readonly name: string; readonly channels: readonly Float32A
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-/** An offline context that stands for a page's: its time is `now`, and its track is a buffer that began with it, `INTO` seconds in. */
-function pageContext(ctx: OfflineAudioContext, now: () => number, track: AudioBuffer | null, onStart: (buffer: AudioBuffer | null, at: number, rate: number, gain: number) => void): AudioContext {
+/** The built music by its bed's name, one round of each, two channels at 48 kHz. */
+export type Pieces = Readonly<Record<string, readonly Float32Array[]>>;
+
+/** An offline context that stands for a page's: its time is `now`. */
+function pageContext(ctx: OfflineAudioContext, now: () => number, onStart: (buffer: AudioBuffer | null, at: number, rate: number, gain: number) => void): AudioContext {
   const own: Readonly<Record<string, unknown>> = {
     state: "running",
     resume: () => Promise.resolve(),
     suspend: () => Promise.resolve(),
-    createMediaElementSource: () => {
-      const src = ctx.createBufferSource();
-      if (track !== null) src.buffer = track;
-      src.loop = true;
-      src.start(0, INTO);
-      return src;
-    },
+    createMediaElementSource: () => ctx.createBufferSource(),
     // A gain that first glides from a moment ahead stands at 1 until then, as a browser has it: node-web-audio-api runs
     // the glide backwards from its start instead, up to 10^28.
     createGain: () => {
@@ -86,24 +84,19 @@ function pageContext(ctx: OfflineAudioContext, now: () => number, track: AudioBu
 }
 
 /** Plays one act from a fight's state and gives what the page sounded like, `seconds` of it at most. */
-async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, at: LtState, key: string, name: string, set: Played, seconds = 24): Promise<Turn> {
+async function played(client: GameClient<Shape>, Ctx: Offline, pieces: Pieces, at: LtState, key: string, name: string, set: Played, seconds = 24): Promise<Turn> {
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
   store.setSettings({ sound: true, ...set });
   store.loadFixture(at);
   store.settleNow();
-  const ctx = new Ctx(2, seconds * RATE, RATE);
-  let music: AudioBuffer | null = null;
-  if (track !== null) {
-    music = ctx.createBuffer(track.length, track[0]!.length, RATE);
-    track.forEach((x, c) => music!.copyToChannel(x as Float32Array<ArrayBuffer>, c));
-  }
+  const ctx = new Ctx(2, (INTO + seconds) * RATE, RATE);
   const names = new Map<AudioBuffer, string>();
   const nameOf = new Map<AudioSound, string>(Object.entries((client.audio as { sounds: Record<string, AudioSound> }).sounds).map(([id, s]) => [s, id]));
   const started: Started[] = [];
   let drawing = 0;
   const world: AudioWorld = {
-    context: () => pageContext(ctx, () => clock.now() / 1000, music, (b, at, rate, gain) => started.push({ at, sound: (b !== null && names.get(b)) || "?", rate, gain })),
+    context: () => pageContext(ctx, () => clock.now() / 1000, (b, at, rate, gain) => started.push({ at: at - INTO, sound: (b !== null && names.get(b)) || "?", rate, gain })),
     take: async (sound, variant, rate) => {
       drawing++;
       const c = new Ctx(1, Math.max(1, Math.ceil((rate * sound.ms) / 1000)), rate);
@@ -113,8 +106,24 @@ async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly F
       drawing--;
       return b;
     },
-    loop: () => Promise.reject(new Error("the game draws no bed")),
-    element: () => ({ loop: true, preload: "auto", currentTime: 0, paused: true, play: () => Promise.resolve(), pause: () => undefined }) as unknown as HTMLMediaElement,
+    // A bed of the train's is drawn as the page draws it, at 48 kHz; a piece of music is what was built of it.
+    loop: async (bed) => {
+      drawing++;
+      const id = Object.entries((client.audio as { beds: Record<string, unknown> }).beds).find(([, b]) => b === bed)?.[0] ?? "?";
+      const c = new Ctx(2, Math.round((pieces[id] === undefined ? bed.seconds + (bed.tail ?? 0) : bed.seconds) * RATE), RATE);
+      let b: AudioBuffer;
+      if (pieces[id] === undefined) {
+        await bed.draw(c);
+        b = foldTail(await c.startRendering(), bed.seconds);
+      } else {
+        b = ctx.createBuffer(2, Math.round(bed.seconds * RATE), RATE);
+        pieces[id].forEach((x, ch) => b.copyToChannel(x.subarray(0, b.length) as Float32Array<ArrayBuffer>, ch));
+      }
+      names.set(b, id);
+      drawing--;
+      return b;
+    },
+    element: () => ({ loop: true, preload: "auto", currentTime: 0, paused: true, play: () => Promise.resolve(), pause: () => undefined, load: () => undefined, removeAttribute: () => undefined, setAttribute: () => undefined }) as unknown as HTMLMediaElement,
   };
   let press: () => void = () => undefined;
   installAudio(store, world, (fn) => {
@@ -126,15 +135,15 @@ async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly F
   const run = (ms: number, while_: () => boolean = () => true): void => {
     for (let t = 0; t < ms && while_(); t += 4) clock.advance(4);
   };
-  run(BEFORE * 1000);
+  run((INTO + BEFORE) * 1000);
   const refused = store.press(key as ActionKey);
   if (refused !== null) throw new Error(`${name}: ${key} was refused: ${refused}`);
   run((seconds - BEFORE - AFTER) * 1000, () => store.getSnapshot().shell.busy);
   await tick();
   run(AFTER * 1000);
-  const end = Math.min(seconds * RATE, Math.round((clock.now() / 1000) * RATE));
+  const end = Math.min((INTO + seconds) * RATE, Math.round((clock.now() / 1000) * RATE));
   const buf = await ctx.startRendering();
-  return { name, channels: [0, 1].map((c) => buf.getChannelData(c).slice(0, end)), started };
+  return { name, channels: [0, 1].map((c) => buf.getChannelData(c).slice(INTO * RATE, end)), started: started.filter((x) => x.at >= 0) };
 }
 
 /** Enough energy to do anything, and foes that outlast it; `fire` left on the train, or put out. */
@@ -149,7 +158,7 @@ function rich(s: LtState, fire: boolean): LtState {
 }
 
 /** The turns to hear: a turn ended with two cards laid, a highball, Wide open on the train of six that makes, and the turn it burns up. */
-export async function turns(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, set: Played): Promise<readonly Turn[]> {
+export async function turns(client: GameClient<Shape>, Ctx: Offline, pieces: Pieces, set: Played): Promise<readonly Turn[]> {
   const engine = client.engine;
   const legal = (s: LtState): string[] => engine.legal(engine.observe(s)).map((l) => String(l.key));
   const after = (s: LtState, key: string): LtState => {
@@ -160,7 +169,7 @@ export async function turns(client: GameClient<Shape>, Ctx: Offline, track: read
   let s = rich({ inner: startState(game, "slag", seed(2)), seam: [] }, false);
   const out: Turn[] = [];
   const act = async (name: string, key: string, fire = false): Promise<void> => {
-    out.push(await played(client, Ctx, track, s, key, name, set));
+    out.push(await played(client, Ctx, pieces, s, key, name, set));
     s = rich(after(s, key), fire);
   };
   for (const flatcar of [5, 6]) {

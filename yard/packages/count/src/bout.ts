@@ -44,7 +44,7 @@ export interface Bout<F, A> {
 const quiet = createLog(false);
 
 /** The state of a fight, opened for changing in place. The state given is never touched. */
-export const open = (game: Game, state: GameState): EncSim => encSim({ game, state: cloneState(state), log: quiet });
+export const open = (game: Game, state: GameState): EncSim => encSim({ game, state: cloneState(state, game), log: quiet });
 
 /**
  * What a module keeps, in numbers, whatever it is: each number under its name; a list or a table as how many it holds and

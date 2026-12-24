@@ -31,7 +31,7 @@ export type LitThing = {
   readonly face?: CardFace;
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
-  /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`). */
+  /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`): "e2". */
   readonly who?: string;
 };
 
@@ -109,6 +109,10 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
     if (own === undefined) things.push({ main: raw, parts: [raw] });
     else own.parts.push(raw);
   }
+  // A plate may say nothing of itself; it is still whose figure stands over it.
+  const plates = [...root.querySelectorAll(`[${ATTR.plateOf}]`)].filter((el) => el.closest(NOT) === null).map((el) => ({ who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
+  const under = (r: DOMRect): string | null =>
+    plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
   return things.map(({ main, parts }): LitThing => {
     const w = (Math.max(...parts.map((p) => p.r.right)) - Math.min(...parts.map((p) => p.r.left))) / scale;
     const h = (Math.max(...parts.map((p) => p.r.bottom)) - Math.min(...parts.map((p) => p.r.top))) / scale;
@@ -116,7 +120,7 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const plate = parts.map((p) => p.el.closest(`[${ATTR.plateOf}]`) ?? p.el.querySelector(`[${ATTR.plateOf}]`)).find((el) => el !== null);
-    const who = plate?.getAttribute(ATTR.plateOf) ?? null;
+    const who = plate?.getAttribute(ATTR.plateOf) ?? (main.to.startsWith("e:") ? under(main.r) : null);
     return {
       to: main.to,
       kind: card !== null && main.r.height > 1.1 * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",

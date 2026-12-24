@@ -11,11 +11,12 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
-import { keepStills, quiet } from "./art/coming.ts";
+import { drawnEarly, keepStills, quiet } from "./art/coming.ts";
+import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
@@ -35,7 +36,7 @@ import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
-import { sendHome, undoneMs } from "./ui/hand/undone.ts";
+import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { keepClicks } from "./ui/kept-click.ts";
@@ -156,9 +157,10 @@ const store: Store<GameShape> = new Store<GameShape>({
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
-  undone: (draw) => {
-    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings);
+  undone: (draw, turn) => {
+    const ms = clock.frozen() ? null : (turn ? turnBackMs : undoneMs)(game.handMoves, store.getSnapshot().shell.settings);
     if (ms === null) draw();
+    else if (turn) store.fx.handTurns(() => flushSync(draw), ms);
     else sendHome(() => flushSync(draw), ms);
   },
   ...(newest === null ? {} : { newest: newest.begin }),
@@ -171,6 +173,7 @@ const named = buildRead.then((there) => {
 });
 installSkin(store.skin);
 keepStills(leftStills());
+if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
 if (runlog !== null) {
@@ -218,10 +221,14 @@ if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirs
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
 const TITLE_STOOD = 2000;
-/** He has gone on from the title: its pictures are waited for no more, and the stage is what he waits for now. */
+/**
+ * He has gone on from the title, and from the story a run opens with where it covers the page (game.ts `Intro.draw`):
+ * their pictures are waited for no more, and the stage is what he waits for now.
+ */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
-    if (store.getSnapshot().shell.screen === "title") return;
+    const { screen, intro } = store.getSnapshot().shell;
+    if (screen === "title" || store.passing || (intro && game.words.intro?.draw !== undefined)) return;
     stop();
     on();
   };
@@ -288,6 +295,7 @@ const load = (into: "run" | "title"): void => {
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
 void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  for (const img of root.querySelectorAll("img")) drawnEarly(img);
   const left = takeEarly(root);
   const run = next();
   dropNext(tab, game.ns);
@@ -296,6 +304,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
+  store.passing = left.presses.includes(START);
   flushSync(() =>
     createRoot(root, { onCaughtError: (error, { errorBoundary }) => (errorBoundary instanceof Stopped ? report(error) : console.error(error)) }).render(
       <Stopped back={back} saved={() => storage !== null && storage.getItem(storageKey(game.ns, KEY.save)) !== null} load={load} now={() => performance.now()}>
@@ -309,6 +318,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (store.passing && !store.atWork()) store.stay();
   if (game.wiki?.frame !== undefined) followAddress();
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has

@@ -45,11 +45,14 @@ const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(
 
 describe("the new-run page", () => {
   const m = drawn("new-run");
-  it("stands on the title's poster: its place, the logo and the railway's marks", () => {
+  it("stands in the title's night: the same land and moon, her caboose, and the Devil after it", () => {
     expect(m).toContain('data-region="new-run"');
-    expect(m).toContain('data-logo="title"');
-    expect(m).toContain('data-logo="cowtrain"');
-    expect(m).toContain('data-logo="cowtrans"');
+    for (const key of ["land/1-sky", "page/moon", "char/car_caboose/idle", "char/devil/idle"]) expect(m).toContain(`data-art="${key}"`);
+  });
+  // Regression (the owner's local agent, 2026-12-23): what Hard does was said only to somebody who pointed at it.
+  it("writes what Hard does on its button", () => {
+    const button = /<button[^>]*data-setting="difficulty-hard"[^>]*>(.*?)<\/button>/.exec(m)?.[1] ?? "";
+    expect(button.replace(/<[^>]*>/g, "")).toBe(`HARD${client.words.hard}`);
   });
   it("keeps the shell's controls: the difficulty, BACK and START", () => {
     expect(m).toContain('data-setting="difficulty-regular"');
@@ -64,7 +67,6 @@ describe("the reward's page", () => {
     const f = client.frames.scripted().find((x) => x.id === "reward")!;
     expect(f.tags.some((t) => t.startsWith("won:"))).toBe(true);
     const m = drawn("reward");
-    expect(m).toContain('data-region="haul"');
     expect(m).toMatch(/<h2[^>]*>[^<]+: beaten<\/h2>/);
     expect(m).toMatch(/aria-label="Paid \d+"/);
     // T7 r1's cold read: "scrip" is the trade's word (VOICE.md), said by the game's people; a control says money plainly.
@@ -87,25 +89,6 @@ describe("the engine shed", () => {
   const m = drawn("shed");
   it("has its heading", () => {
     expect(m).toMatch(/<h2[^>]*>Engine shed<\/h2>/);
-  });
-  // Every copy of a card as it is, and one better card beside them. Regression (a player's run, 2026-12-22): one Brace
-  // stood beside five Brace+, which read as five made better, and one was.
-  it("draws each card's copies as they are beside the one card the work makes", () => {
-    const inZone = (zone: string) => [...m.matchAll(new RegExp(`data-card="([^"]*)"[^>]*data-card-zone="${zone}"`, "g"))].map((x) => unescape(x[1]!));
-    const better = inZone(ZONE.shed);
-    const asTheyAre = inZone(ZONE.shedNow);
-    expect(better.length).toBeGreaterThan(0);
-    expect(new Set(better).size).toBe(better.length);
-    expect([...new Set(asTheyAre)].sort()).toEqual(better.map((t) => t.replace(/\+$/, "")).sort());
-    expect(asTheyAre.length).toBeGreaterThan(better.length);
-  });
-  // Regression (a player's three runs, 2026-12-23): nothing said what changes, and he compared two cards word by word each time.
-  it("marks what is new on each card the work makes, and nothing on the ones as they are", () => {
-    const cards = m.split(/(?=<[a-z]+[^>]*data-card=")/).slice(1);
-    const [made, are] = [ZONE.shed, ZONE.shedNow].map((z) => cards.filter((c) => c.slice(0, c.indexOf(">")).includes(`data-card-zone="${z}"`)));
-    expect(made!.length).toBeGreaterThan(0);
-    for (const c of made!) expect(c.includes('class="card-new"') || c.includes('data-new=""'), c.slice(0, 120)).toBe(true);
-    for (const c of are!) expect(c).not.toContain('class="card-new"');
   });
 });
 

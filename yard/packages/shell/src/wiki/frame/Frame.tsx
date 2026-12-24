@@ -167,7 +167,8 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
       },
       at: stoodBack("table", size, form),
       fight: fight === null ? null : { id: fight, turn: turn! },
-      over: (who) => (obs === null ? null : (game.wiki?.meant?.(obs, Number(who))?.map(signOf) ?? null)),
+      // A figure is named by its letter and its number in the fight ("e2"); the game knows its foes by the number.
+      over: (who) => (obs === null ? null : (game.wiki?.meant?.(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
     }),
     [things, size.w, size.h, form, fight, turn, obs],
   );

@@ -12,7 +12,7 @@
 import type { Entries, Reached } from "../../../wiki/src/entries.ts";
 import { allEntries, isOpen } from "../../../wiki/src/entries.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf, pagesAt } from "../../../wiki/src/registry.ts";
+import { ownPage, pageOf, pagesAt } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
 import { askFile } from "./ask.ts";
 import { ENTRIES } from "./entries.ts";
@@ -34,7 +34,7 @@ export const onHard = (line: string): string => line.replace(/^(Health) .+?, (.+
 /** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
   // One that tells of a later act waits for the file, which knows how far a run has come.
-  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: ownPage(p), kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
   return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
