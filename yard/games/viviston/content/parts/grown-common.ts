@@ -104,26 +104,29 @@ export const greatArm = part({
 // ---------------------------------------------------------------------------
 // Grown commons.
 
-/** All that is aimed at a rib: what the foes show there, but for those who are caught, and what is in the air above it. */
+/** All that is aimed at a rib as things stand: what the foes show, drawn there by a hand or not, but for those who are caught, and what is in the air above it. */
 const aimedAt = (c: C, rib: number): number => {
   let sum = 0;
   for (const f of c.s.foes) {
     if (c.caught(f)) continue;
     for (const act of f.acts) {
       const friend = act.if === undefined ? undefined : c.foe(act.if);
-      if (act.rib === rib && act.n !== undefined && (act.if === undefined || (friend && !c.caught(friend)))) sum += act.n;
+      if (act.rib !== undefined && (act.rib === null ? c.drawnTo(f) : c.aimedAt(act.rib, f)) === rib && act.n !== undefined && (act.if === undefined || (friend && !c.caught(friend)))) sum += act.n;
     }
   }
   for (const x of c.s.things) if (x.land === rib) sum += x.n;
   return sum;
 };
+/** All that is aimed at this bay, and with `wide` at the one on each side. */
+const grown = (c: C, rib: number, wide: number): number => c.s.wounds.reduce((n, _, r) => (Math.abs(r - rib) <= wide ? n + aimedAt(c, r) : n), 0);
 export const thickSkin = part({
-  id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { plate: 7 },
-  text: "Can grab an unguarded bay: a plate of {plate} grows there, takes blows, and can be thrown.",
-  job: "armour out of nothing",
+  id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { wide: 0 },
+  // As large as what comes, and nothing where nothing comes (asked for so, 2026-12-24).
+  text: "Can grab an unguarded bay: a plate grows there, as large as all blows aimed at that bay.",
+  job: "makes a plate, or a throw, out of what is aimed at her",
   on: {
-    canGrab: (c, _a, _n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined : undefined),
-    grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), n.plate, { in: a }); },
+    canGrab: (c, _a, n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined && grown(c, ribOf(id), n.wide) > 0 : undefined),
+    grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), grown(c, ribOf(id), n.wide), { in: a }); },
   },
   own: {
     name: "Scar Plate", grip: 4, text: "A wound that closes in this hand becomes a plate of its size.",
@@ -137,8 +140,8 @@ export const thickSkin = part({
     },
   },
   metal: {
-    name: "Fitted Plate", text: "The plate is as large as all blows and missiles aimed at that bay, if that is more.",
-    on: { grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), Math.max(n.plate, aimedAt(c, ribOf(id))), { in: a }); } },
+    name: "Fitted Plate", n: { wide: 1 }, text: "It covers the bays on both sides, too, and grows by the blows there.",
+    on: { covers: (c, _a, _n, id, rib) => { const x = c.thing(id); return x?.kind === "plate" && x.rib !== null && Math.abs(x.rib - rib) === 1; } },
   },
 });
 

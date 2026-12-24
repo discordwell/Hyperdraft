@@ -2162,14 +2162,14 @@ export class Fight implements C {
     return this.crew.every((m) => m.d.on.foeActs?.(this, null, m.d.n, act, f) !== false);
   }
   /** Where a shot at this rib would go now. */
-  aimedAt(rib: number, f: Foe): number {
+  aimedAt(rib: number, f: SeenFoe): number {
     let r = this.s.lure ?? rib;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.aimed !== undefined) r = d.on.aimed(this, a, d.n, r, f);
     for (const m of this.crew) if (m.d.on.aimed !== undefined) r = m.d.on.aimed(this, null, m.d.n, r, f);
     return r;
   }
   /** The one rib every shot of it comes to, wherever it is meant for; null: that hangs on where. */
-  drawnTo(f: Foe): number | null {
+  drawnTo(f: SeenFoe): number | null {
     const to = this.aimedAt(0, f);
     for (let r = 1; r < RULES.ribs; r++) if (this.aimedAt(r, f) !== to) return null;
     return to;

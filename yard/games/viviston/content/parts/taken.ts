@@ -166,31 +166,30 @@ export const doorstop = part({
   metal: { name: "Sealed Off", grip: 4, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 
-/** One blow a turn is all it takes: grip alone is no price, for a tired hand goes and a fresh one comes (asked for so, 2026-12-23). Of two on one thing, the first pays. */
-const plated = (c: C, a: Hand, h: Hit): boolean => {
-  if (passes(h) || (h.loss === 0 && h.through === 0) || a.memo["plated"] === c.s.turn) return false;
-  c.memo(a, "plated", c.s.turn);
-  h.loss = h.through = 0;
-  return true;
-};
+/** It stops so many blows a turn on what it holds, whole, and remembers how hard they were until it throws (`ram`). Of two such hands on one thing, one stops the first blow and the other the second. */
+const rammed = (a: Hand): number => Number(a.memo["ram"] ?? 0);
 export const frontDoor = part({
-  id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { cost: 1 },
-  text: "The first blow each turn on a ship, container, wreck or missile it holds costs this hand {cost} grip, and harms nothing else.",
-  job: "stops one blow, however hard",
-  on: { stop: (c, a, n, h) => { if (plated(c, a, h)) c.grip(a, -n.cost); } },
-  own: {
-    name: "Thicker Plate", grip: 4, text: "A blow smaller than its grip takes no grip.",
-    on: { stop: (c, a, n, h) => { if (plated(c, a, h) && h.n >= c.power(a)) c.grip(a, -n.cost); } },
-  },
-  metal: {
-    name: "Shared Load", grip: 4, text: "If other hands are on it, the strongest of them loses that grip instead.",
-    on: {
-      stop: (c, a, n, h) => {
-        if (!plated(c, a, h)) return;
-        const pays = c.holders(h.id).filter((b) => b.id !== a.id).reduce<Hand | undefined>((p, q) => (p !== undefined && p.grip >= q.grip ? p : q), undefined);
-        c.grip(pays ?? a, -n.cost);
-      },
+  id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { blows: 1 },
+  // What it stops it gives back (asked for so, 2026-12-24).
+  text: "The first blow each turn on what it holds harms nothing. Its next throw is harder by that blow.",
+  job: "gives a blow back as a throw",
+  now: { text: "Its next throw is {sum} harder.", n: (_c, a) => (rammed(a) > 0 ? { sum: rammed(a) } : null) },
+  on: {
+    stop: (c, a, n, h) => {
+      const had = a.memo["plated"] === c.s.turn ? Number(a.memo["stopped"] ?? 0) : 0;
+      if (passes(h) || (h.loss === 0 && h.through === 0) || had >= n.blows) return;
+      h.loss = h.through = 0;
+      c.memo(a, "plated", c.s.turn);
+      c.memo(a, "stopped", had + 1);
+      c.memo(a, "ram", rammed(a) + h.n);
     },
+    weight: (_c, a, _n, w) => w + rammed(a),
+    threw: (c, a) => c.memo(a, "ram", 0),
+  },
+  own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
+  metal: {
+    name: "Shared Load", grip: 4, text: "Or the next throw of any other hand.",
+    on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
 

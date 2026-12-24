@@ -612,6 +612,9 @@ export interface C {
   gripOn(id: string): number;
   pullOf(f: SeenFoe): number;
   caught(f: SeenFoe): boolean;
+  /** The rib a shot of this foe comes to that is meant for `rib`; `drawnTo`: the one that all of its shots come to, wherever they are meant for. */
+  aimedAt(rib: number, f: SeenFoe): number;
+  drawnTo(f: SeenFoe): number | null;
   /** Whether a throw or a hit can reach it. */
   inReach(f: SeenFoe): boolean;
   /** Caught, and at a turn's end caught since it began: a foe that this is said of does not act. */

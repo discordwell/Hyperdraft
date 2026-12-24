@@ -19,6 +19,7 @@ const press = (s: State, ...keys: readonly string[]): State => keys.reduce((at, 
   return is;
 }, s);
 const end = (s: State): State => press(s, "end");
+const hullOf = (s: State): number | undefined => hulls(s)[0];
 const hulls = (s: State): number[] => s.foes.map((f) => f.hull);
 const arm = (s: State, id: string): State["arms"][number] => { const a = s.arms.find((x) => x.id === id); if (!a) throw new Error(`${id} is not in play`); return a; };
 const inPlay = (s: State, id: string): boolean => s.arms.some((a) => a.id === id);
@@ -172,21 +173,25 @@ describe("taken commons", () => {
     expect(end(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c0")).blood).toBe(62);
   });
 
-  it("Somebody's Front Door: the first hit of a turn costs 1 grip and nothing else, the next goes through", () => {
-    const s = night(press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 4)] }] }), "grab:a0:c0"));
-    expect([s.things[0]?.n, wound(s, 0), arm(s, "a0").grip]).toEqual([3, 0, 3 - 1 - 1]);
-    expect(end(s).things[0]?.n, "and again next turn").toBe(undefined);
+  it("Ram Plate: the first blow each turn on what it holds harms nothing, and its next throw is harder by it", () => {
+    const s = press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 4)] }] }), "grab:a0:c0", "end");
+    expect([inHand(s, "a0")?.n, wound(s, 0), arm(s, "a0").grip]).toEqual([3, 0, TAKEN.frontDoor.grip - 1]);
+    const thrown = press(s, "throw:c0:f1");
+    expect(hullOf(thrown)).toBe(100 - 3 - 30);
   });
-  it("Somebody's Front Door, On the Latch: a hit smaller than its grip is free", () => {
-    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2)] }] }), "grab:a0:c0", "end");
-    expect([arm(s, "a0").grip, inHand(s, "a0")?.n]).toEqual([3 - 1, 7]);
-    // 2 is not smaller than 2.
-    expect(inPlay(night(s), "a0")).toBe(false);
+  it("Ram Plate: what it stopped adds up until it throws, and then it is gone", () => {
+    const s = press(board({ hand: ["frontDoor"], crates: 2, foes: [{ shots: [shot(0, 8)] }] }), "grab:a0:c0", "end", "end", "throw:c0:f1");
+    expect([hullOf(s), arm(s, "a0").memo["ram"]]).toEqual([100 - 7 - 16, 0]);
   });
-  it("Somebody's Front Door, Tradesmen's Entrance: another hand on it pays", () => {
-    const s = press(board({ hand: ["frontDoor+metal:3", "palm"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "grab:a1:c0", "end");
-    expect([arm(s, "a0").grip, arm(s, "a1").grip]).toEqual([2, 1]);
-    expect(arm(press(board({ hand: ["frontDoor+metal:3"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "end"), "a0").grip).toBe(1);
+  it("Ram Plate, Thicker Plate: the second blow, too", () => {
+    const s = press(board({ hand: ["frontDoor+own"], crates: 1, foes: [{ shots: [shot(0, 9), shot(0, 5), shot(0, 2)] }] }), "grab:a0:c0", "end");
+    expect(inHand(s, "a0")?.n).toBe(7 - 2);
+    expect(hullOf(press(s, "throw:c0:f1"))).toBe(100 - 5 - 14);
+  });
+  it("Ram Plate, Shared Load: the next throw of any hand is harder by it, once", () => {
+    const s = press(board({ hand: ["frontDoor+metal", "sling", "sling"], crates: 3, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "end", "grab:a1:c1", "throw:c1:f1");
+    expect(hullOf(s)).toBe(100 - 7 - 20);
+    expect(hullOf(press(s, "throw:c0:f1"))).toBe(100 - 27 - 7);
   });
 
   it("Boot Scraper: hits for its grip, holds nothing, and is done", () => {
