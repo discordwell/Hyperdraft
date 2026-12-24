@@ -150,7 +150,7 @@ describe("UNDO between two hunts", () => {
     const said = (key: string, name: string) => undoFace(key, name).who;
     expect([
       said("buyCard:leatherback", "Buy Leatherback for 75"),
-      said("buyRelic:divers_weight", "Buy Three Weights for 300"),
+      said("buyRelic:divers_weight", "Buy Diver's Weight for 300"),
       said("takeCard:king_crab", "Take King Crab"),
       said("skipCard", "Skip the card for 4 health and 15 catch"),
       said("mech:fall:practice:7", "Practise Bosun, for 75 catch, the next 100"),
@@ -159,7 +159,7 @@ describe("UNDO between two hunts", () => {
       said("mech:fall:way:a1-lanterns:0", "Lead them a while, for 50 catch"),
       said("leaveFence", "Leave the cleaners"),
       said("offDuty:rest", "Rest"),
-    ]).toEqual(["Leatherback", "Three Weights", "King Crab", "Pass", "Bosun", "Rockfish", "Bosun", "Your choice", "Leave", "Rest"]);
+    ]).toEqual(["Leatherback", "Diver's Weight", "King Crab", "Pass", "Bosun", "Rockfish", "Bosun", "Your choice", "Leave", "Rest"]);
     expect(undoFace("mech:fall:practice:7", "Practise Bosun, for 75 catch, the next 100").did).toBe("practise");
   });
 });

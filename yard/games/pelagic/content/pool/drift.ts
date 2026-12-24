@@ -177,7 +177,7 @@ export const DRIFT: Cards = {
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "marine-snow": trick({
-    name: "It Snows Food", rarity: "uncommon", step: 3, builds: ["gulp", "vent"],
+    name: "Marine Snow", rarity: "uncommon", step: 3, builds: ["gulp", "vent"],
     cost: cost(1, "drift"),
     plain: {
       text: "This fight: as your turn starts, drop 1 food, and 1 more each time.",
@@ -463,7 +463,7 @@ export const DRIFT: Cards = {
   }),
 
   "whale-fall": trick({
-    name: "The Dead Come Back", rarity: "rare", step: 5, builds: ["bones", "rise"],
+    name: "Whale Fall", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"),
     plain: {
       text: "Every follower that sank this fight joins again, from your hand and your deck too.",
