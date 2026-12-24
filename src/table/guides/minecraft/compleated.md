@@ -29,7 +29,7 @@ Vorinclex doubles all your mining: play him before you mine that turn.
 - **Builder**: Crusader is oil every turn. Fear Village Reinforcements and the golem.
 - **Miner**: win before the diamonds: what Diamond Armor stops leaves no oil. Keep Putrefy for the Dragon.
 - **Raider**: Steve wins it, Glistening Oil on what they leave wounded, Putrefy for the Blaze. Their first night is the danger: light the squares beside your Bed.
-- **Horrors**: Sleep-Stealer inside your base makes your Bed worthless: she dies first. Your mobs live in the dark, and there Drag to the Dark can take any of them: a torch in the lane once they stand there protects them.
+- **Horrors**: Sleep-Stealer inside your base makes your Bed worthless: she dies first. Your mobs live in the dark, and there Drag to the Dark can take any of them: a torch in the lane once they stand there protects them. Their Creeper Ambush comes onto a lit square too.
 
 ## Traps
 

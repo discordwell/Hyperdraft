@@ -1,0 +1,172 @@
+// The moments of a run, each by a name a person would say: "act 3 the board", "act 2 fight boss The Hangman turn 2". A run
+// is played there by the rules, by a test player (heads.ts `quick`), so what a page is opened on is a state a person can
+// come to, with the deck and the health such a run has: act 3 is seen in a game's first hour, and not after two of play.
+//
+//   node loops/moments.ts <game> <file> <words> [<words>]...    the first of these a run comes to, written to a file that
+//   `pnpm yard look "run <file>"` opens: the walk goes on while a page is still being built. Exits 1 where none comes to any
+
+import { readFileSync, writeFileSync } from "node:fs";
+import type { Manifest } from "../packages/core/node/manifest.ts";
+import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
+import type { GameState } from "../packages/core/src/index.ts";
+import { caseDef } from "../packages/core/src/index.ts";
+import { loadShellClient } from "../packages/shell/node/load.ts";
+import type { Heads } from "./heads.ts";
+import { coreIn, headsOf } from "./heads.ts";
+import type { E, S } from "./own-player.ts";
+
+export type Moment = { readonly n: number; readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number };
+export type Walked = { readonly seed: number; readonly moments: readonly Moment[]; readonly end: "won" | "lost" | "cut"; /** Whether the hero was healed on the way, as no run is. */ readonly healed: boolean };
+
+const CAP = 6_000;
+
+/** What a state of a game with rules of its own says of where it stands (`place`, `asks`: games/broadside/rules/types.ts). */
+type Own = { readonly act?: number; readonly place?: { readonly at?: string; readonly rank?: string; readonly group?: string; readonly kind?: string; readonly fight?: { readonly turn?: number } }; readonly asks?: readonly { readonly ask?: string }[] };
+
+/** A state's name; two states in a row with one name are one moment. */
+export function nameOf(e: E, s: S, content: unknown): string {
+  const at = coreIn(e, s);
+  if (at !== null) {
+    const { run, screen } = at as GameState;
+    if (screen.screen !== "encounter") return [`act ${run.act}`, screen.screen === "board" ? "map" : screen.screen === "fence" ? "shop" : screen.screen === "study" ? "rest" : screen.screen, screen.screen === "reward" ? (screen.queue[0]?.choice ?? "") : ""].filter(Boolean).join(" ");
+    const c = caseDef(content as Parameters<typeof caseDef>[0], screen.enc.caseId);
+    return `act ${run.act} fight ${c.tier} ${c.name} turn ${screen.enc.turn}`;
+  }
+  const o = s as Own;
+  const place = o.place ?? {};
+  const asks = o.asks?.[0]?.ask;
+  return [`act ${o.act ?? 1}`, place.at ?? "a page", place.rank, place.group, asks === undefined && place.fight?.turn !== undefined ? `turn ${place.fight.turn}` : "", asks === undefined ? "" : `asks ${asks}`].filter((x) => x !== undefined && x !== "").join(" ");
+}
+
+/** What a person asks for: `act 3 boss`, `last fight`, `shop`, `12`. Each word stands in the name; `act` and `turn` go with their number. */
+export function momentNamed(all: readonly Moment[], words: string): Moment | null {
+  if (/^\d+$/.test(words.trim())) return all.find((m) => m.n === Number(words)) ?? null;
+  const want = words.toLowerCase().match(/(?:act|turn)\s+\d+|[^\s]+/g) ?? [];
+  const last = want[0] === "last";
+  const asked = (last ? want.slice(1) : want).map((w) => w.replace(/\s+/g, " "));
+  const has = all.filter((m) => asked.every((w) => ` ${m.name.toLowerCase()} `.includes(/\d$/.test(w) ? ` ${w} ` : w)));
+  return (last ? has.at(-1) : has[0]) ?? null;
+}
+
+/** The hero's health put back, in core's state inside the client's own. */
+function healed(e: E, s: S): S {
+  const at = coreIn(e, s);
+  if (at === null) return s;
+  const well = { ...at, run: { ...at.run, hp: at.run.maxHp } };
+  if (at === (s as unknown)) return well as unknown as S;
+  const key = Object.entries(s as object).find(([, v]) => v === at)?.[0];
+  return key === undefined ? s : ({ ...(s as object), [key]: well } as S);
+}
+
+/** One run, every moment of it. */
+export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: { readonly heal?: boolean; readonly until?: number } = {}): Walked {
+  const moments: Moment[] = [];
+  const pick = heads.quick(seed);
+  let s = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
+  let was = "";
+  const over = (end: Walked["end"]): Walked => ({ seed, moments, end, healed: o.heal === true });
+  for (let n = 0; n < CAP; ) {
+    const name = nameOf(e, s, content);
+    if (o.heal === true) s = healed(e, s);
+    if (name !== was) {
+      moments.push({ n: moments.length + 1, name, state: s, after: n });
+      was = name;
+      if (o.until !== undefined && performance.now() > o.until) return over("cut");
+    }
+    const keys = pick(s);
+    if (keys.length === 0) return over("cut");
+    for (const key of keys) {
+      const r = e.step(s, key);
+      if (!r.ok) throw new Error(`${name}: ${key} is refused: ${r.reason}`);
+      s = r.state;
+      n++;
+      const end = e.ended(r.log);
+      if (end !== null) {
+        moments.push({ n: moments.length + 1, name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: s, after: n });
+        return over(end);
+      }
+    }
+  }
+  return over("cut");
+}
+
+/** The most a person waits for a moment to be found by honest play, and then by a hero healed on the way. */
+const HONEST_MS = 20_000;
+const HEALED_MS = 60_000;
+
+export class Runs {
+  readonly walked: Walked[] = [];
+  private readonly e: E;
+  private readonly heads: Heads;
+  private readonly content: unknown;
+  constructor(e: E, heads: Heads, content: unknown) {
+    this.e = e;
+    this.heads = heads;
+    this.content = content;
+  }
+  /** The run of `seed`, played once. */
+  run(seed: number): Walked {
+    const had = this.walked.find((w) => w.seed === seed && !w.healed);
+    if (had !== undefined) return had;
+    const w = walkMoments(this.e, this.heads, this.content, seed);
+    this.walked.push(w);
+    return w;
+  }
+
+  /** The first run that comes to such a moment, from seed 1 on; where none does in time, one whose hero is healed on the way. */
+  find(words: string): { readonly walked: Walked; readonly moment: Moment } | { readonly none: string } {
+    const looked = (w: Walked) => {
+      const moment = momentNamed(w.moments, words);
+      return moment === null ? null : { walked: w, moment };
+    };
+    for (const w of this.walked) {
+      const got = looked(w);
+      if (got !== null) return got;
+    }
+    for (const [heal, ms] of [[false, HONEST_MS], [true, HEALED_MS]] as const) {
+      const until = performance.now() + ms;
+      for (let seed = 1; performance.now() < until; seed++) {
+        if (this.walked.some((w) => w.seed === seed && w.healed === heal)) continue;
+        const w = walkMoments(this.e, this.heads, this.content, seed, { heal, until });
+        if (w.end !== "cut") this.walked.push(w);
+        const got = looked(w);
+        if (got !== null) return got;
+        // A run that was won has been through every act there is.
+        const act = /(?:^|\s)act\s+\d+(?:\s|$)/i.exec(words)?.[0];
+        if (w.end === "won" && act !== undefined && momentNamed(w.moments, act) === null) return { none: `the game has no${act.toLowerCase().trimEnd().replace(/^\s*/, " ")}: the run of seed ${seed} was won without one` };
+      }
+    }
+    const far = this.walked.flatMap((w) => w.moments.slice(-1)).map((x) => x.name).sort().at(-1);
+    return { none: `no run came to "${words}" in ${(HONEST_MS + HEALED_MS) / 1000} s of play; the furthest ended at: ${far ?? "nothing"}. Ask again and it plays on` };
+  }
+}
+
+/** The runs of a game, played through its client's engine: a state of theirs is one its page takes. */
+export async function runsOf(m: Manifest): Promise<Runs> {
+  const e = (await loadShellClient(m)).engine as unknown as E;
+  const pack = ((await import(packUrl(m))) as Readonly<Record<string, { readonly content?: unknown }>>)[m.pack.export];
+  return new Runs(e, await headsOf(m, e), pack?.content);
+}
+
+/** A moment with the run it is of, as a file holds it. */
+export type Found = { readonly walked: Walked; readonly moment: Moment };
+export const readFound = (file: string): Found => JSON.parse(readFileSync(file, "utf8")) as Found;
+
+if (import.meta.main) {
+  const [game, file, ...asked] = process.argv.slice(2);
+  if (game === undefined || file === undefined || asked.length === 0) throw new Error("usage: node loops/moments.ts <game> <file> <words> [<words>]...");
+  const runs = await runsOf(readManifest(game));
+  process.exitCode = 1;
+  for (const words of asked) {
+    const got = runs.find(words);
+    if ("none" in got) {
+      console.log(got.none);
+      continue;
+    }
+    // The run's other moments stay behind: each holds a whole state.
+    writeFileSync(file, JSON.stringify({ walked: { ...got.walked, moments: [got.moment] }, moment: got.moment } satisfies Found));
+    console.log(got.moment.name);
+    process.exitCode = 0;
+    break;
+  }
+}

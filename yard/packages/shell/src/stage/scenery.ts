@@ -1,0 +1,89 @@
+// A game's own drawing on the 2D stage, round the figures the shell stands (game.ts `StageTable.scenery`): the land a
+// train runs through, its wheels and rods, its smoke (asks last-train T6-moving-ground and T6-train-stage). The game owns
+// the module and draws in Pixi; the shell loads it with the stage, hands it the scene, the beats and each frame's times,
+// and draws what it answers. Until its pictures are in, and wherever WebGL is missing, the backdrop stands in its place.
+//
+// Time. A frame that is not `moving` (motion off, a frozen page) is the scenery at rest: the same picture whenever it is
+// taken. `dt` is never more than 100 ms, so a page left and come back to does not leap.
+//
+// It moves nothing the page reads: a figure's sway (`carry`) is a few pixels about its place, and the plates, the cards
+// and the drop places stand where the scene puts them. While its camera is away from rest nobody is said to stand in
+// their place, so the figures' plates wait for it.
+
+import type { Container } from "pixi.js";
+import type { ArtTable, Beat, FigureId, MotionLevel, StageScene } from "../game.ts";
+import type { StageTokens } from "./light.ts";
+
+export type SceneryDeps = { readonly art: ArtTable; readonly tokens: StageTokens };
+
+export type SceneryFrame = {
+  /** The page's clock (ms). */
+  readonly now: number;
+  /** Ms of the page's clock since the frame before, at most 100; 0 on a frame that is not `moving`. */
+  readonly dt: number;
+  /** The stage's time (ms at Normal speed), which the cues' times are in: it runs faster while a replay is skipped. */
+  readonly t: number;
+  readonly level: MotionLevel;
+  /** False at motion off and on a frozen page: draw the scenery at rest. */
+  readonly moving: boolean;
+  /** Where a figure's feet stand this frame and how tall it is drawn, on its way to its place too; null for one not on the stage. */
+  readonly where: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number } | null;
+};
+
+/** How a figure rides this frame, on top of every move the shell gives it. */
+export type Carry = {
+  /** Px it stands off its place, right and down. */
+  readonly dx: number;
+  readonly dy: number;
+  /** Radians it turns about its feet, clockwise. */
+  readonly turn: number;
+  /** Whether it breathes as the shell's figures do: false for an engine or a car. */
+  readonly breathes: boolean;
+  /** Its value, 1 as drawn. */
+  readonly value: number;
+  /** The pose it is drawn in while it does nothing else (a dog's stride at its longest): one it has a drawing of. */
+  readonly pose?: string;
+  /** Px that drawing is moved over, right, so its body lies where the rest's does; its shadow stays. Only while it is the one drawn. */
+  readonly lays?: number;
+};
+
+/** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */
+export type Camera = { readonly x: number; readonly y: number; readonly zoom: number };
+
+/** The part of the stage drawn, in stage px: the scene's rect and what it bleeds past its sides. */
+export type SceneryView = { readonly left: number; readonly right: number; readonly height: number };
+
+export type Scenery = {
+  /** Drawn behind the figures and their shadows, in the backdrop's place, in stage px. */
+  readonly back: Container;
+  /** Drawn over the figures, under the hand's shade. */
+  readonly front: Container;
+  /** The scene now standing, on each render of the page and each new size. Returns the pictures it starts loading. */
+  place(scene: StageScene, view: SceneryView): readonly Promise<unknown>[];
+  /** Whether it draws the place itself now, so the backdrop can go. */
+  covers(): boolean;
+  /** A beat of the replay: when it starts and how long it lasts, in stage time. Every beat, the game's own among them. */
+  beat(b: Beat, t: number, dur: number): void;
+  /** The replay was skipped to its end: whatever a beat set going has ended. */
+  snap(): void;
+  /** Moves on to this frame, before any figure is laid out. */
+  frame(f: SceneryFrame): void;
+  /** How `who` rides this frame, or null to leave it to the shell. Asked only on a `moving` frame. */
+  carry(who: FigureId): Carry | null;
+  /**
+   * What the scenery draws on a figure's own drawing (a wheel over the one in it). `layer` is the figure's, kept
+   * across frames: it lies over the drawing in the drawing's own px from its top left corner, and goes where the figure
+   * goes. `art` and `pose` are the drawing shown, `w` and `h` its size as the page has it, which may be less than its
+   * picture's (art/sent.ts). Never asked of a stand-in. True: the layer has the whole figure in it, so the drawing itself is not
+   * drawn this frame (a horse whose legs run, cut from its own drawing).
+   */
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container): boolean;
+  /** The camera this frame, or null at rest. */
+  camera(): Camera | null;
+  destroy(): void;
+};
+
+export type SceneryMaker = (deps: SceneryDeps) => Scenery;
+
+/** The most of the page's clock one frame moves the scenery on by. */
+export const SCENERY_STEP_MS = 100;

@@ -88,6 +88,16 @@ export function zonesOf(board: Board): Map<string, string> {
   return zones;
 }
 
+/** Your cards, from left to right. */
+export const handOf = (board: Board): string[] => [...zonesOf(board)].filter(([, zone]) => /^you\.hand(\.|$)/i.test(zone)).map(([id]) => id);
+const A_HAND = 3;
+/** Whether this deals you a hand, or another one: before anybody has had a turn (`start`: the match's first board) most of what you hold now is new. */
+export function dealsHand(before: Board, after: Board, start: Board): boolean {
+  if (after.turn !== start.turn) return false;
+  const had = new Set(handOf(before)), has = handOf(after), fresh = has.filter((id) => !had.has(id)).length;
+  return fresh >= A_HAND && fresh * 2 > has.length;
+}
+
 /** What becomes of a card: it dies, goes to another zone, comes from nowhere, or may be gone ("perhaps"). */
 export interface Fate {
   kind: 'dies' | 'moves' | 'leaves' | 'comes' | 'perhaps';
@@ -95,10 +105,13 @@ export interface Fate {
   to: string | null;
 }
 
-const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
+/** A zone of what is used up or dead. */
+export const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
 /** A zone whose cards the other side does not see. */
 export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 
+/** Whether a card that goes from one zone to another (null: nowhere to be seen) has died; `card` is it as it stood. */
+export type Dies = (from: string, to: string | null, card: Board['cards'][string]) => boolean;
 export function diesByDefault(from: string, to: string | null): boolean {
   return !UNSEEN.test(from) && !GONE.test(from) && (to === null || GONE.test(to));
 }
@@ -113,7 +126,7 @@ function holdsUnsure(board: Board, path: string): boolean {
   return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
 }
 
-export function fatesOf(before: Board, after: Board, dies: (from: string, to: string | null) => boolean = diesByDefault): Map<string, Fate> {
+export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault): Map<string, Fate> {
   const was = zonesOf(before);
   const is = zonesOf(after);
   const fates = new Map<string, Fate>();
@@ -121,7 +134,7 @@ export function fatesOf(before: Board, after: Board, dies: (from: string, to: st
     const to = is.get(id) ?? null;
     if (to === from) continue;
     if (to === null && holdsUnsure(after, from)) fates.set(id, { kind: 'perhaps', from, to });
-    else if (dies(from, to)) fates.set(id, { kind: 'dies', from, to });
+    else if (dies(from, to, before.cards[id])) fates.set(id, { kind: 'dies', from, to });
     else fates.set(id, { kind: to === null ? 'leaves' : 'moves', from, to });
   }
   for (const [id, to] of is) if (!was.has(id)) fates.set(id, { kind: 'comes', from: null, to });

@@ -1,9 +1,19 @@
-/* A packet of cards, drawn at whatever width it is given. */
-.dr-wrap { position: relative; width: 300px; aspect-ratio: 120 / 178; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 16px 16px rgb(40 26 80 / .5)); touch-action: none; transition: transform .2s; }
-.dr-wrap:hover { transform: rotate(-1.2deg) scale(1.015); }
-.dr-wrap-top, .dr-wrap-body { position: absolute; inset: 0; } .dr-wrap-top { clip-path: inset(0 0 89.5%); } .dr-wrap-body { clip-path: inset(10% 0 0); }
+/* A packet of cards, drawn at whatever width it is given. Its top is torn off from one side to the other, as far as `--torn` says; it was printed in one, so the ragged edge shows only where it is open. */
+.dr-wrap { --torn: 0; position: relative; width: 300px; aspect-ratio: 120 / 178; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; transition: transform .2s cubic-bezier(.2, .9, .3, 1.2); }
+.dr-wrap:hover { transform: rotate(-1.2deg) scale(1.015); } .dr-wrap[data-alive] { cursor: grab; } .dr-wrap[data-alive]:active { cursor: grabbing; }
+.dr-wrap-top, .dr-wrap-body { position: absolute; inset: 0; } .dr-wrap-body { filter: drop-shadow(0 16px 16px rgb(40 26 80 / .5)); }
 .dr-booster { display: block; width: 100%; height: 100%; }
-.dr-wrap[data-torn] .dr-wrap-top { animation: dr-tear .42s cubic-bezier(.3, 0, .6, 1) forwards; }
-.dr-wrap[data-torn] .dr-wrap-body { animation: dr-fall .42s .12s ease-in forwards; }
-@keyframes dr-tear { 30% { transform: rotate(-4deg) translate(8px, -4px); } to { transform: rotate(38deg) translate(220px, -190px); opacity: 0; } }
-@keyframes dr-fall { to { transform: translateY(80px) scale(.94); opacity: 0; } }
+.dr-wrap-body .dr-booster { clip-path: polygon(0% 9.3%, 3.8% 10.76%, 7.7% 9.21%, 11.5% 10.87%, 15.4% 9.24%, 19.2% 10.86%, 23.1% 9.61%, 26.9% 10.62%, 30.8% 9.13%, 34.6% 10.72%, 38.5% 9.15%, 42.3% 10.43%, 46.2% 9.38%, 50% 10.5%, 53.8% 9.34%, 57.7% 10.68%, 61.5% 9.62%, 65.4% 10.49%, 69.2% 9.48%, 73.1% 10.86%, 76.9% 9.22%, 80.8% 10.46%, 84.6% 9.21%, 88.5% 10.45%, 92.3% 9.3%, 96.2% 10.44%, 100% 9.62%, 100% 100%, 0 100%); }
+.dr-wrap-top .dr-booster { clip-path: polygon(0 0, 100% 0, 100% 9.62%, 96.2% 10.44%, 92.3% 9.3%, 88.5% 10.45%, 84.6% 9.21%, 80.8% 10.46%, 76.9% 9.22%, 73.1% 10.86%, 69.2% 9.48%, 65.4% 10.49%, 61.5% 9.62%, 57.7% 10.68%, 53.8% 9.34%, 50% 10.5%, 46.2% 9.38%, 42.3% 10.43%, 38.5% 9.15%, 34.6% 10.72%, 30.8% 9.13%, 26.9% 10.62%, 23.1% 9.61%, 19.2% 10.86%, 15.4% 9.24%, 11.5% 10.87%, 7.7% 9.21%, 3.8% 10.76%, 0% 9.3%); }
+.dr-wrap-top { clip-path: inset(-2% calc((1 - var(--torn)) * 100%) 80% 0); transform-origin: calc(var(--torn) * 100%) 10%; transform: translateY(calc(var(--torn) * -7px)) rotate(calc(var(--torn) * 13deg)); }
+.dr-wrap-top[data-holds] { clip-path: inset(-2% 0 80% calc(var(--torn) * 100%)); transform: none; }
+.dr-wrap[data-way=left] .dr-wrap-top { clip-path: inset(-2% 0 80% calc((1 - var(--torn)) * 100%)); transform-origin: calc((1 - var(--torn)) * 100%) 10%; transform: translateY(calc(var(--torn) * -7px)) rotate(calc(var(--torn) * -13deg)); }
+.dr-wrap[data-way=left] .dr-wrap-top[data-holds] { clip-path: inset(-2% calc(var(--torn) * 100%) 80% 0); transform: none; }
+.dr-wrap[data-torn] .dr-wrap-top { animation: dr-tear .5s cubic-bezier(.2, .7, .5, 1) forwards; } .dr-wrap[data-way=left][data-torn] .dr-wrap-top { animation-name: dr-tear-left; }
+.dr-wrap[data-torn] .dr-wrap-body { animation: dr-fall .3s cubic-bezier(.5, 0, .8, .6) forwards; }
+@keyframes dr-tear { to { transform: translate(150px, -170px) rotate(130deg); opacity: 0; } } @keyframes dr-tear-left { to { transform: translate(-150px, -170px) rotate(-130deg); opacity: 0; } }
+@keyframes dr-fall { 25% { transform: translateY(-8px) scale(1.02, .985); opacity: 1; } to { transform: translateY(120px) scale(.94); opacity: 0; } }
+.dr-wrap-shine { display: none; }
+.dr-wrap[data-alive]:not([data-torn]) .dr-wrap-shine { position: absolute; inset: 12% 2.5% 3%; overflow: hidden; display: block; pointer-events: none; }
+.dr-wrap[data-alive] .dr-wrap-shine::after { content: ''; position: absolute; inset: -10% auto -10% 0; width: 46%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .42) 45%, rgb(255 255 255 / .1) 60%, transparent); transform: translateX(-120%); animation: dr-shine 4.6s 1.2s ease-in-out infinite; }
+@keyframes dr-shine { 0%, 62% { transform: translateX(-120%); } to { transform: translateX(240%); } }

@@ -29,7 +29,7 @@ Phantom strikes for two more once their Bed is gone, so break the Bed first and 
 - **Builder**: break what earns before it pays: Alex's Scout, then Furnace, then Beacon.
 - **Miner**: be done before the diamonds. Diamond Armor turns off all your small ones; Warden clears a lane of them. A Creeper into the lane where their folk stand is your best card.
 - **Compleated**: Compleated Steve is the one that finishes you: TNT Blast or a strike on the day he comes. Every creeper and every zombie that dies while a Mycosynth Garden stands is an oil on you, and Glistening Oil takes what is left at 2 health. Finish your trades.
-- **Horrors**: a race of two decks that want the dark. Blood Moon and Spider are your best here. Cave Dweller kills one small mob a turn and is back in the hand before you can answer: do not chase it, strike the player.
+- **Horrors**: a race of two decks that want the dark. Blood Moon and Spider are your best here. Cave Dweller kills one small mob a turn and is back in the hand before you can answer: do not chase it, strike the player. Their Creeper Ambush comes onto a lit square too.
 
 ## Traps
 

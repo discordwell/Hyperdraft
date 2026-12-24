@@ -6,8 +6,7 @@
 // LookaheadParams `fightTurns` and `actions`, the test hooks), as the second game's had no fight cut. Its fellows end in a second or two; the fence over their
 // times names it stuck, then the pool ends its thread and the measure fails with the chunk, never a pass or a wait.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,13 +14,14 @@ import type { KeptChunk, Progress } from "@yard/sim";
 import { ChunkStuck, chunksDir, fenceOf as fenceAt, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
 import { Pool } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-stuck-chunk-"));
+const dir = testDir("yard-stuck-chunk-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const ref = { module: fileURLToPath(new URL("./fixtures/stuck.ts", import.meta.url)), export: "stuck" };
 const spec = parseFlags(["--bot", "p4", "--policy", "prior", "--la-kinds", "card,board", "--la-samples", "1", "--la-horizon", "0"]).spec;
-const arm = (id: string) => ({ id, player: "strongest", added: [], draft: "none" as const, dealAny: [] });
+const arm = (id: string) => ({ id, player: "strongest", added: [], draft: "none" as const });
 const job = (seed: number, planted = false): CensusJob => ({
   game: ref,
   // Both of the rollout's bounds are lifted: with the action cap left, the plant ended by itself on a loaded machine
@@ -105,8 +105,8 @@ describe("a chunk that will not end", () => {
   }, 600_000);
 
   it("a measure whose chunks all end is done, and keeps no job", async () => {
-    const file = join(dir, "census.progress.json");
-    const pool = new Pool(2, null, "stuck-test-clean", { file, tool: "discover:census", game: "stuck" });
+    const file = join(dir, "growth.progress.json");
+    const pool = new Pool(2, null, "stuck-test-clean", { file, tool: "discover:growth", game: "stuck" });
     await pool.all("census", [job(1_000_001), job(1_000_002), job(1_000_003)]);
     await pool.close();
     const p = read(file);

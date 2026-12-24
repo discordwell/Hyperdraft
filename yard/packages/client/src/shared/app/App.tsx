@@ -3,47 +3,45 @@
 // during a replay the player did not start into a skip, so it never lands on a
 // new control.
 
-import { useEffect, useMemo, useRef } from "react";
+import type { HTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
-import type { Frame, FrameResult } from "../layout/screens.ts";
-import { frameFor } from "../layout/screens.ts";
-import { useViewport } from "./viewport.ts";
+import type { Ask, Frame, FormResult } from "../layout/screens.ts";
+import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
+import { useLater } from "./later.tsx";
+import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
+import { ahead } from "../assets/ahead.ts";
+import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
+import { undoes } from "./keys.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
+import { swallowReleaseClick } from "../ui/click.ts";
+import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
+import { aim } from "../ui/aim.ts";
 import { useGlide } from "../ui/glide.ts";
-import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer } from "../ui/Tip.tsx";
-import { PeekLayer } from "../ui/Peek.tsx";
-import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
-import { encounterKey } from "../../encounter/keys.ts";
-import { Hub } from "../../run/hub/Hub.tsx";
-import { Prologue } from "../../run/hub/Prologue.tsx";
-import { Margin } from "../../run/hub/Margin.tsx";
-import { Close } from "../../run/hub/Close.tsx";
-import { Drawers } from "../../run/drawers/Drawers.tsx";
-import { Fence } from "../../run/Fence.tsx";
-import { ActCard, PanelCard } from "../../run/ActCard.tsx";
-import { ActBeat, CutscenePlayer, HealBeat } from "../../run/Seam.tsx";
+import { TipLayer } from "../ui/TipLayer.tsx";
+import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
-import { Over } from "../../run/Over.tsx";
-import { Reward } from "../../run/Reward.tsx";
-import { Room9 } from "../../run/Room9.tsx";
-import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
-import { hubKey, runKey } from "../../run/keys.ts";
-import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
+import { wantPages } from "../wiki/pages.ts";
+import { wiki } from "../wiki/store.ts";
 
 /**
- * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
- * 5.13: resizing "just kind of awkwardly pops in").
+ * The last frame that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
+ * small), the page stays drawn in it under the ask, and comes back as it was the moment the window fits again.
+ * Regression (the YARD kit, 2026-12-19; App.tsx before it): the ask was drawn in place of the whole page, so a phone
+ * turned upright mid-fight unmounted the page, its open drawer and the stage, and turned back the figures walked in again.
  */
-function useFrame(): FrameResult {
-  const v = useViewport();
-  return useMemo(() => frameFor({ w: v.w, h: v.h }), [v.w, v.h]);
+const lastFrame = new WeakMap<object, Frame>();
+
+/** The frame the page is drawn in now, and the ask over it: the last frame that fitted while the window asks, or none before one ever has. */
+export function framing(fit: FormResult, last: Frame | null): { readonly frame: Frame | null; readonly ask: Ask | null } {
+  return fit.ok ? { frame: fit.frame, ask: null } : { frame: last, ask: fit.reason };
 }
 
 /** Whether the system asks for reduced motion (read once: run/parts.tsx `useAnim` reads it the same way). */
@@ -57,39 +55,85 @@ const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebo
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
 export function Screen(props: { readonly frame: Frame }) {
-  return screenNode(useSnap(), props.frame);
-}
-
-function screenNode(snap: Snapshot, frame: Frame) {
-  if (snap.mode === "guided" && snap.screen !== "encounter") return <GuidedEnd />;
+  const snap = useSnap();
+  const frame = props.frame;
+  const guided = snap.mode === "guided" && snap.screen !== "encounter";
+  const run = useLater(BETWEEN, guided || !["encounter", "title", "newRun"].includes(snap.screen));
+  // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
+  const [placeHere, setPlaceHere] = useState(false);
+  const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  // The opening's pictures are known from the start; a run gone on with waits for the others to be.
+  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  useLater(PICTURES, unknown);
+  if (guided) return run === null ? null : <run.GuidedEnd />;
+  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (snap.screen === "title") return <Title />;
+  if (snap.screen === "newRun") return <NewRun />;
+  if (run === null) return null;
   switch (snap.screen) {
-    case "title":
-      return <Title />;
-    case "newRun":
-      return <NewRun />;
-    case "encounter":
-      return <EncounterScreen frame={frame} />;
     case "board":
-      return <Hub frame={frame} />;
+      return <run.Hub frame={frame} />;
     case "reward":
-      return <Reward frame={frame} />;
+      return <run.Reward frame={frame} />;
     case "fence":
-      return <Fence frame={frame} />;
+      return <run.Fence frame={frame} />;
     case "study":
-      return <Study frame={frame} />;
+      return snap.shown?.screen.view === "study" && snap.shown.screen.paid === true ? <run.PaidWork frame={frame} /> : <run.Study frame={frame} />;
     case "room9":
-      return <Room9 />;
+      return <run.Room9 />;
     case "over":
-      return <Over />;
+      return <run.Over />;
   }
 }
+
+/** How long after the page first draws its wiki's file is read. */
+const PAGES_AFTER_MS = 1000;
 
 export function App() {
   const store = useStore();
   const snap = useSnap();
   const fit = useFrame();
+  if (fit.ok) lastFrame.set(store, fit.frame);
+  const { frame: framed, ask } = framing(fit, lastFrame.get(store) ?? null);
+  // Keys go nowhere while the window asks: the page under the ask is out of sight.
+  const asking = useRef(false);
+  asking.current = ask !== null;
   const swallowClick = useRef(false);
+  // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
+  const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  const wikiPart = useLater(WIKI, wikiAsked);
+  const wikiOpen = wikiAsked && wikiPart !== null;
+  useEffect(() => {
+    if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
+  }, [wikiOpen]);
+  // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
+  useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
+  // Its pages are read once what is on screen and the scene behind it have come, so a click on a word finds its page; one
+  // made before asks for them itself.
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => void ahead.settled().then(() => live && wantPages()), PAGES_AFTER_MS);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, []);
+  /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
+  const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
+  // an inert element), so the control that held it is kept and given it again when the ask goes.
+  const heldFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (ask !== null) {
+      const at = document.activeElement;
+      heldFocus.current = at instanceof HTMLElement && box.current?.contains(at) === true ? at : null;
+      return;
+    }
+    const held = heldFocus.current;
+    heldFocus.current = null;
+    if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+  }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
 
@@ -101,7 +145,10 @@ export function App() {
     // Rule 186: the seam's beat between two acts, while it stands (the specs follow it to the office's pin).
     if (snap.seam === null) delete document.body.dataset["seam"];
     else document.body.dataset["seam"] = snap.seam.phase;
-  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase]);
+    // A day with a case of its own, on its morning (the specs go on to the case by the office's door).
+    if (snap.dayCase === null) delete document.body.dataset["morning"];
+    else document.body.dataset["morning"] = "true";
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase, snap.dayCase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
   // run, else the new run's choice.
@@ -117,7 +164,9 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
+      // The wiki open over the page has the keys (wiki/Panel.tsx).
+      if (asking.current || wiki.isOpen()) return;
+      if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
@@ -137,7 +186,7 @@ export function App() {
         e.preventDefault();
         return;
       }
-      if (s.screen === "board" && s.drawer === null && !s.busy && hubKey(e, store, s)) {
+      if (s.screen === "board" && s.drawer === null && !s.busy && BETWEEN.got()?.hubKey(e, store, s) === true) {
         e.preventDefault();
         return;
       }
@@ -151,7 +200,7 @@ export function App() {
       if (e.key === "Escape") {
         // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
         const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
-        if (pending?.choice === "scryPlace" && arrangerOf(store).unpick(pending)) return;
+        if (pending?.choice === "scryPlace" && FIGHT.got()?.arrangerOf(store).unpick(pending) === true) return;
         store.cancel();
         return;
       }
@@ -163,7 +212,7 @@ export function App() {
       }
       if (s.drawer !== null) return;
       const drawer = DRAWER_KEYS[e.key.toLowerCase()];
-      if (s.screen === "encounter" && encounterKey(e, store, s)) {
+      if (s.screen === "encounter" && FIGHT.got()?.encounterKey(e, store, s) === true) {
         e.preventDefault();
         return;
       }
@@ -171,59 +220,113 @@ export function App() {
         store.openDrawer(drawer);
         return;
       }
-      if (runKey(e, store, s)) e.preventDefault();
+      if (BETWEEN.got()?.runKey(e, store, s) === true) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [store]);
 
-  if (!fit.ok)
-    return (
-      <div data-region="landscape" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16 }}>
-        Turn the device to landscape, or widen the window.
-      </div>
-    );
-  const f = fit.frame;
-  return (
-    <div
-      ref={box}
-      data-region="app"
-      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
-      onPointerDownCapture={(e) => {
-        if (!store.interceptsInput()) return;
+  const fight = useLater(FIGHT, snap.beatPanel !== null || snap.actCard !== null);
+  // The opening's first beat freezes the fight, so it starts once that scene stands whole; any later beat, at once.
+  const freezes = snap.prologue?.phase === "freeze";
+  const [stands, setStands] = useState(false);
+  useEffect(() => {
+    setStands(false);
+    if (!freezes || fight === null) return;
+    let gone = false;
+    void ahead.settled().then(() => { if (!gone) setStands(true); });
+    return () => { gone = true; };
+  }, [freezes, fight === null]);
+  const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
+  const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
+  useEffect(() => (box.current === null ? undefined : aim.watch(box.current)), [framed === null]);
+  // One page after another, though what is under a picture or a drawer stood there all along: it has only now come.
+  const turned = JSON.stringify([snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null, snap.drawer, wikiOpen]);
+  useLayoutEffect(() => {
+    if (box.current !== null) aim.arrives(box.current);
+  }, [turned]);
+  if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
+  const f = framed;
+  const on: HTMLAttributes<HTMLDivElement> = {
+    onPointerDownCapture: (e) => {
+      // A press that never clicked (let go off the window) leaves the next one its click.
+      swallowClick.current = false;
+      if (!store.interceptsInput()) {
+        // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
+        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY })) return;
         e.preventDefault();
         e.stopPropagation();
         swallowClick.current = true;
-        store.skip();
-      }}
-      onClickCapture={(e) => {
-        if (!swallowClick.current) return;
-        swallowClick.current = false;
-        e.preventDefault();
+        return;
+      }
+      aim.went({ x: e.clientX, y: e.clientY });
+      // A right click reads what is under it (Tip.tsx) and skips nothing.
+      if (e.pointerType === "mouse" && e.button === 2) return;
+      // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
+      // Nor are the game's wiki and the control that opens it.
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-control=rules]") !== null) return;
+      e.preventDefault();
+      // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
+      if (kindOfPointer(e.pointerType) !== "touch") {
         e.stopPropagation();
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+        swallowClick.current = true;
+        store.skip();
+        return;
+      }
+      // A finger or a pen: a tap skips, on its release; a hold reads the words under it and skips nothing (the touch
+      // rules' reading of a chip during the foes' turn). The press goes on to the anchor under it, whose tap opens
+      // nothing now (Tip.tsx `holdOnly`); what it would press is not pressed (its click is swallowed, and a drag is
+      // not picked up while the replay plays, encounter/drag.ts `startPress`).
+      tips.holdOnly();
+      swallowReleaseClick();
+      replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
+    },
+    onPointerMoveCapture: (e) => {
+      aim.moved({ x: e.clientX, y: e.clientY });
+      const p = replayPress.current;
+      if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
+    },
+    onPointerUpCapture: (e) => {
+      const p = replayPress.current;
+      if (p === null || p.pointerId !== e.pointerId) return;
+      replayPress.current = null;
+      if (performance.now() - p.at < TIP_PRESS_MS && store.interceptsInput()) store.skip();
+    },
+    onPointerCancelCapture: () => { replayPress.current = null; },
+    onClickCapture: (e) => {
+      // A key's click (detail 0) comes from the control the focus is on: nothing has come up under it.
+      if (!swallowClick.current && (e.detail === 0 || aim.click(e.target, e.timeStamp))) return;
+      swallowClick.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    // A finger's long press reads (Tip.tsx); the browser's own menu stays shut over it. A mouse's right click where nothing
+    // is is the browser's.
+    onContextMenu: (e) => {
+      if (inputKind() === "touch") e.preventDefault();
+    },
+  };
+  return (
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
+      <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
-      {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
-      {snap.closing && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <Close frame={f} />
-        </div>
-      )}
-      {snap.prologue !== null && <Prologue p={snap.prologue} />}
-      {snap.actCard !== null && <ActCard card={snap.actCard} />}
+      {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
+      {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
+        // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
+        <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
+      ))}
+      {fight !== null && snap.actCard !== null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
-      {snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
-      {snap.seam?.phase === "act" && <ActBeat next={() => store.advanceSeam()} />}
-      {snap.cutscene !== null && <CutscenePlayer scene={snap.cutscene} frame={f} next={() => store.advanceCutscene()} />}
-      {snap.drawer !== null && <Drawers kind={snap.drawer} />}
-      <Margin />
+      {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
+      {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}
+      {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} next={() => store.advanceCutscene()} />}
+      {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
+      {run !== null && <run.Margin />}
+      </div>
+      {wikiPart !== null && <wikiPart.WikiLayer />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
-      <TipLayer />
-      {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
-      <PeekLayer height={f.size.h} />
+      <TipLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
-    </div>
+    </DesignBox>
   );
 }

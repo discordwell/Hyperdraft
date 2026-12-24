@@ -1,0 +1,333 @@
+{
+  "unit": "kin",
+  "written": "2026-12-19",
+  "rows": [
+    {
+      "id": "kin-1",
+      "name": "Slay the Spire, the reference game's title",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "slay the spire"
+      ],
+      "instead": "the reference game, named in research and never in the game",
+      "why": "Its store page's title [read: kin R46]."
+    },
+    {
+      "id": "kin-2",
+      "name": "Shandalar, the name players and its wiki give MicroProse's 1997 Magic game",
+      "kind": "name",
+      "owner": "a video game (Magic: The Gathering (MicroProse, 1997))",
+      "match": [
+        "shandalar"
+      ],
+      "instead": "a run of Pelagic's own through the sea; Shandalar is also a plane of Magic's, which the titles lists hold",
+      "why": "The game is \"often referred to as Shandalar\" [read: kin R1, R2]."
+    },
+    {
+      "id": "kin-3",
+      "name": "Arzakon, the five-colour planeswalker who is the campaign's last foe",
+      "kind": "character",
+      "owner": "a video game (Magic: The Gathering (MicroProse, 1997))",
+      "match": [
+        "arzakon"
+      ],
+      "instead": "a last foe of Pelagic's own",
+      "why": "The campaign's final antagonist [read: kin R1, R2]."
+    },
+    {
+      "id": "kin-4",
+      "name": "ManaLink, the multiplayer upgrade, and the mana links won in towns that raise the player's life",
+      "kind": "name",
+      "owner": "a video game (Magic: The Gathering (MicroProse, 1997))",
+      "match": [
+        "manalink",
+        "mana link",
+        "mana links"
+      ],
+      "instead": "life raised by what the run wins is the kind's; the name is Shandalar's",
+      "why": "The upgrade and the town rewards [read: kin R1, R4]."
+    },
+    {
+      "id": "kin-5",
+      "name": "Shandalar's run: cards won from foes by ante on a real-time map of five coloured terrains, towns held by colour, five colour wizards who send minions at towns, life from 10 raised by town links",
+      "kind": "mechanic",
+      "owner": "a video game (Magic: The Gathering (MicroProse, 1997))",
+      "match": [],
+      "instead": "a run of fights for cards on a map is the kind's; wagering cards, towns held by colour and the five-wizard order are Shandalar's",
+      "why": "The campaign as its pages describe it [read: kin R1, R3, R4]."
+    },
+    {
+      "id": "kin-6",
+      "name": "Duels of the Planeswalkers, Stainless Games' Magic series",
+      "kind": "name",
+      "owner": "a video game (Magic: The Gathering - Duels of the Planeswalkers 2012)",
+      "match": [
+        "duels of the planeswalkers"
+      ],
+      "instead": "none: a Magic product's name; Pelagic names its own modes",
+      "why": "The 2012 release's store title, the series' name on the MTG Wiki [read: kin R46, R6]."
+    },
+    {
+      "id": "kin-7",
+      "name": "The response timer of Duels of the Planeswalkers: a brief timer after every action, which any player may pause to answer",
+      "kind": "interface",
+      "owner": "a video game (Magic: The Gathering - Duels of the Planeswalkers 2012)",
+      "match": [],
+      "look": "a short timer bar after every action, with a control to pause it and answer",
+      "instead": "a pause in which the player may answer the foe's act is any digital card game's; Duels' timer bar as drawn is its own",
+      "why": "The series' account of its timer [read: kin R5]."
+    },
+    {
+      "id": "kin-8",
+      "name": "Magic Duels, the 2015 successor to Duels of the Planeswalkers",
+      "kind": "name",
+      "owner": "a video game (Magic Duels)",
+      "match": [
+        "magic duels"
+      ],
+      "instead": "none: a Magic product's name",
+      "why": "Its store page's title [read: kin R46, R9]."
+    },
+    {
+      "id": "kin-9",
+      "name": "Forge's Adventure mode, the open-source engine's Shandalar remake",
+      "kind": "name",
+      "owner": "a video game (Forge)",
+      "match": [
+        "forge adventure"
+      ],
+      "instead": "a run of Pelagic's own; \"forge\" alone is a dictionary word and not matched",
+      "why": "The mode's own documentation [read: kin R13]."
+    },
+    {
+      "id": "kin-10",
+      "name": "Mana shards, Forge Adventure's own resource that pays for items and abilities",
+      "kind": "name",
+      "owner": "a video game (Forge)",
+      "match": [
+        "mana shard",
+        "mana shards"
+      ],
+      "instead": "a resource of Pelagic's own words (LN2011)",
+      "why": "Its documentation calls it \"a custom resource created for Adventure Mode\" [read: kin R16]."
+    },
+    {
+      "id": "kin-11",
+      "name": "Hearthstone, and its Dungeon Run mode",
+      "kind": "name",
+      "owner": "a video game (Hearthstone)",
+      "match": [
+        "hearthstone",
+        "dungeon run"
+      ],
+      "common": "a hearth's stone has no place in a deep-sea card game, so the word in Pelagic's text would name Blizzard's card game",
+      "instead": "Pelagic's own words for its game and its run",
+      "why": "The game's and the mode's names [read: kin R18, R19]."
+    },
+    {
+      "id": "kin-12",
+      "name": "Dungeon Run's shape: a 10-card class starter, one of three bundles of three themed cards after each win, passives after rounds 1 and 5, treasures after rounds 3 and 7, eight bosses with hero powers, one loss ends the run",
+      "kind": "mechanic",
+      "owner": "a video game (Hearthstone)",
+      "match": [],
+      "instead": "a small starter grown by picks against harder foes is the kind's; picking bundles of three by class, and its treasures and passives at set rounds, are Dungeon Run's",
+      "why": "The mode's rules [read: kin R19, R22, R48]."
+    },
+    {
+      "id": "kin-13",
+      "name": "Legends of Runeterra, and its Path of Champions mode",
+      "kind": "name",
+      "owner": "a video game (Legends of Runeterra)",
+      "match": [
+        "runeterra",
+        "path of champions"
+      ],
+      "instead": "Pelagic's own words for its game and its run",
+      "why": "The game's and the mode's names [read: kin R23, R24]."
+    },
+    {
+      "id": "kin-14",
+      "name": "Runeterra's attack token, which alternates attack and defence each round, and its spell mana, up to three unspent mana kept for spells",
+      "kind": "mechanic",
+      "owner": "a video game (Legends of Runeterra)",
+      "match": [],
+      "instead": "mana that grows or empties as Magic's does is any card game's; an attack that alternates by round, and unspent mana banked for spells, are Runeterra's",
+      "why": "The game's rules [read: kin R23, R29]."
+    },
+    {
+      "id": "kin-15",
+      "name": "The words \"attack token\" and \"spell mana\", Runeterra's names for the two",
+      "kind": "phrase",
+      "owner": "a video game (Legends of Runeterra)",
+      "match": [
+        "attack token",
+        "spell mana"
+      ],
+      "instead": "Pelagic's own words (LN2011)",
+      "why": "The game's terms [read: kin R23, R25]."
+    },
+    {
+      "id": "kin-16",
+      "name": "Eternal Card Game, Dire Wolf Digital's game",
+      "kind": "name",
+      "owner": "a video game (Eternal Card Game)",
+      "match": [
+        "eternal card game"
+      ],
+      "instead": "none needed: \"eternal\" alone is a dictionary word and not matched",
+      "why": "Its store page's title [read: kin R46]."
+    },
+    {
+      "id": "kin-17",
+      "name": "Eternal's influence and Market: a power card gives one power and one influence of a faction, a card asks for influence apart from its cost, and merchants fetch from a small Market",
+      "kind": "mechanic",
+      "owner": "a video game (Eternal Card Game)",
+      "match": [],
+      "instead": "a source that pays and gates a colour is the kind of rule any card game may hold; influence counted apart from cost, and the Market, are Eternal's",
+      "why": "The game's rules [read: kin R30, R33, R35]."
+    },
+    {
+      "id": "kin-18",
+      "name": "Gwent, and its single-player expansion Rogue Mage",
+      "kind": "name",
+      "owner": "a video game (GWENT: The Witcher Card Game)",
+      "match": [
+        "gwent",
+        "rogue mage"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store pages' titles [read: kin R46, R37]."
+    },
+    {
+      "id": "kin-19",
+      "name": "Gwent's fight: units on two rows scored as points, best of three rounds, ended by passing",
+      "kind": "mechanic",
+      "owner": "a video game (GWENT: The Witcher Card Game)",
+      "match": [],
+      "instead": "none: Pelagic's fight plays like Magic (LN2003)",
+      "why": "The game's rules [read: kin R36]."
+    },
+    {
+      "id": "kin-20",
+      "name": "Mythgard, Rhino Games' card game",
+      "kind": "name",
+      "owner": "a video game (Mythgard)",
+      "match": [
+        "mythgard"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title [read: kin R46, R38]."
+    },
+    {
+      "id": "kin-21",
+      "name": "Mythgard's burn: once a turn a card goes back into the deck for a mana gem of its colour; seven lanes; lane enchantments",
+      "kind": "mechanic",
+      "owner": "a video game (Mythgard)",
+      "match": [],
+      "instead": "a card that can be spent for mana is any card game's; burning into a gem of the card's colour, and seven lanes with enchantments, are Mythgard's",
+      "why": "The game's rules [read: kin R38]."
+    },
+    {
+      "id": "kin-22",
+      "name": "Shadowverse, Cygames' card game",
+      "kind": "name",
+      "owner": "a video game (Shadowverse CCG)",
+      "match": [
+        "shadowverse"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title [read: kin R46, R39]."
+    },
+    {
+      "id": "kin-23",
+      "name": "Shadowverse's evolution points, which evolve a follower, two for the first player and three for the second",
+      "kind": "mechanic",
+      "owner": "a video game (Shadowverse CCG)",
+      "match": [],
+      "instead": "a piece that grows in play is any card game's; evolution points split by turn order are Shadowverse's",
+      "why": "The game's rules [read: kin R39]."
+    },
+    {
+      "id": "kin-24",
+      "name": "The Elder Scrolls: Legends, Bethesda's card game",
+      "kind": "name",
+      "owner": "a video game (The Elder Scrolls: Legends)",
+      "match": [
+        "elder scrolls"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title, its marks dropped [read: kin R46, R41]."
+    },
+    {
+      "id": "kin-25",
+      "name": "The Elder Scrolls: Legends' runes and Prophecy: every 5 health lost breaks a rune and draws a card, and a Prophecy card drawn so may be played at once",
+      "kind": "mechanic",
+      "owner": "a video game (The Elder Scrolls: Legends)",
+      "match": [],
+      "instead": "drawing a card when hurt is any card game's; runes at set health and a free play from them are this game's",
+      "why": "The game's rules [read: kin R41]."
+    },
+    {
+      "id": "kin-26",
+      "name": "Faeria, Abrakam's card game",
+      "kind": "name",
+      "owner": "a video game (Faeria)",
+      "match": [
+        "faeria"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title [read: kin R46, R42]."
+    },
+    {
+      "id": "kin-27",
+      "name": "Faeria's board: a hex map built from land tiles placed by a power wheel, wells that give more mana, creatures that move",
+      "kind": "mechanic",
+      "owner": "a video game (Faeria)",
+      "match": [],
+      "instead": "none: Pelagic's mana is in its deck (LN2003, LN2005)",
+      "why": "The game's rules [read: kin R42]."
+    },
+    {
+      "id": "kin-28",
+      "name": "Inscryption, the card game whose first act is a roguelike",
+      "kind": "name",
+      "owner": "a video game (Inscryption)",
+      "match": [
+        "inscryption"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title [read: kin R46]."
+    },
+    {
+      "id": "kin-29",
+      "name": "Inscryption's fight: creatures paid in blood by sacrificing others, four lanes fought across, a scale tipped five teeth ahead, the foe's next cards shown a turn early",
+      "kind": "mechanic",
+      "owner": "a video game (Inscryption)",
+      "match": [],
+      "instead": "a foe's next play shown early is the foe fork's (LN2029); sacrifice as the cost, lanes across and the scale are Inscryption's",
+      "why": "The game's rules [read: docs/yard/delve/research/deckbuilders.md R6; read: docs/yard/delve/research/deckbuilders.md R7]."
+    },
+    {
+      "id": "kin-30",
+      "name": "Astralight: Pilgrim's Duel, a roguelike that shares its cards with a card game",
+      "kind": "name",
+      "owner": "a video game (Astralight: Pilgrim's Duel)",
+      "match": [
+        "astralight"
+      ],
+      "instead": "Pelagic's own words",
+      "why": "Its store page's title [read: kin R44]."
+    },
+    {
+      "id": "kin-31",
+      "name": "Hearthstone's board: a game opened from a box, cards that slam down, a board with corners to play with, a Taunt minion set in a shield",
+      "kind": "look",
+      "owner": "a video game (Hearthstone)",
+      "match": [],
+      "look": "a tavern table in a box, with clickable corners, cards that slam and shake the board, a guarding minion in a shield",
+      "instead": "a guard drawn on the guarding piece is any card game's cue; the box, the playable corners and the shield frame are Hearthstone's",
+      "why": "The game's account of its board, and its Taunt page [read: kin R18, R20]."
+    }
+  ]
+}

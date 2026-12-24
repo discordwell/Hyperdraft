@@ -67,7 +67,7 @@ function Country({ of }: { of: Colour }) {
     const view: View = { of, canvas, pane, x: 0, u: 0.5, row: pane.closest('[data-window]') ?? row };
     const look = () => {
       view.x = placeIn(pane, document.body).x - placeIn(row, document.body).x;
-      view.u = Math.min(1, view.x / Math.max(1, row.clientWidth));
+      view.u = Math.max(0, Math.min(1, view.x / Math.max(1, row.clientWidth))); // one that stands in a text may begin a little before its row
       paint(view, journey);
     };
     look();

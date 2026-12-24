@@ -7,9 +7,9 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDef, EnemyDef, GameState } from "@yard/core";
 import { actionId, enemyId, observe, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { gameWith, noir } from "./fixtures/first-game.ts";
 import { readFileSync } from "node:fs";
-import { caseOf, edit, enc, flatEvents, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
+import { caseOf, edit, enc, flatEvents, start } from "../../content-noir/test/verify/helpers.ts";
 import { EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, determinize, drunkCost, evaluate, publicModel, searchTurn, simIn } from "../src/index.ts";
 
 /**

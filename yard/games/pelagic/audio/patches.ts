@@ -1,0 +1,511 @@
+// Pelagic's sounds, each a seeded patch drawn with the shared synth (packages/client/tools/audio/synth.ts) and levelled as
+// the shared renderer levels them. No recording and no borrowed sound.
+//
+// Everything is water. Its smallest part is the drop: a bubble leaving a surface rings at one pitch, which bends up as it
+// closes and dies away at once. A small body joining is one drop, a big one the water it pushes aside; food falls as a
+// patter of them; a chain is a scale of them. What is hard is shell and bone, what is alive with light is glass, and
+// weight is a low sine with its body above it, so that a phone plays it too. Every sound goes through the same short room
+// (`Sea`), which is what puts them in one place.
+//
+// The pitches are those of the beds: D minor's five notes, D F G A C. A ladder's ten rungs are two octaves of them.
+//
+// `level` is dB over the bus's peak: a tick of a chain far under it, and a blow above it, so that it drives the limiter
+// and presses the bed down (play.ts `MIX`). A ladder has one take a rung, for the rung is its change; what repeats without
+// one has three.
+
+import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
+import { Synth } from "../../../packages/client/tools/audio/synth.ts";
+import type { Gather, Ladder, One, PelagicSound } from "./cues.ts";
+import { LADDERS, RUNGS, rungOf } from "./cues.ts";
+
+// ---- pitch -----------------------------------------------------------------------------------------------------------------
+
+const D2 = 73.42;
+const D3 = 146.83;
+const D4 = 293.66;
+const D5 = 587.33;
+/** The scale in semitones over D. */
+const FIVE = [0, 3, 5, 7, 10] as const;
+/** The `i`-th note of the scale from `base`, on up through the octaves. */
+const note = (base: number, i: number): number => base * 2 ** (Math.floor(i / 5) + FIVE[((i % 5) + 5) % 5]! / 12);
+const up = (f: number, semitones: number): number => f * 2 ** (semitones / 12);
+
+// ---- the water every sound is in ---------------------------------------------------------------------------------------------
+
+/** The synth in a short, dark room: what is drawn goes out as it is, and again as the water around it gives it back. */
+class Sea extends Synth {
+  override readonly out: AudioNode;
+
+  constructor(s: Synth, wet: number, tail: number) {
+    super(s.ctx, Math.floor(s.rng() * 2 ** 32));
+    const ctx = s.ctx;
+    const dry = ctx.createGain();
+    dry.connect(ctx.destination);
+    this.out = dry;
+    if (wet <= 0) return;
+    // The room's answer: noise that dies away, its highs first, as they do in water.
+    const n = Math.floor(ctx.sampleRate * tail);
+    const ir = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = ir.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      low += (0.5 * (1 - t) ** 2 + 0.03) * (this.rng() * 2 - 1 - low);
+      d[i] = low * Math.exp(-5.5 * t) * Math.min(1, i / (0.006 * ctx.sampleRate));
+    }
+    const room = ctx.createConvolver();
+    room.buffer = ir;
+    const back = ctx.createGain();
+    back.gain.value = wet;
+    dry.connect(room).connect(back).connect(ctx.destination);
+  }
+
+  /**
+   * Noise as heavy as a tone of the same `peak`: a narrow or low band holds little of the noise's power, so it is raised by
+   * what the band leaves out.
+   */
+  private lift(type: BiquadFilterType, freq: number, q: number): number {
+    return type === "bandpass" ? Math.min(9, Math.sqrt((9000 * q) / freq)) : type === "lowpass" ? Math.min(6, Math.sqrt(9000 / freq)) : 1;
+  }
+
+  override burst(o: Parameters<Synth["burst"]>[0]): void {
+    super.burst({ ...o, peak: (o.peak ?? 1) * this.lift(o.type, Math.sqrt(o.freq * (o.to ?? o.freq)), o.q ?? 0.707) });
+  }
+
+  /** One drop: a bubble's ring, bending up from `f` by `bend` as it closes. */
+  drop(at: number, f: number, dur: number, peak = 1, bend = 1.28): void {
+    this.tone({ type: "sine", freq: this.vary(f, 0.004), to: f * bend, at, dur, peak, attack: 0.002 });
+    this.tone({ type: "sine", freq: f * 2.02, to: f * 2 * bend, at, dur: dur * 0.45, peak: peak * 0.22, attack: 0.001 });
+  }
+
+  /** Water moving: noise in a band that slides, swelling for `lead` of its length and dying for the rest. */
+  rush(at: number, dur: number, from: number, to: number, peak = 1, lead = 0.35, q = 0.9): void {
+    const n = this.noise(at, dur);
+    this.chain(n, this.filter("bandpass", this.vary(from, 0.05), q, { to: this.vary(to, 0.05), at, until: at + dur }), this.swell(at, dur * lead, 0, dur * (1 - lead) - 0.002, peak * this.lift("bandpass", Math.sqrt(from * to), q)));
+  }
+
+  /** Weight: a low sine that falls, its body above it and a knock, so a small speaker still sounds the blow. */
+  boom(at: number, f: number, dur: number, peak = 1, knock = 0.6): void {
+    const body = Math.max(210, f * 2.6);
+    this.tone({ type: "sine", freq: this.vary(f, 0.04), to: f * 0.55, at, dur, peak: peak * 0.5, attack: 0.003 });
+    this.tone({ type: "triangle", freq: this.vary(body, 0.03), to: body * 0.5, at, dur: dur * 0.55, peak: peak * 0.6, attack: 0.002 });
+    this.burst({ at, dur: Math.min(0.09, dur * 0.35), type: "bandpass", freq: Math.max(480, f * 7), to: 300, q: 0.9, attack: 0.001, peak: peak * knock });
+  }
+
+  /**
+   * The press of deep water after a blow, for `dur`: so low that it is felt more than heard. It also holds the limiter
+   * down (play.ts `MIX`), so the bed gives way for as long as this lasts, on a speaker too small to sound it as well.
+   */
+  press(at: number, dur: number, peak = 1): void {
+    this.chain(this.osc("sine", 40, at, dur, 33), this.swell(at, 0.03, dur * 0.45, dur * 0.55 - 0.03, peak));
+  }
+
+  /** A swallow: the note goes down the throat and comes up closed, and the mouth shapes it, from open to shut to open. */
+  glup(at: number, f: number, dur: number, peak = 1): void {
+    const env = this.swell(at, dur * 0.1, dur * 0.4, dur * 0.48, peak);
+    const o = this.ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(f * 1.25, at);
+    o.frequency.exponentialRampToValueAtTime(f * 0.66, at + dur * 0.45);
+    o.frequency.exponentialRampToValueAtTime(f * 1.5, at + dur * 0.95);
+    o.start(at);
+    o.stop(at + dur + 0.02);
+    const mouth = this.filter("bandpass", 820, 3.2);
+    mouth.frequency.setValueAtTime(this.vary(820, 0.08), at);
+    mouth.frequency.exponentialRampToValueAtTime(300, at + dur * 0.42);
+    mouth.frequency.exponentialRampToValueAtTime(this.vary(1150, 0.08), at + dur * 0.95);
+    o.connect(mouth);
+    this.chain(o, this.filter("lowpass", f * 2, 0.7), env);
+    const lips = this.ctx.createGain();
+    lips.gain.value = 1.7;
+    mouth.connect(lips).connect(env);
+    this.burst({ at: at + dur * 0.4, dur: dur * 0.3, type: "bandpass", freq: 620, to: 1500, q: 4, attack: 0.006, peak: peak * 0.5 });
+  }
+
+  /** Teeth through something soft: a tear of wet grains and the lips after it. */
+  bite(at: number, dur: number, peak = 1): void {
+    this.grains({ at, span: dur, count: Math.max(5, Math.round(dur * 150)), dur: [0.006, 0.018], freq: [650, 2300], q: 4, db: [-9, 0], accel: 0.8 });
+    this.burst({ at, dur: dur * 0.9, type: "bandpass", freq: this.vary(1300, 0.1), to: 520, q: 1.6, attack: 0.002, peak: peak * 0.8 });
+  }
+
+  /** Shell and bone: a short hollow knock with a ring that is no chord. */
+  shell(at: number, f: number, dur: number, peak = 1): void {
+    const g = this.vary(f, 0.02);
+    this.modal(at, [
+      { f: g, decay: dur, amp: peak * 0.7 },
+      { f: g * 2.32, decay: dur * 0.6, amp: peak * 0.42 },
+      { f: g * 4.25, decay: dur * 0.32, amp: peak * 0.26 },
+      { f: g * 6.6, decay: dur * 0.18, amp: peak * 0.14 },
+    ]);
+    this.burst({ at, dur: 0.012, type: "bandpass", freq: Math.min(5200, g * 9), q: 0.8, attack: 0.0006, peak: peak * 0.4 });
+  }
+
+  /** A living light: glass, touched. */
+  glass(at: number, f: number, dur: number, peak = 1): void {
+    this.tone({ type: "sine", freq: f, at, dur, peak, attack: 0.004 });
+    this.tone({ type: "sine", freq: f * 1.004, at, dur: dur * 0.9, peak: peak * 0.5, attack: 0.012 });
+    this.tone({ type: "sine", freq: f * 2.76, at, dur: dur * 0.35, peak: peak * 0.22, attack: 0.002 });
+  }
+
+  /** A held low voice: two saws a hair apart behind a filter that opens to `open` times the note and closes. */
+  voice(at: number, dur: number, f: number, to: number, peak = 1, open = 5, lead = 0.4): void {
+    const lp = this.filter("lowpass", f * 1.6, 1.1);
+    lp.frequency.setValueAtTime(f * 1.6, at);
+    lp.frequency.exponentialRampToValueAtTime(f * open, at + dur * lead);
+    lp.frequency.exponentialRampToValueAtTime(f * 1.4, at + dur);
+    for (const m of [0.996, 1.005]) this.osc("sawtooth", f * m, at, dur, to * m).connect(lp);
+    this.chain(lp, this.swell(at, dur * lead, 0, dur * (1 - lead), peak * 0.5));
+  }
+
+  /** A great animal far off: one breath, its pitch going where `path` says, [part of the length, Hz]. */
+  call(at: number, dur: number, path: readonly (readonly [number, number])[], peak = 1): void {
+    const lp = this.filter("lowpass", Math.max(...path.map(([, f]) => f)) * 4, 0.7);
+    for (const [m, a] of [[1, 1], [2, 0.45], [3, 0.2]] as const) {
+      const o = this.ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(path[0]![1] * m, at);
+      for (const [t, f] of path.slice(1)) o.frequency.exponentialRampToValueAtTime(f * m, at + dur * t);
+      const depth = this.ctx.createGain();
+      depth.gain.value = path[0]![1] * m * 0.008;
+      this.osc("sine", 5.1, at, dur).connect(depth).connect(o.frequency);
+      const g = this.ctx.createGain();
+      g.gain.value = a;
+      o.start(at);
+      o.stop(at + dur + 0.02);
+      o.connect(g).connect(lp);
+    }
+    this.chain(lp, this.swell(at, dur * 0.22, dur * 0.3, dur * 0.46, peak * 0.6));
+  }
+
+  /** Bubbles going up: `n` drops over `span`, higher and thinner as they go. */
+  bubbles(at: number, span: number, n: number, from: number, to: number, peak = 1): void {
+    for (let i = 0; i < n; i++) {
+      const u = (i + this.rng() * 0.7) / n;
+      this.drop(at + span * u, from * (to / from) ** u * this.between(0.86, 1.16), this.between(0.03, 0.075), peak * (1 - 0.6 * u) * this.between(0.5, 1), 1.4);
+    }
+  }
+
+  /** A drop with no octave: the note `i` of the scale in every octave at once, loudest in the middle, so the next one is always higher. */
+  endless(at: number, i: number, dur: number, peak = 1): void {
+    for (let k = -1; k < 5; k++) {
+      const f = note(D3, i % 5) * 2 ** k;
+      const w = Math.exp(-0.5 * (Math.log2(f / 1000) / 0.95) ** 2);
+      if (w > 0.04) this.drop(at, f, dur * (1.25 - k * 0.12), peak * w * 0.7, 1.16);
+    }
+  }
+
+  /** Water rising and falling away with a chord in it: the crest of a long chain, `size` 1 to 5. */
+  wave(dur: number, size: number): void {
+    const crest = dur * 0.46;
+    const n = this.noise(0, dur);
+    const lp = this.filter("lowpass", 260, 0.6);
+    lp.frequency.setValueAtTime(260, 0);
+    lp.frequency.exponentialRampToValueAtTime(1300 + size * 750, crest);
+    lp.frequency.exponentialRampToValueAtTime(220, dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.1, 0);
+    g.gain.linearRampToValueAtTime(1.9, crest);
+    g.gain.setTargetAtTime(0, crest, (dur - crest) / 4);
+    this.chain(n, this.filter("highpass", 130, 0.6), lp, g);
+    for (const [k, s] of [0, 7, 12, 15, 19, 24, 31].slice(0, size + 2).entries()) {
+      const f = up(D3, s);
+      const lead = crest * (0.55 + 0.06 * k);
+      this.chain(this.osc("triangle", f, 0, dur), this.swell(0, lead, crest - lead + 0.04, dur - crest - 0.06, 0.13));
+      this.chain(this.osc("sine", f * 2.003, 0, dur), this.swell(0, lead, crest - lead + 0.04, (dur - crest) * 0.7, 0.05));
+    }
+    const drops = 6 + size * 7;
+    for (let i = 0; i < drops; i++) {
+      const u = i / drops;
+      this.endless(crest * 1.25 * u ** 0.8, i, 0.11, 0.12 + 0.2 * u);
+    }
+    if (size >= 4) this.boom(crest, 58, 0.9, 0.5);
+  }
+}
+
+// ---- the table ---------------------------------------------------------------------------------------------------------------
+
+type Draw = (s: Sea) => void;
+/** A patch `ms` long in the sea's room: `wet` how much of the room, `tail` how long it answers, in seconds. */
+const fx = (ms: number, level: number, draw: Draw, variants: 1 | 2 | 3 = 3, wet = 0.5, tail = 0.45): Patch => ({ ms, variants, level, draw: (s) => draw(new Sea(s, wet, tail)) });
+
+/** A ladder: `draw` at each rung's pitch, from `base` up. */
+const RUNG: Readonly<Record<Ladder, { readonly ms: number; readonly level: number; readonly base: number; readonly draw: (s: Sea, f: number) => void }>> = {
+  // A card comes to hand: a flick of a fin and a drop.
+  draw: { ms: 260, level: -10, base: D5, draw: (s, f) => { s.rush(0, 0.1, 3400, 1500, 1, 0.25, 1.4); s.drop(0.045, f, 0.09, 0.5, 1.2); } },
+  // A little one slips in: two quick drops an octave apart.
+  "join.small": { ms: 320, level: -8, base: D5, draw: (s, f) => { s.drop(0, f, 0.11); s.drop(0.052, f * 2, 0.07, 0.5); s.rush(0, 0.08, 1800, 3000, 0.25); } },
+  // A grown fish: a rounder drop with a body, and the water closing after it.
+  "join.mid": { ms: 460, level: -7, base: D4, draw: (s, f) => { s.drop(0, f, 0.22, 1, 1.18); s.tone({ type: "triangle", freq: f / 2, to: f * 0.56, at: 0, dur: 0.16, peak: 0.6, attack: 0.004 }); s.rush(0.01, 0.2, 500, 1300, 0.26, 0.3); s.drop(0.09, f * 2, 0.08, 0.3); } },
+  // One of the great ones: the water it pushes aside, its own low note, and what it leaves bubbling.
+  "join.big": { ms: 900, level: -3, base: D3, draw: (s, f) => { s.boom(0, 62, 0.42, 0.9, 0.4); s.rush(0, 0.5, 220, 900, 0.4, 0.3, 0.7); s.drop(0.02, f, 0.44, 0.9, 1.1); s.tone({ type: "triangle", freq: f * 1.5, at: 0.05, dur: 0.4, peak: 0.35, attack: 0.03 }); s.bubbles(0.24, 0.42, 7, 380, 1100, 0.4); } },
+  // A line of a card happens: the smallest thing there is.
+  sounds: { ms: 200, level: -10, base: D5, draw: (s, f) => { s.drop(0, f * 1.5, 0.05, 1, 1.12); } },
+  eat: { ms: 340, level: -7, base: D4, draw: (s, f) => { s.bite(0, 0.07, 0.9); s.glup(0.07, f * 0.8, 0.15, 1); s.drop(0.2, f * 2, 0.05, 0.35, 1.5); } },
+  // Whole, not chewed: a deeper throat and nothing before it but the water going in.
+  gulp: { ms: 420, level: -8, base: D3, draw: (s, f) => { s.rush(0, 0.12, 1500, 380, 0.7, 0.6, 1.4); s.glup(0.075, f * 1.15, 0.23, 1.2); s.drop(0.29, f * 3, 0.05, 0.3, 1.5); } },
+  grow: { ms: 460, level: -13, base: D4, draw: (s, f) => {
+    // Something stretching: the note swells a fifth with a wobble in it.
+    for (const [m, a, t] of [[1, 0.8, "triangle"], [2, 0.25, "sine"]] as const) {
+      const o = s.osc(t, f * m, 0, 0.3, f * m * 1.5);
+      const depth = s.ctx.createGain();
+      depth.gain.value = f * m * 0.03;
+      s.osc("sine", 17, 0, 0.3).connect(depth).connect(o.frequency);
+      s.chain(o, s.swell(0, 0.16, 0.03, 0.11, a));
+    }
+    s.drop(0.27, f * 3, 0.06, 0.3);
+  } },
+  // Food falls: three crumbs, each lower.
+  drop: { ms: 340, level: -8.5, base: D5, draw: (s, f) => { for (const [i, m] of [1, 0.749, 0.5].entries()) s.drop(i * s.vary(0.042, 0.2), f * m, 0.07, 0.9 - i * 0.15, 0.93); s.burst({ at: 0.09, dur: 0.09, type: "lowpass", freq: 420, attack: 0.02, peak: 0.35 }); } },
+  // Something dies and goes down: the note sinks an octave as its last air goes up.
+  sink: { ms: 640, level: -10, base: D4, draw: (s, f) => { s.tone({ type: "triangle", freq: f * 1.3, to: f * 0.5, at: 0, dur: 0.42, peak: 0.8, attack: 0.008 }); s.rush(0, 0.36, 900, 240, 0.2, 0.2); s.bubbles(0.12, 0.3, 5, 700, 1900, 0.3); } },
+  hit: { ms: 260, level: -3.5, base: D4, draw: (s, f) => { s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1700, q: 0.8, attack: 0.0006, peak: 0.9 }); s.tone({ type: "triangle", freq: f * 1.5, to: f * 0.75, at: 0, dur: 0.13, peak: 1, attack: 0.001 }); s.boom(0, 130, 0.1, 0.5); } },
+  // Muscle drawn tight.
+  pump: { ms: 360, level: -10, base: D3, draw: (s, f) => {
+    const trem = s.ctx.createGain();
+    trem.gain.value = 0.6;
+    const depth = s.ctx.createGain();
+    depth.gain.value = 0.4;
+    s.osc("sine", 31, 0, 0.26).connect(depth).connect(trem.gain);
+    const o = s.osc("sawtooth", f, 0, 0.26, f * 1.335);
+    s.chain(o, s.filter("lowpass", f * 3, 2, { to: f * 7, at: 0, until: 0.24 }), trem, s.swell(0, 0.17, 0.02, 0.06, 0.9));
+  } },
+  mana: { ms: 460, level: -11, base: D5, draw: (s, f) => { s.glass(0, f, 0.34, 0.9); s.tone({ type: "sine", freq: f / 2, at: 0, dur: 0.24, peak: 0.5, attack: 0.02 }); } },
+  // A nettle: a prick and the fizz under it.
+  sting: { ms: 240, level: -6, base: D5, draw: (s, f) => {
+    s.burst({ at: 0, dur: 0.006, type: "highpass", freq: 3200, attack: 0.0004, peak: 0.8 });
+    const am = s.ctx.createGain();
+    am.gain.value = 0.5;
+    const depth = s.ctx.createGain();
+    depth.gain.value = 0.5;
+    s.osc("square", 67, 0, 0.14).connect(depth).connect(am.gain);
+    s.chain(s.osc("sawtooth", f * 1.5, 0, 0.14, f * 1.42), s.filter("bandpass", f * 3, 1.6), am, s.env(0, 0.002, 0.14, 0.9));
+  } },
+  hurt: { ms: 300, level: -4, base: D3, draw: (s, f) => { s.burst({ at: 0, dur: 0.07, type: "lowpass", freq: 900, attack: 0.001, peak: 0.9 }); for (const m of [1.5, 1.59]) s.tone({ type: "triangle", freq: f * m, to: f * m * 0.86, at: 0, dur: 0.17, peak: 0.6, attack: 0.003 }); } },
+};
+
+const GATHER: { readonly [K in Gather]: Patch } = {
+  ...(Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`spray.${i}`, fx(320, -12, (s) => s.endless(0, i, 0.13), 2)])) as Record<`spray.${0 | 1 | 2 | 3 | 4}`, Patch>),
+  // A scale in one breath, each run taking up where the last leaves off: [starts, lasts, notes, the first note].
+  ...(Object.fromEntries(
+    ([[0.05, 0.26, 4, 3], [0.3, 0.42, 8, 7], [0.7, 0.62, 14, 15], [1.3, 0.95, 26, 29]] as const).map(([from, lasts, n, first], k) => [
+      `run.${k + 1}`,
+      fx((from + lasts) * 1000 + 420, [-9, -8, -7, -5][k]!, (s) => {
+        s.rush(0, from + lasts * 1.1, 260, 900 + k * 500, 0.22, 0.8);
+        for (let i = 0; i < n; i++) s.endless(from + lasts * (i / n) ** 0.92, first + i, 0.1, 0.5 + (0.5 * i) / n);
+      }, 1),
+    ]),
+  ) as Record<`run.${1 | 2 | 3 | 4}`, Patch>),
+  "wash.1": fx(1500, -12, (s) => s.wave(1.4, 1), 1, 0.4, 0.6),
+  "wash.2": fx(1900, -10, (s) => s.wave(1.8, 2), 1, 0.4, 0.6),
+  "wash.3": fx(2500, -8, (s) => s.wave(2.4, 3), 1, 0.4, 0.7),
+  "wash.4": fx(3200, -6, (s) => s.wave(3.1, 4), 1, 0.4, 0.8),
+  "wash.5": fx(4200, -4, (s) => s.wave(4, 5), 2, 0.4, 0.9),
+};
+
+/** A run of small shells, one catch counted: `n` of them, each higher or lower than the last. */
+const clinks = (s: Sea, n: number, first: number, step: number): void => {
+  for (let i = 0; i < n; i++) s.shell(i * s.vary(0.052, 0.12), note(D5, first + i * step), 0.08, 0.9 - i * 0.06);
+};
+/** A jet of ink: the burst out of her, its weight, and the cloud opening. */
+const jet = (s: Sea, dur: number, deep: number): void => {
+  s.burst({ at: 0, dur: dur * 0.5, type: "bandpass", freq: 1100, to: 240, q: 0.8, attack: 0.004 });
+  s.boom(0, deep, dur * 0.6, 0.8);
+  s.rush(dur * 0.12, dur * 0.85, 420, 130, 0.9, 0.3, 0.7);
+  s.bubbles(dur * 0.2, dur * 0.6, Math.round(6 * dur + 4), 260, 700, 0.35);
+};
+/** Something heavy meets something: the water it drives before it, the blow, and what flies off. */
+const blow = (s: Sea, f: number, dur: number, lead: number): void => {
+  s.rush(0, lead + 0.05, 300, 1100, 0.6, 0.85);
+  s.boom(lead, f, dur, 1);
+  s.burst({ at: lead, dur: 0.05 + dur * 0.15, type: "bandpass", freq: 1500, to: 500, q: 0.7, attack: 0.001, peak: 0.5 });
+};
+/** Her hunter's heart, or the hunt's: two low knocks. */
+const heart = (s: Sea, at: number, peak: number): void => {
+  s.boom(at, 58, 0.15, peak, 0.05);
+  s.boom(at + 0.17, 50, 0.17, peak * 0.7, 0.05);
+};
+
+const ONE: { readonly [K in One]: Patch } = {
+  // ---- her turn
+  "turn.start": fx(620, -9, (s) => { s.rush(0, 0.42, 350, 1100, 0.45, 0.5); s.drop(0.05, D4, 0.2, 0.8, 1.1); s.drop(0.17, up(D4, 7), 0.24, 0.8, 1.1); }, 2),
+  // The light goes: a fifth falls to its root and the water closes in.
+  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.16, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
+  "card.play": fx(280, -9, (s) => { s.rush(0, 0.12, 900, 2300, 0.7, 0.4); s.boom(0.015, 150, 0.11, 0.6); s.drop(0.05, 440, 0.07, 0.5); }),
+  // A stone set down in silt, and what it gives opening.
+  lay: fx(820, -8, (s) => { s.shell(0, 196, 0.16, 0.9); s.boom(0, 95, 0.16, 0.5); s.grains({ at: 0.02, span: 0.22, count: 22, dur: [0.006, 0.02], freq: [500, 1800], q: 1.2, db: [-22, -12] }); for (const [f, a] of [[D3, 0.5], [up(D3, 7), 0.42], [D4, 0.3]] as const) s.chain(s.osc("triangle", f, 0.04, 0.62), s.swell(0.04, 0.2, 0.08, 0.34, a)); }),
+  unlay: fx(560, -10, (s) => { for (const [f, a] of [[D4, 0.5], [up(D3, 7), 0.4]] as const) s.chain(s.osc("triangle", f, 0, 0.32, f * 0.75), s.swell(0, 0.03, 0.05, 0.24, a)); s.shell(0.24, 160, 0.1, 0.6); }, 2),
+  leave: fx(420, -9, (s) => { s.rush(0, 0.26, 500, 2600, 0.9, 0.55); s.drop(0.12, D4, 0.1, 0.5, 1.9); }),
+  rise: fx(560, -9, (s) => { for (const [i, k] of [0, 3, 5].entries()) s.drop(i * 0.075, note(D4, k), 0.12, 0.8, 1.35); s.rush(0.05, 0.3, 600, 2200, 0.5, 0.6); }),
+  // Too many in one place: bodies squeezed past each other.
+  room: fx(440, -9, (s) => { s.glup(0, 150, 0.17, 0.9); s.glup(0.11, 205, 0.15, 0.8); s.burst({ at: 0.02, dur: 0.2, type: "bandpass", freq: 420, to: 900, q: 7, attack: 0.05, peak: 0.9 }); }),
+  "eat.big": fx(760, -4, (s) => { for (const [i, at] of [0, 0.13, 0.25].entries()) s.bite(at, 0.08, 0.9 - i * 0.1); s.glup(0.31, 128, 0.27, 1.5); s.bubbles(0.52, 0.12, 3, 420, 800, 0.35); }),
+  "vent.small": fx(620, -6, (s) => { s.rush(0, 0.46, 320, 1900, 1, 0.3, 0.7); s.boom(0, 84, 0.3, 0.6); s.bubbles(0.05, 0.36, 9, 260, 900, 0.4); }),
+  // The chimney opens: a roar with a boil in it.
+  "vent.big": fx(1300, 1, (s) => { s.press(0.04, 0.8, 0.6); s.boom(0, 56, 0.7, 1); s.rush(0, 1.05, 210, 1500, 1.1, 0.22, 0.6); s.burst({ at: 0.03, dur: 0.8, type: "highpass", freq: 2400, attack: 0.12, peak: 0.22 }); s.bubbles(0.06, 0.85, 26, 170, 800, 0.6); }, 2, 0.5, 0.7),
+  "hit.heavy": fx(520, -2, (s) => { blow(s, 78, 0.34, 0.012); s.shell(0.012, 240, 0.12, 0.45); }),
+  // The sting does its work: three throbs, each weaker and lower.
+  stung: fx(560, -8, (s) => { for (let i = 0; i < 3; i++) { const at = i * 0.115; s.chain(s.osc("sawtooth", 330 * 0.9 ** i, at, 0.1), s.filter("bandpass", 950 * 0.85 ** i, 2.2), s.env(at, 0.004, 0.13, 0.9 - i * 0.22)); s.boom(at, 120, 0.09, 0.4 - i * 0.1); } }),
+  // Light in the eyes: glass going round.
+  dazzle: fx(760, -9, (s) => { for (const [i, k] of [10, 13, 11, 14, 12].entries()) s.glass(i * 0.052, note(D4, k), 0.36, 0.7); const o = s.osc("sine", note(D4, 10), 0.05, 0.5); const d = s.ctx.createGain(); d.gain.value = 90; s.osc("sine", 9, 0.05, 0.5).connect(d).connect(o.frequency); s.chain(o, s.swell(0.05, 0.08, 0.1, 0.32, 0.3)); }, 2),
+  look: fx(620, -12, (s) => { s.tone({ type: "sine", freq: D5 * 2, at: 0, dur: 0.16, peak: 0.8, attack: 0.004 }); s.tone({ type: "sine", freq: up(D5 * 2, 7), at: 0.13, dur: 0.3, peak: 0.7, attack: 0.004 }); }, 2, 0.9, 0.5),
+  // It does its own trick: a flick, and its two-note call.
+  act: fx(520, -8, (s) => { s.rush(0, 0.08, 700, 1700, 0.5); s.glup(0, 240, 0.12, 0.6); s.tone({ type: "triangle", freq: up(D4, 7), at: 0.1, dur: 0.12, peak: 0.8, attack: 0.008 }); s.tone({ type: "triangle", freq: D5, to: D5 * 1.02, at: 0.2, dur: 0.2, peak: 0.9, attack: 0.008 }); }),
+  stones: fx(820, -7, (s) => { for (const [i, k] of [5, 8, 6, 10].entries()) { s.shell(i * 0.095, note(D3, k), 0.12, 0.6); s.glass(i * 0.095, note(D4, k), 0.42, 0.45); } }, 1),
+  // Suckers taking hold, one after another, and the arm closing.
+  arm: fx(640, -9, (s) => { for (const [i, f] of [920, 720, 580, 460, 380].entries()) s.drop(i * 0.05, f, 0.04, 0.8, 0.72); s.chain(s.osc("triangle", D3, 0.16, 0.36), s.swell(0.16, 0.12, 0.05, 0.18, 0.7)); }, 2),
+  aside: fx(380, -12, (s) => { s.rush(0, 0.2, 1500, 800, 0.8, 0.5); s.shell(0.16, 260, 0.06, 0.5); }, 2),
+  // The young one is grown: its own scale, up to the light.
+  grown: fx(1250, -5, (s) => { for (const [i, st] of [0, 5, 12, 17, 24].entries()) s.drop(i * 0.085, up(D4, st), 0.2, 0.8, 1.08); for (const st of [0, 7, 12, 14]) s.chain(s.osc("triangle", up(D4, st), 0.3, 0.75), s.swell(0.3, 0.16, 0.12, 0.46, 0.24)); s.glass(0.43, up(D5, 24), 0.6, 0.35); s.rush(0, 0.5, 400, 1900, 0.35, 0.8); }, 1),
+  spend: fx(380, -11, (s) => { s.rush(0, 0.24, 1600, 420, 0.8, 0.25); s.drop(0.12, 260, 0.1, 0.6, 0.75); }),
+  // ---- her ink: more of it each time, and three clouds that are light, breath and heat
+  "ink.small": fx(620, -6, (s) => jet(s, 0.42, 92)),
+  "ink.mid": fx(900, -4, (s) => jet(s, 0.66, 74), 2),
+  "ink.big": fx(1300, -2, (s) => jet(s, 1, 56), 2, 0.5, 0.7),
+  "cloud.flash": fx(1100, -6, (s) => { s.burst({ at: 0, dur: 0.05, type: "highpass", freq: 3000, attack: 0.0008, peak: 0.9 }); for (const [i, k] of [10, 11, 13, 15].entries()) s.glass(i * 0.012, note(D4, k), 0.8 - i * 0.08, 0.6); s.grains({ at: 0.04, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [3500, 7500], q: 9, db: [-20, -8], accel: 1.5 }); }, 2),
+  "cloud.ghost": fx(1500, -7, (s) => {
+    // A breath with a note in it, and the note sagging.
+    const n = s.noise(0, 1.2);
+    for (const [f, a] of [[D4, 5], [up(D4, 3), 3.6], [up(D4, 10), 2.6]] as const) s.chain(n, s.filter("bandpass", f, 26, { to: f * 0.94, at: 0.3, until: 1.2 }), s.swell(0, 0.34, 0.2, 0.62, a));
+    s.call(0, 1.2, [[0, up(D4, 7)], [0.4, up(D4, 10)], [1, D4]], 0.4);
+  }, 2, 0.9, 0.8),
+  "cloud.scald": fx(1100, -6, (s) => { s.burst({ at: 0, dur: 0.75, type: "highpass", freq: 3600, attack: 0.012, peak: 0.4 }); s.grains({ at: 0, span: 0.8, count: 90, dur: [0.003, 0.012], freq: [1500, 6000], q: 2, db: [-14, -1], accel: 1.35 }); s.boom(0, 88, 0.35, 0.5); s.bubbles(0.03, 0.7, 24, 300, 850, 0.5); }, 2),
+  "cloud.plain": fx(760, -9, (s) => { s.rush(0, 0.6, 700, 180, 1, 0.3, 0.7); s.bubbles(0.1, 0.35, 5, 260, 520, 0.4); }, 2),
+  // ---- the round
+  // A kin puts itself in the way: a shell turned to the blow.
+  block: fx(420, -7, (s) => { s.rush(0, 0.1, 420, 900, 0.6, 0.8); s.shell(0.05, 330, 0.12, 0.8); s.shell(0.085, 262, 0.14, 0.8); s.boom(0.05, 105, 0.13, 0.5); }),
+  "strike.light": fx(320, -7, (s) => { blow(s, 135, 0.13, 0.02); }),
+  "strike.mid": fx(480, -3, (s) => { blow(s, 92, 0.26, 0.025); s.tone({ type: "triangle", freq: D3, to: D2, at: 0.025, dur: 0.24, peak: 0.4, attack: 0.002 }); }),
+  "strike.heavy": fx(1100, 5, (s) => { s.press(0.05, 0.7, 0.85); blow(s, 60, 0.75, 0.04); s.tone({ type: "triangle", freq: D3, to: D2 * 0.75, at: 0.04, dur: 0.6, peak: 0.6, attack: 0.002 }); s.grains({ at: 0.05, span: 0.3, count: 34, dur: [0.005, 0.02], freq: [350, 1600], q: 1.4, db: [-14, -4], accel: 1.5 }); s.bubbles(0.3, 0.55, 12, 220, 900, 0.35); }, 3, 0.6, 0.8),
+  // On a kin: closer, and its shell gives.
+  "blow.light": fx(320, -7, (s) => { s.boom(0, 150, 0.12, 0.8); s.shell(0, 410, 0.06, 0.5); s.grains({ at: 0, span: 0.07, count: 12, dur: [0.003, 0.009], freq: [900, 2600], q: 2, db: [-10, -2] }); }),
+  "blow.heavy": fx(640, 2, (s) => { s.press(0.01, 0.42, 0.55); s.boom(0, 84, 0.34, 1); s.shell(0, 290, 0.1, 0.6); s.grains({ at: 0, span: 0.2, count: 34, dur: [0.004, 0.016], freq: [500, 2300], q: 1.8, db: [-9, 0], accel: 1.3 }); }),
+  // It holds: one hard, whole note that rings.
+  "guard.holds": fx(620, -5, (s) => { s.shell(0, D4, 0.42, 1); s.shell(0, up(D4, 7), 0.3, 0.5); s.boom(0, 112, 0.13, 0.6); }),
+  // It does not: the same shell breaks, and its note goes down with it.
+  "guard.dies": fx(1000, -3, (s) => { s.shell(0, D4 * 0.94, 0.09, 0.9); s.boom(0, 80, 0.3, 0.8); s.grains({ at: 0.01, span: 0.26, count: 48, dur: [0.004, 0.02], freq: [600, 3400], q: 2.2, db: [-10, 0], accel: 1.4 }); s.tone({ type: "triangle", freq: D4 * 0.94, to: D2, at: 0.06, dur: 0.62, peak: 0.7, attack: 0.01 }); s.bubbles(0.3, 0.45, 8, 480, 1400, 0.35); }),
+  // Maren herself: soft, close, and wrong in the ear after.
+  "maren.light": fx(460, -4, (s) => { s.boom(0, 100, 0.22, 1); s.burst({ at: 0, dur: 0.12, type: "lowpass", freq: 700, attack: 0.002, peak: 0.8 }); for (const f of [466, 494]) s.tone({ type: "sine", freq: f, to: f * 0.9, at: 0.01, dur: 0.24, peak: 0.3, attack: 0.006 }); }),
+  "maren.heavy": fx(1150, 5, (s) => { s.press(0.01, 0.75, 0.7); s.boom(0, 64, 0.55, 1.1); s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 520, attack: 0.002, peak: 1 }); for (const f of [466, 494, 622]) s.tone({ type: "sine", freq: f, to: f * 0.82, at: 0.02, dur: 0.8, peak: 0.26, attack: 0.02 }); heart(s, 0.5, 0.4); }, 2, 0.5, 0.7),
+  heal: fx(900, -9, (s) => { for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D4, st), i * 0.1, 0.6), s.swell(i * 0.1, 0.18, 0.08, 0.32, 0.5)); s.bubbles(0.05, 0.5, 6, 500, 1500, 0.25); }, 2),
+  // ---- the hunt
+  // It draws back: the water goes toward it.
+  "hunt.winds": fx(520, -9, (s) => { s.rush(0, 0.46, 160, 720, 1, 0.88, 1.1); s.voice(0, 0.46, D2 * 1.06, D2 * 1.5, 0.7, 4, 0.85); }, 2),
+  "hunt.eats": fx(760, -6, (s) => { s.voice(0, 0.4, 66, 58, 0.5, 7, 0.3); s.bite(0.02, 0.13, 0.6); s.glup(0.14, 92, 0.24, 1.5); s.glup(0.36, 78, 0.26, 1.2); }),
+  "hunt.grows": fx(900, -6, (s) => { s.voice(0, 0.75, D2, D2 * 1.5, 1.1, 8, 0.7); s.voice(0, 0.75, D2 * 1.06, D2 * 1.6, 0.7, 6, 0.75); s.rush(0, 0.7, 180, 520, 0.5, 0.8); }, 2),
+  // More of them: dark flicks closing in.
+  "kin.comes": fx(620, -8, (s) => { for (let i = 0; i < 6; i++) s.rush(i * s.vary(0.055, 0.2), 0.12, 300 + i * 70, 800 + i * 120, 0.45 + i * 0.09, 0.6, 1.6); s.tone({ type: "triangle", freq: up(D3, 1), to: D3, at: 0.27, dur: 0.24, peak: 0.6, attack: 0.02 }); }),
+  "stage.circles": fx(2300, -7, (s) => s.call(0, 2, [[0, 196], [0.4, 262], [1, 165]], 1), 1, 0.9, 1),
+  "stage.hunts": fx(2500, -4, (s) => { s.call(0, 2, [[0, 175], [0.35, 311], [0.7, 277], [1, 147]], 1); s.voice(0.2, 1.7, D2, D2 * 1.06, 0.7, 5, 0.6); heart(s, 0.5, 0.7); heart(s, 1.35, 0.8); }, 1, 0.8, 1),
+  // Frenzy: two notes that cannot stand together getting louder, a heart that runs, and a cry over it.
+  "stage.frenzy": fx(3700, 1, (s) => {
+    for (const [f, a] of [[D2, 1], [D2 * 1.06, 0.9], [D2 * 1.5, 0.5], [D2 * 2.12, 0.45]] as const) s.voice(0, 3.1, f, f * 1.03, a, 11, 0.78);
+    let at = 0;
+    for (let i = 0; i < 9 && at < 2.7; i++) {
+      heart(s, at, 0.45 + i * 0.07);
+      at += 0.62 * 0.86 ** i;
+    }
+    s.call(1.05, 1.9, [[0, 311], [0.45, 622], [0.62, 587], [1, 208]], 0.5);
+    s.rush(0, 2.6, 180, 1500, 0.6, 0.9);
+    s.boom(2.42, 44, 0.9, 1.1);
+    s.press(2.44, 1, 0.7);
+  }, 1, 0.5, 1),
+  // Carmine rises again: the water drawn in, a blow, and the court's low chord opening.
+  second: fx(4800, 1, (s) => {
+    s.rush(0, 1.05, 120, 1500, 0.9, 0.96, 0.8);
+    s.boom(1.05, 42, 1.4, 1.3);
+    s.press(1.07, 1.5, 0.7);
+    s.burst({ at: 1.05, dur: 0.5, type: "lowpass", freq: 900, attack: 0.002, peak: 0.8 });
+    for (const [f, a] of [[D2, 1], [up(D2, 7), 0.7], [up(D2, 13), 0.7], [up(D2, 19), 0.4]] as const) s.voice(1.15, 3.2, f * 0.944, f, a, 9, 0.4);
+    s.call(1.5, 2.7, [[0, 117], [0.3, 233], [0.55, 220], [1, 73]], 0.8);
+    s.grains({ at: 1.1, span: 2.2, count: 80, dur: [0.004, 0.014], freq: [900, 2600], q: 3, db: [-24, -12] });
+  }, 1, 0.6, 1.2),
+  // The kin scatter: flicks quicker and further, and quiet.
+  flee: fx(1500, -6, (s) => { for (let i = 0; i < 16; i++) { const u = i / 16; s.rush(1.1 * u ** 0.8, 0.11, 700 + 900 * u, 1500 + 1700 * u, 0.9 * (1 - u) ** 1.3 + 0.05, 0.4, 1.5); } s.bubbles(0.1, 0.9, 12, 500, 1900, 0.35); }, 1, 0.7, 0.7),
+  // It goes under, and there is only its air coming up.
+  "hunt.rests": fx(1300, -9, (s) => { s.rush(0, 0.7, 640, 110, 0.9, 0.2, 0.7); s.tone({ type: "triangle", freq: D3, to: D2, at: 0.05, dur: 0.5, peak: 0.5, attack: 0.05 }); s.bubbles(0.45, 0.7, 8, 260, 760, 0.45); }, 2, 0.7, 0.8),
+  // One of the shoal rolls over: its light note goes out from under the others.
+  "hunt.fewer": fx(640, -8, (s) => { for (const [i, k] of [9, 7, 4].entries()) s.drop(i * 0.075, note(D4, k), 0.12, 0.8 - i * 0.12, 0.84); s.rush(0.12, 0.34, 700, 200, 0.45, 0.25); }),
+  // A ring of bubbles drawn in: from all round, and shut.
+  "hunt.ring": fx(1150, -6, (s) => { s.bubbles(0, 0.85, 34, 380, 2300, 0.6); s.rush(0, 0.85, 260, 2100, 0.8, 0.85, 0.8); s.glup(0.74, 130, 0.22, 1.2); }, 2, 0.5, 0.6),
+  // Its tail comes over like a whip, and cracks.
+  "hunt.tail": fx(560, -2, (s) => { s.rush(0, 0.24, 260, 3600, 1, 0.94, 1.2); s.burst({ at: 0.22, dur: 0.05, type: "highpass", freq: 2200, attack: 0.0006, peak: 1 }); s.boom(0.22, 96, 0.2, 0.8); s.grains({ at: 0.23, span: 0.16, count: 16, dur: [0.003, 0.01], freq: [900, 3600], q: 2, db: [-16, -5] }); }),
+  // Full to the teeth: it rolls over, lets go of what will not stay down, and swims off up to the light.
+  "hunt.away": fx(2500, -4, (s) => { s.voice(0, 0.62, 74, 50, 1.3, 10, 0.55); s.glup(0.3, 84, 0.34, 1.3); s.bubbles(0.35, 0.9, 20, 180, 900, 0.6); s.rush(0.85, 1.4, 180, 1500, 0.9, 0.35, 0.7); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 1.1 + i * 0.1, 1.1), s.swell(1.1 + i * 0.1, 0.35, 0.15, 0.55, 0.3)); }, 1, 0.6, 0.9),
+  // His sword goes in to the hilt and breaks: bone and steel, cracked; nothing at all for a moment; and then the water starts to run.
+  "boss.sword": fx(1900, 0, (s) => {
+    s.rush(0, 0.09, 700, 3800, 0.9, 0.96, 1.3);
+    s.boom(0.08, 58, 0.34, 1.2, 1);
+    s.burst({ at: 0.08, dur: 0.04, type: "highpass", freq: 2600, attack: 0.0005, peak: 1 });
+    for (const [f, a, d] of [[311, 0.9, 0.5], [523, 0.8, 0.42], [1247, 0.55, 0.3]] as const) s.shell(0.082, f, d, a);
+    s.shell(0.13, 830, 0.16, 0.6);
+    s.grains({ at: 0.09, span: 0.2, count: 34, dur: [0.002, 0.009], freq: [1400, 5200], q: 3, db: [-14, -3] });
+    s.press(0.1, 0.5, 0.6);
+    // The blade turns over in the water, and rings as it is caught.
+    for (const [i, at] of [0.56, 0.68, 0.79, 0.89].entries()) s.rush(at, 0.09, 1600 + 260 * i, 600, 0.36 + 0.06 * i, 0.4, 2);
+    s.glass(0.98, up(D4, 12), 0.6, 0.55);
+    s.glass(0.99, up(D4, 19), 0.5, 0.35);
+    for (let i = 0; i < 9; i++) s.rush(1.05 + 0.085 * i, 0.12, 420 + 50 * i, 1500, 0.2 + 0.05 * i, 0.3, 1.1);
+  }, 1, 0.45, 0.8),
+  // Her lamp: a filament's rise, a pop, and the dark that comes down after it, with all their air going out past her teeth.
+  "boss.dark": fx(2600, -1, (s) => {
+    s.tone({ type: "sine", freq: 1870, to: 2900, at: 0, dur: 0.27, peak: 0.5, attack: 0.16 });
+    s.tone({ type: "sine", freq: 1881, to: 2930, at: 0, dur: 0.27, peak: 0.34, attack: 0.16 });
+    s.burst({ at: 0.27, dur: 0.02, type: "highpass", freq: 3000, attack: 0.0005, peak: 0.9 });
+    s.glass(0.275, 2200, 0.12, 0.4);
+    s.boom(0.29, 40, 1.2, 1.2, 0.3);
+    s.press(0.3, 1.2, 0.7);
+    s.tone({ type: "triangle", freq: D3 * 1.5, to: D2 * 0.5, at: 0.29, dur: 1.3, peak: 0.6, attack: 0.01 });
+    s.bubbles(0.52, 0.5, 26, 240, 1700, 0.55);
+    s.rush(0.5, 0.5, 260, 1600, 0.6, 0.3, 0.8);
+    s.voice(0.8, 1.6, D2 * 0.944, D2 * 0.89, 1, 5, 0.4);
+  }, 1, 0.6, 1.2),
+  // Long teeth come together behind somebody, one after another, and it has gone down no further than that.
+  "boss.jaws": fx(620, -4, (s) => { s.rush(0, 0.24, 1100, 240, 0.7, 0.8, 1); s.boom(0.27, 88, 0.2, 0.8, 0.4); for (const [i, f] of [620, 740, 560, 830, 690].entries()) s.shell(0.265 + i * 0.024, f, 0.09, 0.62 - i * 0.06); s.bubbles(0.36, 0.18, 4, 500, 1100, 0.3); }, 2),
+  // An arm across the water, the suckers taking hold, and down.
+  "boss.meal": fx(900, -4, (s) => { s.rush(0, 0.2, 300, 1700, 0.6, 0.85, 1.4); for (let i = 0; i < 6; i++) s.drop(0.2 + i * 0.022, 420 + 70 * i, 0.03, 0.6, 0.7); s.rush(0.3, 0.3, 1300, 280, 0.55, 0.5, 1); s.bite(0.58, 0.09, 0.6); s.glup(0.64, 84, 0.24, 1.6); }, 2),
+  // Three noses draw it in, one after another.
+  "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
+  // Long thin arms draw back all together, and creak.
+  "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
+  // It goes in with a soft thud, the mud closes, and there was nobody there.
+  "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It lets go of its last breath, turns, and all that weight goes straight up to the light.
+  "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
+  // ---- the run
+  // Over the edge: the plunge, its weight, and her air going up.
+  "fight.start": fx(1900, -3, (s) => { s.rush(0, 1.2, 2100, 170, 1, 0.12, 0.6); s.boom(0.02, 58, 0.8, 0.9); s.bubbles(0.2, 1.2, 24, 260, 1500, 0.5); s.tone({ type: "triangle", freq: D3, at: 0.1, dur: 1.2, peak: 0.35, attack: 0.2 }); }, 1, 0.6, 1),
+  // The hunter goes down past them, and it is light again.
+  "fight.won": fx(3400, -3, (s) => { s.call(0, 1.2, [[0, 165], [0.3, 147], [1, 49]], 0.9); s.boom(0.9, 50, 0.7, 0.5); for (const [i, st] of [0, 7, 12, 14, 19].entries()) s.chain(s.osc("triangle", up(D3, st), 0.95 + i * 0.09, 2), s.swell(0.95 + i * 0.09, 0.45, 0.3, 1.1, 0.34)); for (const [i, st] of [0, 7, 12, 14, 19, 24].entries()) s.drop(1.15 + i * 0.1, up(D4, st), 0.24, 0.55, 1.06); s.glass(1.78, up(D5, 24), 1, 0.25); }, 1, 0.6, 1.1),
+  // The eggs hatch in the whale's jaw: a whale's phrase, and hundreds of small drops round it.
+  "run.won": fx(6200, -2, (s) => {
+    for (const [i, st] of [-12, 0, 7, 12, 14, 21, 24].entries()) s.chain(s.osc("triangle", up(D3, st), i * 0.22, 5.6 - i * 0.22), s.swell(i * 0.22, 1.2, 1.4, 2.6, 0.3));
+    s.call(0.5, 2.6, [[0, D3], [0.3, up(D3, 7)], [0.6, up(D3, 9)], [1, up(D3, 4)]], 0.6);
+    for (let i = 0; i < 60; i++) s.drop(0.8 + 3.9 * (i / 60) ** 0.8, up(D4, [0, 2, 7, 9, 12, 14, 19, 21, 24, 26][Math.floor(s.rng() * 10)]!), 0.14, s.between(0.08, 0.32), 1.1);
+  }, 1, 0.7, 1.4),
+  // The dark goes over her: a long call down, and the last air.
+  "run.lost": fx(5200, -3, (s) => { s.call(0, 3.4, [[0, 220], [0.25, 233], [0.6, 147], [1, 58]], 1); s.voice(0.4, 4, D2 * 1.06, D2, 0.7, 4, 0.35); s.rush(0, 4, 700, 90, 0.7, 0.2, 0.6); for (let i = 0; i < 12; i++) s.drop(0.5 + 3.8 * (i / 12) ** 0.6, s.between(420, 760), 0.09, 0.5 * (1 - i / 13), 1.4); }, 1, 0.7, 1.4),
+  shuffle: fx(860, -9, (s) => { for (let i = 0; i < 9; i++) s.rush(i * 0.062, 0.12, 700 + 260 * Math.sin(i * 1.1), 1500 + 500 * Math.sin(i * 1.1 + 1), 0.7, 0.5, 1.3); s.bubbles(0.1, 0.5, 8, 420, 1100, 0.35); }, 2),
+  "card.gain": fx(760, -8, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 1.1); s.drop(0.09, up(D5, 3), 0.16, 0.8, 1.1); s.glass(0.18, up(D5, 12), 0.44, 0.4); }, 2),
+  "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
+  "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
+  "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
+  "catch.out": fx(420, -10, (s) => clinks(s, 3, 5, -2)),
+  // Something of hers to keep: a shell that rings like a bell.
+  keepsake: fx(1500, -6, (s) => { s.shell(0, D5, 1.1, 0.7); s.shell(0.14, up(D5, 7), 1, 0.45); s.glass(0.14, up(D5, 12), 0.9, 0.3); }, 1, 0.6, 0.8),
+  day: fx(760, -11, (s) => { for (const [i, st] of [12, 7, 0].entries()) s.drop(i * 0.11, up(D4, st), 0.15, 0.7, 0.9); s.rush(0, 0.55, 900, 300, 0.5, 0.35); }, 2),
+  // A whole depth further: the note goes down out of hearing and the weight comes on.
+  "act.down": fx(3600, -4, (s) => { s.call(0, 3, [[0, 294], [0.4, 196], [1, 73]], 0.8); s.rush(0, 3.1, 1100, 110, 0.9, 0.25, 0.6); s.boom(2, 46, 1.1, 0.8); s.bubbles(0.1, 2, 26, 300, 1300, 0.35); }, 1, 0.7, 1.3),
+  // The hand is full: a dull knock, twice.
+  "ui.full": fx(260, -2, (s) => { s.shell(0, 150, 0.05, 0.9); s.shell(0.09, 138, 0.06, 0.8); }, 1),
+};
+
+export const PATCHES = {
+  ...(Object.fromEntries(
+    LADDERS.flatMap((l) => {
+      const { ms, level, base, draw } = RUNG[l];
+      return RUNGS.map((r) => [rungOf(l, r), fx(ms, level, (s) => draw(s, note(base, r)), 1)] as const);
+    }),
+  ) as Readonly<Record<PelagicSound, Patch>>),
+  ...GATHER,
+  ...ONE,
+} as Readonly<Record<PelagicSound, Patch>>;

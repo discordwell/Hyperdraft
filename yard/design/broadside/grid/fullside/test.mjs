@@ -1,0 +1,196 @@
+// node --test fullside/test.mjs: what the toy says and what it does are the same.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as rules from './rules.mjs'
+import { inLane, name } from './core.mjs'
+import { lessons, where } from './lessons.mjs'
+import { WORDS } from './words.mjs'
+import { future } from '../board/future.js'
+import { beaten, pages, sail, take } from '../board/voyage.js'
+
+const has = (s, k) => rules.legal(s).some((q) => q.key === k)
+/** A fight played at random; `each` sees every state and the key pressed in it. */
+function play(seed, lineup, deck, each) {
+  let s = rules.start(seed, lineup, 'hard', deck), n = seed
+  for (let i = 0; i < 150 && !rules.over(s); i++) { const keys = rules.legal(s); n = (n * 48271) % 2147483647; const { key } = keys[n % 4 ? n % keys.length : 0]; const to = rules.step(s, key); each(s, key, to); s = to.state }
+}
+const everyFight = (f) => { for (const { id } of rules.LINEUPS) for (const deck of Object.keys(rules.DECKS)) for (let seed = 1; seed <= 6; seed++) play(seed, id, deck, f) }
+
+test('a lesson is solved by its right moves and by no other', () => {
+  const solved = [(s) => s.hull === 12, gone, gone, gone, (s) => s.hull === 12]
+  function gone(s) { return !rules.see(s).foes.length }
+  lessons.forEach((l, i) => {
+    const keys = rules.legal(l.state).map((k) => k.key).filter(l.open); assert.ok(keys.some(l.right) && keys.some((k) => !l.right(k)), l.over)
+    for (const key of keys) { let s = rules.step(l.state, key).state; for (const k of l.then(key)) if (has(s, k)) s = rules.step(s, k).state; assert.equal(solved[i](s), l.right(key), `${l.over} ${key}`) }
+  })
+})
+test('every key of a moving picture can be pressed when its turn comes', () => {
+  for (const p of where) for (const { state, keys } of p.scenes) keys.reduce((s, k) => { assert.ok(has(s, k), `${p.title}: ${k}`); return rules.step(s, k).state }, state)
+})
+test('an order changes the state it gives back and never the one it was given', () => { // once a swing counted down in the copies that only looked ahead
+  everyFight((s, key) => { const was = JSON.stringify(s); future(rules, s); rules.guess(s, 3); rules.step(s, key); assert.equal(JSON.stringify(s), was, key) })
+})
+test('what End turn says it costs is what it costs', () => {
+  everyFight((s, key, to) => { if (key === 'end') assert.equal(future(rules, s).cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })
+})
+test('the number on a side is the strength of its shot', () => { // 22 December: a Cross Passage fires a gun of the other side too, and the number left it out
+  everyFight((s, key) => { if (!key.startsWith('fire:')) return; const { shot } = rules.step(s, key).events.find((e) => e.t === 'side'); assert.equal(rules.see(s).me.power[key.slice(5)], shot, key) })
+})
+test('the rows at the wheel name the guns that look at a foe', () => { // 22 December: "I could not see before the swing in which row they would arrive"
+  everyFight((s) => { const side = rules.before(s), at = rules.stands(s); for (const p of s.pieces) if (at[name(p)]?.gun) { const S = side[name(p)][0] === 'port' ? 'L' : 'R'; const see = [1, 2, 3, 4, 5].filter((g) => inLane(s, S, g - 1).includes(p)); assert.equal(at[name(p)].gun, see.length > 1 ? `guns ${see[0]} to ${see.at(-1)}` : `gun ${see[0]}`) } })
+})
+test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
+  everyFight((s) => {
+    const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.flatMap((q) => q.cells)].map(String)
+    assert.equal(new Set(at).size, at.length); assert.ok(at.every((c) => c.split(',').every((n) => n >= 0 && n < v.size[0])))
+    for (const side of ['port', 'starboard']) { assert.equal(v.me.guns[side].length, 5); assert.equal(v.me.guns[side].includes('ready'), v.me.power[side] > 0 && s.guns[side === 'port' ? 'L' : 'R'].some((c) => c?.ready && c.card !== 'shutter'), 'her own guns burn when that side can fire') }
+    for (const c of v.hand) assert.ok(WORDS.cards[c.id]?.text); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
+  })
+})
+
+test('looking at a state and playing from it leave it as it was', () => { // 22 December: a Winch in the hand sent the Fire Boat to another place, because its try-outs wrote into a list that the copy shared
+  const frozen = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(frozen) } return o }
+  let pulled = 0
+  for (const { id } of rules.LINEUPS) for (const deck of ['great', 'boats', 'anvil', { deck: [...rules.DECKS.first, 'tow', 'tow', 'tow', 'torpedo'], parts: ['fires'] }]) for (const seed of [1, 2, 3]) play(seed, id, deck, (s) => {
+    frozen(s); rules.see(s)
+    for (const { key, card } of rules.legal(s)) { rules.step(s, key); if (s.hand.find((c) => c.uid === card)?.id === 'tow' && s.pieces.some((p) => p.kind === 'fireboat')) pulled++ }
+  })
+  assert.ok(pulled > 20, `only ${pulled} Winches tried with a Fire Boat there`)
+})
+
+test('a torpedo of hers is as good as the side it leaves', () => { // 22 December: it hit for 5 with nothing loaded, and one of them in the deck won the fight for a player who only looks at this turn
+  let s = rules.start(1, 'ice', 'hard', { deck: Array(12).fill('torpedo') }); assert.ok(!rules.legal(s).some((k) => k.card))
+  const load = (n) => Array.from({ length: 5 }, (_, g) => (g < n ? { card: 'shell', ready: true, holds: 1, waited: 0 } : null))
+  for (const n of [1, 4]) {
+    const t = structuredClone(s); t.guns = { L: load(n), R: load(0) }; const keys = rules.legal(t).filter((k) => k.card).map((k) => k.key.split(':')[2])
+    assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n + 1)
+  }
+})
+
+test('on Hard a loaded gun stops 1 of a hit, on Regular the whole of it', () => { // 22 December: a whole first voyage on Hard was won with 12 of 12 lights, because loaded guns stopped everything
+  const cost = (difficulty, card) => { const s = rules.start(1, 'quay', difficulty, 'first'), p = s.pieces.find((q) => q.kind === 'toll'); s.pieces = [Object.assign(p, { f: 0, l: -4, wait: 0 })]; s.late = []; if (card) s.guns.L[2] = { card, ready: true, holds: 1, waited: 0 }; return s.hull - rules.step(s, 'end').state.hull }
+  assert.deepEqual([cost('regular', null), cost('regular', 'shell'), cost('hard', null), cost('hard', 'shell'), cost('hard', 'breath')], [2, 0, 2, 1, 2])
+})
+
+test('the last one alone turns away, but not from astern and not while it could sink her within two turns', () => { // 22 December: one Freighter was left that could do nothing, and somebody waited two turns for it to come round
+  const end = (kind, f, l, hull, late = []) => { const s = rules.start(1, 'quay', 'hard', 'first'), p = s.pieces[0]; s.pieces = [Object.assign(p, { kind, f, l, needs: 9, wait: 5, to: null })]; s.late = late; s.hull = hull; s.hand = []; const { state, events } = rules.step(s, 'end'); return [rules.over(state), events.some((e) => e.t === 'gone' && e.why === 'left')] }
+  assert.deepEqual(end('breaker', 5, 0, 12), ['won', true]); assert.deepEqual(end('fireboat', 0, 4, 5), ['won', true])
+  assert.deepEqual(end('breaker', 0, 5, 5), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
+  assert.deepEqual(end('breaker', 0, 6, 5), ['won', true]); assert.deepEqual(end('breaker', 5, 0, 5), ['won', true]) // far out, or before her bow, which turns it off: somebody with one light left loaded for two turns against one like that
+  assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
+})
+
+test('an offer has a card of every plan and none that she has taken', () => { // the same card twice, four of one kind, won 35 of 100 last fights, another card of its plan 62 (count/table.mjs, 2026-12-22)
+  for (let seed = 1; seed <= 60; seed++) {
+    const won = rules.start(1, 'quay'), one = beaten(rules, sail(rules, seed), won), card = one.offer.cards[seed % 3], two = beaten(rules, take(one, card), won)
+    for (const v of [one, two]) for (const plan of rules.VOYAGE.cards) assert.equal(v.offer.cards.filter((c) => plan.includes(c)).length, 1)
+    assert.ok(!two.offer.cards.includes(card))
+  }
+})
+test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
+  const { choice } = pages(rules, WORDS)
+  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /Next: <b>[^<]+<\/b>\. [A-Z]\w* \w/)
+})
+
+test('a Freighter keeps the turn it names, and says when somebody stands in its way', () => { // 22 December: one astern showed no timer, and the next turn it said "hits in 1": the Fire Boat before it had gone
+  let told = 0, off = 0
+  everyFight((s) => {
+    if (s.over || s.orders < 1) return
+    for (const q of rules.see(s).foes) if (q.kind === 'breaker') {
+      if (q.wait === null) { if (q.held) { off++; assert.match(q.says, /in its way/) } continue }
+      let t = s; for (let k = 0; k < q.wait && !t.over; k++) { t = rules.step(t, 'end').state; const o = !t.over && rules.see(t).foes.find((p) => p.id === q.id); if (o) assert.equal(o.wait, q.wait - k - 1) }
+      if (!t.over && rules.see(t).foes.some((p) => p.id === q.id)) { const r = rules.step(t, 'end'); if (r.state.over || r.events.some((e) => e.t === 'gone' && e.id === q.id)) continue; told++; assert.ok(r.events.some((e) => e.t === 'hit' && (e.by === q.id || e.to === q.id))) }
+    }
+  })
+  assert.ok(told > 50 && off > 0, `${told} ${off}`)
+})
+
+test('a foe that no gun faces costs at the wheel what it takes from her loaded guns, and a Torpedo meets whom it was said to meet', () => { // 22 December: somebody read "stern: Freighter 5" as "out of the way"; and the only Torpedo they sent ran into a Freighter that moved into its way
+  let shot = 0, met = 0
+  const alone = (s, p) => { const t = structuredClone(s); t.pieces = t.pieces.filter((q) => q.id === p.id); t.late = []; t.hull = 90; return t }
+  everyFight((s) => {
+    for (const p of s.pieces) if (p.side === 'foe' && p.wait === 0 && ['toll', 'fireboat', 'pilot'].includes(p.kind) && !p.fighters) { const t = alone(s, p), { gun, costs } = rules.stands(t)[name(p)]; if (gun) { assert.equal(costs, 0); continue } for (const S of 'LR') t.guns[S] = t.guns[S].map((c) => c ?? { card: 'shell', ready: true, holds: 1, waited: 1 }); assert.equal(costs, 90 - rules.step(t, 'end').state.hull); shot++ }
+    const key = rules.legal({ ...s, orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }).find((k) => k.card === 'x')?.key; if (s.over || !key) return
+    const on = { ...structuredClone(s), orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }, m = rules.meets(on, key).at(-1); if (!m.kind) return
+    let t = rules.step(on, key).state, last; for (let k = 0; k <= m.in; k++) last = rules.step(t, 'end'), t = last.state
+    const hit = last.events.find((e) => e.t === 'hit' && e.by === 'torpedo'); assert.equal(hit.dmg > 0, m.wrecks); assert.equal(hit.shot, m.n); met++
+  })
+  assert.ok(shot > 20 && met > 10, `${shot} ${met}`)
+})
+
+test('her own side fires past the Torpedo it has sent', () => { // 22 December: a side that fired after a Torpedo had gone out past it wrecked that Torpedo
+  const s = rules.start(3, 'three'), load = () => ({ card: 'shell', ready: true, holds: 1, waited: 1 })
+  s.pieces = s.pieces.filter((p) => p.side === 'mine'); s.guns.R = [load(), load(), load(), load(), load()]; s.hand = [{ uid: 'x', id: 'torpedo' }]
+  assert.equal(rules.step(rules.step(s, 'card:x:R1').state, 'fire:starboard').state.pieces.filter((p) => p.kind === 'torpedo').length, 1)
+})
+
+test('the shot of a Gun Barge ahead is told from two turns before, and keeps its name until it is there', () => { // the picture follows it by that name (../board/README.md)
+  let told = 0, struck = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed < 4; seed++) { let s = { ...rules.start(seed, id, 'hard'), hull: 99 }, last = new Map(); for (let i = 0; i < 12 && !rules.over(s); i++) {
+    const now = new Map(rules.see(s).falls.map((c) => [c.id, c])); for (const [name, c] of now) { told++; if (last.has(name)) assert.equal(c.in, last.get(name).in - 1) }
+    const { state, events } = rules.step(s, 'end'); for (const e of events.filter((q) => q.falls)) { struck++; assert.equal(now.get(e.falls)?.in, 1); assert.equal(events.filter((q) => q.t === 'hit' && q.by === e.id && q.to === 'me').length, 5) } last = now; s = state
+  } }
+  assert.ok(told > 20 && struck > 5, `${told} ${struck}`)
+})
+
+// Four things a player found on 22 December, on a voyage on Hard.
+test('two Bombers that strike in the same turn count for each other, both of them', () => { // they counted 4 and 2 more on a 5, and it stayed afloat: the first was home before the second had struck
+  const s = rules.start(1, 'three'), at = (id, kind, f, needs) => ({ id, kind, side: 'foe', f, l: 0, needs, wait: 3, home: 1, to: [f, 0], bombers: 1, bombs: 'bombers', due: 1 }); s.late = []; s.pieces = [at(1, 'gunbarge', 5, 8), at(2, 'breaker', -5, 5)]
+  assert.deepEqual(rules.bombs(s).map(({ id, n, wrecks }) => [id, n, wrecks]), [['f1', 6, false], ['f2', 6, true]])
+  assert.deepEqual(rules.step(s, 'end').events.filter((e) => e.by === 'bombers').map((e) => [e.to, e.shot]), [['f1', 6], ['f2', 6]])
+})
+test('a card just laid shows the number it can fire with', () => { // a Hard Over laid after a swing said 4, and 1 when it could fire: "I planned a turn on the 4"
+  let laid = 0; const card = (s, g) => rules.see(s).me.loads.find((q) => q.side === g.side && q.gun === g.gun)
+  everyFight((s, key, to) => { if (key === 'end' && !rules.over(to.state)) for (const g of rules.see(s).me.loads) if (g.id && g.laid && card(to.state, g).id === g.id) { laid++; assert.equal(g.n, card(to.state, g).n, `${g.id}, turn ${s.turn}`) } }); assert.ok(laid > 100)
+})
+test('whoever says "now" shoots in this turn', () => { // a Fire Boat said it on two turns running: a swing had laid it on a corner, from where nobody shoots
+  let now = 0
+  everyFight((s, key, to) => { if (key === 'end' && !rules.over(to.state)) for (const q of rules.see(s).foes) if (q.wait === 0 && !q.rams) { now++; assert.ok(to.events.some((e) => (e.t === 'shot' && e.id === q.id) || (e.t === 'new' && e.piece.kind === 'torpedo') || (e.t === 'gone' && e.id === q.id)), `${q.kind}, turn ${s.turn}`) } }); assert.ok(now > 100)
+})
+test('the Winch can pull either of two foes that could come to the same space', () => { // "I choose the square, the game chooses the boat, and it took the wrong one twice"
+  const s = rules.start(1, 'three'), at = (id, f) => ({ id, kind: 'toll', side: 'foe', f, l: -4, needs: 1, wait: 2, home: -1, to: [f, -4] }); s.late = []; s.pieces = [at(1, 1), at(2, -1)]; s.hand = [{ uid: 'w', id: 'tow' }]
+  const to = rules.legal(s).filter((k) => k.card === 'w'), middle = to.filter((k) => String(k.to.cell) === String(to.find((q) => q.key === 'card:w:#1:-1').to.cell)); assert.deepEqual(middle.map((k) => k.to.of).sort(), ['f1', 'f2'])
+  for (const k of middle) assert.equal(rules.step(s, k.key).state.pieces.find((p) => name(p) === k.to.of).f, 0)
+})
+
+test('the road has three fights of each trade and four hard ones, all different, and nobody loses a district in the first turn of one', () => {
+  const all = [...rules.ROAD.fights.trades.flat(), ...rules.ROAD.hard.map((h) => h.id)]; assert.equal(new Set(all).size, 13); assert.ok(rules.ROAD.hard.every((h) => rules.ROAD.parts[h.part]))
+  for (const id of [...all, ...rules.ROAD.fights.first]) for (let seed = 0; seed < 12; seed++) { const s = rules.start(seed, id, 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 }); assert.equal(rules.step(s, 'end').state.hull, 12, `${id} ${seed}`) }
+})
+
+// ---------------------------------------------------------------- the drilled cards: each does what its text has more than the plain one, and the plain one does not
+const foe = (id, kind, f, l, needs, wait = 5, more = {}) => ({ id, kind, side: 'foe', f, l, needs, wait, home: l < 0 ? -1 : 1, to: [f, l], ...(kind === 'fireboat' ? { row: f } : {}), ...more })
+const gun = (card, more = {}) => ({ card, ready: true, holds: card.startsWith('shutter') ? 2 : 1, waited: 0, ...more })
+/** A board of our own. port, starboard: { 1: 'shell' }, the guns from the bow. */
+function board({ port = {}, starboard = {}, foes = [], hand = [], ...more }) {
+  const s = rules.start(3, 'three', 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 })
+  for (const [S, guns] of [['L', port], ['R', starboard]]) for (const [n, c] of Object.entries(guns)) s.guns[S][n - 1] = typeof c === 'string' ? gun(c) : c
+  return Object.assign(s, { pieces: foes, late: [], next: 50, turn: 4, hand: hand.map((id, i) => ({ uid: `x${i}`, id })) }, more)
+}
+const n = (s, g, side = 'port') => rules.see(s).me.loads.find((q) => q.side === side && q.gun === g).n, both = (id, f) => [f(id), f(`${id}*`)], end = (s) => rules.step(s, 'end').state, far = [foe(8, 'gunbarge', 5, 0, 8, 9), foe(9, 'gunbarge', -5, 0, 8, 9)] // two, for the last one alone turns away
+test('each drilled card does what its text has more than the plain one', () => {
+  assert.deepEqual(both('shell', (id) => n(board({ port: { 2: id, 1: 'shell', 3: 'shell*', 4: 'shell' } }), 2)), [1, 3])
+  assert.deepEqual(both('double', (id) => n(end(end(board({ port: { 2: id }, foes: far, helm: { by: 1, in: 1 } }))), 2)), [1, 2])
+  assert.deepEqual(both('breath', (id) => n(end(rules.step(board({ port: { 2: 'double' }, foes: far, hand: [id] }), 'card:x0:L0').state), 1)), [1, 3])
+  assert.deepEqual(both('lamp', (id) => { const s = rules.step(board({ port: { 1: id, 2: 'shell' }, foes: far, out: ['barge', 'bombers*'] }), 'fire:port').state; return [s.pile.includes(id), s.hand.map((c) => c.id)] }), [[false, ['barge', 'bombers*']], [true, ['barge', 'bombers*']]])
+  assert.deepEqual(both('grudge', (id) => n(board({ port: { 1: id }, lost: 6, dark: 3, sprung: 1 }), 1)), [7, 11])
+  // the Fire Boat hits guns 3 and 4: the Shutter in gun 4 takes the whole shot, and the open gun 3 costs nothing
+  const fire = foe(1, 'fireboat', 0, -4, 4, 0), took = (id) => { const s = end(board({ port: { 4: id }, foes: [fire, ...far] })); return [12 - s.hull, !!s.guns.L[3]] }
+  assert.deepEqual(both('shutter', took), [[3, true], [1, true]])
+  const toll = (more) => foe(1, 'toll', 0, -4, 1, 0, more)
+  // of a Line Boat, a Fire Boat two cells from it and a Chaser far off, the one that knocks it out goes, and the nearest to that one
+  assert.deepEqual(both('trap', (id) => end(board({ port: { 3: id }, foes: [toll(), foe(2, 'fireboat', 2, -4, 4, 9), foe(3, 'pilot', -5, 1, 3, 9)] })).pieces.map((p) => p.kind)), [['fireboat', 'pilot'], ['pilot']])
+  assert.deepEqual(both('fighters', (id) => { const s = end(board({ foes: [toll({ fighters: 1, flies: id }), ...far] })); return [s.hull, s.out.includes(id), s.pile.concat(s.deck, s.hand.map((c) => c.id)).includes(id)] }), [[12, true, false], [12, false, true]])
+  // past a drilled Tug she fires
+  assert.deepEqual(both('barge', (id) => { const s = board({ port: { 3: 'shell' }, foes: [toll(), ...far], hand: [id] }); return rules.step(rules.step(s, 'card:x0:L2').state, 'fire:port').state.pieces.some((p) => p.kind === 'toll') }), [true, false])
+  const may = (id, foes, more) => rules.legal(board({ foes, hand: [id], ...more })).filter((k) => k.card).map((k) => k.key.slice(8))
+  assert.deepEqual(both('bombers', (id) => rules.bombs(board({ foes: [foe(1, 'pilot', -5, 1, 3), ...far], hand: [id] }), 'card:x0:#1').map((q) => [q.in, q.n])), [[[1, 4]], [[0, 4]]])
+  assert.deepEqual(both('tow', (id) => may(id, [foe(1, 'pilot', -5, 1, 3), foe(2, 'gunbarge', 5, 0, 8)])), [[], ['#1:-5', '#2:-5', '#1:5', '#2:5']])
+  for (const k of ['#1:-5', '#2:5']) { const s = rules.step(board({ foes: [foe(1, 'pilot', -5, 1, 3), foe(2, 'gunbarge', 5, 0, 8)], hand: ['tow*'] }), `card:x0:${k}`).state, q = s.pieces.find((p) => p.id === Number(k[1])); assert.deepEqual([q.f, q.l], k[1] === '1' ? [-2, -4] : [1, 4]) }
+  // out of a side of 3 a Torpedo hits for 4: the first Toll Boat takes 1, and what is behind it 3
+  assert.deepEqual(both('torpedo', (id) => { let s = rules.step(board({ port: { 1: 'shell', 2: 'shell', 3: 'shell' }, foes: [foe(1, 'toll', 0, -3, 1, 5), foe(2, 'pilot', 0, -4, 3, 5), ...far], hand: [id] }), 'card:x0:L2').state; s = end(s); return s.pieces.filter((p) => p.side === 'foe').length - 2 }), [1, 0])
+})
+test('a deck of drilled cards can be played to the end, and every key it offers can be pressed', () => {
+  const deck = [...rules.DECKS.first, 'barge', 'bombers', 'lamp', 'trap', 'grudge', 'torpedo'].map((id) => rules.ROAD.drilled[id])
+  for (let seed = 1; seed < 9; seed++) play(seed, seed % 2 ? 'three' : 'behind', { deck, parts: [], lights: 12, of: 12 }, (s) => { if (seed < 3) for (const k of rules.legal(s)) rules.step(s, k.key); rules.see(s) })
+})

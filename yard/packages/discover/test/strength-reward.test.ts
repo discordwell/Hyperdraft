@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { caseId } from "@yard/core";
 import { makeBot } from "@yard/sim";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../src/walk-step.ts";
 import type { StarterWork, StrengthLine, StrengthMeasured } from "../src/strength.ts";
 import { STRENGTH_SHAPE, judgeStrength, rewardWorkOf } from "../src/strength.ts";
 import type { Gauntlet } from "../src/types.ts";

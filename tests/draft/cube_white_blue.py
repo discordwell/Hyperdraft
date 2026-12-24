@@ -64,7 +64,7 @@ def _():
     assert s.count("Thraben Inspector") == 1 and s.count("Clue") == 1
     s = Scene(hand=["Charming Prince"], mine=["Thraben Inspector"]).cast("Charming Prince").pick(None, "Gain 3 life")
     assert s.life == (23, 20)
-    s = Scene(hand=["Charming Prince"], library=["Island", "Swamp"]).cast("Charming Prince").pick("Scry 2", "bottom", "top")
+    s = Scene(hand=["Charming Prince"], library=["Island", "Swamp"]).cast("Charming Prince").pick("Scry 2").scry("Swamp")
     assert s.names("lib")[0] == "Swamp" and s.names("lib")[-1] == "Island"
 
 
@@ -123,7 +123,7 @@ def _():
 @card("Hero of Bladehold")
 def _():
     s = Scene(mine=["Hero of Bladehold"]).attack("Hero of Bladehold")
-    assert s.life[1] in (15, 13) and s.count("Soldier") == 2
+    assert s.life[1] == 13 and s.count("Soldier") == 2
 
 
 @card("Cloudgoat Ranger")
@@ -202,7 +202,7 @@ def _():
 
 @card("Faerie Seer")
 def _():
-    s = Scene(hand=["Faerie Seer"], library=["Island", "Swamp"]).cast("Faerie Seer").pick("top", "top", "Swamp")
+    s = Scene(hand=["Faerie Seer"], library=["Island", "Swamp"]).cast("Faerie Seer").scry("Swamp", "Island")
     assert s.names("lib")[:2] == ["Swamp", "Island"]
 
 

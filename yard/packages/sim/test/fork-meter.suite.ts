@@ -12,10 +12,13 @@ import type { Game } from "@yard/core";
 import { ForkMeter, applyOverrides, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, ForkRow, StepSeen, Stats } from "../src/index.ts";
 
-// The runs draft by the prior table (policy/prior.json), so the cards they hold (this file needs "Paired:" cards
-// in the deck) do not move each time `pnpm sim:fit` refits the run policy. Act 1 alone (the join, 2026-12-07): on the
-// joined game these runs reach Act 3, where the expert's search can kill a returning wave for ever (trunk.notes.md),
-// and what the meter counts is the same in any act.
+// The runs draft by the prior table (policy/prior.json), so the cards they hold do not move each time `pnpm sim:fit`
+// refits the run policy. Act 1 alone (the join, 2026-12-07): on the joined game these runs reach Act 3, where the
+// expert's search can kill a returning wave for ever (trunk.notes.md), and what the meter counts is the same in any act.
+// This file needs "Paired:" cards in the deck, so each run starts with one (RunOptions.cards): drafted, they came and
+// went with the pool's offers (the doubled pool's three greedy runs drafted none: the g4 verifier, 2026-12-20).
+const PAIRED = ["inside_man"];
+
 function measure(game: Game, seeds: readonly number[], spec: BotSpec, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
   const meter = new ForkMeter(game);
   const stats = newStats();
@@ -26,7 +29,7 @@ function measure(game: Game, seeds: readonly number[], spec: BotSpec, watch?: (s
   };
   const rows = seeds.map((s) => {
     meter.begin();
-    return meter.finish(playMeasuredRun(game, s, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep }));
+    return meter.finish(playMeasuredRun(game, s, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep, cards: PAIRED }));
   });
   return { rows, stats };
 }
@@ -64,7 +67,7 @@ export function forkMeterSuite(title: string, spec: BotSpec, runs: number): void
       expect(sum(rows, "pairedPlayed") + sum(rows, "pairedSpent") + sum(rows, "pairedHeld")).toBeGreaterThan(0);
       expect(outcomes.reduce((a, o) => a + sum(rows, `pi.${o}`), 0)).toBeGreaterThan(0);
       // A whole run: 1.5 s alone, past 5 s when the shared machine is loaded (load 80, 2026-12-04), as its siblings allow for.
-    }, 60_000);
+    });
 
     it("ends each Paired instance once, and its cards add up to the whole", () => {
       for (const o of ["played", "spent", "discarded", "ended"]) {

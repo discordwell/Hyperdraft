@@ -1,0 +1,143 @@
+{
+ "unit": "foe",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "foe-1",
+   "name": "Into the Breach, the game's title",
+   "kind": "name",
+   "owner": "a video game (Into the Breach)",
+   "match": ["into the breach"],
+   "instead": "a foe whose next blow is shown before the player moves is any game's; this title is its makers'",
+   "why": "Its title and its telegraphed attacks [read: foe R3, R5]."
+  },
+  {
+   "id": "foe-2",
+   "name": "The Vek, Into the Breach's giant monsters",
+   "kind": "creature",
+   "owner": "a video game (Into the Breach)",
+   "match": ["vek"],
+   "instead": "giant creatures that rise to attack in waves are a trope; this name for them is Into the Breach's",
+   "why": "The game's foes, as its encyclopedia entry names them [read: foe R5]."
+  },
+  {
+   "id": "foe-3",
+   "name": "Into the Breach's shown blows: each foe's attack marked on the grid before the player moves, turned aside by pushing foes so the blow lands elsewhere",
+   "kind": "mechanic",
+   "owner": "a video game (Into the Breach)",
+   "match": [],
+   "instead": "showing a foe's next blow is free (Slay the Spire, Cobalt Core and Mercenaries show one); redirecting it by shoving foes on a grid is Into the Breach's",
+   "why": "[read: foe R4, R5]"
+  },
+  {
+   "id": "foe-4",
+   "name": "Monster Train, the game's title",
+   "kind": "name",
+   "owner": "a video game (Monster Train)",
+   "match": ["monster train"],
+   "instead": "a vessel the foes board and fight through is a free setting; this title is its makers'",
+   "why": "[read: foe R6, R7]"
+  },
+  {
+   "id": "foe-5",
+   "name": "Monster Train's foes that board on the bottom floor, fight the units there and climb floor by floor to the Pyre, while a flying boss moves floor each turn and freezes the floors behind it",
+   "kind": "mechanic",
+   "owner": "a video game (Monster Train)",
+   "match": [],
+   "instead": "foes that advance by stages toward the player's heart is a tower-defence trope; these floors, the Pyre that strikes back and the frozen floors are Monster Train's",
+   "why": "[read: foe R6]"
+  },
+  {
+   "id": "foe-6",
+   "name": "Wildfrost, the game's title",
+   "kind": "name",
+   "owner": "a video game (Wildfrost)",
+   "match": ["wildfrost"],
+   "instead": "a frozen setting and foes on timers are free; this title is its makers'",
+   "why": "[read: foe R8, R10]"
+  },
+  {
+   "id": "foe-7",
+   "name": "Wildfrost's counter on every card of both sides: the turns until it acts, counted down each turn with the foes first, stopped by Snow, beside a bell that redraws the hand",
+   "kind": "mechanic",
+   "owner": "a video game (Wildfrost)",
+   "match": [],
+   "instead": "a timer before a foe acts is a common idea; one counter stat on every card of both sides, stopped by Snow, with the redraw bell, is Wildfrost's",
+   "why": "[read: foe R8; read: docs/yard/delve/research/deckbuilders.md R60]"
+  },
+  {
+   "id": "foe-8",
+   "name": "Cobalt Core, the game's title",
+   "kind": "name",
+   "owner": "a video game (Cobalt Core)",
+   "match": ["cobalt core"],
+   "instead": "a ship that fights other ships is a free premise; this title is its makers'",
+   "why": "[read: foe R13]"
+  },
+  {
+   "id": "foe-9",
+   "name": "Cobalt Core's ships on facing rows: shots fired from a cannon's place, the foe's next actions shown, evasion spent as a status to slide out of a shot",
+   "kind": "mechanic",
+   "owner": "a video game (Cobalt Core)",
+   "match": [],
+   "instead": "a foe's shown next action is free; ships sliding along facing rows to dodge shots aligned to cannon positions are Cobalt Core's",
+   "why": "[read: foe R11, R13; read: docs/yard/delve/research/deckbuilders.md R21]"
+  },
+  {
+   "id": "foe-10",
+   "name": "Dream Quest, the game's title",
+   "kind": "name",
+   "owner": "a video game (Dream Quest)",
+   "match": ["dream quest"],
+   "instead": "a dungeon whose monsters play cards from decks of their own is a free premise; this title is its maker's",
+   "why": "[read: foe R15, R16]"
+  },
+  {
+   "id": "foe-11",
+   "name": "Slay the Spire's intent glyphs over each enemy",
+   "kind": "look",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "look": "an icon over each enemy for its next move: a weapon that changes in seven steps with the damage, the damage and hits beside it, and icons of their own for block, buff, debuff, escape, sleep, stun and unknown",
+   "instead": "a shown next act with its damage number is free (Into the Breach, Cobalt Core); this glyph set, its seven weapon steps and the relic that trades the sight of them for energy are Slay the Spire's",
+   "why": "[read: foe R1]"
+  },
+  {
+   "id": "foe-12",
+   "name": "Dungeon Run's bosses: eight a run from the forty-two in the wiki's table, each with a hero power of its own and a themed deck that grows with the player's, the last boss starting with two mana crystals",
+   "kind": "mechanic",
+   "owner": "a video game (Hearthstone)",
+   "match": [],
+   "instead": "a boss with a rule of its own and a deck built to use it is common (Eternal's Gauntlet, Path of Champions); these bosses, their powers and the run of eight are Hearthstone's",
+   "why": "[read: foe R23, R25]"
+  },
+  {
+   "id": "foe-13",
+   "name": "Inscryption's foe: a script of cards set a turn early in a back row, then moving forward into the lanes to face the player's",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "showing the foe's next play a turn early is free; a back row that feeds the lanes on a board of columns is Inscryption's",
+   "why": "[read: docs/yard/delve/research/deckbuilders.md R6]"
+  },
+  {
+   "id": "foe-14",
+   "name": "Sparky, the practice bot of Magic: The Gathering Arena",
+   "kind": "character",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": ["sparky"],
+   "common": "Arena's computer opponent is named Sparky; in a card game set in the deep sea the word would come as a name for a foe or a glowing, electric creature, and a foe so named would be Arena's practice bot",
+   "instead": "a computer opponent to practise against is any game's; this name for it is Arena's",
+   "why": "[read: foe R34]"
+  },
+  {
+   "id": "foe-15",
+   "name": "Mercenaries' shown abilities: in its Bounty encounters each foe's chosen ability and the order of play are shown, updated as the player chooses",
+   "kind": "mechanic",
+   "owner": "a video game (Hearthstone)",
+   "match": [],
+   "instead": "a shown next act for each foe on a board of units is free; three abilities a mercenary, chosen together and resolved in a shown order, are Mercenaries'",
+   "why": "[read: foe R35]"
+  }
+ ]
+}

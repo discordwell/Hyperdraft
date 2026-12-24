@@ -1,0 +1,24 @@
+{
+  "seed": 98,
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Drag yourself to the forest, to dig there for wood.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
+    { "say": "Monsters need a dark place, so put one in the cave.",
+      "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
+    { "say": "Attack, for you win once their Bed and health are gone.", "do": { "kind": "strike" },
+      "else": [
+        { "say": "You can still pay for a monster, so put it in the cave too.",
+          "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
+        { "say": "New monsters act next turn, so end this one when you like.", "do": { "kind": "end_turn" } }
+      ] },
+    { "say": "Monsters come at night, so light your base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
+      "else": [{ "say": "It is dark now, so light your own base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" } },
+        { "say": "A Torch is made of wood, so dig in the forest.", "do": { "kind": "mine", "at": "ground0" } }] },
+    { "say": "It is night, so put a monster right into their base.", "do": { "kind": "play", "at": "foe*" }, "if": { "clock.now": "night" },
+      "else": [
+        { "say": "Dig once more, to pay for a monster tonight.", "do": { "kind": "mine" }, "if": { "clock.now": "day" } },
+        { "say": "Save wood for tonight, and end your turn when you like.", "do": { "kind": "end_turn" }, "if": { "clock.now": "day" } },
+        { "say": "Dig once more, so that you can pay for a monster.", "do": { "kind": "mine" } }
+      ] }
+  ]
+}

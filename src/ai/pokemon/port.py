@@ -108,11 +108,11 @@ def words(g: Game, me: int, move: Move) -> str:
     return f"Play {card.name}: {'send in' if card.name == 'Switch' else 'on'} {spot(g, aim, me)}"
 
 
-def _only_part(a: Ask) -> bool:
+def _only_part(g: Game, a: Ask, pick: str) -> bool:
     """Whether an answer is no news by itself: another one to the same question follows ("discard 2", six damage
     counters), or the other side is not told what it was."""
     if a.kind == "counter":
-        return a.data[0] > 1
+        return a.data[0] > 1 and not g.spent(a.seat, pick)
     if a.kind in ("opening", "opening_bench"):
         return False
     if a.secret:
@@ -143,7 +143,7 @@ def _action(g: Game, me: int, move: Move, **more: Any) -> Action:
         if what == "ability" and active is not None and args[0] == active.id:
             source = f"{active.id}:ability"
     elif what == "pick":
-        kind = "part" if _only_part(a) else "pick"
+        kind = "part" if _only_part(g, a, args[0]) else "pick"
         if a.kind in ("opening", "opening_bench"):
             placement = "active" if a.kind == "opening" else "bench"
         elif a.kind in ("promote", "switch"):

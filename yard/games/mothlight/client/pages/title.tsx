@@ -1,0 +1,161 @@
+// The title and the page a run is set out from. The title is the harbour itself (crossing.tsx) with the game's name on
+// the dark side of it; the new-run page is the same shore, Pip on the quay.
+
+import type { ReactNode } from "react";
+import { useState } from "react";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
+import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
+import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
+import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { DealOffer, DealWall } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
+import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { art, titleSky } from "../art.tsx";
+import { Harbour } from "../sea.tsx";
+import type { Shape } from "../engine.tsx";
+import { overWindow } from "../phone/edges.ts";
+import { Shore, unitOf } from "../shore.tsx";
+import { harbourStyle } from "../skin/harbour.ts";
+import { scaled } from "../skin/phone.ts";
+
+type Props = ViewProps<Shape>;
+
+/** The game's name, its second half lit. */
+function Name() {
+  const { title } = useStore().game.words;
+  const [, dark, lit] = /^(Moth)(light)$/i.exec(title) ?? [null, title, ""];
+  return (
+    <h1 className="name" aria-label={title}>
+      {dark}
+      <span>{lit}</span>
+    </h1>
+  );
+}
+
+export function Title({ box, model, send }: Props) {
+  const save = model.shell.save;
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
+      {going.words.title}
+    </TipButton>
+  );
+  return (
+    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+      <div aria-hidden="true" style={{ ...overWindow(box), background: `url("${titleSky}") center/cover` }}>
+        <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+        <div className="title-shade" />
+      </div>
+      <style>{harbourStyle}</style>
+      <div className="title-side">
+        <Name />
+        <nav>
+          {going?.first === true && onward}
+          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => send({ kind: "newRunPage" })} className={going?.first === true ? undefined : "first"}>
+            New run
+          </TipButton>
+          {going?.first === false && onward}
+          <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+            Settings
+          </TipButton>
+          <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+            Rules
+          </TipButton>
+        </nav>
+        <div className="before">
+          <StreakLine />
+          <LastRuns />
+        </div>
+        {save.kind === "stale" && <SaveRefused save={save} />}
+      </div>
+    </div>
+  );
+}
+
+function Way(props: { readonly v: string; readonly name: string; readonly line: string; readonly on: boolean; readonly onPick: () => void; readonly setting: string }) {
+  const tip = useTip({ title: props.name, line: props.line }, { focusable: false });
+  return (
+    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.name}: ${props.line}`} data-setting={props.setting} data-on={props.on ? "" : undefined} className="way" onClick={props.onPick}>
+      <b>{props.name}</b>
+      <span>{props.line}</span>
+    </button>
+  );
+}
+
+const PIP = art.picture("panel/pip")!;
+
+/** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
+function OnTheQuay() {
+  const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
+  return <img ref={c.ref} src={PIP} alt="" draggable={false} onLoad={c.onLoad} style={{ aspectRatio: "6 / 5", ...c.style }} />;
+}
+
+export function NewRun(props: Props) {
+  const store = useStore();
+  const { save } = props.model.shell;
+  const { variants } = store.game.engine;
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
+  const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
+  const ways: readonly { readonly v: Difficulty; readonly name: string; readonly line: string }[] = [
+    { v: "regular", name: "Regular", line: "Easier fights. Good for a first run." },
+    { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
+  ];
+  // Won on Hard, three deals lie under the choice of Hard: a press on one sets out with it, and the button with none.
+  const hard = difficulty === "hard", laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
+  const notes: ReactNode[] = [];
+  if (save.kind === "ok") notes.push(<GivesUp key="save" />);
+  if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
+  return (
+    <Shore
+      {...props}
+      region="new-run"
+      act={1}
+      head="A new crossing"
+      wide
+      stand="quay"
+      foot={
+        <>
+          <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
+            Back
+          </TipButton>
+          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={() => props.send({ kind: "newRun", difficulty, variant })}>
+            {laid ? "Set out, no deal" : "Set out"}
+          </TipButton>
+        </>
+      }
+    >
+      <div className="setting-out" data-deals={laid ? "" : undefined}>
+        <div className="pip" aria-hidden="true">
+          <OnTheQuay />
+        </div>
+        <div className="setting-how">
+          <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
+            {ways.map((d) => (
+              <Way key={d.v} {...d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} setting={`difficulty-${d.v}`} />
+            ))}
+          </div>
+          {store.inTuning && variants.length > 1 && (
+            <div className="ways" data-small="" role="radiogroup" aria-label="Tuning">
+              {variants.map((v) => (
+                <Way key={v.name} v={v.name} name={v.title} line="Play the game as it is tuned this way." on={variant === v.name} onPick={() => setVariant(v.name)} setting={`variant-${v.name}`} />
+              ))}
+            </div>
+          )}
+          <StreakLine difficulty={difficulty} style={{ marginTop: "0.9em", textAlign: "center", fontSize: "1.15em" }} />
+          {!laid && <div className="ways-wall"><DealWall shown={hard} /></div>}
+          {notes.length > 0 && <div className="ways-notes">{notes}</div>}
+        </div>
+        {laid && <DealOffer<Shape> send={props.send} none={false} style={{ alignSelf: "stretch", flex: "none", height: props.box.form === "phone" ? 176 : 330 * unitOf(props.box) }} />}
+      </div>
+    </Shore>
+  );
+}

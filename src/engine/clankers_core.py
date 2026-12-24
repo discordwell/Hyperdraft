@@ -12,7 +12,8 @@ of yours with a free mount, run a program, set up a machine, use what your robot
 - **A robot rests the turn it is built.** It cannot attack that turn. A part works at once.
 - **A hit goes from the outside in**: the outermost part takes it first, the chassis last. A part with no body left
   comes off; a robot whose chassis has none left breaks. Damage stays.
-- **What is left of an attack goes on into the workshop**, blocked or not.
+- **What is left of an attack goes on into the workshop**, blocked or not. What a card's hit leaves does so only where
+  the card says it.
 - **What comes off lies in the yard**, between the two workshops, as good as new. Either side may weld it on its own
   turn for one compute.
 
@@ -75,6 +76,7 @@ class Card:
     on: dict[str, Callable] = field(default_factory=dict)
     acts: tuple["Act", ...] = ()
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
+    lacks: str = ""  # why it cannot be run while there are none
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, their_prices=0, dodges=False, needs=(),
@@ -584,7 +586,7 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
         took = min(n, r.body)
         r.dmg += took
         n -= took
-    note(s, "hit", robot=r.id, amount=came, left=n)
+    note(s, "hit", robot=r.id, amount=came, left=n, by=by[1].id if by else None)
     return n
 
 
@@ -716,7 +718,8 @@ def resolve_fight(s: State) -> None:
             fire_on(s, i, won, "wins")
 
 
-def fight(s: State) -> None:
+def _set_out(s: State) -> None:
+    """The robots sent are on their way: what their attack sets off, and what falls off them or breaks before they are there."""
     a, d = s.active, 1 - s.active
     note(s, "attack", robots=list(s.sent))
     for x in s.sent:
@@ -734,6 +737,11 @@ def fight(s: State) -> None:
             strike(s, a, find(s, x)[1], guards)
         settle(s)
     s.sent = [x for x in s.sent if has(s, x)]
+
+
+def fight(s: State) -> None:
+    d = 1 - s.active
+    _set_out(s)
     if s.phase == "over":
         return
     if not s.sent:
@@ -756,22 +764,50 @@ def forecast(s: State) -> State:
     return c
 
 
-def struck_back(s: State) -> int:
-    """What is left of the workshop of the seat whose turn it is if every robot that stands on the other side now attacks
-    in its next turn and what is ready here then stands in the way, the most body before the hardest hit. An attack under
-    way is fought out first, as ``forecast`` does."""
+def hits_for(s: State) -> dict[str, int]:
+    """How hard each robot in the attack under way hits when the pairs meet, with the blocks as they stand now. Who breaks on
+    the way is not in it."""
+    c = clone(s)
+    if c.phase == "main":
+        _set_out(c)
+    _brace(c)
+    a, d = c.active, 1 - c.active
+    hits = {x: power(c, a, find(c, x)[1]) for x in c.sent}
+    hits.update({b: power(c, d, find(c, b)[1]) for b in c.blocks.values()})
+    return hits
+
+
+def turn_ended(s: State) -> State:
+    """A copy in which the side whose turn it is does nothing more: its cards have done what they do at the end of it."""
+    c = clone(s)
+    if c.phase != "over":
+        c.asks = []
+        fire(c, c.active, "end")
+        settle(c)
+    return c
+
+
+def blow_back(s: State) -> State:
+    """A copy in which every robot that stands on the other side now has attacked in its next turn, and what is ready here then
+    stood in the way, the most body before the hardest hit. An attack under way is fought out first, as ``forecast`` does."""
     c = forecast(s) if s.sent else clone(s)
-    i, d = c.active, 1 - c.active
+    d = 1 - c.active
     if c.phase == "over":
-        return c.seats[i].life
+        return c
     c.asks, c.sent, c.blocks, c.fought, c.phase, c.active, c.log = [], [], {}, False, "main", d, None
     for _, r in robots(c):
         r.turn = 0
     for r in c.seats[d].floor:
         r.ready, r.fresh = not r.stuck, False
+    return _all_attack(c)
+
+
+def _all_attack(c: State) -> State:
+    """In a copy: whoever may attack does, and what is ready across stands in the way, the most body before the hardest hit."""
+    d, i = c.active, 1 - c.active
     c.sent = [r.id for r in c.seats[d].floor if why_no_attack(c, r) is None]
     if not c.sent:
-        return c.seats[i].life
+        return c
     fight(c)
     if c.phase == "block":
         free = sorted((b for b in c.seats[i].floor), key=body, reverse=True)
@@ -781,14 +817,40 @@ def struck_back(s: State) -> int:
                 free.remove(b)
                 c.blocks[r.id] = b.id
         hold(c)
-    return max(0, c.seats[i].life)
+    return c
+
+
+def their_answer(s: State) -> State:
+    """What the board foretells: a copy in which the turn has ended, the next one has begun and everybody over there has attacked in
+    it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks there is left alone.
+    ``blow_back`` is what the bot weighs, thousands of times a turn, and leaves that out."""
+    c = forecast(s) if s.sent else clone(s)
+    if c.phase == "over":
+        return c
+    c.asks, c.sent, c.blocks, c.log = [], [], {}, None
+    end_turn(c)
+    if c.phase == "ending":
+        c.asks = []
+        _pass(c)
+    if c.phase == "over":
+        return c
+    c.asks = []
+    return _all_attack(c)
+
+
+def struck_back(s: State) -> int:
+    """What ``blow_back`` leaves of the workshop of the seat whose turn it is."""
+    return max(0, blow_back(s).seats[s.active].life)
+
+
+def _brace(s: State) -> None:
+    for b in list(s.blocks.values()):
+        fire_on(s, 1 - s.active, find(s, b)[1], "blocks")
 
 
 def hold(s: State) -> None:
     """The defender is done: its robots stand where they were put."""
-    d = 1 - s.active
-    for b in list(s.blocks.values()):
-        fire_on(s, d, find(s, b)[1], "blocks")
+    _brace(s)
     resolve_fight(s)
 
 
@@ -962,7 +1024,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
         return out
 
     def dear(n: int) -> Optional[str]:
-        return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
+        return _dear(seat, n)
 
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone or c.kind == MACHINE:
@@ -977,7 +1039,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
             elif not cheap:
                 out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
         elif c.kind == PROGRAM:
-            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else "Nothing to run it on")
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else c.lacks)
             if why:
                 out.append((("run", x), why))
     for p in s.yard:
@@ -997,7 +1059,36 @@ def refused(s: State) -> list[tuple[Move, str]]:
             out.append((("send", r.id), why))
     if s.sent:
         out.append((("end",), "Attack first, or call them back"))
+    return out + _refused_on(s, i)
+
+
+def _refused_on(s: State, i: int) -> list[tuple[Move, str]]:
+    """The robots that a part which can be taken up cannot go on, and why: held over one, it fell back without a word
+    (a critic, 2026-12-24)."""
+    seat, up = s.seats[i], {m[1] for m in moves(s) if len(m) > 1}
+    parts = [("weld", x, c) for x, c in in_hand(s, i) if c.kind in PARTS] + [("yard", p.id, p.card) for p in s.yard]
+    out: list[tuple[Move, str]] = []
+    for kind, x, c in parts:
+        if x in up:
+            on = s.seats[1 - i if c.on.get("shuts") else i].floor
+            out += [((kind, x, r.id), why) for r in on
+                    if (why := _no_room(r, c) or _dear(seat, price(s, i, c, r, yard=kind == "yard")))]
+    out += [(("climb", d.id, r.id), why) for d in seat.floor if d.card.kind != CHASSIS and d.ready and not d.used and d.id in up
+            for r in seat.floor if r is not d and (why := _no_room(r, d.card))]
     return out
+
+
+def _no_room(r: Robot, c: Card) -> Optional[str]:
+    if r.card.kind != CHASSIS:
+        return "Nothing can be welded on a drone"
+    free = free_mounts(r)
+    if free >= c.size:
+        return None
+    return f"It takes {c.size} mounts, and {free} is free" if free > 0 else "No mount free"
+
+
+def _dear(seat: Seat, n: int) -> Optional[str]:
+    return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
 
 
 def do(s: State, m: Move) -> None:

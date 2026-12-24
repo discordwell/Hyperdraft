@@ -56,14 +56,14 @@ describe("the event player", () => {
       expect(random.mismatches.concat(greedy.mismatches)).toEqual([]);
       expect(random.steps + greedy.steps).toBeGreaterThan(200);
     }
-  // Whole runs now play three acts (yard-acts, 2026-12-06): a loaded machine needs more than vitest's 5 s.
-  }, 120_000);
+  });
 
   it("fits every enemy turn in 3,000 ms at Normal, and names the right actor", () => {
     let turns = 0;
     let acts = 0;
     const wrong: string[] = [];
-    for (const s of [11, 12, 13, 14, 15, 16]) {
+    // As many random runs as show fifty turns of theirs: how far one gets moves with the fights.
+    for (let s = 11; s < 60 && (turns <= 50 || acts <= 50); s++) {
       let names = new Map<EnemyUid, string>();
       playRun(s, "random", ({ committed }) => {
         names = enemyNames(committed.before, names);

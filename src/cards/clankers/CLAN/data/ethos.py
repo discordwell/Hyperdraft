@@ -103,7 +103,7 @@ CARDS = (
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
            on={"program": lambda s, i, r, p, card: C.draw(s, i, 1) if s.seats[i].programs == 1 else None}),
-    weapon("Logic Lance", 2, 4, 1, "Its robot hits the chassis, past every part on it.", needle=True),
+    weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
@@ -119,15 +119,15 @@ CARDS = (
             my_robots),
     program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
     program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
-            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)]),
+            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)], "They have no robot to use it on"),
     program("Garbage Collector", 2, "Take the outermost part of a robot into your hand.", _collect,
-            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts]),
+            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts], "There is no part to take"),
     program("Subroutine Cascade", 3, "Hit every robot of theirs for 1, and for 1 more for each program you ran before it "
             "this turn.", _cascade),
 )
 
 DECKS = (
-    C.DeckList("ethos", "Ethos", "ETHOS-7", "Programs that set each other off, and a needle past the armour.",
+    C.DeckList("ethos", "Ethos", "ETHOS-7", "Run several programs in one turn: each makes the next one cheaper and your robots stronger. Then attack.",
                "Subroutine Core", (
         *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",

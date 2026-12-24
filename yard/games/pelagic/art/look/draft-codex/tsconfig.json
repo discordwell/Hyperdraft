@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023","dom","dom.iterable"],
+    "module": "preserve", "moduleResolution": "bundler", "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": {
+      "vite": ["../../../../../packages/shell/node_modules/vite/dist/node/index.d.ts"],
+      "*": ["../../../../../packages/shell/node_modules/@types/*","../../../../../packages/shell/node_modules/*"]
+    }
+  },
+  "include": ["*.ts","*.tsx"]
+}

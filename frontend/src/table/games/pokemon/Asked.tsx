@@ -1,7 +1,8 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
+import { Tray } from './lay';
 import { Bead } from './signs';
 import { Scan } from './Mon';
 import type { Card, PokemonBoard, Question } from './types';
@@ -12,19 +13,30 @@ const GROUPS: [string, (c: Card) => boolean][] = [
   ['Energy', (c) => c.kind === 'Energy'],
 ];
 
-function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
-  const { card, marked, sent, make } = usePlay<PokemonBoard>();
+function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
+  const { board, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
+  const own = useRef<HTMLDivElement>(null);
+  const kept = useRef({ marked: now, stop: may });
+  if (!sent) kept.current = { marked: now, stop: may };
+  const { marked, stop } = kept.current; // your choice stands until it is answered
+  const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
   useEffect(() => setAside(false), [ask.source, ask.where]);
+  useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
+    const pile = el(`zone:you.${ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
+    if (pile?.width && r?.width) own.current!.style.setProperty('--pile', `translate(${pile.left + pile.width / 2 - r.left - r.width / 2}px, ${pile.top + pile.height / 2 - r.top - r.height / 2}px) scale(${pile.width / r.width})`);
+  }, [ask.where, el]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
+  const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div className="pk-spread" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
       <div className="pk-spread-head">
+        {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
-        {stop && <MoveButton move={stop}>{ask.may_stop}</MoveButton>}
+        {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
         {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
       </div>
       {!aside && (
@@ -32,7 +44,7 @@ function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
           {groups.map(([name, g]) => (
             <div key={name} className="pk-spread-group">
               {g.map((id) => (
-                <Thing key={id} id={id} className="pk-spread-card" data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
+                <Thing key={id} id={id} className="pk-spread-card" data-small="" data-chosen={chosen(id) ? '' : undefined} data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
                   <Scan card={card(id)!} width={200} />
                   {(card(id)!.copies_here ?? 1) > 1 && <b className="pk-heap">×{card(id)!.copies_here}</b>}
                 </Thing>
@@ -46,16 +58,24 @@ function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
   );
 }
 
-/** How large the cards of a spread are, so that all of them are seen at once. */
-const size = (n: number) => (n < 5 ? 'few' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
+/** How large the cards of a spread are, so that all of them are seen at once. Up to eight lie in one row at the foot, and the two who fight stay in sight. */
+const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
 
-/** The answer is lit on the board: the button need not say where it stands, nor which Energy the question is about. */
-export const pickWord = (move: Move) => {
-  const given = /^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/.exec(move.label);
-  if (given) return `To ${given[1]}`;
-  const more = /^Discard .*: (\d+) more$/.exec(move.label);
-  return more ? `Throw it: +${more[1]}` : move.label.replace(/ from [^()]*\([^()]*\)/, '').replace(/ \((Active|Bench \d)\)/g, '');
+/** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
+const WORDS: [RegExp, string][] = [
+  [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
+  [/^Discard .*: (\d+) more$/, 'Discard it: +$1'],
+  [/^Put .+ on the Bench$/, 'Bench it'],
+  [/^(Take|Shuffle) back .+$/, '$1 it back'],
+  [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
+];
+export const pickWord = ({ label }: Move) => {
+  const known = WORDS.find(([is]) => is.test(label));
+  return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
 };
+
+/** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
+export const wordOf = (move: Move) => (move.kind === 'attack' ? `Use ${move.label.split(':')[0]}` : move.label.replace(/, .*$/, ''));
 
 /** What it costs to go back, as beads. */
 export function modeName(move: Move, board: PokemonBoard) {
@@ -68,18 +88,45 @@ export function modeName(move: Move, board: PokemonBoard) {
   return move.kind === 'attack' ? move.label.replace(/ damage to .*$/, '') : move.label;
 }
 
+/** A Benched Pokémon's Ability and a Stadium's use stand alone in their menu, with what they do. */
+export function lone(move: Move, board: PokemonBoard) {
+  const card = move.source ? board.cards[move.source] : undefined;
+  const text = move.kind === 'ability' ? card?.ability?.text : move.kind === 'stadium' ? card?.text : undefined;
+  return text ? <span className="pk-lone"><b>{modeName(move, board)}</b><small>{text}</small></span> : undefined;
+}
+
+/** The question goes to the side of the card of the hand that is being read, which comes up where it stands. */
+function useWayFor(box: RefObject<HTMLElement>) {
+  const { looking, hold, readAt } = usePlay<PokemonBoard>();
+  const reads = !hold && looking?.at?.matches('.t-hand-card') ? looking.id : null;
+  useEffect(() => { // the frame has laid the card out by now
+    const it = box.current, up = reads && readAt.current?.id === reads ? readAt.current.rect : null;
+    if (!it || !up) return;
+    const r = it.getBoundingClientRect(), GAP = 14;
+    if (r.right < up.left || r.left > up.right || r.bottom < up.top || r.top > up.bottom) return;
+    const right = up.right + GAP - r.left, left = up.left - GAP - r.right;
+    it.style.setProperty('--gives', `${Math.round(r.right + right < window.innerWidth - GAP || r.left + left < GAP ? right : left)}px`);
+    return () => { it.style.removeProperty('--gives'); };
+  }, [reads, box, readAt]);
+}
+
 export function Asked({ board }: { board: PokemonBoard }) {
-  const { table } = usePlay<PokemonBoard>();
+  const { table } = usePlay<PokemonBoard>(), box = useRef<HTMLDivElement>(null);
+  useWayFor(box);
   const { ask } = board;
+  const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
   if (table.lookingBack) return null;
   if (!ask) {
-    const wait = board.foe_is_asked && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
+    const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');
   if (ask.where === 'deck' || ask.where === 'discard') return <Spread ask={ask} stop={stop} />;
-  const words = ask.where === 'words' ? moves.filter((m) => m.kind !== 'stop') : [];
+  if (ask.where === 'words' && moves.length) kept.current = { words: ask.words, moves };
+  const answered = !moves.length && kept.current?.words === ask.words; // it stands as it was, your answer lit in it, until it is gone
+  const words = ask.where === 'words' ? (answered ? kept.current!.moves : moves).filter((m) => m.kind !== 'stop') : [];
+  const said = (m: Move) => ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label;
   return (
     <>
     {ask.looked_at.length > 0 && (
@@ -88,11 +135,12 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    <div className="pk-asked" data-big={words.length ? '' : undefined}>
+    {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+      onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
       <strong>{ask.words}</strong>
-      {words.map((m) => <MoveButton key={m.id} move={m} className="t-main">{ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label}</MoveButton>)}
+      {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
-    </div>
+    </div>}
     </>
   );
 }

@@ -4,11 +4,14 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
+import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { keepPicked, lastPicked, leftMatches } from './memory';
+import { dealLesson } from './lesson-steps';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
+import { levelFor } from './record';
 import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
 import { Painting } from './kit/face';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
@@ -18,10 +21,10 @@ const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 export default function DoorPage() {
   const { game: id = '' } = useParams();
   const loaded = useGameModule(id);
-  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(null);
+  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(gamesHere);
   useEffect(() => {
     let live = true;
-    server.games().then((all) => live && setGames(all), () => live && setGames('failed'));
+    server.games().then((all) => live && setGames(all), () => live && setGames((had) => had ?? 'failed'));
     return () => {
       live = false;
     };
@@ -42,7 +45,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
@@ -63,7 +66,14 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       if (across) setOther(across);
     }
   };
+  const { lesson } = game;
+  const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id)); // a level chosen here is kept at once
+  const learn = () => open('lesson', () => dealLesson(game.id, lesson!, level));
   const play = () => {
+    if (lesson && isNew && guest === null && you === served.first.you && foe === served.first.foe) { // the first match, as it lies there: it is its own lesson
+      learn();
+      return;
+    }
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
@@ -118,6 +128,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {guest !== 'foe' && (
           <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
         )}
+        {lesson && <button type="button" className="t-learn" disabled={busy !== null} onClick={learn}>First lesson</button>}
         <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}

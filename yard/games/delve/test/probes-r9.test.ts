@@ -27,9 +27,13 @@ import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, 
 
 /**
  * A state the strong player met in a whole Hard run on the lane before T5 r9 (test/fixtures), as its search's sample 0,
- * and the row it laid there: a card that lifts the cards to its right laid after one it lifts.
+ * and the row it laid there: a card that lifts the cards to its right laid after one it lifts. 2026-12-22: read on
+ * Regular, whose foes hit as those did (content/hard.ts grew Hard's since).
  */
-const saved = (name: string): { readonly row: readonly string[]; readonly state: GameState } => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
+function saved(name: string): { readonly row: readonly string[]; readonly state: GameState } {
+  const { row, state } = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { row: string[]; state: GameState };
+  return { row, state: { ...state, run: { ...state.run, difficulty: "regular" } } };
+}
 
 /** The strong player's row on a state (the forks' seat: t2 at beam 60, ore at 3), as kinds at their blocks from 0. */
 function strongRow(game: Game, st: GameState): string[] {
@@ -73,7 +77,8 @@ function strongRowAt(leaf: Leaf, st: GameState): string[] {
 
 describe("R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90)", () => {
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
-  // Pick". Laid first, the Fold makes the wall built under it strike at once (rule course.fold-strike).
+  // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
+  // health to strike for (rule course.fold-strike).
   it("R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls", () => {
     const { row, state } = saved("r9-fold-first");
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
@@ -95,13 +100,16 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(blockOf(now, "grain")).toBeLessThan(blockOf(now, "wall"));
   }, 120_000);
 
-  it("break: the leaf with no worth for a wall's health past its own tier's, caught by the wall laid before Read the Grain again", () => {
-    // The planted seat is the strong player's: its leaf as built picks the row the module's seat does.
-    const { state } = saved("r9-grain-first");
-    expect(strongRowAt(LEAF, state)).toEqual(strongRow(pack, state));
-    const now = strongRowAt({ ...LEAF, wallHold: 0 }, state);
-    expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "grain"));
-  }, 120_000);
+  // Since 2026-12-22 Read the Grain gives the first card to its right nothing, so that row alone no longer tells the
+  // leaf's term from none: the term is read on the wall it builds.
+  it("the leaf: a wall built with more health than its own tier's is worth more; with no worth for that health, the two are alike", () => {
+    const worth = (health: number, leaf: Leaf): number => {
+      const s = edit(fightOf("pack", ["wall", "pick", "pick", "brace"]), (es, c) => raise(es, c, deckOf(fightOf("pack", ["wall", "pick", "pick", "brace"]), "wall")[0]!, 0, { health }));
+      return courseValue(read(s), courseIn(s), STRONG_ORE, leaf);
+    };
+    expect(worth(40, LEAF)).toBeGreaterThan(worth(30, LEAF));
+    expect(worth(40, { ...LEAF, wallHold: 0 })).toBe(worth(30, { ...LEAF, wallHold: 0 }));
+  });
 });
 
 // ---- R2: a road's scaler is paid once at the leaf ("Two Folds do not add up") ----------------------------------------
@@ -170,7 +178,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 
@@ -180,6 +188,8 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     blocks: [0, 1, 2, 3].map((at) => ({ at, stands: null, free: true, rime: false, face: at === 3 })),
     beside: [],
     seam: { metal: 2, ore: 2, start: 4 },
+    lost: 0,
+    wallsLost: 0,
     dug: 2,
     loose: 0,
     reach: [],
@@ -187,6 +197,11 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     fixed: [],
     diggers: 0,
     lit: false,
+    lights: 0,
+    kept: {},
+    honed: {},
+    lifts: {},
+    raised: {},
     foes: [{ uid: 1, name: "Bear", front: true, lit: true, night: false, snaps: 0 }],
     example: null,
     ...over,

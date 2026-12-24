@@ -1,0 +1,460 @@
+{
+ "treatment": "draft-2",
+ "what": "Renders of pelagic's T6 draft-2 treatment, the engraved deep (LN2047 E), drawn in code; never committed, made again by the command",
+ "command": "node games/pelagic/art/look/draft-2/render.ts (from yard/)",
+ "code": "yard/games/pelagic/art/look/draft-2",
+ "render": "headless Chromium, software GL (yard/loops/picture-diff.ts SOFTWARE)",
+ "browser": "158.0.8127.18",
+ "pictures": [
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/bg.blue.fight.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 1783
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/bg.bottom.boss.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 1926
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/bg.bottom.fight.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 1307
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/bg.sparks.fight.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 872
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.burst-of-snow.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 1889
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.gulper.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 663
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.hairy-crab.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 628
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.hot-jet.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 783
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.ink-cloud.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 1161
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/card.lanternfish.png",
+   "width": 768,
+   "height": 576,
+   "mask": null,
+   "ms": 855
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.agnes.hide.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 640
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.agnes.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 415
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.bosun.idle-torn.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 349
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.bosun.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 372
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.broadbill.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 273
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.carmine.attack.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 341
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.carmine.contact.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 306
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.carmine.hit.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 324
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.carmine.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 320
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.crab.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 348
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.giant.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 375
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.giant.leave.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 319
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.glim.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 372
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.gulper.attack.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 252
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.gulper.hit.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 278
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.gulper.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 263
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.gulper.leave.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 250
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.hollis.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 312
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.isopod.attack.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 340
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.isopod.hit.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 309
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.isopod.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 359
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.isopod.leave.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 342
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.lamp.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 286
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.attack.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 349
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.contact.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 275
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.defeat.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 442
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.hit.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 302
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.idle-seven.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 323
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 529
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.maren.recover.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 387
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.rank.attack.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 295
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.rank.hit.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 328
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.rank.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 296
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.rank.leave.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 282
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.whale.idle.png",
+   "width": 2048,
+   "height": 1024,
+   "mask": null,
+   "ms": 492
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/char.whisk.idle.png",
+   "width": 1024,
+   "height": 1024,
+   "mask": null,
+   "ms": 276
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/final/relic.bottle.png",
+   "width": 512,
+   "height": 512,
+   "mask": null,
+   "ms": 60
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/parts/parts.sheet.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 146
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/scenes/a2.open.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 1619
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/scenes/intro.1.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": null,
+   "ms": 2196
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.blue-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.blue-1024x768.png",
+   "ms": 3967
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.blue-1920x1080.png",
+   "width": 1920,
+   "height": 1080,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.blue-1920x1080.png",
+   "ms": 3115
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.blue-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.blue-2560x1440.png",
+   "ms": 4820
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.boss-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.boss-1024x768.png",
+   "ms": 2510
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.boss-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.boss-2560x1440.png",
+   "ms": 4401
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.bottom-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.bottom-1024x768.png",
+   "ms": 1943
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.bottom-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.bottom-2560x1440.png",
+   "ms": 3052
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.sparks-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.sparks-1024x768.png",
+   "ms": 1860
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/fight.sparks-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/fight.sparks-2560x1440.png",
+   "ms": 2878
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/home-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/home-1024x768.png",
+   "ms": 1861
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/home-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/home-2560x1440.png",
+   "ms": 3146
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/run.blue-1024x768.png",
+   "width": 1024,
+   "height": 768,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/run.blue-1024x768.png",
+   "ms": 2227
+  },
+  {
+   "path": "art-runs/yard-pelagic/style/draft-2/screens/run.blue-2560x1440.png",
+   "width": 2560,
+   "height": 1440,
+   "mask": "art-runs/yard-pelagic/style/draft-2/screens/masks/run.blue-2560x1440.png",
+   "ms": 2982
+  }
+ ],
+ "frameTimes": [
+  {
+   "name": "fight.blue-1920x1080",
+   "width": 1920,
+   "height": 1080,
+   "msPerFrame": 38.3,
+   "frames": 30
+  }
+ ]
+}

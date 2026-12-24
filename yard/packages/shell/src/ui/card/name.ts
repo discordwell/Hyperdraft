@@ -4,10 +4,10 @@
 import type { CSSProperties } from "react";
 
 /**
- * A size the title is tried at, whether it may wrap onto a second line, and whether its words stand whole each on its
- * line, a word wider than the line broken only at a syllable with a hyphen (`syllables`, the last steps).
+ * A size the title is tried at, whether it may wrap onto a second line, or a third (`three`), and whether a word wider
+ * than the line is broken at a syllable with a hyphen (`syllables`, the last steps, on three lines too).
  */
-export type NameStep = { readonly px: number; readonly wrap: boolean; readonly syllables?: true };
+export type NameStep = { readonly px: number; readonly wrap: boolean; readonly three?: true; readonly syllables?: true; readonly track?: string; readonly own?: true };
 
 /**
  * The title's line box, in ems, and the room inside its box above its first line and below its last, in ems: room for
@@ -23,8 +23,9 @@ export const NAME_INK = 0.15;
 /**
  * The title's sizes in the order tried: on one line down to 14 px (13 narrow), then a title of two words or more on two
  * lines, then smaller on one line and on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px where
- * two lines at 14 read better); last, up to three lines down to 9 px, each word whole on its line and a word wider than
- * the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
+ * two lines at 14 read better); then up to three lines at 11 px and under, where a word too wide for the line still stands
+ * whole, its letters closer and then smaller down to 9 (2026-12-22, a game's lead of "Hurri-cane" in a full hand, and
+ * again of "Cannon-ball"); last, from 11 px again, a word wider than the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
  * last step broke a word anywhere, "EVERYB / ODY / BACK IN" and "CROWD / BARRIE+ / R" on 72 px faces in the deck drawer,
  * and "HELLO, EVERYBOD / Y!". 9 px stays over every size's text floor (targets.ts `screen.text-floor`, 8 px at 1024 by
  * 768, where the design box is drawn at its own size, and 7.5 at 1280 by 720, where it is drawn at 0.94).
@@ -32,18 +33,40 @@ export const NAME_INK = 0.15;
 export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
-  const whole = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true, syllables: true as const }));
-  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...whole([11, 10, 9])];
-  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...whole([11, 10, 9])];
+  const three = (px: number, track?: string): NameStep => ({ px, wrap: true, three: true, ...(track === undefined ? {} : { track }) });
+  const whole = [three(11), three(11, "0em"), three(10), three(10, "0em"), three(10, "-0.05em"), three(9, "0em"), three(9, "-0.05em")];
+  const last = [...whole, ...[11, 10, 9].map((n) => ({ ...three(n), syllables: true as const }))];
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...last];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...last];
 }
 
 /**
- * The title's own box at a step: room for its letters' ink, at most two lines of it, three at a step of whole words.
+ * The title's sizes on a phone, where no title is under 11 px (`PHONE.text`): the steps at 11 or more, its words whole;
+ * then those words with the display face's tracking taken out, then tightened, so one too wide for its line at 11 px
+ * still stands whole; then the same three on a row of the title's own under the cost (`own`), the whole width of the
+ * face, where a word is still too wide beside what shares its row; last, that row's with a word broken at a syllable.
+ * Regression (shell-mend, 2026-12-20; the bench's `screen.phone-fits`, beast-phone's second player): with the steps under
+ * 11 px taken off, an upgraded "Scaffold Brace" on a 96 px face printed "BRACI" on the study page at every phone size
+ * (its last word 40 px in a 36 px line), and shop faces' names were cut at 11 px. Regression (shell-mend verify, round
+ * 1): beside a game's cost badge as wide as half a narrow shop face, "Final Round" stood 38 px in a 27 px line,
+ * tightened, and lost its last letter. Regression (2026-12-22): "Headbutt+" on a 92 px face broke beside its cost, on
+ * three lines, before its tracking or the row under the cost was tried.
+ */
+export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
+  const steps = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
+  const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
+  const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
+  const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
+  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
+}
+
+/**
+ * The title's own box at a step: room for its letters' ink, at most two lines of it, three at the last steps.
  * No step breaks a word anywhere: a word breaks only at a syllable `syllables` marks.
  */
 export function nameBox(step: NameStep): CSSProperties {
   const room = NAME_INK * step.px;
-  const lines = step.syllables === true ? 3 : 2;
+  const lines = step.three === true ? 3 : 2;
   return {
     minWidth: 0,
     whiteSpace: step.wrap ? "normal" : "nowrap",
@@ -58,6 +81,7 @@ export function nameBox(step: NameStep): CSSProperties {
     // One alignment whatever its line count: a title of two lines was centred by a button round the card and one of one
     // line was not, so a hand mixed the two (ask T7-title-align).
     textAlign: "left",
+    ...(step.track === undefined ? {} : { letterSpacing: step.track }),
   };
 }
 
