@@ -116,6 +116,17 @@ describe("an Unknown stop Ezra knows", () => {
       else expect(found(typed), typed).toContain(id);
   });
 
+  it("its page is headed with the painting it stands in, and no other page with one", () => {
+    const file = shellAskFile(game, "last-train", client.words.title, terms, askOwn(wikiData));
+    for (const p of [...file.pages, ...(file.later ?? [])]) expect(client.wiki!.page!(p, false)?.sign !== undefined, p.id).toBe(STANDS.some(([key]) => p.id === `v:${key}`));
+    const { store } = pageAt(before("a1-form", 1, RICH), "desk", SIZES[0][1]);
+    for (const [key] of STANDS) {
+      const sign = client.wiki!.page!({ id: `v:${key}` } as never, false)!.sign;
+      const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: boxAt(SIZES[0][1], "desk") }, sign)));
+      expect(attr(tagsWith(drawn, { "data-art": null })[0]!, "data-art-status"), key).toBe("real");
+    }
+  });
+
   it("its stop has one sign on the map and in the wiki", () => {
     const glyphs = mapGlyphs();
     const { kinds } = game.content.map!;

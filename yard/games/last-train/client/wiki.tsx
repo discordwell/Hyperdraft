@@ -1,7 +1,7 @@
 // What Last Train gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `GameClient.upgradesOf`): its
 // cards' faces as its own pages draw them (`cardFace`), the cards each becomes (`upgradesFor`), the hand and the table in
 // words for a refused action's Why (`why`), and the wiki page of everything on its screens with a meaning, by the words
-// its tooltip opens with (`thingPage`), so a new tooltip needs no page of its own. (The owner, LN496, 2026-12-19:
+// its tooltip opens with (`thingPage`), so a new tooltip needs no page of its own, and what heads an event's page (`pageDrawn`). (The owner, LN496, 2026-12-19:
 // "hovering over something should bring up a tooltip and clicking should bring up the wiki".)
 //
 // The words a player reads are the game's terms (../wiki/terms.ts) and the engine's; here, "carriage" and "activate"
@@ -13,6 +13,7 @@ import { cardLabel, topTier, wordsOf } from "../../../packages/core/src/index.ts
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardOf } from "../../../packages/shell/src/ui/card/page.tsx";
@@ -24,6 +25,7 @@ import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { eventPage } from "../wiki/pages.ts";
+import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
 import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
@@ -90,6 +92,21 @@ export const trophyPage = (fitting: string): string | null => (fitting in game.c
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
 /** The page of what stands at an Unknown stop, by its scene in the story, or the Devil's ("deal"); null for a stop where nothing does. */
 export const standingPage = (key: string | null | undefined): string | null => (key == null ? null : eventPage(key));
+
+/** What an event's page is headed with: the painting its own page in the run stands in. Null for a page that is no event's, or of one with none. */
+export function pageDrawn(page: { readonly id: string }): { readonly sign: ReactNode } | null {
+  const picture = HAPPENINGS.find((h) => eventPage(h.key) === page.id)?.picture ?? null;
+  return picture === null ? null : { sign: <EventPicture of={picture} /> };
+}
+function EventPicture(props: { readonly of: string }) {
+  const w = useForm() === "phone" ? 190 : 300;
+  const h = Math.round((w * 9) / 16);
+  return (
+    <span data-wiki-picture={props.of} style={{ float: "right", margin: "0 0 8px 14px", width: w, height: h, borderRadius: 6, overflow: "hidden", border: "2px solid var(--game-ink-plum)" }}>
+      <Art artKey={props.of} w={w} h={h} alt="" />
+    </span>
+  );
+}
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
