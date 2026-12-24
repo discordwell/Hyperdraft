@@ -152,12 +152,13 @@ function takesPlace(s: FallState, f: Follower): void {
 }
 /** The body stands, aboard its host or in a place of its own, and has joined. */
 function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"], place?: number): void {
+  const plain = f.key === "fry" && f.growth === 0;
   takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
   hadKeywords(es, s, f);
   hasJoined(es, s, f, cause, named, keepsake);
-  if (host === null) makeRoom(s, place);
+  if (host === null) makeRoom(s, place, plain ? f.id : undefined);
 }
 /** Siphonophore, practised, has every keyword that stood this fight. */
 function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
@@ -500,12 +501,14 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
 
 /**
  * Who makes room on a floor as it stands: the one whose place she gave away (`place`), while it still stands there; else a
- * ghost or a fry that has not grown, before any card of hers; else the smallest. Of two the same a fry goes, and of those the
- * last to join. Null while there is room.
+ * ghost or a fry that has not grown, before any card of hers; else the newcomer, where it is a fry that came as a 1/1 (`plain`),
+ * though a keepsake made it grow as it joined; else the smallest. Of two the same a fry goes, and of those the last to join.
+ * Null while there is room.
  */
-export function whoMakesRoom(es: EncSim, s: FallState, place: string | null = null): Follower | null {
+export function whoMakesRoom(es: EncSim, s: FallState, place: string | null = null, plain: number | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return s.followers.find((f) => bearerId(s, f) === place) ?? leastFirst(es, s)[0]!;
+  const given = s.followers.find((f) => bearerId(s, f) === place), least = leastFirst(es, s)[0]!;
+  return given ?? (asItCame(least) ? least : (s.followers.find((f) => f.id === plain) ?? least));
 }
 type Goer = { readonly f: Follower; readonly small: boolean; readonly size: number };
 /** A ghost or a fry as it came: it is no card of hers, and nothing was spent on it. */

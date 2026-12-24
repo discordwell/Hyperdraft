@@ -65,7 +65,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 **A place can be closed** (No Vacancy, 2026-12-24). She closes empty ones and says which. They stay closed for that fight and the next, so that a turn that wins has its price too. The last place that is open stays open. A hunter's ring and her signs lie on places of their own, and whoever closes more counts: with two signs hung, a ring that leaves four closes none beside them.
 
-**One that comes by itself** (a fry, a twin, one that returns) takes the place of a ghost or a fry that has not grown, else of your smallest. It may be itself. You see who goes before you let go of the card.
+**One that comes by itself** (a fry, a twin, one that returns) takes the place of a ghost or a fry that has not grown, else of your smallest. It may be itself. A fry that comes as a 1/1 takes no card's place, though a keepsake makes it grow as it joins: it sinks itself (2026-12-24). You see who goes before you let go of the card.
 
 ## 5. Strikes, blocks and guards
 

@@ -28,7 +28,7 @@ import { Fight } from "../fight.tsx";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { tallOf } from "../board/stand.ts";
-import { hollowRect, placesOf, playsIn } from "../hand.tsx";
+import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { meant, ownWords } from "../meant.ts";
@@ -230,6 +230,8 @@ describe("the tooltip of a card", () => {
         for (const seat of [0, 1, 2, 3, 4, 5]) {
           const r = hollowRect(u, seat);
           expect(over(r.x + r.w / 2, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}`).toBe(TABLE);
+          const byItsEdge = (form === "phone" ? PHONE_GHOST.w : held.w) * 0.42;
+          expect(over(r.x + r.w / 2 + byItsEdge, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}, held by its left edge`).toBe(TABLE);
         }
       }
   });

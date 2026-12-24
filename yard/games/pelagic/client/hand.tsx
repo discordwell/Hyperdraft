@@ -374,6 +374,9 @@ const OVER_ONE = { desk: { w: 84, h: 112, above: 34, way: 84 }, phone: { w: 64, 
 /** Whether a card has places in the water besides the water: one of those that swim there, or its two ways in. An empty place that it joins at is the water. */
 const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...[...at.keys()].filter((drop) => seatAt(drop) === null), ...(any?.of ?? [])].some((drop) => drop !== DROP.stage && drop !== DROP.pool);
 
+/** How large a card of the phone's hand is drawn while it is dragged. */
+export const PHONE_GHOST = { w: 80, h: 104 } as const;
+
 /**
  * The size of the held card over a place of its own: in Maren's arms as she would hold it (`arm`, how tall), and not drawn
  * over a guest's host or an empty place it would stand in, where the water shows it. Over the open water it is as it was lifted, but for a card that has places

@@ -302,6 +302,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.
   "white-glove": [
+    // Regression (a stranger, 2026-12-24): the fry of The Bloom, grown as they joined, sank the four cards that stood there.
+    [{ hand: ["the-bloom"], floor: ["krill", "krill", "nautilus"] }, (w) => w.cast("the-bloom"), { floor: ["krill 1/1", "krill 1/1", "nautilus 2/3", ...(Array(3).fill("fry 2/2") as string[])] }],
     [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
