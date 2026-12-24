@@ -5,7 +5,7 @@
 import { drawn, sheets } from "../compose.ts";
 import { keyOf } from "../acts.ts";
 import { bodyIs } from "../body/man.ts";
-import { makeOne } from "../body/one.ts";
+import { makeOne, paws } from "../body/one.ts";
 import { HIGH, WIDE } from "../paint.ts";
 import { castHim, castThing, makeSet, pose } from "../set.ts";
 import { shotOf } from "../shots.ts";
@@ -25,7 +25,7 @@ const finer = (w: number): number => (w < 100 ? 1.5 : 2);
 
 // He stands in the pictures in his body, where the build has one (body.ts).
 const his = await plainFiles();
-if (his !== null) bodyIs(await plainBody(his), makeOne);
+if (his !== null) bodyIs(await plainBody(his), makeOne, paws);
 
 let studio: { readonly set: ReturnType<typeof makeSet>; readonly on: ReturnType<typeof sheets> } | null = null;
 const made = new Map<string, Uint8ClampedArray>();

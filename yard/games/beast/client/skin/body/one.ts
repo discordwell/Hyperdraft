@@ -16,6 +16,7 @@ import { meshesOf, type Figure } from "../../../../../packages/shell/src/cinema/
 
 export { readFigure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 export { comb } from "./fur.ts";
+export { paws } from "./paw.ts";
 export type One = Man & { readonly pose: Pose; readonly shows: () => Face; readonly body: Body };
 
 const { min, max, exp, abs, sin, atan2, hypot } = Math;

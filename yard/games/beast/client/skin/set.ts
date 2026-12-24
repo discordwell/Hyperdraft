@@ -8,8 +8,9 @@ import { Piece, gloss, plum } from "./kit.ts";
 import { MOTIONS, READY } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { ROOM, type Room } from "./places.ts";
+import { handSteps } from "./hands.ts";
 import { buildProp, type PropName } from "./props.ts";
-import { buildScenery, isScenery, type SceneryName } from "./scenery.ts";
+import { buildScenery, isHeld, isScenery, type SceneryName } from "./scenery.ts";
 import type { Put, Shot } from "./shots.ts";
 import type { At, Shade, Staged, Turn } from "./staged.ts";
 
@@ -180,11 +181,11 @@ function shadeOf([dark, lit]: Shade): THREE.Material {
 
 function thingOf(set: Set, name: PropName | SceneryName): THREE.Object3D {
   const had = set.built.get(name);
-  if (had !== undefined) return had.clone();
+  if (had !== undefined && !isHeld(had)) return had.clone();
   const made = isScenery(name) ? buildScenery(name) : buildProp(name);
   made.traverse((node) => { if (node instanceof Piece) node.finish(set.material); });
   set.built.set(name, made);
-  return made.clone();
+  return isHeld(made) ? made : made.clone();
 }
 
 function turned(it: THREE.Object3D, [about, over = 0, aside = 0]: Turn = [0]): void {
@@ -199,7 +200,7 @@ function other(set: Set, who: string): ReturnType<typeof makeCast> {
 /** What the picture needs that no picture before it had, each a piece of work of its own: SCP-682 alone is as much as he is. */
 export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[] => [
   ...(shot?.others ?? []).filter(({ who }) => !set.cast.has(who)).map(({ who }) => () => { other(set, who); }),
-  ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).map(({ name }) => () => { thingOf(set, name); }),
+  ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).flatMap(({ name }) => [...handSteps(name), () => { thingOf(set, name); }]),
 ];
 
 function staged(set: Set, shot: Staged): ReturnType<typeof pose> {

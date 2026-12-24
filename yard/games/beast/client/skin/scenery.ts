@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hasBody } from './body/man.ts';
-import { Paws } from './paws.ts';
+import { handsOf } from './hands.ts';
+import { Paws, Things } from './paws.ts';
 import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal, white } from './kit.ts';
 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
@@ -472,9 +473,13 @@ export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BU
 /** What of these is a hand of his by itself, or an arm. */
 const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump'] satisfies readonly SceneryName[]);
 
-/** With his own paws (paws.ts) where they are his, in a build that has his body. */
+/** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
+export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;
+/** With his own paws where they are his: cut out of his body once that is here (hands.ts), or drawn (paws.ts), in a build that has it. */
 export function buildScenery(name: SceneryName): Piece {
-  const piece = hasBody() && HIS.has(name) ? new Paws() : new Piece();
+  const hands = HIS.has(name) ? handsOf(name) : null, piece = hands !== null ? new Things() : hasBody() && HIS.has(name) ? new Paws() : new Piece();
   BUILDS[name](piece);
+  if (hands !== null) piece.add(...hands);
+  piece.userData['held'] = hands !== null;
   return piece;
 }

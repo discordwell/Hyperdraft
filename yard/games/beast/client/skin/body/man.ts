@@ -61,7 +61,19 @@ export const HIM = { tall: 1.12, front: 0 } as const;
 
 /** `after`: his picture stood there before, so he begins as that has him and goes on from it. `once`: he is stood for pictures that are drawn once, and has the finest fur there is. `prints`: it is SCP-914's Wrong Copy of him (../wrong_copy.ts). */
 export type Makes = (file: Figure, after: boolean, once: boolean, prints?: boolean) => Man;
-type Here = { readonly file: Figure; readonly makes: Makes };
+/**
+ * One of his paws by itself (paw.ts): whose it is, 0 the one at the picture's left; where the middle of its palm is, which
+ * way its fingers and its palm look, how its arm comes to it (as its fingers go, where nothing is said), how long it is from
+ * the wrist to the fingertips, and how far its fingers are shut, 0 to 1.5: all of them, or the thumb first. `sleeve`: false for an arm that ends at the elbow.
+ */
+export type PawAt = { readonly side: Side; readonly at: P; readonly along: P; readonly palm: P; readonly arm?: P; readonly long: number; readonly shut: number | readonly [number, number, number, number, number]; readonly sleeve?: false };
+type P = readonly [number, number, number];
+export type Paws = {
+  readonly held: (file: Figure, at: PawAt) => THREE.Group;
+  /** The work of one in pieces, for a page that goes on meanwhile. */
+  readonly steps: (file: Figure, at: PawAt) => readonly (() => void)[];
+};
+type Here = { readonly file: Figure; readonly makes: Makes; readonly paws: Paws | null };
 
 /** Where his picture is, told by files.ts (still.ts asks for it). */
 let picture: string | null = null;
@@ -74,8 +86,8 @@ export function bodyComing(still: string | null): void { [there, picture] = [tru
 /** His body, once it is here (files.ts). */
 export const bodyNow = (): Here | null => here;
 const told = new Set<() => void>();
-export function bodyIs(file: Figure | null, makes?: Makes): void {
-  here = file === null || makes === undefined ? null : { file, makes };
+export function bodyIs(file: Figure | null, makes?: Makes, paws: Paws | null = null): void {
+  here = file === null || makes === undefined ? null : { file, makes, paws };
   there = here !== null || there;
   for (const tell of [...told]) tell();
 }

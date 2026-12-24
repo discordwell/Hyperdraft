@@ -69,7 +69,7 @@ export type Body = {
 const swings = (from: THREE.Vector3, to: THREE.Vector3, w: number): THREE.Vector3 => from.applyQuaternion(part(new Q().setFromUnitVectors(from, to), w));
 const flatten = (v: THREE.Vector3, along: THREE.Vector3): THREE.Vector3 => v.addScaledVector(along, -v.dot(along));
 /** The turn that has a hand's fingers along `along` and its palm look to `palm`. */
-const handed = (along: THREE.Vector3, palm: THREE.Vector3): THREE.Quaternion => {
+export const handed = (along: THREE.Vector3, palm: THREE.Vector3): THREE.Quaternion => {
   const z = flatten(palm.clone(), along).normalize();
   return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(along.clone().cross(z), along, z));
 };

@@ -17,7 +17,7 @@ import { BONES } from "../skin/body/bones.ts";
 import { FACES, HOLDS, MOUTHS, blinksAt, faceClock, type Does, type Face } from "../skin/body/faces.ts";
 import { MUCH, WINKS, looksRound, type Looked } from "../skin/body/heeds.ts";
 import { bodyIs } from "../skin/body/man.ts";
-import { makeOne, type One } from "../skin/body/one.ts";
+import { makeOne, paws, type One } from "../skin/body/one.ts";
 import { makeCast } from "../skin/cast.ts";
 import { hasActed } from "../skin/aped.ts";
 import { printOf } from "../skin/body/print.ts";
@@ -26,6 +26,8 @@ import { MOTIONS, type MotionName } from "../skin/motions.ts";
 import { WIDE } from "../skin/paint.ts";
 import { DULL, markOf, plainBody, type Paint } from "../skin/plain/body.ts";
 import { plateOf } from "../skin/plain/plate.ts";
+import { HANDS, handSteps } from "../skin/hands.ts";
+import { buildScenery, isHeld, type SceneryName } from "../skin/scenery.ts";
 import { makeSet, pose } from "../skin/set.ts";
 import { shotOf } from "../skin/shots.ts";
 import { hopAt, thuds } from "../skin/thud.ts";
@@ -55,8 +57,8 @@ function body(without: readonly string[] = [], says: Record<string, unknown> = {
   }
   scene.userData["figure"] = { tall: 2.5, ...says };
   scene.updateMatrixWorld(true);
-  // Its head, its belly, and something down to the floor.
-  for (const [name, [w, h, d], [x, y, z], on] of [["head", [0.8, 0.84, 0.8], [0, 2.08, 0.1], "crown"], ["trunk", [1.4, 1.1, 1.1], [0, 1.2, 0], "body"], ["foot", [0.3, 0.2, 0.6], [0.37, 0.1, 0.1], "shoe1"]] as const) {
+  // Its head, its belly, something down to the floor, and its paws.
+  for (const [name, [w, h, d], [x, y, z], on] of [["head", [0.8, 0.84, 0.8], [0, 2.08, 0.1], "crown"], ["trunk", [1.4, 1.1, 1.1], [0, 1.2, 0], "body"], ["foot", [0.3, 0.2, 0.6], [0.37, 0.1, 0.1], "shoe1"], ["paw-1", [0.16, 0.3, 0.2], [-0.76, 0.51, 0.18], "fist-1"], ["paw1", [0.16, 0.3, 0.2], [0.76, 0.51, 0.18], "fist1"]] as const) {
     const shape = new THREE.BoxGeometry(w, h, d, 6, 6, 6).translate(x, y, z), n = shape.getAttribute("position").count, index = all.findIndex((b) => b.name === on);
     shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(Array.from({ length: n }, () => [Math.max(0, index), 0, 0, 0]).flat(), 4));
     shape.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0, 0, 0]).flat(), 4));
@@ -328,6 +330,44 @@ describe("SCP-914's Wrong Copy, once his body is here", () => {
     expect(at(copy).some((x, i) => i % 3 === 0 && Math.abs(x - before[i]!) > 0.05)).toBe(true);
     expect(at(copy).every((x, i) => i % 3 === 0 || Math.abs(x - before[i]!) < 1e-6)).toBe(true);
     expect(printOf(file)).toBe(copy);
+  });
+});
+
+describe("his paws by themselves on the cards", () => {
+  const held = (name: SceneryName): THREE.Object3D => { const it = buildScenery(name), root = new THREE.Group().add(it); root.updateMatrixWorld(true); return it; };
+  it("are cut out of his own body, each where the picture has it and as it is held there", () => {
+    bodyIs(body(), makeOne, paws);
+    for (const [name, all] of Object.entries(HANDS)) {
+      const it = held(name as SceneryName), boxes: THREE.Box3[] = [];
+      expect(isHeld(it), name).toBe(true);
+      it.traverse((n) => { if (n instanceof THREE.SkinnedMesh) boxes.push(new THREE.Box3().setFromObject(n, true)); });
+      expect(boxes.length, name).toBe(all.length);
+      all.forEach((at, k) => {
+        // The middle of the palm that was asked for is in it, and it is about as large as asked for.
+        expect(boxes[k]!.clone().expandByScalar(0.1 * at.long).containsPoint(new THREE.Vector3(...at.at)), `${name} ${k}`).toBe(true);
+        const size = boxes[k]!.getSize(new THREE.Vector3()).length();
+        expect(size / at.long, `${name} ${k}`).toBeGreaterThan(0.6);
+        expect(size / at.long, `${name} ${k}`).toBeLessThan(2.5);
+      });
+    }
+  });
+
+  it("are the drawn ones until his body is here, and are never the same thing in two places", () => {
+    him();
+    bodyIs(null);
+    expect(isHeld(held("grip"))).toBe(false);
+    bodyIs(body(), makeOne, paws);
+    const set = makeSet(makeCast("hero", true, true), makeCast("enemy/hall_moth"));
+    pose(set, "peekaboo", shotOf("peekaboo"));
+    let many = 0;
+    set.crowd.traverse((n) => { if (n instanceof THREE.SkinnedMesh && n.name.startsWith("paw")) many++; });
+    expect(many).toBe(2);
+  });
+
+  it("are made in pieces, for a page that goes on meanwhile, and are the same as if made at once", () => {
+    const shape = (steps: boolean): readonly number[] => { bodyIs(body(), makeOne, paws); if (steps) for (const step of handSteps("wave")) step(); const all: number[] = []; held("wave").traverse((n) => { if (n instanceof THREE.SkinnedMesh) all.push(...n.geometry.getAttribute("position").array); }); return all; };
+    expect(handSteps("shut_door")).toEqual([]);
+    expect(shape(true)).toEqual(shape(false));
   });
 });
 

@@ -31,11 +31,11 @@ async function until<T>(ask: () => Promise<T>): Promise<T> {
 }
 
 async function bring(url: string): Promise<void> {
-  const { comb, makeOne, readFigure } = await until(() => import("./one.ts"));
+  const { comb, makeOne, paws, readFigure } = await until(() => import("./one.ts"));
   const file = await until(() => readFigure(url));
   // Where each hair of his fur stands is worked out while the page goes on.
   await comb(file);
-  bodyIs(file, makeOne);
+  bodyIs(file, makeOne, paws);
 }
 
 let coming: Promise<void> | null = null;

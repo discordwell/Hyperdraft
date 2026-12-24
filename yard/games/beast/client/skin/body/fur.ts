@@ -63,18 +63,27 @@ function strandsFor(pelt: Pelt, many: number): THREE.InstancedBufferGeometry {
   return had;
 }
 
+/** Works out where `many` strands stand on one shape, a little at a time, for whoever has to let the page go on meanwhile; for a shape that has them, or no fur, it is done at once. */
+export function* growsOn(shape: THREE.BufferGeometry, figure: Pick<Figure, "scene">, many: number): Generator<void, void> {
+  const pelt = peltFor(shape, longOf(figure));
+  if (pelt === null || many === 0 || known(pelt).has(many)) return;
+  yield;
+  const all = growing(pelt, many, STRAND.tuft);
+  for (;;) {
+    const { done, value } = all.next();
+    if (done === true) { known(pelt).set(many, strandsOf(value)); return; }
+    yield;
+  }
+}
+
 /** So long it works at a time, ms, before the page has its turn. */
 const AT_A_TIME = 5;
 const turn = (): Promise<void> => new Promise((then) => setTimeout(then, 0));
 /** Works out where his fur stands, as his file comes: a fifth of a second of work, in pieces between which the page goes on. Not done ahead, it is done as he is first stood up. */
 export async function comb(figure: Pick<Figure, "scene">, still = false): Promise<void> {
   for (const mesh of meshesOf(figure.scene).filter((m) => m.name !== TUFTS)) {
-    const pelt = peltFor(mesh.geometry, longOf(figure)), many = still ? finest() : beginsWith();
-    if (pelt === null || many === 0 || known(pelt).has(many)) continue;
-    const all = growing(pelt, many, STRAND.tuft);
-    for (let since = performance.now(); ; ) {
-      const { done, value } = all.next();
-      if (done === true) { known(pelt).set(many, strandsOf(value)); break; }
+    const all = growsOn(mesh.geometry, figure, still ? finest() : beginsWith());
+    for (let since = performance.now(); all.next().done !== true; ) {
       if (performance.now() - since < AT_A_TIME) continue;
       await turn();
       since = performance.now();
@@ -82,11 +91,11 @@ export async function comb(figure: Pick<Figure, "scene">, still = false): Promis
   }
 }
 
-/** Has fur grow on `model`, which is a copy of `figure` (the shell's figure/copy.ts). `still`: he is drawn once and stands still, and has the finest. */
-export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, still = false): Fur | null {
+/** Has fur grow on `model`, which is a copy of `figure` (the shell's figure/copy.ts). `still`: he is drawn once and stands still, and has the finest. `share`: how much of all his fur is on what is there of him (paw.ts). */
+export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, still = false, share = 1): Fur | null {
   const long = longOf(figure), all = meshesOf(model), tufts = all.filter((mesh) => mesh.name === TUFTS), coats = all.flatMap((mesh) => {
     const pelt = mesh instanceof THREE.SkinnedMesh && mesh.name !== TUFTS ? peltFor(mesh.geometry, long) : null;
-    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, long, still, tufts)];
+    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, long, still, tufts, share)];
   });
   if (coats.length === 0) return null;
   return {
@@ -98,8 +107,8 @@ export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, sti
 
 type Coat = Pick<Fur, "goesTo" | "blown"> & { readonly mesh: THREE.Mesh };
 const lengths = new THREE.Vector3(), size = new THREE.Vector2();
-function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[]): Coat {
-  const most = still ? finest() : beginsWith(), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
+function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[], share: number): Coat {
+  const most = Math.round((still ? finest() : beginsWith()) * share), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
   if (skeleton.boneTexture === null) skeleton.computeBoneTexture();
   const { map = null, emissiveMap = null, emissive = null, emissiveIntensity = 1 } = own as Partial<THREE.MeshStandardMaterial>;
   const uniforms: FurUniforms = {
@@ -107,7 +116,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
     longest: { value: pelt.long }, wide: { value: STRAND.wide }, pixel: { value: 0.001 }, grown: { value: 1 }, time: { value: 0 }, sways: { value: 1 }, light: { value: 1 },
   };
   const shape = join(strandsFor(pelt, most)), mesh = new THREE.Mesh(shape, furMaterial(uniforms));
-  let clock = 0, many: number = still ? most : manyNow(), from = many, since: number | null = null, to = many;
+  let clock = 0, many: number = still ? most : Math.round(manyNow() * share), from = many, since: number | null = null, to = many;
   mesh.name = "fur";
   const stands = (is: boolean): void => { mesh.visible = is; for (const t of tufts) t.visible = !is; };
   stands(to > 0);
@@ -120,7 +129,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
 
   /** As many as the page can draw by now: fewer come little by little, each wider, and the last of them shrink into his skin. */
   function thins(): void {
-    const wants = still ? finest() : manyNow();
+    const wants = still ? most : Math.round(manyNow() * share);
     if (wants !== to) [from, to, since] = [many, wants, clock];
     if (since === null) return;
     const w = clock === 0 ? 1 : Math.min(1, Math.max(0, (clock - since) / THINS)), k = THREE.MathUtils.smoothstep(w, 0, 1);
@@ -136,7 +145,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
     // Fewer strands are wider, so that he is as thickly covered.
     const drawn = Math.min(shape.attributes["root"]!.count, Math.max(1, to === 0 ? from : many));
     shape.instanceCount = drawn;
-    uniforms.wide.value = STRAND.wide * Math.min(WIDEST, Math.sqrt(STANDARD / drawn));
+    uniforms.wide.value = STRAND.wide * Math.min(WIDEST, Math.sqrt((STANDARD * share) / drawn));
     renderer.getDrawingBufferSize(size);
     const flat = (camera as THREE.OrthographicCamera).isOrthographicCamera === true, eye = camera as THREE.OrthographicCamera & THREE.PerspectiveCamera, high = renderer.getRenderTarget()?.height ?? size.y;
     uniforms.pixel.value = flat ? (eye.top - eye.bottom) / eye.zoom / high : (2 * Math.tan((eye.fov * Math.PI) / 360) * camera.position.distanceTo(mesh.getWorldPosition(lengths))) / eye.zoom / high;

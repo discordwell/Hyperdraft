@@ -55,6 +55,18 @@ export class Paws extends Piece {
   }
 }
 
+/** What such a piece has besides his hands: his own come in their place (hands.ts). */
+export class Things extends Piece {
+  override shape(color: number, geometry: THREE.BufferGeometry, left: number, up: number, depth: number, tilt = 0): void {
+    if (!AS.has(color)) super.shape(color, geometry, left, up, depth, tilt);
+  }
+
+  // The drawn one's fingertips.
+  override ball(color: number, ...at: [left: number, up: number, depth: number, width: number, height?: number, thick?: number, tilt?: number]): void {
+    if (color !== chalk) super.ball(color, ...at);
+  }
+}
+
 /** His face, small and flat enough for a page: horns, the hair swept over, blue eyes, the grin and the short beard. `s`: half how wide his head is. */
 export function hisFace(p: Piece, x: number, y: number, z: number, s: number): void {
   const at = (color: number, dx: number, dy: number, dz: number, w: number, h: number, d: number, tilt = 0): void => p.ball(color, x + dx * s, y + dy * s, z + dz * s, w * s, h * s, d * s, tilt);
