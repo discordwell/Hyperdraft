@@ -35,16 +35,16 @@ export default function Over({ game, trail, walk, table, points }: {
   game: GameModule; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; table: RefObject<HTMLElement>; points: { current: () => Pointed[] };
 }) {
   const loaded = useEntries(game.id), room = useRoom();
-  const entries = loaded.state === 'ready' ? loaded.entries : null, onTable = trail.at(-1) === null;
+  const entries = loaded.state === 'ready' ? loaded.entries : null;
   const lit = useMemo((): LitPage => {
     const page = table.current;
-    if (!page || !entries || !onTable) return NOTHING_LIT;
+    if (!page || !entries) return NOTHING_LIT;
     const things = litOf(points.current(), entries);
     return {
       ...NOTHING_LIT, things, at: stands('table', room),
       stands: () => things.map((t) => t.parts.reduce<ReturnType<typeof standsOn>>((found, part) => found ?? standsOn(page, part), null)),
     };
-  }, [entries, onTable, room, table, points]);
+  }, [entries, room, table, points]);
   return (
     <div className="t-table t-wiki" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       {entries && <Book game={game} entries={entries} trail={trail} walk={walk} lit={lit} room={room} />}

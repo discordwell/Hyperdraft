@@ -66,15 +66,18 @@ def _like(r: C.Robot) -> tuple:
 
 class Lanes:
     """Every attacker of the active seat against every blocker, fought out alone. ``cost[a][b]`` is what the pair
-    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through."""
+    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through. ``out``: the attackers are on their
+    way already, and what hits them there has."""
 
-    def __init__(self, s: C.State, judge: Judge, attackers: list[str]):
+    def __init__(self, s: C.State, judge: Judge, attackers: list[str], out: bool = False):
         self.s, self.judge = s, judge
         a, d = s.active, 1 - s.active
         self.a, self.d = a, d
         self.ids = attackers
         self.blockers = [b.id for b in s.seats[d].floor if C.can_block(s, d, b, b)]
         self.life = s.seats[d].life
+        #: what an attack takes from a machine that holds only so many
+        self.worn = 0.0 if out else float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in s.seats[d].machines if "water" in m.card.on]))
         self.table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
         base = self._robots(s)
         self.like = {r.id: _like(r) for _, r in C.robots(s)}
@@ -90,8 +93,9 @@ class Lanes:
                     row[b] = known[pair]
                     continue
                 t = C.clone(s)
-                t.sent, t.blocks, t.phase = [x], {}, "main"
-                C.fight(t)
+                t.sent, t.blocks, t.phase = [x], {}, "block" if out else "main"
+                if not out:
+                    C.fight(t)
                 if t.phase == "block":
                     if b is not None:
                         t.blocks = {x: b}
@@ -115,7 +119,7 @@ class Lanes:
         judge = self.judge
         for each in (judge.slope(self.life), 2.2, 40.0):  # what a point of workshop is held to be worth
             blocks = self._assign(sent, each)
-            gain, damage = 0.0, 0
+            gain, damage = self.worn if sent else 0.0, 0
             for x in sent:
                 g, n = self.table[x].get(blocks.get(x)) or self.table[x][None]
                 gain += g
@@ -362,9 +366,7 @@ class Bot:
 
     def _blocks(self, s: C.State) -> list[tuple[float, list[str]]]:
         """Ways to meet the attack, by what a point of the workshop may be worth, best first."""
-        t = C.clone(s)
-        t.phase = "main"
-        lanes = Lanes(t, self.judge, list(s.sent))
+        lanes = Lanes(s, self.judge, list(s.sent), out=True)
         options = [lanes.answer(list(s.sent))[1], {}]
         for each in (0.3, 0.6, 1.2, 2.5, 60.0):
             options.append(lanes._assign(list(s.sent), each))

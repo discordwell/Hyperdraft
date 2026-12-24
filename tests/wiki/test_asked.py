@@ -18,10 +18,18 @@ from pathlib import Path
 import pytest
 
 from src.server.routes.wiki import entries_text
-from src.wiki.entries import LOOKS, meaning
+from src.wiki.entries import LOOKS, QUESTIONS, meaning
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
 ASKED = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(__file__).parent / "asked").glob("*.json"))}
+EVERYWHERE = {  # one player sat down to six games in a row, and "how do i block" had a rare case on top in each (2026-12-24)
+    "win": ("how do i win", "how to win", "whats the goal"),
+    "turn": ("how does a turn go", "what can i do in my turn", "what do i do in my turn"),
+    "attack": ("how do i attack", "how to attack"),
+    "block": ("how do i block", "how to block", "how do i defend"),
+    "cannot": ("why cant i attack", "why cant it attack"),
+    "pay": ("why cant i play this card", "what can i pay for", "it wont let me play my card"),
+}
 KINDS = (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages"))
 
 
@@ -39,21 +47,32 @@ def rightly(game: str) -> dict[str, set[str]]:
 
 
 @pytest.fixture(scope="module")
-def found() -> dict[str, list[list[str]]]:
+def found() -> dict[str, dict[str, list[str]]]:
+    """By the game and the question what is found, the best first."""
     if not shutil.which("node") or not (FRONT / "node_modules/esbuild").exists():
         pytest.skip("the client is not installed here")
-    sent = "".join(f'{{"entries":{entries_text(g)},"asks":{json.dumps([*rightly(g)])}}}\n' for g in ASKED)
+    asks = {g: [*rightly(g), *(q for ways in EVERYWHERE.values() for q in ways)] for g in QUESTIONS["games"]}
+    sent = "".join(f'{{"entries":{entries_text(g)},"asks":{json.dumps(asks[g])}}}\n' for g in asks)
     run = subprocess.run(["node", FRONT / "ask-wiki.mjs"], input=sent, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr[-2000:]
-    return dict(zip(ASKED, map(json.loads, run.stdout.splitlines())))
+    return {g: dict(zip(asks[g], json.loads(line))) for g, line in zip(asks, run.stdout.splitlines())}
 
 
 @pytest.mark.parametrize("game", ASKED)
 def test_nine_of_ten_questions_find_their_answer_on_top(game, found):
     called, right = names(json.loads(entries_text(game))), rightly(game)
     assert not set(ASKED[game]) - set(called.values()), "no answer has this question or name any more"
-    wrong = [f"{q}: {called[f[0]] if f else 'nothing'}, and not {' or '.join(sorted(right[q]))}" for q, f in zip(right, found[game]) if not f or called[f[0]] not in right[q]]
+    wrong = [f"{q}: {called[f[0]] if f else 'nothing'}, and not {' or '.join(sorted(right[q]))}"
+             for q in right if not (f := found[game][q]) or called[f[0]] not in right[q]]
     assert len(wrong) <= len(right) // 10, "\n".join(wrong)
+
+
+@pytest.mark.parametrize("game", QUESTIONS["games"])
+def test_the_same_six_questions_stand_on_top_in_every_game(game, found):
+    called, own = names(json.loads(entries_text(game))), QUESTIONS["games"][game]
+    for id, ways in EVERYWHERE.items():
+        answer = own[id] if isinstance(own[id], str) else QUESTIONS["asks"][id]["q"]
+        assert {q: called.get((found[game][q] or [""])[0]) for q in ways} == dict.fromkeys(ways, answer)
 
 
 @pytest.mark.parametrize("game", LOOKS)

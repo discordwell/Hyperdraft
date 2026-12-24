@@ -16,7 +16,7 @@ import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
-import { SAYS, spanOf } from './words';
+import { SAYS, cameBack, spanOf } from './words';
 import { laidWidth } from './ahead';
 import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
@@ -179,7 +179,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
 
 /** The guards' hand, as those outside know it: so many cards on the table, and any they have seen. */
 function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
-  const { board, table: { coming, standsMs, thinking } } = usePlay<Scp>(), side = seen[who], open = board.office.open_to_run, fan = useRef<HTMLSpanElement>(null);
+  const { board, table } = usePlay<Scp>(), { coming, standsMs, thinking } = table, back = cameBack(table), side = seen[who], open = board.office.open_to_run, fan = useRef<HTMLSpanElement>(null);
   const takes = coming?.by === 'foe' && (coming.kind === 'lay' || coming.kind === 'door') && coming.source === null; // a hidden one: which of them it is, those they have shown do not tell
   const up = takes ? [] : side.hand;
   useConfers(fan, who === 'foe' && thinking && board.active === 'foe' && board.run === null);
@@ -188,7 +188,7 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
       {who === 'foe' && (
         <span ref={fan} className="scp-office-cards" data-their-hand="" data-takes={takes && standsMs > RAISES_MS ? '' : undefined}>
-          {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} /></Thing>)}
+          {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" data-back={id === back ? '' : undefined} style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} />{id === back && <span className="scp-came-back" data-say={SAYS.cameBack}><Sign is="hand" /></span>}</Thing>)}
           {Array.from({ length: Math.max(0, side.hand_size - up.length) }, (_, i) => <span key={i} className="scp-office-card"><Back side="guards" /></span>)}
         </span>
       )}

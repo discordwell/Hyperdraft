@@ -25,4 +25,4 @@ Good: the Oracle Mold, Unlicensed Heaven, the Paper Guillotine. The Janitor Who 
 
 ## Against the crews
 
-The Red Rite is your best match, six wins in ten. The other three are even. Every crew steals five or six monsters here, and you take two back. The Graves Job gains 3 money with every theft: there a lost monster helps them more than you, so close doors from the first turn. It goes for the office too and finds a monster there about once a match, and so does the Serpent's Hand.
+All four matches are even. Every crew steals five or six monsters here, and you take two back. The Graves Job gains 3 money with every theft: there a lost monster helps them more than you, so close doors from the first turn. It goes for the office too and finds a monster there about once a match, and so does the Serpent's Hand.

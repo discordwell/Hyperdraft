@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from src.ai.clankers.bot import HARD, JUDGE, QUICKEST, Bot
+from src.ai.clankers.bot import HARD, JUDGE, QUICKEST, REGULAR, Bot
 from src.ai.clankers.win import Danger, in_sight
 from src.engine import clankers_core as C
 from tests.clankers.test_rules import begun, give, stand
@@ -146,18 +146,34 @@ def test_the_only_cheap_robot_stays_in_an_opening_hand():
 
 @pytest.mark.parametrize("seed", range(2))
 def test_hard_lays_its_sprinkler_while_small_robots_stand_across(seed):
-    """It held Workshop Sprinkler from its first hand and laid it on turn 10, against a deck whose robots have 1 body: played on
-    from here 98 of 100 are won with it and 90 without (2026-12-24)."""
-    s = floor(6, "mirth", "bulwark")
-    s.seats[1].compute, s.seats[1].life, s.seats[0].life = 4, 34, 39
-    for robot in (stand(s, 0, "Skitterswarm", "Tickle-Saw"), stand(s, 0, "Tinkerling"), stand(s, 0, "Tinkerling")):
-        robot.ready = False
-    stand(s, 0, "Magenta Buzzer")
-    stand(s, 1, "Containment Sergeant").dmg = 2
-    stand(s, 1, "Mortar Lieutenant")
-    for name in ("Bastion Frame", "Mortar Lieutenant", "Containment Recall", "Workshop Sprinkler", "Containment Lining", "Riot Mortar"):
+    """It held Workshop Sprinkler from its first hand until turn 10, against a deck whose robots have 1 body (2026-12-24)."""
+    s = floor(8, "mirth", "bulwark")
+    s.seats[1].compute, s.seats[1].life, s.seats[0].life = 3, 33, 34
+    for name in ("Tinkerling", "Skitterswarm", "Whirring Initiate", "Tinkerling", "Magenta Buzzer", "Tinkerling", "Linked Crawler"):
+        stand(s, 0, name)
+    stand(s, 1, "Embankment"), stand(s, 1, "Mortar Lieutenant")
+    stand(s, 1, "Bastion Frame").dmg = 2
+    for name in ("Workshop Sprinkler", "Containment Lining", "Riot Mortar", "Reactive Shielding"):
         give(s, 1, name)
     bot = Bot("p2", HARD, random.Random(seed))
     while C.to_move(s) == (1, "main"):
         C.do(s, bot.move(s))
     assert [m.card.name for m in s.seats[1].machines] == ["Workshop Sprinkler"]
+
+
+@pytest.mark.parametrize("level", (REGULAR, HARD))
+def test_a_robot_the_sprinkler_has_hit_is_still_blocked(level):
+    """Who weighed its blocks let the attack set out once more: the Sprinkler hit it a second time there, and it was held to be
+    gone before it came (2026-12-24)."""
+    s = floor(9, "mirth", "bulwark")
+    s.seats[1].life = 2
+    big = stand(s, 0, "Quickforge Drudge")
+    big.dmg = C.body(big) - 2
+    stand(s, 1, "Embankment")
+    s.seats[1].machines.append(C.Piece(C.new_id(s), C.card("Workshop Sprinkler")))
+    C.do(s, ("send", big.id))
+    C.do(s, ("fight",))
+    bot = Bot("p2", level, random.Random(1))
+    while s.phase == "block":
+        C.do(s, bot.move(s))
+    assert s.phase != "over"
