@@ -70,6 +70,16 @@ describe("a Crawler over a wall", () => {
   });
 });
 
+// Regression (every sign held by a finger, 2026-12-23): the pick's head stands over its block, where a finger near it was
+// answered and a mouse was not.
+describe("a Miner's pick in a block", () => {
+  it.each(["desk", "phone"] as const)("is the block's to answer for, its head over the block too: %s", (box) => {
+    const page = render(laid([{ key: "household" }], []), box);
+    const top = (tag: string) => Number(/top:(-?[\d.]+)px/.exec(new RegExp(`<[^>]*${tag}[^>]*>`).exec(page)![0])![1]);
+    expect(top('data-block="3"') + top('data-block-reach="3"')).toBeLessThanOrEqual(top('data-foe-thing="pick"') + 0.01);
+  });
+});
+
 describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 

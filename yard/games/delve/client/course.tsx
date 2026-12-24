@@ -43,7 +43,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { Raised } from "./lifts.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
-import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
+import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
@@ -137,6 +137,8 @@ function Block(props: {
   readonly hole?: { readonly marks: boolean };
   /** What the foes have done to the course so far in the turn being replayed (foe-things.tsx). */
   readonly done: DoneTo;
+  /** How far what a foe has put in it stands out over it (foe-things.tsx `riseOver`). */
+  readonly rise: number;
   /** While a card is held: a Great Digger comes up through it this turn, and whether the card is over it now (`STIRS`). */
   readonly ground: "cracked" | "stirs" | null;
   readonly act: (key: ActionKey) => void;
@@ -180,11 +182,12 @@ function Block(props: {
   const shows = b.face || s !== null || b.rime || sand !== null;
   // Pointed at, it answers where a card or a rule could touch it (2026-12-23, as asked): not while nothing can be laid on it, and with a card held it has the look of that.
   const answers = props.aim === null && !props.covered && !b.rime && b.shut === undefined;
+  const reach = held !== null || props.covered ? 0 : Math.max(phone ? c.marks : 0, props.rise);
   return (
     <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-touched={answers ? `block:${b.at}` : undefined} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit > 0 ? props.lit : undefined} data-cracked={props.ground ?? undefined} style={{ ...place(cell), ...(props.ground === "stirs" ? STIRS : {}), ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
       {props.lit > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: cellAt(c, b.at, props.lit).w, height: cell.h, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, pointerEvents: "none" }} />}
-      {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. */}
-      {phone && held === null && !props.covered && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
+      {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. On both it reaches over what stands out of it. */}
+      {reach > 0 && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -reach, width: cell.w, height: reach }} />}
       <Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {answers && <span data-catches="" aria-hidden="true"><Drawing drawn={blockEdge({ index: b.at, place: pl, face: null, frozen: false })} r={face} /></span>}
       {/* The frost is on it from the moment the Thaw blows (2026-12-22): it came off as his turn began, and was back with hers. */}
@@ -933,7 +936,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
     case "light-room":
       // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
       // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
-      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts every card you lay by the lights lit, as its card says." };
+      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts the card on your first block, and with three lights or more every card you lay." };
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
@@ -1311,7 +1314,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       <CourseWindow l={l}>
       <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} l={l} />
       {course.blocks.map((b) => (
-        <Block key={b.at} done={done} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
+        <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
       ))}
       {/* Over the blocks and behind the cards laid on them (theirs is 2), whose names it hid as it rose. */}
       <RowDust l={l} />

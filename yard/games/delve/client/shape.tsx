@@ -28,6 +28,7 @@ import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
+import type { KingComes } from "../content/act3/ways.ts";
 import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
@@ -141,6 +142,8 @@ export type DelveObs = {
   readonly atNext?: AtNext;
   /** On a run with a map: whose head each hard room and the boss's stop shows. */
   readonly heads?: MapHeads;
+  /** On a run with a map: how The King comes at the end of it (content/act3/ways.ts). */
+  readonly king?: KingComes;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**

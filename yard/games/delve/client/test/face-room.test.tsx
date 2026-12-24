@@ -73,14 +73,14 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
     // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap) or has a word that is (Undermined).
     expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
-    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "gap", "findgrain"]);
+    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["gap", "findgrain"]);
   });
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
     const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab, undefined, undefined, OFFERED.words) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
-    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the one with the longest words").toEqual(["turf"]);
+    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the two with the longest words").toEqual(["lightroom", "turf"]);
   });
 });
 
@@ -149,7 +149,7 @@ describe("the picture has all that the words leave", () => {
     expect(ten.filter(({ at }) => at.high > 0 && at.high < 36).map(({ c }) => c.k)).toEqual([]);
   });
 
-  it("laid, every card keeps it, at every window of the grid: at 1024 by 768 the one with two lines of name on two low blocks alone has none", () => {
+  it("laid, every card keeps it, at every window of the grid: at 1024 by 768 the two with two lines of name and a first thing on two low blocks alone have none", () => {
     const none: string[] = [];
     for (const [w, h] of [...SIZE_GRID, [1728, 934] as const]) {
       const b = boxFor({ w, h }, "desk", true);
@@ -157,6 +157,6 @@ describe("the picture has all that the words leave", () => {
       const l = fightLayout(b.box, [1], 0, 4);
       for (const wide of [1, 2, 3]) none.push(...named(PRINTED.filter((c) => c.wide === wide && shared(c, laidBox(cellAt(l.course, 1, wide)), "first").high < 20)).map((k) => `${k} at ${w} by ${h}`));
     }
-    expect(none).toEqual(["featherplug at 1024 by 768"]);
+    expect(none).toEqual(["lightroom at 1024 by 768", "featherplug at 1024 by 768"]);
   });
 });
