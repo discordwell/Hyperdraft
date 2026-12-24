@@ -590,6 +590,10 @@ export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: n
     return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "before" : "after"];
   });
 
+/** Who moves before the train goes round, as the lever stands (foe-words/round.ts `quick`), by name in their order. */
+export const firstOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
+  (turn?.acts ?? []).flatMap((a) => (a.first === true ? (foes.find((f) => f.uid === a.foe)?.kind ?? []) : [])).map((kind) => foeTable[kind]?.name ?? kind);
+
 /**
  * The Town's word as its chips: the crane with the health its model costs it, where it builds one, and the two shells as
  * the hits they are. Regression (played, 2026-12-22): the crane showed the shells' number.
