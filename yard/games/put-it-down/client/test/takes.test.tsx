@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { endsOf, goldAt, sendsHome, tried } from "../../fight/board.tsx";
+import { endsOf, goldAt, placesOf, sendsHome, tried } from "../../fight/board.tsx";
 import { layIn } from "../../fight/moves.ts";
 import { act, landing } from "../../test/landing.ts";
 import { FightPage } from "../fight.tsx";
@@ -65,4 +65,14 @@ test("what the widow plays now, because she was let, stands over the others whil
   f.hand = ["c1"];
   const then = tried(f, "play:c1@w1");
   expect([then.left, Object.keys(then.how)]).toEqual([{ w1: 100, w2: 112 }, ["w2"]]);
+});
+
+test("three who fell and stand close together are each taken where he is seen, as two on neighbouring seats are", () => {
+  const f = landing([7, 7], [["night", -1, 100], ["keeper", -1, 100], ["aunt", -1, 100], ["sitter", 6, 100], ["widow", 7, 100]]);
+  const all = placesOf(f, { x: 0, y: 0, w: 1400, h: 450 }).map((p) => p.rect).sort((a, b) => a.x - b.x);
+  expect(all).toHaveLength(5);
+  for (const [i, a] of all.entries()) {
+    expect(a.w).toBeGreaterThan(20);
+    for (const b of all.slice(i + 1)) expect(a.x + a.w).toBeLessThanOrEqual(b.x + 0.01);
+  }
 });

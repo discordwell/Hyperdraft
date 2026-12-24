@@ -48,7 +48,12 @@ const airs = (p: Pose, up: boolean): Pose => (up ? { ...p, y: p.y - 30 } : p);
 /** Who stands in the cabin: whoever hangs from the end is seen there. */
 const caged = (f: Fight): Body[] => inLift(f).filter((w) => w.hung !== true);
 /** The people, as the hand knows them: from the feet to the top of the head, as they are painted. Whoever sits in the piano comes first, for the last of two who lie over each other takes the key. A box as high as their hips took a key at the legs and not at the face (a stranger, 12-23). */
-export const placesOf = (f: Fight, r: Rect): readonly Place[] => [...f.who.filter((w) => w.inside !== undefined), ...f.who.filter((w) => !isThing(w) && w.inside === undefined)].map((w) => ((s, up) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY - up, w: BODY, h: BODY + up }, says: kindOf(w).name }))(saidAt(poseOf(layIn(r), f, w)), w.inside === undefined ? Math.max(0, over(w, null)) : over(w, null)));
+export const placesOf = (f: Fight, r: Rect): readonly Place[] => {
+  const all = [...f.who.filter((w) => w.inside !== undefined), ...f.who.filter((w) => !isThing(w) && w.inside === undefined)].map((w) => ({ w, at: saidAt(poseOf(layIn(r), f, w)), up: w.inside === undefined ? Math.max(0, over(w, null)) : over(w, null) }));
+  // Whoever fell stands a third of himself from the next one: where two stand so close, each has the half of what is between them that is his.
+  const half = (o: (typeof all)[number], dir: -1 | 1): number => Math.min(BODY / 2, ...(o.w.inside !== undefined ? [] : all.filter((x) => x.w.inside === undefined && Math.abs(x.at.y - o.at.y) < BODY / 2).map((x) => (x.at.x - o.at.x) * dir).filter((d) => d > 8).map((d) => d / 2)));
+  return all.map((o) => ((left) => ({ name: named(o.w), rect: { x: o.at.x - left, y: o.at.y - BODY - o.up, w: left + half(o, 1), h: BODY + o.up }, says: kindOf(o.w).name }))(half(o, -1)));
+};
 /**
  * The two ends, for a key that asks which: each half of the landing is one, all the height of it. A box round each mover's hands, and then round his half of the lid, let a key go
  * home that lay over the end while the finger that held it was over the box (BRIEF 5.148). `table`: where a key can be let go, on the page.
