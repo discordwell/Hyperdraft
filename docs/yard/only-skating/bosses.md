@@ -342,7 +342,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
   takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
 - **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
-  sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
+  sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
   On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
