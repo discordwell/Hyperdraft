@@ -95,6 +95,9 @@ const CSS = `
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
 .ph .ph-on-one { gap: 5px; padding: 2px 6px 2px 4px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
 .ph .ph-on-one b { font-size: calc(20px * var(--k, 1)); }
+/* "1–2" beside Undo, which keeps its place. */
+.ph .ph-on-one b[data-more] { font-size: calc(15px * var(--k, 1)); }
+.ph .ph-on-one:has(b[data-more]) { gap: 3px; padding: 2px 3px; }
 .ph .ph-on-one .on-one-gives { gap: 1px; }
 .ph .ph-on-one .on-one-gives > span { gap: 3px; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }

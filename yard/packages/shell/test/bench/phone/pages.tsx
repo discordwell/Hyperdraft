@@ -24,7 +24,6 @@ import type { Cell, Model, Shape } from "../../../../../harness/scaffold/client/
 import { Held } from "../../../../../harness/scaffold/client/fight.tsx";
 import { AheadRow, BehindItem, COLS, MARKS, layerOf, mapGlyphs, stopsOpen } from "../../../../../harness/scaffold/client/grid.tsx";
 import { HERO, faceOf } from "../../../../../harness/scaffold/client/table.tsx";
-import { MapButton } from "../../../../../harness/scaffold/client/views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -48,10 +47,8 @@ export function Bar(props: Props) {
       right={
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
           <Held o={o} />
           <BehindItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
@@ -272,12 +269,4 @@ export function PhoneStudy(props: Props) {
       </Body>
     </>
   );
-}
-
-/** The act's map in the drawer's sheet (Drawer.tsx `drawerWidth(true)`), as wide as the sheet and the box's height. */
-export function PhoneMapDrawer(props: Props) {
-  const map = layerOf(props.model).map;
-  if (map === undefined) return null;
-  const w = Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - 8;
-  return <RunMap map={map} open={{}} w={w} h={props.box.size.h - 72} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
