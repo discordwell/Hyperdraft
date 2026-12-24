@@ -124,7 +124,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Play it or couple it",
-        text: `Every card says what it does played and what it does coupled. Most do more when you play them, once, and less when they are coupled, every turn. Both cost the same, but coupling a card never costs less than ${t.layFloor}.`,
+        text: `Every card says what it does played and what it does coupled. Most do more when you play them, once, and less when they are coupled, every turn. Both cost the same, but coupling a card never costs less than ${t.layFloor} unless it says so.`,
         rules: rules("train.lay"),
       },
       {

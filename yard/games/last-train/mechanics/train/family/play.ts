@@ -189,7 +189,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       says: (a) => {
         const which = whichCards(a, "couple");
         const does = (one: boolean): string => `${one ? "does its Play line" : "do their Play lines"}${a.n === 1 ? "" : ` ${times(a.n)}`} too`;
-        return alone(which === null ? `every card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
+        return alone(which === null ? `each card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
       },
       worth: (a) => uses(a, 2) * a.n * LINE * 0.7,
     },
@@ -198,10 +198,11 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       says: (a) => {
         const played = a.till !== undefined;
         const can = `you can move your carriages${played ? " this turn" : ""}`;
-        if (a.activate !== true) return alone(can);
-        return played ? alone(`${can}, and the first you move activates`) : alone(can, "the first you move each turn activates");
+        if (a.activate === undefined) return alone(can);
+        const first = (when: string): string => (a.activate === 1 ? `the first you move${when} activates` : `the first ${numberWord(a.activate!)} you move${when} activate`);
+        return played ? alone(`${can}, and ${first("")}`) : alone(can, first(" each turn"));
       },
-      worth: (a) => 2 + (a.activate === true ? ONE_MORE : 0),
+      worth: (a) => 2 + (a.activate ?? 0) * ONE_MORE,
     },
     swingLay: { stack: "any", says: () => alone("you may couple a card on a loaded carriage, once a turn on each", "the old card comes back to your hand"), worth: () => 1 },
   },

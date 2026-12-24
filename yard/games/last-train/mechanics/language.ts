@@ -240,7 +240,7 @@ export type Which = {
  * `cowsCount`: each cow counts n times [times]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
  * laid on a loaded carriage, one a turn on each [any]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
-   * with `activate` one that you move activates, once a turn whatever says so [any].
+ * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts].
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
  * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
@@ -261,7 +261,7 @@ export type Standing =
   | { readonly what: "takesAll"; readonly to?: "hand" }
   | { readonly what: "saves"; readonly rest?: true }
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
-  | { readonly what: "moves"; readonly activate?: true }
+  | { readonly what: "moves"; readonly activate?: number }
   | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }

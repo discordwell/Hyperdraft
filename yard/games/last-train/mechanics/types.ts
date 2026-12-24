@@ -110,6 +110,9 @@ export type ScaleCount = (typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS];
  * says "twice", `{draw|cards}` "a card", `{cows|cows}` "2 cows"; `{ahead}`, `{behind}`, `{front}` and `{rear}` are the
  * carriages, by number where it stands on the train. A bare digit, or an act's number the sentence leaves out, is a fault
  * of the train's check (train/own.ts).
+ *
+ * `lays`: what coupling the card costs at a tier, whatever its cost and the least a lay costs say (null: they say it). Its
+ * words name it.
  */
 export type OwnWords = string | ByTier<string>;
 export type CardData = {
@@ -120,6 +123,7 @@ export type CardData = {
   readonly played: ByTier<readonly Act[]>;
   readonly coupled: ByTier<readonly Act[]>;
   readonly own?: { readonly played?: OwnWords; readonly coupled?: OwnWords };
+  readonly lays?: ByTier<number | null>;
 };
 
 /** What a fitting, a rider or a thing the run owes does: its rules, and its key. A relic carries the rules as `mech.rules`. */
@@ -307,8 +311,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   any laid card does.
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballed`: the highballs of this turn, the whistle's and a
  *   hand's, those that throw nothing among them.
- * - `aimed`: the player has moved the sight this turn. `moved`: a carriage has been moved (the act `move:`), true once one has
- *   activated by it; absent until one is.
+ * - `aimed`: the player has moved the sight this turn. `movers`: the cards of the carriages that have activated by being moved
+ *   (the act `move:`), in order; absent until one is moved.
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
  *   hand. They are drawn cards all the same.
@@ -350,7 +354,7 @@ export type TurnTally = {
   lineup: number[] | null;
   newest: number | null;
   aimed: boolean;
-  moved?: boolean;
+  movers?: number[];
   ending: EndStep | null;
   counted: boolean;
   stops: boolean;

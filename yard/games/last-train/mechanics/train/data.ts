@@ -18,7 +18,7 @@
 
 import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
-import type { CardData, CaseData, FoeData, FoeRole, OwnWords } from "../types.ts";
+import type { CardData, CaseData, FoeData, FoeRole, OwnWords, TrainTuning } from "../types.ts";
 import { PAINTS, ROUTES, THROUGH, TRAIN, TROUBLES, flatActs } from "../types.ts";
 import { aimsAtTarget, doneAsPlayed, needsTarget } from "./cards.ts";
 import { isFoeCar } from "./foe-words/cars.ts";
@@ -58,6 +58,7 @@ function cardDataProblem(raw: Json | undefined): string | null {
   if (!optional(raw, "owner", (x) => x === "LN216" || x === "LN217")) return `its owner row ${String(raw["owner"])} is neither LN216 nor LN217`;
   const own = raw["own"];
   if (own !== undefined && !ownShape(own)) return "its own words are not a sentence for a side, or one for each tier";
+  if (!optional(raw, "lays", (x) => Array.isArray(x) && x.length === 2 && x.every((n) => n === null || whole(n)))) return "what coupling it costs is not a whole number, or none, for each tier";
   return byTierProblem(raw["played"], "played", own?.played) ?? byTierProblem(raw["coupled"], "coupled", own?.coupled);
 }
 
@@ -72,6 +73,9 @@ export function cardData(card: CardDef): CardData | null {
   cards.set(card, data);
   return data;
 }
+
+/** What coupling a card that costs `cost` takes by itself: its own price where it has one, else its cost, and never less than the train's least. `d`: its data, null for one that has none. */
+export const layPriceOf = (d: CardData | null, tier: 0 | 1, cost: number, t: TrainTuning): number => d?.lays?.[tier] ?? Math.max(cost, t.layFloor);
 
 // ---- a foe -----------------------------------------------------------------------------------------------------------
 

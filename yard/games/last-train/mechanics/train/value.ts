@@ -35,8 +35,8 @@
 // - The energy and the cards the runs bring at the plays they add to the hand (`extraPlays`), whose damage is the
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
-// - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
-//   flatcar is free.
+// - The Play lines a train has the cards laid do (Milk It), at one more of the hand's plays a turn while a flatcar is free:
+//   the runs lay one card a turn.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -390,8 +390,8 @@ function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: nu
 }
 
 /**
- * The plays a train adds by doing the Play lines of the first cards laid each turn (language.ts `bothLines`): one of the
- * hand's on average for each, while a flatcar is free for the one that turn lays.
+ * The plays a train adds by doing the Play lines of the cards laid (language.ts `bothLines`): one of the hand's on average
+ * for each time over, while a flatcar is free for the one that turn lays.
  */
 const linesAdd = (c: Copy, leaf: Leaf, k: number): number => (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0);
 
