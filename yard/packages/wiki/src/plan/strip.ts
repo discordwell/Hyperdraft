@@ -37,6 +37,9 @@ export function firstPick(plan: Pick<RunPlan, "things">, offered: (id: string) =
   return open.find((t) => t.rarity === "rare") ?? open[0];
 }
 
+/** A deck's name to its colon or comma, for where all of it takes too much room. */
+export const shortOf = (name: string): string => name.split(/[:,]/)[0]!;
+
 /** How much of what he picked: the chance of one thing, or how many of `n`, of whose chances `p` is the mean. */
 const much = (p: number, n: number): string => (n === 1 ? said(p) : `${onAverage(p * n)} of ${n}`);
 

@@ -19,6 +19,8 @@ export const PLAN_WORDS = {
   own: { often: "How often you meet it", comes: "How it comes to you", free: "Yours to take by the end of the act, going the usual way.", sale: "Seen for sale by the end of the act, going the usual way.", yours: "to see it along your own.", none: "No stop offers it.", story: "The story brings it." },
   taken: "Every chance is for a run that takes something wherever it may, takes this one as soon as it is offered, and buys nothing.",
   hard: "The numbers are those of Regular.",
+  /** On the "?" that opens those two. */
+  counts: "What the chances count",
   who: { names: "Who may stand there", foes: (health: string) => `Who may stand there, and their ${health}` },
   end: "By the end",
   by: (act: string) => `By the end of ${act}`,

@@ -4,12 +4,12 @@
 // without it, with the usual way's chances written in; nothing here fetches anything. It stands in the page after the map
 // and before the lists, which are nine tenths of the page, and has him press and point while those are still on the line.
 
-import { endsOf, metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
+import { endsOf, metBy, metSays, onAverage, orderOf, paidAlong, paidSays, said } from "./met.ts";
 import { alike, standsAt } from "./odds.ts";
 import type { RunPlan } from "./plan.ts";
 import { beside, serve } from "./reckon.ts";
 import type { Job } from "./reckon.ts";
-import { barSays, firstPick, got, passedSays, stripHtml } from "./strip.ts";
+import { barSays, firstPick, got, passedSays, shortOf, stripHtml } from "./strip.ts";
 import type { Share, Usual } from "./strip.ts";
 
 type Way = string[][];
@@ -21,6 +21,8 @@ function start(root: HTMLElement, script: string): void {
   const plan = JSON.parse(written) as RunPlan & { readonly usual: Usual };
   const all = <E extends HTMLElement>(q: string): E[] => [...root.querySelectorAll<E>(q)];
   const one = <E extends HTMLElement>(q: string): E | null => root.querySelector<E>(q);
+  // What a press opens is shut only where a press can open it (look.ts).
+  root.dataset["live"] = "";
   const KEY = `yard-plan:${plan.game}`;
   const kept = ((): Kept => {
     try {
@@ -100,6 +102,7 @@ function start(root: HTMLElement, script: string): void {
 
   // The strip: the chance of what he picked after each stop of the way, and of several things how many of them he meets.
   const strip = one(".pl-bars");
+  const type = one<HTMLInputElement>(".pl-type"), asks = type?.placeholder ?? "";
   const tip = one(".pl-tip")!;
   /** A thing's row in its list; a deck shows another of it, which has no address. */
   const rowOf = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`.pl-row[id][data-id="${CSS.escape(id)}"]`);
@@ -116,8 +119,11 @@ function start(root: HTMLElement, script: string): void {
     if (strip === null || (picks.length > 0 && p === undefined)) return;
     delete strip.dataset["old"];
     root.dataset["picked"] = String(picks.length);
-    // Of a deck's name what stands before its colon or comma. A name the page keeps shut stands in its row alone.
-    one(".pl-picked")!.textContent = aims[aim]?.name.split(/[:,]/)[0] ?? (first === "" ? "" : plan.things.find((t) => t.id === first)!.name || rowOf(first)!.dataset["name"]!);
+    // A name the page keeps shut stands in its row alone.
+    const name = aim >= 0 ? shortOf(aims[aim]!.name) : first === "" ? "" : plan.things.find((t) => t.id === first)!.name || rowOf(first)!.dataset["name"]!;
+    one(".pl-picked")!.textContent = name;
+    // On a phone it stands in the field he picks another by, for the two take a line each (look.ts).
+    if (type !== null) type.placeholder = name !== "" && matchMedia("(max-width: 640px), (max-height: 480px)").matches ? name : asks;
     const ware = picks.length === 1 && sold(first);
     one(".pl-only")!.hidden = !ware;
     markRow();
@@ -161,7 +167,8 @@ function start(root: HTMLElement, script: string): void {
     rowsIn(form).forEach(paintRow);
     const found = foundIn(form);
     paintMet(form, found);
-    if (found.every((r) => r.dataset["old"] === undefined)) sort();
+    // Not under his eyes, once he has gone down the list.
+    if (found.every((r) => r.dataset["old"] === undefined) && form.getBoundingClientRect().bottom > headEnd()) sort();
   }
   function showLists(): void {
     paintLists();
@@ -217,7 +224,7 @@ function start(root: HTMLElement, script: string): void {
     paintLists();
     // Pressed far down among the decks, it opens at its head.
     const box = one(".pl-aims")!;
-    if (box.getBoundingClientRect().top < Math.max(0, one(".pl-top")!.getBoundingClientRect().bottom)) bring(box);
+    if (box.getBoundingClientRect().top < headEnd()) bring(box);
   }
 
   // The map: the way's stops ringed, and how many of each kind it passes.
@@ -306,6 +313,8 @@ function start(root: HTMLElement, script: string): void {
     }
     showLists();
   }
+  /** Down to where the window is the tabs' and the strip's. */
+  const headEnd = (): number => Math.max(0, one(".pl-top")!.getBoundingClientRect().bottom);
   /** Of the page's parts, the one whose tab he has open is there to see. */
   function turn(): void {
     all<HTMLElement>(".pl-view").forEach((v) => (v.hidden = v.dataset["view"] !== root.dataset["on"]));
@@ -317,7 +326,7 @@ function start(root: HTMLElement, script: string): void {
       const body = root.querySelector<HTMLElement>(`#${form.dataset["for"]!}`)!;
       const rows = [...body.querySelectorAll<HTMLElement>(":scope > .pl-row")];
       const by = form.querySelector<HTMLSelectElement>("[name=order]")!.value;
-      const key = (r: HTMLElement): number => (by === "odds" ? -Number(r.dataset["odds"] ?? -1) : by === "name" ? 0 : Number(r.dataset["rank"]));
+      const key = (r: HTMLElement): number => (by === "odds" ? orderOf(r.dataset["odds"] === undefined ? undefined : Number(r.dataset["odds"]), Number(r.dataset["rank"])) : by === "name" ? 0 : Number(r.dataset["rank"]));
       const sorted = [...rows].sort((a, b) => key(a) - key(b) || a.dataset["name"]!.localeCompare(b.dataset["name"]!));
       if (sorted.some((r, i) => r !== rows[i])) body.append(...sorted);
     }
@@ -332,6 +341,12 @@ function start(root: HTMLElement, script: string): void {
     });
     form.querySelector(".pl-shown")!.textContent = String(shown);
   }
+  // What the "?" says goes when he presses anything else, or goes where it leads.
+  const why = one<HTMLDetailsElement>(".pl-why");
+  document.addEventListener("click", (e) => {
+    const at = e.target as Element;
+    if (why !== null && (at.closest(".pl-why") === null || at.closest("a") !== null)) why.open = false;
+  });
   root.addEventListener("submit", (e) => e.preventDefault());
   root.addEventListener("input", (e) => {
     const form = (e.target as HTMLElement).closest<HTMLFormElement>(".pl-find");
@@ -340,7 +355,6 @@ function start(root: HTMLElement, script: string): void {
     sort();
     showLists();
   });
-  const type = one<HTMLInputElement>(".pl-type");
   type?.addEventListener("change", () => {
     const asked = type.value.trim().toLowerCase();
     const id = asked === "" ? undefined : plan.things.find((t) => t.name.toLowerCase() === asked)?.id;

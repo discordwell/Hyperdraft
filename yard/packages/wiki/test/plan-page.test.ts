@@ -12,7 +12,7 @@ import { changed } from "../src/plan/changed.ts";
 import { loadPlan, writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
-import { paidAlong, paidSays, said } from "../src/plan/met.ts";
+import { orderOf, paidAlong, paidSays, said } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults, usualRoute } from "../src/plan/plan.ts";
@@ -80,13 +80,27 @@ describe("the page a run is planned from", () => {
 
   // Regression (2026-12-22): the cards stood in the content's order until the script had worked every chance out, and then
   // went into another before his eyes; a page opened at one card was left at a different one.
-  it("writes a list in the order its script keeps it in, from the plainest rarity", () => {
+  it("writes a list likeliest first and the starting deck last, in the order its script keeps it in", () => {
     const rows = [...html.matchAll(/<li class="pl-row"[^>]*>/g)].map((r) => r[0]).filter((r) => r.includes('data-id="c:'));
-    const rank = (r: string): number => Number(/data-rank="(\d+)"/.exec(r)![1]);
+    const num = (r: string, of: string): number | undefined => ((m) => (m === null ? undefined : Number(m[1])))(new RegExp(`data-${of}="([^"]*)"`).exec(r));
+    const place = (r: string): number => orderOf(num(r, "odds"), num(r, "rank")!);
     const name = (r: string): string => /data-name="([^"]*)"/.exec(r)![1]!;
-    expect(rows.map(name)).toEqual(["Bare Hands", "Push", "Heave"]);
-    expect([...rows].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    // Both he is offered are sure to come here, and stand by name.
+    expect(rows.map(name)).toEqual(["Heave", "Push", "Bare Hands"]);
+    expect([...rows].sort((a, b) => place(a) - place(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    // What is only sold comes after all he may be given; then what no stop offers, the plainest last.
+    expect([[0.2, 1], [-0.1, 1], [undefined, 3], [undefined, 0]].map(([odds, rank]) => orderOf(odds, rank!))).toEqual([-0.2, 0.1, 1.97, 2]);
+    expect(html).toMatch(/<select name="order"><option value="odds">likeliest first<\/option>/);
     expect([...html.matchAll(/<option value="([a-z]+)">(?:Starter|Common|Rare)<\/option>/g)].map((o) => o[1]).slice(0, 3)).toEqual(["starter", "common", "rare"]);
+  });
+
+  it("says under a thing of many steps that a press shows the rest of them, and side by side what has room there", () => {
+    const [push, ...rest] = plan.things;
+    const page = planPage({ ...plan, kinds: [{ ...plan.kinds[0]!, steps: ["As found", "Raised", "Raised twice", "Raised three times"] }, plan.kinds[1]!], things: [{ ...push!, forms: [1, 2, 3, 4].map((n) => ({ text: `Deal ${n} damage.` })) }, ...rest] });
+    const forms = (id: string): string => new RegExp(`<li class="pl-row" id="${id}"[\\s\\S]*?</li>`).exec(page)![0];
+    expect(forms("c:push")).toMatch(/<div class="pl-forms pl-levels" style="--f:1">.*<span class="pl-step pl-higher">Raised<\/span><\/div>/);
+    expect(forms("c:hand")).not.toContain("pl-higher");
+    expect(html).not.toMatch(/class="pl-forms pl-levels"|class="pl-step pl-higher"/);
   });
 
   it("says of each stop whether he chooses, and how often each rarity comes", () => {
