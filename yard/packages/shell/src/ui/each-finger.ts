@@ -15,6 +15,10 @@
 // its time to make one and made none. Regression (a game by finger in WebKit, 2026-12-24): such a tap was pressed once more at
 // the next touch elsewhere, on what stood in its place by then. Ten seconds after a tap on the lever that ended a run, a tap on
 // a button of the ending began a new run as well.
+//
+// And whoever asks a click what pressed it is told that it was a finger, in Safari too. Regression (three games in WebKit,
+// 2026-12-24): a card tapped in the hand was taken up as a mouse takes one up, which goes on with the mouse: it hung over the
+// field at the finger's place, and neither its words nor where it goes were said.
 
 import { clickFor, isMade } from "./click.ts";
 import { TIP_SLOP, isTap } from "./hold.ts";
@@ -36,6 +40,7 @@ type Finger = Place & { readonly id: number; readonly down: PointerEvent; readon
 
 /** The page's part of it. `next`: once a release has done all it does; `over`: once a browser has made a tap's click, if it makes one; `soon`: once a click has been answered and drawn. */
 export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly over: (then: () => void) => void; readonly soon: (then: () => void) => void };
+// `soon` calls the browser's own by its name: called as a part of this it throws, and the page never heard that a press had become a control's (2026-12-24).
 const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), over: (then) => void setTimeout(then, CLICK_MS), soon: (then) => queueMicrotask(then) };
 
 const far = (a: Place, b: Place): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -50,6 +55,8 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
   let waiting: Finger[] = [];
   /** Taps given their click here, of which the browser may make one yet. */
   let given: Finger[] = [];
+  /** Whether the last press was a finger's. */
+  let finger = false;
   /** Once the browser has had its time to make a tap's click: a busy page gives it that when it has done what it does. */
   const late = (then: () => void): void => world.next(() => world.over(then));
   const done = (f: Finger): void => void (waiting = waiting.filter((w) => w !== f));
@@ -73,7 +80,8 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
     });
   };
   const comes = (e: PointerEvent): void => {
-    if (e.pointerType !== "touch") return void (waiting = []);
+    finger = e.pointerType === "touch";
+    if (!finger) return void (waiting = []);
     const f: Finger = { id: e.pointerId, clientX: e.clientX, clientY: e.clientY, down: e, on: controlOf(e.target), both: down.size > 0, moved: false };
     for (const o of down.values()) o.both = true;
     down.set(f.id, f);
@@ -107,6 +115,8 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
   };
   const clicked = (e: MouseEvent): void => {
     const tap = isMade(e) ? undefined : tapOf(e);
+    // A key's click has a detail of 0.
+    if (finger && e.detail > 0 && (e as Partial<PointerEvent>).pointerType === "mouse") Object.defineProperty(e, "pointerType", { value: "touch" });
     if (tap === undefined) return;
     if (waiting.includes(tap)) return done(tap);
     given = given.filter((g) => g !== tap);

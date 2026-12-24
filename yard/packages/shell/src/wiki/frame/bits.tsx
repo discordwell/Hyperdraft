@@ -63,7 +63,7 @@ export function Gl(props: { readonly name: string | undefined; readonly size: nu
 }
 
 /** A picture in a box of `w` by `h`: an entry's, a sign, or one of the game's own. With none, the book. */
-export function Pic(props: { readonly pic: PicKey | null; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly className?: string }) {
+export function Pic(props: { readonly pic: PicKey | null; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly className?: string; readonly nth?: number }) {
   const { draw, w } = useFrame();
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
@@ -79,7 +79,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const fit = props.fit ?? (own.startsWith("c:") ? "cover" : "contain");
   return (
     <span className={cls("wk-pic", fit === "contain" && "wk-fig", props.className)} style={box}>
-      <draw.Pic pic={own} w={props.w} h={props.h} fit={fit} {...(props.alt === undefined ? {} : { alt: props.alt })} />
+      <draw.Pic pic={own} w={props.w} h={props.h} fit={fit} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(props.nth === undefined ? {} : { nth: props.nth })} />
     </span>
   );
 }

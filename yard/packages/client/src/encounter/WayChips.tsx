@@ -168,7 +168,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const falls = called === null ? props.falls : null;
   if (falls !== null) {
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === falls.wave?.i);
-    const chips = fallChips(falls, m.pv.enemies.length === 1 ? (enc.enemies.find((e) => e.uid === m.pv.enemies[0]!.uid)?.enemy ?? null) : null);
+    const chips = fallChips(falls, m.pv.enemies.length === 1 ? m.drawnAs(m.pv.enemies[0]!.uid) : null);
     rows.push({ key: "falls", spec: standSpec(m, waiting, falls.wave?.from ?? null, Math.max(...falls.comes.map((a) => enemyShare(store.game.content, a.enemy))), doorFallW), chips, row: { "aria-label": chips[0]!.tip.title, "data-falls": falls.text, "data-door-brings": whoComes(falls.comes) } });
   }
 

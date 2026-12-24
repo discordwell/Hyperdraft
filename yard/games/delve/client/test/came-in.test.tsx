@@ -114,13 +114,13 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     };
     const said = (s: DelveState) => waitingOf({ obs: engine.observe(s), shown: null, view: null } as never).map((w) => [w.name, w.from, w.second?.turn ?? null, w.second?.opens ?? null]);
     const thief = on("delve_fight_306");
-    expect(said(thief)).toEqual([["Stone Hound", "wave", 2, "Bite"], ["Lamp-eater", "wave", 3, "Creep In"]]);
+    expect(said(thief)).toEqual([["Stone Hound", "wave", 2, "Bite"], ["Lamp-eater", "wave", 2, "Creep In"]]);
     const page = render(thief), sign = page.slice(page.indexOf('data-waiting="wave1"')).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-    expect(sign).toMatch(/^[^>]*> Lamp-eater turn 3 \d+/);
-    // The Crawlers' third comes on turn four; the fight's own second wave waits for a cleared room, and once it has come in he waits alone.
-    const crawlers = Object.values(game.content.cases).find((c) => c.name === "Crawlers")!.id;
-    expect(said(on(crawlers))).toEqual([["Crawler", "wave", 4, "Bite"], ["Crawler", "cleared", null, null]]);
-    expect(said(on(crawlers, (s) => void (s.screen.screen === "encounter" && (s.screen.enc.waves[0]!.came = 1))))).toEqual([["Crawler", "wave", 4, "Bite"]]);
+    expect(sign).toMatch(/^[^>]*> Lamp-eater turn 2 \d+/);
+    // The Climber comes by his turn; the fight's own second wave waits for a cleared room, and once it has come in he waits alone.
+    const stair = Object.values(game.content.cases).find((c) => c.name === "A Lamp on the Stair")!.id;
+    expect(said(on(stair))).toEqual([["Ravine Climber", "wave", 2, "Climb Out"], ["Crawler", "cleared", null, null]]);
+    expect(said(on(stair, (s) => void (s.screen.screen === "encounter" && (s.screen.enc.waves[0]!.came = 1))))).toEqual([["Ravine Climber", "wave", 2, "Climb Out"]]);
   });
 
   // Regression (the same notes): "Nothing had said the fight has a second wave."

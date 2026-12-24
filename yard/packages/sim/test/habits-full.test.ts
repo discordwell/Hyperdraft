@@ -332,25 +332,25 @@ describe("--habits full: a foe never met", () => {
    * The fixture with a foe whose hits go past Block: by a mark on the hit, worded or only named, or by a switch in its
    * data, with or without a trait that says so. Guard is worth nothing against it, to a player who knows.
    */
-  const past = (how: "named mark" | "ruled mark" | "worded mark" | "switch" | "switch with a trait" | "nothing"): Game => {
+  const past = (how: "named mark" | "ruled mark" | "worded mark" | "switch" | "switch with a trait" | "nothing", sea = "sea"): Game => {
     const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
     const marked = how.endsWith("mark");
     const swing = { ...dummy.pattern.actions[0], effect: [{ op: "attack" as const, amount: 9, times: 1, ...(marked ? { flags: ["sly"] } : {}) }] };
     const foe: EnemyDef = {
       ...dummy,
       pattern: { ...dummy.pattern, actions: [swing], then: { kind: "cycle", order: [swing.id] } },
-      ...(how.startsWith("switch") ? { mech: { sea: { sly: true } } } : how === "ruled mark" ? { mech: { sea: { own: { word: "sly" } } } } : {}),
+      ...(how.startsWith("switch") ? { mech: { [sea]: { sly: true } } } : how === "ruled mark" ? { mech: { [sea]: { own: { word: "sly" } } } } : {}),
       ...(how === "switch with a trait" ? { traits: [{ id: "sly", name: "Sly", says: "Its hits go past Block." }] } : {}),
     };
-    const other: EnemyDef = { ...dummy, id: "scaffold_other" as EnemyDef["id"], mech: { sea: {} } };
+    const other: EnemyDef = { ...dummy, id: "scaffold_other" as EnemyDef["id"], mech: { [sea]: {} } };
     const game = { ...stubMap, content: { ...stubMap.content, enemies: { [id]: foe, [other.id]: other } } } as Game;
     return withModule(game, {
-      id: "sea",
+      id: sea,
       hitWords: (_g, flag) => (flag !== "sly" ? null : how === "worded mark" ? "goes past your Block" : "Sly"),
       beforeBlock: (es, _s, hit) => {
         const from = hit.source.src === "enemy" ? hit.source.enemy : null;
         const e = es.enc.enemies.find((x) => x.uid === from);
-        const data = e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.["sea"] as { sly?: true } | undefined);
+        const data = e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[sea] as { sly?: true } | undefined);
         return { pass: hit.amount, block: !(hit.flags.includes("sly") || data?.sly === true) };
       },
     });
@@ -383,6 +383,11 @@ describe("--habits full: a foe never met", () => {
   it("does not know a rule the screen never says, until the first fight is over", () => {
     const n = guards(past("switch"), "--bot t2 --habits full");
     expect([n.first > 0, n.rest > 0, n.later]).toEqual([true, true, 0]);
+  });
+
+  it("knows a switch from the start in a game whose page writes it on the foe", () => {
+    // 2026-12-24: Last Train's badges said what a Highball brings, and the player walked into it for a whole fight.
+    expect(guards(past("switch", "train"), "--bot t2 --habits full")).toEqual({ first: 0, rest: 0, later: 0 });
   });
 
   it("knows from the start what the screen says in words, on the move or as a trait", () => {

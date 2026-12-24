@@ -16,6 +16,7 @@ import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./hub-art.ts";
 import { KNOWN } from "./known.ts";
+import { pageStory } from "../told.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -429,7 +430,7 @@ export function storyArt(): string[] {
   const face = (s: string | undefined) => {
     if (s !== undefined && s !== "augie") keys.add(s);
   };
-  for (const c of noirStory.cases) {
+  for (const c of pageStory.cases) {
     face(c.speaker);
     face(c.hands?.by);
     face(c.head);

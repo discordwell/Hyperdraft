@@ -293,6 +293,10 @@ const BEAM_MS = 420;
 /** The last man of a fight lies where he fell as the case closes over him: the light goes off him in this, and he is there till the page is gone. */
 const LIGHT_OFF = 300;
 const CLOSED_VALUE = 0.3;
+/** How dark those stand whom he leaves standing as the case closes: seen by the light from the door. */
+const LEFT_VALUE = 0.55;
+/** A way out of the room (scene.ts `DoneTo`): how long he takes through it, how much smaller he is by then, how far past its sill (of his height), and his steps on the other side: when, from the stamp on, and how much less each is heard, in dB. */
+const OUT = { ms: 340, small: 0.84, past: 0.05, on: [340, 450, 560], less: 3 } as const;
 /**
  * While a fight goes on its beaten lie where they fell, this dark, behind whoever stands: so many at once, and then the one
  * who has lain longest is gone, in `fades`. Regression (2026-12-24): a man was gone a second after he fell, and
@@ -449,6 +453,8 @@ export type Rig = {
   lain: number | null;
   /** When he turned to run out of the fight, or null. */
   flees: number | null;
+  /** When he last turned round in it, away from whom he faces or back, or null while he has not. */
+  about: { readonly t0: number; readonly away: boolean } | null;
   /** What was laid before him has beaten him, and not a blow. */
   gaveUp: boolean;
   /** The way he came in by, where it is a place in the room he can run back to. */
@@ -649,6 +655,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     lain: null,
     coat: 0,
     flees: null,
+    about: null,
     gaveUp: false,
     way: null,
     hits: 0,
@@ -728,6 +735,14 @@ export class Director {
   /** How many symbols the step has with the last that came home, and whom or what it is done to. */
   private worked = 0;
   private to: DoneTo | null = null;
+  /** He has yet to set out for whom or what the symbols on their way are done to. */
+  private sets = false;
+  /** Where he stands before the man his step is done to, px from his own place, and from when; null where he has no way to him in time. */
+  private before: { readonly off: number; readonly from: number } | null = null;
+  /** He has gone out by the case's way out: the room is empty of him until the next one. */
+  private gone = false;
+  /** His steps on his way out not heard yet: when, and how much less than a step of his is. */
+  private heels: { readonly at: number; readonly less: number }[] = [];
   /** Whether the stamp now falling closes the case, and who goes off before it does (driver.ts). */
   closes: { readonly how: "won" | "lost"; readonly goes: ReadonlySet<number> } | null = null;
   /** Whether a scene has been placed: figures in the first stand there, later ones come in. */
@@ -933,6 +948,8 @@ export class Director {
     r.rest = pose;
     const swap = this.swapAt(t);
     if (moved && !this.reduced && !this.snapped && swap === null) {
+      this.takesPlace(r, Math.max(t, r.walk?.t1 ?? t));
+      if (r.about !== null) this.turnsAbout(r, false, Math.max(t, r.walk?.t1 ?? t));
       // The walk (ui-v2 section 9): ease in and out, a small bob, the step's pose on arrival.
       const ms = walkMs(x - r.slot.final(), this.width);
       const at = Math.max(t, r.walk?.t1 ?? t);
@@ -954,6 +971,13 @@ export class Director {
     } else if (wasRest) r.pose.cut(Math.max(t, r.pose.lastAt()), pose);
     r.height = height;
     r.feetY = feet.y;
+  }
+
+  /** What he walks from where his work had him is one walk with what comes after it: he stands there from now on. */
+  private takesPlace(r: Rig, t: number): void {
+    if (r.about === null || r.lunge.final() === 0) return;
+    r.slot.set(t, r.slot.at(t) + r.lunge.at(t));
+    r.lunge.set(t, 0);
   }
 
   /** Augie's walk under way at `t`: how much longer it takes, and when each of his feet comes down; null while he stands. */
@@ -1327,6 +1351,7 @@ export class Director {
     this.blowAt = null;
     this.blowOn = null;
     const a = this.rigs.get("augie");
+    if (a !== undefined && !this.reduced) this.comesBack(a, t);
     const v = on === null ? undefined : this.rigs.get(on);
     if (at === null || on === null || a === undefined || v === undefined || a.throws !== null) return;
     a.throws = "blow";
@@ -1527,6 +1552,78 @@ export class Director {
   placed(lands: readonly number[], after = lands.length): void {
     this.homes = [...lands];
     this.worked = after - lands.length;
+    this.sets = lands.length > 0;
+    this.before = null;
+  }
+
+  /** What is still to be heard of his steps out of the room, each once: in how many ms, and how much less than a step of his. */
+  leaves(t: number): readonly { readonly ms: number; readonly less: number }[] {
+    return this.heels.splice(0).map((h) => ({ ms: Math.max(0, h.at - t), less: h.less }));
+  }
+
+  /** The first of the symbols has left its card: he sets out for the way out, or for the man, his step is done to. */
+  private setsOut(a: Rig, to: DoneTo, t: number): void {
+    const at = Math.max(t, a.walk?.t1 ?? t);
+    const last = this.homes.at(-1)!;
+    if ("out" in to) {
+      const k = Math.min(1, (this.worked + this.homes.length) / Math.max(1, to.need));
+      const off = (to.out.x - a.slot.final()) * k;
+      const ms = Math.max(last - at, 160);
+      const steps = Math.max(2, Math.round(ms / STRIDE.ms));
+      a.pose.cut(t, "idle", this.blendMs(a, a.pose.at(t), "idle"));
+      this.turnsAbout(a, off < a.lunge.final(), t);
+      a.lunge.to(at, ms, off, gaitOf(a, steps));
+      a.dy.to(at, ms, (to.out.y - a.feetY) * k, ease.inOut);
+      a.grow.to(at, ms, 1 + (to.out.scale - 1) * k, ease.inOut);
+      this.stride(a, at, ms, steps);
+      for (let i = 1; i <= steps; i++) this.heels.push({ at: at + (ms * i) / steps, less: 0 });
+    } else if ("who" in to && this.works !== a.rest) {
+      const far = (r: Rig): number => Math.abs(r.slot.final() - a.slot.final());
+      const v = to.who.map((who) => this.rigs.get(who)).filter((r) => r !== undefined && r.kind === "fighter" && stands(r)).sort((x, y) => far(x!) - far(y!))[0];
+      if (v === undefined) return;
+      const off = this.approachTo(a, v);
+      const ms = Math.max(off / this.scale() / (DASH.pace * paceOf(a)), this.homes[0]! - WORK.in - at);
+      if (at + ms > last - WORK.in) return;
+      this.before = { off, from: at + ms };
+      if (off <= 0) return;
+      const steps = Math.max(2, Math.round(ms / STRIDE.ms));
+      a.pose.cut(at, "idle", this.blendMs(a, a.pose.at(at), "idle"));
+      a.lunge.to(at, ms, off, strides(steps));
+      this.stride(a, at, ms, steps);
+    }
+  }
+
+  /** He turns his back on them, or his face to them again, while he walks. */
+  private turnsAbout(a: Rig, away: boolean, t: number): void {
+    if ((a.about?.away ?? false) !== away) a.about = { t0: t, away };
+  }
+
+  /** Whatever he had set out for, there is no more of it now: back to his place, at a walk. */
+  private comesBack(a: Rig, t: number): void {
+    if (a.about?.away !== true || this.gone) return;
+    const at = Math.max(t, a.walk?.t1 ?? t);
+    const ms = walkMs(a.lunge.final(), this.width);
+    const steps = Math.max(2, Math.round(ms / STRIDE.ms));
+    this.turnsAbout(a, false, at);
+    a.lunge.to(at, ms, 0, gaitOf(a, steps));
+    a.dy.to(at, ms, 0, ease.inOut);
+    a.grow.to(at, ms, 1, ease.inOut);
+    this.stride(a, at, ms, steps);
+    a.pose.cut(at + ms, a.rest, this.blendMs(a, "idle", a.rest));
+  }
+
+  /** The stamp that closes the case is down: he goes through the way out, smaller and darker, and is heard on the other side of it. */
+  private goesOut(a: Rig, out: Stand, t: number): void {
+    const at = Math.max(t, a.walk?.t1 ?? t);
+    const way = out.x < a.slot.final() ? -1 : 1;
+    this.gone = true;
+    a.lunge.to(at, OUT.ms, out.x - a.slot.final() + way * OUT.past * a.height, ease.off);
+    a.grow.to(at, OUT.ms, out.scale * OUT.small, ease.off);
+    a.value.to(at, OUT.ms, skin.stage.waiting, ease.in);
+    a.pool.to(at, OUT.ms * 0.6, 0, ease.inOut);
+    a.alpha.to(at + OUT.ms - 90, 90, 0, ease.linear);
+    this.stride(a, at, OUT.ms, 3);
+    for (const [i, ms] of [OUT.ms / 3, (2 * OUT.ms) / 3, ...OUT.on].entries()) this.heels.push({ at: at + ms, less: OUT.less * Math.max(0, i - 1) });
   }
 
   /**
@@ -1537,10 +1634,22 @@ export class Director {
    */
   work(t: number): void {
     const a = this.rigs.get("augie");
+    const to = this.to;
+    if (this.sets && a !== undefined && to !== null && this.homes.length > 0 && !this.reduced && !this.snapped) {
+      this.sets = false;
+      this.setsOut(a, to, t);
+    }
     while (this.homes.length > 0 && t >= this.homes[0]! - WORK.in) {
       const home = this.homes.shift()!;
       this.worked++;
-      if (a === undefined || this.reduced || this.snapped) continue;
+      if (a === undefined || this.reduced || this.snapped || (to !== null && "out" in to)) continue;
+      const them = to !== null && "who" in to && this.works !== a.rest;
+      if (them && (this.before === null || this.before.from > home)) {
+        // He is not there: he says it to them from where he is, and never strikes the air.
+        if (this.before === null) a.lift.to(Math.max(t, home - WORK.in), WORK.in, -6 * this.scale(), ease.out).to(home, 120, 0, ease.in);
+        continue;
+      }
+      const base = them ? this.before!.off : 0;
       const there = a.walk?.t1 ?? 0;
       if (there > home && this.homes.length > 0) continue;
       const at = Math.max(t, home - WORK.in, there);
@@ -1554,7 +1663,16 @@ export class Director {
       // With the last his hand is on it until the stamp has come down.
       const stays = WORK.stays + (this.homes.length === 0 ? BREATH + STAMP : 0);
       a.pose.cut(at, this.works, WORK.in).cut(hit + stays, a.rest, WORK.out);
-      a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, stays + WORK.out, 0, ease.out);
+      if (them) {
+        a.lunge.to(at, WORK.in, base + this.stepIn(), ease.in).to(hit, WORK.stays, base, ease.out);
+        if (this.homes.length === 0) {
+          a.approach = base;
+          const ms = this.walkBack(a);
+          const steps = Math.max(2, Math.round(ms / STRIDE.ms));
+          a.lunge.to(hit + stays, ms, 0, gaitOf(a, steps));
+          this.stride(a, hit + stays, ms, steps);
+        }
+      } else a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, stays + WORK.out, 0, ease.out);
       a.squash.to(at, WORK.in, 0.05, ease.in).to(hit, 160, 0, ease.out);
     }
   }
@@ -1562,7 +1680,7 @@ export class Director {
   /** Whom his step is done to gives way at `t`, the nearest to him the most; or the thing it is done to is seen to take it. */
   private answers(a: Rig, t: number, k: number): void {
     const to = this.to;
-    if (to === null) return;
+    if (to === null || "out" in to) return;
     if ("thing" in to) {
       this.fx.push({ kind: "answer", who: a.who, at: to.thing, hand: to.hand, t0: t, t1: t + 260, size: k });
       if (to.hand) this.punch(t, to.thing.x < a.slot.at(t) ? -1 : 1, 3 * k);
@@ -1596,26 +1714,30 @@ export class Director {
       for (const r of this.rigs.values()) if (r.kind === "fighter" && r.who !== "augie" && stands(r) && !(to as readonly Who[]).includes(r.who)) this.givesWay(r, a, t, GIVES.stamp * GIVES.others);
       this.punch(t, 1, 2, 5);
     }
-    if (this.closes?.how === "won") this.lightsOut(t, this.closes.goes);
+    if (this.closes?.how === "won") {
+      this.lightsOut(t, this.closes.goes);
+      if (a !== undefined && !this.reduced && !this.snapped && this.to !== null && "out" in this.to) this.goesOut(a, this.to.out, t);
+    }
     this.closes = null;
   }
 
   /** Whoever still stands lets his arms sink and loses his light, one after another; `goes` leave by themselves. */
   private lightsOut(t: number, goes: ReadonlySet<number>): void {
-    const left = [...this.rigs.values()].filter((r) => r.kind === "fighter" && typeof r.who === "number" && stands(r) && !goes.has(r.who) && r.value.final() !== CLOSED_VALUE);
+    const left = [...this.rigs.values()].filter((r) => r.kind === "fighter" && typeof r.who === "number" && stands(r) && !goes.has(r.who) && r.value.final() !== LEFT_VALUE);
     left.forEach((r, i) => {
       const at = t + DARK_EVERY * i;
       const sunk = this.env.jointed?.(r.who, "yield") === true ? "yield" : this.has(r, "recover") ? "recover" : r.rest;
       r.pose.cut(Math.max(at, r.pose.lastAt()), sunk, this.reduced ? 0 : this.blendMs(r, r.pose.final(), sunk));
-      if (this.reduced) r.value.place(CLOSED_VALUE);
-      else r.value.to(at, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
+      if (this.reduced) r.value.place(LEFT_VALUE);
+      else r.value.to(at, LIGHT_OFF, LEFT_VALUE, ease.inOut);
       r.pool.to(at, this.reduced ? 0 : LIGHT_OFF, 0, ease.inOut);
     });
   }
 
   spendEnd(t: number): void {
     const a = this.rigs.get("augie");
-    if (a === undefined) return;
+    // On his way out, or before his man, he is where his step has him.
+    if (a === undefined || a.about?.away === true || (this.before !== null && this.homes.length > 0)) return;
     a.pose.cut(Math.max(t, a.pose.lastAt() + beat.reducedHold), a.rest);
     this.home(a, t);
   }
@@ -1628,6 +1750,8 @@ export class Director {
   // The enemy turn
 
   enemyTurn(t: number): void {
+    const a = this.rigs.get("augie");
+    if (a !== undefined && !this.reduced) this.comesBack(a, t);
     this.light(null, t);
   }
 
@@ -2925,7 +3049,7 @@ export class Director {
   encounterEnded(result: "victory" | "loss", t: number): void {
     const a = this.rigs.get("augie");
     if (result === "victory") {
-      this.light("augie", t);
+      if (!this.gone) this.light("augie", t);
       // The case closes over all who lie there.
       for (const r of this.rigs.values()) {
         if (r.lain === null || r.value.final() === CLOSED_VALUE) continue;
@@ -2933,7 +3057,7 @@ export class Director {
         else r.value.to(t, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
       }
       // Those a step's stamp has put in the dark stay there (`stamped`); the stamp on the file is felt (`CLOSED_AT`).
-      for (const r of this.rigs.values()) if (r.value.final() === CLOSED_VALUE) r.pool.to(t, 0, 0);
+      for (const r of this.rigs.values()) if (r.value.final() === CLOSED_VALUE || r.value.final() === LEFT_VALUE) r.pool.to(t, 0, 0);
       this.lightsOut(t, new Set());
       this.punch(t + CLOSED_AT, 1, 3, 8);
       return;
@@ -2979,11 +3103,12 @@ export class Director {
     if (r === undefined) return null;
     // The bar of one who runs stays where he stood, and goes out as he turns.
     if (r.flees !== null) return { off: 0, comes: false, light: Math.max(0, 1 - (t - r.flees) / (2 * RUNS.turns)), runs: true };
-    // One who stays lying keeps his body and loses the light, and his bar goes out with it.
+    // One who stays lying, and one he leaves standing, keeps his body and loses the light, and his bar goes out with it.
     if (r.lain !== null && t >= r.lain) return null;
     const dark = r.value.final();
-    const lit = r.lain === null ? 1 : (r.value.at(t) - dark) / (1 - dark);
-    return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null ? 1 : Math.max(0, Math.min(r.alpha.at(t), 1 - r.drain.at(t), lit)) };
+    const left = r.leaveAt === null && dark === LEFT_VALUE;
+    const lit = r.lain === null && !left ? 1 : Math.min(1, (r.value.at(t) - dark) / (1 - dark));
+    return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null && !left ? 1 : Math.max(0, Math.min(r.alpha.at(t), 1 - r.drain.at(t), lit)) };
   }
 
   /** A foe takes a card of yours. One in his seat strikes nobody, and his painted blow is him reaching for it. */
@@ -3053,6 +3178,7 @@ export class Director {
     this.snap();
     this.layThere = [...this.rigs.values()].filter((r) => r.lain !== null);
     this.rigs.clear();
+    this.gone = false;
     this.placedOnce = false;
     this.rowKnown = false;
   }
@@ -3060,6 +3186,7 @@ export class Director {
   /** He took back a step of this turn: in the scene laid out next, a man that step felled stands again, and nobody lies there who had not come. */
   stepsBack(): void {
     this.cameIn.clear();
+    this.gone = false;
     this.tookBack = true;
   }
 
@@ -3071,6 +3198,8 @@ export class Director {
   snap(): void {
     this.snapped = true;
     this.homes = [];
+    this.heels = [];
+    this.before = null;
     this.arrivals.clear();
     this.entries = [];
     this.cut = null;
@@ -3092,7 +3221,8 @@ export class Director {
       r.value.place(lies ? r.value.final() : r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : r.dark ? DARK_VALUE : 1);
       r.lie.place(r.lie.final());
       r.rim.place(r.rim.final());
-      r.alpha.place(1);
+      r.alpha.place(who === "augie" && this.gone ? 0 : 1);
+      r.about = null;
       r.approach = 0;
       r.standsAt = Number.NEGATIVE_INFINITY;
       r.throws = null;

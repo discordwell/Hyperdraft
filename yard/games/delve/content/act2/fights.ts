@@ -22,7 +22,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
-import { second } from "../second.ts";
+import { second, sooner } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { InActTwo } from "./foes.ts";
@@ -58,10 +58,10 @@ export type ActTwoFight = {
   readonly hard?: readonly InActTwo[];
   /** What who joins on Hard does first, by his place among them (as `turnOne`): on turn two, the turn that takes the most. */
   readonly hardOpens?: TurnOne;
-  /** The turn who joins on Hard is in the room at the latest, two when not given. */
-  readonly hardTurn?: number;
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
   readonly by?: number;
+  /** On Hard it is there a turn before `by` and does nothing that turn (content/second.ts). */
+  readonly sooner?: true;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
   readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
@@ -97,10 +97,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
-  // On Hard one more comes on turn four (2026-12-23, as asked: "somewhere between"). With it in on turn two the room took 31 of
-  // 70 from the strongest player in seven whole runs and ended one that came in with all 70, most of it from behind her walls on
-  // the turns three struck; with nobody more it took 9.
-  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler", hard: ["crawler"], hardTurn: 4 },
+  // Nobody more on Hard (2026-12-24, as asked: "an act's first room may cost the strongest 9 and somebody with habits 18"). With
+  // one more on turn four it took 19 to 24 from the strongest on the same seven maps and 34 from the one with habits, and all
+  // eight beginners who ended here fell on turns four to six, once it was in.
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler", hard: [] },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine
@@ -143,8 +143,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, sends: "eel" },
   // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22). The
   // eel waits for turn three at most: with the shell felled first every time the room cost 3 health on Hard, and 22 with
-  // the eel there from turn two.
-  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, by: 3, sends: "eel" },
+  // the eel there from turn two. On Hard it is there on turn two and does nothing (2026-12-24).
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, by: 3, sooner: true, sends: "eel" },
   // In order: two eels, then what moves under the water comes up when they fall.
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
@@ -169,7 +169,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.scaffold", id: own("scaffold"), slot: "pool", foes: ["watch", "hod"], sends: "crawler" },
 
   // ---- the harder fights -------------------------------------------------------------------------------------------
-  { key: "a2.serpent", id: kept(13), slot: "elite", foes: ["serpent"], sends: "eel" },
+  // On Hard the eel who joins coils as he comes, shocks on turn three, when the Serpent coils and strikes nobody, bites on turn
+  // four and coils again; from then on his own order (2026-12-24, as asked). His Shock came beside the Thrash of turn two before,
+  // and seven of thirty-nine of the strongest player's fights ended on that one turn.
+  { key: "a2.serpent", id: kept(13), slot: "elite", foes: ["serpent"], hardOpens: { 0: { opensWith: [actionId("eel_2"), actionId("eel_3"), actionId("eel_1"), actionId("eel_2")] } }, sends: "eel" },
   // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12): it reads alone.
   // No hole behind her (2026-12-23, as asked: "one big man with one big hammer cannot stand on both sides of her"): with
   // blows from behind he alone ended three of the four doors of Act 2 that the rule ended.
@@ -196,11 +199,11 @@ function caseOf(f: ActTwoFight): CaseDef {
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.sooner === true && f.by !== undefined ? sooner(f.by) : {}), ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens), f.hardTurn)] }),
+    opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens))] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

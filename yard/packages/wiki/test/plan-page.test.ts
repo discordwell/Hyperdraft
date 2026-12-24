@@ -5,17 +5,19 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Manifest } from "@yard/core";
 import { chances } from "../src/plan/chance.ts";
 import { changed } from "../src/plan/changed.ts";
-import { writePlanPage } from "../src/plan/load.ts";
+import { loadPlan, writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
-import { paidAlong, paidSays, said } from "../src/plan/met.ts";
+import { orderOf, paidAlong, paidSays, said } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults, usualRoute } from "../src/plan/plan.ts";
+import type { Job } from "../src/plan/reckon.ts";
+import { beside } from "../src/plan/reckon.ts";
 import type { Usual } from "../src/plan/strip.ts";
 import { barSays, got, sent } from "../src/plan/strip.ts";
 
@@ -78,13 +80,27 @@ describe("the page a run is planned from", () => {
 
   // Regression (2026-12-22): the cards stood in the content's order until the script had worked every chance out, and then
   // went into another before his eyes; a page opened at one card was left at a different one.
-  it("writes a list in the order its script keeps it in, from the plainest rarity", () => {
+  it("writes a list likeliest first and the starting deck last, in the order its script keeps it in", () => {
     const rows = [...html.matchAll(/<li class="pl-row"[^>]*>/g)].map((r) => r[0]).filter((r) => r.includes('data-id="c:'));
-    const rank = (r: string): number => Number(/data-rank="(\d+)"/.exec(r)![1]);
+    const num = (r: string, of: string): number | undefined => ((m) => (m === null ? undefined : Number(m[1])))(new RegExp(`data-${of}="([^"]*)"`).exec(r));
+    const place = (r: string): number => orderOf(num(r, "odds"), num(r, "rank")!);
     const name = (r: string): string => /data-name="([^"]*)"/.exec(r)![1]!;
-    expect(rows.map(name)).toEqual(["Bare Hands", "Push", "Heave"]);
-    expect([...rows].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    // Both he is offered are sure to come here, and stand by name.
+    expect(rows.map(name)).toEqual(["Heave", "Push", "Bare Hands"]);
+    expect([...rows].sort((a, b) => place(a) - place(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    // What is only sold comes after all he may be given; then what no stop offers, the plainest last.
+    expect([[0.2, 1], [-0.1, 1], [undefined, 3], [undefined, 0]].map(([odds, rank]) => orderOf(odds, rank!))).toEqual([-0.2, 0.1, 1.97, 2]);
+    expect(html).toMatch(/<select name="order"><option value="odds">likeliest first<\/option>/);
     expect([...html.matchAll(/<option value="([a-z]+)">(?:Starter|Common|Rare)<\/option>/g)].map((o) => o[1]).slice(0, 3)).toEqual(["starter", "common", "rare"]);
+  });
+
+  it("says under a thing of many steps that a press shows the rest of them, and side by side what has room there", () => {
+    const [push, ...rest] = plan.things;
+    const page = planPage({ ...plan, kinds: [{ ...plan.kinds[0]!, steps: ["As found", "Raised", "Raised twice", "Raised three times"] }, plan.kinds[1]!], things: [{ ...push!, forms: [1, 2, 3, 4].map((n) => ({ text: `Deal ${n} damage.` })) }, ...rest] });
+    const forms = (id: string): string => new RegExp(`<li class="pl-row" id="${id}"[\\s\\S]*?</li>`).exec(page)![0];
+    expect(forms("c:push")).toMatch(/<div class="pl-forms pl-levels" style="--f:1">.*<span class="pl-step pl-higher">Raised<\/span><\/div>/);
+    expect(forms("c:hand")).not.toContain("pl-higher");
+    expect(html).not.toMatch(/class="pl-forms pl-levels"|class="pl-step pl-higher"/);
   });
 
   it("says of each stop whether he chooses, and how often each rarity comes", () => {
@@ -153,6 +169,16 @@ describe("the page a run is planned from", () => {
     expect(opens([1], { better: "refitted" })).toContain("Comes refitted.");
     expect(opens([0.4], { better: "refitted" })).toContain("Comes refitted: Act 1 40%.");
     expect(opens([1])).toContain("Comes upgraded.");
+  });
+
+  it("says first who the bosses are and who stands at a hard fight, in the fold of all who may stand there", () => {
+    const [act] = plan.acts, one = (name: string) => [{ name, chance: 1 }];
+    const page = planPage({ ...plan, stops: [...plan.stops, { id: "end", name: "Boss", as: "boss" }], acts: [{ ...act!, who: { fight: one("Rats"), hard: one("The Cook"), event: one("A raft"), end: one("The King") } }] });
+    expect([...page.matchAll(/<dt><svg[^>]*>.*?<\/svg>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["Boss", "Hard fight", "Fight", "Unknown"]);
+  });
+
+  it("has a press in each row that picks the thing, but for one no stop offers and one the page keeps shut", () => {
+    expect([...html.matchAll(/data-pick="([^"]*)"/g)].map((m) => m[1])).toEqual(["c:heave", "c:push", "r:bell"]);
   });
 
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
@@ -302,6 +328,76 @@ describe("the page a run is planned from", () => {
   });
 });
 
+describe("the decks a game's hints tell of", () => {
+  const aims = [
+    { name: "Shove, with Heave", lines: ["Push first, <then> Heave."], things: ["c:heave", "c:hand", "r:bell", "r:crown"] },
+    { name: "Noise", lines: ["Ring it."], things: ["r:bell"] },
+  ];
+  const page = planPage({ ...plan, aims });
+
+  it("stand first on the page, in the hints' words and with what each is built on, and nothing is picked before he does", () => {
+    expect(planFaults({ ...plan, aims })).toEqual([]);
+    expect([...page.matchAll(/data-tab="(\w+)" aria-selected="(\w+)"/g)].map((m) => [m[1], m[2]])).toEqual([["aims", "true"], ["way", "false"], ["gives", "false"], ["card", "false"], ["relic", "false"]]);
+    expect(page).toContain('id="plan" data-on="aims" data-picked="0"');
+    expect(page).toMatch(/<b class="pl-picked"><\/b>[\s\S]*<div class="pl-bars"><\/div>/);
+    const decks = [...page.matchAll(/<article class="pl-aim">([\s\S]*?)<\/article>/g)].map((m) => words(m[1]!).trim());
+    // The crown is a surprise of the story's, and no deck gives it away.
+    expect(decks).toEqual(["Shove, with Heave Push first, &lt;then&gt; Heave. Cards Heave , Bare Hands Charms Bell", "Noise Ring it. Charms Bell"]);
+    expect(page.indexOf('data-view="aims"')).toBeLessThan(page.indexOf("function start("));
+    expect(words(page)).not.toContain("No advice");
+  });
+
+  it("are absent for a game whose hints tell of none, whose page starts on the map as it did", () => {
+    expect(html).toContain('id="plan" data-on="way" data-picked="1"');
+    expect(html).not.toMatch(/data-tab="aims"|<article class="pl-aim"/);
+    expect(words(html)).toContain("No advice");
+  });
+
+  it("are said to be wrong where one names what the plan does not have", () => {
+    expect(planFaults({ ...plan, aims: [{ ...aims[1]!, things: ["r:bell", "r:gong"] }] })).toEqual(['the deck "Noise" is built on r:gong, which is no thing of the plan']);
+  });
+
+  it("are counted together by a bar: how many of them he has met on average, and how many of those here", () => {
+    const way = usualRoute(plan), says = (n: number): readonly string[] => barSays(plan, way, [{ free: 0, seen: 0 }, { free: 0.1, seen: 0.1 }, { free: 0.3, seen: 0.5 }], 0, 1, n);
+    expect(says(1).slice(1)).toEqual(["30% yours to take by now, 20% of it here", "50% seen, shops counted"]);
+    expect(says(4).slice(1)).toEqual(["On average 1.2 of 4 yours to take by now, 0.8 of them here", "2 of 4 seen, shops counted"]);
+  });
+});
+
+describe("the chances worked out beside the page", () => {
+  type Told = { onmessage: ((e: { data: unknown }) => void) | null };
+
+  it("are those the page was written with, from the same script run in a worker, where there is no page", () => {
+    const back: unknown[] = [], self: Told & { postMessage: (x: unknown) => void } = { onmessage: null, postMessage: (x) => back.push(x) };
+    runInNewContext(planScript(), { self });
+    self.onmessage!({ data: JSON.stringify(plan) });
+    for (const id of ["c:push", "c:heave", "r:bell"]) self.onmessage!({ data: { of: [id], way: usualRoute(plan) } });
+    const own = ["c:push", "c:heave", "r:bell"].map((id) => chances(plan).get(id)!.along.map(({ free, seen }) => ({ free, seen })));
+    expect(JSON.parse(JSON.stringify(back))).toEqual(own);
+  });
+
+  // Regression (2026-12-24, Delve!): each press on the map had every chance there is worked out, on the page itself, which
+  // moved by jerks for 14 to 23 seconds; a second press meanwhile waited behind the first one's.
+  it("are asked for one at a time, and what he has gone on from is never begun", () => {
+    const asked: unknown[] = [];
+    let worker: Told | null = null;
+    vi.stubGlobal("Worker", class implements Told { onmessage = null; constructor() { worker = this; } postMessage(x: unknown): void { asked.push(x); } });
+    const job = (id: string): Job => ({ of: [id], way: [] }), [first, second, later] = [job("a"), job("b"), job("c")] as const;
+    let wants: readonly Job[] = [first, second];
+    const done: Job[] = [], wake = beside("the script", "the plan", () => wants[0] ?? null, (of) => { done.push(of); wants = wants.filter((j) => j !== of); });
+    wake();
+    wake();
+    expect(asked).toEqual(["the plan", first]);
+    wants = [later];
+    wake();
+    worker!.onmessage!({ data: [] });
+    expect([asked.slice(2), done]).toEqual([[later], [first]]);
+    worker!.onmessage!({ data: [] });
+    expect([asked.length, done]).toEqual([3, [first, later]]);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("what changed from one step to the next", () => {
   const as = (kind: string, from: string, to: string): string[] => changed(from, to).filter((x) => x.as === kind).map((x) => x.text.trim());
   it("says once what every act says alike, and under an act what it alone says", () => {
@@ -401,7 +497,7 @@ describe("the page's letters and corners", () => {
   it("rounds its presses as far as the game says, and what holds lines or pictures no farther than looks well", () => {
     expect(planPage(plan, { look: { round: "999px" } })).toContain("--pl-round:999px");
     const rounded = [...PLAN_CSS.matchAll(/\n(\.pl-[^{]*)\{[^}]*border-radius: ([^;]*var\(--pl-round\)[^;]*);/g)].map((m) => [m[1]!.trim(), m[2]!]);
-    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
+    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-chip", ".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
     expect(rounded.length).toBeGreaterThan(6);
   });
 });
@@ -427,6 +523,19 @@ describe("the page beside a built game", () => {
       expect(html).toContain(".toy{}");
       expect(await written("<html></html>")).not.toContain("@font-face");
       expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("has the decks of the game's hints on it, by the ids the hints name them by", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(plan)};\n`);
+      writeFileSync(join(root, "yard/games/toy/wiki/hints.ts"), `export const hints = ${JSON.stringify({ play: [], ways: [{ name: "Shove", lines: ["Look for [Heave]."], cards: ["heave"], relics: ["bell"] }], mistakes: [], helps: {} })};\n`);
+      const { plan: got } = (await loadPlan({ root, id: "toy" } as unknown as Manifest))!;
+      expect(got.aims).toEqual([{ name: "Shove", lines: ["Look for Heave."], things: ["c:heave", "r:bell"] }]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
