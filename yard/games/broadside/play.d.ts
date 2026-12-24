@@ -170,6 +170,12 @@ declare module "*/board/acts.js" {
   export function acts(events: readonly object[], before: readonly object[]): object[];
 }
 /** The one table of the signs, and the places of a card with theirs. */
+declare module "*/board/named.js" {
+  /** The + behind the name of a refitted card, as html. */
+  export const PLUS: string;
+  /** A name, or a sentence with names in it, as html: escaped, and its + marked. */
+  export const named: (text: string) => string;
+}
 declare module "*/board/icons.js" {
   export const ICONS: Readonly<Record<string, { readonly name: string; readonly says: string }>>;
   /** The drawing of a sign as html, or nothing. */
