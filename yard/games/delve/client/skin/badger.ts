@@ -3,11 +3,12 @@
 // wider open. Asleep he lies level in the hole he has dug, his nose on his paws, its earth higher on the near side.
 
 import { INK as I } from "../skin.tsx";
-import type { Blow } from "./foes.ts";
+import type { Going } from "./foes.ts";
+import { legAt } from "./joints.ts";
 import type { Model } from "./voxels.ts";
 
 type Turn = (m: Model, x: number, y: number, deg: number, build: () => void) => void;
-type Held = Blow & { readonly hit: boolean; readonly down: boolean; readonly lift: boolean };
+type Held = Going & { readonly hit: boolean; readonly down: boolean; readonly lift: boolean };
 
 const HIDE = I.slate, DARK = I.coal, PALE = I.rime;
 
@@ -32,9 +33,9 @@ function head(m: Model, open: number, shut: boolean) {
 /** Awake; `woken`: how often she has woken him. */
 export function badger(m: Model, s: Held, woken: number, about: Turn) {
   const b = m.add.bind(m), leg = Math.max(3, (s.down ? 3 : 9)-s.low);
-  for (const z of [9,0]) about(m, 27,leg, -(z ? .65 : 1)*s.stride, () => {
-    b(DARK, z ? 24 : 26,0,z, 7,leg+4,6, "hide", z ? -3 : 0);
-    for (let i = 0; i < 3; i++) b(PALE, z ? 21 : 23,(i%2)*.6,z+i*2.2, 4,1.6,1.5, "steel");
+  for (const z of [9,0]) legAt(m, s, z ? "far hind" : "hind", 27,leg, -(z ? .65 : 1)*s.stride, (up) => {
+    b(DARK, z ? 24 : 26,up,z, 7,leg+4-up,6, "hide", z ? -3 : 0);
+    for (let i = 0; i < 3; i++) b(PALE, z ? 21 : 23,(i%2)*.6+up,z+i*2.2, 4,1.6,1.5, "steel");
   });
   about(m, 28,leg, woken*3+s.tilt*.6, () => {
     b(HIDE, 1,leg,0, 31,11,15, "hide");
@@ -44,9 +45,9 @@ export function badger(m: Model, s: Held, woken: number, about: Turn) {
     b(DARK, 1,leg-1,-.6, 30,4,14, "hide");
     b(PALE, 31,leg+9,5, 6,5,5, "hide");
     if (woken > 0) for (let i = 0; i < 8; i++) b(i%2 ? I.ash : I.slateLight, 2+i*3.4,leg+16,1, 1.8,3+woken*3*(1-Math.abs(i-2.8)/8),7, "hide", i%2);
-    for (const z of [10,-2]) about(m, 5,leg+4, (z < 0 ? 24+woken*8 : -4)+(z < 0 ? 1 : .6)*(s.arm+s.stride*.5), () => {
-      b(DARK, 1,-1,z, 8,leg+6,6, "hide", z > 0 ? -3 : 0);
-      for (let i = 0; i < 3; i++) b(PALE, -6,(i%2)*.8-1,z+.4+i*2.1, 8,2,1.6, "steel");
+    for (const z of [10,-2]) legAt(m, s, z > 0 ? "far front" : "front", 5,leg+4, (z < 0 ? 24+woken*8 : -4)+(z < 0 ? 1 : .6)*(s.arm+s.stride*.5), (up) => {
+      b(DARK, 1,up-1,z, 8,leg+6-up,6, "hide", z > 0 ? -3 : 0);
+      for (let i = 0; i < 3; i++) b(PALE, -6,(i%2)*.8-1+up,z+.4+i*2.1, 8,2,1.6, "steel");
     });
     const open = Math.max(s.jaw, s.lift ? 3 : 0, woken > 0 ? 1+woken : 0);
     m.joint(1+s.reach,leg+4+s.rise,2, () => about(m, 0,4, (woken > 0 ? 3+woken*2 : -14)+s.nod, () => head(m, open, s.hit || s.down)));

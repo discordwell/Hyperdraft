@@ -191,7 +191,7 @@ describe("the cue table", () => {
     }
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
     // Who comes into a fight is heard by the beats of his own coming (client/blow-sounds.ts `arrivesAs`).
-    for (const s of ["foe.arrive"] as const) played.add(s);
+    for (const s of ["foe.arrive", "foe.paw"] as const) played.add(s);
     // Asked for by the client's own beats: her steps over the map (client/walk.tsx), what is taken at a reward (client/taken.tsx) and what the dark hears (client/heard.ts).
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).

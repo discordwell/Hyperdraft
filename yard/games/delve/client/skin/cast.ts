@@ -5,8 +5,8 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
 import { bodyOf } from "./bodies.ts";
-import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
-import { about, type Stance } from "./joints.ts";
+import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName, type Going } from "./foes.ts";
+import { about, legAt, type Stance } from "./joints.ts";
 import { leftBehind } from "./men.ts";
 import { gilded } from "./gilded.ts";
 import { poseAt } from "./motions.ts";
@@ -70,6 +70,8 @@ const nameOf = (key: string) => plain(key).replace(/^enemy\//, "").replace(/^del
 const look = (key: string) => cast[nameOf(key)] ?? cast["household"]!;
 export const ownLook = (key: string) => Object.hasOwn(cast, nameOf(key));
 export const familyOf = (key: string): Family => look(key).family;
+/** Whether it goes on four legs that swing (../gaits.ts). */
+export const onFours = (key: string): boolean => ["beast", "bear", "thaw"].includes(familyOf(key));
 /** What flies off it where it is struck. */
 export function inksOf(key: string): readonly string[] {
   const l = look(key);
@@ -114,7 +116,7 @@ const wokenOf = (s: { readonly doing: string }): number => Number(/^woken-(\d)$/
 export const MOST_FED = 6;
 
 /** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame, its eyes closed where it is `felled`. The shell moves the feet. */
-function stance(pose: string, blow: Blow = STILL, key = ""): Stance {
+function stance(pose: string, blow: Going = STILL, key = ""): Stance {
   const doing = key.split("+")[1] ?? "", body = blow === STILL && pose === "idle" ? DOING[doing] : undefined;
   if (body !== undefined) blow = { ...STILL, ...body };
   if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: pose === "felled" };
@@ -384,11 +386,11 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   const foot = bear || thaw ? 5 : 3;
   // The hind legs stand under it; the rest of it is turned about their hips.
   const hip = length-foot/2, trunk = (build: () => void) => about(m, hip,leg+2, s.tilt, build);
-  for (const x of [0, length-foot]) for (const z of [0,6]) (x === 0 ? trunk : (build: () => void) => build())(() => about(m, x+foot/2,leg+2, (x === 0 ? 1 : -1)*(z ? .65 : 1)*s.stride, () => {
+  for (const x of [0, length-foot]) for (const z of [0,6]) (x === 0 ? trunk : (build: () => void) => build())(() => legAt(m, s, x === 0 ? z ? "far front" : "front" : z ? "far hind" : "hind", x+foot/2,leg+2, (x === 0 ? 1 : -1)*(z ? .65 : 1)*s.stride, (up) => {
     const a = z ? x-2 : x;
-    b(p.hide, a,0,z, foot,leg+3,3, grain, z ? -4 : -1);
-    b(stone ? I.slateDeep : p.accent, a-1,0,z, foot+1,2,4, grain, z ? -4 : 0);
-    if (bear || thaw) for (let i = 0; i < 3; i++) b(I.rime, a-1+i*2,0,z-1, 1,2,1);
+    b(p.hide, a,up,z, foot,leg+3-up,3, grain, z ? -4 : -1);
+    b(stone ? I.slateDeep : p.accent, a-1,up,z, foot+1,2,4, grain, z ? -4 : 0);
+    if (bear || thaw) for (let i = 0; i < 3; i++) b(I.rime, a-1+i*2,up,z-1, 1,2,1);
   }));
   trunk(() => {
   b(p.hide, -1,leg,0, length+1,high,9, grain);
@@ -648,7 +650,7 @@ function heap(m: Model, id: string, bare: boolean) {
 const SLUMPS = { low: 3, tilt: -12, nod: -16, reach: 0, rise: 0 } as const;
 
 /** A whole figure, as part of a model. */
-export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
+export function standIn(m: Model, key: string, pose: string, blow?: Going) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
   const s = stance(lies ? "hit" : pose, blow, key), body = bodyOf(id);
   // One who lies there for the Mender is flat on his back, his feet to her.
@@ -680,7 +682,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   }));
 }
 
-export function modelOf(key: string, pose: string, blow?: Blow) {
+export function modelOf(key: string, pose: string, blow?: Going) {
   const m = new Model();
   standIn(m, key, pose, blow);
   return m;
