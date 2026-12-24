@@ -43,13 +43,15 @@ const over = (way: Point, out: Point, lift: number): Point => { const d = way[0]
 const soft = (g: THREE.BufferGeometry, [x, y, z]: Point, own: number): THREE.BufferGeometry => { const n = g.getAttribute('normal'); for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * own + x * (1 - own), n.getY(i) * own + y * (1 - own), n.getZ(i) * own + z * (1 - own)); return g; };
 
 const SHOULDER = (side: number): Point => [-9, 42, side * 10];
+/** How long after one hit the next one lands, in seconds (packages/shell/src/stage/director.ts, a blow from its place). */
+const AGAIN = .294;
 const ARM = 13, FORE = 15, HAND = 9, FIRSTS = 9, SECONDS = 10, SHANK = 10.5;
 
 export const hawk: Build = kit => {
   kit.turn(0);
   const waves: Wave[] = Array.from({ length: 4 }, () => ({ x: 0, y: -999, z: 0, far: 0, high: 0 })), p = new Hide(kit, sheen(kit, { waves })), all = p.bone(), box = p.bone([2, 0, 0], all, [0, -.52, 0]), cone = p.bone([0, 32, DEEP / 2], box), drum = p.bone([0, 0, 0], cone), bird = p.bone([0, BOX, 0], all), trunk = p.bone([0, STANDS, 0], bird), chest = p.bone(BREAST, trunk), neck = [0, 1, 2].map(k => p.bone([-15 - k * 2.4, 45 + k * 3.6, 0], trunk)), head = p.bone([-21.6, 55, 0], trunk), beak = p.bone([-7.4, 1.6, 0], head), tail = p.bone([19, 10, 0], trunk);
   const wings = sides.map(side => { const arm = p.bone([-9, 41, side * 10], trunk), fore = p.bone([ARM, 0, 0], arm), hand = p.bone([FORE, 0, 0], fore); return { side, shut: p.bone(SHOULDER(side), trunk), arm, fore, hand, quills: [...Array.from({ length: SECONDS }, (_, k) => ({ bone: p.bone([FORE * (k + .3) / SECONDS, 0, 0], fore), u: k / (SECONDS - 1), first: false })), ...Array.from({ length: FIRSTS }, (_, k) => ({ bone: p.bone([HAND * k / (FIRSTS - 1), 0, 0], hand), u: k / (FIRSTS - 1), first: true }))] }; });
-  const legs = sides.map(side => ({ side, shank: p.bone([-3.4, 6.4 + STANDS, side * 8], bird), foot: p.bone([-3.4, 1, side * 8], bird) })), arcs = [0, 1, 2, 3].map(() => p.bone([0, 0, 0], all)), hoops = [0, 1, 2].map(() => p.bone([0, 0, 0], all)), loose = Array.from({ length: 6 }, () => p.bone([0, 0, 0], all));
+  const legs = sides.map(side => ({ side, shank: p.bone([-3.4, 6.4 + STANDS, side * 8], bird), foot: p.bone([-3.4, 1, side * 8], bird) })), arcs = [0, 1, 2, 3, 4, 5].map(() => p.bone([0, 0, 0], all)), hoops = [0, 1, 2].map(() => p.bone([0, 0, 0], all)), loose = Array.from({ length: 6 }, () => p.bone([0, 0, 0], all));
 
   p.skin('hawk', put => {
     const roll = dice(4384);
@@ -138,13 +140,16 @@ export const hawk: Build = kit => {
   kit.lids(open, shut); kit.face(head as unknown as Piece, 1.25);
 
   const outset = new Outset(), planted = new Planted(kit), stand = new THREE.Quaternion(), e = new THREE.Euler(), hip = new THREE.Vector3(), toe = new THREE.Vector3(), knee_ = new THREE.Vector3(), out_ = new THREE.Vector3(), front = new THREE.Vector3(-1, 0, 0);
-  let was = 0, struck = -9, thunder = false, lands = 0, home: number | null = null, before = 0, gives = -9;
+  let was = 0, struck = -9, thunder = false, lands = 0, home: number | null = null, holds = 0, before = 0, gives = -9;
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes, own } = kit.mood, still = time === 0;
     const listens = kit.stands('braced', time), swells = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), penned = max(kit.wears('penned', time), kit.wears('shoves', time)) * (1 - min(1, abs(flees))), shoves = kit.stands('shoves', time) * heave(time * 1000), held = min(5, ([1, 2, 3, 4, 5] as const).reduce((n, k) => max(n, k * kit.wears(`loud_${k}`, time)), 0)) / 5, runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.2) * (1 - runs), blow = own > .01 ? 0 : max(0, attack);
     if (swells > .4) thunder = true; else if (listens > .4) thunder = false;
-    const since = still ? 9 : outset.since(time, blow, max(listens, swells)), cry = max(since < .7 ? trip(since, 0, .06, .34, .6) : 0, ease(blow, .3, .45) * (thunder || still ? 1 : .62 + .38 * cos(since * 23)));
+    const since = still ? 9 : outset.since(time, blow, max(listens, swells)), nth = min(2, floor(since / AGAIN)), again = since < 3.2 * AGAIN && (nth === 0 || blow > .05);
+    if (blow > .05 && since < 9) holds = since;
+    // One cry for each time it hits, a moment before that lands; the thunder is one long one.
+    const cry = max(thunder ? (since < .75 ? trip(since, 0, .06, .42, .72) : 0) : again ? trip(since - nth * AGAIN, 0, .05, .17, AGAIN) : 0, ease(blow, .3, .45) * (thunder || still ? 1 : .6 + .4 * cos(since * 2 * PI / AGAIN)));
     if (own > before + .002 && before < .02) gives = time; before = own;
     if (hit > .05 && was <= .05 && !still) { struck = time; lands++; } was = hit;
     const rang = still ? 9 : time - struck, speaks = max(cry, own), big = max(held * .8, swells, .7 * own), breath = still ? 0 : sin(time * 1.1);
@@ -191,8 +196,8 @@ export const hawk: Build = kit => {
     ring(2, [-26, 40, 6], 78 * min(1, rang / .55), rang < .55 ? 1.5 * (1 - rang / .7) : 0); ring(3, [-24, 30, 8], 12, still ? .2 : .5 * big);
 
     // The arcs that leave its beak, one for each cry, across the room; and rings all round it for one it gives back.
-    const goes = cry > .05 || since < .9 && !still ? since < .9 ? since : (1 - blow) * .3 : 9, mouthX = -37, mouthY = perch + 57;
-    arcs.forEach((b, k) => { const u = still ? 9 : (blow > .5 && since > .9 ? (time * 2 + k / 4) % 1 : goes / .62 - k * .16), on = u > 0 && u < 1, s = on ? .16 + (thunder ? 2.6 : 1.7) * u : .0001; b.position.set(on ? mouthX - (thunder ? 150 : 120) * u + s * 12 : mouthX, on ? mouthY - 6 * u : mouthY, on ? 6 : 0); b.scale.set(s, s, on ? s * (1 - u) + .2 : .0001); });
+    const mouthX = -37, mouthY = perch + STANDS + 55;
+    arcs.forEach((b, k) => { const n = thunder ? 0 : k >> 1, late = n * AGAIN + (thunder ? k : k % 2) * .075, u = still || n > 0 && holds < n * AGAIN - .06 ? 9 : (since - late) / (thunder ? .55 : .42), on = u > 0 && u < 1, s = on ? .16 + (thunder ? 2.6 : 1.7) * u : .0001; b.position.set(on ? mouthX - (thunder ? 150 : 120) * u + s * 12 : mouthX, on ? mouthY - 6 * u : mouthY, on ? 6 : 0); b.scale.set(s, s, on ? s * (1 - u) + .2 : .0001); });
     const back = time - gives; hoops.forEach((b, k) => { const u = still ? 9 : (back - k * .12) / .6, on = u > 0 && u < 1 && own > 0, s = on ? .3 + 2.4 * u : .0001; b.position.set(-16, perch + 40, on ? 4 : 0); b.scale.set(s, s, on ? 1 : .0001); });
     drum.position.z = still ? 0 : (1.1 * speaks + .5 * big) * (.5 + .5 * sin(time * 83)) + .1 * quiet * (1 + sin(time * 50)) * (1 - flies);
     loose.forEach((b, k) => { const u = rang / .9; if (u > 1 || still) { b.scale.setScalar(.0001); b.position.set(0, 0, 0); return; } const a = k * 2.1 + lands; b.scale.setScalar(min(1, (1 - u) * 3)); b.position.set(-12 + 26 * cos(a) * sqrt(u), perch + 40 + 20 * sin(a) * sqrt(u) - 30 * u * u, 14 + 5 * sin(k)); b.rotation.set(4 * u + k, 3 * u, 5 * u + k); });

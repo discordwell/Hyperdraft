@@ -355,9 +355,9 @@ export function drawn(w: number, h: number, at: (u: number, v: number) => readon
  */
 export class Planted {
   private readonly kit: Kit; private readonly root: THREE.Object3D; private readonly rig: THREE.Object3D; private readonly built: { at: THREE.Vector3; turn: THREE.Quaternion; size: THREE.Vector3 };
-  private seen: number | null = null; private was = 0;
-  /** How fast the stage takes it across, in its own measure a picture. */
-  speed = 0;
+  private seen: number | null = null; private was = 0; private fastest = 0; private way = 0;
+  /** Whether the stage is on its way with it: from the first step until it slows down where it goes, or turns back. */
+  goes = false;
   constructor(kit: Kit) {
     this.kit = kit;
     this.rig = kit.body.parent!; this.root = this.rig.parent!;
@@ -366,13 +366,16 @@ export class Planted {
     root.updateMatrix = () => { root.matrix.compose(built.at, built.turn, built.size); root.matrixWorldNeedsUpdate = true; };
   }
   /** Once a picture, before anything: takes the sway off `on`, which hangs from the kit's body, and stands it `turn` round. */
-  still(on: THREE.Object3D, turn: THREE.Quaternion): void {
+  still(on: THREE.Object3D, turn: THREE.Quaternion, dt = 1 / 60): void {
     const { root, built } = this;
     built.at.copy(root.position); built.turn.copy(root.quaternion); built.size.copy(root.scale);
     on.quaternion.copy(this.kit.body.quaternion).invert().multiply(turn);
     this.rig.updateWorldMatrix(true, false);
     const now = this.rig.matrixWorld.elements[12]!, scale = this.rig.matrixWorld.elements[0]! || 1;
-    this.seen ??= now; this.speed = (now - this.was) / scale; this.was = now;
+    if (this.seen === null) this.was = this.seen = now;
+    // In its own measure a second. A blow arrives without ever standing still, so what counts is how fast it was.
+    const speed = (now - this.was) / scale / max(dt, .004), fast = abs(speed); this.was = now;
+    if (fast < 2) { this.goes = false; this.fastest = 0; } else { if (speed * this.way < 0) this.fastest = 0; this.fastest = max(this.fastest, fast); this.goes = fast > .3 * this.fastest && speed * this.way >= 0; this.way = speed; }
   }
   /** How far to its side it must stand to be where it was seen last. */
   get held(): number { return (this.seen! - this.was) / (this.rig.matrixWorld.elements[0]! || 1); }

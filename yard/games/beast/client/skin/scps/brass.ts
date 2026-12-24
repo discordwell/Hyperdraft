@@ -119,16 +119,15 @@ export const brass: Build = kit => {
   kit.lids(kit.joint(head as unknown as Piece), shut); kit.face(kit.joint(head as unknown as Piece));
 
   const who = kit.who, stand = new THREE.Quaternion(), e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-  let was = 0, cutAt = -9, struck = -9, before = 0, slid = -9, low_ = -9, began = 9e9;
+  let was = 0, cutAt = -9, struck = -9, last = 0, slid = -9, low_ = -9, began = 9e9;
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes } = kit.mood, still = time === 0, sleeps = kit.wears('sleeps', time) > .5, stares = kit.stands('braced', time) > .5, ready = kit.wears('braced_2', time) > .5, shoves = kit.stands('shoves', time) > .5, penned = max(kit.wears('penned', time), kit.wears('shoves', time)) > .5, alone = kit.wears('counts_two', time) > .5;
-    planted.still(p.root, stand.setFromEuler(e.set(ABOVE, 0, 0)));
-    // Where it is to be seen: where it was, till the stage stands still with it, or halfway of a long way.
-    const runs = abs(flees) > .1, moves = abs(planted.speed) > .04, blow = attack > .05;
-    if (still || !moves && !(blow && before < attack - .001 && attack < .9) || runs && time - cutAt > .24) { if (abs(planted.held) > 4) { cutAt = time; if (runs || flees !== 0) slid = time; } planted.cuts(); }
+    planted.still(p.root, stand.setFromEuler(e.set(ABOVE, 0, 0)), time - last); last = time;
+    // Where it is to be seen: where it was, till the stage is there with it, or halfway of a long way.
+    const runs = abs(flees) > .1, blow = attack > .05;
+    if (still || !planted.goes && (abs(planted.held) > 12 || !blow) || runs && time - cutAt > .24) { if (abs(planted.held) > 4) { cutAt = time; if (runs || flees !== 0) slid = time; } planted.cuts(); }
     if (blow && began > time) began = time; else if (!blow) began = 9e9;
-    before = attack;
     it.position.x = planted.held;
 
     // It jumps into the way it is next: nothing lies between.
