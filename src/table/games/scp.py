@@ -325,8 +325,23 @@ class SCP(TableGame):
                "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
-               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else []}
+               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
+               "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None}
         return out
+
+    @staticmethod
+    def _closed(s: Any) -> Optional[dict[str, Any]]:
+        """What the door the guards are asked about costs the thieves once it is closed: who of the crew breaks it for the least, and for how
+        much (2026-12-24: he stood hidden behind two others, and 1 was paid to close it to him for nothing). Worked out behind the
+        closed door, for some are stronger there and closing it may set something off."""
+        ahead = s.clone()
+        ahead.do(("close",))
+        run = ahead.run
+        if run is None or run.at >= len(run.path):  # closing it has ended the break-in
+            return None
+        door = run.path[run.at]
+        ways = [(ahead.toll(door, c, run.place), c) for c in ahead.breakers(door)]
+        return {"by": f"k{min(ways)[1]}", "for": min(ways)[0]} if ways else {"by": None, "for": None}
 
     @staticmethod
     def _question(s: Any, me: int, show: Any) -> Optional[dict[str, Any]]:

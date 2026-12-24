@@ -975,6 +975,22 @@ describe('a match in the page', () => {
       expect(sheet()).toHaveTextContent('It goes out without oil.');
     });
 
+    // "Up to 3 doors can stand here" lay over the last page of SCP and did not go, the mouse at rest where it had pressed (2026-12-24).
+    it('says nothing over the last page of what lay under a mouse at rest', async () => {
+      await sit();
+      const lamp = screen.getByText('3');
+      under(lamp);
+      point('pointermove', lamp, 320, 120);
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
+      fireEvent.click(screen.getByRole('button', { name: 'End turn' }));
+      expect(await screen.findByText('You lost', undefined, { timeout: 5000 })).toBeInTheDocument();
+      point('pointermove', lamp, 323, 121); // the hand that pressed is not quite still
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      expect(sheet()).toBeNull();
+    });
+
     // Depths' shields stand only while a boat is taken up, and no mouse could ask them (depths-9 and cats-9, 2026-12-24).
     it('asked by a mouse at rest with a card taken up by a click, it is told, and nothing else is', async () => {
       await sit();
