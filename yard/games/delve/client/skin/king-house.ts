@@ -9,7 +9,7 @@ import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISE
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
-import { Boss, both, burst, clamp, fall, out, part, put, sprite, type Body, type Doing, type Drawn, type Hall, type Thrown } from "./boss.ts";
+import { Boss, both, burst, clamp, fall, laid, out, part, put, sprite, type Body, type Doing, type Drawn, type Hall, type Laid, type Thrown } from "./boss.ts";
 import { STEP } from "./lives.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { SHADE, rimOf, shadow, surface } from "./paint.ts";
@@ -77,18 +77,20 @@ const pieces = cached(60, key => {
   return sprite(m, k);
 });
 const ruins = cached(4, k => { const m = new Model(); ruin(m); return m.stand(false, Number(k)); });
+/** What came off it last lies so far (cells) to the side of where it hung, once all of it is down. */
+const ASIDE = [-46, 34, 66] as const;
+/** What is left of it, for the pictures of a run (cut.ts), `k` cells to one of its own: the ruin he sits in, and what came off it, nearer to it than the fight threw it. */
+export const wreck = cached(4, key => {
+  const k = Number(key), he = ruins(key), lies = (i: number): Laid => {
+    const m = new Model(), [u] = onHouse(STANDS, ...HUNG[i]!);
+    housePiece(m, PIECES[i]!, 270);
+    const s = m.stand(false, k);
+    // Each on the ground the ruin lies on.
+    return { ...s, u: (u+ASIDE[i]!*.62)*k, v: s.y-he.y+(i%2 ? 0 : 3*k) };
+  };
+  return laid([{ ...he, u: 0, v: 0 }, ...PIECES.map((_, i) => lies(i))]).raster;
+});
 
-/** Pictures laid over one another, the later over the earlier, each with where its corner lies, in cells from the left and up. */
-function laid(parts: readonly Laid[]): Standing {
-  const left = Math.min(...parts.map(p => p.u-p.x)), foot = Math.min(...parts.map(p => p.v-p.y));
-  const w = Math.max(...parts.map(p => p.u-p.x+p.raster.w))-left, h = Math.max(...parts.map(p => p.v-p.y+p.raster.h))-foot, r = new Raster(w, h);
-  for (const p of parts) {
-    const a = p.u-p.x-left, b = h-(p.v-p.y-foot)-p.raster.h;
-    for (let j = 0; j < p.raster.h; j++) for (let i = 0; i < p.raster.w; i++) { const ink = p.raster.pixels[j*p.raster.w+i]!; if (ink !== "") r.pixels[(b+j)*w+a+i] = ink; }
-  }
-  return { raster: r, x: -left, y: -foot };
-}
-type Laid = Standing & { readonly u: number; readonly v: number };
 /** Its far leg, the house, its near leg; but he who hangs out of the window is in front of that. */
 const inOrder = (b: Walk, legs: readonly Laid[], body: Laid): Laid[] => (b.out > .5 ? [legs[0]!, legs[1]!, body] : [legs[0]!, body, legs[1]!]);
 /** Of a picture only what is under `row`, told up from its corner. */
@@ -378,7 +380,7 @@ export class KingHouse extends Boss {
     // Everything it was made of, up and out and down again.
     const s = part(e, RUIN.down-.06, .74), [mx, my] = this.place(g, 20, 6);
     for (let i = this.lost; i < PIECES.length; i++) {
-      const u = flown(i), [x0, y0] = this.place(g, ...onHouse(drawnAs(this.last), ...HUNG[i]!)), side = [-46, 34, 66][i]!;
+      const u = flown(i), [x0, y0] = this.place(g, ...onHouse(drawnAs(this.last), ...HUNG[i]!)), side = ASIDE[i]!;
       if (u > 0) put(v, pieces(`${i}:${(Math.round((side < 0 ? 1 : -1)*(u < 1 ? 250*u : 270)/15)*15)%360}:${k}`), x0+side*k*unit*out(u), y0+(my+4*k*unit-y0)*u*u-22*k*unit*4*u*(1-u));
     }
     burst(v, s, 91, 46, mx, my+6*k*unit, 74*k*unit, 40*k*unit, [ROOF, I.rose, I.oak, I.stone, I.paper, I.wood]);

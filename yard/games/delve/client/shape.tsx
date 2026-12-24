@@ -819,7 +819,7 @@ export const GLYPHS = [
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
-  "hit-later",
+  "reach-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
   "blast",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from

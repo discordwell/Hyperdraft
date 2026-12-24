@@ -70,13 +70,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
-  // The same head, hollow (2026-12-24, as asked: "in the rose of a blow that is not certain yet").
-  "hit-later": { svg: line(PICK_HEAD, 2.2, INK.hit), title: "If you wake him" },
   guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
   reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
+  // The same with its arc in dashes (2026-12-24, as asked: "the dashed blow with the arc of a blow past walls").
+  "reach-later": { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + `<path d="M2.2 20C3 3.4 19 3.4 20.4 15.4" fill="none" stroke="${INK.hit}" stroke-width="3.2" stroke-dasharray="5 3.2"/>` + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "If you wake him" },
   // Out of a hole in the rock, toward her: what comes from behind (2026-12-23, as asked: "its own sign").
   behind: { svg: inked("M1.2 21.6V7.2L4.8 2.4H12L15.6 7.2V21.6Z", INK.stone) + flat(4.2, 7.2, 8.4, 13.2, INK.key) + line("M7.2 13.8H21", 3.2, INK.hit) + line("M16.8 9L21.6 13.8L16.8 18.6", 3.2, INK.hit), title: "From behind" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
@@ -204,7 +204,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   // What a card digs, in its words' own word ("Digs 2", 2026-12-23): the vein with a pick in it.
   digs: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })) + keyed("M20.4 21.6L8.4 6.6", INK.bark, 2.4) + keyed("M3.6 12L8.4 6.6L15 3.6", INK.paper, 2.4), title: "Digs" },
-  noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
+  // Rose, and in a sign's own ink on the foes' rose (signs.tsx `SignTag`), where it was seen by nobody.
+  noise: { svg: `<g style="color:var(--noise-ink, ${INK.rose})">${solid("M3 17.4H6.6V21H3Z")}${line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2")}</g>`, title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.

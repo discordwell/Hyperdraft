@@ -13,6 +13,7 @@ import { TROPHIES } from "../content/pool/skeleton.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
+import { HOW } from "./hints.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
 import { T } from "./terms.ts";
@@ -216,22 +217,30 @@ const SHOWS: Readonly<Record<string, Address>> = {
 /** The ground of each act's fights. */
 const GROUND: readonly string[] = ["bg/cells/hall", "bg/offices/filing", "bg/yard/gate"];
 
+/** Each section by the thing it is about, so nobody has to read to know which it is (skin/wiki-things.ts; as asked, 2026-12-24). */
+const SECTIONS = {
+  how: { pic: "section/how" },
+  cards: { pic: "section/cards" },
+  foes: { name: "Things", pic: "section/foes" },
+  relics: { name: "Trophies", pic: "section/relics" },
+  events: { line: "The rooms behind the question marks, and what else asks you to choose.", pic: "section/events" },
+  words: { pic: "section/words" },
+  hints: { pic: "section/hints" },
+  plan: { pic: "section/plan" },
+} as const satisfies OwnEntries["sections"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "moth", "Hype", "how do I get more prize money"],
+    // Who says the hints: he does, to whoever watches (asked for so, 2026-12-24).
+    helper: { name: "The Beast", pic: "face/host" },
+    over: "Over a thing",
   },
-  sections: {
-    how: { pic: "char/player/idle" },
-    cards: { pic: "c:beast_surprise" },
-    foes: { name: "Things", pic: "e:beast_moth" },
-    relics: { name: "Trophies", pic: "r:beast_biscuit" },
-    events: { line: "The rooms behind the question marks, and what else asks you to choose.", pic: "glyph:unknown" },
-    words: { pic: "glyph:hype" },
-    hints: { pic: "c:beast_turn_it_up" },
-    plan: { pic: "glyph:boss" },
-  },
+  sections: SECTIONS,
+  drawn: Object.values(SECTIONS).map((x) => x.pic),
+  how: HOW,
   plain: PLAIN,
   shows: SHOWS,
   first: FIRST,

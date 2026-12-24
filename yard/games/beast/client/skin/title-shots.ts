@@ -65,10 +65,10 @@ const ROWS = {
     him: { at: [1, -0.08, 0.15], stance: { yaw: -0.45, turn: 0.15, jaw: 0.75, eyes: 1.12, near: [40, -12, 16], far: [-46, -8, 24], curl: 1.4, wide: 0.2, lean: -0.04, held: [0, 0, 0.5] }, holds: { name: "chalk", size: 1.1, grip: "far" } },
     things: [{ name: own("school_board"), at: [-0.03, 0.09, 0], size: 1.36 }],
   },
-  /** With his camera, on his way through the lamps: the run that waits. */
+  /** With his camera, on his way through the lamps: the run that waits. The disc lies left of him. */
   going: {
-    kind: "crowd", eye: { from: [0, 0.1, 2.4], to: [0, 0.12, 0], sees: 24 }, middle: [0.5, 0.45], crowd: "away",
-    him: { at: [-0.1, 0, 0], turn: [0.5], stance: { yaw: 0.2, jaw: 0.8, stepNear: 0.6, stepFar: -0.5, near: [36, 24, 20], far: [-34, -10, 14], curl: 1.1 }, holds: { name: "camera" } },
+    kind: "crowd", eye: { from: [0, 0.1, 2.4], to: [0, 0.12, 0], sees: 21.5 }, middle: [0.6, 0.45], crowd: "away",
+    him: { at: [0.11, 0, 0], turn: [0.5], stance: { yaw: 0.2, jaw: 0.8, stepNear: 0.6, stepFar: -0.5, near: [36, 24, 20], far: [-34, -10, 14], curl: 1.1 }, holds: { name: "camera" } },
   },
 } satisfies Readonly<Record<string, Staged>>;
 

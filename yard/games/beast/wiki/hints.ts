@@ -4,6 +4,7 @@
 // changes takes its line here with it. test/hints.test.ts holds every thing to a line, every id to a card or a trophy,
 // and every number in a thing's line to its own.
 
+import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -14,16 +15,31 @@ import { cardName, cardSays } from "./pack.ts";
 const cards = (...keys: readonly KindKey[]): readonly string[] => keys.map(kindId);
 const trophies = (...keys: readonly TrophyKey[]): readonly string[] => keys.map(trophyId);
 
-export const hints: Hints = {
-  play: [
-    "You are the Beast, and things have got out of their cells. You don't kill them. You frighten each one until it breaks and runs into your cage, and you shut the door on it.",
-    "You draw five cards a turn, and every card is free. So a turn asks which cards to play, in which order, and which to leave.",
-    "The number on a thing is the Fright that breaks it. Bars are your wall: end your turn with as many bars up as the things in the cage push with, and the door shuts on all of them.",
-    "What makes it hard is that Fright and noise push back. Fright past a thing's number makes it push harder, and so does every loud card you play while it is in the cage.",
-    "What is still loose as your turn ends makes its move, and most moves hit you. If your bars are short, you can hold the door for 2 health a bar, or let the cage burst, and then everything in it is out again.",
-    "You win the fight when the last thing is shut in. One thing behind a door pays 1 prize money, two pay 4, three pay 9 and four pay 16, so catch several with one door when your bars can hold them.",
-    "Between fights you take a card if you want one, buy, rest, or make cards better. Three acts end in a boss each, and your health carries over from fight to fight.",
+/** How it is played, step by step, each with what it speaks of beside it. The first page of the wiki (entries.ts). */
+export const HOW = {
+  line: "Things have got out of their cells, and you are the Beast. You don't kill them. You frighten them into your cage and shut the door.",
+  turn: [
+    { head: "Look what is coming", text: "The signs over a thing say what it does as your turn ends, if it is still loose. Most moves hit you.", shows: ["e:beast_moth", "glyph:hit"] },
+    { head: "Play what helps", text: "You draw five cards a turn, and every card is free. So a turn asks which to play, in which order, and which to leave.", shows: [`c:${kindId("hello")}`, `c:${kindId("take_cover")}`] },
+    { head: "Frighten a thing", text: "The number on it is the Fright that breaks it. Then it runs into your cage.", shows: [`c:${kindId("surprise")}`, "glyph:scare"] },
+    { head: "Put bars up", text: "What is in the cage pushes at the door. You need as many bars up as all of it pushes with.", shows: [`c:${kindId("put_up_bars")}`, "glyph:push"] },
+    { head: "End your turn", text: "If your bars hold, the door shuts on everything in the cage. Shut the last thing in, and you win the fight.", shows: ["glyph:shut"] },
+    { head: "Catch several at once", text: "One thing behind a door pays 1 prize money, two pay 4, three pay 9 and four pay 16.", shows: ["glyph:prize"] },
   ],
+  hard: [
+    { head: "Too much Fright", text: "Fright past a thing's number makes it push harder.", shows: ["glyph:scare"] },
+    { head: "Noise", text: "Every loud card you play while a thing is in the cage makes it push harder too.", shows: ["glyph:loud"] },
+    { head: "Too few bars", text: "You hold the door for 2 health a bar, or you let the cage burst, and everything in it is out again.", shows: ["glyph:short"] },
+  ],
+  run: [
+    { head: "After a fight", text: "You take one of the cards it offers, or none.", shows: ["glyph:deck"] },
+    { head: "On the way", text: "You choose the next stop on the map: a fight, a Shop, a Rest or an Unknown room.", shows: ["glyph:map"] },
+    { head: "Three acts", text: "Each ends in a boss. Your health carries over from fight to fight.", shows: ["glyph:boss"] },
+  ],
+} as const satisfies How;
+
+export const hints: Hints = {
+  play: HOW.turn.map((s) => `${s.head}. ${s.text}`),
   ways: [
     { name: "The Show: build up Hype", cards: cards("turn_it_up", "hype_man", "reaction_shot", "live_stream", "unboxing", "crowd_barrier", "front_row"), relics: trophies("biscuit", "ring_light", "mixed_bag", "second_camera"), lines: ["Hype stays from turn to turn, so collect it from your first card on.", "Worth the Hype turns it into Fright and Crowd Barrier into bars, and neither spends any."] },
     { name: "The Volume: one very loud turn", cards: cards("lights_out", "encore", "louder", "stage_dive", "air_horn", "wall_of_sound", "mosh_pit"), relics: trophies("popper", "whistle", "padded", "boombox"), lines: ["Play your loud cards first, then the cards that count this turn's Loud. Echo and Wall of Sound stay in your hand until that turn comes.", "Your noise lands in the cage too, so end with a card that calms it."] },

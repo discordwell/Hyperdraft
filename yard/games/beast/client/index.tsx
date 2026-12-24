@@ -11,6 +11,7 @@ import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, look, stage } from "./art.tsx";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { audio } from "./audio.ts";
 import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
@@ -37,7 +38,7 @@ import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { coached } from "./lesson.ts";
 import { meantBy } from "./meant.ts";
-import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
+import { cardFace, tipPage, upgradesFor, why } from "./wiki.tsx";
 import { T, terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
@@ -134,11 +135,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
   words: { ...words, terms },
   // The in-game wiki's cards and foes drawn as the game draws them, the fight a refused action's Why sends, the page of a
-  // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx).
-  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
+  // tooltip the shell draws from the game's words (wiki.tsx). `frame`: the wiki every game is
+  // to have, in this game's dress, which comes with it.
+  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
-  tutorial,
   coached,
   // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
   comesIn: true,

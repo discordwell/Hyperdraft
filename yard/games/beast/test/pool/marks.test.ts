@@ -345,17 +345,17 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Aim at a thing three times: 1, 2, then 3 Fright. It then takes 3 more when aimed at. Quiet.");
+    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 6, in three goes. It then takes 3 more when aimed at. Quiet.");
     expect(textAt("short_circuit", 1)).toBe("Frighten a thing 7, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars now, and 6 next turn. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 8, +4 for each turn before this one. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
+    expect(textAt("musical_chairs", 0)).toBe("This fight, loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {

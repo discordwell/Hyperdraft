@@ -24,7 +24,6 @@ import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
 import type { BeastState, CageThing, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
-import { tutorial } from "../wiki.tsx";
 
 /** The drain's room with `kind` alone in the hand and picked, and the phone's page as it then draws. */
 function picked(kind: KindKey, upgraded: boolean) {
@@ -90,11 +89,6 @@ it("plays the card on the thing it is aimed at though an explanation is open, an
   const free = columns(picked("put_up_bars", false).page);
   expect(free.filter((c) => c.includes('data-action-key="play:')).length).toBeGreaterThan(1);
   expect(free.filter((c) => c.includes("data-tip-through"))).toEqual([]);
-});
-
-it("keeps the first fight's words off the card picked up", () => {
-  expect(picked("surprise", false).page).toContain('data-card-read="picked"');
-  for (const step of tutorial) expect(step.clear, step.id).toContain("[data-card-read]");
 });
 
 // As asked (2026-12-23): a card picked stands once, over his side, and the corners, the captions and the stage stay in

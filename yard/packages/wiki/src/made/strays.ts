@@ -29,7 +29,7 @@ export function straysOf({ own, draws }: Pick<EntriesFrom, "own" | "draws">, e: 
   // A game's table of pictures may also refuse a key it does not know.
   const drawn = (p: Pic): boolean => {
     try {
-      return draws?.(p) !== false;
+      return own.drawn?.includes(p) === true || draws?.(p) !== false;
     } catch {
       return false;
     }
