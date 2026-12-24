@@ -1318,7 +1318,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         big={tally?.big ?? 0}
         of={tally?.prices.length ?? 1}
         stood={stood}
-        rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} theatre={props.theatre} /> : null}
+        rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} /> : null}
         shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
         cell={
           his !== null ? (
