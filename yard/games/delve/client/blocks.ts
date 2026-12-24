@@ -38,8 +38,8 @@ export const BOARD_ROUND: CSSProperties = {
   boxShadow: "0 0 0 8px var(--board), 0 -2px 0 8px var(--board-lit), 0 4px 0 8px var(--board-side), 0 3px 0 11px var(--ink)",
 };
 
-/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). The title's large one is a block of its own (skin/theatre.tsx `firstStyle`). */
-const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(${FIRST})`;
+/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). The title's large one is a block of its own (skin/theatre.tsx `firstStyle`), and the wiki's have its dress (skin-wiki.tsx). */
+const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(${FIRST}):not(:where(.wk-root *))`;
 const SHEETS = `:is([data-region="take-out"], [data-region="trade-pair"])`;
 /** How far a button goes down, px. */
 const DOWN = 4;

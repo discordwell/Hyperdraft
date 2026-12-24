@@ -41,9 +41,9 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.flat]: "When this wall is broken it isn't gone. It lies flat for a turn and then stands up again.",
   [T.joins]: "If the card beside this wall hits a foe, the wall hits too, as hard as it has health. That costs it half its health.",
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
-  [T.fold]: "Raise the Fold uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
-  [T.struck]: "With Struck Lode in the row, all foes are hit each time you get ore.",
-  [T.kinds]: "Five sorts of cards that Tinker's Kit counts. The more different ones you have in the row, the better.",
+  [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
+  [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
+  [T.kinds]: "Five sorts of cards that [c:delve_kit] counts. The more different ones you have in the row, the better.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -225,6 +225,8 @@ export const entries: OwnEntries = {
     relic: ["keepsake", "keepsakes"], upgraded: "Raised", money: "gold",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["what does Next do", "how do I get ore", "wolf", "how do I get rid of a card", "Cracks", "can I stop what the noise wakes"],
+    // Who says the hints: she does, by the light of her lamp (asked for so, 2026-12-24).
+    helper: { name: "Wren", pic: "hero" },
   },
   sections: {
     how: { pic: "hero" },

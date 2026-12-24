@@ -6,6 +6,7 @@
 
 import { starterTier } from "../../../packages/core/src/index.ts";
 import type { GameWords } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
@@ -132,7 +133,8 @@ export default defineGame<Shape>({
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
   words: { ...words, terms, hard: hardLine(game) },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
-  wiki: { cardFace, cardPicture, meant: meantBy, why },
+  // `frame`: the wiki every game is to have, in this game's dress, which comes with it.
+  wiki: { cardFace, cardPicture, meant: meantBy, why, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
   boards,
