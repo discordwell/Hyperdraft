@@ -8,7 +8,7 @@ import { outcomeKey, simIn } from "../../sim/src/model.ts";
 import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
 import type { Part, Rules } from "./fight.ts";
 import { cameOf, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
-import { taken, turnOf } from "./play.ts";
+import { ownTurn, taken } from "./play.ts";
 
 /**
  * What is other in a changed turn. `end`: the turn ended another way. `other`: the same card, at another foe or place or
@@ -118,7 +118,7 @@ function steps<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonl
 function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Change<G>[] {
   const did = part.taken.map((x) => x.key);
   return Array.from({ length: WHOLE_TURNS }, (_, k) => k).flatMap((k): Change<G>[] => {
-    const own = turnOf(r, part.start, k);
+    const own = ownTurn(r, shuffled(r, part.start, k));
     const whole = r.engine.pack === undefined ? (own as readonly ActionKey[]) : r.engine.pack.route(part.start, own);
     // The least of it that leaves as much: what it can do without is left out, one step after another.
     const { looks } = lookAt(r, part, whole, WHOLE_TURNS);

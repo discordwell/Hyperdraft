@@ -87,11 +87,11 @@ export function playFrom<G extends GameShape>(r: Rules<G>, from: StateOf<G>, key
   return playOn(playedIn(r, at), packOf(r, keys.length === 0 ? at : taken(r, at, keys).state));
 }
 
-/** The turn as the player would play it from a state, on one shuffle: the pack's keys of its actions, up to the turn's end or the first thing hidden. */
-export function turnOf<G extends GameShape>(r: Rules<G>, from: StateOf<G>, shuffle: number): readonly string[] {
+/** The player's own turn from a state, as the cards lie: the pack's keys of its actions, up to the turn's end or the first thing hidden. */
+export function ownTurn<G extends GameShape>(r: Rules<G>, from: StateOf<G>): readonly string[] {
   const game = playedIn(r, from);
   const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: NARROW });
-  let state = packOf(r, shuffled(r, from, shuffle));
+  let state = packOf(r, from);
   const keys: string[] = [];
   const { turn } = fightOn(state)!;
   const unseen = (s: GameState): string => JSON.stringify([fightOn(s)?.piles.unseen.length, fightOn(s)?.shuffles, fightOn(s)?.arrived.length]);
