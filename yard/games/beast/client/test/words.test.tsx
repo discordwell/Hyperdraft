@@ -23,7 +23,7 @@ import { CLASS_NAME } from "../cage.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { keepWords, tutorial } from "../wiki.tsx";
+import { tutorial } from "../wiki.tsx";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";
 import { T, terms } from "../../wiki/terms.ts";
@@ -139,22 +139,14 @@ describe("the client's words", () => {
     expect(unmarked).toEqual([]);
   });
 
-  it("tells the cage's own numbers: the door's price, the big noise and what a cell pays", () => {
+  it("tells the cage's own numbers: the door's price and what a cell pays", () => {
     const t = cageTuning(game);
     expect(terms.terms.find((x) => x.id === T.hold)!.short).toContain(`pay ${t.doorPrice} health for each`);
-    expect(words.keywords["big noise"]).toContain(`Loud of ${t.bigLoud} or more`);
     for (const heads of [1, 2, 3]) expect(words.keywords["cell"]).toMatch(new RegExp(`\\b${cellPay({ heads, classes: [] }, false)} for (?:a cell of )?(?:one|two|three)\\b`));
     // Regression (the first-timer, T7 r3, 2026-12-12): Hype's tip said only that it does nothing by itself, never how it
     // is gained; the cards that gain it say "gain N Hype".
-    expect(words.keywords["Hype"]).toMatch(/build up during a fight/);
+    expect(words.keywords["Hype"]).toMatch(/^The more you have, the more .+ some cards give you\. It stays from turn to turn\.$/);
     expect(CARD_TEXTS.some((c) => /\bgain \d+ Hype\b/i.test(c.text))).toBe(true);
-  });
-
-  it("says what the big noise is on the hover of each trophy offered that names it, and on no other", () => {
-    const offered = Object.values(game.content.relics).map((def) => ({ name: def.name, text: relicText({ game, combat: null }, def) }));
-    const names = offered.filter((t) => /big noise/i.test(t.text));
-    expect(names.length).toBeGreaterThan(0);
-    for (const t of offered) expect(keepWords(t).line.includes(`The big noise is the Loud of every card of Loud ${cageTuning(game).bigLoud} or more`), t.name).toBe(names.includes(t));
   });
 
   it("keeps the game's own words plain: whole sentences, none of the voice page's period words", () => {

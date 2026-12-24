@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { breath, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, small } from "./strokes.ts";
 
@@ -73,15 +73,12 @@ export const no_department: Room = {
     color += shine(pos, vec2(.02,.06)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // This year's sheet stirs, as if somebody had just gone out by a door.
-    const w = 90, h = 60, x = YEAR.first + NOW * YEAR.every + YEAR.w - 74, y = YEAR.top + YEAR.h - 42;
-    const corner = patch({ x, y, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w * 2, h * 2, (pen) => { const b = brush(pen, ROOM_INKS.no_department); pen.scale(2, 2); b.shape("#3a3e4a", [4, 44], [76, 0], [58, 46]); b.shape("#b8b8b8", [10, 42], [72, 5], [56, 43]); }) }));
-    const glow = patch({ x: DESK.x - 420, y: 90, w: 760, h: 620 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const lift = 0.5 + 0.5 * Math.sin(time * 1.3) * Math.sin(time * 0.37 + 1);
-      corner.scale.set((w / 100) * (0.75 + 0.35 * lift), (h / 100) * (0.6 + 0.55 * lift), 1);
-      glow.material.opacity = 0.1 + 0.01 * Math.sin(time * 1.1);
-    };
-  },
+    {
+      w: 90, h: 60, at: [YEAR.first + NOW * YEAR.every + YEAR.w - 29, YEAR.top + YEAR.h - 12], fine: 2, does: breath({ wide: 0.14, tall: 0.26, every: 5.8 }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.no_department); b.shape("#3a3e4a", [4, 44], [76, 0], [58, 46]); b.shape("#b8b8b8", [10, 42], [72, 5], [56, 43]); },
+    },
+    { w: 760, h: 620, at: [DESK.x - 40, 400], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.01, every: 5.8 }) },
+  ],
 };

@@ -91,6 +91,7 @@ export function NarrowFace(props: {
       data-tier={f.tier}
       data-thing={f.id === undefined ? undefined : `c:${f.id}`}
       data-selected={props.selected === true ? "true" : undefined}
+      data-flying={flying ? "" : undefined}
       onPointerDown={props.onPointerDown}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

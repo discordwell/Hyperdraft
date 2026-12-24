@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 import { sky, town } from "./yard.ts";
@@ -90,17 +90,10 @@ export const last_van: Room = {
     color += tail * .2 * exp(-pow((abs(from)-1.9)*2.4,2.)) * exp(-.6*down);
     return color * (.9+.18*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    // Its engine is going: puffs out of its pipe, and all of its light shakes a little.
-    const { x, half, foot, sill } = VAN;
-    const puffs = [0, 1, 2, 3].map((k) => ({ k, mesh: patch({ x: x - 200, y: foot, w: 80, h: 80 }, 2 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#ffd0b8", transparent: true, depthWrite: false })) }));
-    const tails = [-1, 1].map((s) => patch({ x: x + s * (half - 24) - 90, y: sill - 20, w: 180, h: 160 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-    const glow = patch({ x: x - 360, y: 110, w: 720, h: 560 }, 3.2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      for (const { k, mesh } of puffs) { const t = (time * 0.5 + k / 4) % 1; mesh.position.set((x - 140 - 190 * t) / 100, (540 - (foot + 2 - 70 * t * t)) / 100, mesh.position.z); mesh.scale.set(0.4 + 1.3 * t, 0.36 + 1.05 * t, 1); mesh.material.opacity = 0.3 * (1 - t) * Math.min(1, t * 5); }
-      const shake = 0.03 * Math.sin(time * 23) * Math.sin(time * 5);
-      for (const mesh of tails) mesh.material.opacity = 0.34 + shake;
-      glow.material.opacity = 0.09 + shake * 0.3;
-    };
-  },
+  moves: [
+    // Its engine is going: puffs out of its pipe, and all of its light with it.
+    ...[0, 1, 2, 3].map((k): Part => ({ w: 40, h: 36, at: [VAN.x - 140, VAN.foot + 2], color: "#ffd0b8", does: steam({ up: 60, right: -190, sways: 0, every: 3.8, late: k / 4, seen: 0.42, grows: 3.1 }) })),
+    ...[-1, 1].map((s): Part => ({ w: 180, h: 160, at: [VAN.x + s * (VAN.half - 24), VAN.sill + 60], color: signal, lit: true, does: shines({ seen: 0.34, by: 0.03, every: 1.3 }) })),
+    { w: 720, h: 560, at: [VAN.x, 390], color: light, lit: true, does: shines({ seen: 0.09, by: 0.008, every: 1.3 }) },
+  ],
 };

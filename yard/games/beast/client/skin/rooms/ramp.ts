@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk } from "./strokes.ts";
 
@@ -120,10 +120,9 @@ export const ramp: Room = {
     color += shine(pos, vec2(.012,.05)) * .13;
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const glow = patch({ x: LAMP.x - 420, y: -40, w: 840, h: 760 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 840, h: 760, at: [LAMP.x, 340], color: light, lit: true, does: shines({ seen: 0.15, by: 0.025, every: 3.9 }) },
     // The bulb burns: painted on the wall alone it was a white ball.
-    patch({ x: LAMP.x - 80, y: LAMP.y - 72, w: 160, h: 160 }, 1.1, new THREE.MeshBasicMaterial({ map: soft, color: "#fff6c8", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => { glow.material.opacity = 0.15 + 0.02 * Math.sin(time * 1.6); };
-  },
+    { w: 160, h: 160, at: [LAMP.x, LAMP.y + 8], color: "#fff6c8", lit: true, does: shines({ seen: 0.94, by: 0.06, every: 3.9 }) },
+  ],
 };

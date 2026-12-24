@@ -238,7 +238,7 @@ export function makeStage(style:Cinema) {
       told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
-      easels.back(on);
+      easels.back(on,latest.current.form === "phone",scene.own());
     };
   },[failed,backdrop]);
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);

@@ -89,7 +89,7 @@ import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
 import type { Room } from "../aim.ts";
-import { landsAt, roomOf, thingAt } from "../aim.ts";
+import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
@@ -475,6 +475,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           const h = hand.find((x) => x.uid === uid);
           return h === undefined ? null : { ...faceOf(h, h.uid, o), text: "" };
         }}
+        foot={(held) => plateUnder(l, inRoom.current, held, b.overThing !== null && b.goesTo.includes(b.overThing) ? b.overThing : null, b.on)}
         draw={(face, w, h) => (
           <>
             <Card face={face} w={w} h={h} kindWord={false} />

@@ -80,27 +80,43 @@ describe("Mosh Pit: the cage calmed, and its panic onto what is loose", () => {
   });
 });
 
-describe("Stage Dive: a scare, and the big noise on one thing", () => {
+describe("Stage Dive: a scare, and the turn's Loud on one thing", () => {
   for (const tier of TIERS) {
-    it(`frightens its thing its floor and n for each point of big noise this turn (${tier})`, () => {
+    it(`frightens its thing its floor and n for each Loud this turn (${tier})`, () => {
       const r = fakeRoom([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }], { s: { noise: 5 } });
       playKind(r, "stage_dive", 1, undefined, tier);
       expect([r.fright(1), r.fright(2)]).toEqual([num("stage_dive", tier, "scare") + 5 * num("stage_dive", tier, "aimByNoise"), 0]);
     });
   }
 
-  it("with no big noise its floor lands, and it says there is none to read", () => {
+  it("after no loud card its floor lands, and it says there is none to count", () => {
     const r = fakeRoom([{ nerve: 60, push: 3 }]);
     playKind(r, "stage_dive", 1);
     expect(r.fright(1)).toBe(num("stage_dive", "base", "scare"));
     expect(ownEvents(r)).toEqual(["volume:noNoise:0"]);
-    expect(volume.line("volume:noNoise", 0, [])).toBe("There is no big noise this turn to read.");
+    expect(volume.line("volume:noNoise", 0, [])).toBe("You have made no noise this turn yet.");
   });
+});
+
+// Regression (2026-12-24, a first-time player on Hard): a run was played with Stage Dive for its bare 4, since its words
+// counted only a Loud of 3 or more. Three cards of Loud 1 count as one of Loud 3 does, for every card that counts them.
+describe("this turn's Loud, for every card that counts it", () => {
+  for (const [k, target] of [["stage_dive", 1], ["air_horn", null], ["wall_of_sound", null], ["going_live", null], ["ringing_ears", null]] as const)
+    it(`${KINDS[k].name} gives as much after three cards of Loud 1 as after one of Loud 3`, () => {
+      const gave = (louds: readonly number[]): readonly unknown[] => {
+        const r = fakeRoom([{ nerve: 90, push: 3 }]);
+        for (const n of louds) applyCardEv(r.s, r.port, "loud", n, null, r.ctx);
+        playKind(r, k, target);
+        return [r.fright(1), r.s.bars, r.s.hype, r.s.noise, r.s.fam?.dread];
+      };
+      expect(gave([1, 1, 1])).toEqual(gave([3]));
+      expect(gave([1, 1, 1])).not.toEqual(gave([]));
+    });
 });
 
 describe("Speaker Stack: every big card puts up bars of its Loud for the rest of the fight", () => {
   for (const tier of TIERS) {
-    it(`its floor goes up, then each card of the big noise's size puts up its share of its Loud as it lands, and a smaller one none (${tier})`, () => {
+    it(`its floor goes up, then each card of Loud 3 or more puts up its share of its Loud as it lands, and a smaller one none (${tier})`, () => {
       const r = fakeRoom([{ nerve: 90, push: 3 }]);
       playKind(r, "speaker_stack", null, undefined, tier);
       const floor = num("speaker_stack", tier, "bars");
@@ -153,13 +169,14 @@ describe("Louder!: every Loud number counts once more, twice more on its better 
     expect([under(1, "base", "encore").fright, under(1, "upgraded", "encore").fright, under(2, "base", "encore").fright, under(2, "upgraded", "encore").fright]).toEqual([6, 9, 9, 15]);
   });
 
-  it("two better ones: Lights Out+ lands 35, Air Horn+ after it 178, Wall of Sound+ puts up 146, Speaker Stack+ its share of the noise", () => {
+  it("two better ones: Lights Out+ lands 35 and counts once in the turn's Loud, which Air Horn+ and Wall of Sound+ count, and Speaker Stack+ puts up its share of what landed", () => {
     const { r, fright } = under(2, "upgraded", "lights_out", "upgraded");
-    expect([fright, r.s.noise]).toEqual([35, 35]);
+    const loud = 2 * loudOf("louder", "upgraded") + loudOf("lights_out", "upgraded");
+    expect([fright, r.s.noise]).toEqual([35, loud]);
     const before = r.fright(1);
     playKind(r, "air_horn", null, undefined, "upgraded");
     playKind(r, "wall_of_sound", null, undefined, "upgraded");
-    expect([r.fright(1) - before, r.s.bars]).toEqual([3 + 5 * 35, 6 + 4 * 35]);
+    expect([r.fright(1) - before, r.s.bars]).toEqual([3 + num("air_horn", "upgraded", "scareByNoise") * loud, 6 + num("wall_of_sound", "upgraded", "barsByNoise") * loud]);
     const stacked = fakeRoom([BIG]);
     playKind(stacked, "speaker_stack", null, undefined, "upgraded");
     for (let i = 0; i < 2; i++) playKind(stacked, "louder", null, undefined, "upgraded");
@@ -273,8 +290,8 @@ describe("the Volume's words, as the cage renders them", () => {
       "Calm the cage. Frighten every loose thing 2, plus 1½ times the push calmed. ⅓ of it becomes bars. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4, +4 for each point of big noise. It makes no extra push. Quiet.",
-      "Frighten a thing 4, +6 for each point of big noise. It makes no extra push. Quiet.",
+      "Frighten a thing 4, +3 for each Loud this turn, never more than it needs. Quiet.",
+      "Frighten a thing 4, +4 for each Loud this turn, never more than it needs. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
       "This fight, each Loud of 3 or more puts up as many bars. Put up 4 now. Used up. Loud 2.",

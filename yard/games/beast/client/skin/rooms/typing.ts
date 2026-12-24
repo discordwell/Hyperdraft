@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
@@ -126,17 +126,12 @@ export const typing: Room = {
     color += lamp * .17 * exp(-over*over*.12);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const warm = patch({ x: LIT.x - 470, y: LIT.y - 370, w: 940, h: 740 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 940, h: 740, at: [LIT.x, LIT.y], color: light, lit: true, does: shines({ seen: 0.15, by: 0.015, every: 3.4 }) },
     // Her typewriter goes on by itself: the carriage a letter at a time to the left, and back.
-    const w = 200, h = 34;
-    const carriage = patch({ x: -566 - w / 2, y: DESK.y - 104, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { const b = brush(pen, ROOM_INKS.typing); b.round(8, 9, w - 16, 18, 8, b.shade(9, 27, "#4a4a58", "#15151f")); for (const x of [0, w - 14]) b.round(x, 5, 14, 26, 5, "#8f8fa0"); }) }));
-    const at = carriage.position.x;
-    return (time) => {
-      const t = time % 6.4, n = Math.min(26, Math.floor(t * 5.2)), back = Math.max(0, Math.min(1, (t - 5.4) / 0.35));
-      carriage.position.x = at + (26 - n * 2 * (1 - back)) / 100;
-      const beat = time > 0 && t < 5 ? 0.012 * Math.max(0, Math.sin(t * 5.2 * TAU)) : 0;
-      warm.material.opacity = 0.15 + 0.015 * Math.sin(time * 2.3) + beat;
-    };
-  },
+    {
+      w: 200, h: 34, at: [-540, DESK.y - 87], does: creep({ right: -52, every: 11, pushes: 13 }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.typing); b.round(8, 9, 184, 18, 8, b.shade(9, 27, "#4a4a58", "#15151f")); for (const x of [0, 186]) b.round(x, 5, 14, 26, 5, "#8f8fa0"); },
+    },
+  ],
 };

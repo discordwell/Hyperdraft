@@ -244,21 +244,20 @@ function promise17(apply: ApplyFn): void {
   const barrier = fakeRoom([BIG]);
   playFace(barrier, F.crowdBarrier, null, apply);
   expect(barrier.s.bars).toBe(6);
-  // Air Horn after four Surprise! and the kept Hello, Everybody! reads no big noise: its act is 3 on every loose thing
-  // (T5 r9, looker-rules finding 2: the kept card is under the big line). After Lights Out, 23.
+  // Air Horn after four Surprise! and the kept Hello, Everybody! counts all five: Loud 6 (2026-12-24). After Lights Out, 5.
   const horn = fakeRoom([BIG, BIG]);
   for (let i = 0; i < 4; i++) playFace(horn, F.surprise, 1, apply);
   playFace(horn, F.hello, null, apply);
-  expect(horn.s.noise).toBe(0);
+  expect(horn.s.noise).toBe(4 * 1 + 2);
   const a = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - a).toBe(3);
+  expect(horn.fright(2) - a).toBe(3 + 4 * 6);
   turnStartRules(horn.s, horn.port, horn.ctx, 2);
   playFace(horn, F.lightsOut, null, apply);
   expect(horn.s.noise).toBe(5);
   const b = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - b).toBe(23);
+  expect(horn.fright(2) - b).toBe(3 + 4 * 5);
 
   // Every route card of the pack, by its role.
   const roleOf = (k: KindKey): string | undefined => (KINDS[k] as { readonly role?: string }).role;
@@ -559,7 +558,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
   // before it. Its words now say "for the rest of this turn", and a card before it keeps what it landed: an Encore (Loud
-  // 3) then Louder! leaves the big noise at 3.
+  // 3) then Louder! leaves the turn's Loud at 3.
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
@@ -568,25 +567,25 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud lands once more");
   });
 
-  it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
+  it("every card adds its Loud to the turn's, once however often it lands; Make Some Noise! adds a landing to only those of 3 or more for each copy (B2); the turn's start empties it", () => {
     const r = fakeRoom([BIG]);
     applyCardEv(r.s, r.port, "amp", 0, null, r.ctx);
     expect(r.s.powers.amp).toBe(1);
     playFace(r, { aimed: true, ops: [["scare", 5]], loud: 1 }, 1);
     playFace(r, { aimed: true, ops: [["scare", 12]], loud: 3 }, 1);
-    expect(r.s.noise).toBe(6);
+    expect(r.s.noise).toBe(1 + 3);
     expect(r.fright(1)).toBe(5 + 1 + (12 + 6));
     // B2: a second copy, and a Loud 3 lands three times.
     applyCardEv(r.s, r.port, "amp", 0, null, r.ctx);
     const before = r.fright(1);
     playFace(r, { loud: 3 });
-    expect([r.fright(1) - before, r.s.noise]).toEqual([9, 15]);
+    expect([r.fright(1) - before, r.s.noise]).toEqual([9, 1 + 3 + 3]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.noise).toBe(0);
     expect(r.s.powers.amp).toBe(2);
   });
 
-  it("Wall of Sound reads the big noise: 6 and 3 for each point", () => {
+  it("Wall of Sound counts this turn's Loud: 6 and 3 for each", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.lightsOut, null);
     playFace(r, F.wallOfSound, null);

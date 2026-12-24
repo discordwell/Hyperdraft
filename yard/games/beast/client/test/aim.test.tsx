@@ -24,6 +24,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKES_CLICKS } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { ghostTop } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -34,13 +35,14 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { landsAt, roomOf } from "../aim.ts";
+import { landsAt, plateUnder, roomOf } from "../aim.ts";
 import { dropKey, figureBox } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { TAB_GHOST } from "../phone/play.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -511,6 +513,23 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
           const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
           for (const r of [sign, plate])
             for (const x of [r.x + 1, r.x + r.w / 2, r.x + r.w - 1]) for (const y of [r.y + 1, r.y + r.h / 2]) expect([key, x, y, landsAt(room, { x, y })]).toEqual([key, x, y, DROP.thing(uid)]);
+        }
+      }
+    }
+    // As asked, 2026-12-23: wherever in a thing's column the pointer is, the card it carries leaves that thing's plate to be read.
+    for (const [box, card] of [[DESK, { w: 172, h: 232 }], [boxAt(1280, 720), { w: 150, h: 202 }], [boxAt(844, 390, "phone"), TAB_GHOST]] as const) {
+      for (const row of ROWS) {
+        for (const key of row) {
+          const { l, uid, enemyOf, own } = inRow(row, key, box);
+          const room = roomOf(l as PhoneFightLayout, box.form === "phone" ? l.hand.y : l.bandTop, enemyOf, game), plate = l.lines.get(uid)!;
+          for (let y = Math.max(l.stage.y, own.y - 30); y < plate.y + plate.h; y += 6) {
+            const p = { x: plate.x + plate.w / 2, y };
+            for (const [on, all] of [[uid, null], [null, { cage: false, things: [uid] }]] as const) {
+              const foot = plateUnder(l, room, p, on, all);
+              if (on === null && landsAt(room, p) !== DROP.thing(uid)) continue;
+              for (const held of [0.1, 0.5, 0.9]) expect(ghostTop({ ...card, y, grab: { x: card.w / 2, y: card.h * held } }, foot) + card.h, `${key} at ${y}, held at ${held}`).toBeLessThan(plate.y);
+            }
+          }
         }
       }
     }

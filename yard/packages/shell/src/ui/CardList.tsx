@@ -4,8 +4,10 @@
 // gives its size): the page draws it there, since what stands with it is the page's own.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { StoreContext } from "../app/context.tsx";
 import type { Size } from "../game.ts";
+import { wiki } from "../wiki/store.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 
 /** A game's sizes for its lists, in design px. */
@@ -50,13 +52,24 @@ export const WITH_TAKEN = { "data-with-taken": "" } as const;
 /** The thing of a page that is taken up, by its key, and what each one's place carries round its control. */
 export type Taken = { readonly up: string | null; readonly on: (key: string) => { readonly [TAKES_UP]: string; readonly [TAKEN_UP]?: string; readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void } };
 
+/**
+ * Whether something the player only looks at lies over the page now: a drawer, or the wiki. What is taken up under it stays up.
+ * Regression (asked for so, 2026-12-24): the map opened to choose by, and put away again, put the card back too.
+ */
+function useCovered(): () => boolean {
+  const store = useContext(StoreContext);
+  return () => wiki.isOpen() || (store !== null && store.getSnapshot().shell.drawer !== null);
+}
+
 /** While something is taken up (`up`), Escape and the other button put it back (`back`) and do nothing else: heard before the page's own keys. */
 export function usePutBack(up: boolean, back: () => void): void {
   const put = useRef(back);
   put.current = back;
+  const covered = useCovered();
   useEffect(() => {
     if (!up) return;
     const on = (e: Event) => {
+      if (covered()) return;
       if (e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -71,15 +84,17 @@ export function usePutBack(up: boolean, back: () => void): void {
  * For things whose press can't be taken back, an option a game switches on (2026-12-23; a player at a shop: "one press buys at once. I
  * thought I was only looking"): the first press takes one up, and it stands as it does pointed at once the pointer has gone,
  * what it costs or does a button; a press on that, or a second one on the thing, does it. A press on another takes that one
- * up; one anywhere else, Escape and the other button put it back. A step of the game (`now`, its newest observation) lets go of it.
+ * up; one anywhere else, Escape and the other button put it back, but for what only opens something to look at (RunBar.tsx
+ * `OPENS_ONLY`) and what is pressed in that (`useCovered`). A step of the game (`now`, its newest observation) lets go of it.
  */
 export function useTaken(now: unknown): Taken {
   const [took, setTook] = useState<{ readonly key: string; readonly on: unknown } | null>(null);
   const up = took !== null && took.on === now ? took.key : null;
+  const covered = useCovered();
   usePutBack(up !== null, () => setTook(null));
   useEffect(() => {
     if (up === null) return;
-    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken]`) == null && setTook(null));
+    const off = (e: Event) => void ((e.target as Partial<Element> | null)?.closest?.(`[${TAKES_UP}], [data-with-taken], [data-tip-through]`) == null && !covered() && setTook(null));
     window.addEventListener("click", off, { capture: true });
     return () => window.removeEventListener("click", off, { capture: true });
   }, [up]);

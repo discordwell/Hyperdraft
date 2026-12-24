@@ -10,7 +10,7 @@
 //   In or A Hundred Days while such a card is held;
 // - `Ends`, the ends of the turn the pack offers: the next-video disc that presses, and while the cage is short a second
 //   control that holds the door, each with its price and what follows it under it;
-// - `CageCounts`, the counts a card brings: Hype, the big noise, the Stick of Chalk's Fright, the cards still at work;
+// - `CageCounts`, the counts a card brings: Hype, the turn's Loud, the Stick of Chalk's Fright, the cards still at work;
 // - `DareChips`, the open dares and the forfeits due.
 //
 // Numbers and glyphs at rest, every sentence behind a hover (L74). Each count's hover says what raises it and what it
@@ -1466,8 +1466,8 @@ export function powersLine(cage: CageCountsProps["cage"]): string {
 }
 
 /**
- * The counts by his plate that a card brings (2.9): Hype once a card in the deck names it (LN175: as built); the big
- * noise on the speaker in a deck that reads it (T3-noise-count (1)); the Stick of Chalk's Fright while it waits for his
+ * The counts by his plate that a card brings (2.9): Hype once a card in the deck names it (LN175: as built); the turn's
+ * Loud on the speaker in a deck that reads it (T3-noise-count (1)); the Stick of Chalk's Fright while it waits for his
  * next card (T5-chalk-shown); the cards still at work, their words behind a hover. Nothing while none is drawn.
  */
 export function CageCounts(props: CageCountsProps) {
@@ -1485,7 +1485,7 @@ export function CageCounts(props: CageCountsProps) {
     <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hypeGhost} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
       {hype === null && hypeGhost !== null && <Count glyph="hype" chip n={null} ghost={hypeGhost} attrs={{ ...CLEAR, "data-hype-after": String(hypeGhost) }} tip={{ title: `Hype after this card: ${hypeGhost}`, line: HYPE_UNREAD }} />}
-      {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: firstSentence(says("noise")) }} />}
+      {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Loud this turn: ${c.noise}`, line: firstSentence(says("noise")) }} />}
       {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} ghost={chalkGhost} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
     </div>
@@ -1500,7 +1500,7 @@ export function CageCounts(props: CageCountsProps) {
  */
 export const HYPE_INTO = "Fright, bars, Block or cards drawn";
 
-export const HYPE_UNREAD = `A card that names Hype turns it into ${HYPE_INTO}, and no such card is in your deck yet. It never falls by itself.`;
+export const HYPE_UNREAD = `Some cards turn it into ${HYPE_INTO}. You have none yet, and it never falls by itself.`;
 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
@@ -1521,8 +1521,8 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
 export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
   if (d.clean !== undefined) {
-    if (d.now === "won") return { title: "Dare met", line: `Your door shut with no extra push in the cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
-    if (d.now === "lost") return { title: "Dare lost", line: `The door shut with extra push in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+    if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
+    if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
     return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
   const spare = `with ${d.bet} or fewer to spare`;

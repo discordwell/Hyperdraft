@@ -23,7 +23,7 @@ import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, ca
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
 const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
-/** What three Loud 1 cards and one of the big noise's least have in common. */
+/** The least a loud card is for what reads "each Loud of 3 or more". */
 const big = cage.bigLoud;
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
@@ -99,7 +99,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Megaphone's Fright and On Camera's Hype come each time, and Got You Again counts each time too. Its Loud lands once.",
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Megaphone's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
       also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
@@ -174,6 +174,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "A card's Loud lands on everything not shut in, not only on the thing you aim at.",
       also: ["Why did Loud hit the other one?", "Can I choose what Loud lands on?"],
     },
+    {
+      id: "loud-three",
+      q: `Is one Loud ${big} card better than ${numberWord(big)} Loud 1 cards?`,
+      a: `They frighten each thing the same, ${big}, and cards that count this turn's Loud count them the same. But ${cardName("make_noise")} and ${cardName("speaker_stack")} only work with a Loud of ${big} or more.`,
+      also: [`Why does Loud ${big} matter?`, "Do small Loud numbers add up?", "What is this turn's Loud?"],
+    },
   ],
   "t:quiet": [
     {
@@ -181,14 +187,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Is a quiet card better than a loud one?",
       a: "They do different things. While everything is loose, a loud card's Loud frightens all of it. Once something is in the cage, Loud adds extra push there, and a quiet card adds none.",
       also: ["Should I play loud or quiet cards?", "When should I play a quiet card?"],
-    },
-  ],
-  "t:big-noise": [
-    {
-      id: "loud-three",
-      q: `Is one Loud ${big} card better than ${numberWord(big)} Loud 1 cards?`,
-      a: `One Loud ${big} card and ${numberWord(big)} Loud 1 cards frighten each thing the same, ${big}. But only a card of Loud ${big} or more counts as big noise, which cards like ${cardName("air_horn")} and ${cardName("wall_of_sound")} use.`,
-      also: [`Why does Loud ${big} matter?`, "Do small Loud numbers add up to big noise?"],
     },
   ],
   "t:calm": [
@@ -215,7 +213,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn, or the turn after next where its words say so. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -249,7 +247,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. After ${cardName("thumbnail")} or ${cardName("like_sub")}, a thing gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],

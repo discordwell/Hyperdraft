@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 import { sky } from "./yard.ts";
@@ -62,18 +62,10 @@ export const long_legs: Room = {
     color += lamp * .17 * exp(-pow(from*.27,2.)) * exp(-.24*down) * (1. - .55*(1.-gap_)*(1.-smoothstep(.03,.09,wire))) * (.7+.5*tuft);
     return color * (.88+.2*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // The one on its way over: it lifts, and thinks about it, and is put down again on the side it came from.
-    const w = 260, h = 700, step = patch({ x: 660, y: -40, w, h }, 0.5, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { const b = brush(pen, ROOM_INKS.long_legs); pen.translate(130, 40); leg(b, "#32142c", 0, 64, 22, 640); }) }));
-    const mist = [0, 1, 2].map((k) => ({ k, mesh: patch({ x: 0, y: 560, w: 1300, h: 170 }, 1 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#ffb8a0", transparent: true, depthWrite: false })) }));
-    const glow = patch({ x: MOON.x - 460, y: MOON.y - 400, w: 920, h: 800 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const up = Math.max(0, Math.sin(time * 0.35 + 0.6)) ** 2;
-      step.position.y = (540 - (310 - 86 * up)) / 100;
-      step.position.x = (790 - 46 * up) / 100;
-      step.rotation.z = -0.07 * up;
-      for (const { k, mesh } of mist) { mesh.position.x = (-1100 + k * 1100 + 240 * Math.sin(time * 0.11 + k * 2)) / 100; mesh.material.opacity = 0.13; }
-      glow.material.opacity = 0.09;
-    };
-  },
+    { w: 260, h: 700, at: [790, 310], does: creep({ right: -46, down: -86, turn: 0.07, every: 19, pushes: 2 }), paint(pen) { pen.translate(130, 40); leg(brush(pen, ROOM_INKS.long_legs), "#32142c", 0, 64, 22, 640); } },
+    ...[0, 1, 2].map((k): Part => ({ w: 1300, h: 170, at: [-1100 + k * 1100, 645], color: "#ffb8a0", does: shines({ seen: 0.13, by: 0.035, every: 11 + k * 2.3 }) })),
+    { w: 920, h: 800, at: [MOON.x, MOON.y], color: light, lit: true, does: shines({ seen: 0.09, by: 0.008, every: 7 }) },
+  ],
 };

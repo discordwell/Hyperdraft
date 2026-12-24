@@ -107,8 +107,6 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
  * its `mech`. Shares are in basis points of a whole, as the cage's tuning keeps them.
  */
 export const TROPHY_NUMBERS = {
-  /** Old Boombox: the big noise each fight's first turn starts with. */
-  boombox: { noise: 4 },
   /**
    * Clicker: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
    * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
@@ -131,7 +129,7 @@ export const TROPHY_NUMBERS = {
    */
   night_vision: { base: 1, bars: 1 },
   /**
-   * The Padded Cage: a card of the big noise's size gives its Loud, as it lands, this many times in Block. 2026-12-22
+   * The Padded Cage: a card of Loud 3 or more gives its Loud, as it lands, this many times in Block. 2026-12-22
    * (the trophies round): it let a burst's things out at three quarters of their nerve, and was the least wanted trophy of all.
    */
   padded: { times: 1, push: 1 },
@@ -141,7 +139,7 @@ export const TROPHY_NUMBERS = {
    * prize").
    */
   double: { at: 10, times: 2 },
-  /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
+  /** Whistle: bars each card of Loud 3 or more puts up as its noise lands. */
   whistle: { bars: 3 },
   /**
    * Laugh Track: Hype for every `per` panic a calm takes off the cage. 2026-12-21 (LN743): every 1, was every 2, so the
@@ -172,7 +170,7 @@ export const TROPHY_NUMBERS = {
    * threshold, L124; the block's job a person can say, ask T5-block-job).
    */
   studio_audience: { hype: 2, block: 2 },
-  /** Echo Chamber: the share of a turn's big noise that carries into the next turn, rounded down. */
+  /** Echo Chamber: the share of a turn's Loud that carries into the next turn, rounded down. */
   echo_chamber: { carryBps: 5000 },
   /** Turnstile: cards drawn for each door shut in the middle of a turn. */
   turnstile: { draw: 2 },
@@ -188,8 +186,8 @@ export const TROPHY_NUMBERS = {
   /** Late Checkout: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
   late_checkout: { price: 2 },
   /**
-   * Feedback Loop (A3 r2, judge-bold B19): the share of each turn's big noise that carries into the next, all of it, so the
-   * noise never falls in a fight; its price, a card of the big noise's size lands its noise once more on what is in the cage.
+   * Feedback Loop (A3 r2, judge-bold B19): the share of each turn's Loud that carries into the next, all of it, so the
+   * noise never falls in a fight; its price, a card of Loud 3 or more lands its noise once more on what is in the cage.
    */
   feedback_loop: { carryBps: 10000 },
 } as const satisfies Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>;
@@ -219,6 +217,8 @@ export type PlainUse = {
   /** The panic a thing runs in with, taken off it. */
   readonly calm?: true;
   readonly fright?: number;
+  /** A noise that is no card's, as loud as this; it counts in the turn's Loud. */
+  readonly loud?: number;
   readonly creep?: number;
   readonly spook?: number;
   readonly jitter?: number;
@@ -231,7 +231,8 @@ export const PLAIN = {
   biscuit: { on: "fight", heal: 2 },
   ring_light: { on: "door", money: 1 },
   stunt_mat: { on: "fight", block: 5 },
-  boombox: { on: "fight", fright: 3 },
+  // 2026-12-24: it started the count of the big noise at 4 and gave 3 Fright, two things in two words.
+  boombox: { on: "fight", loud: 4 },
   // One more is Incident Report's own on it, so it stands at 2.
   bedtime: { on: "fight", creep: 1, to: "one" },
   glow_stick: { on: "aim", once: "fight", creep: 3, to: "it" },
@@ -269,13 +270,13 @@ export const PLAIN = {
 } as const satisfies Partial<Readonly<Record<TrophyKey, PlainUse>>>;
 
 /**
- * The trophies that carry the big noise into the next turn: each one whose numbers give a `carryBps`. The cage's rule
- * carries the biggest share held (mechanics/cage/trophies.ts), and the big noise's sentence on the screen names each
+ * The trophies that carry a turn's Loud into the next: each one whose numbers give a `carryBps`. The cage's rule
+ * carries the biggest share held (mechanics/cage/trophies.ts), and that Loud's sentence on the screen names each
  * (A3 r2 referee, G4: the sentence named Echo Chamber alone, and under Feedback Loop the noise never falls).
  */
 export const NOISE_CARRIERS: readonly TrophyKey[] = (Object.keys(TROPHY_NUMBERS) as TrophyKey[]).filter((k) => "carryBps" in (TROPHY_NUMBERS as Readonly<Record<string, object>>)[k]!);
 
-/** The share of a turn's big noise a carrier carries, in basis points. */
+/** The share of a turn's Loud a carrier carries, in basis points. */
 export const carryBpsOf = (k: TrophyKey): number => (TROPHY_NUMBERS as unknown as Readonly<Record<string, { readonly carryBps?: number }>>)[k]?.carryBps ?? 0;
 
 /** Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core (synthesis 6, "core"): their passives, their numbers. */

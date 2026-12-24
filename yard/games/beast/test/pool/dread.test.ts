@@ -331,7 +331,7 @@ describe("P-dread: each word played", () => {
     }
   });
 
-  it("creepLooseByNoise: Ringing Ears' word gives every loose thing a third of the big noise this turn, rounded down", () => {
+  it("creepLooseByNoise: Ringing Ears' word gives every loose thing a third of this turn's Loud, rounded down", () => {
     const r = fakeRoom([BIG, BIG], { s: { noise: 10 } });
     applyCardEv(r.s, r.port, "creepLooseByNoise", 33, null, r.ctx);
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([3, 3]);

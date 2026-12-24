@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -85,13 +85,8 @@ export const spare_room: Room = {
     color += shine(pos, vec2(.015,.05)) * .14;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const { x, half } = DOOR, glow = patch({ x: x - 360, y: 90, w: 720, h: 680 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const lamp = patch({ x: x - half - 32, y: 340, w: 140, h: 140 }, 2.1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const warm = 0.02 * Math.sin(time * 0.9);
-      glow.material.opacity = 0.09 + warm * 0.5;
-      lamp.material.opacity = 0.2 + warm * 2;
-    };
-  },
+  moves: [
+    { w: 720, h: 680, at: [DOOR.x, 430], color: signal, lit: true, does: shines({ seen: 0.09, by: 0.012, every: 6.5 }) },
+    { w: 140, h: 140, at: [DOOR.x - DOOR.half + 38, 410], color: light, lit: true, does: shines({ seen: 0.2, by: 0.05, every: 6.5 }) },
+  ],
 };

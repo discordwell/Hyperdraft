@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -137,24 +137,12 @@ export const radio_room: Room = {
     color += shine(pos, vec2(.02,.07)) * .08;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    // The town, waking: three rounds of windows, one after another, and then it stays awake.
-    const w = PANE.x1 - PANE.x0, h = PANE.sill - 200;
-    const rounds = TOWN.windows.slice(2).map((windows, k) => ({ at: 1.2 + k * 2.1, mesh: patch({ x: PANE.x0, y: 200, w, h }, 1 + k * 0.1, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, map: picture(w / 2, h / 2, (pen) => {
-      pen.scale(0.5, 0.5);
-      lights(pen, windows, PANE.x0, 200);
-    }) })) }));
-    const glow = patch({ x: 200, y: 180, w: 1000, h: 420 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // The set's needle, and its light, go with a voice.
-    const needle = patch({ x: SET, y: PANE.sill - 202, w: 7, h: 54 }, 3, new THREE.MeshBasicMaterial({ color: "#d8301c", transparent: true, depthWrite: false }));
-    const dial = patch({ x: SET - 260, y: PANE.sill - 300, w: 520, h: 250 }, 2.5, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      let awake = 0;
-      for (const { at, mesh } of rounds) { const on = Math.min(1, Math.max(0, (time - at) * 9)); mesh.material.opacity = on; awake += on / 3; }
-      glow.material.opacity = 0.05 + 0.07 * awake;
-      const says = Math.max(0, Math.sin(time * 0.9)) * (0.6 * Math.abs(Math.sin(time * 6.1)) + 0.4 * Math.abs(Math.sin(time * 9.7 + 1)));
-      needle.position.x = (SET - 90 + 190 * says) / 100;
-      dial.material.opacity = 0.1 + 0.1 * says;
-    };
-  },
+  moves: [
+    // The town, waking: windows, one round after another; and after a time they go out again.
+    ...TOWN.windows.slice(2).map((windows, k): Part => ({ w: PANE.x1 - PANE.x0, h: PANE.sill - 200, at: [(PANE.x0 + PANE.x1) / 2, (PANE.sill + 200) / 2], fine: 0.5, does: shines({ seen: 0.5, by: 0.5, every: 34, late: -0.22 - k * 0.07 }), paint: (pen) => lights(pen, windows, PANE.x0, 200) })),
+    { w: 1000, h: 420, at: [700, 390], color: signal, lit: true, does: shines({ seen: 0.085, by: 0.035, every: 34, late: -0.29 }) },
+    { w: 520, h: 250, at: [SET, PANE.sill - 175], color: light, lit: true, does: shines({ seen: 0.13, by: 0.03, every: 4.4 }) },
+    // The set's needle looks for a voice.
+    { w: 7, h: 54, at: [SET - 87, PANE.sill - 175], does: creep({ right: 170, every: 19, pushes: 4 }), paint(pen) { pen.fillStyle = "#d8301c"; pen.fillRect(0, 0, 7, 54); } },
+  ],
 };
