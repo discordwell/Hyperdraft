@@ -1075,8 +1075,8 @@ describe("the pages between fights", () => {
 
   // The Shop's trays (BRIEF 5.103, 2026-12-22): two things on each, bought whole by one control, one tag a tray.
   // LN538 (2026-12-19; the owner: a shop's cards "a wider and different selection worth paying for"): two hold a card no
-  // fight offers, under its caption.
-  it("lays five trays in the machine's hatches, two things on each, one price and one control a tray, two with a card only it holds", () => {
+  // fight offers.
+  it("lays five trays in the machine's hatches, two things on each, one price and one control a tray, two with a card only it holds, which their price says when pointed at", () => {
     const rich = richOf(PAGES.get("fence")!);
     const o = obsOf(rich);
     if (o.screen.view !== "fence") throw new Error("not the shop");
@@ -1088,8 +1088,11 @@ describe("the pages between fights", () => {
     expect(own.length).toBe(2);
     for (const c of own) expect(fights.has(c.card.card as string), c.card.name).toBe(false);
     const markup = renderPage(rich);
-    expect([...markup.matchAll(/data-own-caption=""/g)].length).toBe(2);
-    expect(markup).toContain(`>${html(OWN_SHELF.title)}<`);
+    // What only the machine has, its price says when pointed at; no words stand beside it (2026-12-24).
+    const tags = [...markup.matchAll(/<span data-tag=""[^>]*data-own-shelf=""[^>]*>/g)].map((m) => m[0]);
+    expect(tags.length).toBe(2);
+    for (const tag of tags) expect(tag).toContain(html(OWN_SHELF.title));
+    expect(markup).not.toContain(`>${html(OWN_SHELF.title)}<`);
     const drawn = markup.split(" data-tray=").slice(1);
     expect(drawn.length).toBe(5);
     for (const [i, t] of trays.entries()) {

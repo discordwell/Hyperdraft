@@ -960,22 +960,11 @@ export function shopParts(m: Model): { readonly trays: readonly Tray[]; readonly
 }
 
 /**
- * The Shop's own cards' caption (LN538, 2026-12-19): the plate under a card only it sells, what they mean in its tooltip.
- * Exact wording asked for, 2026-12-23: "Only in the machine".
+ * What the price of a card only the Shop sells says when pointed at (LN538, 2026-12-19). Exact wording asked for, 2026-12-23:
+ * "Only in the machine"; it stood written beside the price until 2026-12-24, and goes behind the pointer, as asked.
  */
 export const OWN_SHELF = { title: "Only in the machine", line: "Cards no fight gives you. Any deck can use them." } as const;
-const OWN_CAPTION_H = 22;
 
-export function OwnCaption() {
-  const tip = useTip(OWN_SHELF, { focusable: false });
-  return (
-    <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, padding: "0 8px", borderRadius: 4, background: PALETTE.ink, color: PALETTE.paper, flex: "none" }}>
-      {OWN_SHELF.title}
-    </span>
-  );
-}
-
-/** Why a thing for sale cannot be bought now. */
 /**
  * Why a thing for sale cannot be bought now: sold, or out of reach, said as what it costs and what he has (LN538, LN541,
  * 2026-12-19: three trophies, each drawn with its price; one out of reach says what it costs and what the player has).
