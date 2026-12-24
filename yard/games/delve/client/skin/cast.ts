@@ -4,9 +4,10 @@ import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
+import { bodyOf } from "./bodies.ts";
 import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { about, type Stance } from "./joints.ts";
-import { leftBehind, manOf } from "./men.ts";
+import { leftBehind } from "./men.ts";
 import { gilded } from "./gilded.ts";
 import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
@@ -29,9 +30,9 @@ const cast: Record<string, Person | Creature> = {
   bear: animal("bear", I.furDeep, I.furPale),
   badger: animal("bear", I.slate, I.rime),
   thaw: animal("thaw", I.jade, I.ice),
-  stone: animal("stone", I.slate, I.moss),
-  pebble: animal("stone", I.stone, I.mantle),
-  ringstone: animal("stone", I.slateDeep, I.ice),
+  stone: animal("stone", I.stone, I.turf),
+  pebble: animal("stone", I.stone, I.slateLight),
+  ringstone: animal("stone", I.stone, I.turf),
   tor: animal("stone", I.granite, I.rootsMetal),
   geode: animal("stone", I.granite, I.lakeIron),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
@@ -230,13 +231,6 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.ash, 6,leg+11,6, 9,4,5, "weave");
     b(I.peat, 9,leg+11,6, 2,4,5);
   }
-  if (id === "watch") {
-    // His lamp, on a short pole at his far shoulder: the block it lights is the course's (foe-things.tsx).
-    b(I.oak, size+4,2,5, 2,neck+9,2, "grain");
-    b(I.brass, size+1,neck+11,3, 8,2,6, "steel");
-    b(I.lamp, size+2,neck+4,3, 6,7,5, "glass");
-    b(I.brass, size+1,neck+3,3, 8,1,6, "steel");
-  }
   b(p.coat, 0,leg,0, size,neck-leg,7, "weave");
   if (hero) b(p.coat, -1,leg-1,-1, size+2,3,9, "weave", 1);
   b(I.peat, 0,leg+2,-1, size,2,9, "hide");
@@ -265,7 +259,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.coat, -3,leg+2+long,1, arm,neck-leg-2-long,5, "weave");
     b(p.coat, Math.min(gripX,-1),gripY,0, 3-Math.min(gripX,-1),4,4, "weave");
   });
-  if (smith || id === "watch") {
+  if (smith) {
     for (const x of [-4, size-1]) {
       b(I.granite, x,neck-3,0, 7,4,8, "steel");
       b(I.iron, x,neck-3,-1, 7,1,9, "steel");
@@ -307,10 +301,6 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.slateDeep,-3,6,-2,16,4,12,"steel");
       b(I.scarf,3,9,0,3,5,14,"weave");
       b(I.brass,3,0,-3,2,8,2,"steel");
-    }
-    if (id === "watch") {
-      b(p.hood, -2,7,-2, 13,2,12, "steel");
-      b(I.iron, 3,7,-3, 3,4,3, "steel");
     }
     if (elder || smith) {
       b(I.greyHair, 0,-3,-2, 8,5,3, "hide");
@@ -453,31 +443,6 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   });
 }
 
-/** A stone her third card has split: its two halves part, and as it falls they lie away from each other. */
-function riven(m: Model, p: Creature, s: Stance) {
-  const b = m.add.bind(m), open = s.down ? 52 : 13;
-  for (const side of [-1,1]) {
-    const x = side < 0 ? -1 : 7, inner = side < 0 ? 4.4 : 6.6;
-    about(m, side < 0 ? 0 : 12,0, side*open, () => {
-      b(I.slateDeep, x+.5,0,0, 5,6,7, "bed");
-      b(p.hide, x,6,0, 6,15,10, "bed");
-      b(p.hide, side < 0 ? -4 : 12,14,1, 4,7,7, "rock", -1);
-      b(I.slate, side < 0 ? -5 : 11,11,-1, 6,6,7, "rock");
-      b(p.hide, x,18,-1, 6,8,10);
-      b(I.slate, side < 0 ? -1 : 7,24,-3, 6,3,11, "bed");
-      b(I.stone, x+.5,27,-2, 5,3,10);
-      // Where it broke it is pale and rough.
-      for (let i = 0; i < 7; i++) b(i%2 ? I.stone : I.slateLight, inner+(i%3 === 0 ? side*.8 : 0),6+i*3,1, 1.4,3,8, "rock");
-      about(m, x+3,14, side*18, () => {
-        b(I.paper, x-1,10,-5, 9,11,2, "weave");
-        b(I.azure, x,15,-5.6, 7,4,1, "glass");
-        b(I.text, x,19.4,-5.6, 5,1.2,1);
-      });
-    });
-  }
-  for (let i = 0; i < 4; i++) b(i%2 ? I.slate : I.stone, 1+i*3,0,-3+i%2*4, 2+i%2,2,2, "rock");
-}
-
 /**
  * The Great Tor in its own fight (tor.ts): so many boulders that have come to it, on its fists and then on its shoulders, so
  * many plates of slate up before it, and how far it is broken (2026-12-23): whole, cracked from its seam, and at last with
@@ -487,19 +452,15 @@ const TORS = /^r(\d)p(\d)c(\d)$/;
 /** The cracks that run out from its seam: to which side, and how far up it each begins; the first two are there at the first break. */
 const SPLITS = [[-1,14],[1,9],[-1,5],[1,16],[1,3],[-1,19]] as const;
 
-function crag(m: Model, id: string, p: Creature, s: Stance) {
-  if (s.doing === "split") return riven(m, p, s);
+function crag(m: Model, p: Creature, s: Stance) {
   const b = m.add.bind(m);
-  const its = id === "tor" ? TORS.exec(s.doing) : null, boulders = Number(its?.[1] ?? 0), plates = Number(its?.[2] ?? 0), broken = Number(its?.[3] ?? 0);
+  const its = TORS.exec(s.doing), boulders = Number(its?.[1] ?? 0), plates = Number(its?.[2] ?? 0), broken = Number(its?.[3] ?? 0);
   const boulder = (x: number, y: number, z: number, n: number) => {
     b(I.stone, x,y,z, n,n,n, "rock");
     b(I.turf, x-.4,y+n-2,z-.4, n+.8,2.4,n+.8, "leaf");
     b(I.moss, x+1,y+2,z-.5, 3,3,1, "leaf");
   };
-  const tor = id === "tor", small = id === "pebble", ring = id === "ringstone";
-  const w = tor ? 20 : small ? 11 : 12;
-  const h = s.down ? 3 : tor ? 23 : small ? 7 : ring ? 25 : 15;
-  const leg = Math.max(1, (s.down ? 1 : small ? 3 : 6)-s.low);
+  const w = 20, h = s.down ? 3 : 23, leg = Math.max(1, (s.down ? 1 : 6)-s.low);
   for (const x of [0, w-5]) about(m, x+2.5,leg, x === 0 ? s.stride : -s.stride, () => b(I.slateDeep, x,0,0, 5,leg,7, "bed"));
   about(m, w/2,leg, s.tilt, () => {
   b(p.hide, 0,leg,0, w,h,10, "bed");
@@ -513,27 +474,23 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
       // A fist swung over its head is swung on an arm.
       if (s.arm !== 0) b(I.slate, x,leg+h-12,0, 4,6,6, "rock");
     });
-    if (tor) {
-      const off = broken > 1 && side > 0;
-      b(I.stone, x-3,leg+h-4,0, off ? 7 : 10,off ? 6 : 10,12);
-      if (!off) b(I.turf, x-3,leg+h+6,0, 10,2,12, "leaf");
-      if (boulders > (side < 0 ? 2 : 3)) boulder(side < 0 ? x-10 : x+5,leg+h-3,1, 9);
-    }
+    const off = broken > 1 && side > 0;
+    b(I.stone, x-3,leg+h-4,0, off ? 7 : 10,off ? 6 : 10,12);
+    if (!off) b(I.turf, x-3,leg+h+6,0, 10,2,12, "leaf");
+    if (boulders > (side < 0 ? 2 : 3)) boulder(side < 0 ? x-10 : x+5,leg+h-3,1, 9);
   }
   m.joint(s.reach, leg+h+(s.hit ? 1 : 0), 0, () => {
     b(p.hide, 0,-3,-1, w,8,10);
     b(I.coal, 0,-1,-2, w,4,3);
     b(I.slate, -1,3,-3, w+2,3,11, "bed");
-    if (!s.down && !s.hit) for (const x of tor ? [3,13] : [3])
-      b(tor || ring ? I.litEye : I.lamp, x,0,-3, 4,2,1, "glass");
-    b(ring ? I.ice : small ? I.turf : I.stone, 1,6,-2, w-2,3,10);
-    if (tor || ring) b(I.rime, 3,9,0, broken > 1 ? 6 : w-7,tor ? 4 : 2,7);
-    if (ring) b(I.rime, 0,6,-2, 3,8,5);
+    if (!s.down && !s.hit) for (const x of [3,13]) b(I.litEye, x,0,-3, 4,2,1, "glass");
+    b(I.stone, 1,6,-2, w-2,3,10);
+    b(I.rime, 3,9,0, broken > 1 ? 6 : w-7,4,7);
   });
   for (let i = 0; i < Math.floor(h/3); i++) {
     const x = Math.floor(w/2) - 1 + (i%3 === 1 ? 2 : 0);
-    b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
-    if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
+    b(p.accent, x,leg+i*3,-1, 3,3,1, "glass");
+    b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
     if (broken > 1) b(I.lamp, x+.5,leg+i*3+.4,-1.5, 2,2.4,1, "glass", 3);
   }
   for (const [side, up] of SPLITS.slice(0, [0,2,6][broken])) for (let j = 0; j < 4; j++) {
@@ -541,40 +498,17 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(I.coal, x-.4,y-.5,-.7, 3,2.4,1);
     b(j < 2 ? I.flame : p.accent, x,y,-1.2, 2.3,1.3,1, "glass", 2);
   }
-  // The bluesilver in it, where its stone has worn off the vein: a run of it for each ore.
-  const vein = Number(/^vein-(\d)$/.exec(s.doing)?.[1] ?? 0);
-  for (let i = 0; i < vein; i++) {
-    b(I.bluesilver, 0+i*3.6,leg+h-4-i*2.2,-1.6, 4,3,2, "glass", i%2 ? -1 : 0);
-    b(I.azure, 1+i*3.6,leg+h-5-i*2.2,-1.4, 3,1.2,2, "glass");
-  }
-  if (vein > 0) {
-    b(I.bluesilver, w-3,leg+h+6,-2.4, 4,4,5, "glass", 1);
-    b(I.bluesilver, -4.6,leg+h-4,0, 2,4,4, "glass");
-  }
   // Slate over its seam, course on course: the light of that is seen between them.
   for (let i = 0; i < plates; i++) {
     b(I.slate, i%2 ? 3 : 2,leg+.6+i*7.2,-4, w-5,6.2,3, "bed", i%2 ? 1 : 0);
     b(I.moss, i%2 ? 12 : 4,leg+5+i*7.2,-4.5, 4,2,1, "leaf");
-  }
-  // The cards stuck in it, each cut in at a slant, and a crack from each. The one the row will leave in it is not in yet: its edge alone is, and it has made no crack.
-  const [, into = "0", next] = /^stuck-(\d)(-comes)?$/.exec(s.doing) ?? [], stuck = Number(into);
-  for (let i = 0; i < stuck+(next === undefined ? 0 : 1); i++) {
-    const comes = i === stuck, y = leg+h-5-6*i+(comes ? 3 : 0), x = (i%2 ? w-5 : -5)+(comes ? (i%2 ? 4 : -4) : 0);
-    about(m, x+4,y+2, i%2 ? 24 : -24, () => {
-      b(I.paper, x,y-1,-5, 9,11,2, "weave");
-      b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
-      b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
-    });
-    if (comes) continue;
-    b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
-    b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
   }
   });
 }
 
 function lake(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
-  const royal = id === "serpent", shell = id === "shell", climber = id === "climber";
+  const royal = id === "serpent", shell = id === "shell";
   if (p.family === "serpent") {
     const neck = s.down ? 2 : royal ? 23 : 14;
     b(p.hide, 3,0,0, 19,5,8, "hide", -2);
@@ -608,7 +542,7 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     length(0);
     return;
   }
-  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : climber ? 9 : 4)-s.low);
+  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : 4)-s.low);
   // Its own thread, up out of the picture.
   if (s.doing === "hangs") b(I.ash, 9,base+7,4, .3,90,.3, "weave", 2);
   about(m, shell ? 18 : 14,base, s.tilt, () => {
@@ -641,25 +575,13 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(p.hide, x,base,0, 6,8-j,9, "hide", j%2 ? -2 : 0);
       b(p.accent, x+2,base+7-j,1, 2,4-j,3, "leaf");
     }
-    if (s.doing === "grab") {
-      // Its long arm, straight up and over its own head, the hook hanging there: it clears the back of one that stands in front (2026-12-22).
-      b(p.hide, -5,base+2,0, 3,22,4, "hide");
-      b(p.hide, -12,base+22,0, 9,3,4, "hide", 1);
-      b(p.accent, -7,base+20,-1, 6,6,6, "hide");
-      b(I.iron, -14,base+14,-1, 4,11,5, "steel");
-      b(I.rime, -12,base+12,-1, 5,3,4, "steel");
-    }
-    if (climber) for (const x of s.doing === "grab" ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
-      b(p.hide, x,1,0, 3,base+5,4, "hide");
-      b(I.iron, x-2,0,-1, 5,3,5);
-    });
   }
   if (!shut) m.joint(-6+s.reach, base+2+s.rise, 0, () => about(m, 7,2, s.nod, () => {
     b(I.deep, 0,0,0, 9,6,7, "hide");
     for (const x of [0,5]) {
       b(I.jade, x,3,0, 2,6,2);
       b(I.key, x-1,6,-1, 4,4,4);
-      if (!s.hit && !s.down) b(climber ? I.gold : I.drip, x,7,-1, 2,2,1, "glass");
+      if (!s.hit && !s.down) b(I.drip, x,7,-1, 2,2,1, "glass");
     }
     const fed = fedOf(s);
     b(I.beard, 0,-1-fed,0, 2,2+fed,2);
@@ -735,11 +657,11 @@ const SLUMPS = { low: 3, tilt: -12, nod: -16, reach: 0, rise: 0 } as const;
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
-  const s = stance(lies ? "hit" : pose, blow, key), man = manOf(id);
+  const s = stance(lies ? "hit" : pose, blow, key), body = bodyOf(id);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => {
     const flat = { ...s, reach: 0, rise: 0, arm: -34 };
-    if (man !== undefined) man(m, flat, true);
+    if (body !== undefined) body(m, flat, true);
     else miner(m, id, p as Person, flat, true);
   }));
   if (s.doing === "under") return heap(m, id, pose === "empty");
@@ -755,9 +677,9 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (id === "badger") badger(m, s, wokenOf(s), about);
   else if (id === "geode") geode(m, s, about);
-  else if (man !== undefined) man(m, pose === "defeat" ? { ...s, ...SLUMPS } : s, pose === "empty");
+  else if (body !== undefined) body(m, pose === "defeat" && p.family === "person" ? { ...s, ...SLUMPS } : s, pose === "empty");
   else if (p.family === "person") miner(m, id, p, s, pose === "empty");
-  else if (p.family === "stone") crag(m, id, p, s);
+  else if (p.family === "stone") crag(m, p, s);
   else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else if (p.family === "toad") squat(m, p, s);

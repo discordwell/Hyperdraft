@@ -70,6 +70,8 @@ const BLOWS = {
   drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
   /** Its front legs go up, and both points come down. */
   stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
+  /** One hook lets go of the rock overhead and comes down for her; the other holds. */
+  hooks: { keys: [[0,STILL],[.34,{tilt:22,arm:74,rise:2,stride:18,nod:6},out],[.5,{tilt:-16,arm:24,rise:-2,reach:-2,stride:-16,low:2},fall],[.68,{tilt:-12,arm:2,low:3,reach:-1}],[1,STILL]], backs: { tilt: 18, arm: 60, low: 0 } },
 
   /** The Geode rocks back, its lid wide, and falls on her with it shut; and shut it stays till it is home. */
   snap: { keys: [[0,STILL],[.34,{tilt:13,jaw:7},out],[.5,{tilt:-17,jaw:-2},fall],[.64,{tilt:-12}],[.86,{tilt:-2,jaw:-1.7}],[1,STILL]], backs: { tilt: 9, jaw: 6 } },
@@ -195,7 +197,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
-  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
+  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["hooks", "stand"], toad: ["gulp", "stand"],
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
