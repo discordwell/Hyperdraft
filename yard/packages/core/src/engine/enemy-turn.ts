@@ -98,6 +98,8 @@ export function goesFirst(es: EncSim, uid: EnemyUid): void {
 /** Whether every step of the case is filled and what holds it open is a blow or two still to come (content CaseDef `lastBlows`, Hard's alone). */
 export function closesAfterBlows(es: EncSim): boolean {
   if (/(?:^|,)quiet/.test((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "") && dealRule(es.game, "everybodyGetsUp") !== undefined) return false; // TRIAL think:hers: Dot's, closed within her limit there is no last blow
+  // TRIAL think:hers: "still", with go: who went first as the last step filled was the last; the others get no blow in any more. A case of one step keeps its last blows.
+  if (/(?:^|,)still/.test((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "") && progressSteps(es.enc.progress).filter((s) => s.def.goals.some((g) => g.goal === "symbols")).length > 1) return false;
   if ((es.enc.turnState as { wentFirst?: true }).wentFirst === true) return false; // TRIAL think:hers
   if (es.enc.outcome !== null || es.run.difficulty !== "hard") return false;
   const steps = progressSteps(es.enc.progress);

@@ -21,6 +21,7 @@ for (const id0 of fights!.split(",")) for (const d of decks!.split(",")) for (le
   // along:UID, "one for the road" as it is being built: that card is in the first hand and costs nothing until it is used.
   const along = /(?:^|,)along:(\d+)/.exec(process.env["HERS"] ?? "")?.[1]; if (along !== undefined) run.along = Number(along);
   const noir = gameForRun(base, run); const id = id0 === "own" ? b.c : id0;
+  if ((run.day as number) > 11) run.day = 11 as never; // the last day of the last act ends the run
   run.seed = C.seed((b.s * 7919 + b.day * 131 + hash(id) + n * 104729) >>> 0); run.lastEncounter = null; run.difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
   let state: C.GameState = { schema: C.SCHEMA, contentHash: C.contentHash(noir.content), run, screen: { screen: "board" } } as never;
   const sim = { game: noir, state, log: C.createLog(false) } as never; const def = C.caseDef(noir.content, id);

@@ -82,6 +82,11 @@ export function theyGoFirst(es: EncSim, cards: readonly CardUid[], own: number):
   // every:N, one move of theirs for every N-th card laid, before the cards land.
   // over:LIMIT:EACH, past her spend limit (cards played with Both are no spends) once, and again for each EACH more.
   const past = own - spendLimit(es);
+  // byone (with over): past her limit ONE of them goes first for each card, the first in the row, then the next.
+  if (over !== undefined && hers("byone") !== undefined) {
+    for (let i = 0; i < past && es.enc.outcome === null; i++) { const next = firstUp(es); if (next === undefined) return; goesFirst(es, next.uid); }
+    return;
+  }
   const times = over !== undefined ? (past <= 0 ? 0 : over[1] === undefined ? 1 : Math.ceil(past / over[1])) : every !== undefined ? Math.floor(cards.length / every) : cards.length <= free ? 0 : each > 0 ? 1 + Math.floor((cards.length - free - 1) / each) : 1;
   if (times === 0) return;
   const { enc } = es;
@@ -123,17 +128,21 @@ export function roomFirst(es: EncSim, key: string, still: () => boolean): boolea
   return true;
 }
 
+/** The first in the row who still has a move this turn (on turn 1: whoever the room began with). */
+const firstUp = (es: EncSim) => es.enc.enemies.find((e) => e.hp > 0 && e.intent !== null && (!e.justIn || (es.enc.turn === 1 && /^(s\d+|joined|sent)$/.test(e.origin))));
+
 /** burst:FREE:ACT, every run: for each step past the FREE-th filled in one turn ONE of them makes his move first, the nearest who has not, on turn 1 the one he shows for the next; he has no other that turn. */
 function nearFirst(es: EncSim, key: string, still: () => boolean): boolean {
   // go:FREE:ACT, the same, but the free ones are counted over the whole case and not in the turn: from its second step on, the nearest goes first as a step fills.
   const go = hers("go"), r = go ?? hers("burst")!, { enc } = es;
   if (es.run.act < (r[1] ?? 1) || enc.phase !== "player") return true;
+  if (go !== undefined && es.game.content.cases[enc.caseId]!.tier === "boss") return true; // a boss moves every turn as it is
   type T = { fills?: number; wentFor?: readonly string[] };
   const t = enc.turnState as T, was = t.wentFor ?? [];
   const steps = enc.progress.beats.flatMap((b) => b.steps).filter((s) => s.def.goals.some((g) => g.goal === "symbols"));
   if (!steps.some((s) => s.key === key)) return true; // a man down is no step of this kind
   const fills = go === undefined ? (t.fills ?? 0) : steps.filter((s) => s.filled).length - ((enc.progress as { brought?: number }).brought ?? 0);
-  const next = enc.enemies.find((e) => e.hp > 0 && e.intent !== null && (!e.justIn || (enc.turn === 1 && /^(s\d+|joined|sent)$/.test(e.origin))));
+  const next = firstUp(es);
   if (fills < (r[0] ?? 1) || was.includes(key) || next === undefined) { t.fills = fills + 1; return true; }
   const stack = es.stack.splice(0, es.stack.length);
   goesFirst(es, next.uid);
