@@ -71,7 +71,7 @@ const EMS = { continue: 4.3, regular: 3.67, hard: 3.67, tutorial: 4.15 } as cons
  */
 const TRAIN: Readonly<Record<Form, { readonly fresh: Coupled; readonly saved: Coupled }>> = {
   desk: { fresh: { k: 0.545, cars: [["regular", 0.318], ["hard", 0.318], ["tutorial", 0.193]] }, saved: { k: 0.6, cars: [["continue", 0.41], ["regular", 0.262], ["hard", 0.262], ["tutorial", 0.18]] } },
-  phone: { fresh: { k: 0.238, cars: [["regular", 0.164], ["hard", 0.164], ["tutorial", 0.1]] }, saved: { k: 0.27, cars: [["continue", 0.19], ["regular", 0.15], ["hard", 0.15], ["tutorial", 0.096]] } },
+  phone: { fresh: { k: 0.238, cars: [["regular", 0.164], ["hard", 0.164], ["tutorial", 0.1]] }, saved: { k: 0.27, cars: [["continue", 0.176], ["regular", 0.157], ["hard", 0.157], ["tutorial", 0.096]] } },
 };
 type Coupled = { readonly k: number; readonly cars: readonly (readonly [BoardId, number])[] };
 /** The engine and tender's painted length, and how far behind its nose the first car's buffer is. */

@@ -488,7 +488,7 @@ export const stage: StageTable = {
   // (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21).
   scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
   bleeds: true,
-  pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
+  pages: ["title", "run", "fight", "reward", "rest", "service", "ending"],
   // No light under a foe: a flat oval on ground that goes by read as a sticker on it.
   pool: null,
 };

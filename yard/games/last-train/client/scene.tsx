@@ -379,7 +379,7 @@ function fieldScene(m: Model, box: DesignBox): StageScene {
 
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
-  if (page === "title" || page === "newRun") return titleScene(m, box);
+  if (page === "title") return titleScene(m, box);
   // A run lost stands on the fight's page until the last one opens, the fight itself over.
   if (page === "fight") return sceneOf(m.land !== undefined && m.land.fell === null ? { ...m, ...landModel(m) } : m, box, aspectOf);
   const o = pageObs(m);

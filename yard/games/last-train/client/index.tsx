@@ -43,7 +43,7 @@ import { meantBy } from "./table.tsx";
 import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
-import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { cardFace, foeSigns, pageDrawn, thingPage, upgradesFor, why } from "./wiki.tsx";
 import { BLOCK_WORDS, KINDS } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
