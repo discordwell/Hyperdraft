@@ -5,8 +5,8 @@ The rules they are played by are in ``src/engine/scp_core.py``; what each name i
 """
 from __future__ import annotations
 
-from src.engine.scp_core import (ALARM, BOSS, CELLS, DOOR, GUARDS, MONSTER, OFFICE, ORDER, POST, SHOT, THIEVES, TRAP,
-                                 WALL, Card, book)
+from src.engine.scp_core import (ALARM, BOSS, CELLS, DOOR, GUARDS, LATE, MONSTER, OFFICE, ORDER, POST, SHOT, THIEVES,
+                                 TRAP, WALL, Card, book)
 
 
 def _of(kind: str):
@@ -31,7 +31,7 @@ def _grows(s, c, side):
 
 
 def _slow(s, c, side):
-    key = "less" if side == GUARDS else "fewer"
+    key = LATE[1 - side]
     s.flags[key] = s.flags.get(key, 0) - 2
 
 

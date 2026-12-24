@@ -121,6 +121,19 @@ const voices: Record<string, Voice> = {
     thud(s, 0, s.vary(124, 0.04), 0.14, 0.8);
     china(s, 0.025, 0.2, 0.35);
   }),
+  arrives: v(1200, 0, (s) => s.hall(0.7, 1700, -12, () => { // one that may end the match is set down: the whole car gives, and the glasses take their time to be still
+    thud(s, 0, 62, 0.42, 1.3);
+    wood(s, 0, 155, 1, 0.24);
+    laid(s, 0, 1.2);
+    s.burst({ at: 0, dur: 0.14, type: 'bandpass', freq: s.vary(720, 0.06), to: 300, q: 0.6, attack: 0.0008, peak: 1.6 });
+    creak(s, 0.12, 0.3, 140, 0.35);
+    china(s, 0.03, 0.8, 0.9);
+  }), 2),
+  climb: v(320, -11, (s) => { // one glass after the other is struck, up the row
+    glass(s, 0, note('D5'), 0.3, 0.6);
+    wood(s, 0, 294, 0.5, 0.05);
+    laid(s, 0, 0.3);
+  }),
   pane: v(240, -13, (s) => { // a shutter runs up
     slats(s, 0, 0.11, 6);
     wood(s, 0.125, 330, 0.7, 0.06);

@@ -88,7 +88,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
           {(children ?? face)(m)}
           {laid.has(m.targets[0]) && <span className="t-chosen"><Tick /></span>}
         </button>
-      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) || m === only ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
+      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
     </div>
   );
   /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */

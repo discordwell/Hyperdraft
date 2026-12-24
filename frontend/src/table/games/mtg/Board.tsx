@@ -15,6 +15,7 @@ import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
+import { Rises } from '../../magic/rises';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
@@ -28,6 +29,7 @@ import { Back, Blade, Blossom, DoesSign, Flag, Palm, Standard, doesSays } from '
 import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
+import { standsIn } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
 import { amid, banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot, type Taken } from './layout';
@@ -575,7 +577,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
-    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
+    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir><Rises lands={standsIn}>
       <div ref={own} className="ty" data-own-light="" data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} data-first={first ? (l.first.aside ? 'aside' : '') : undefined}
         style={{ '--free': u(free), ...(first && { '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
         <div className="ty-woven">
@@ -627,6 +629,6 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Ask l={l} aside={asks !== 'middle'} free={free} />
         <Uses />
       </div>
-    </InAir></Grain.Provider>
+    </Rises></InAir></Grain.Provider>
   );
 }
