@@ -310,8 +310,8 @@ export const PROOFS: Proofs = {
   "ink-no-sinking": {
     says: "no",
     plays: [
-      [{ hand: ["krill", "kitefin-shark"] }, (w) => w.ink("krill").cast("kitefin-shark"), { spent: ["krill"], food: 0, dealt: 0 }],
-      [{ floor: ["krill"], hand: ["let-go", "kitefin-shark"] }, (w) => w.cast("let-go", { name: ["krill"] }).cast("kitefin-shark"), { spent: ["krill", "let-go"], food: 1, dealt: 1 + 1 }],
+      [{ hand: ["krill", "old-bones"] }, (w) => { w.ink("krill"); expect([w.spent, w.food]).toEqual([["krill"], 0]); w.cast("old-bones", { name: ["krill"] }); }, { hand: ["krill"], paid: cost("old-bones") }],
+      [{ floor: ["krill"], hand: ["let-go", "old-bones"] }, (w) => w.cast("let-go", { name: ["krill"] }).cast("old-bones", { name: ["krill"] }), { food: 1, paid: LET_GO + cost("old-bones") - 1 }],
     ],
   },
   "shape-one-copy": {
