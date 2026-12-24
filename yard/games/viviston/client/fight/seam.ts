@@ -54,6 +54,8 @@ export interface Rules {
   gripOn(f: Fight, id: string): number;
   /** The grip that catches a foe; null when nothing does. */
   pull(f: Fight, foe: Foe): number | null;
+  /** Nothing catches it for as long as another ship guards it. */
+  guarded(f: Fight, foe: Foe): boolean;
   caught(f: Fight, foe: Foe): boolean;
   /** Whether its own line names something it goes on with though it is caught. */
   goesOn(kind: string): boolean;

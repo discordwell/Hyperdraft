@@ -33,7 +33,7 @@ import { city, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
-import { ringed } from "./ring.ts";
+import { barred, gives, ringed } from "./ring.ts";
 import { broad, each, icon, lay, type Stands, type Token, turns } from "./tokens.ts";
 import { Flights, type Hit } from "./flights.ts";
 import { type Gift, gifts, Givers } from "./given.ts";
@@ -623,7 +623,7 @@ export class Stage {
   /** Where that has its hook in her: on her back, over its bay. */
   private bite(chain: Foe): Spot { const rib = bayOf(chain); return { x: this.frontOf(rib).x, y: this.rib(rib).y - 130 * this.z }; }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
-  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ 56 : 66) : this.o.her.rests === true ? 90 : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
+  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ 56 : 66) : this.o.her.rests === true ? 90 : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(/* three of them hang side by side before the wall, each before its own opening */ this.view !== null && walled(this.view) ? 1.08 : 1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
   private wall: Niches | null = null;
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
@@ -1795,6 +1795,9 @@ export class Stage {
   /** The last grip it took: every hand on it draws tight at once, it is jerked toward her, and its ring shuts. */
   private locks(id: string): void { if (this.o.calm) return; this.clasps.press(id, this.now, 0.06, 0.9); this.locked.set(id, this.now); const q = this.pos.get(id); if (q !== undefined) { q.vy += 800 * this.z; q.shake = 1; } this.jolt(0.45); }
   private readonly locked = new Map<string, number>();
+  /** How far the bar on its ring has given way (`ring.ts`), and since when it is there or not. */
+  private bars(id: string, shut: boolean): number { const was = this.barredAt.get(id); if (shut !== (was?.shut ?? false)) this.barredAt.set(id, { shut, at: this.now }); const is = this.barredAt.get(id); return is === undefined ? 1 : gives(is.shut, this.o.calm ? 9 : this.now - is.at); }
+  private readonly barredAt = new Map<string, { readonly shut: boolean; readonly at: number }>();
   /** Says once that a ship is held fast. No event of the rules says it: it is what the hands on it add up to. */
   private hold(all: Fight): void {
     const v = this.felt(all), now = new Set(v.foes.filter((f) => this.o.rules.caught(v, f)).map((f) => f.id));
@@ -2137,8 +2140,8 @@ export class Stage {
   returns(n: number): void { const { owed } = this; this.owed = null; if (owed === null || this.now - owed.at > 0.6 || this.o.calm || n <= 0) return; const { x, y } = owed; this.fx.push({ k: "returns", x, y, to: this.tolls(), n, from: this.now, life: REPAYS.waits + REPAYS.runs + REPAYS.flies }); }
   /** From where: set as such a ship breaks. */ private owed: (Spot & { readonly at: number }) | null = null;
   private returning(): number { return this.fx.reduce((sum, e) => (e.k !== "returns" ? sum : sum + Math.round(e.n * (1 - Math.max(0, Math.min(1, (this.now - e.from - REPAYS.waits - REPAYS.flies) / REPAYS.runs))))), 0); }
-  /** Her blood in the picture before, and when it last grew less: the drop beats then, once. */
-  private pulse = { blood: 0, at: -9 };
+  /** Her blood in the picture before, and when it last grew less: the drop beats then, once; and when a drop of it last came back to her. */
+  private pulse = { blood: 0, at: -9, back: -9 };
   /** Where something stands that has no place of its own. */
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
@@ -2314,7 +2317,7 @@ export class Stage {
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.light(t, this.w, this.h, this.now);
     if (walled(v)) this.wall ??= new Niches();
-    if (this.wall !== null) { const head = v.foes.find((f) => f.kind === HAS_WALL); const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, head !== undefined && rules.caught(v, head), head === undefined, this.entry?.rises(this.now)); if (shakes > 0) this.jolt(shakes); this.wall.leaves(t, this.page, 1); }
+    if (this.wall !== null) { const head = v.foes.find((f) => f.kind === HAS_WALL); const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, head !== undefined && rules.caught(v, head), head === undefined, this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); this.wall.leaves(t, this.page, 1); }
     const slab = standing.find((f) => f.kind === HANGS), hung = slab === undefined ? null : this.p(slab.id), back = this.o.her.under(this.w * 0.475)?.y ?? this.sky.foot + 90 * this.k, shaken = slab === undefined ? hung : this.jitter(slab.id);
     if (this.slabs.draw(g, slab, hung === null ? null : { x: hung.x + (shaken?.x ?? 0), y: hung.y + (shaken?.y ?? 0) }, this.sky, back, this.now, this.o.calm, { alpha: slab !== undefined && about !== null && !about.has(slab.id) ? 0.7 : 1, comes: this.entry?.drawn(this.now) ?? null }) && slab !== undefined) this.voice({ t: "sinks", id: slab.id, n: until(slab) });
     this.lates(t, v); this.ships(v, standing, lands, about);
@@ -2551,9 +2554,12 @@ export class Stage {
       else for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < lit, fresh = caught ? shuts : on && lit < Math.min(pull, grip) + 0.01 && i >= lit - 1.5 && lit < grip ? 1 : 0; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? (fresh > 0 ? "#fff6ea" : C.flesh) : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 + 6 * fresh : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
       t.restore();
     }
+    // Another ship guards it: its ring is shut, comes apart into its notches as that one is caught, and begins to as soon as the hand that is dragged would catch it (asked for so, 2026-12-24).
+    const need = then === undefined || after === undefined ? pull : (rules.pull(then, after) ?? pull), bar = this.bars(f.id, rules.guarded(v, f));
+    barred(t, p, r + 15 * z, z, need ?? 1, pull === null && need !== null ? Math.max(0.3, bar) : bar, () => this.openRing(t, f, end));
     // What it takes to catch it stands on its ring (asked for so by the lead, 2026-12-22), and says what it is a number of: grip that
     // catches and grip that hurts were taken for one (asked for so, 2026-12-23). One that was caught by other means than grip has no count.
-    if (this.iconic) this.holdsAt(t, f, { caught: then !== undefined && after !== undefined ? rules.caught(then, after) : caught, far, pull, need: then === undefined || after === undefined ? pull : (rules.pull(then, after) ?? pull), grip, will, warns: freed || will < grip, loosens: freed ? null : this.loosens(f, this.busy ? null : rules.next(this.outlook?.then ?? v), this.outlook?.end?.events), only: this.onlyShip(f, freed) }); else {
+    if (this.iconic) this.holdsAt(t, f, { caught: then !== undefined && after !== undefined ? rules.caught(then, after) : caught, far, need, grip, will, warns: freed || will < grip, loosens: freed ? null : this.loosens(f, this.busy ? null : rules.next(this.outlook?.then ?? v), this.outlook?.end?.events), only: this.onlyShip(f, freed) }); else {
     const holds = then !== undefined && after !== undefined ? rules.caught(then, after) : caught, never = this.uncatchable(f), said = never ? "" : far || pull === null || (caught && grip < pull) ? "" : will !== grip ? `${grip}→${will} of ${after === undefined || then === undefined ? pull : (rules.pull(then, after) ?? pull)}` : grip > 0 ? `${grip} of ${pull}` : `${pull}`;
     if ((said !== "" || (holds && !far) || never) && !this.onlyShip(f, freed) && /* on its way to another hand it hangs low, and what comes to her is not covered by what it takes to catch it (2026-12-23) */ !(this.drags(f.id) && ((c) => [...this.incoming.values()].some((q) => Math.abs(q.y - c.y) < 34 * z && Math.abs(q.x - c.x) < 120 * z))(this.catchAt(f)))) {
       const at = this.catchAt(f), px = this.phone ? 12 : fine(false, z, 19), small = this.phone ? px : fine(false, z), word = never ? /* a newcomer waited for its ring (asked for so, 2026-12-23) */ "can't be caught" : holds ? "caught" : "to catch";
@@ -2586,9 +2592,9 @@ export class Stage {
     t.restore();
   }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
-  private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; readonly pull: number | null; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; readonly only: boolean }): void {
-    const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f), at = this.catchAt(f), m = this.mark(f), z = this.z;
-    const is: (Token & { readonly says: string }) | null = never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, /* what it falls to stands behind what it is now, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(how.loosens?.n === undefined ? {} : { n: `${grip}/${need}` }), says: rules.means(v, f, "caught") } : how.pull === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ { n: will !== grip ? `${grip}→${will}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : {}), says: rules.means(v, f, "catch") };
+  private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; readonly only: boolean }): void {
+    const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f) && need === null, at = this.catchAt(f), m = this.mark(f), z = this.z;
+    const is: (Token & { readonly says: string }) | null = never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, /* what it falls to stands behind what it is now, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(how.loosens?.n === undefined ? {} : { n: `${grip}/${need}` }), says: rules.means(v, f, "caught") } : need === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ { n: will !== grip ? `${grip}→${will}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : {}), says: rules.means(v, f, "catch") };
     const more = this.drags(f.id) ? [] : [...(how.loosens === null ? [] : [how.loosens]), ...(this.besides_.get(f.id) ?? [])];
     // One that blocks for her has nothing on it: what is said of it stands before its number.
     // No ring stands round it, so that it is free next turn is said by an icon and not by a number of the ring.
@@ -2741,7 +2747,7 @@ export class Stage {
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     { const f = this.view === null ? undefined : foeOf(this.view, id); if (Number(f?.memo?.["blood"] ?? 0) > 0) this.owed = { ...this.p(id), at: this.now }; }
     /* a wall breaks as a wall does (niches.ts, blocks.ts) */ if (this.kindOf(id) !== HAS_WALL && slab?.kind !== HANGS) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); this.fruits.loosens(this.z, this.now, this.o.calm, (x) => herBack.at(x)); if (this.o.calm) return;
-    this.halt(HALT); const p = this.p(id); if (this.trial && slab?.kind !== HANGS) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
+    this.halt(HALT); const p = this.p(id); if (this.trial && slab?.kind !== HANGS && slab?.kind !== HAS_WALL) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
     for (const a of handsOn(this.view as Fight, id)) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; if (this.o.her.rests === true) /* the hull gives, and they are shut */ this.fists.set(a.id, this.now + 0.42); else this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
   }
   /** A block has come loose from Sentence: it is where it was in the wall, and as large (asked for so, 2026-12-24). */
@@ -3239,8 +3245,9 @@ export class Stage {
     // The end of her must not look like any other number (asked for so by the lead, 2026-12-22).
     const lost = end?.over === "lost";
     if (lost) { const cx = x + 78 * z, cy = y - 60 * z, c = t.createRadialGradient(cx, cy, 0, cx, cy, 92 * z); c.addColorStop(0, "rgba(255,52,34,.75)"); c.addColorStop(1, "rgba(255,40,30,0)"); t.fillStyle = c; t.beginPath(); t.arc(cx, cy, 92 * z, 0, 7); t.fill(); }
-    if (v.blood < this.pulse.blood) this.pulse.at = this.now; this.pulse.blood = v.blood; const beat = this.o.calm ? 0 : Math.exp(-6 * (this.now - this.pulse.at));
-    drop(t, x, y, 21 * z * (1 + 0.45 * beat), C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : C.chalk, "left"); const wide = t.measureText(`${v.blood}`).width;
+    const has = v.blood - this.returning(), beats = (since: number): number => (this.o.calm ? 0 : Math.exp(-6 * (this.now - since)));
+    if (has < this.pulse.blood) this.pulse.at = this.now; else if (has > this.pulse.blood && has < v.blood) this.pulse.back = this.now; this.pulse.blood = has; const beat = beats(this.pulse.at), back = beats(this.pulse.back);
+    drop(t, x, y, 21 * z * (1 + 0.45 * beat + 0.3 * back), C.wound); write(t, has, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : back > 0.05 ? C.good : C.chalk, "left"); const wide = t.measureText(`${has}`).width;
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     t.globalAlpha = this.legible;
     const was = this.rest?.state.blood ?? after;
@@ -3275,7 +3282,7 @@ export class Stage {
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
   private tells(s: Shown, before: Fight, after: Fight): void {
-    const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = /* there the box speaks */ leads() ? null : counts({ events, before, after });
+    const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = /* there the box speaks, and here the wall shows it */ leads() || walled(before) ? null : counts({ events, before, after });
     if (news !== null) this.left = { n, says: news.says, ms: comes(events, news.at, this.o.brief?.() === true, this.o.longer?.(before)), from: null, at: null };
   }
   private count(t: CanvasRenderingContext2D): void {
