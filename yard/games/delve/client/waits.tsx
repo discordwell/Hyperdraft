@@ -216,9 +216,12 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
   );
 }
 
-/** How he grew, in words, for the tooltip: nothing where he did not. */
-export const grewWords = (grew: AtBoss["grew"], who: ArrivalView, boss: string): string =>
-  grew === undefined || grew.was === null ? "" : `What your last Work woke made the ${who.name} waiting with ${boss} heavier: ${who.hp} health, not ${grew.was.hp}${who.rise > grew.was.rise ? `, and each hit ${who.rise} harder${grew.was.rise > 0 ? `, not ${grew.was.rise}` : ""}` : ""}.`;
+/** What the fight's last Work had already added to him, as a sentence behind another: nothing where it added none. */
+export function grewWords(grew: AtBoss["grew"], who: ArrivalView): string {
+  if (grew === undefined || grew.was === null) return "";
+  const rise = who.rise - grew.was.rise;
+  return ` What your last Work woke had already given it ${who.hp - grew.was.hp} health${rise > 0 ? ` and ${rise} to each hit` : ""}.`;
+}
 
 /** On the page after a fight: the boss's head, and he who waits with him. */
 export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number }) {

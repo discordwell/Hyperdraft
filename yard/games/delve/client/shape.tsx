@@ -104,12 +104,12 @@ export type AtNext = { readonly who: ArrivalView; readonly stops: readonly strin
 export type MapHeads = Readonly<Record<string, Waiting>>;
 
 /**
- * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
- * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
- * would then wait with the act's boss (`boss`), beside him who waits now, and his health after each press to come (`steps`).
+ * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
+ * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
+ * (`boss`), beside him who waits now.
  * `last`: the choice on the page is its last, and with it she leaves the face.
  */
-export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps" | "own"> & Pick<AtBoss, "boss" | "grew">;
+export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left" | "own"> & Pick<AtBoss, "boss" | "grew">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */

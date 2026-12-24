@@ -479,7 +479,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dig-on-pays",
       q: "What does digging on after a fight do?",
-      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. It steps in front of the boss on turn 2, or as soon as he has lost half his health.",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. You can dig on three times after a fight, until you have taken or skipped all it offers. The one who waits steps in front of the boss on turn 2, or as soon as he has lost half his health.",
       also: [
         "Should I dig on after a fight?",
         "What does Dig on do?",
