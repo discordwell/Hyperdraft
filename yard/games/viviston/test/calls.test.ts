@@ -31,11 +31,18 @@ function placesOf(id: string, box: DesignBox): readonly Rect[] {
   });
 }
 
-/** The head of whoever stands there cut free, or the whole of a painting that fills the page's left side: no word lies on that. */
+/** The head of whoever stands there cut free, all of them where they are seen whole, or the whole of a painting: no word lies on that. */
 function whoOf(id: string, box: DesignBox): readonly Rect[] {
-  const lay = CALLS[id]![box.form === "phone" ? "phone" : "desk"], { who } = lay, { box: on } = fitted(box, lay); if (who === undefined) return [];
-  const [x, y, w, h] = "to" in who ? [0, 0, who.to, on.size.h] : (([left, top] = onThem(who, who.turned === undefined ? [120, 0] : [420, 0]), k = who.at[2] / 1000) => [left, top, 300 * k, 300 * k])();
-  return [{ what: `${id}: who has come`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale }];
+  const lay = CALLS[id]![box.form === "phone" ? "phone" : "desk"], { who, too } = lay, { box: on } = fitted(box, lay);
+  return [who, too].flatMap((one) => {
+    if (one === undefined) return [];
+    const placed = (): readonly [number, number, number, number] => {
+      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
+      const k = one.at[2] / 1000; if (one.whole !== undefined) return [one.at[0], one.at[1], one.whole * k, 1000 * k];
+      const [left, top] = onThem(one, one.turned === undefined ? [120, 0] : [420, 0]); return [left, top, 300 * k, 300 * k];
+    };
+    const [x, y, w, h] = placed(); return [{ what: `${id}: who has come`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale }];
+  });
 }
 
 /** Its name and what is said of it, from the upper left corner of the page or from the edge of a painting. A third line of it lay under the first answer on a phone (2026-12-24). */
