@@ -203,7 +203,9 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   // A deed done more than once is counted beside the symbols: "0 of 8, or 1 of 3".
   const deed = s.goals.find((g) => g.goal === "deed");
   const times = deed === undefined || deed.goal !== "deed" || deed.count === 1 ? null : `${deed.done} of ${deed.count}`;
-  const progress = s.filled || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
+  // A man's own step that any symbol goes on says in its text how many lie there and how many are missing.
+  const onHim = s.goals.some((g) => g.goal === "symbols" && g.worth !== undefined);
+  const progress = s.filled || onHim || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.

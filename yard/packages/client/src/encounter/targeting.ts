@@ -2,7 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { CardUid, DrinkingView, EndTurnPlan, IfClearedView, Statuses } from "@yard/core";
+import type { CardUid, DrinkingView, EndTurnPlan, IfClearedView, Statuses, StepKey } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim, stopsOf } from "./answer.ts";
@@ -109,6 +109,14 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
   const out = new Map<number, number>();
   for (const o of session === null ? [] : options)
     for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "hp" && e.unit.unit === "enemy" && (options.length === 1 || e.unit.uid === o.target)) out.set(e.unit.uid, e.after);
+  return out;
+}
+
+/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour). */
+export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
+  const out = new Map<StepKey, number>();
+  const only = options.length === 1 ? options[0]! : null;
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "placed" && !e.optional) out.set(e.step, e.after);
   return out;
 }
 

@@ -9,7 +9,7 @@ import { SCHEMA, caseId, contentHash, createLog, favorId, gameForRun, initialRun
 import { wideStates } from "../../../protocol/test/truth/wide.ts";
 import { checkHeld, checkUndo, sessionAt } from "./held.ts";
 
-const FOUND = [90000007, 90000022, 93001246, 93001590, 93001911, 96000450];
+const FOUND = [90000007, 90000022, 93001246, 93001590, 93001911, 94000822, 96000450];
 
 describe("a card held over the room", () => {
   it("says what letting it go does, and taken back leaves every promise as it was", () => {

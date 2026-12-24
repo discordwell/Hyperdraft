@@ -8,6 +8,7 @@ import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
+import { idiv } from "../math.ts";
 import { cardDef, enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
 import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
@@ -529,6 +530,8 @@ export function quantity(
   const { base, per, of } = amount;
   if (equals(amount) && opts.things !== true) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
+  // One that starts late, the Ragman's interest: 2 on turn 4, 3 on turn 5.
+  if (of.count === "turn" && base < 0 && per > 0 && base % per === 0) return words(`${per}`, noun(per), after, `for each turn after turn ${idiv(-base, per)}`);
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;
 }
