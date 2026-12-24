@@ -26,17 +26,17 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Creatures on the bench grow large on the wall', at: '2026-12-24T06:21:34Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Look up any card without leaving the match', at: '2026-12-24T08:11:46Z' } },
+    news: { said: 'Hard sends a hurt Pokémon back in time', at: '2026-12-24T05:52:58Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'Choose one: you see both forms', at: '2026-12-24T06:05:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'A tutorial shows you your first two turns', at: '2026-12-24T06:07:52Z' } },
+    news: { said: 'The last blow of a match breaks the banner', at: '2026-12-24T08:44:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Look up any card without leaving the match', at: '2026-12-24T08:11:46Z' } },
+    news: { said: 'The last blow of a match breaks the die', at: '2026-12-24T08:44:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'Look up any card without leaving the match', at: '2026-12-24T08:11:46Z' } },
+    news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'The last blow of a match is seen close', at: '2026-12-24T06:54:24Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
@@ -54,7 +54,7 @@ const GAMES: readonly CardGame[] = [
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Their card keeps moving while you read it', at: '2026-12-23T18:55:41Z' };
+const SHARED: News = { said: 'Look up any card without leaving the match', at: '2026-12-24T08:46:40Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

@@ -140,11 +140,14 @@ class DraftTable(TableGame):
     def foresee(self, game: DraftGame, action: Action, seat: str) -> tuple[Result, bool]:
         """The move, and what it sets going if the other side lets it all happen: not sure where that side has a card
         and mana, or something on the table, to answer with, nor of "up to two" before the second is chosen."""
-        g, asked = game.g, []
+        g, asked, game.struck = game.g, [], None
+        fights = g.step in view.FIGHTING and bool(g.att)
 
         def hear(kind: str, _source: Optional[str], facts: dict[str, Any]) -> None:
             if kind == "unasked" and D.armed(g, facts["seat"], facts["window"]):
                 asked.append(facts["window"])
+            elif kind == "damage" and fights:
+                game.struck = view.struck(game, facts["strikes"])
 
         g.witness = hear
         try:
