@@ -1182,8 +1182,8 @@ export function intentLine(i: IntentView | null, hidden: boolean, justIn = false
   // What its next move does the row under these words shows (foe-moves.tsx).
   if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
   if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
-  if (i === null) return null;
-  if (i.hesitate) return LOST_LINE;
+  // A move with no effect (the Lamp-eater's Creep In) has no intent.
+  if (i === null || i.hesitate) return LOST_LINE;
   const none = nothingIn(i);
   if (none !== null) return none;
   const said = moveWords(i);
