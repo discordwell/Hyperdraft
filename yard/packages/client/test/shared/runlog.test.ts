@@ -154,6 +154,24 @@ describe("a run played in the client is recorded", () => {
     expect(offline.posted.map((c) => c.chunk)).toEqual([...offline.posted.map((c) => c.chunk)].sort((x, y) => x - y));
   });
 
+  // The site's service is deployed with the site and a game by itself: one from before the mark refuses a header that carries it.
+  it.each([["knows no mark", false], ["takes the mark", true]] as const)("a run on Regular arrives at a service that %s", async (_, knows) => {
+    const store = memoryStore();
+    const n = net();
+    const free = (body: string): boolean => (JSON.parse(body) as RunLogChunk).lines.some((l) => l.t === "head" && l.free === true);
+    const take = n.transport.post;
+    const b = box(store, { ...n, transport: { ...n.transport, post: (url, body) => (!knows && free(body) ? Promise.resolve(400) : take(url, body)) } });
+    const s = Session.newRun(noir, { seed: 4, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    for (let i = 0; i < 3; i++) s.act(s.obs().legal.at(-1)!.key);
+    expect(n.posted).toEqual([]);
+    s.abandon();
+    await b.flush();
+    const { free: mark, ...head } = s.recordLines()![0] as Extract<RunLogLine, { t: "head" }>;
+    expect(mark).toBe(true);
+    expect(lines(n.posted)).toEqual([knows ? { ...head, free: true } : head, ...s.recordLines()!.slice(1)]);
+    expect(b.queued()).toEqual([]);
+  });
+
   it("a host that takes no run logs (405) is asked once a page; the queue waits, and the game plays on", async () => {
     const store = memoryStore();
     const n = net();
