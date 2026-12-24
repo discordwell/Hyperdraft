@@ -16,7 +16,7 @@ let last: { readonly at: number; readonly much: number } | null = null;
 export function thuds(at: number, much: number): void { last = { at, much }; }
 
 /** How high the nearest hop, in their own heights, how far off nobody does, in his, how long one is in the air and how late the floor gets there, ms. */
-const HOPS = { high: 0.075, reaches: 2.4, ms: 210, late: 55 } as const;
+const HOPS = { high: 0.09, reaches: 5, ms: 230, late: 45 } as const;
 /** How high off the floor one is who stands `far` from him, in his heights. */
 export function hopAt(now: number, far: number): number {
   if (last === null) return 0;

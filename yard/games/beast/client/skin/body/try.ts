@@ -60,33 +60,37 @@ function plays(him: Figure, motion: MotionName, at: number, time = 1): void {
 /** Where all of him stands now: the picture goes with him. */
 const across = (him: Figure): number => him.root.getObjectByName("him")?.children[0]?.position.x ?? 0;
 
+/** Many small pictures on one page, each drawn by itself: his fur takes the width of a strand from the size of the picture he is drawn in. */
+function sheet(renderer: THREE.WebGLRenderer, wide: number, high: number, across: number, down: number): (k: number, row: number) => void {
+  const page = document.createElement("canvas"), dots = renderer.getPixelRatio();
+  Object.assign(page, { width: wide * across * dots, height: high * down * dots });
+  page.style.cssText = `display:block;width:${wide * across}px`;
+  renderer.setSize(wide, high);
+  renderer.setClearColor(0x22364a, 1);
+  renderer.domElement.replaceWith(page);
+  const pen = page.getContext("2d")!;
+  return (k, row) => pen.drawImage(renderer.domElement, k * wide * dots, row * high * dots, (wide - 1) * dots, (high - 1) * dots);
+}
+
 function all(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
   const only = asked.get("only")?.split(",") ?? null, names = NAMES.filter((n) => only === null || only.includes(n)), wide = 250, high = 250, per = Math.max(1, Math.floor(innerWidth / (wide * AT.length)));
-  const w = wide * AT.length * per, h = high * Math.ceil(names.length / per);
-  renderer.setSize(w, h);
-  renderer.setScissorTest(true);
+  const holds = renderer.domElement.parentElement!, lays = sheet(renderer, wide, high, AT.length * per, Math.ceil(names.length / per));
   him.root.rotation.y = THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
   names.forEach((motion, k) => AT.forEach((at, i) => {
     plays(him, motion, at);
-    const x = ((k % per) * AT.length + i) * wide, y = h - (Math.floor(k / per) + 1) * high, middle = across(him) * Math.cos(him.root.rotation.y), half = 0.95;
+    const middle = across(him) * Math.cos(him.root.rotation.y), half = 0.95;
     Object.assign(eye, { left: middle - (half * wide) / high, right: middle + (half * wide) / high, top: half + 0.3, bottom: -half + 0.3 });
     eye.updateProjectionMatrix();
-    renderer.setViewport(x, y, wide, high);
-    renderer.setScissor(x, y, wide - 1, high - 1);
-    renderer.setClearColor(0x22364a, 1);
     renderer.render(scene, eye);
+    lays((k % per) * AT.length + i, Math.floor(k / per));
   }));
-  const words = document.createElement("div");
-  words.textContent = names.map((n, k) => `${Math.floor(k / per) + 1}.${(k % per) + 1} ${n}`).join("   ");
-  renderer.domElement.after(words);
+  holds.append(names.map((n, k) => `${Math.floor(k / per) + 1}.${(k % per) + 1} ${n}`).join("   "));
 }
 
 /** His face as he makes each of them, as large as the title has it, and looking to either side. */
 function faces(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
-  const high = Math.floor(innerHeight / 2) - 4, wide = Math.floor(innerWidth / 5), half = Number(asked.get("half") ?? 0.3);
+  const high = Math.floor(innerHeight / 2) - 4, wide = Math.floor(innerWidth / 5), half = Number(asked.get("half") ?? 0.3), holds = renderer.domElement.parentElement!, lays = sheet(renderer, wide, high, 5, 2);
   const shows: Partial<Record<(typeof FACES)[number] | "left" | "right" | "up", Face>> = { ...Object.fromEntries(FACES.map((name) => [name, name === "wink" || name === "blink" ? { ...faceAs("grin"), [name]: 1 } : faceAs(name as Mouth)])), left: { ...faceAs("grin"), aside: -0.6 }, right: { ...faceAs("grin"), aside: 0.6 }, up: { ...faceAs("oh"), up: 0.35 } };
-  renderer.setSize(wide * 5, high * 2);
-  renderer.setScissorTest(true);
   him.root.rotation.y = THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
   Object.entries(shows).forEach(([name, face], k) => {
     him.animate(0, 0, 0);
@@ -95,15 +99,12 @@ function faces(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Ort
     const at = him.face!.getWorldPosition(new THREE.Vector3());
     Object.assign(eye, { left: at.x - (half * wide) / high, right: at.x + (half * wide) / high, top: at.y + half, bottom: at.y - half });
     eye.updateProjectionMatrix();
-    const x = (k % 5) * wide, y = high * (1 - Math.floor(k / 5));
-    renderer.setViewport(x, y, wide, high);
-    renderer.setScissor(x, y, wide - 1, high - 1);
-    renderer.setClearColor(0x22364a, 1);
     renderer.render(scene, eye);
+    lays(k % 5, Math.floor(k / 5));
     const words = document.createElement("div");
     words.textContent = name;
-    words.style.cssText = `position:absolute;left:${x + 8}px;top:${Math.floor(k / 5) * high + 6}px`;
-    renderer.domElement.after(words);
+    words.style.cssText = `position:absolute;left:${(k % 5) * wide + 8}px;top:${Math.floor(k / 5) * high + 6}px`;
+    holds.append(words);
   });
 }
 

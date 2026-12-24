@@ -25,7 +25,8 @@ import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
 import { wantBody } from "./body/files.ts";
 import { bodyNow, hasBody, onBody, type Heeds } from "./body/man.ts";
-import { aimed, startled, startles, winks, winksAt, type Place as Spotted } from "./body/aims.ts";
+import { aimed, startled, startles, winks, type Place as Spotted } from "./body/aims.ts";
+import { looksRound, type Seen } from "./body/heeds.ts";
 import { LANDS_HARD, hopAt, thuds } from "./thud.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -63,7 +64,7 @@ const show = {
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
-const IN_A_FIGHT = { size: 0.93, right: 0.125 };
+const IN_A_FIGHT = { size: 0.93, right: 0.165 };
 
 /**
  * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the
@@ -166,19 +167,6 @@ export function roomOf(scene: CagedScene): Room {
   });
   return { cage, end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92), others };
 }
-/** What a door pays that is worth a wink, as much as three heads in one cell do; and how long after it he has the time, a boss's door later (../last-door.ts), ms. */
-const MUCH = 9, WINKS = { plain: 950, boss: 2100 } as const;
-/** What the room had in it at the last look: a thing that is new in the same fight has just come in, and a door that is new has just been paid. */
-type Seen = { readonly room: string; readonly who: readonly string[]; readonly doors: number };
-function looksRound(was: Seen | null, scene: CagedScene): Seen {
-  const who = scene.figures.filter((f) => f.kind === "fighter" && f.id !== "hero").map((f) => f.id as string), doors = scene.doors ?? [], now = performance.now();
-  if (was !== null && was.room === scene.backdrop && scene.quiet === undefined) {
-    const came = who.find((id) => !was.who.includes(id));
-    if (came !== undefined && was.who.length > 0) startles(now, came);
-    if (doors.length > was.doors && doors.slice(was.doors).some((n) => n >= MUCH)) winksAt(now + (scene.lights === "low" ? WINKS.boss : WINKS.plain));
-  }
-  return { room: scene.backdrop, who, doors: doors.length };
-}
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   won = (props.scene as CagedScene).won ?? null;
@@ -190,7 +178,7 @@ export function Theatre(props: StageProps) {
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const seen = useRef<Seen | null>(null);
-  useEffect(() => { seen.current = looksRound(seen.current, props.scene as CagedScene); }, [props.scene]);
+  useEffect(() => { seen.current = looksRound(seen.current, props.scene as CagedScene, performance.now()); }, [props.scene]);
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
   return (
     <>

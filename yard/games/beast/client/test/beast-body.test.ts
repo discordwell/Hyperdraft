@@ -9,10 +9,13 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { open, wanting } from "../../../../packages/shell/node/figures.ts";
 import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { ACTS, FALLS, REARS, SITS, SITS_THERE, THUMB, WON, keyOf } from "../skin/acts.ts";
+import { since, startled, startles, winks, winksAt } from "../skin/body/aims.ts";
 import { BONES } from "../skin/body/bones.ts";
 import { FACES, HOLDS, MOUTHS, blinksAt, faceClock, type Does, type Face } from "../skin/body/faces.ts";
+import { MUCH, WINKS, looksRound, type Looked } from "../skin/body/heeds.ts";
 import { bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
 import { makeCast } from "../skin/cast.ts";
@@ -229,13 +232,43 @@ describe("his face", () => {
   });
 });
 
+describe("what of the room his face answers to", () => {
+  const one = (id: string, kind = "fighter"): StageFigure => ({ id, kind, art: "enemy/x", faces: "left", feet: { x: 0, y: 0 }, height: 100, weight: "medium", dark: false }) as unknown as StageFigure;
+  const room = (who: readonly string[], doors: readonly number[] = [], lights?: "low"): Looked => ({ figures: [one("hero"), ...who.map((id) => one(id))], backdrop: "cells" as Looked["backdrop"], doors, ...(lights === undefined ? {} : { lights }) });
+  afterEach(() => { startles(-1e9); winksAt(-1e9); });
+
+  it("starts at what comes in, and not at who stood there as the page was opened, nor at the first of a fight", () => {
+    startles(-1e9);
+    const first = looksRound(null, room(["e1", "e2"]), 1000), empty = looksRound(null, room([]), 1000);
+    looksRound(empty, room(["e1"]), 1100);
+    expect(since(startled()!.at, 1200)).toBeGreaterThan(1000);
+    looksRound(first, room(["e1", "e2", "e3"]), 1100);
+    expect(startled()).toEqual({ who: "e3", at: 1100 });
+  });
+
+  it("winks for a door that paid as much as three heads do, once, later after a boss, and not for one that was shut before", () => {
+    winksAt(-1e9);
+    const poor = looksRound(looksRound(null, room(["e1"]), 1000), room([], [4]), 1100);
+    expect(winks()).toBe(-1e9);
+    const rich = looksRound(poor, room([], [4, MUCH]), 2000);
+    expect(winks()).toBe(2000 + WINKS.plain);
+    looksRound(rich, room([], [4, MUCH]), 5000);
+    expect(winks()).toBe(2000 + WINKS.plain);
+    looksRound(rich, room([], [4, MUCH, 16], "low"), 6000);
+    expect(winks()).toBe(6000 + WINKS.boss);
+    winksAt(-1e9);
+    looksRound(null, room([], [25]), 7000);
+    expect(winks()).toBe(-1e9);
+  });
+});
+
 describe("his weight", () => {
   it("has the near hop higher than the far, a little later the further off, and nobody for long", () => {
     thuds(1000, 1);
     const most = (far: number): readonly [high: number, when: number] => Array.from({ length: 60 }, (_, i) => [hopAt(1000 + i * 10, far), i * 10] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
     expect(most(0.5)[0]).toBeGreaterThan(most(1.5)[0]);
     expect(most(0.5)[1]).toBeLessThan(most(1.5)[1]);
-    expect(most(3)[0]).toBe(0);
-    for (const far of [0, 1, 2]) expect(hopAt(1500, far)).toBe(0);
+    expect(most(6)[0]).toBe(0);
+    for (const far of [0, 1, 2]) expect(hopAt(1600, far)).toBe(0);
   });
 });
