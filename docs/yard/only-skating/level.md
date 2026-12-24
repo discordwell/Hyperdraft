@@ -262,7 +262,7 @@ these decks did.
 - *Whoever steps in in Act 2's ordinary rooms on Hard hitting as hard as on the road* (`STEPS_IN` 1.5 for 0.4, 24 December). Meant
   for the fights that are over before anybody's second move. It cost whoever chose their cards as much as the first ten: 14.5
   health for 11.4, and 32.1 for 29.4 (24 meetings each). At 3 it was 23.8 and 39.5. Real decks from Suet's door, in four of the
-  rooms: 1.6 for 1.0 with a starting deck, 4.2 for 3.1 with a chosen one. Everybody clears a room a turn, so everybody meets it.
+  rooms: 1.6 for 1.0 with a small one (no card taken after a fight, most of its tricks bought), 4.2 for 3.1 with a chosen one. Everybody clears a room a turn, so everybody meets it.
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
   So the rooms stayed and the hits came down, the foes' own turns most.
 - *The lord with floors of 1,700, 2,400 and 3,400.* None of ten careful runs got past him. Longer is dearer for a middling
