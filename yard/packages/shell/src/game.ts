@@ -2526,8 +2526,8 @@ export type GameClient<G extends GameShape> = {
    * `sort.observation`, without which the way back's list is one line, "Now".
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
-  /** The glyph of each kind of stop, as on the game's map of that act: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
-  readonly stopGlyphs?: (act?: number) => Readonly<Record<string, string>>;
+  /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts); a game whose signs change with the act hands them to `stoodAt` in its own `stood`. Absent: the glyph named as the kind is, where there is one. */
+  readonly stopGlyphs?: () => Readonly<Record<string, string>>;
   /**
    * The way back's list (ui/WayBack.tsx). By form, in design px: how wide it is, how high a line of it at the least, and how
    * much of the page's top it leaves free; its look and its lines' are the game's sheet's (`[data-region="way-back"]`).
