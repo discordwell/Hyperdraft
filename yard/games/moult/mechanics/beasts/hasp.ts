@@ -2,7 +2,7 @@
 
 import type { CardId, EncSim, EnemyId, EnemyState } from "../../../../packages/core/src/index.ts";
 import {
-  actionId, applyStatus, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyMaxHp, heldBy, isFavor, loseBlock, pushEffect, raiseFallen, showMove, takeCard, toDiscard,
+  actionId, applyStatus, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyMaxHp, heldBy, isFavor, loseBlock, loseHp, pushEffect, raiseFallen, showMove, takeCard, toDiscard,
 } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, holdsNow, movesNow } from "../moult.ts";
@@ -35,7 +35,9 @@ export type HaspRule =
   | { readonly is: "door"; readonly on: string; readonly each: number; /** What each card puts on the blow through the gap. */ readonly gap?: number }
   /** `drops`: what it has to lose in a turn to drop them, or null for one that never does. */
   | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
-  | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number };
+  | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number }
+  /** Each of her moves names the Shell she is to have on as her next turn ends (the deed `names`). */
+  | { readonly is: "measures"; /** Who does it, where it is not the Upholsterer herself. */ readonly who?: string };
 
 /** It has lost its head and walks on. */
 const headless = (es: EncSim, s: At["s"], e: EnemyState): boolean => ruled(es, e, "walks") && s.beasts.foes[e.uid]?.in === true;
@@ -67,6 +69,9 @@ function found(a: At): void {
   s.beasts.sham ??= mine.in;
   say(a, mine.in ? "sham" : "real", 1, mine.in ? "The claw is empty." : "The claw is real.");
 }
+
+/** The Shell somebody has named for the end of this turn of hers, and who; null where nobody has. */
+export const measureIn = (a: At): { readonly foe: EnemyState["uid"]; readonly n: number } | null => (ruled(a.es, a.e, "measures") && a.mine.in ? { foe: a.e.uid, n: a.mine.n } : null);
 
 /** What she reddens as this turn ends. */
 const reddens = (a: At, r: { readonly per: number }): number => 1 + Math.floor(a.es.enc.player.block / r.per) + a.mine.more;
@@ -308,6 +313,21 @@ export const HASP: Table<HaspRule> = {
     marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends. When it rakes the fire, each does 1 to you.` }],
     worth: (a) => -1.2 * a.mine.n - 3 * a.mine.more,
   },
+  // in: an amount stands for the end of this turn; n: which.
+  measures: {
+    // The lead's sentence, word for word (2026-12-24).
+    words: { name: "Names an amount", says: ({ who = "She" }) => `${who} names an amount of Shell for the end of your next turn. Whatever you have above it or below it, you lose in health.` },
+    dusk(a) {
+      if (!a.mine.in) return;
+      const off = Math.abs(a.es.enc.player.block - a.mine.n);
+      a.mine.in = false;
+      say(a, off === 0 ? "fits" : "misfit", off, off === 0 ? "It fits." : null);
+      if (off > 0) loseHp(a.es, PLAYER, off, { src: "enemy", enemy: a.e.uid });
+    },
+    marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `Have ${a.mine.n} Shell on as this turn ends.` }] : []),
+    // She has a turn to come nearer.
+    worth: (a) => (a.mine.in ? -0.3 * Math.abs(a.es.enc.player.block - a.mine.n) : 0),
+  },
 };
 
 const ordinal = (n: number): string => (["sixth", "seventh", "eighth", "ninth", "tenth"][n - 6] ?? `${n}th`);
@@ -401,5 +421,10 @@ export const HASP_DEEDS = {
     },
   },
   listens: { says: () => "next turn each card counts for two" },
+  names: {
+    says: (n) => `names ${n} Shell for your next turn`,
+    now: (a, n) => Math.min(n, holdsNow(a.s)),
+    does(a, now) { Object.assign(a.mine, { n: now, in: true }); say(a, "names", now, null); },
+  },
   rakes: { says: (n) => `you gain ${n} Red`, does(a, now) { a.mine.n += now; say(a, "rakes", now, null); } },
 } satisfies Record<string, DeedOf>;
