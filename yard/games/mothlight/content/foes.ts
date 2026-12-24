@@ -188,7 +188,9 @@ const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 // It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
 const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);
-const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
+// Under half its health it strikes twice, and that was 76 damage on Hard, to 64 health: with it this one ended 9 of the 11 runs that came to it,
+// and the other two 9 of 27 (the strongest test player on the bold road, 2026-12-24).
+const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(13)], ["Scrabble", hit(7, 2)]);
 const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
   ["Slam", hit(22)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
