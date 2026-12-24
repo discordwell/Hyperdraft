@@ -1,7 +1,7 @@
 // The run by itself, with Books of its own: no game stands behind these.
 
 import { describe, expect, test } from "vitest";
-import { type Book, carried, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, printOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
+import { type Book, carried, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, printOf, rows, type Run, runOf, type RunState, undoSpan } from "../src/index.ts";
 import * as own from "./own-places.ts";
 import * as least from "./ten-lines.ts";
 import { find, press, wander } from "./wander.ts";
@@ -88,6 +88,27 @@ describe("a Book with every part", () => {
       expect(ask.cards!.length).toBeGreaterThanOrEqual(3);
       expect(s.artifacts.length - from.artifacts.length).toBe(rank === "hard" && ask.gained !== null ? 1 : 0);
     }
+  });
+
+  // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
+  test("what is bought and removed in a shop shows nothing new, nor does leaving it, and one press of UNDO takes each back whole", () => {
+    const shop = find(whole.run, (s) => s.place.at === "shop" && s.asks.length === 0 && ["buy", "remove"].every((w) => whole.run.legal(s).some((a) => a.do === w)) && s.gold > 200);
+    const bought = whole.run.legal(shop).find((a) => a.do === "buy" && a.ware === "cards")!.key;
+    const card = whole.run.legal(press(whole.run, shop, bought, "remove")).find((a) => a.do === "pick")!.key;
+    const keys = [bought, "remove", "back", "remove", card, "leave"], stood = [shop];
+    for (const k of keys) {
+      const r = whole.run.step(stood.at(-1)!, k);
+      if (!r.ok) throw new Error(r.why);
+      expect([k, r.reveals]).toEqual([k, false]);
+      stood.push(r.state);
+    }
+    const back: string[] = [];
+    for (let left = keys; left.length > 0; ) {
+      const { steps, named } = undoSpan(left);
+      back.push(left[named]!);
+      left = left.slice(0, left.length - steps);
+    }
+    expect(back).toEqual(["leave", "remove", bought]);
   });
 
   test("an event that was promised is the first of the next act, and one that needs a promise never comes without", () => {

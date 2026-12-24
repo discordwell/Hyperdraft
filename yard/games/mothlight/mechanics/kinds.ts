@@ -71,8 +71,8 @@ export type Rule =
   | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle"
   /** A cost of 0 comes up to 1. What the turn's end throws away burns, for Flame. Half your Flame goes as a turn starts. */
   | "ballast" | "grate" | "glass"
-  /** Foes come with a fifth of their health gone. Your Block stays. */
-  | "wreck" | "chain";
+  /** Foes come with a fifth of their health gone. Your Block stays. While the energy counts as 1, a card's hits gain your Flame once more. */
+  | "wreck" | "chain" | "bullseye";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };
