@@ -214,7 +214,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
     const at = (moving ? where(f.id) : null) ?? { x: f.feet.x, y: f.feet.y, height: f.height };
-    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, bare: f.bare === true };
+    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, bare: f.bare === true, ...(f.rides === undefined ? { row: at.y } : {}) };
   };
   const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
   /** A figure in its place, its ride left out. */
@@ -293,7 +293,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       bearing.falls(b.who);
       // One she ran into is in pieces already.
       if (b.by !== undefined && !falls.has(b.who)) {
-        const goes = t + (b.after ?? 0), row = ground();
+        const goes = t + (b.after ?? 0), row = figure(b.who)?.y ?? ground();
         falls.goes(b.who, arts.get(b.who) ?? "", goes, railNow());
         lost.lets(b.who, goes, row, view.right, () => travel.way * goesBy(row, { rail: running.rail, height: view.height, scale: k }), k);
       }

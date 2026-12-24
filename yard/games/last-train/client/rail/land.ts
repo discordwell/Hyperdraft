@@ -540,17 +540,20 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
   };
 }
 
+/** The row of the track that those who roll beside the train run on, infinity where nobody does. It lies on the ground, whatever lifts one of them off it. */
+export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
+  Math.min(...g.standing.flatMap((f) => {
+    const down = railUnder(f.art);
+    return down === null || f.row === undefined || f.row <= g.rail + 40 ? [] : [f.row + down];
+  }));
+
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
 function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
   let empty = Number.POSITIVE_INFINITY;
   return (g: Going): number => {
-    let under = Number.POSITIVE_INFINITY;
-    for (const f of g.standing) {
-      const down = railUnder(f.art);
-      if (down !== null && f.y > g.rail + 40) under = Math.min(under, f.y + down);
-    }
+    const under = trackUnder(g);
     const rolls = Number.isFinite(under);
     empty = rolls ? 0 : empty + g.dt;
     // Regression (a film with the motion off, 2026-12-24): it was gone in one frame from under a boss's wreck.

@@ -208,11 +208,13 @@ describe("a carriage torn off", () => {
     const crane = "e2" as FigureId;
     lost.holds({ [crane]: ["vehicle/car_brace"] }, false);
     const layer = new Container();
-    const hangs = (t: number) => lost.dress(crane, { art: "enemy/hook_car", pose: "hit", w: 400, h: 220 }, layer, t, true, 0);
-    hangs(0);
+    const hangs = (pose: string) => lost.dress(crane, { art: "enemy/hook_car", pose, w: 400, h: 220 }, layer, 0, true, 0);
+    hangs("idle");
     let way = 0;
     lost.lets(crane, 1000, 400, 700, () => way, 1);
     lost.draw(990, true);
+    // Struck, its hook is flung up for the frame before it goes.
+    hangs("hit");
     const [load] = lost.front.children;
     expect(load!.visible).toBe(false);
     const ys: number[] = [];
@@ -222,7 +224,8 @@ describe("a carriage torn off", () => {
     }
     // It comes off where it hung, not in one step.
     const steps = ys.slice(1).map((y, i) => Math.abs(y - ys[i]!));
-    expect([ys[0]! > 60, ys[0]! < 180, Math.max(...steps) < 15]).toEqual([true, true, true]);
+    expect(ys[0]).toBeGreaterThan(0.77 * 220);
+    expect(Math.max(...steps)).toBeLessThan(15);
     const lies = ys.at(-1)!;
     expect(lies).toBeGreaterThan(330);
     expect(Math.max(...ys)).toBeLessThanOrEqual(400);

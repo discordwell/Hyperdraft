@@ -21,6 +21,7 @@ import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
+import { trackUnder } from "../rail/land.ts";
 import type { Going } from "../rail/parts.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { Travel } from "../rail/travel.ts";
@@ -139,6 +140,17 @@ describe("the handcar of a man on the line", () => {
     const hit = step({ x: 718, y: 520 }, 160)!;
     expect(hit.x).toBeGreaterThan(716);
     expect(hit.dip).toBe(0);
+  });
+
+  // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
+  it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
+    const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
+    const on = trackUnder({ standing: [stands], rail: 330 });
+    expect(on).toBeGreaterThan(520);
+    expect(trackUnder({ standing: [{ ...stands, y: 470 }], rail: 330 })).toBe(on);
+    // On his way up to her train he has no place on the ground any more, and no rail is laid under him.
+    const { row: _, ...leaps } = { ...stands, y: 380 };
+    expect(trackUnder({ standing: [leaps], rail: 330 })).toBe(Number.POSITIVE_INFINITY);
   });
 
   // Regression (films, 2026-12-24): it stood ready on its rail while the Devil was still in the air.

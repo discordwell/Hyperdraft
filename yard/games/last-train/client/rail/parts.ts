@@ -17,7 +17,7 @@ import type { Loop, Stride } from "./strides.ts";
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
-export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean };
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean; /** The row of the ground he stands on, whatever lifts him off it; none for one on the train or on his way up to it. */ readonly row?: number };
 
 /**
  * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the

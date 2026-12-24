@@ -273,30 +273,26 @@ export class Lost {
    * Regression (a film, 2026-12-24): it was gone in one frame as the crane went.
    */
   lets(crane: FigureId, t: number, ground: number, right: number, way: () => number, k: number): void {
+    // Where it hangs now: struck, the crane is drawn with its hook flung up, and the frame after that it is in pieces.
+    const hook = this.hooks.get(crane);
+    if (hook === undefined) return;
     (this.held.get(crane)?.arts ?? []).forEach((art, i) => {
       const o = this.outlines.of(art);
       if (o === null) return;
       const { art: p } = o;
-      let from: { readonly x: number; readonly y: number; readonly size: number; readonly half: number; readonly falls: number } | null = null;
+      const { x, y, size, turn } = hangs(p, hook, i);
+      const half = (size * (p.bottom - p.top)) / 2;
+      const down = Math.max(0, ground - half - y);
+      const falls = Math.sqrt(down / (GRAVITY * k));
       let went: number | null = null;
-      this.fly(p.texture, 1, this.front, t, Number.POSITIVE_INFINITY, (s, now) => {
-        const hook = this.hooks.get(crane);
-        if (from === null) {
-          if (hook === undefined) return false;
-          const { x, y, size } = hangs(p, hook, i);
-          const half = (size * (p.bottom - p.top)) / 2;
-          from = { x, y, size, half, falls: Math.sqrt(Math.max(0, ground - half - y) / (GRAVITY * k)) };
-          s.anchor.set((p.left + p.right) / 2 / p.texture.width, (p.top + p.bottom) / 2 / p.texture.height);
-          s.scale.set(size);
-        }
-        const { x, y, half, falls } = from;
+      this.fly(p.texture, size, this.front, t, Number.POSITIVE_INFINITY, (s, now) => {
         const [u, jumps] = [now - t, over(now, t + falls, JUMPS.ms)];
         if (jumps > 0) went ??= way();
         const gone = went === null ? 0 : way() - went;
-        s.position.set(x + gone + JUMPS.along * k * out(jumps), jumps === 0 ? y + GRAVITY * k * u * u : ground - half - 4 * JUMPS.high * k * jumps * (1 - jumps));
-        s.rotation = jumps === 0 ? HUNG + 0.1 * i + (JUMPS.lands - HUNG) * over(now, t, falls) : JUMPS.lands + (JUMPS.lies - JUMPS.lands) * jumps;
+        s.position.set(x + gone + JUMPS.along * k * out(jumps), jumps === 0 ? y + GRAVITY * k * u * u : y + down - 4 * JUMPS.high * k * jumps * (1 - jumps));
+        s.rotation = jumps === 0 ? turn + (JUMPS.lands - turn) * over(now, t, falls) : JUMPS.lands + (JUMPS.lies - JUMPS.lands) * jumps;
         return x + gone < right + 4 * half;
-      });
+      }).anchor.set((p.left + p.right) / 2 / p.texture.width, (p.top + p.bottom) / 2 / p.texture.height);
     });
   }
 
