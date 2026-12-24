@@ -85,6 +85,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   ledge_hog: ["grinds"],
   gazelle_flip: ["kinds", "onBar"],
   impossible: ["tricksInLine"],
+  one_of_these_days: ["tricksInLine"],
   whiplash_claim: ["lost"],
   salad_grind: ["kinds"],
   bluntslide: ["before"],
@@ -178,7 +179,7 @@ describe("scales: what each card the line fires grows with", () => {
     const g = await pack();
     const cardOf = (k: CardKey): CardDef => g.content.cards[card(k)]!;
     for (const k of CARD_KEYS) expect([k, lineScales(g, cardOf(k))]).toEqual([k, (GROWS[k] ?? []).map(scaleOf)]);
-    expect(CARD_KEYS.filter((k) => lineScales(g, cardOf(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
+    expect(CARD_KEYS.filter((k) => cardOf(k).rarity !== "special" && lineScales(g, cardOf(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
   });
 
   it("the pack: read as the gate reads it, every statement agrees with its card's words, and mechanic.scales and mechanic.scales-said pass", async () => {
