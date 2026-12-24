@@ -27,12 +27,14 @@ export const RAISED = { desk: 7, phone: 3 } as const;
 
 const EDGE = `1.5px solid ${INK.key}`;
 
-/** The tiers a lifter gives now. */
-export const GivesTag = (props: { readonly uid: number; readonly n: number; readonly phone: boolean }) => (
-  <span data-gives={props.uid} aria-hidden="true" className="display" style={{ display: "inline-grid", placeItems: "center", height: props.phone ? 16 : 25, padding: props.phone ? "0 3px" : "0 6px", borderRadius: props.phone ? 4 : 6, border: EDGE, background: INK.moss, color: INK.key, fontSize: props.phone ? 13 : READ + 4, lineHeight: 1, whiteSpace: "nowrap" }}>
-    {`+${props.n}`}
+/** A number to her gain, on the ledge's own colour. `attrs`: what the page knows it by. */
+export const MossTag = (props: { readonly says: string; readonly phone: boolean; readonly attrs: Readonly<Record<`data-${string}`, number>> }) => (
+  <span {...props.attrs} aria-hidden="true" className="display" style={{ display: "inline-grid", placeItems: "center", height: props.phone ? 16 : 25, padding: props.phone ? "0 3px" : "0 6px", borderRadius: props.phone ? 4 : 6, border: EDGE, background: INK.moss, color: INK.key, fontSize: props.phone ? 13 : READ + 4, lineHeight: 1, whiteSpace: "nowrap" }}>
+    {props.says}
   </span>
 );
+/** The tiers a lifter gives now. */
+export const GivesTag = (props: { readonly uid: number; readonly n: number; readonly phone: boolean }) => <MossTag says={`+${props.n}`} phone={props.phone} attrs={{ "data-gives": props.uid }} />;
 
 /** What a lifter's own number says: which card it raises, or how many, and by how much (as asked, 2026-12-23: each mark has its words). */
 export function givesWords(uid: number, lifts: CourseTurn["lifts"], nameOf: (uid: number) => string): { readonly title: string; readonly line: string } {

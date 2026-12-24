@@ -50,7 +50,7 @@ import { HurdleSays } from "./stage/Hurdle.tsx";
 import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { ShellAway } from "./stage/NextShell.tsx";
 import { awayAt, roomOf } from "./stage/reach.ts";
-import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
+import { Dragged, OVER_A_FOE, takenUp } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { EntrySpot, Measure } from "./hand/lay.ts";
 import { AGAIN, AT_A_FOE, TIGHT, layDrawn, namedTo, slipIn, tooDear } from "./hand/lay.ts";
@@ -711,6 +711,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).
         table={{ rect: l.ground, says: "the field", ...(picked === undefined ? {} : { line: `Press to play ${nameOf(picked.face)}.` }) }}
         places={choice !== null ? [{ name: GIVEN, says: "the field", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        ghost={(card, press, seen) => takenUp(card, spots[cards.findIndex((c) => c.uid === card.uid)] ?? null, press, seen, phone, letters)}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
       {/* The question stands over the button that answers it, clear of every plate. */}

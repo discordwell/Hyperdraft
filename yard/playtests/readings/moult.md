@@ -1,10 +1,10 @@
-# Moult: the same five starts by hand on Hard (4bee470cfa), read by 07:52 UTC on 24 December 2026
+# Moult: the same five starts by hand on Hard (74c7c135e8), read by 10:16 UTC on 24 December 2026
 
-- **A strong human wins most runs on Hard.** Four of five were won, with 52 to 74 health left. On the build before all five were.
-- **Perkin Loy as your squire can end a run now.** Four met him. One went down on turn 5 to the old claw, 44 twice, with no Shell on; the others paid 3, 6 and 11 health.
-- **Loy's first hit has more answers than the sign says.** Feeding Loy an old shell or a limb stops the whole turn. Shut Him In It, Through His Legs, Feel It Tomorrow and Don't Let It Set help too.
-- **Loy in four shells is still free:** 74 health in and out, in 13 turns. Out in the open Loy does not know you, and a miss works there.
-- **Who comes in during a fight of Act 3 now strikes at once, and nobody found it unfair.** The line that tells it names who comes and not how hard the blow is.
-- **The mild hard fights are the Slater and the Queue.** Over three waves nobody came out of the Slater more than 2 health poorer, and eleven of thirteen came out of the Queue no poorer than they went in.
-- **What to change first:** the number of the newcomer's blow beside who comes in, and the sign under Loy. Then the Slater and the Queue.
-- How: five readers, each playing one run card by card on the starts of the page before. Nobody drew the Dor or the Victualler. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **A strong human wins nearly every run on Hard.** All five were won, one of them with 20 health left. On the build before it was four of five.
+- **The Slater asks something every turn now.** It strikes on each, so a turn goes into its Shell or into yours. Break its Shell before it sheds, or what is left becomes its Might. Feed it after your moult and not before.
+- **Loy's first hit is a blow to be ready for.** Shell, a limb fed to Loy or Through His Legs answers it. Most turns would have been played the same without the rule. One moult on no Shell cost 44.
+- **The Queue asks for an order.** Fell the smallest first, since only smaller ones move up. Its first turn asks nothing: three of its men only step up.
+- **Four rooms of Act 1 that asked nothing ask something now** (5ebccb3950, live since 10:03). Watchman and Squire is the dearest of them. Still for nothing: Squire and Pismires, the Lousy Watchman, the Trap-jaw alone, Sexton and Ked.
+- **The Hornet is the light boss of Act 1.** It takes 2 health where the others take 6 to 12, and Forty-legs ends one deck in six.
+- **What to change first:** the Hornet, then the first turn of the Queue.
+- How: five readers, each playing one run card by card on the starts of the page before; nobody met the Hornet or the Dor. The live build was then met by the game's own strongest player: 24 starts, every Act 1 fight before the same decks. Nobody has played it by hand yet. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

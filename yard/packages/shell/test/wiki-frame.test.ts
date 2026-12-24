@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import { few, listWide } from "../src/wiki/frame/bits.tsx";
-import { madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
-import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
+import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
+import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
-import { stoodBack } from "../src/wiki/room.ts";
+import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -94,6 +94,29 @@ describe("an answer beside a thing", () => {
     expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");
     expect(nowSaid(thing("Fire burns"), "Fire: Fire burns. It does.")).toBeNull();
     expect(nowSaid(null, "Fire")).toBeNull();
+  });
+});
+
+describe("a phone held upright", () => {
+  const phone = { w: 390, h: 844 };
+  it("has a form of its own, whatever its host takes it for, and nothing else has", () => {
+    expect([phone, { w: 430, h: 932 }, { w: 360, h: 740 }].map((box) => wikiForm(box, "phone"))).toEqual(["tall", "tall", "tall"]);
+    expect([wikiForm({ w: 844, h: 390 }, "phone"), wikiForm({ w: 1440, h: 900 }, "desk"), wikiForm({ w: 600, h: 700 }, "desk"), wikiForm({ w: 768, h: 1024 }, "desk")]).toEqual(["phone", "desk", "desk", "desk"]);
+  });
+
+  it("keeps the page under the wiki whole between the line and the foot, and in the foot while something is read", () => {
+    const { line, foot } = ROOM.tall, table = stoodBack("table", phone, "phone"), rail = stoodBack("rail", phone, "phone");
+    expect([table.y >= line, table.y + phone.h * table.k <= phone.h - foot, table.x >= 0, table.x + phone.w * table.k <= phone.w]).toEqual([true, true, true, true]);
+    expect([rail.y > phone.h - foot, rail.y + phone.h * rail.k < phone.h, Math.round(phone.h * rail.k)]).toEqual([true, true, holeOf(phone, "phone")]);
+  });
+
+  it("has the short answer on the foot or hung from the line, where the thing it explains stays in sight", () => {
+    const { line, foot } = ROOM.tall, low = phone.h - foot;
+    expect(sheetAt(box(40, 200, 120, 150), 300, phone)).toMatchObject({ y: low - 300, hangs: false });
+    expect(sheetAt(box(40, 620, 70, 120), 300, phone)).toMatchObject({ y: line, hangs: true });
+    // Higher than the room beside the thing: as high as that, and the rest is slid to.
+    const long = sheetAt(box(40, 200, 120, 200), 700, phone);
+    expect([long.hangs, long.y > 400, long.y + long.most]).toEqual([false, true, low]);
   });
 });
 
@@ -203,6 +226,28 @@ describe("a list of the wiki's", () => {
     }
     expect(listWide(316, 168, false)).toBeGreaterThan(168);
     expect(listWide(2000, 168, false)).toBeLessThanOrEqual(168 * 1.25);
+  });
+});
+
+describe("entries of one name", () => {
+  const foe = (id: string, act: number, health: string, beside?: string) => ({ id, name: "Diver", act, role: "plain", health: { regular: health }, rule: "It dives.", fights: [], ...(beside === undefined ? {} : { beside }) });
+  const card = (id: string, text: string) => ({ id, name: "Plumb", kind: "x", tiers: [{ text: [{ text }] }] });
+  const apart = (e: object): readonly string[] => {
+    const w = madeOf({ ...noEntries({ id: "x", title: "X" }), ...e } as unknown as Entries);
+    return [...w.at.keys()].map((to) => apartIn(w, [...w.at.keys()], false).get(to) ?? "");
+  };
+
+  it("are told apart by the act, by what the game says of them, by their health, by the first word that differs", () => {
+    expect(apart({ foes: [foe("a", 1, "20"), foe("b", 2, "20")] })).toEqual(["Act 1", "Act 2"]);
+    expect(apart({ foes: [foe("a", 2, "20"), foe("b", 2, "20", "on the ferry")] })).toEqual(["", "on the ferry"]);
+    expect(apart({ foes: [foe("a", 2, "20"), foe("b", 2, "35")] })).toEqual(["20 health", "35 health"]);
+    expect(apart({ cards: [card("a", "Deal 30 damage."), card("b", "Deal 45 damage.")] })).toEqual(["30", "45"]);
+  });
+
+  it("go on to the next where one of these leaves two the same, and say nothing where their lines differ from the start on", () => {
+    expect(apart({ foes: [foe("a", 1, "20"), foe("b", 2, "20"), foe("c", 2, "35")] })).toEqual(["Act 1", "Act 2, 20 health", "Act 2, 35 health"]);
+    expect(apart({ cards: [card("a", "Draw a card."), card("b", "Gain 5 Block.")] })).toEqual(["", ""]);
+    expect(apart({ cards: [card("a", "Draw a card.")], foes: [{ ...foe("b", 1, "20"), name: "Else" }] })).toEqual(["", ""]);
   });
 });
 

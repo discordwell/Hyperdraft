@@ -12,14 +12,13 @@ import { say, struckOf } from "./skin/light.ts";
 import { HEAVY } from "./skin/heft.ts";
 import { HERO } from "./table.tsx";
 
-const NONE: Local = { stood: null, burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null, acted: NONE_ACTED };
+const NONE: Local = { stood: null, burnt: [], crowded: 0, fired: null, paid: null, aim: null, rest: null, lit: null, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null, acted: NONE_ACTED };
 
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
-/** Gold won and health given back by the step that ended a fight; kept through the choices that follow it. */
-function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
-  if (step.after.screen.view !== "reward") return null;
-  if (step.before.screen.view === "reward") return local.paid;
+/** Gold won and health given back by the step that ended a fight: they lie on the page it leads to, and on no later one. */
+export function paidBy(step: Committed<Shape>): Local["paid"] {
+  if (step.after.screen.view !== "reward" || step.before.screen.view === "reward") return null;
   let gold = 0, health = 0;
   const read = (entries: Committed<Shape>["shown"]): void => {
     for (const x of entries) {
@@ -70,7 +69,7 @@ export function gustBy(beats: Delivered<GameEvent>["beats"], was: Gust | null): 
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, stood: i.local.stood, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, acted: i.local.acted, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, stood: i.local.stood, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, crowded: i.local.crowded, lit: i.local.lit, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, acted: i.local.acted, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -89,7 +88,7 @@ export const slice: Slice<Shape> = {
   },
   onStep: (step, local) => {
     const healed = (step.action.t === "offDuty" && step.action.what === "rest") || (step.action.t === "mech" && step.action.payload === "bed") ? step.after.run.hp - step.before.run.hp : null;
-    return { ...NONE, stood: stoodBy(step), flares: local.flares, gust: local.gust, paid: paidBy(step, local), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null, locks: before(step), got: gotBy(step), deed: deedOf(step.before, step.after), waits: step.after.screen.view === "encounter" && (step.action.t === "endTurn" || step.before.screen.view !== "encounter") };
+    return { ...NONE, stood: stoodBy(step), flares: local.flares, gust: local.gust, paid: paidBy(step), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null, locks: before(step), got: gotBy(step), deed: deedOf(step.before, step.after), waits: step.after.screen.view === "encounter" && (step.action.t === "endTurn" || step.before.screen.view !== "encounter") };
   },
   onCue: ({ cue, beats, at, dur }, was) => {
     const comes = comesBy({ cue, beats, at }, was.comes), gust = gustBy(beats, was.gust), acted = actedBy({ cue, beats, dur }, was.acted), local = comes === was.comes && gust === was.gust && acted === was.acted ? was : { ...was, comes, gust, acted };
@@ -97,6 +96,7 @@ export const slice: Slice<Shape> = {
     const played = playedBy(cue, local.played, beats);
     if (played !== local.played) return { ...local, played };
     if (cue.t !== "event") return local;
+    if (cue.event.e === "handFull") return { ...local, crowded: local.crowded + 1 };
     const locks = told(cue.event, local.locks);
     if (locks !== local.locks) return { ...local, locks };
     const burnt = burntBy(cue.event, local.burnt);
