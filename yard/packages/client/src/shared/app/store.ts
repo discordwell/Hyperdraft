@@ -46,7 +46,7 @@ import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
