@@ -623,7 +623,7 @@ export const THING = {
 // ---- the page's hooks (page.ts attributes) ---------------------------------------------------------------------------
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
-export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall", /** What a thief of a hunter has of her hand, in the water by him. */ loot: "loot", /** The cards of her draw pile under Carmine's ink. */ inked: "inked" } as const;
+export const ZONE = { hand: "hand", draw: "draw", /** Where a card drawn comes in from, beside the draw pile's sign (dealt.tsx). */ comes: "comes", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall", /** What a thief of a hunter has of her hand, in the water by him. */ loot: "loot", /** The cards of her draw pile under Carmine's ink. */ inked: "inked" } as const;
 /** What a card of words hides as little of as it can (Tip.tsx `TIP_SPARE`): what she weighs a card by, all alike. The lead, 2026-12-23: a card's words lay over the strikes and her life. */
 export const SPARED = { "data-tip-spare": "fight" } as const;
 /** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */
