@@ -31,6 +31,7 @@ export const FOES = {
   hands: { unit: 0.017908 },
   third_chair: { unit: 0.018061 },
   captain: { unit: 0.018114 },
+  a2_security: { unit: 0.018012 },
 } as const satisfies Readonly<Record<string, Fits>>;
 export type FoeId = keyof typeof FOES;
 const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands" };
@@ -86,12 +87,14 @@ export function waitsFor(id: FoeId): Waits {
   };
 }
 
-/** Pieces of the drawn one that are seen beside his body, for no file has them: the pages that fly from the Researcher. */
+/** Pieces of the drawn one that are seen beside his body, for no file has them: the pages that fly from the Researcher, and the cards in the Red Right Hand's net, which hang on bones of its (`bone`). */
 const OWN = "seenBesideTheBody";
-export const seenBeside = <T extends THREE.Object3D>(piece: T): T => { piece.userData[OWN] = true; return piece; };
+export const seenBeside = <T extends THREE.Object3D>(piece: T, bone: string | null = null): T => { piece.userData[OWN] = { bone }; return piece; };
+/** The bone such a piece hangs on, or null. */
+export const ridesOn = (piece: THREE.Object3D): string | null => (piece.userData[OWN] as { readonly bone: string | null } | undefined)?.bone ?? null;
 /** Has nothing of the drawn one seen but those. */
 export function unseen(from: THREE.Object3D): void {
-  if (from.userData[OWN] === true) return;
+  if (from.userData[OWN] !== undefined) return;
   if ((from as THREE.Mesh).isMesh === true) from.visible = false;
   for (const child of from.children) unseen(child);
 }

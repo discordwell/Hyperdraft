@@ -12,7 +12,7 @@ import { copyOf } from "../../../../../packages/shell/src/cinema/figure/copy.ts"
 import type { Stands } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
 import { meshesOf, settle, type Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import { BONES as LIKE, type Man } from "../man.ts";
-import type { Fits, Worn } from "./foes.ts";
+import { ridesOn, type Fits, type Worn } from "./foes.ts";
 
 export { readFigure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 
@@ -135,7 +135,19 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   const deep = (n: string): number => { const it = fixed.find((f) => f.n === n); return it === undefined ? 0 : 1 + deep(it.on); };
   fixed.sort((a, b) => deep(a.n) - deep(b.n));
   // A ring its maker said nothing more of than what it hangs on swings as a chain does.
-  const hangs = Object.fromEntries(Object.entries(figure.hangs).map(([name, by]) => [name, { ...CHAIN, ...by }]));
+  // One that is said to hang straight down, whatever way what it hangs on is turned (`plumb`, 0 to 1), hangs on a joint of its own that goes with that and turns so much less.
+  const size = (n: string): number => (him.hung[n] ?? 1) * (figure.hangs[n] === undefined ? 1 : size(figure.hangs[n].on));
+  const hangs = Object.fromEntries(Object.entries(figure.hangs).map(([name, by]) => {
+    const { on, plumb } = by, r = rest.get(name), o = rest.get(on);
+    if (plumb === undefined || r === undefined || o === undefined) return [name, { ...CHAIN, ...by }];
+    const turned = (): THREE.Quaternion => N(on).turn.clone().multiply(o.turn.clone().invert());
+    rest.set(`at ${name}`, { at: r.at, turn: new Q() });
+    now.set(`at ${name}`, {
+      get at() { return r.at.clone().sub(o.at).multiplyScalar(size(on)).applyQuaternion(turned()).add(N(on).at); },
+      get turn() { return turned().slerp(new Q(), plumb); },
+    });
+    return [name, { ...CHAIN, ...by, on: `at ${name}` }];
+  }));
   const cloth = swinging(hangs, bones, rest, now, { size: 1, turned: front, tall, ground: 0 });
 
   const spine = (s: Rig): THREE.Quaternion => { const up = along(s["pelvis"]!.at, s["head"]!.at); return frame(up, new V().crossVectors(new V(1, 0, 0).applyQuaternion(s["chest"]!.turn), up)); };
@@ -199,7 +211,15 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
       if (shuts !== null && much !== 0) N(n).turn.premultiply(finger.setFromAxisAngle(line.copy(shuts.about).applyQuaternion(finger.copy(N(on).turn).multiply(R(on).turn.clone().invert())), shuts.most * much));
     }
     cloth(time);
-    for (const [name, bone] of bones) { bone.position.copy(N(name).at); bone.quaternion.copy(N(name).turn); }
+    for (const [name, bone] of bones) {
+      bone.position.copy(N(name).at);
+      bone.quaternion.copy(N(name).turn);
+      if (figure.hangs[name] !== undefined) bone.scale.setScalar(size(name));
+    }
+    for (const { piece, bone, own } of beside) {
+      piece.position.copy(N(bone).at).divideScalar(unit);
+      piece.quaternion.copy(N(bone).turn).multiply(finger.copy(R(bone).turn).invert()).multiply(own);
+    }
   }
   /** Where on the pole a hand is that has to reach it from a shoulder: in its own place, or as far towards the other hand as it takes. */
   function reached(fist: string, shoulder: THREE.Vector3, most: number): THREE.Vector3 {
@@ -207,6 +227,14 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
     for (let k = 0; k <= SLIDES && onTool(at).distanceTo(shoulder) > most; k += 0.02) at.copy(own).lerp(other, k);
     return at;
   }
+
+  // Pieces of the drawn one that no file has, on the bones that say where they are (foes.ts `seenBeside`).
+  const beside: { readonly piece: THREE.Object3D; readonly bone: string; readonly own: THREE.Quaternion }[] = [];
+  him.stage.traverse((o) => {
+    const bone = ridesOn(o);
+    if (bone !== null && bones.has(bone)) beside.push({ piece: o, bone, own: o.quaternion.clone() });
+  });
+  for (const { piece } of beside) him.stage.add(piece);
 
   stands(0, 0);
   return {
@@ -217,7 +245,7 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
 
 // ---- what the game does to his skin and his cloth -------------------------------------------------------------------------
 
-/** Has every surface of him go white in a blow, and shine by itself no brighter than the light he stands in, but for a blow of his. */
+/** Has every surface of him go white in a blow, shine by itself no brighter than the light he stands in, but for a blow of his, and have a cool light along his edge as whoever is drawn in code has (kit.ts `gloss`): dark cloth before a dark wall is seen by that. */
 function skins(model: THREE.Object3D) {
   const uniforms = { skinPale: { value: 0 }, skinCharge: { value: 0 } };
   for (const material of new Set(meshesOf(model).flatMap((mesh) => mesh.material))) {
@@ -227,7 +255,7 @@ function skins(model: THREE.Object3D) {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = `uniform float skinPale, skinCharge;\n${shader.fragmentShader
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuse * (1. + .5 * skinCharge);")
-        .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>")}`;
+        .replace("#include <opaque_fragment>", "float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * (.26 + .22 * normal.y);\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>")}`;
     };
     material.customProgramCacheKey = () => `${key} soldier`;
   }

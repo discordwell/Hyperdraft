@@ -103,6 +103,8 @@ export type Figure = {
   /** Whether his bodies are here by now where his picture stands, or finer ones than he stands in, and what that waits for (the shell's cinema/scene.tsx `Cast`): only he does. */
   readonly stale?: () => boolean;
   readonly comes?: Promise<unknown>;
+  /** `false`: no streak of light goes behind him as he comes over for a blow (the shell's cinema/scene.tsx `Cast.trails`): a man who runs over is seen to. */
+  readonly trails?: false;
   /** What the run and whoever plays have the line in him go by (body/man.ts), once he is out of the paintings: only he does. */
   readonly runs?: (so: Partial<Runs>) => void;
   /** The middle of his head, where that is not the drawn one's, and him as a shape in one colour (body/man.ts). */
@@ -169,8 +171,10 @@ export function makeCast(key: string, close = false, small = false): Figure {
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, seeks: 0, pale: 0, comes: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, goes: 0, seeks: 0, pale: 0, comes: null };
   let last = 0;
+  // Where the stage had it last, in its own heights: it is moved before it is animated (cinema/scene.tsx `place`).
+  let place: number | null = null;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
   let measured = false;
@@ -429,6 +433,9 @@ export function makeCast(key: string, close = false, small = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
+    const on = root.parent?.parent ?? null, here = on === null ? 0 : on.position.x / (on.scale.x || 1), took = time - last;
+    mood.goes = act !== null || walked !== null || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
+    place = here;
     idle += (time - last) * (its === 'person' || its === 'trained' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
@@ -529,7 +536,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face, shades: man.shades }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...waits };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(wearing === null ? {} : { trails: false as const }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------
