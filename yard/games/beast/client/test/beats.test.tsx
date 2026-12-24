@@ -860,7 +860,7 @@ describe("beast's cue table on the cage", () => {
       }
       c.bars = 400;
     }, game));
-    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => b.rate === FURNACE.opens.rate || b.sound === FURNACE.burns.sound).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
+    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => b.sound === FURNACE.opens.sound || b.sound === FURNACE.burns.sound).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
     // His first form is shut in, and he is back: its door swings when it stands there, which is once he is out of his cell.
     const roars = fires(f.act("press").laid);
     expect(roars).toMatchObject([{ ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after, on: { e: "mech", ev: "unlocked" } }]);

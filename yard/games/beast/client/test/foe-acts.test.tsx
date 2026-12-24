@@ -569,6 +569,15 @@ describe("the rules as they are played", () => {
     expect(sends("Shutters Down", "off")).toEqual([1]);
   });
 
+  // 2026-12-24, as asked: O-5's and the Doorman's were every thing's notches.
+  it("have a boss wind up with what it strikes with, and any other thing by the notch", () => {
+    const heard = (key: string, move: string) => cuesOf(foeFight([{ key, move }], ["duck"], { hp: 60 }), "endTurn:press").flatMap((c) => (c.beats as readonly { readonly beat: string; readonly sound?: string; readonly instead?: boolean }[]).flatMap((b) => (b.beat === "sound" && b.instead === true && /winds|stoked/.test(b.sound!) ? [b.sound] : [])));
+    expect(heard("director", "Reach for the Switch")).toEqual(["switch.winds"]);
+    expect(heard("gate_two", "All Doors Open")).toEqual(["gate.winds"]);
+    expect(heard("gate_fire", "Stoke the Fire")).toEqual(["fire.stoked"]);
+    expect(heard("guard", "Shake Out the Net")).toEqual([]);
+  });
+
   // Regression (filmed, 2026-12-24): the box was gone as it touched the floor, and the turn it cost went by with nothing seen or heard.
   it("have what holds a prize look into the box in the turn it loses, that turn a frame longer and no more, and what is in the cage not", () => {
     const turn = (g: FoeFight, level: MotionLevel = "light") => {
