@@ -311,6 +311,7 @@ export const rules: Rules = {
     // It is asked in every frame.
     let is = blunts.get(a); if (is === undefined) blunts.set(a, (is = new Engine(door.known, state(f)).blunt(foe as never, a))); return is;
   },
+  weakest: (f) => foeOf(f, ask(f).weakest()),
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   means(f, foe, icon, a) {
     const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };

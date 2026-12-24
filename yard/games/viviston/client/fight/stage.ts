@@ -2239,7 +2239,7 @@ export class Stage {
   private homing(id: string): number { return this.going === null || !this.going.ids.has(id) ? 0 : Math.max(0, Math.min(1, (this.now - this.going.from - (this.going.gold.get(id) ?? 0)) / STOWS)); }
   /** The small window on Viviston. */
   /** Whom something thrown high comes down on: the ship it was thrown at, or when that is gone the weakest, as the rules have it. */
-  private below(v: Fight, q: Thing): Foe | undefined { return foeOf(v, typeof q.land === "string" ? q.land : null) ?? [...v.foes].sort((a, b) => a.hull - b.hull)[0]; }
+  private below(v: Fight, q: Thing): Foe | undefined { return foeOf(v, typeof q.land === "string" ? q.land : null) ?? this.o.rules.weakest(v); }
   /** Something thrown high hangs over the shoulder of the ship it comes down on, `n` others before it. */
   private aloft(v: Fight, q: Thing, n: number): Spot {
     const f = this.below(v, q), z = this.z;
