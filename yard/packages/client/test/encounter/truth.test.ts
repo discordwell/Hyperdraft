@@ -47,6 +47,7 @@ function landed(events: readonly EventBlock[]): Landed {
   let next = false;
   let drawn = false;
   let over = false;
+  let traded = false;
   const walk = (entries: readonly LogEntry[], inTurn: boolean): void => {
     for (const x of entries) {
       if (isBlock(x)) walk(x.children, inTurn || x.block === "enemyTurn");
@@ -58,8 +59,13 @@ function landed(events: readonly EventBlock[]): Landed {
     if (next && e.e === "cardMoved") drawn = true;
     // What he sleeps off once the case is over is the day's, not the turn's: Strand's second cuff ends it with 20 more health.
     if (e.e === "encounterEnded") over = true;
+    // Changing places with the Man in the Glass is no blow: the page says it beside the tag, not in it.
+    if (e.e === "mech" && e.ev === "trade") traded = true;
     if (inTurn && e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (!drawn && !over && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
+    if (!drawn && !over && e.e === "hp" && e.unit.unit === "player") {
+      if (!traded) lost -= e.delta;
+      traded = false;
+    }
   };
   walk(events, false);
   // More health than he had is no loss: a case closed gives him some back.
@@ -111,10 +117,14 @@ function innerOf(markup: string, attr: string): string | null {
   return markup.slice(start);
 }
 
-/** The symbols the clip draws as held for a later beat and as lost, each as the page draws it ("wild" for a wild). */
+/** The order symbols are said in (rule 1), a wild last. */
+const ORDER = ["boot", "lens", "lips", "key", "book", "wild"];
+const inOrder = (syms: readonly string[]): readonly string[] => [...syms].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+
+/** The symbols the clip draws as held for a later beat, and those it strikes, on the cards that show them and beside them ("wild" for a wild). */
 function drawnPools(markup: string): { readonly held: readonly string[]; readonly lost: readonly string[] } {
-  const syms = (inner: string | null): string[] => (inner === null ? [] : [...inner.matchAll(/data-pool-symbol="([a-z]+)"/g)].map((m) => m[1]!));
-  return { held: syms(innerOf(markup, "data-held=")), lost: syms(innerOf(markup, "data-lost=")) };
+  const syms = (inner: string | null, mark: string): string[] => (inner === null ? [] : [...inner.matchAll(new RegExp(`${mark}="([a-z]+)"`, "g"))].map((m) => m[1]!));
+  return { held: syms(innerOf(markup, "data-held="), "data-pool-symbol"), lost: inOrder(syms(markup, "data-struck-symbol")) };
 }
 
 /** What the end of turn held for a later beat and lost (rule 28), as the events of the player's end of turn say. */
@@ -130,8 +140,7 @@ function landedPools(events: readonly EventBlock[], heldBefore: { readonly symbo
     }
   };
   walk(events);
-  const order = ["boot", "lens", "lips", "key", "book", "wild"];
-  return { held, lost: lost.sort((a, b) => order.indexOf(a) - order.indexOf(b)) };
+  return { held, lost: inOrder(lost) };
 }
 
 /** The heart tag's visible text, or "" for none. */

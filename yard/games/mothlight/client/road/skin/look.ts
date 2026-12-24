@@ -29,6 +29,12 @@ export const roadStyle = `${noStyle}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
 .road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
 .road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:19px 16px 18px 26px;color:${CHART.pale};min-height:0}
+.road-bed{display:grid;place-items:center;gap:5px;padding:13px 16px 15px;min-height:0;color:${CHART.pale};font-family:var(--font-display);font-weight:400;font-size:25px;line-height:1.12;text-transform:none;letter-spacing:0}
+.road-bed:is(:hover,:focus-visible):not(:disabled){color:${CHART.warm}}
+.road-bed .money{color:${CHART.warm}}
+.road-bed:disabled .money{color:inherit}
+.road-bed .tokens{gap:18px;font-family:var(--font-body);font-weight:500;font-size:24px;justify-content:center}
+.road-ropes{position:absolute;bottom:calc(100% - 9px);width:3px;height:108px;margin-left:-1px;background:linear-gradient(90deg,#c49a6c,#5d4236)}
 .road-quiet{padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0}
 .road-answers .road-quiet{position:relative}
 .road-main{padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0}

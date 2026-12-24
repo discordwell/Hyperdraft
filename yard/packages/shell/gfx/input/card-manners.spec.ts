@@ -29,7 +29,7 @@ test("a page that keeps every manner has nothing said of it, and all its lists a
   await open(page, null, true);
   const read = await mannersOf(page, { counts: [5, 9] });
   expect(read.found).toEqual([]);
-  expect([read.hands, read.lists]).toEqual([[5, 9], ["deck", "forge"]]);
+  expect([read.hands, read.lists, read.unread]).toEqual([[5, 9], ["deck", "forge"], []]);
 });
 
 for (const [fault, count] of [["covered", 9], ["cut", 12], ["flat", 5], ["uneven", 5], ["skips", 9], ["jumps", 9]] as const)
@@ -37,6 +37,19 @@ for (const [fault, count] of [["covered", 9], ["cut", 12], ["flat", 5], ["uneven
     await open(page, fault, false);
     expect(said((await mannersOf(page, { counts: [count] })).found)).toContain(fault);
   });
+
+test("a hand that begins anew at every save is judged by a card that draws, played as the game plays it", async ({ page }) => {
+  await open(page, "anew", false);
+  const read = await mannersOf(page, { counts: [5] });
+  expect([read.found, read.unread]).toEqual([[], []]);
+});
+
+test("where no such card can be played, a hand that begins anew at every save is said not to have been looked at", async ({ page }) => {
+  await open(page, "unplayed", false);
+  const read = await mannersOf(page, { counts: [5] });
+  expect(said(read.found)).not.toContain("jumps");
+  expect(read.unread).toEqual(["a card drawn under the pointer: this hand lets go of its card as a save is opened, and no card that draws was found to play"]);
+});
 
 for (const fault of ["covered", "wordless", "small", "flat", "wanders", "unmarked", "twice"] as const)
   test(`a list's fault is found by its name: ${fault}`, async ({ page }) => {

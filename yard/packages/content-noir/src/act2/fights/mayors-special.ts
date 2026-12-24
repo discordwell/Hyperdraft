@@ -29,7 +29,7 @@ const STRUCK = 3;
 /** How many well-wishers the halts bring aboard at once. */
 const WISHERS = 2;
 
-const rule = (each: number): CaseRules => ({ says: { line: `Everyone clapping mends him ${MENDS}, and puts ${each} on his speech.`, short: `Each clap: mends ${MENDS}, speech +${each}` } });
+const rule = (each: number): CaseRules => ({ says: { line: `Everyone clapping mends him ${MENDS}. Everybody else in the room puts ${each} on his speech.`, short: `Each clap: mends ${MENDS}, speech +${each}`, sign: { pic: "heal", n: MENDS } }, rule: { id: "clapped", who: [BANDSMAN, LADY, WISHER] } });
 const speech = (base: number, per: number) => attack({ base, per, of: { count: "enemies" } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });

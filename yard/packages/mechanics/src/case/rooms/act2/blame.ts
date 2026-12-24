@@ -78,7 +78,7 @@ export const blameRule: RoomRule<Chapel | null> = {
   value: (_es, s) => (chapelOf(s).war ? AT_IT : 0),
   observe: (es, s) => {
     const [now, { says }] = [chapelOf(s), dataOf(es)];
-    return now.war ? { short: "They're at each other's throats" } : now.said >= says ? { short: "They all think it was you" } : { left: { n: says - now.said, of: says } };
+    return now.war ? { short: "They're at each other's throats", sign: { off: true } } : now.said >= says ? { short: "They all think it was you", sign: { n: 0 } } : { left: { n: says - now.said, of: says } };
   },
   narrate: (now) => {
     const n = (now as { readonly left?: { readonly n: number } }).left?.n;

@@ -131,3 +131,18 @@ it("Pip's lantern on the chart burns only while the run's does", () => {
   expect(lamp(0)).toContain('data-lamp="out"');
   expect(lamp(2)).not.toContain("data-lamp");
 });
+
+// Regression (a stranger, 2026-12-23): a third board, "A warm bed, −10 buttons, +23", stood beside "Rest, +23" and was read as the same for more.
+it("sells the warm bed as the shop sells things, apart from the cove's two answers", () => {
+  const state = standing(1, (s) => s.kind === "cove");
+  Object.assign(state.run, { hp: 20, maxHp: 64, gold: 100, day: state.run.map!.stops.find((s) => s.id === state.run.map!.at)!.row + 1 });
+  const page = (at: GameState) => {
+    const html = draw(at), bed = /<button[^>]*data-control="bed".*?<\/button>/s.exec(html)?.[0];
+    return { bed, asks: ["rest", "study"].map((what) => html.includes(`data-control="${what}"`)) };
+  };
+  const before = page(state), after = page(act(state, "mech:wick:bed"));
+  expect(before.bed).toMatch(/You still rest or practise after it/);
+  expect(before.bed).not.toContain("−");
+  expect(before.asks).toEqual([true, true]);
+  expect(after).toEqual({ bed: undefined, asks: [true, true] });
+});
