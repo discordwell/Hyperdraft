@@ -376,7 +376,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     take: () => [],
   };
   const { es, hidden } = publicCopy(game, state, draw, log);
-  const now = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid as number, hp: e.hp }));
+  const now = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid as number, hp: e.hp, justIn: e.justIn }));
   const known = new Set(now.map((e) => e.uid));
   const s = es.enc.mech?.[TRAIN] as unknown as TrainState;
   const thrown = ashIn(es)?.thrown ?? 0;
