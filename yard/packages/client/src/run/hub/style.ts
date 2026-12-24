@@ -158,7 +158,7 @@ export const HUB_CSS = `
 .pin.pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
-.pin .lemon { position: absolute; right: -10px; top: -10px; }
+.pin .sours { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
 .pin-marks { display: flex; gap: 2px; align-items: center; }
 /* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */
@@ -370,6 +370,13 @@ export const HUB_CSS = `
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+/* A strip stuck down from one end to the other, and then its line drawn from it to what it names. Until that thing stands it is only measured. */
+.margin-note { animation: note-comes calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.margin-arrow path { stroke-dasharray: 1 1; animation: line-drawn calc(180ms * var(--pace)) var(--ease-out) calc(160ms * var(--pace)) backwards; }
+:is(.margin-note, .margin-arrow)[data-comes] { visibility: hidden; }
+.margin-note[data-comes], .margin-arrow[data-comes] path { animation: none; }
+@keyframes note-comes { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes line-drawn { from { stroke-dashoffset: 1; } }
 /* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
 body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */

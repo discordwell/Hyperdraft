@@ -41,7 +41,7 @@ export type View = {
     readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
     /** The enemies a module caged this fight (ask T3-caged), in the order caged; absent while none is. */
     readonly caged?: readonly EnemyUid[];
-    /** Those lying beaten who will get up, and the turn each stands on (engine/down.ts); absent while none is. */
+    /** Those lying beaten who will get up, and the turn each stands on by himself (engine/down.ts `DownState.up`; who is here can have him up sooner, which the observation says); absent while none is. */
     readonly down?: readonly { readonly uid: EnemyUid; readonly up: number }[];
   } | null;
 };
@@ -282,7 +282,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) {
         enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
         if (ev.caged === true) (enc.caged ??= []).push(ev.enemy);
-        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.up });
+        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.own ?? ev.up });
         else liftDown(enc, ev.enemy);
       }
       return;
@@ -339,9 +339,9 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
     case "encounterStarted":
       v.encounter = {
         turn: 0,
-        energy: 0,
+        energy: ev.energy ?? 0,
         block: 0,
-        drunk: 0,
+        drunk: ev.drunk ?? 0,
         statuses: noStatuses(table),
         hand: [],
         window: [],

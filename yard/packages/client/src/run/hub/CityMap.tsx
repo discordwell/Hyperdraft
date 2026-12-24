@@ -153,7 +153,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
         </svg>
       )}
       {l.soured && (
-        <span className="lemon">
+        <span className="sours">
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
@@ -164,7 +164,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
 
 /**
  * One line of the morning's news on the map: a lead gone off the board struck through, a soured one (still on the board,
- * harder) marked with its lemon and not struck (hub look, defect 13); what happened in its tooltip.
+ * harder) marked with its wilted plant and not struck (hub look, defect 13); what happened in its tooltip.
  */
 function News(props: { readonly news: DayNews }) {
   const n = props.news;

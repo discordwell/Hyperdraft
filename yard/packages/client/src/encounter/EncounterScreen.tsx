@@ -36,6 +36,7 @@ import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
 import { FaceUp, laidBy, stillLaid } from "./FaceUp.tsx";
+import { useForesight } from "./foresee.ts";
 import { OnHim } from "./OnHim.tsx";
 import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
@@ -119,6 +120,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
+  useForesight(settled);
   // A raised card's places are pressed: the one under the mouse shows beforehand what the press will do.
   const raised = snap.aiming === null ? snap.selected : null;
   useEffect(() => {
