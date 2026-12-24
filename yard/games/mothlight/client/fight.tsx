@@ -30,12 +30,13 @@ import { Boat } from "./boat.tsx";
 import { LightString } from "./string.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
-import { Lights, SINKS, Swell, comesAlong } from "./afloat.tsx";
+import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Lured, luredBy } from "./lured.tsx";
 import { Burnt } from "./burnt.tsx";
 import { Faint } from "./faint.tsx";
 import { KeeperNames, NAME_H, isComing, namesOf } from "./keeper.tsx";
-import { HandFull, handFullAt, OnOne, LostCard, lostToDark, numbers } from "./lantern.tsx";
+import { HandFull, handFullAt, OnOne, LostCard, lostToDark, numbers, winSaid } from "./lantern.tsx";
+import { Marked, takenBy } from "./marked.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, clearOf, standsOf } from "./flight.tsx";
@@ -131,6 +132,7 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
   const lost = Math.max(0, end.lost);
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
+  if (end.wins !== undefined) return { short: `You win${lost === 0 ? "" : ` • −${lost} health`}`, line: `The last foe falls ${lost === 0 ? "before it can act" : `after you lose ${lost} health`}.` };
   if (end.falls) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
@@ -144,8 +146,11 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
 }
 
 const turnSaid = ({ enc, hp, turnEnd }: Omit<After, "next">) => ({
+  wins: turnEnd?.wins ?? null,
+  takes: turnEnd?.takes ?? [],
   cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0),
-  wick: wickSaid(wickOf(enc), enc),
+  // What the lantern is left with stands over the button then, as it does for a card that would win (lantern.tsx `OnOne`).
+  wick: turnEnd?.wins === undefined ? wickSaid(wickOf(enc), enc) : { ...wickSaid(wickOf(enc), enc), out: false, short: "", line: winSaid(wickOf(enc), turnEnd.wins.lantern, enc.energy) },
 });
 
 export type Ending = ReturnType<typeof turnSaid> & { /** The wick is seen to burn. */ readonly glows: boolean; /** They are the words of the cards held, `goes`, and not the turn's as it is. */ readonly would: boolean };
@@ -243,6 +248,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const goes = heldKey !== null ? [heldKey] : shown === m.aim || ways.some((w) => w.at === TABLE) ? ways.map((w) => w.key) : [];
   const then = heldKey === null && goes.length > 1 ? null : afterAll(m.obs, goes), lured = luredBy(enc, then);
   const will = dragged || shown === m.aim ? energyAfter(m, shown, dragged ? waysOf(m.legal, shown ?? -1).map((w) => w.key) : goes) : null;
+  const ending = endingOf(m, enc, goes);
   const yours = tried ?? sameFor(goes.map((key) => outcomeOf(m.obs, key)));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
@@ -253,8 +259,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
-    const lock = lockOn(m, h.uid);
-    return { uid: h.uid, face: faceOf(h), aims: aims(ways), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h) }) };
+    const lock = lockOn(m, h.uid), took = takenBy(ending, h.uid);
+    return { uid: h.uid, face: faceOf(h), aims: aims(ways), ...(lock === null && took === null ? {} : { over: (seen: number) => <><Lock on={lock} size={40} seen={seen} /><Marked by={took} size={30} seen={seen} /></> }), ways, says: costSays(h.cost, ways, enc), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h) }) };
   });
   const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), card = handLay(l.window.h, laid), spots = onSwell(layHand(laid, l.hand.w, card));
   const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }, clear = clearOf(hero, enemies.map((e) => placed(enemyId(e.uid))));
@@ -309,7 +315,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Reminders enc={enc} />
           <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", minHeight: 48, justifySelf: "end", minWidth: "100%", gap: 8 }}>
             <UndoButton />
-            {choice === null && <OnOne act={o.run.act} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
+            {choice === null && <OnOne act={o.run.act} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(enemies.map((e) => onFoe(e.uid))) ?? ending.wins?.lantern ?? null} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
@@ -319,7 +325,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
-      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={will} comes={v === null || v.turn === 0 ? 0 : comesAlong(enc, v.energy, then, will)} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
+      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={will} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
       <HandFull hand={cards.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />

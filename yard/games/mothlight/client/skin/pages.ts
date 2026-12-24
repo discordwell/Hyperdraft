@@ -279,6 +279,10 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 2; }
 
 /* The Verger's lock on a card of the hand (locks.tsx). One that has sprung ends unseen, so that it is gone at once where nothing moves. */
+/* Who takes this card as the turn ends (marked.tsx) */
+.marked-card { position: absolute; z-index: 2; top: 0; translate: -50% -82%; display: grid; place-items: center; padding: 4px 9px; border-radius: 9px; color: rgb(${LAMP}); background: rgb(${NIGHT}); box-shadow: 0 0 0 2px rgb(${LAMP}), 0 3px 9px rgba(${NIGHT}, 0.8); pointer-events: none; animation: marked-comes 260ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.ph .marked-card { translate: -50% -58%; padding: 2px 5px; border-radius: 6px; box-shadow: 0 0 0 1px rgb(${LAMP}); }
+@keyframes marked-comes { from { opacity: 0; scale: 1.6; } }
 .lock { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: grid; grid-template-rows: 25% auto; justify-items: center; pointer-events: none; border-radius: 10px; background: rgba(46, 54, 80, 0.66); animation: lock-veil 260ms ease-out; }
 .lock-body { grid-row: 2; overflow: visible; filter: drop-shadow(0 2px 3px rgba(${NIGHT}, 0.7)); animation: lock-shut 300ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 .lock text { font-family: var(--font-display); }

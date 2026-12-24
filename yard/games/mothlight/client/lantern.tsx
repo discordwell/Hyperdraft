@@ -47,8 +47,20 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 export function onOneTip(wick: WickView | null, act: number): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, beacon = (wick?.beacon ?? 0) > 0, flame = wick?.spark ?? WICK_TUNING.spark;
   const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
-  const wins = won === null ? "" : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}`;
+  const next = won === null ? null : nextFlame(wick!), held = next === null || next.left === 0 ? "" : beacon ? ` The energy you have left is ${next.left} Flame in the next fight.` : ` So the next fight starts with ${next.lights + next.left} Flame: ${next.lights} from your lantern and ${next.left} from the energy you have left.`;
+  const wins = won === null ? "" : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${held}${pays}`;
   return { title: "Exactly 1 energy left", line: `End your turn with it: gain ${flame} Flame, and every hit does ${flame} more for the rest of the fight.${wins}` };
+}
+
+/**
+ * What a win at the turn's end leaves, in words: whether it counts as one with exactly 1 was not to be known before the
+ * press (a stranger, 2026-12-24, whose first boss bled out).
+ */
+export function winSaid(wick: WickView | null, won: Won | null, energy: number): string {
+  const ones = numbers(wick?.ones ?? [1]);
+  if (won === null) return "You win.";
+  if (!keeps(won)) return `You win with ${energy} energy, not exactly ${ones}: your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}.`;
+  return `That is a win with exactly ${ones} energy: ${won.last === "given" ? `the beacon is lit, +${won.gave} max health` : won.lit === 1 ? "your lantern is lit" : "your lantern stays lit"}.`;
 }
 
 /** `on`: which way it goes, for the lesson, which shows no win before its last water (lesson/page.tsx). `sums`: what it is worth there. */
@@ -65,9 +77,19 @@ export function onOne(wick: WickView | null, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (wick.lit + 1), flame = flameOf(now ? won.lit : wick.lit + 1);
-  const win: Line = { on: "win", sums: [["win"], beacon > 0 ? ["most", `+${most}`] : ["flame", `+${flame}`]], now };
+  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (wick.lit + 1), { lights, left } = nextFlame(wick);
+  const win: Line = { on: "win", sums: [["win"], ...(beacon > 0 ? [["most", `+${most}`] as const, ...starts(left)] : starts(lights + left))], now };
   return [end, win];
+}
+
+/**
+ * What a win with exactly 1 brings into the next fight: from the lantern's lights, and from the energy left where a card held
+ * turns that into Flame. One sum in one place: the second stood by itself over the energy, and the two were read as two
+ * promises (a stranger, 2026-12-24).
+ */
+export function nextFlame(wick: WickView): { readonly lights: number; readonly left: number } {
+  const won = wick.won!, now = keeps(won);
+  return { lights: flameOf(now ? won.lit : wick.lit + 1), left: now ? won.left : wick.each * (wick.ones[0] ?? 1) };
 }
 
 /** The Flame the next fight starts with. */
