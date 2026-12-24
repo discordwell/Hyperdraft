@@ -25,7 +25,7 @@ import { sizeOf } from "../table.tsx";
 import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
+import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
 import { nameW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
