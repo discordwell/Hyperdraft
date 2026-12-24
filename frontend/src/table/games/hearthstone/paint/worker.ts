@@ -3,12 +3,13 @@ import { glaze, type Brush, type Glass, type Sheet } from '../glass/glaze';
 import { Cartoon, cut, poly } from '../glass/draw';
 import outlines from '../glass/outlines.json';
 import { cracks, disc, frost } from './over';
-import { blind, leaded, lifted, type Edge, type Outline, type Shape } from './pane';
+import { blind, figure, leaded, lifted, type Edge, type Outline, type Shape } from './pane';
 import { carve, field, kiln, trough, type Opening } from './room';
 import { plain, words, type Mood } from './words';
 
 export type Job =
   | { what: 'pane'; art: string; shape: Shape; edge: Edge; w: number; h: number }
+  | { what: 'figure'; art: string; shape: Shape; w: number; h: number }
   | { what: 'blind'; shape: Shape; edge: Edge; w: number; h: number }
   | { what: 'back'; edge: Edge; w: number; h: number }
   | { what: 'frost' | 'cracks'; w: number; h: number; seed: number; much?: number }
@@ -67,6 +68,7 @@ function back(edge: Edge, w: number, h: number): Glass {
 async function paint(job: Job): Promise<Glass | { on: Sheet }> {
   switch (job.what) {
     case 'pane': return leaded(await painting(job.art), found[nameOf(job.art)], job.shape, job.w, job.h, job.edge, seedOf(job.art));
+    case 'figure': return { on: figure(found[nameOf(job.art)], job.shape, job.w, job.h) };
     case 'blind': return blind(job.shape, job.w, job.h, job.edge, question);
     case 'back': return back(job.edge, job.w, job.h);
     case 'frost': return { on: frost(job.w, job.h, job.seed * 77 + 5) };

@@ -167,6 +167,8 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** Whether `DoorTop` goes on with this run: a match of it left standing is then not offered a second time beside it. */
+  keepsRun?: (run: string) => boolean;
   /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
    * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text. Default: nothing, all of it is told. */
   says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];
@@ -247,7 +249,7 @@ export interface GameModule<B extends Board = Board> {
   whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
   yourMove?: (board: B) => string | undefined;
-  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
+  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one

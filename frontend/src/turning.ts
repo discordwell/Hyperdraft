@@ -3,7 +3,7 @@
  * then the next page is put up under a picture of this one, its pictures and letters are waited for there, and one fades
  * into the other (a view transition; without that, or for who wants no movement, it is simply there).
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { newer } from './anew';
@@ -87,11 +87,17 @@ const turns = (on: boolean) => {
 };
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
-/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen. */
-export const useCovered = (): boolean => useSyncExternalStore((look) => {
+const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
-}, isTurning);
+};
+/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen.
+ * The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
+export function useCovered(): boolean {
+  const on = useSyncExternalStore(looks, isTurning), under = useRef(on);
+  if (!on) under.current = false;
+  return on && under.current;
+}
 
 /** What of the old page becomes what of the new one: the box that was pressed on the shelf opens into the picture of its door. */
 const SAME = 'page-picture';
@@ -166,10 +172,10 @@ let turnedTo: string | null = null;
 /** Whether the newest build was looked for already on the way to this page. */
 export const isNewest = (path: string): boolean => turnedTo === path;
 
-/** `useNavigate`, a page turned at a time. */
-export function useTurning(): (to: string) => void {
+/** `useNavigate`, a page turned at a time. What it gives back is done once the page has turned, or somebody has gone elsewhere. */
+export function useTurning(): (to: string) => Promise<void> {
   const go = useNavigate();
-  return useCallback((to) => void turnTo(to, () => go(to)), [go]);
+  return useCallback((to) => turnTo(to, () => go(to)), [go]);
 }
 
 /** Every link inside the site turns the page, and what it leads to is on its way as soon as it is pointed at. */

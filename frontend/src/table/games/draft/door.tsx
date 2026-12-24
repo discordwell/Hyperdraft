@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { leftMatches } from '../../memory';
 import { useOpening } from '../../opening';
 import { LEVEL_WORDS, type Level } from '../../types';
 import type { DoorTopProps } from '../../module';
+import { playOf } from '../../../routes';
 import { Ways } from '../../Ways';
 import { YourRecord } from '../../YourRecord';
 import { Cloth, PeopleDefs, Person } from './car';
@@ -38,7 +40,7 @@ const LEVELS: readonly Level[] = ['regular', 'hard'], HEAD = 'Three packs, four 
 
 /** Begins a draft, or goes on with the one left standing. Magic's door can have it too. */
 export function DoorTop({ level, onLevel, isNew, onLearn, busy: learning, back }: DoorTopProps) {
-  const [left] = useState(allKept);
+  const [left] = useState(allKept), [match] = useState(() => leftMatches().draft); // into the match that is on, or to its table between two
   const [watch, setWatch] = useState(false);
   const { busy: opens, failed, open } = useOpening(), busy = learning || opens !== null;
   const begin = (at: Level) => open('draft', async () => {
@@ -65,7 +67,7 @@ export function DoorTop({ level, onLevel, isNew, onLearn, busy: learning, back }
         <h2>{HEAD}</h2>
         <p>Take two cards, pass the rest. Build a deck of forty and play Ada, Bruno and Cleo. Beat one, and take a card of theirs.</p>
         <div className="dr-door-ways">
-          {left.map(({ id, at }) => <Link key={id} className="t-button t-continue" to={runOf(id)}><b>Go on</b> <span>{at}</span></Link>)}
+          {left.map(({ id, at }) => <Link key={id} className="t-button t-continue" to={match?.run === id ? playOf(match.id) : runOf(id)}><b>Go on</b> <span>{at}</span></Link>)}
           <Ways levels={LEVELS} busy={busy} isNew={isNew} onPlay={begin} onLearn={onLearn} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI drafts and plays, I watch</label>
         </div>

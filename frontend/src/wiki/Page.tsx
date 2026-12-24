@@ -15,6 +15,7 @@ import { useOpening } from '../table/opening';
 import { useTurning } from '../turning';
 import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Entries } from './entries';
+import { Shut } from './here';
 import { useEntries } from './load';
 import { NotThere } from './Over';
 import { hole, roomNow, stands } from './room';
@@ -78,7 +79,7 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
     <div className="t-table t-wiki" data-ground="" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       <Book game={game} entries={entries} trail={trail} walk={on} lit={NOTHING_LIT} room={room} tutorial={tutorial} />
       <div className="t-wiki-door t-door" aria-hidden style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
-        {door && Picture && <div className="t-door-picture"><Picture {...door} /></div>}
+        {door && Picture && <Shut onFail={() => setDoor(null)}><div className="t-door-picture"><Picture {...door} /></div></Shut>}
       </div>
     </div>
   );
