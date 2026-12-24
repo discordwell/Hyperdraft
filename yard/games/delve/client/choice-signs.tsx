@@ -137,6 +137,8 @@ const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", justi
 /** The corner a rare card has, on a rare keepsake's plate. */
 const RARE: CSSProperties = { position: "absolute", top: 0, right: 0, clipPath: "polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%)", background: "var(--rarity-rare)" };
 
+/** How wide the press of the road is, so high. */
+export const roadWide = (high: number): number => 1.4 * high;
 /**
  * What of a choice takes something of hers, where it stands among its signs: the first of what it asks (the noise a dig makes
  * takes nothing of hers), else the last of its ways that harms. Null: it costs her nothing, and one press does it.
@@ -169,8 +171,6 @@ function PayKey(props: { readonly by: Keyed; readonly word: string; readonly gro
   );
 }
 const KEY: CSSProperties = { position: "absolute", top: "50%", zIndex: 2, visibility: "visible", pointerEvents: "auto", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", lineHeight: 1 };
-/** How wide the road's own sign is on a page. */
-const roadWide = (s: Measures): number => 1.4 * s.high;
 /** Over a choice's signs, the same line again with nothing to be seen of it but the button. */
 const UNSEEN: CSSProperties = { visibility: "hidden", pointerEvents: "none" };
 
@@ -187,11 +187,11 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
             {isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}
           </span>
           {stake?.(highOf(x))}
-          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "right" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s) : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
+          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "right" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
         </span>
       ))}
       {c.walk && (
-        <span {...PRESS} data-road="" style={{ ...ROW, position: "relative", height: s.high, minWidth: roadWide(s) }}>
+        <span {...PRESS} data-road="" style={{ ...ROW, position: "relative", height: s.high, minWidth: roadWide(s.high) }}>
           <Arrow size={Math.round(s.high * 0.56)} />
           {stake?.(s.high)}
         </span>
@@ -246,16 +246,6 @@ export function ChoiceKey(props: { readonly c: Signed; readonly by: Keyed; reado
   return (
     <span className="display" style={{ ...LINE(s), ...UNSEEN, position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "flex-start", height: s.room }}>
       <Line c={props.c} w={props.w} s={s} card={cardHigh(form)} held={props.held} keyed={props.by} />
-    </span>
-  );
-}
-
-/** The way out of a site that is dug, with what it takes: as large as the road's at the places, and it stands on nothing. `keyed`: the button alone, over it. */
-export function WaySigns(props: { readonly pays: readonly Sign[]; readonly w: number; readonly form: Form; readonly keyed?: Keyed }): ReactNode {
-  const s = SIGNS[props.form], { keyed } = props;
-  return (
-    <span className="display" {...(keyed === undefined ? { "data-signs": "" } : {})} style={{ ...LINE(s), alignItems: "center", ...(keyed === undefined ? {} : { ...UNSEEN, position: "absolute", inset: 0 }) }}>
-      <Line c={{ ...ROAD, pays: props.pays }} w={props.w} s={s} card={0} held={[]} keyed={keyed} />
     </span>
   );
 }

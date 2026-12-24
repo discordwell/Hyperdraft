@@ -95,8 +95,11 @@ function partsOf(text: string, keywords: WordSource): TextPart[] {
 /** A no-break space: a line never breaks at it. */
 const NBSP = "\u00a0";
 
-/** A number a sentence ends or stops on ("Frighten it 2."). It is never alone on a line: the space before it is one no line breaks at (as asked, 2026-12-24). */
-export const STOPS_ON = /^[+\u2212-]?\d+[.,;:!?)]/;
+/**
+ * What no line begins with: a number a sentence ends or stops on ("Frighten it 2."), and the end of what something counts
+ * to now ("(4 now)", "(? now)"). The space before it is one no line breaks at (as asked, both 2026-12-24).
+ */
+export const STOPS_ON = /^(?:[+\u2212-]?\d+[.,;:!?)]|now\))/;
 
 /**
  * Plain runs and keywords, each keyword joined to the number it takes by a space a line never breaks at, before it

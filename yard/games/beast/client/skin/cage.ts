@@ -9,6 +9,7 @@ import type { Size } from "../../../../packages/shell/src/game.ts";
 import { box, ellipse, fine, flat, n, poly, svg } from "../lines.ts";
 import { PALETTE } from "../skin.tsx";
 import { DEEP_CELLS } from "./brush.ts";
+import { FRONT } from "./cage-back.ts";
 
 /** One coat of a part: its ink, its share of the part's width, and how far to the light (less than 0) or from it it lies. */
 type Coat = readonly [ink: string, share: number, off: number];
@@ -47,15 +48,10 @@ export const tag = (x: number, y: number, w: number, h: number): string =>
   `<path d="M${n(x)} ${n(y)}L${n(x + w * 0.02)} ${n(y + h * 0.12)}" fill="none" stroke="#dfeef1" stroke-width="${fine(Math.max(1, w * 0.007))}"/>` +
   flat(poly([[x - w * 0.05, y + h * 0.12], [x + w * 0.09, y + h * 0.12], [x + w * 0.09, y + h * 0.22], [x - w * 0.05, y + h * 0.22]]), PALETTE.pink) + flat(poly([[x - w * 0.05, y + h * 0.12], [x + w * 0.09, y + h * 0.12], [x + w * 0.09, y + h * 0.135], [x - w * 0.05, y + h * 0.135]]), PALETTE.chalkLight);
 
-/**
- * Where each rod stands, of twelve places from one end post to the other: the first six are as even a cage as all twelve,
- * and none moves for the next. The first twelve stand; the twelve after them lie across those, in the same order from the top.
- */
-const PLACES = [5, 1, 9, 3, 7, 11, 6, 2, 10, 4, 8, 0] as const;
-/** As many as are drawn: what more there is, the number says. */
-const MOST = 2 * PLACES.length;
+/** Which of the six places between the end posts each of the rods in front takes, so that few stand as evenly as six. */
+const PLACES = [2, 4, 0, 3, 1, 5] as const;
 
-/** The rods in a frame of `framed`'s measures: each lies `dropped` off its place, in the frame's heights, those a held card would put up are dashed there, those that do not count yet are pale, and those a wall still needs are places left empty. */
+/** The rods in the front of a frame of `framed`'s measures, as many as stand there (cage-back.ts has the rest): each lies `dropped` off its place, in the frame's heights, those a held card would put up are dashed there, those that do not count yet are pale, and those a wall still needs are places left empty. */
 function rods(w: number, h: number, wide: number, thick: number, ends: readonly [number, number], bow: number, bars: Rods): string {
   const lift = h * 0.1 * bow, first = thick / 2 + 1, last = h - thick / 2 - 1, thin = Math.max(2.5, wide * 0.3);
   const [x0, x1] = [w * ends[0] + wide / 2, w * ends[1] - wide / 2];
@@ -63,26 +59,18 @@ function rods(w: number, h: number, wide: number, thick: number, ends: readonly 
   type Drawn = "up" | "held" | "missing";
   const line = (d: string, as: Drawn): string => (as === "held" ? dash(d, thin) : as === "missing" ? empty(d, thin) : pale(d, thin));
   const one = (k: number, as: Drawn): string => {
-    const steel = as === "up" && k < (bars.old ?? MOST);
-    const place = (PLACES[k % PLACES.length]! + 1) / (PLACES.length + 1);
-    if (k < PLACES.length) {
-      const x = x0 + (x1 - x0) * place, y = first - lift * 4 * (x / w) * (1 - x / w);
-      return steel ? bar(x, y, last, thin, bulge(x)) : line(`M${n(x)} ${n(y)}Q${n(x + 2 * bulge(x))} ${n((y + last) / 2)} ${n(x)} ${n(last)}`, as);
-    }
-    const y = thick + (h - 2 * thick) * place, round = 4 * (y / h) * (1 - y / h);
-    const [from, to] = [w * ends[0] + bulge(w * ends[0]) * round, w * ends[1] + bulge(w * ends[1]) * round];
-    return steel ? rail(ROUND, from, y, to, y, thin) : line(`M${n(from)} ${n(y)}H${n(to)}`, as);
+    const x = x0 + ((x1 - x0) * (PLACES[k]! + 1)) / (FRONT + 1), y = first - lift * 4 * (x / w) * (1 - x / w);
+    return as === "up" && k < (bars.old ?? FRONT) ? bar(x, y, last, thin, bulge(x)) : line(`M${n(x)} ${n(y)}Q${n(x + 2 * bulge(x))} ${n((y + last) / 2)} ${n(x)} ${n(last)}`, as);
   };
   let out = "";
-  const up = Math.min(bars.up, MOST);
-  // Those across go before those that stand.
+  const up = Math.min(bars.up, FRONT);
   for (let k = 0; k < up; k++) {
     const off = bars.dropped === undefined ? 0 : bars.dropped(k);
     if (off === null) continue;
     out += off === 0 ? one(k, "up") : `<g transform="translate(0 ${n(off * h)})" opacity="${n(Math.min(1, 2.6 * (1.3 - Math.abs(off))))}">${one(k, "up")}</g>`;
   }
-  const held = Math.min(MOST, bars.up + (bars.more ?? 0));
-  for (let k = held; k < Math.min(MOST, bars.wall ?? 0); k++) out += one(k, "missing");
+  const held = Math.min(FRONT, bars.up + (bars.more ?? 0));
+  for (let k = held; k < Math.min(FRONT, bars.wall ?? 0); k++) out += one(k, "missing");
   for (let k = up; k < held; k++) out += one(k, "held");
   return out;
 }
@@ -129,7 +117,8 @@ export function bareCell(size: Size, at: readonly number[]): string {
  * cell's own frame in `body` of the box's width, and its gate swung open on its hinge at the right, so the room can run in.
  * The door shuts as the turn ends (`cell` is the same cage with its gate to). `bent`: with more in it than its bars hold
  * (door.tsx `CageBars`), each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up.
- * `bars`: a rod for each bar he has put up, between its two end posts (2026-12-23); without them it has four bars as a cell has.
+ * `bars`: a rod for each of the first six bars he has put up, between its two end posts (2026-12-23; the rest behind them,
+ * cage-back.ts); without them it has four bars as a cell has.
  */
 export function openCage(size: Size, bent: CageBent, body: number, bars?: Rods): string {
   const { w, h } = size;
@@ -137,7 +126,7 @@ export function openCage(size: Size, bent: CageBent, body: number, bars?: Rods):
   const hx = bw * 0.94 + wide * 0.4, gx = hx + (w - wide * 0.4 - hx) * Math.max(0.12, bent.gate ?? 0);
   return svg(
     size,
-    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + (bars === undefined ? framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) : framed(bw, h, wide, thick, ENDS, bent.bow, rods(bw, h, wide, thick, ENDS, bent.bow, bars))) + (bars?.locked === true ? "" : tag(bw * 0.5, thick, w, h))}</g>`,
+    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + (bars === undefined ? framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) : framed(bw, h, wide, thick, ENDS, bent.bow, rods(bw, h, wide, thick, ENDS, bent.bow, bars)))}</g>`,
     `0 0 ${n(w)} ${n(h)}`,
     "none",
     true,

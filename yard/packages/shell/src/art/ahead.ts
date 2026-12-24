@@ -67,6 +67,9 @@ export class Ahead {
   private calm = 0;
   /** Who waits for those on their way to be over (`between`). */
   private waiting: (() => void)[] = [];
+  /** Whether a list ever stood, and who waits for the end of it (`done`). */
+  private begun = false;
+  private ends: (() => void)[] = [];
   private readonly deps: AheadDeps;
 
   constructor(deps: AheadDeps = BROWSER) {
@@ -76,6 +79,7 @@ export class Ahead {
   /** What the player meets next, nearest first, from now on: read again before each picture, so it may follow the run. */
   next(list: () => readonly (string | null)[]): void {
     this.list = list;
+    this.begun = true;
     this.calm = 0;
     if (this.timer === null) this.later();
   }
@@ -83,6 +87,15 @@ export class Ahead {
   /** Resolves once no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
   between(): Promise<void> {
     return this.flying.size === 0 ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
+  }
+
+  /**
+   * Resolves once nothing of what the player meets next is on its way or still to come: what may wait for all of it, the
+   * music of a page further on, has the line then. Not before there was a list: the line is at its fullest until then.
+   */
+  done(): Promise<void> {
+    const over = this.begun && this.timer === null && this.flying.size === 0 && this.only === null;
+    return over ? Promise.resolve() : new Promise((go) => this.ends.push(go));
   }
 
   /** Resolves once none of these is still to come of what the player meets next. Until then nothing else of it is begun: whoever waits for that wants the line after them. */
@@ -103,6 +116,13 @@ export class Ahead {
     for (const got of this.flying.values()) got.cancel();
     this.flying.clear();
     this.over();
+    this.begun = true;
+    this.ended();
+  }
+
+  /** Nothing of the list is left: whoever waited for that has the line. */
+  private ended(): void {
+    for (const go of this.ends.splice(0)) go();
   }
 
   /** Whether anyone waited for the last of those on their way to be over, here or let go. */
@@ -149,7 +169,9 @@ export class Ahead {
       if (rests || this.waiting.length > 0 || this.flying.size >= LANES) break;
       this.fetch(url);
     }
-    if ((left || this.flying.size > 0) && this.timer === null) this.later();
+    if (left || this.flying.size > 0) {
+      if (this.timer === null) this.later();
+    } else if (this.only === null) this.ended();
   }
 
   private fetch(url: string): void {

@@ -21,7 +21,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
-import { BonusSign, payRows } from "../pay.tsx";
+import { CageSlips, payRows } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 import { bonusTaken, bonusAsks, rewardParts } from "../views.tsx";
@@ -76,8 +76,8 @@ const drawn = (key: string, form?: "phone"): string => page(fight(key), form ===
 /** The bonus's sign alone, with a store of its own: the words behind it, the pictures on it in order, and its number. */
 function sign(step: ReturnType<typeof stepIn>, won = false): { readonly now: string; readonly lit: boolean; readonly line: string; readonly glyphs: readonly string[]; readonly n: string } | null {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BonusSign, { step: step!, won, rect: { x: 0, y: 0, w: 300, h: 200 } })));
-  if (markup === "") return null;
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageSlips, { cage: { pays: { at: 0, rungs: [], shut: [] }, ...(step === undefined ? {} : { step }) }, won, preview: null, rect: { x: 0, y: 0, w: 300, h: 200 }, plate: null })));
+  if (!markup.includes("data-step=")) return null;
   return {
     now: /data-step="(\w+)"/.exec(markup)![1]!,
     lit: markup.includes('data-lit=""'),

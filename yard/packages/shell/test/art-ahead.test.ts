@@ -307,6 +307,57 @@ describe("a picture the page stands without", () => {
     expect(l.asked).toEqual(["painting", "foe", "card", "trophy"]);
   });
 
+  // The music of a page further on waits for this (audio/player.ts): it is megabytes long.
+  it("has nothing left once the whole list is here, and says so to who waits for that: not before there is a list, nor between two of it", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
+    void ahead.done().then(() => said.push("asked before the list stood"));
+    await looks(20);
+    expect(said).toEqual([]);
+    const urls = ["painting", "foe", "card", "trophy"];
+    ahead.next(() => urls);
+    await looks(QUIET_LOOKS);
+    void ahead.done().then(() => said.push("asked as it came"));
+    for (const u of ["painting", "foe", "card"]) await l.lands(u);
+    await looks(5);
+    expect([l.asked, said]).toEqual([urls, []]);
+    await l.lands("trophy");
+    expect(said).toEqual(["asked before the list stood", "asked as it came"]);
+    await looks(5);
+    await ahead.done().then(() => said.push("asked after it"));
+    // The run moves on, and there is more.
+    ahead.next(() => ["boss"]);
+    void ahead.done().then(() => said.push("asked for the next"));
+    await looks(QUIET_LOOKS);
+    expect(said).toHaveLength(3);
+    await l.lands("boss", false);
+    ahead.stop();
+    await looks(0);
+    expect(said).toHaveLength(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("lets go of who waits for the end of a list where the page is left before there was one", async () => {
+    const ahead = new Ahead(line().deps), said = vi.fn();
+    void ahead.done().then(said);
+    ahead.stop();
+    await looks(0);
+    expect(said).toHaveBeenCalledOnce();
+  });
+
+  it("is not over while the nearest of it alone are here", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
+    void ahead.first(() => ["story"]);
+    ahead.next(() => ["story", "card"]);
+    void ahead.done().then(said);
+    await looks(QUIET_LOOKS);
+    await l.lands("story");
+    await looks(QUIET_LOOKS + 2);
+    expect(l.asked).toEqual(["story", "card"]);
+    expect(said).not.toHaveBeenCalled();
+    await l.lands("card");
+    expect(said).toHaveBeenCalledOnce();
+  });
+
   it("holds nobody up once the one on its way is let go", async () => {
     const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
     ahead.next(() => ["painting"]);
