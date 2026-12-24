@@ -1,8 +1,8 @@
-/** A game's first lesson over its board (`lesson.ts`): the slip under the strip says the one thing to do, and only that is lit. */
+/** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, type Lesson, type Now } from './lesson';
+import { follow, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
@@ -32,7 +32,7 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
     return () => clearTimeout(timer);
   }, [over, whole]);
   return (
-    <aside className="t-lesson" aria-label="First lesson" data-ticked={ticked ? '' : undefined}>
+    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
       <span className="t-lesson-steps" role="img" aria-label={`Step ${Math.min((now?.done ?? 0) + 1, all)} of ${all}`}>
         {lesson.steps.map((_, i) => <i key={i} data-is={i < (now?.done ?? 0) ? 'done' : i === now?.done ? 'now' : undefined} />)}
       </span>
@@ -63,13 +63,13 @@ function Breath({ moves }: { moves: readonly Move[] }) {
   return <style>{`@media (prefers-reduced-motion: no-preference) { ${all} { --t-lesson: running; animation: t-lesson 1.7s ease-in-out infinite; } }`}</style>;
 }
 
-/** The board under a lesson: of what can be used, only what the step means has the game's light. Everything else can still be used. */
+/** The board under a lesson: of what can be used, only the card that the step means has the game's light. Everything else can still be used. */
 export function Taught({ lesson, children }: { lesson: Lesson | null; children: ReactNode }) {
   const play = usePlay();
   const now = useLesson(lesson);
   const taught = useMemo<Play>(() => {
     const moves = now?.moves ?? [];
-    if (!moves.length || play.hold) return play;
+    if (!moves.length || play.hold || moves.every((m) => m.source === null && !m.targets.length)) return play; // "end your turn" says nothing against what can still be used
     const meant = new Set(moves.flatMap((m) => m.source ?? m.targets));
     return {
       ...play,

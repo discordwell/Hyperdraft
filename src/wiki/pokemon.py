@@ -165,7 +165,7 @@ GLOSSARY = (
     ("Supporter", "One a turn, and none on the very first turn.", "test_the_first_turns"),
     ("Stadium", "The place, for both sides, until another is played. One a turn.", "test_what_a_turn_allows_once"),
     ("Basic Pokémon", "Can be put on your Bench from the hand.", "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
-    ("Rule Box", "The words at the foot of a Pokémon ex or a Radiant Pokémon.", "test_every_deck_is_legal"),
+    ("Rule Box", "Pokémon ex and Radiant Pokémon have one. No other Pokémon has.", "test_every_deck_is_legal"),
     ("ex", "When it is Knocked Out, the other side takes {EX_PRIZES} Prize cards.", "test_amp_takes_one_prize_more_and_only_for_a_knock_out_by_its_damage"),
     ("Tera", "Takes no damage from attacks while it is on the Bench.", "test_a_tera_pokemon_takes_no_attack_damage_on_the_bench_but_counters_reach_it"),
     ("ACE SPEC", "A deck holds only one of these.", "test_every_deck_is_legal"),

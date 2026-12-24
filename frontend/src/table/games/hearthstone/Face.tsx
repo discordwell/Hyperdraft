@@ -24,7 +24,11 @@ export const emberOf = (card: Card): string => card.ember_across ?? card.ember ?
 export function signsOf(card: Card, id: string, board?: Hearthstone): string | undefined {
   const sides = board ? [board.you, board.foe] : [], out = [card.why], n = card.health;
   if (card.kind === 'weapon' && n !== undefined) out.push(`Breaks after ${n} ${sides.some((s) => s.weapon === id) ? 'more ' : ''}blow${n === 1 ? '' : 's'}.`);
-  if (sides.some((s) => s.hearth?.includes?.(id))) out.push(card.trap === null ? `Taken back it costs ${card.cost}.` : sides.some((s) => s.face_down?.includes?.(id)) ? 'It lies face down still.' : 'It has sprung.');
+  const whose = sides.findIndex((s) => s.hearth?.includes?.(id)), less = '1 mana less from then on.'; // each stone gives 1
+  if (whose >= 0) {
+    out.push(card.trap === null ? `Taken back it costs ${card.cost}, and ${whose ? 'they' : 'you'} have ${less}`
+      : `${sides[whose].face_down?.includes?.(id) ? 'It lies face down still.' : 'It has sprung.'} Taken back, it leaves ${whose ? 'them' : 'you'} ${less}`);
+  }
   return out.filter(Boolean).join('\n') || undefined;
 }
 

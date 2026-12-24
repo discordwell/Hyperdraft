@@ -101,14 +101,13 @@ export default defineGame<Clankers>({
   wiki: true,
   calmDeck: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
+    { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
   ],
-  greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,
   tell,
   beat,
-  emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
@@ -118,7 +117,7 @@ export default defineGame<Clankers>({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
   cause: (over, _last, _page, whose) => {
-    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
+    const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.

@@ -664,6 +664,16 @@ def playable(st: State, side: int, card: Card) -> bool:
     return True
 
 
+def speaks_of(st: State, side: int, card: Card) -> list[str]:
+    """Which of its own creatures a charm that aims at nobody would do something to now."""
+    if card.kind != CHARM or card.aim or not card.does or not playable(st, side, card):
+        return []
+    me, out = st.sides[side], []
+    for d in card.does:
+        out += [x for x in me.beings() if x is me.front or x.lights] if d.op == "gather" else _whom(st, side, None, d.who, ())
+    return [b.id for b in me.beings() if any(b is x for x in out)]
+
+
 def _plays(st: State, side: int, id: str, card: Card) -> list[Move]:
     out = []
     for targets in _aims(st, side, card.aim, None, without=id):

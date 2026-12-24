@@ -234,9 +234,27 @@ def _use(a: Action) -> Optional[str]:
     return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
 
 
-def _shoots_itself(g: D.Game, m: tuple) -> bool:
-    """A harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic): legal, and never meant."""
-    return m[0] == "act" and m[1] in m[3][:1] and not g.obj[m[1]].card.acts[m[2]].specs[0].good
+def _never_meant(g: D.Game, m: tuple) -> bool:
+    """Legal, and nobody wants it: a harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic), and a
+    crew for a Vehicle that is tapped and can neither attack nor block."""
+    if m[0] != "act":
+        return False
+    act = g.obj[m[1]].card.acts[m[2]]
+    return m[1] in m[3][:1] and not act.specs[0].good or act.label == "Crew" and g.obj[m[1]].tapped
+
+
+def _turning_up(game: DraftGame, moves: list[Action]) -> list[Action]:
+    """What is asked for on the table is chosen by one click where Undo can take it back: so each says beforehand whether
+    it shows the chooser a card they have not seen."""
+    g, me = game.g, game.g.ask.seat
+
+    def shows(a: Action) -> bool:
+        if not a.targets or a.placement or a.targets[0] not in (*g.bf, *SEATS):
+            return False
+        then = game.copied()
+        go_on(then, read(a.id))
+        return then.g.peeks[me] != g.peeks[me]
+    return [replace(a, chance=shows(a)) for a in moves]
 
 
 class HandPort(DraftPort):
@@ -260,10 +278,10 @@ class HandPort(DraftPort):
             return []
         words, kind = Words(g, g.ask.seat), g.ask.kind
         if kind in ("choice", "target", "mulligan"):
-            return apart(self.actions(game, D.moves(g)))
+            return _turning_up(game, apart(self.actions(game, D.moves(g))))
         moves: list[Action] = []
         if kind in ("main", "respond"):
-            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _shoots_itself(g, m)])
+            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _never_meant(g, m)])
         if kind == "main":
             if g.step == "main1":
                 moves += self._sending(game, words)

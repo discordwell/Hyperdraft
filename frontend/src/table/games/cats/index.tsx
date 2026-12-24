@@ -1,4 +1,4 @@
-import type { Step } from '../../types';
+import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
@@ -42,6 +42,12 @@ function tell({ kind, label }: Step<CatsBoard>) {
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
+/** On the big button, short: which place or which cat is meant is ringed. "Take Biscuit from their bowl": "Take this one". */
+function pickWord({ kind, label, source }: Move, { cards }: CatsBoard): string {
+  if (kind === 'place') return 'Lie down here';
+  return source ? label.replace(cards[source]?.name ?? '', 'this one').replace(/(,| from ).*$/, '') : label;
+}
+
 export default defineGame<CatsBoard>({
   id: 'cats',
   name: 'Cats',
@@ -65,8 +71,8 @@ export default defineGame<CatsBoard>({
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
   intro: [
-    { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
-    { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is, and the signs under it what it does: point at them, or hold a finger on them. A bowl feeds ${rules.holds} cats; with one more, all of them are sick.`, picture: <HousePicture /> },
+    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house.', picture: <TrickPicture /> },
+    { title: 'What each place is good for', text: `Cats on your couch make your other cats better. A cat in the sunbeam gives you ${rules.sunbeam} points, a cat at the bowl ${rules.bowl}. But the bowl feeds only ${rules.holds}: with one more, all of them are sick and cost you points.`, picture: <HousePicture /> },
   ],
   lesson,
   Picture: DoorPicture,
@@ -77,7 +83,7 @@ export default defineGame<CatsBoard>({
   beat: beatOf as never,
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
-  pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
+  pickWord,
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   leaves: ({ kind }) => (kind === 'lead' ? 0.5 : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it

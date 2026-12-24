@@ -47,7 +47,7 @@ def test_too_many_at_the_bowl_as_the_wiki_tells_it():
     assert E.sick(full.h, 1) and full.scores[1] == E.SICK_POINTS * (E.BOWL_HOLDS + 2)
     five = Table("sneaky:1", "sneaky:2", lies=FULL + " sneaky:8@bowl")
     assert five.scores[0] == wiki.constants()["ILL"]
-    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL)
+    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL, sent_by=five.h.lie[0][E.BOWL][1])
     assert not E.sick(five.h, 0) and five.scores[0] == wiki.constants()["FULL"]
     mine = Table("sneaky:1", "sneaky:9", lies=FULL).trick("sneaky:1", "bowl", "sneaky:9")
     assert not E.sick(mine.h, 0)

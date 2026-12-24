@@ -24,26 +24,28 @@ async function still(page, clip) {
   return png;
 }
 
-/** Without the run's strip along the top, between 16:10 and 16:9. */
+/** Without the run's strip along the top or down the left, between 16:10 and 16:9. */
 async function photograph(page, trim, old) {
   await still(page); // a fight that is still loading has no strip yet
   const { app, bar } = await page.evaluate(() => {
     const at = window.__yard.layout();
     return { app: at.app, bar: at['run-bar'] };
   });
-  const top = bar ? bar.y + bar.h : app.y;
-  const most = app.w - 2 * trim;
+  const down = bar !== undefined && bar.h > bar.w; // Pelagic's strip stands down the left edge
+  const top = bar && !down ? bar.y + bar.h : app.y;
+  const left = down ? bar.x + bar.w : app.x;
+  const most = app.x + app.w - left - 2 * trim;
   const height = Math.min(app.y + app.h - top - 2 * trim, (most * 10) / 16);
   const width = Math.min(most, (height * 16) / 9);
-  return { png: await still(page, { x: app.x + (app.w - width) / 2, y: top + trim, width, height }), score: await figures(page, old) };
+  return { png: await still(page, { x: left + (app.x + app.w - left - width) / 2, y: top + trim, width, height }), score: await figures(page, old) };
 }
 
 const figures = (page, old) => (old ? 0 : page.evaluate(() => window.__yard.stage?.()?.figures?.length ?? 0));
 
-/** A game that brings no moments of its own is played: `start` is the button that begins, `play` the moves, each the
+/** A game that brings no moments of its own is played: `start` is the button that begins, or the buttons one after another, `play` the moves, each the
  * first that may be made whose name matches. */
 async function played(page, id, { start, play, trim = 0 }) {
-  await page.getByRole('button', { name: start, exact: true }).click();
+  for (const name of [start].flat()) await page.getByRole('button', { name, exact: true }).click();
   for (const wanted of play) {
     await page.waitForFunction(() => window.__yard.legal().length, null, { timeout: 60000 });
     const move = (await page.evaluate(() => window.__yard.legal())).find((m) => wanted.test(m.name));

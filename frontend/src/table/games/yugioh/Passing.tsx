@@ -3,7 +3,7 @@ import { Component } from 'react';
 import type { Play } from '../../kit';
 import { copyOf, still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
-import { send, type Cast } from './cast';
+import { send, worksHere, type Cast } from './cast';
 import type { Court } from './layout';
 import { thrown } from './thrown';
 import { comesOut, great } from './towers';
@@ -41,7 +41,7 @@ export function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<st
 }
 
 interface Leaves { side: Side; rect: DOMRect; copy: HTMLElement }
-interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null; /** Where the card was that strikes now. */ from: DOMRect | null }
+interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null; /** Where the card was that strikes now. */ from: DOMRect | null; /** A card strikes from where it lies. */ here?: boolean }
 
 const NONE: Seen = { leaves: [], up: null, from: null };
 /** The face of a card that is held up, by the frame or in the chain. */
@@ -73,7 +73,7 @@ export class Passing extends Component<Own> {
       const rect = this.outOf(now.card!, now.who!, now.from!);
       if (rect) landed.current = { id: now.card!, rect, hidden: now.from === 'deck' && !this.props.el(`thing:${now.card}`)?.getClientRects().length };
     }
-    if (cast && cast.key !== before?.key) return { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null };
+    if (cast && cast.key !== before?.key) return cast.held ? { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null } : { ...NONE, here: true };
     if (was === board || still()) return NONE;
     const id = laid(was, board), hand = document.querySelectorAll('.yg-theirs-card');
     if (id && hand.length) landed.current = { id, rect: hand[hand.length - 1].getBoundingClientRect() };
@@ -99,8 +99,9 @@ export class Passing extends Component<Own> {
     return { ...NONE, leaves, up: up?.width ? { id: next.card, rect: up } : null };
   }
 
-  componentDidUpdate(_props: unknown, _state: unknown, { leaves, up, from }: Seen = NONE) {
+  componentDidUpdate(_props: unknown, _state: unknown, { leaves, up, from, here }: Seen = NONE) {
     if (from?.width) return this.strikes(from);
+    if (here) return this.strikes(null);
     const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link'), own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
     if (link && way && typeof link.animate === 'function') { // the frame lets go of it and the chain has it: the same card
       link.style.animation = 'none';
@@ -123,10 +124,12 @@ export class Passing extends Component<Own> {
     }
   }
 
-  strikes(from: DOMRect) {
+  /** `from`: where it is held up; null for one that works where it lies. */
+  strikes(from: DOMRect | null) {
     const { court: c, el, cast } = this.props, court = document.querySelector('.yg-court')?.getBoundingClientRect(), face = faceOf(cast!.id), holder = face?.closest<HTMLElement>('.t-announce-card, .yg-link');
-    if (!court || !holder || typeof holder.animate !== 'function') return;
     const takes = cast!.on.flatMap((id) => (el(`thing:${id}`)?.querySelector('.yg-body') ?? el(`thing:${id}`))?.getBoundingClientRect() ?? []).filter((r) => r.width);
+    if (!from) return void (court && worksHere(el(`thing:${cast!.id}`), cast!, takes, court));
+    if (!court || !holder || typeof holder.animate !== 'function') return;
     send(holder, face!, from, cast!, takes, { x: court.left + c.W / 2, y: court.top + c.project(0, 0, -14)[1], w: (c.phone ? 300 : 170) * c.s, h: 0 }, court);
   }
 

@@ -4,12 +4,13 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
-import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { Ending } from './Ending';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
+import type { Lesson } from '../../lesson-steps';
 import TERMS from './terms.json';
 import WORDS from './words.json';
 import './depths.css';
@@ -35,7 +36,7 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const seen = lit ? 'In the light: both sides see it.' : mine
     ? card.seen ? 'They have found it, and see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
     : card.seen ? 'You have found it, and see it until it dives.' : 'It has gone dark: look at it before you fire.';
-  const fires = !card.loaded ? `${mine ? 'Your' : 'Their'} next turn loads its torpedo again.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
+  const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot guard.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
   return [seen, fires].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
 }
@@ -56,10 +57,10 @@ export default defineGame<DepthsBoard>({
   Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
-    { title: 'You cannot shoot what you cannot see', text: 'A boat in the dark is only a shadow. Pay Sonar to look at it, then fire. A boat that fires is seen; a boat that dives is gone again.', picture: <Hidden /> },
-    { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
+    { title: 'Find a boat before you fire at it', text: 'Their boats are shadows until you pay Sonar to look at one. Then you can fire at it. When a boat of yours fires, they can see it too, until it dives.', picture: <Hidden /> },
+    { title: 'Sink their Flagship', text: 'A torpedo does 1 damage less for each depth between your boat and its target. A loaded boat of theirs that lies on the way can take the hit instead, and fire back.', picture: <Path /> },
   ],
-  lesson,
+  lesson: lesson as Lesson, // a step of it ends with their turn: who does it is only a word to the file
   terms: { ...TERMS, ...WORDS },
   plain: Object.keys(WORDS), // they are in most sentences: one that is held open says them, one after another
   wiki: true,

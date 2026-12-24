@@ -30,6 +30,8 @@ export interface Look {
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
+export const NEAR = { finger: 34, mouse: 14 };
 
 export interface Note {
   words: string;
@@ -61,6 +63,8 @@ export interface Play<B extends Board = Board> {
   lands: number | null;
   /** Several things to do with what is held, or several ways to do it: the person is asked which. */
   ways: Move[] | null;
+  /** What is held is drawn as its one use (`GameModule.again`), which this is: pressed again, it is made. */
+  again: Move | null;
   /** Things to do with it beside aiming it at what is lit. */
   beside: Move[] | null;
   /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */

@@ -43,6 +43,7 @@ FIRST_CASH = 2          # with 1, four first turns in ten had nothing in them to
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
 NEW_DEBT = "Taken this turn: you can pay it back from the next"
+NO_AIM = "Nothing to aim it at"
 LEAVE = ("leave",)           # aimed so, a card does not do what it may do as it comes
 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
@@ -80,6 +81,7 @@ class Card:
     keywords: frozenset = frozenset()
     across: str = ""                                   # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
+    aimless: Any = NO_AIM                              # what it says while there is nothing it can be played at or used on: words, or (floor, seat) -> words
     may_miss: bool = False                             # it can be played with nothing to aim at
     ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE
     single: bool = False                               # a fixture that does nothing more beside another of its name
@@ -115,7 +117,7 @@ class Card:
     def __post_init__(self) -> None:
         CARDS[self.name] = self
         faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, rate_least=0, bails=False, gives=frozenset(), use_aim=(),
-                     spring_if=False)
+                     spring_if=False, aimless=NO_AIM)
 
     def __reduce__(self):
         return _card, (self.name,)
@@ -376,7 +378,9 @@ class Floor:
     def gain(self, seat: int, n: int, by: Optional[str] = None) -> None:
         if n > 0:
             self.seats[seat].capital += n
-            self.tell("capital", seat=seat, n=n, why="gain", by=by)
+            if self.log is not None:
+                giver = self.find(by)
+                self.tell("capital", seat=seat, n=n, why="gain", by=by, card=giver and giver.card.name)
 
     def cash(self, seat: int, n: int) -> None:
         if n:
@@ -778,13 +782,16 @@ def forecast(f: Floor) -> Optional[Floor]:
     return g
 
 
+TAKERS = ("attack", "rate", "due", "dry")   # what takes Capital by the rules: "due" is the Debt of the dead, "dry" an empty library
+
+
 def takes(log: Optional[list[dict[str, Any]]], seat: int) -> dict[str, int]:
-    """What ``seat`` loses in all that ``log`` tells, by what takes it: "attack", "rate", "due" (Debt of the dead), "dry" (an
-    empty library) and "cards"; less than 0 for what it gains."""
+    """What ``seat`` loses in all that ``log`` tells, by what takes it: one of ``TAKERS``, or the card that does, by its name;
+    less than 0 for what it gains."""
     lost: dict[str, int] = {}
     for e in log or ():
         if e["what"] == "capital" and e["seat"] == seat:
-            why = e["why"] if e["why"] in ("attack", "rate", "due", "dry") else "cards"
+            why = e.get("card") or e["why"]
             lost[why] = lost.get(why, 0) - e["n"]
     return {why: n for why, n in lost.items() if n}
 
@@ -940,8 +947,12 @@ def _refusal(f: Floor, seat: int, card: Card) -> Optional[str]:
         if any(h.card is card for h in s.hidden):
             return "You already have this one face down"
     if card.aim is not None and not card.may_miss and not card.aim(f, seat):
-        return "Nothing to aim it at"
+        return _aimless(f, seat, card)
     return None
+
+
+def _aimless(f: Floor, seat: int, card: Card) -> str:
+    return card.aimless(f, seat) if callable(card.aimless) else card.aimless
 
 
 def _use_refusal(f: Floor, p: Piece) -> Optional[str]:
@@ -952,7 +963,7 @@ def _use_refusal(f: Floor, p: Piece) -> Optional[str]:
     if p.card.use_cost > f.seats[p.seat].cash:
         return f"{p.card.use_cost - f.seats[p.seat].cash} Cash short"
     if p.card.use_aim is not None and not p.card.use_aim(f, p.seat, p):
-        return "Nothing to aim it at"
+        return _aimless(f, p.seat, p.card)
     return None
 
 

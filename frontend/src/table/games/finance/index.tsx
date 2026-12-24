@@ -32,7 +32,7 @@ const wayWord = (label: string) => { const way = label.split(': ')[1]; return wa
 export default defineGame<FinanceBoard>({
   id: 'finance',
   name: 'Finance',
-  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn.',
+  line: 'Bring their Capital to 0. Borrow for Cash and Attack now, and pay for it every turn at the day’s Rate. You see the next four days.',
   theme: {
     '--t-ground': '#1f1b3d', '--t-ink': '#fff6e2', '--t-panel': '#fff8ea', '--t-panel-ink': '#241a3a', '--t-accent': '#0f6d63', '--t-accent-ink': '#fff8ea',
     '--t-can': '#ffd84a', '--t-aim': '#1d1430', '--t-good': '#1c8a52', '--t-bad': '#c9252b', '--t-font': "'Besley', Georgia, serif", '--t-display': "'Besley', Georgia, serif",
@@ -66,8 +66,8 @@ export default defineGame<FinanceBoard>({
   signs: withSigns,
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
-    { title: 'Borrow on your Traders', text: 'Drag one onto the pump, and pull down for more. Every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
-    { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
+    { title: 'Borrow on your Traders', text: 'Drag a Trader onto the pump to borrow. You get 1 Cash to spend this turn, and the Trader has 1 more Attack. That is 1 Debt, and you can take more.', picture: <BorrowScreen /> },
+    { title: 'You pay for it when your turn ends', text: 'Each Debt then costs you as much Capital as today’s Rate. The flags over the street show the Rate of today and of the next three days. Whoever has 0 Capital has lost.', picture: <BillScreen /> },
   ],
   lesson,
   tell,
@@ -79,7 +79,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
-  pickWord: (move) => ({ block: 'Block', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
+  pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];
