@@ -9,7 +9,7 @@ const HALL = { phone: false, s: 1, w: 1728, h: 934, mid: 864, k: 1, wall: 300, b
 const SPOT: Spot = { x: 400, y: 600, h: 200, wide: 200, r: 22, spread: 2 };
 const robot = (more: object) => ({ name: 'Tinkerling', called: 'Tinkerling', kind: 'chassis', side: 'you', text: '', art: '/x/it.png', cost: 1, power: 1, body: 1, parts: [], mounts: 1, free_mounts: 1, ready: true, sent: false, ...more });
 
-/** 2026-12-24 (the critic): while they attacked nothing told who of one's own could be put in the way; one that has attacked is grey, and it can. */
+/** 2026-12-24 (the critic): while they attacked nothing told who of one's own could be put in the way. A Bastion Frame can although it is exhausted, and so grey. */
 it('while they attack, a shield stands on each of yours that can stand in the way, and says how', () => {
   const block = (source: string, why_not: string | null) => ({ kind: 'block', source, targets: ['theirs'], why_not });
   const board = { phase: 'blocks', active: 'foe', cards: { tired: robot({ ready: false }), held: robot({}), theirs: robot({ side: 'foe', sent: true }) }, you: { compute: 0 } } as unknown as Clankers;
