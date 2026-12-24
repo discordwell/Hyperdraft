@@ -273,7 +273,7 @@ describe("Crust of Bread", () => {
   /** The health she mended in the Work. */
   const mended = (b: Board): number => b.said.reduce((n, e) => n + (e.startsWith("healed:") ? Number(e.slice(7)) : 0), 0);
 
-  it("mends what the foes' last turn took, at most 2M, and is gone for the fight", () => {
+  it("mends what last turn took, at most 2M, and is gone for the fight", () => {
     for (const t of TIERS) {
       expect([t, mended(crust(t, 1000)), mended(crust(t, 4))]).toEqual([t, 2 * M(t), 4]);
       const b = crust(t, 1000);
@@ -313,8 +313,8 @@ describe("Crust of Bread", () => {
     expect([mended(b), b.hurt, read(b.next, game).enc.piles.exhausted.includes(b.held[0]!)]).toEqual([10, 13, true]);
   });
 
-  it("the course counts what the foes' turn took, that turn alone, and never what a Work's own snap took", () => {
-    let s = press({ row: [["brace", 0]], pile: BRACES, fight: (_c, now) => { now.run.hp = 900; now.run.maxHp = 900; } }).next;
+  it("the course counts what each turn took from its start to the next one's, that turn alone", () => {
+    let s = press({ row: [["brace", 0]], pile: BRACES, fight: (c, now) => { now.run.hp = 900; now.run.maxHp = 900; Object.assign(c, { row: { hp: 900 } }); } }).next;
     let hp = 900;
     let hurt = 0;
     for (let turn = 0; turn < 6; turn++) {

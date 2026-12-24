@@ -36,8 +36,8 @@ export const SCALES = {
   oreLeft: "course:ore left in the seam",
   /** Brace the Door: the foes standing. */
   foes: "course:foes standing",
-  /** Crust of Bread: the health the foes' last turn took from Wren and her walls (2026-12-22). */
-  lost: "course:health the foes' last turn took from you and your walls",
+  /** Crust of Bread: the health last turn took from Wren and her walls (2026-12-22). */
+  lost: "course:health last turn took from you and your walls",
   /** Night Eyes: the foes in the dark. */
   dark: "course:foes in the dark",
   /** Every Weak Spot, Tinker's Box: the different statuses on the front foe. */

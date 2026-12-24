@@ -72,7 +72,7 @@ export const poolScales = (op: PoolOp): readonly ScaleWord[] => handler(op).scal
 export const ridesFall = (op: { readonly op: OpName }): boolean => isPoolOp(op) && handler(op).onFall !== undefined;
 
 /** A standing pool op rides a hit a card landed (family.ts `onHit`). */
-export const rideHit = (op: PoolOp, x: StandCtx, hit: Hit): void => handler(op).onHit?.(op as never, x, hit);
+export const rideHit = (op: PoolOp, x: HitCtx, hit: Hit): void => handler(op).onHit?.(op as never, x, hit);
 
 /** A standing pool op rides a foe's fall (family.ts `onFall`). */
 export const rideFall = (op: PoolOp, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void => handler(op).onFall?.(op as never, x, foe, held);

@@ -42,10 +42,11 @@ type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" 
  * `salted`, no block freezes (Salt the Ice); `behind`, the cards by whose fires every foe's hit meets the walls before
  * Wren's Guard, one that reaches past walls too, by uid, one for each fire (Get Behind the Wall); `guard`, the Guard the
  * foes' turn has left her so far, which those cards hit with as her turn starts; `stay`, the cards that stay in the hand
- * as this turn ends (Set Aside, Deep Pocket), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the
- * foes' turn starts, and `mended`, what is mended of what it took (Crust of Bread). Plain JSON in the save.
+ * as this turn ends (Set Aside, Deep Pocket), by uid; `hp`, Wren's health as this turn began, `healed`, what she has healed
+ * since, and `walls`, each wall's health by its uid as the foes' turn starts; `mended`, what is mended of last turn's losses
+ * (Crust of Bread). Plain JSON in the save.
  */
-export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
+export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly healed?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
 
 type Marked = CourseState & { row?: RowMarks };
 
@@ -56,8 +57,8 @@ const mark = (c: CourseState, m: RowMarks): void => {
   (c as Marked).row = { ...rowMarks(c), ...m };
 };
 
-/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` and of her walls' is what Crust of Bread reads, and it starts on her `guard`. */
-export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
+/** The Work is done and the foes' turn comes: what it takes of her walls' health is what Crust of Bread reads, and it starts on her `guard`. A turn begun in a save from before `hp` was marked then counts from here. */
+export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp: rowMarks(c).hp ?? hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
 
 /** A foe's hit has landed and left Wren `guard`. */
 export const guardLeft = (c: CourseState, guard: number): void => mark(c, { guard });
@@ -68,16 +69,20 @@ export const behindHits = (c: CourseState): readonly { readonly card: number; re
   return guard <= 0 ? [] : behind.map((card) => ({ card, amount: guard }));
 };
 
-/** Wren's turn starts at health `hp`: what the foes' turn took is counted (`CourseState.lost`), and the row's marks are spent (index.ts `hooks.turnStart` calls it). */
+/**
+ * Wren's turn starts at health `hp`: what she lost since her last one began is counted (`CourseState.lost`), and the row's
+ * marks are spent (index.ts `hooks.turnStart` calls it). Regression (2026-12-24): it was counted from the end of her Work, so
+ * a snap in that Work, which is one of last turn's losses, was healed by no Crust of Bread.
+ */
 export function rowTurnStart(c: CourseState, hp: number): void {
-  const lost = Math.max(0, (rowMarks(c).hp ?? hp) - hp);
+  const lost = Math.max(0, (rowMarks(c).hp ?? hp) + (rowMarks(c).healed ?? 0) - hp);
   if (lost > 0) c.lost = lost;
   else delete c.lost;
   // A wall that broke has left the course, and lost all it had.
   const walls = Object.entries(rowMarks(c).walls ?? {}).reduce((n, [uid, was]) => n + Math.max(0, was - (c.built.find((b) => String(b.uid) === uid)?.health ?? 0)), 0);
   if (walls > 0) c.wallsLost = walls;
   else delete c.wallsLost;
-  delete (c as Marked).row;
+  (c as Marked).row = { hp };
 }
 
 /** The cards that stay in the hand as this turn ends, by uid: the course's `keepsHand` (index.ts). */
@@ -470,7 +475,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `${o.then.map((t) => thenWords(t, s)).join(" and ")}. Costs ${o.n} ore from your pack`,
   ),
 
-  // S45 Crust of Bread (2026-12-22): Wren mends what the foes' last turn took and nothing older, so no turn is worth
+  // S45 Crust of Bread (2026-12-22): Wren mends what she lost last turn and nothing older, so no turn is worth
   // waiting for; what a fire mends is no longer there for the next.
   mend: op<"mend">(
     { size: is.size },
@@ -551,6 +556,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
   mend: (n) => {
     const healed = healPlayer(es.run, n);
     if (healed <= 0) return;
+    const c = courseState(es);
+    if (c !== null) mark(c, { healed: (rowMarks(c).healed ?? 0) + healed });
     es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
     emitMech(es, COURSE, "healed", healed);
   },

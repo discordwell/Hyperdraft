@@ -270,7 +270,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of ${REACHED[op.at]} gives ${say.n(op.stacks)} more`;
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && !op.clear) return op.per === 1 ? ". Hit for as many as the foe has" : null;
   }
-  // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
+  // Crust of Bread (2026-12-22): the hit is for all last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return op.who === "front" ? ". Hit for them" : `. Hit ${WHO_WORDS[op.who]} for them`;
   if (op.op === "sand" && before.op === "thaw") return `, and this block and empty ones give ${levels(say.n(op.n))}`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
@@ -975,7 +975,7 @@ export type CourseView = {
   readonly extra?: number;
   /** 2026-12-22: ore dug that went up in Burst the Vein's blast, paid no more. Absent: none. */
   readonly burnt?: number;
-  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
+  /** 2026-12-22 (Crust of Bread): the health Wren lost last turn, not yet mended. */
   readonly lost: number;
   /** The health it took from her walls. */
   readonly wallsLost: number;
@@ -984,6 +984,8 @@ export type CourseView = {
    * view's builder (course/index.ts, P-rules's) gives it; absent, the page says no count of it.
    */
   readonly beyond?: number;
+  /** 2026-12-24: how often her cards count the ore dug beyond its own once (`CourseState.again`, Mother Lode). Absent: never. */
+  readonly again?: number;
   /**
    * Hand cards that would dig the seam, by name, and the block each is laid on to reach the face (a 2-wide Mattock from
    * the block before it): none while the face is covered or frozen. A card digs at the tier it would fire at on the face,

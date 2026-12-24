@@ -218,8 +218,8 @@ describe("P-lode: each op at its edges", () => {
       foes: [{ hp: 999 }],
       course: { built: [built(1, pack("lode"), 0), built(2, pack("motherlode"), 1)] },
     });
-    // Struck Lode's 1 loose, Strip the Seam's 4, Mother Lode's 4 again.
-    expect([c.dug, beyond(c), hitsBy(f.calls, 1).at(-1)]).toEqual([4, 1 + 4 + 4, 3 * 4]);
+    // Struck Lode's 1 loose, Strip the Seam's 4, Mother Lode's 4 again; and Struck Lode, a card of hers, counts each ore twice too (2026-12-24).
+    expect([c.dug, beyond(c), hitsBy(f.calls, 1).at(-1)]).toEqual([4, 1 + 4 + 4, 3 * 4 * 2]);
     const carted = workOnce([laid(4, pack("gad"), 1, 1, 2)], { course: { built: [built(1, pack("cart"), 0)] } });
     expect(carted.c.extra).toBe(4);
   });
