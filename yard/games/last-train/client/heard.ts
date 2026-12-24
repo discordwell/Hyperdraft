@@ -23,6 +23,7 @@ import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Size } from "./blow.ts";
 import { LAYS_MS, PLATE_SITS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
+import { COAL } from "./thrown.tsx";
 import { gaitOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -277,7 +278,7 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
 }
 
 /** What is laid on a figure, by its glyph; anything else is harm. */
-const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", cinder: "ash.cinder", [STRENGTH]: "mark.strong" };
+const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.pours]: "ash.cinder", [STRENGTH]: "mark.strong" };
 
 /**
  * Beside each sound's three takes: the same voice and the same blow come round the same only after fifteen (a hand's sounds
@@ -357,7 +358,9 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : at.level === "off" ? {} : { after: PLATE_SITS_MS, real: true }));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
-    if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
+    // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
+    if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
+    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);

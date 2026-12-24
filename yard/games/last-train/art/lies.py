@@ -2,9 +2,10 @@
 
 A row is a foe's struck painting (its painting at rest, where it has no other) turned over about its middle: the turn
 in degrees, clockwise, as the stage draws one that faces left; then, as shares of that painting's height, how far under
-its middle its lowest part is, and where its shadow begins and ends beside it; how high that painting is beside the foe
-as it stands; and last how much of the painting's top is left out, where something that struck it is painted there. The
-turn and the cut are chosen by eye, here; the rest is measured. Run after the painting changes:
+its middle the line it lies on is, and where its shadow begins and ends beside it; how high that painting is beside the
+foe as it stands; then, only where they are not nothing, how much of the painting's top is left out, where something that
+struck it is painted there, and how much of it lies nearer than that line. The turn, the cut and the last are chosen by
+eye, here; the rest is measured. Run after the painting changes:
 
     python3 art/lies.py
 """
@@ -22,17 +23,23 @@ FOES = json.loads((GAME / 'client/rail/foes.json').read_text())
 SIDE, ROOF = 84, 177
 BACK = 135
 TURN = {
-    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -84, 'sawyer': -50, 'slag_ladle': ROOF, 'turntable': 130, 'hound': 117,
-    'coyote': 172, 'rustler': 160, 'devil': BACK, 'devil_rider': BACK, 'night_rider': BACK,
+    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -104, 'sawyer': -70, 'slag_ladle': ROOF, 'turntable': 130, 'hound': 117,
+    'coyote': 172, 'rustler': 160, 'devil': BACK, 'devil_rider': BACK, 'night_rider': 100, 'fence_rider': 78, 'repo_man': 96,
     'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'ramrod': 0,
 }
 CUT = {'heeler': .385}
+# The ground is seen from above, so one lying on it has an arm, a knee or a wheel nearer than the middle of it. Set down on its
+# lowest part it hangs over its own shadow by a boot or a hat (the look at the wagon, 2026-12-23: the Yard Bull, the Fence Rider).
+NEARER = {
+    'yard_bull': .26, 'fence_rider': .28, 'bailiff': .2, 'brand_inspector': .16, 'bronc_rider': .2, 'night_rider': .25, 'night_herd': .26,
+    'sawyer': .22, 'repo_man': .16, 'mail_engine': .15, 'mail_van': .2, 'fence': .1,
+}
 
 
 def lies(foe):
     row = FOES[foe]
     roof = row['gait'] in ('wheels', 'air') and foe not in ('hangmans_widow', 'turntable', 'chair')
-    turn, cut = TURN.get(foe, ROOF if roof else SIDE), CUT.get(foe, 0)
+    turn, cut, nearer = TURN.get(foe, ROOF if roof else SIDE), CUT.get(foe, 0), NEARER.get(foe, 0)
     struck = ART / f'char.{foe}.hit.webp'
     im = Image.open(struck if struck.exists() else ART / f'char.{foe}.idle.webp').convert('RGBA')
     if row.get('round'):
@@ -47,8 +54,8 @@ def lies(foe):
     across = np.flatnonzero(cols > .04 * h)
     mid = [n / 2 for n in a.shape]
     stands = np.flatnonzero((np.array(Image.open(ART / f'char.{foe}.idle.webp').convert('RGBA').getchannel('A')) > 128).any(1))
-    out = [turn, *(round(float(x) / h, 3) for x in (foot - mid[0], across[0] - mid[1], across[-1] + 1 - mid[1])), round(h / float(stands[-1] + 1 - stands[0]), 3)]
-    return [*out, cut] if cut else out
+    out = [turn, *(round(float(x) / h, 3) for x in (foot - mid[0] - nearer * h, across[0] - mid[1], across[-1] + 1 - mid[1])), round(h / float(stands[-1] + 1 - stands[0]), 3)]
+    return [*out, cut, nearer] if nearer else [*out, cut] if cut else out
 
 
 rows = {foe: lies(foe) for foe in sorted(FOES) if (ART / f'char.{foe}.idle.webp').exists()}

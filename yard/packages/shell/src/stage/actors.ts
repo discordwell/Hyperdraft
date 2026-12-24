@@ -16,7 +16,7 @@ import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl, turnedAbout, turnsAbout } from "./drawing.ts";
+import { STAND_IN_BOX, acrossAt, measure, raster, svgUrl, turnedAbout, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import { textureOf } from "./kept-texture.ts";
@@ -645,7 +645,13 @@ export class ActorView {
     const front = s.x + r.side * w * 0.5;
     const art = this.arts.get(s.pose) ?? idle;
     const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
-    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r), ...(art === null || k === 0 ? {} : { across: (y: number) => this.across(s, art, k, y) }) };
+  }
+
+  /** How far `art` reaches left and right at the height `y` on the stage as it is drawn this frame, its lean left out; null where nothing of it is. */
+  private across(s: Sample, art: PoseArt, k: number, y: number): readonly [left: number, right: number] | null {
+    const at = acrossAt(art, art.bottom - (s.y - y) / (k * s.sy));
+    return at === null ? null : [s.x + (at[0] - art.feetX) * k * s.sx, s.x + (at[1] - art.feetX) * k * s.sx];
   }
 
   /**

@@ -13,6 +13,7 @@
 // | HIGHBALL (`endTurn:<the marked lays>:hb`)| its second, its cost on it                                | click it                      |
 // | Wide open (`endTurn:<the marked lays>:wo`)| its last, its cost on it                                 | click it                      |
 // | move the sight (the act `aim:<foe>`)     | the foe's figure and plate, no card picked up             | click it                      |
+// | throw a Cinder from the pan (`cinder:<foe>`)| the ash pan; each foe's drop box and plate             | drag it onto the foe          |
 // | a card taken out at the shop             | REMOVE A CARD, the card in the deck it opens, the button  | click each                    |
 // | a card made better (`upgrade:<uid>`)     | the card, which stands for all its copies                 | click it                      |
 // | a card sold at the shop (`road:sell/`)   | SELL A CARD, the card in the deck it opens, the button    | click each                    |
@@ -24,6 +25,7 @@
 // Escape lets go of a picked card (slice.tsx `cancel`); E ends the turn (fight.tsx `fightKeys`).
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
+import { flungAt } from "../mechanics/train/fling.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL } from "./shape.tsx";
@@ -50,6 +52,8 @@ export const gestures: Gestures<Shape> = (l, o) => {
       return { kind: "click", at, via: [...(x.t === "mech" ? [SELL_OPEN] : o.inner.screen.view === "study" ? [] : [TAKE_OUT.open]), TAKE_OUT.pick(uid)].map(SEL.control) };
     }
     if (x.t === "mech" && x.payload.startsWith(GIVES)) return { kind: "click", at: SEL.action(l.key), via: [SEL.control(TAKE_OUT.pick(givenUid(x.payload.slice(GIVES.length))))] };
+    const flung = x.t === "mech" ? flungAt(x.payload) : null;
+    if (flung !== null) return { kind: "drag", from: SEL.control(CONTROL.pan), to: SEL.drop(DROP.foe(flung)) };
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":wo") ? CONTROL.wideOpen : x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
     if (x.t === "play") return { kind: "drag", from: SEL.handCard(x.card), to: x.target === null ? SEL.stageAim : SEL.drop(DROP.foe(x.target)) };
   }

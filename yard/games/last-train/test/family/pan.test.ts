@@ -11,6 +11,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { playsAsSaid } from "../helpers/ahead.ts";
 import type { After, Fight, Ride } from "../helpers/card-fights.ts";
 import { end, playCard, ride } from "../helpers/card-fights.ts";
+import { seen } from "../helpers/own-cards.ts";
 import { edit, read, trainIn } from "../helpers/train-fixture.ts";
 
 const enc = (f: Fight) => read(f.s, f.game).enc;
@@ -44,6 +45,15 @@ describe("the hand's Cinders first, then the pan's", () => {
   it("counting them counts both and takes none", () => {
     const f = playCard(ride({ hand: ["hot_hooves", "cinder"], pan: 2 }), 0, 1);
     expect([f.dealt, f.cinders, f.pan]).toEqual([4 + 3 * 4, 1, 2]);
+  });
+
+  it("the card in the hand says what the count comes to now", () => {
+    const says = (f: Fight): string => seen(f.game, f.s).hand[0]!.text;
+    const hooves = ride({ hand: ["hot_hooves", "cinder"], pan: 2 });
+    expect(says(hooves)).toMatch(/^Play: Deal 16 damage: 4, plus 4 for each Cinder you have\. Couple/);
+    expect(playCard(hooves, 0, 1).dealt).toBe(16);
+    expect(says(ride({ hand: ["hot_hooves"] }))).toMatch(/^Play: Deal 4 damage, plus 4 for each Cinder you have\./);
+    expect(says(ride({ hand: ["ash_hopper", "cinder"], pan: 2 }))).toMatch(/^Play: Burn all 3 Cinders you have\. Deal 18 damage for each; .* Couple: Burn every Cinder you have\./);
   });
 
   it("discarding one takes the pan's where the hand has none, and it lies in the discard pile", () => {
