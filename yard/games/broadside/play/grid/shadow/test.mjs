@@ -1046,6 +1046,17 @@ test('a mine that a Minelayer of his leaves right under her is told the turn bef
     assert.equal(sure, 0); assert.ok(most > 0); assert.equal(most, Math.max(...all)); assert.deepEqual(by.map((q) => [q.id, q.hull]), [['s901', most]])
   }
 })
+test('what his Hauler can bring to her is told the turn before: a torpedo that would run past her, a mine on her way, and with a Hauler that he lays', () => { // 2026-12-24: of 55 turns of The Other One with a Hauler and something to haul, five were told too low, by up to four
+  const s = only({ speed: 2, lights: 12 }, { face: 0, speed: 1 }), thing = (kind, at) => ({ id: 902, kind, card: kind, x: at[0], y: at[1], face: s.face, n: 4, run: 3, turns: 0, hull: 1, mine: 0 }), astern = thing('torpedo', cell(s, -8, 3)) /* it runs past her side */; Object.assign(s.him, { x: s.x - 12, y: s.y - 9 })
+  const comes = (t, ...keys) => { const next = press(t, 'end'); return next.lights - press(next, `his:${keys.join(';')}`, 'end').lights }, hauls = (t, id) => rules.legal(rules.turned(press(t, 'end'))).filter((q) => q.to?.along === 's902' && q.key.startsWith(id)).map((q) => comes(t, q.key))
+  for (const [q, at] of [[astern, [-8, 5]], [thing('mine', cell(s, 6, 4)), [6, 6]]]) {
+    const t = { ...s, torps: [q], him: { ...s.him, ships: [{ ...guarding(901, ...cell(s, ...at)), kind: 'hauler', card: 'hauler', go: 4, on: 'here' }] } }, { sure, most, by } = rules.see(t).later
+    assert.equal(sure, 0); assert.ok(most > 0); assert.equal(most, Math.max(...hauls(t, 'send:s901:'))); assert.deepEqual(by.map((r) => [r.id, r.hull]), [['s902', most]])
+  }
+  const [x, y] = cell(s, -7, 8), t = { ...s, torps: [astern], him: { ...s.him, x, y, face: s.face, speed: 1, deck: ['hauler'] } }, { most, laid } = rules.see(t).later, next = press(t, 'end'), { uid } = next.him.hand[0]
+  const best = Math.max(...[0, 1, 2, 3, 4, 5].flatMap((b) => { const out = press(rules.turned(next), `card:${uid}:${b}`); return rules.legal(out).filter((q) => q.to?.along === 's902').map((q) => comes(t, `card:${uid}:${b}`, q.key)) }))
+  assert.equal(most, 0); assert.ok(best > 0); assert.deepEqual([laid.n, laid.cards], [best, ['hauler']])
+})
 test('a ship of hers that lies before his gun is told as no shelter when one of his can take it away first, also where neither the shot nor that one does anything alone', () => { // 2026-12-24: a Pod took the Decoy before his gun and he fired, 6 came, and it had said 0
   const s = abeam({ ships: [{ ...guarding(77, 20, 25), kind: 'decoy2', card: 'decoy2', hull: 3, of: 3, on: 'here' }] }, { parts: [], deck: [], ships: [{ ...guarding(901, 19, 25), kind: 'boat', card: 'boat', hull: 1, of: 1, on: 'here' }] })
   const { most } = rules.see(s).later, next = press(s, 'end'), took = (keys) => next.lights - press(next, `his:${keys}`, 'end').lights
