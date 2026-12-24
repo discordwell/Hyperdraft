@@ -1,6 +1,7 @@
 /**
- * A hero power that asks for no target, taken up and not used yet: pressed once more it is used, and the big button says what it does
- * and does it. Aimed ones are drawn onto their target, and what has several ways lists them.
+ * A hero power that asks for no target. A mouse that points at it sees what it will do, and one click uses it, for Undo gives it back
+ * (`atOnce`). For a finger, and where it turns a card up, it is taken up first: pressed once more it is used, and the big button says what it
+ * does and does it. Aimed ones are drawn onto their target, and what has several ways lists them.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Play } from '../../here';
@@ -40,6 +41,13 @@ function Shows({ move }: { move: Move }) {
     return () => rest(null, move);
   }, [move, rest]);
   return null;
+}
+
+/** What a click on the power would do, on the board while the mouse is on it. */
+export function useForeseen(): { over: { onPointerEnter: (e: { pointerType: string }) => void; onPointerLeave: () => void }; shows: JSX.Element | null } {
+  const { table, board, hold, sent } = usePlay<Hearthstone>(), [on, setOn] = useState(false);
+  const move = on && table.yours && !hold && !sent ? loneOf(table.moves, { source: board.you.power, picked: [] }) : null;
+  return { over: { onPointerEnter: (e) => setOn(e.pointerType === 'mouse'), onPointerLeave: () => setOn(false) }, shows: move && !move.chance ? <Shows move={move} /> : null };
 }
 
 /** In the place of "End turn" while the power is chosen, and a moment longer: the second of two quick clicks on it must not end the turn. */
