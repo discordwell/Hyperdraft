@@ -3,11 +3,12 @@
 import * as C from '../shadow/core.mjs'
 import { swap, turned } from '../shadow/duel.mjs'
 import { heading, nearest, partOf } from '../shadow/ships.mjs'
+import { rule } from '../shadow/ends/index.mjs'
 import { G } from './game.mjs'
 
-const { D } = C
-/** Where a great ship lies after this turn: the same thing, further on. It turns about its middle, and the mass of act 3 stops it. */
-const next = (b, mass = null) => { const fast = C.gripped(b), a = fast ? { ...b, helm: null } : b, [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, grip: a.grip ? a.grip - 1 : 0, helm: fast ? b.helm : a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+const { D } = C, NOT = [0, 0]
+/** Where a great ship lies after this turn: the same thing, further on. It turns about its middle, the mass of act 3 stops it, and the rule of an end may move it. s: the match; without it neither is asked. */
+const next = (b, s = null) => { const mass = s?.mass, fast = C.gripped(b), a = fast ? { ...b, helm: null } : b, [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face], to = { x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4 }, [ex, ey] = (s && rule(s).pulls?.(s, to, 'chair' in b ? !!b.chair : !s.chair)) || NOT; return { ...a, x: to.x + ex, y: to.y + ey, face: to.face, dash: 0, still: a.still ? a.still - 1 : 0, grip: a.grip ? a.grip - 1 : 0, helm: fast ? b.helm : a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
 /** The armor that something flying one way meets on this great ship, by that way against its face: from behind, on a side, on the bow, on a side. A bow wears. */
 const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.platesOf(q, FACED[way])
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
@@ -17,7 +18,7 @@ const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { th
 const rel = (a, x, y) => { const [dx, dy] = D[a.face], p = x - a.x, q = y - a.y; return [p * dx + q * dy, q * dx - p * dy] }
 /** The places for a mine that he comes over if he goes on as he goes, the soonest first, and then those a swing would bring him over; else the one nearest to his way. Not where he lies already when it is there. */
 function layMine(s, c, all) {
-  const me = next(s, s.mass), his = next(s.him, s.mass), then = next(his, s.mass), on = (a, [x, y]) => M.on(a, x, y), turn = (by) => (his.helm ? null : next({ ...his, helm: { by, in: 1 } }, s.mass)), ways = [then, next(then, s.mass), turn(-1), turn(1)].filter(Boolean), out = [], rest = []
+  const me = next(s, s), his = next(s.him, s), then = next(his, s), on = (a, [x, y]) => M.on(a, x, y), turn = (by) => (his.helm ? null : next({ ...his, helm: { by, in: 1 } }, s)), ways = [then, next(then, s), turn(-1), turn(1)].filter(Boolean), out = [], rest = []
   for (const [key] of all) { const [, , b, far] = key.split(':'), at = C.berth(me, +b, +far); if (on(his, at)) continue; const i = ways.findIndex((w) => on(w, at)); if (i >= 0) out.push([i, key]); else rest.push([Math.abs(at[0] - then.x) + Math.abs(at[1] - then.y), key]) }
   const l = out.length ? out : rest; return l.sort((a, b) => a[0] - b[0]).slice(0, out.length ? 5 : 1).map(([, key]) => [key])
 }
@@ -40,6 +41,7 @@ function flies(s, p) {
   const out = [], q = { ...p }
   for (let turn = 1; turn <= 3; turn++) {
     const ice = C.rubbleIn(s, turn - 1); let [dx, dy] = D[q.face]; for (let i = 0; i < q.run; i++) { if (q.turns) { const face = heading(s, q, q.run - i, turn - 1); if (face !== q.face) { q.face = face; q.turns--; [dx, dy] = D[face] } } q.x += dx; q.y += dy; if (C.inMass(s, q.x, q.y) || ice.includes(q.y * C.W + q.x)) return out; out.push([q.x, q.y, turn, q.face]) }
+    const to = rule(s).pulls?.(s, q, null); if (to) { q.x += to[0]; q.y += to[1]; if (to[0] || to[1]) out.push([q.x, q.y, turn, to[0] ? 1 - to[0] : 2 - to[1]]) }
     if (s.mass && !q.bent && C.fromMass(s, q.x, q.y) <= C.RULES.mass) { const by = Math.sign((s.mass[1] - q.y) * dx - (s.mass[0] - q.x) * dy); if (by) { q.face = (q.face + by + 4) % 4; q.bent = 1 } }
   }
   return out
@@ -52,7 +54,7 @@ export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, 
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
   brings: (a, b) => C.count(a, b),
   /** Not into the mass where the swing would come at once and be stopped: that is an order for nothing, and the way of this turn with it. */
-  maySwing: (s, w) => !w || (C.canWheel(s) && !(C.quick(s, w) && !C.barred(s.mass, s, w, 0)[0])),
+  maySwing: (s, w) => !w || (C.canWheel(s, w) && !(C.quick(s, w) && !C.barred(s.mass, s, w, 0)[0])),
   /** Near the mass this swing comes with this turn and not with the next. */
   atOnce: (s, w) => !!w && C.quick(s, w),
   /** The turn is over and these two swings had been ordered in it. */
