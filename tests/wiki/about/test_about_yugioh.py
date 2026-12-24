@@ -422,6 +422,18 @@ def test_blade_knight():
     assert s.atk("Blade Knight") == 1600 and s.do("set", "Waboku").atk("Blade Knight") == 2000
 
 
+@plays("yugioh", "How do I get rid of the Ojamas on my side?")
+def test_the_ojamas():
+    s = Scene(mine=["Cannon Soldier", "Ojama Token", "Ojama Token"], theirs=["Luster Dragon"], hand=["Enemy Controller", "Mobius the Frost Monarch"])
+    s.do("use", "Cannon Soldier", "Ojama Token")
+    assert s.life == (8000, 7500), "given up is not destroyed"
+    s.do("play", "Enemy Controller", "Ojama Token 2", "their Luster Dragon")
+    assert s.at("Luster Dragon") == "field" or s.at("their Luster Dragon") == "field"
+    s = theirs(mine=["Ojama Token"], theirs=["Luster Dragon"])
+    s.do("attack", "their Luster Dragon", "Ojama Token")
+    assert s.life[0] in (8000 - 300, 8000 - 300 - 1900)
+
+
 @plays("yugioh", "Whom can I give up to Cannon Soldier?")
 def test_cannon_soldier():
     s = Scene(mine=["Cannon Soldier", "Sheep Token", "Luster Dragon"], theirs=["Vorse Raider"], hand=["Snatch Steal"]).do("play", "Snatch Steal", "their Vorse Raider")

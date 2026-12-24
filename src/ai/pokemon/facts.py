@@ -33,11 +33,13 @@ class Lore:
         size = max(c.n for c in CARDS.values()) + 1
         self.costs: list[list[str]] = [[] for _ in range(size)]
         self.main: list[str] = [""] * size  # the cost it is built up to
+        self.tera: list[bool] = [False] * size  # whether it is a Tera Pokémon or can become one
         for card in CARDS.values():
             if card.kind != POKEMON:
                 continue
             costs = {a.cost for c in _line(card) for a in c.attacks}
             self.costs[card.n] = sorted(costs)
+            self.tera[card.n] = any("tera" in c.tags for c in _line(card))
             last = _line(card)[-1]
             strong = max(last.attacks, key=lambda a: (a.damage * (2 if a.sign == "×" else 1), a.most is not None),
                          default=None)
@@ -64,9 +66,34 @@ def lack(have: str, cost: str) -> int:
     return max(short, len(cost) - len(have))
 
 
-def costs_now(g: Game, me: int, m: Mon, card: Card) -> list[str]:
-    """What its attacks cost, and those of what it can still become: Blood Moon by the Prize cards the other side has taken."""
-    return [g.cost(me, m, a) for a in card.attacks] if card.ability is not None and card.ability.name == "Seasoned Skill" else LORE.costs[card.n]
+class Dues:
+    """What the attacks of one Pokémon cost as things stand, and those of what it can still become: Blood Moon takes one less for each
+    Prize card the other side has won, and with the Sparkling Crystal a Tera Pokémon may be one Energy short."""
+
+    __slots__ = ("costs", "main", "short")
+
+    def __init__(self, g: Game, me: int, m: Mon):
+        card = g.cards[m.cards[-1]]
+        self.costs, self.main, self.short = LORE.costs[card.n], LORE.main[card.n], 0
+        if card.ability is not None and card.ability.name == "Seasoned Skill":
+            self.costs = [g.cost(me, m, a) for a in card.attacks]
+            self.main = self.costs[0]
+        elif m.tool and LORE.tera[card.n] and g.tool(m) == "Sparkling Crystal":
+            self.short = 1
+
+    def left(self, have: str, cost: str) -> int:
+        """How many Energy are still wanted for one of these costs."""
+        return max(0, lack(have, cost) - self.short)
+
+    def nearer(self, have: str, letter: str) -> bool:
+        """Whether an Energy of this kind brings any of its attacks nearer."""
+        return any([self.left(have + letter, cost) < self.left(have, cost) for cost in self.costs])
+
+
+def given(g: Game, a: Any) -> str:
+    """The kind of Energy that the question ``a`` lays on somebody."""
+    kind = {"Infernal Reign": "R", "Electric Generator": "L"}.get(a.source, "")
+    return kind or (g.cards[a.data[0]].type if a.data and a.data[0] in g.cards else "")
 
 
 # A card whose attacks do what they print and nothing else: by its number, their costs and damage.

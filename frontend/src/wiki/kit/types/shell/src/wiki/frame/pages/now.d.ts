@@ -5,6 +5,8 @@ import type { LitPage } from "../state.ts";
 export type Row = {
     readonly to: string;
     readonly things: readonly LitThing[];
+    readonly n?: number;
+    readonly tier?: number;
 };
 export type FoeRow = Row & {
     readonly worn: string | null;
@@ -21,6 +23,10 @@ export type Gathered = {
     readonly foes: readonly FoeRow[];
     readonly cards: readonly CardRow[];
     readonly laid: readonly Row[];
+    readonly heads: readonly {
+        readonly name: string;
+        readonly rows: readonly Row[];
+    }[];
     readonly rest: readonly Row[];
 };
 export declare function wornBy(t: Pick<LitThing, "wears">, name: string): string | null;
