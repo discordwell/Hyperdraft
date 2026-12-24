@@ -125,7 +125,8 @@ describe("an Unknown, from the room before it", () => {
           expect(JSON.stringify(room), id).toMatch(/"asleep":\[\d/);
           const end = legalActions(game, s).find((l) => l.key === "endTurn:press")!, r = step(game, s, end.action, { events: false });
           if (!r.ok) throw new Error("refused");
-          expect([r.state.run.hp, r.state.run.gold, r.state.screen.screen], `${id}, ${difficulty}, ${n}`).toEqual([s.run.hp, s.run.gold, "board"]);
+          const then = r.state.screen.screen;
+          expect([r.state.run.hp, r.state.run.gold, r.state.run.closed.at(-1), then === "reward" || then === "study"], `${id}, ${difficulty}, ${n}`).toEqual([s.run.hp, s.run.gold, id, false]);
         }
   });
 });
