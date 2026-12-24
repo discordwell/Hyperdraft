@@ -78,9 +78,10 @@ export const CLOSING: readonly ScriptLine[] = [
 export const ON_ENTER = "Ruth's finger on enter.";
 
 /**
- * The lines of each turn of the script, by the script's turn (the fight's turn less the turn SCP-3125's part was shut
- * in), as the stage shows them from that turn's start: T1 Ruth at the computer (LN699, LN715: the command line, then
- * what a person types to start ultracode and fast mode); T2 the exchange, as his state is reset and the portal opens;
+ * The lines of each turn of the script, by the script's turn, as the stage shows them from that turn's start: T1 Ruth at
+ * the computer (LN699, LN715: the command line, then what a person types to start ultracode and fast mode), a cutscene
+ * right after the turn that shuts SCP-3125's part in and no turn to play (2026-12-24, as asked); T2 the exchange, as his
+ * state is reset and the portal opens, the one turn to prepare;
  * T3 to T7 the terminal; T6 opens on the end of T5's cutscene; T8, the free turn, on the closing cutscene.
  */
 export const SCRIPT: Readonly<Record<number, readonly ScriptLine[]>> = {

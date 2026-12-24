@@ -28,6 +28,7 @@ import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/c
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useSignPx } from "./sign-px.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { besideHer, hersIn } from "./frame/herself.tsx";
@@ -57,6 +58,7 @@ import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
 import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { laidAs } from "./wide.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -165,7 +167,7 @@ export const phoneBack = (picked: boolean): Msg => (picked ? openNight("sit") : 
 
 /** Wren's health now and after the sleep: the numbers, and the bar with the part she gets back drawn lighter. `runs`: she sleeps, and it goes up from the one to the other. */
 export function HealthAfter(props: { readonly hp: number; readonly max: number; readonly heals: number; readonly height: number; readonly font: string; readonly runs?: boolean }) {
-  const { hp, heals, runs = false } = props;
+  const { hp, heals, runs = false } = props, most = useSignPx()(11.5);
   const count = useRef<HTMLSpanElement>(null);
   const full = useRef<HTMLSpanElement>(null);
   const max = Math.max(1, props.max);
@@ -191,7 +193,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
             </span>
           </>
         )}
-        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "max(11.5px, 0.62em)" }}>
+        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: `max(${most}px, 0.62em)` }}>
           /{props.max}
         </span>
       </span>
@@ -525,7 +527,7 @@ export function listCols(n: number, w: number, pane: number): number {
 
 /** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card: the listed one grown, words and all, where there is room for it so large. */
 export function PaneFace(props: { readonly faced: Faced; readonly tier: number; readonly size: Size }) {
-  const { size } = props, layout = size.h > LISTED.h ? LISTED : size;
+  const { size } = props, layout = size.h > LISTED.h ? laidAs(size, LISTED) : size;
   return (
     <span data-pane-tier={String(props.tier)} style={{ display: "block", ...cardFrame(props.tier) }}>
       <SmallCard layout={layout} size={size}>

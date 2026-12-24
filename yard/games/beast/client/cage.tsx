@@ -1206,6 +1206,9 @@ export const EndCostWords = ({ o, then = false, word }: { readonly o: EndOffer; 
   </>
 );
 
+/** What going in gives him back, on its own key: "+38 HEALTH" (`EndOffer.heals`; 2026-12-24, as asked: the open door says it). Nothing where he lacks none. */
+export const EndHeals = ({ o, px }: { readonly o: EndOffer; readonly px: number }) => (o.heals === undefined ? null : <span data-heals={String(o.heals)} className="display" style={{ fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>+{o.heals}&nbsp;HEALTH</span>);
+
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
@@ -1485,7 +1488,10 @@ function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
       <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} attrs={MAIN_KEY} style={face}>
         <Glyph name="gate" size={icon} />
-        <span className="display">{GO_IN_WORDS}</span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, lineHeight: 1 }}>
+          <span className="display">{GO_IN_WORDS}</span>
+          <EndHeals o={props.enter} px={17} />
+        </span>
       </ActionButton>
       <ActionButton actionKey={props.disabled ? null : props.press.key} moveOn="end-turn" control={CONTROL.endTurn} tip={leaves} style={face}>
         <DiscFace size={icon} mark="next" />
