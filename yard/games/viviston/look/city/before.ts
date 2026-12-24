@@ -1,16 +1,16 @@
 // Who lies before the city: from the first map on the last ship of this run is a dark shape between her and the lights, and each day it strikes one of them out (asked for so, 2026-12-24).
 import { GROUPS } from '../../content/groups.ts';
 import type { CityHangs, Nearness, Rect } from '../../client/berths.ts';
-import { smallShip } from '../corvettes.ts';
+import { smallShip } from '../ships.ts';
 import { CITY, type Spot, lampOf } from './draw.ts';
 
 /** `x`, `y`, `w`: its left upper corner and how wide it is, in a city 1000 wide. `size`: of its picture, `cut`: what of that is seen, in dots, and `light`: where its one light is in that. `layers`: so often it is laid on itself, for the picture of one that has no ends grows thin toward them, and here it is a block like the others. */
 type Lies = Spot & { readonly w: number; readonly size: readonly [w: number, h: number]; readonly cut: readonly [x: number, y: number, w: number, h: number]; readonly light: readonly [x: number, y: number]; readonly layers: number };
-/** Where each of them lies: across the way in from her side, over a corner of the great gate, with lights above it and below, so that it is seen to be before them. Its light is where the ship has it, the first cell of Absolute and the door of Appeal; Sentence has none, and there it is a door low in the middle. Appeal is the wall with its three cells empty, for who stands in them is only known at the end. */
+/** Where each of them lies: across the way in from her side, over a corner of the great gate, with lights above it and below, so that it is seen to be before them. Its one light is the sign of all the Court's ships, a small gold door low in the middle. Appeal is the wall with its three cells empty, for who stands in them is only known at the end. */
 const LIES: Readonly<Record<string, Lies>> = {
-  everythingInItsPlace: { x: -80, y: 342, w: 533, size: [1200, 302], cut: [200, 56, 800, 234], light: [349, 154], layers: 9 },
-  sentence: { x: -60, y: 342, w: 526, size: [900, 267], cut: [0, 0, 900, 267], light: [450, 190], layers: 1 },
-  appeal: { x: -140, y: 342, w: 676, size: [1200, 266], cut: [0, 0, 1200, 266], light: [162, 134], layers: 1 },
+  everythingInItsPlace: { x: -80, y: 342, w: 533, size: [1200, 302], cut: [200, 56, 800, 234], light: [600, 262], layers: 9 },
+  sentence: { x: -60, y: 342, w: 526, size: [900, 267], cut: [0, 0, 900, 267], light: [450, 212], layers: 1 },
+  appeal: { x: -140, y: 342, w: 676, size: [1200, 266], cut: [0, 0, 1200, 266], light: [600, 234], layers: 1 },
 };
 /** So much of its stone is seen, and how dark the darkest of it is: from far off hardly more than that there is a body to it, nearer by one knows what it is made of. */
 export const STONE: Readonly<Record<Exclude<Nearness, 'near'>, readonly [ink: string, least: string]>> = { far: ['#332a38', '#150f18'], middle: ['#574c5e', '#130d16'] };

@@ -149,10 +149,11 @@ export function strikes(c: CanvasRenderingContext2D, from: Spot, to: Spot, q: nu
   const far = 15 * (1 - q / 2.2); c.globalAlpha = 1 - q / 2.2; c.drawImage(hits(), from.x - far, from.y - far, far * 2, far * 2);
   c.restore(); return true;
 }
-/** The one light of the ship that lies before the city: a door, higher than wide, `k` times two pixels. */
-export function cold(c: CanvasRenderingContext2D, { x, y }: Spot, k: number, strong = 1): void {
-  const far = 8.5 * k * (0.7 + 0.3 * strong); c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, 0.6 * strong); c.drawImage(hits(), x - far, y - far, far * 2, far * 2);
-  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#f4f8ff"; c.fillRect(x - k, y - 1.7 * k, 2 * k, 3.4 * k); c.restore();
+const golds = soft("252,205,96", [[0, 1], [0.16, 0.7], [0.4, 0.22], [1, 0]]);
+/** The one light of the ship that lies before the city: the small gold door that every ship of the Court has (asked for so, 2026-12-24), higher than wide, `k` times two pixels. */
+export function door(c: CanvasRenderingContext2D, { x, y }: Spot, k: number): void {
+  const far = 8 * k; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.9; c.drawImage(golds(), x - far, y - far, far * 2, far * 2);
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#ffdc70"; c.fillRect(x - k, y - 1.5 * k, 2 * k, 3 * k); c.restore();
 }
 const hits = soft(PALE, [[0, 1], [0.16, 0.8], [0.4, 0.24], [1, 0]]);
 /** Where it lands: the same flash in every picture of the city, so that one sees that it is the same light (asked for so, 2026-12-24). `left`: of its light, 0 to 1. */

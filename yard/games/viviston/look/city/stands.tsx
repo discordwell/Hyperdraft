@@ -6,7 +6,7 @@ import type { CityHangs } from '../../client/berths.ts';
 import { CHART } from '../../client/words.ts';
 import { type Before, STONE, beforeOf, beforeRect, lightOf, struckAt } from './before.ts';
 import { FLASH, burns } from './burns.ts';
-import { type Spot, cold, strikes } from './draw.ts';
+import { type Spot, door, strikes } from './draw.ts';
 import { staysOf } from './order.ts';
 
 /** Room round it on its own canvas, in pixels of the page. */
@@ -23,8 +23,8 @@ function paint(c: HTMLCanvasElement, im: HTMLImageElement, of: Before, k: number
   const [edge, e] = sheet(), thick = 1.4 * k, warm = e.createLinearGradient(0, 0, all[0], 0); for (const [at, a] of [[0, 0.3], [0.3, 0.7], [0.7, 1], [1, 1]] as const) warm.addColorStop(at, `rgba(255,196,140,${a})`);
   e.drawImage(whole, 0, 0); e.globalCompositeOperation = 'destination-out'; e.drawImage(whole, -thick, thick); e.globalCompositeOperation = 'source-in'; e.fillStyle = warm; e.fillRect(0, 0, ...all);
   over('source-over', () => { g.globalAlpha = glows; g.drawImage(edge, 0, 0); g.globalAlpha = 1; });
-  // Its own light is cold and never out.
-  const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); cold(g, at, Math.max(1, h / 30));
+  // Its own light is never out.
+  const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); door(g, at, Math.max(1.5, h / 26));
 }
 function Shape({ of, near, w, h, shown, glows }: { readonly of: Before; readonly near: CityHangs['near']; readonly w: number; readonly h: number; readonly shown: number; readonly glows: number }): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null), [im, setIm] = useState<HTMLImageElement | null>(null), k = Math.min(2, devicePixelRatio) * shown;

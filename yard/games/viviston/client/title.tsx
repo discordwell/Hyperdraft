@@ -21,7 +21,7 @@ import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
-import { Greets } from "./greets.tsx";
+import { useRest, withRest } from "./behind.ts";
 import type { DesignBox, Envelope } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, afterHer, within } from "./her-layer.tsx";
@@ -72,7 +72,7 @@ function leadsBack({ state, undo }: Envelope<Shape>): boolean {
 export function Title({ box, model, send }: Props) {
   // The chart comes next: the stops on it are there with it.
   useEffect(() => afterHer(() => { for (const name of STOP_PICTURES) void picture(name); }), []);
-  const store = useStore();
+  const store = useStore(), from = useRest();
   const { save } = model.shell;
   const { sure } = model.local;
   const phone = isPhone(box);
@@ -124,7 +124,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? <AtWork body={body} leaves={leaves} /> : <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {shown !== null ? <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
@@ -134,7 +134,7 @@ export function Title({ box, model, send }: Props) {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === d} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} onClick={(e) => go(e.currentTarget, begin)} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} onClick={(e) => go(e.currentTarget, () => withRest(begin))} />
           {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go(e.currentTarget, () => { send({ kind: "continue" }); send({ kind: "undo" }); })} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}

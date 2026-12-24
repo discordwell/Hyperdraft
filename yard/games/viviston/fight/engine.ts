@@ -162,6 +162,8 @@ export class Fight implements C {
   showed = false;
   /** A turn is ending: hands that come now are there for the next. */
   private ending = false;
+  /** The hands that have a wreck in them since this turn's end began. */
+  private readonly broke = new Set<string>();
   /** The foes that were caught before hands tired. */
   private were: ReadonlySet<string> | null = null;
   /** The foes that were caught as the turn's end began. */
@@ -746,11 +748,12 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     const w = worth > 0 ? this.make("wreck", worth, f.kind) : null;
     if (w) w.plan = f.acts;
-    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth });
     const [first, ...rest] = hs;
+    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth, ...(first && w ? { arm: first.id } : {}) });
     if (first) {
       if (w) w.rib = f.rib;
       for (const a of rest) this.release(a, [f.id], "gone");
+      if (w && this.ending) this.broke.add(first.id);
       if (w) this.trade(first, f.id, w.id);
       else this.release(first, [f.id], "gone");
     } else if (w) this.adrifts(w);
@@ -2264,9 +2267,12 @@ export class Fight implements C {
           if (!g || this.wasCaught(g)) continue;
         }
         if (!this.mayAct(f, act)) continue;
+        const from = this.ev.length;
         this.doer = f.kind;
         this.does(f, act);
         this.doer = null;
+        // A blow that another one gives the order for says whose that was.
+        if (act.if !== undefined) for (let i = from; i < this.ev.length; i++) { const e = this.ev[i] as { readonly by?: string }; if (e.by === f.id) this.ev[i] = { ...e, order: act.if } as Json; }
       }
     }
   }
@@ -2381,7 +2387,8 @@ export class Fight implements C {
     this.were = this.caughtNow();
     for (const a of s.arms.slice()) {
       if (!this.inPlay(a) || a.on === null || a.fresh || a.stuck !== null) continue;
-      let t = s.rest || kept.has(a.id) ? 0 : 1;
+      // With its last grip it has broken a ship, and what is left of that is hers: it does not slip off it in the same moment (asked for so, 2026-12-24). A card that says that it slips goes before this.
+      let t = s.rest || kept.has(a.id) || (a.grip <= 1 && this.broke.has(a.id)) ? 0 : 1;
       for (const d of this.defs(a)) if (d.on.tire !== undefined) t = d.on.tire(this, a, d.n, t);
       for (const b of s.arms) if (b !== a) for (const d of this.defs(b)) if (d.on.tireOther !== undefined) t = d.on.tireOther(this, b, d.n, t, a);
       for (const m of this.crew) if (m.d.on.tire !== undefined) t = m.d.on.tire(this, a, m.d.n, t);
@@ -2395,6 +2402,7 @@ export class Fight implements C {
       if (a.grip === 0) this.slip(a);
     }
     this.were = null;
+    this.broke.clear();
   }
   private drift(): void {
     const { s } = this;

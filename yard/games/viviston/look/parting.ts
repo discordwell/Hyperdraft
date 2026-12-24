@@ -1,6 +1,7 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
 import { clamp } from './art.ts';
-import { amid, type Art, paintHalf, paintPlate, paintShip, QUIET } from './hull.ts';
+import { drifts, path, type P, slabs } from '../client/fight/stone.ts';
+import { amid, type Art, hollow, paintHalf, paintPlate, paintShip, QUIET, type Weights } from './hull.ts';
 import { forPage, isBeaten, type Pane, type Ship, type Torn } from './ships.ts';
 import { HOUSE, isOfHouse, LOOSE, ofHouse, type OfHouse, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
 
@@ -11,6 +12,8 @@ export const COUGHS = 3.2;
 const fireOf = (t: number): number => (t < 1.15 ? (0.95 - 0.5 * (t / 1.15)) * (Math.sin(t * (92 - 58 * (t / 1.15))) > -0.35 * (1 + t) + 0.7 * t ? 1 : 0.22) : t > 1.62 && t < 2.02 ? (0.6 - 0.75 * (t - 1.62)) * (Math.sin(t * 40) > -0.2 ? 1 : 0.3) : 0);
 /** Seconds until what is left of one that is built of spars and glass is out of sight. */
 export const BREAKS = 2.6;
+/** And of one that is of stone: it is heavy and goes slowly. */
+export const CRACKS = 3.6;
 type G = CanvasRenderingContext2D;
 const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 913.7 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 /** How far something is that was struck off: quick at first, and then on and on. */
@@ -69,9 +72,43 @@ function bursts(g: G, art: Art, { s, at, turn, k, lasts, seed }: Parting, [x, y,
   g.globalAlpha = 1;
 }
 
+/** A piece of stone, painted once: how it is with the last of the light on it, where its middle lay in the ship, how fast it goes from there in points a second for a ship 420 points long, and how fast it turns. */
+type Chunk = { readonly im: HTMLCanvasElement; readonly bright: HTMLCanvasElement | null; readonly from: P; readonly size: P; readonly at: P; readonly v: P; readonly spin: number; readonly slow: number };
+const chunks = new WeakMap<Parting, readonly Chunk[]>();
+function broken(art: Art, p: Parting, made: Weights, d: number): readonly Chunk[] {
+  const { s, seed } = p, body = art(made.rest), c = (q: number): number => chance(seed, q), dots = p.k * d, top = made.at[1] - 24, high = body.height - top, n = Math.max(2, Math.min(4, Math.round(s.w / 330)));
+  const cut = (line: readonly P[], draws: (g: G) => void, raw: number): Omit<Chunk, 'at' | 'v' | 'spin' | 'slow'> => {
+    const xs = line.map(([x]) => x), ys = line.map(([, y]) => y), from: P = [Math.min(...xs), Math.min(...ys)], size: P = [Math.max(...xs) - from[0], Math.max(...ys) - from[1]], im = document.createElement('canvas'); im.width = Math.max(1, Math.ceil(size[0] * dots)); im.height = Math.max(1, Math.ceil(size[1] * dots));
+    const g = im.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.scale(dots, dots); g.translate(-from[0], -from[1]); g.beginPath(); path(g, line); g.closePath(); g.save(); g.clip(); draws(g); g.restore();
+    // Where it broke it is raw: darker, and with a pale edge.
+    if (raw > 0) { g.globalCompositeOperation = 'source-atop'; g.lineJoin = 'round'; for (const [wide, tone] of [[2 * raw, 'rgba(74,64,72,.72)'], [raw * 0.3, 'rgba(226,222,216,.5)']] as const) { g.strokeStyle = tone; g.lineWidth = wide; g.beginPath(); path(g, line); g.closePath(); g.stroke(); } }
+    return { im, bright: null, from, size };
+  };
+  const stone = (lit: boolean) => (g: G): void => { g.drawImage(body, 0, 0); if (lit) return; for (const i of made.weights.keys()) hollow(g, art(made.dark), made, i, 1); /* nor is there light in its door */ g.fillStyle = '#2a2029'; g.fillRect(s.bow[0] - 8, s.bow[1] - 34, 16, 19); };
+  // Clean through, from one side to the other: its pieces lie side by side.
+  const all: Chunk[] = slabs([0, s.w], high, Array.from({ length: n }, (_, i): P => [(i + 0.5 + 0.34 * (c(i) - 0.5)) / n, 0.5 + 0.7 * (c(i + 10) - 0.5)])).map(({ line, mid: [x, y] }, i) => {
+    const there = line.map(([a, b]): P => [a, b + top]), off = (x / s.w - 0.5) * 2; return { ...cut(there, stone(false), 11), bright: cut(there, stone(true), 0).im, at: [x, y + top], v: [off * 62, (c(i + 20) - 0.35) * 34], spin: (off >= 0 ? 1 : -1) * (0.05 + 0.09 * c(i + 30)), slow: 0.45 };
+  });
+  // A few chips out of the cracks between them.
+  for (let i = 0; i < 2 + 2 * n; i++) { const [x, y] = [(s.w * (1 + (i % (n - 1)))) / n + (c(i + 40) - 0.5) * 70, body.height - 14 - (high - 60) * c(i + 50)], r = 9 + 15 * c(i + 60), a = c(i + 70) * 6.3, line = Array.from({ length: 5 }, (_, j): P => { const w = a + (j / 5) * 6.283, q = r * (0.6 + 0.6 * c(i * 5 + j + 80)); return [x + q * Math.cos(w), y + q * Math.sin(w)]; }), way = c(i + 200) * 6.3; all.push({ ...cut(line, stone(false), 5), at: [x, y], v: [Math.cos(way) * (40 + 90 * c(i + 210)), Math.sin(way) * (40 + 90 * c(i + 210))], spin: (c(i + 220) - 0.5) * 3, slow: 0.08 }); }
+  // What hung over it hangs over nothing now: it goes off by itself, upright for a long while yet, but for the one that she keeps.
+  const over = art(made.over); for (const [i, [x, wide]] of made.weights.entries()) { if (i === 0 && p.kept === true) continue; const w = wide + (made.side?.[0] ?? 0) + 4, off = (x + w / 2) / s.w - 0.5; all.push({ ...cut([[x - 2, 0], [x + w, 0], [x + w, over.height], [x - 2, over.height]], (g) => g.drawImage(over, 0, 0), 0), at: [x + w / 2, over.height / 2], v: [off * 96 + (c(i + 300) - 0.5) * 14, -20 - 26 * c(i + 310)], spin: (c(i + 320) - 0.5) * 0.3, slow: 0.7 }); }
+  return all;
+}
+/** Stone cracks clean through, its light is out, and its pieces part slowly (asked for so, 2026-12-24). */
+function cracks(g: G, art: Art, p: Parting, made: Weights, t: number, d: number): void {
+  const { s, k } = p, z = (k * s.w) / 420, all = chunks.get(p) ?? broken(art, p, made, d); chunks.set(p, all);
+  for (const { im, bright, from, size, at, v, spin, slow } of all) {
+    const far = drifts(t, slow), draws = (it: HTMLCanvasElement): void => g.drawImage(it, from[0] - at[0], from[1] - at[1], size[0], size[1]); g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d); g.rotate(p.turn); g.translate(v[0] * far * z, v[1] * far * z); g.scale(k, k);
+    // The crack is there at once, and after that everything takes its time.
+    g.translate(at[0] - s.mid[0] + (bright === null ? 0 : Math.sign(v[0]) * 3 * clamp(t / 0.05)), at[1] - s.mid[1]); g.rotate(spin * far); g.globalAlpha = 1 - clamp((t - 0.6 * p.lasts) / (0.4 * p.lasts)); draws(im); const lit = 1 - clamp(t / 0.22); if (bright !== null && lit > 0) { g.globalAlpha = lit; draws(bright); }
+  }
+  g.globalAlpha = 1;
+}
+
 const EMPTY: readonly number[] = Array.from({ length: 9 }, () => 0);
 export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
-  if (isBeaten(p.s.left) && p.s.left.drifts !== true) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d);
+  if (isBeaten(p.s.left) && p.s.left.drifts !== true) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d); if (p.s.made.t === 'weights') return cracks(g, art, p, p.s.made, t, d);
   const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left, beaten = isBeaten(s.left) ? s.left : null;
   const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
   if (hot) light(g, base, t, z);
