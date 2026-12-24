@@ -370,6 +370,7 @@ def alone(g: C.Game) -> list[str]:
     """What the table answers by itself from here, in the words the person reads."""
     said = []
     while (only := GAME.only(g)) is not None:
+        assert only[1] in GAME.board(g, SEATS[g.asked.seat])["cards"]  # by this the table knows that it is not the other side's to see
         said.append(next(m.label for m in PORT.legal(g, PORT.decision(g)) if m.id == "|".join(only)))
         C.make(g, only)
     return said
