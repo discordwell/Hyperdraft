@@ -26,7 +26,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
@@ -314,10 +314,7 @@ export function PhoneRun(props: Dressed) {
         <Wall model={props.model} w={size.w} h={size.h} over={{ x: 0, y: PHONE.bar }} />
       </div>
       {heal !== null && rectOf(l, "rested") !== null && (
-        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>
-          <Glyph name="rest" size={26} />
-          <span>+{heal}</span>
-        </span>
+        <RestedNote heal={m.rest} style={{ ...box(rectOf(l, "rested")!), boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }} />
       )}
       {choice.plain.map((x, i) => {
         const r = rectOf(l, `plain ${i + 1}`);
@@ -571,7 +568,6 @@ export function PhoneShop(props: Dressed) {
           </Machine>
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
-        <BagLine o={o} by={0} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
         {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
       </div>

@@ -28,14 +28,15 @@ import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
-import { BAG, COUNTED } from "../content/keys.ts";
+import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
-import { loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -1830,6 +1831,7 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (def === undefined || (def.behaviour !== "dealsLess" && def.behaviour !== "hitBonus")) return [];
     // Only Starstruck is a word of the cards', so what it does is its own explanation's; the rest are said by what they do (2026-12-23).
     if (def.behaviour === "dealsLess") return [`${b.shown ? "It's" : "By then it will be"} ${def.name}, so its hits land softer.`];
+    if (b.status === CORNERED) return [`${b.shown ? "It got" : "By then it is"} out of your cage, so it hits ${harder(CAGE_TUNING.cornerBps * b.stacks)}.`];
     if (b.status === BAG) return ["Every hit is harder for each card of your deck over the ones he lets in free."];
     const line = firstSentence(statusLine(b.status));
     return [b.shown ? line : `By then ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
@@ -1983,8 +1985,10 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
 export const HOVER_LINES = 10;
 /** The words' width and size in a hover on a desk (the shell's Tip.tsx: 312 wide, its edges off). */
 const HOVER = { w: 286, px: 14 } as const;
-/** Whether a thing's words stand in its hover's lines. */
-export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
+/** The most words a thing's hover says of itself: about 30 is meant, and none over 45 (the coordinator, 2026-12-23). */
+const HOVER_WORDS = 40;
+/** Whether a thing's words are few enough for its hover, and stand in its lines. */
+export const hoverHolds = (words: string): boolean => words.split(" ").length <= HOVER_WORDS && wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
 /**
  * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx
