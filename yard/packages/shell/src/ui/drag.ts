@@ -51,7 +51,7 @@ export type DragState = {
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
 export const SLOP = 24;
-/** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
+/** The same for a card of the hand over a place the pointer has to be on, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
 export const SEAM = 4;
 const THRESHOLD = 6;
 /** The least there is over what is held: room for the corner its tilt lifts. */
@@ -97,6 +97,14 @@ function inside(r: Rect, x: number, y: number, slop: number): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
 }
 
+/**
+ * How far past its edge a place catches what is held: half of the held thing's shorter side, so that a near miss counts,
+ * and the nearest place first (2026-12-24). A place the pointer has to be over keeps to its edge.
+ */
+const caught = (held: Pick<DragState, "w" | "h">): number => Math.max(SLOP, Math.min(held.w, held.h) / 2);
+const slopOf = (t: DropTarget, slop: number | Slops): number => (typeof slop === "number" ? slop : slop[t.by ?? "middle"]);
+type Slops = { readonly middle: number; readonly pointer: number };
+
 /** What has to be over a target for it to take what is held. */
 const goesBy = (t: DropTarget, middle: Point, pointer: Point): Point => (t.by === "pointer" ? pointer : middle);
 
@@ -104,7 +112,7 @@ const goesBy = (t: DropTarget, middle: Point, pointer: Point): Point => (t.by ==
  * The target a point drops on: one it is inside first (the last drawn wins, as it is on top), else the nearest whose
  * edge it is within `slop` of. `pointer`: where the pointer is, for the targets that go by it. Pure.
  */
-export function targetUnder(targets: readonly DropTarget[], middle: Point, slop = SLOP, pointer = middle): DropTarget | null {
+export function targetUnder(targets: readonly DropTarget[], middle: Point, slop: number | Slops = SLOP, pointer = middle): DropTarget | null {
   for (let i = targets.length - 1; i >= 0; i--) {
     const p = goesBy(targets[i]!, middle, pointer);
     if (inside(targets[i]!.rect, p.x, p.y, 0)) return targets[i]!;
@@ -112,7 +120,7 @@ export function targetUnder(targets: readonly DropTarget[], middle: Point, slop 
   let best: { readonly t: DropTarget; readonly d: number } | null = null;
   for (const t of targets) {
     const { x, y } = goesBy(t, middle, pointer);
-    if (!inside(t.rect, x, y, slop)) continue;
+    if (!inside(t.rect, x, y, slopOf(t, slop))) continue;
     const dx = Math.max(t.rect.x - x, 0, x - (t.rect.x + t.rect.w));
     const dy = Math.max(t.rect.y - y, 0, y - (t.rect.y + t.rect.h));
     const d = Math.hypot(dx, dy);
@@ -384,18 +392,18 @@ type Held = Pick<DragState, "x" | "y" | "grab" | "w" | "h" | "aims">;
 const pointOf = (held: Held): Point => (held.aims === true ? { x: held.x, y: held.y } : middleOf(heldAt(held)));
 
 /** What a card lifted from `from` is over, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
-function landing(from: string, home = false, near?: Parameters<typeof startDrag>[0]["near"]): { readonly measure: () => void; readonly over: (held: Held) => Required<Pick<DragState, "over" | "on">> } {
+function landing(from: string, home = false, { near, takes }: Pick<Parameters<typeof startDrag>[0], "near" | "takes"> = {}): { readonly measure: () => void; readonly over: (held: Held) => Required<Pick<DragState, "over" | "on">> } {
   let targets: DropTarget[] = [];
   let hand: Rect | null = null;
   return {
     measure: () => {
-      targets = targetsOnPage();
+      targets = takes === undefined ? targetsOnPage() : targetsOnPage().filter((t) => takes(t.name));
       if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
     },
     over: (held) => {
       const p = pointOf(held);
       const inHand = (q: Point): boolean => hand !== null && inside(hand, q.x, q.y, 0);
-      const t = targetUnder(targets.filter((x) => !inHand(goesBy(x, p, held))), p, from === "hand" ? SEAM : SLOP, held) ?? (inHand(held) ? null : (near?.(targets, { x: held.x, y: held.y }, hand) ?? null));
+      const t = targetUnder(targets.filter((x) => !inHand(goesBy(x, p, held))), p, { middle: held.aims === true ? (from === "hand" ? SEAM : SLOP) : caught(held), pointer: from === "hand" ? SEAM : SLOP }, held) ?? (inHand(held) ? null : (near?.(targets, { x: held.x, y: held.y }, hand) ?? null));
       return { over: t?.name ?? null, on: t?.rect ?? null };
     },
   };
@@ -472,6 +480,8 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
+  /** Which of the page's places take it. One that does not is no place for it: what is held goes home from there, or to one near by that does. Absent: `onDrop` alone says so. */
+  readonly takes?: (target: string) => boolean;
   /** What its middle is over, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
   /** Over no target, with the pointer at a point that is not over the hand (`hand`, where it stands): the place near enough to it to take the card all the same, among the page's targets, or null. */
@@ -498,7 +508,7 @@ export function startDrag(opts: {
     const r = row!.getBoundingClientRect();
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
-  const { measure, over: landsOn } = landing(opts.from, opts.away, opts.near);
+  const { measure, over: landsOn } = landing(opts.from, opts.away, opts);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
   const as = (p: Point): Held => ({ x: p.x, y: p.y, grab, w: card.w, h: card.h, ...(opts.aims === true ? { aims: true } : {}) });
