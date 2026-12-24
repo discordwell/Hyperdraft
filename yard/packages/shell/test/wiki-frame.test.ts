@@ -10,6 +10,7 @@ import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { standsAt, together } from "../src/wiki/lit.ts";
+import { wornBy } from "../src/wiki/lit-read.ts";
 import { hasPage, setFramed } from "../src/wiki/pages.ts";
 import { stoodBack } from "../src/wiki/room.ts";
 
@@ -32,6 +33,14 @@ describe("the names on the lit page", () => {
     expect(meets(one!, other!)).toBe(false);
   });
 
+  // Regression: over an office and a shop "HP" and "Money" lay on the very numbers they name.
+  it("cover no number: not their own thing's, and not the one under it", () => {
+    const row = (y: number) => ({ w: 34, h: 25, of: box(170, y, 170, 62), reads: [box(230, y + 4, 60, 54)], foe: false });
+    const names = [row(150), row(214)], at = namesAt(names, [], room).map((p) => ({ ...p, w: 34, h: 25 }));
+    for (const name of at) for (const { reads } of names) expect(meets(name, reads[0]!)).toBe(false);
+    expect(meets(at[0]!, at[1]!)).toBe(false);
+  });
+
   it("stay on the page", () => {
     expect(namesAt([{ w: 200, h: 22, of: box(-20, 770, 60, 60), foe: true }], [], room)).toEqual([{ x: 0, y: 746 }]);
   });
@@ -45,6 +54,17 @@ describe("the names on the lit page", () => {
     expect(tagOf(thing("card"), "Brace", false, undefined)).toBeNull();
     expect(tagOf(thing("sign"), "Block", false, undefined)).toBeNull();
     expect(tagOf(thing("thing"), "Heat", false, ["x:1"])).toBeNull();
+  });
+
+  // Regression: the office's bed, lamp and deck were lit with no name, for a label nobody sees until he points there was taken for one.
+  it("are missing only where the thing's own words can be seen", () => {
+    const label = { innerText: "REST", opacity: "0" }, price = { innerText: "$75", opacity: "1" };
+    vi.stubGlobal("getComputedStyle", (e: { readonly opacity: string }) => ({ opacity: e.opacity }));
+    const bed = { innerText: "REST\n$75", querySelectorAll: () => [label, price] } as unknown as HTMLElement;
+    expect(wornBy(bed)).toBe("$75");
+    label.opacity = "1";
+    expect(wornBy(bed)).toBe("REST\n$75");
+    vi.unstubAllGlobals();
   });
 
   it("are gone through by the keys as one reads", () => {

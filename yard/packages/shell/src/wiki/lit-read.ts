@@ -13,7 +13,7 @@
 // is lit.ts, Harrow's packages/client/src/shared/wiki/Frame.tsx).
 
 import { ATTR } from "../page.ts";
-import type { LitThing, Stands } from "./lit-thing.ts";
+import type { LitThing, Part, Stands } from "./lit-thing.ts";
 
 /** What a client's page says of a thing on it. */
 export type LitOn = {
@@ -57,6 +57,31 @@ const FIGURE = { w: 90, h: 70 } as const;
 const SIGN_H = 60;
 /** How far a plate may stand under its figure, in the page's px. */
 const NEAR = 24;
+
+/** What in it is there and not to be seen: a label that comes only under the pointer. */
+const faded = (el: Element): readonly Element[] => [...el.querySelectorAll("*")].filter((e) => getComputedStyle(e).opacity === "0");
+
+/** The words that can be read on it, as they are laid out: a cost and a name beside it are two words. */
+export function wornBy(el: HTMLElement): string {
+  const said = (e: Element): string => (e as HTMLElement).innerText ?? e.textContent ?? "";
+  return faded(el)
+    .reduce((all, e) => (said(e).trim() === "" ? all : all.replace(said(e).trim(), " ")), said(el))
+    .trim()
+    .slice(0, 200);
+}
+
+/** Where words and numbers can be read on it, in shares of `box`. */
+function readsOn(els: readonly Element[], box: Pick<DOMRect, "left" | "top" | "width" | "height">): readonly Part[] {
+  return els.flatMap((el) => {
+    const gone = faded(el), doc = el.ownerDocument, all = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = doc.createRange(), at: Part[] = [];
+    for (let t = all.nextNode(); t !== null; t = all.nextNode()) {
+      if (t.textContent!.trim() === "" || gone.some((e) => e.contains(t))) continue;
+      range.selectNodeContents(t);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) at.push({ x: (r.left - box.left) / box.width, y: (r.top - box.top) / box.height, w: r.width / box.width, h: r.height / box.height });
+    }
+    return at;
+  });
+}
 
 /** Everything on the page that leads somewhere, large things first and what stands on them after. `root`: the page's box (`[data-region="app"]`). */
 export function litOn(root: HTMLElement, on: LitOn): readonly LitThing[] {
@@ -104,22 +129,24 @@ export function litOn(root: HTMLElement, on: LitOn): readonly LitThing[] {
   const under = (r: DOMRect): string | null =>
     plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
   return things.map(({ main, parts }): LitThing => {
-    const w = (Math.max(...parts.map((p) => p.r.right)) - Math.min(...parts.map((p) => p.r.left))) / scale;
-    const h = (Math.max(...parts.map((p) => p.r.bottom)) - Math.min(...parts.map((p) => p.r.top))) / scale;
+    const left = Math.min(...parts.map((p) => p.r.left)), top = Math.min(...parts.map((p) => p.r.top));
+    const box = { left, top, width: Math.max(...parts.map((p) => p.r.right)) - left, height: Math.max(...parts.map((p) => p.r.bottom)) - top };
+    const w = box.width / scale, h = box.height / scale;
     const card = main.card ?? parts.find((p) => p.card !== null)?.card ?? null;
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const plate = parts.map((p) => p.el.closest(`[${ATTR.plateOf}]`) ?? p.el.querySelector(`[${ATTR.plateOf}]`)).find((el) => el !== null);
     const who = plate?.getAttribute(ATTR.plateOf) ?? (main.to.startsWith("e:") ? under(main.r) : null);
+    const kind = card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing";
     return {
       to: main.to,
-      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",
+      kind,
       // A card in its button: the button's box and the card's are one part.
       parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
       title: says.title,
       says: says.says,
-      // As it is laid out: a cost and a name beside it are two words.
-      wears: ((main.el as HTMLElement).innerText ?? main.el.textContent ?? "").trim().slice(0, 200),
+      wears: wornBy(main.el as HTMLElement),
+      ...(kind === "card" || kind === "sign" ? {} : { reads: readsOn(parts.map((p) => p.el), box) }),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
