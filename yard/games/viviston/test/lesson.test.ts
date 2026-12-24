@@ -223,9 +223,10 @@ describe("a run", () => {
   it("lies in its slot as it lay when the tutorial is played over the title, and goes on from there", async () => {
     const { own, state, storage } = begun(), at = state();
     own.toTitle();
-    const before = [...storage.data];
+    // The line of what waits to be sent goes on meanwhile, whatever is on the page.
+    const kept = () => [...storage.data].filter(([key]) => !key.endsWith(".outbox")), before = kept();
     for (const upTo of [2, six.length]) expect(await learns(own, upTo)).toBe(upTo === six.length ? "done" : "skipped");
-    expect([...storage.data]).toEqual(before);
+    expect(kept()).toEqual(before);
     expect(own.getSnapshot().shell).toMatchObject({ screen: "title", save: { kind: "ok" } });
     expect(own.continueRun()).toBe(true);
     expect(state()).toEqual(at);

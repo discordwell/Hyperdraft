@@ -19,9 +19,9 @@ const SIDES: Readonly<Record<Stuff, Side>> = {
   heat: { makes: ["heat"], acts: (a) => spends()(a) || a.do === "multiply", reads: ["heat", "heatRun", "spentTurn"], hears: ["spent"] },
   cinders: { makes: ["throw"], acts: (a) => a.do === "burn", reads: ["cinders", "burnedFight"], hears: ["burned", "cinderDrawn"] },
   wrecks: { makes: ["destroy", "light"], reads: ["lostFight", "lostSelf"], hears: ["lost"] },
-  repeats: { makes: ["activate", "swap"], reads: ["repeatsTurn", "repeatsSince", "ownRepeats"], hears: ["repeat"] },
-  block: { makes: ["block"], acts: spends("block"), reads: ["block", "wallCars", "blockCars"], hears: ["stopped", "foeHits"] },
-  cows: { makes: ["cows"], reads: ["cows", "cowsThere"], hears: ["cowAboard", "boarded"] },
+  repeats: { makes: ["activate", "swap"], reads: ["repeatsTurn", "repeatsSince", "ownRepeats", "worked"], hears: ["repeat"] },
+  block: { makes: ["block"], acts: spends("block"), reads: ["block", "wallCars", "blockCars", "blockLeft"], hears: ["stopped", "foeHits"] },
+  cows: { makes: ["cows"], reads: ["cows", "cowsThere", "ownCows"], hears: ["cowAboard", "boarded"] },
   draws: { makes: ["draw"], reads: ["drawnPast", "drawn", "hand"], hears: ["drawnPast", "drawn"] },
 };
 
@@ -43,6 +43,11 @@ export function feedsOf(acts: readonly Act[]): Feeds {
 export type Held = { readonly key: CardKey; readonly tier: number };
 
 const FEEDS = Object.fromEntries(CARD_KEYS.map((k) => [k, [0, 1].map((t) => feedsOf([...KINDS[k].played[t as 0 | 1], ...KINDS[k].coupled[t as 0 | 1]]))])) as unknown as Readonly<Record<CardKey, readonly [Feeds, Feeds]>>;
+const MAKES_HEAT: ReadonlySet<string> = new Set(CARD_KEYS.filter((k) => flatActs([...KINDS[k].played[0], ...KINDS[k].coupled[0]]).some((a) => a.do === "heat" && a.back !== true)));
+/** Whether a card makes Heat where there was none: a Condenser gives back what was spent, and makes none. */
+export const makesHeat = (key: CardKey): boolean => MAKES_HEAT.has(key);
+/** Whether a card uses Heat that is there. */
+export const usesHeat = (key: CardKey): boolean => FEEDS[key][0].uses.includes("heat");
 /** What a train can have too many carriages of. */
 export const CROWDS = ["hit", "block"] as const satisfies readonly Act["do"][];
 export type Crowd = (typeof CROWDS)[number];

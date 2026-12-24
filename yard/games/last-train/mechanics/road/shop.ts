@@ -3,9 +3,9 @@
 // the Fence beside her own shelves (`HubActs.atFence`).
 
 import type { CardUid, Game, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, stopAt } from "../../../../packages/core/src/index.ts";
+import { stopAt } from "../../../../packages/core/src/index.ts";
 import type { TrainRun } from "../types.ts";
-import { halfPrice, listed, takeable } from "./ask.ts";
+import { halfPrice, listed, sellable } from "./ask.ts";
 import { dropCard, earn, money, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { leaves, moneyWorth, weighed } from "./worth.ts";
 
@@ -17,8 +17,7 @@ const visit = (run: RunState): string => `${run.act}:${run.map === undefined ? r
 /** What she buys now: a card of yours that she sells herself, one of each name and tier, best first; none once she has bought one here. */
 export function shopOffers(game: Game, run: RunState): HubOffer[] {
   if (roadOf(trainRunOf(run)).sold === visit(run)) return [];
-  const hers = takeable(game, run).filter((uid) => !["starter", "special"].includes(cardDef(game.content, run.deck[uid]!.card).rarity));
-  return listed(game, run, hers).map(({ uid, label }) => {
+  return listed(game, run, sellable(game, run)).map(({ uid, label }) => {
     const pays = halfPrice(game, run, uid);
     return { payload: `${SELL}${uid}`, name: `Sell ${label}`, price: "", gives: `Get ${pays} ${money(game)}. ${SHE_BUYS}`, ...weighed(leaves(game, run, uid) + moneyWorth(run, pays)) };
   });

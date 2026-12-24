@@ -62,6 +62,8 @@ export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean 
   const [there, setThere] = useState("");
   useLayoutEffect(() => {
     const on = page.current;
+    // Taken back and bought once more, it goes once more.
+    if (key === "") setThere("");
     if (on === null || key === "" || pace === 0) return;
     const undo: (() => void)[] = [];
     for (const { what, to } of now) {

@@ -82,7 +82,8 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Gathering Lash:** each hand that let go before it this turn has added a layer to the roll, and the band strikes harder.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
-### Release Muscle (`goodRiddance`)
+### Good Riddance (`goodRiddance`)
+- **Seen (asked for so, 2026-12-24):** a slender arm with its wrist bent back, that waves somebody off. No knot of muscle: her arms are slender.
 - **Is:** a second long muscle, joined to all shoulders, thick in the middle and thin at both ends.
 - **Moves:** another hand lets go, its arm goes slim, and the strength runs as a swelling down the long muscle into this arm. When the turn is over, it is slim again.
 - **Outline:** a long spindle lying down, a short arm on one end of it.
@@ -103,7 +104,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Full Stall:** the pad grows into the engines and stays in them, and when the last flame is out the arm can go.
 - **Metal, Smothered Blows:** a slate band goes on from the wrist round the ship's weapon, whose stroke gets shorter too.
 
-### Lasting Hold (`holdStill`)
+### Numbing Palm (`holdStill`)
 - **Is:** a hand with a row of small full glands under the skin of the wrist, and a duct from there to each fingertip.
 - **Moves:** five fingertips are set on a caught ship, and one gland runs empty. The hand opens and goes away, and the ship hangs there dark this turn and the next.
 - **Outline:** a hand standing on its five fingertips, a row of round swellings along the wrist.
@@ -256,12 +257,12 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Full Memory:** muscle is doubled as well as nerve, and the clear hand holds as hard as the living one did at first.
 - **Metal, Cold Spot:** slate grains at the fingertips draw the heat out of a ship, and its flame gets shorter each turn.
 
-### Throwing Reflex (`tantrum`)
+### Spasm (`tantrum`)
 - **Is:** a large knot of nerve under the skin, with one straight cord to each shoulder.
 - **Moves:** another hand opens. Before the thing has drifted off, the knot jerks, that arm snaps straight, and the thing is thrown.
 - **Outline:** a large round knot, straight cords going out of it on all sides.
-- **Own, Slip Reflex:** if the hand had slipped, the arm snaps twice as far.
-- **Metal, Full Reflex:** slate contacts beside it touch everything adrift as the hand closes, and all of that flies too.
+- **Own, Slip Spasm:** if the hand had slipped, the arm snaps twice as far.
+- **Metal, Full Spasm:** slate contacts beside it touch everything adrift as the hand closes, and all of that flies too.
 
 ### Change of Hands (`ticklishBit`)
 - **Is:** a flat band of nerve under all the shoulders, with one hand joined to it.
@@ -347,7 +348,7 @@ The first four are in every run from its first turn. The next five are common an
 | 4 | Great Arm | closed round a whole corvette, root across two shoulders | the scale of everything |
 | 5 | Bone Plate | the plate half risen under the hand, a hammer on its way | bone, as she makes it |
 | 6 | Clot | the pad swollen on the end of a cut vessel | a wound that is calm to look at |
-| 7 | Lasting Hold | five fingertips on a dark ship, one gland empty | an enemy that is out |
+| 7 | Numbing Palm | five fingertips on a dark ship, one gland empty | an enemy that is out |
 | 8 | Pouch | a container half in the pouch | smooth skin with a strong colour in it |
 | 9 | Feeder Artery | one hand round another wrist, one arm twice the other | two of her hands together, which half the rare parts need |
 | 10 | Phantom Limb | the living hand folding away, the clear one still closed on a wreck | if a hand of clear lines can be read at 60 pixels, the manner carries everything |

@@ -98,7 +98,7 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
  * public information, so nothing it reads is hidden.
  */
 function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
-  const state = cloneState(es.state);
+  const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   // During the play only the card's own hits are attacks (rule 64): a relic's or a Habit's damage is not.
   let landed: LandedHit[] | null = null;
@@ -140,7 +140,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }
-    const here = encSim({ game: es.game, state: cloneState(sim.state), log: quiet });
+    const here = encSim({ game: es.game, state: cloneState(sim.state, es.game), log: quiet });
     before = { unseen: sim.enc.piles.unseen.length, shuffles: sim.enc.shuffles };
     hitUnseen = false;
     // The damage operation whose hits this part lands, read before it runs as the `if` reads its condition.

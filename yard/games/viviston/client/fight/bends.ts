@@ -6,7 +6,7 @@ import type { Stock } from "./metal.ts";
 /** Paints the thing itself round 0,0. */
 type Paint = (g: CanvasRenderingContext2D) => void;
 /** Where it was struck, from -0.5 to 0.5 of its width, and how deep, in shares of its height. */
-type Dent = { readonly at: number; readonly deep: number };
+export type Dent = { readonly at: number; readonly deep: number };
 type Piece = { readonly front: HTMLCanvasElement; readonly back: HTMLCanvasElement; readonly w: number; readonly h: number; readonly from: Spot; readonly way: Spot; readonly spins: number; readonly turns: number; readonly curl: number };
 type Burst = { readonly at: Spot; readonly from: number; readonly pieces: readonly Piece[] };
 
@@ -24,6 +24,25 @@ const PRESSED = [[-0.5, 0.165], [-0.28, 0.155], [-0.16, 0.12], [-0.05, 0.085], [
 const FINE = 2;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const sheet = (w: number, h: number): { readonly c: HTMLCanvasElement; readonly g: CanvasRenderingContext2D } => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return { c, g: c.getContext("2d") as CanvasRenderingContext2D }; };
+/** How deep it is pressed in there, `u` from -0.5 to 0.5 of its width, in shares of its height. */
+const deepAt = (dents: readonly Dent[], u: number): number => Math.min(0.5, dents.reduce((n, d) => n + d.deep * Math.exp(-(((u - d.at) / 0.17) ** 2)), 0));
+const asPainted = (w: number, h: number, paint: Paint): HTMLCanvasElement => { const { c, g } = sheet(w * FINE, h * FINE); g.translate(c.width / 2, c.height / 2); g.scale(FINE, FINE); paint(g); return c; };
+/** A picture of it with these dents in its top. */
+export function dented(w: number, h: number, paint: Paint, dents: readonly Dent[]): HTMLCanvasElement {
+  const whole = asPainted(w, h, paint), { c, g } = sheet(w * FINE, h * FINE), W = c.width, H = c.height, by = 2;
+  for (let x = 0; x < W; x += by) {
+    const u = (x + by / 2) / W - 0.5, down = deepAt(dents, u) * H, slope = ((deepAt(dents, u + 0.01) - deepAt(dents, u - 0.01)) / 0.02) * (h / w);
+    g.drawImage(whole, x, 0, by, H, x, down, by, H - down);
+    // The wall that turns from the light is dark, the other catches it, and both only as far down as the sheet is bent.
+    const shade = g.createLinearGradient(0, down, 0, down + H * 0.62), k = Math.min(0.6, Math.abs(slope) * 0.5), tone = slope > 0 ? "8,10,14" : "255,244,226";
+    shade.addColorStop(0, `rgba(${tone},${slope > 0 ? k : 0.7 * k})`); shade.addColorStop(1, `rgba(${tone},0)`); g.fillStyle = shade; g.fillRect(x, down, by, H - down);
+    const deep = g.createLinearGradient(0, down, 0, down + H * 0.4), d = Math.min(0.45, 1.4 * deepAt(dents, u)); deep.addColorStop(0, `rgba(8,10,14,${d})`); deep.addColorStop(1, "rgba(8,10,14,0)"); g.fillStyle = deep; g.fillRect(x, down, by, H - down);
+  }
+  // The paint is gone from the edge that was struck: bare metal.
+  g.lineWidth = 0.022 * H; g.lineCap = "round"; g.strokeStyle = "rgba(226,232,236,.75)";
+  for (const d of dents) { g.beginPath(); for (let i = 0; i <= 12; i++) { const u = d.at + (i / 12 - 0.5) * 0.3, x = (u + 0.5) * W, y = deepAt(dents, u) * H + 0.012 * H; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
+  return c;
+}
 /** A number from 0 to 1 that is always the same for the same two. */
 const chance = (seed: number, i: number): number => { const s = Math.sin(seed * 3.17 + i * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -32,14 +51,18 @@ export class Bends {
   private bursts: Burst[] = [];
   /** It holds. `at`: where, -0.5 to 0.5 of its width; `hard`: 0 to 1. */
   dent(id: string, at: number, hard: number, now: number): void { this.dents.set(id, { all: [...(this.dents.get(id)?.all ?? []).slice(-2), { at, deep: 0.16 + 0.2 * clamp(hard) }], at: now, copy: null }); }
+  /** It is a whole one again. */
+  mends(id: string): void { this.dents.delete(id); }
+  /** Where it was struck and held, the last three. */
+  of(id: string): readonly Dent[] { return this.dents.get(id)?.all ?? []; }
   /** Whether it was struck and held. */
   struck(id: string): boolean { return this.dents.has(id); }
   /** How deep it is pressed in there, in shares of its height. */
-  deep(id: string, u: number): number { return Math.min(0.5, (this.dents.get(id)?.all ?? []).reduce((n, d) => n + d.deep * Math.exp(-(((u - d.at) / 0.17) ** 2)), 0)); }
+  deep(id: string, u: number): number { return deepAt(this.of(id), u); }
   /** Draws it round 0,0 as it is now. `key`: what it looks like, for its copy is kept. */
   draw(g: CanvasRenderingContext2D, id: string, key: string, w: number, h: number, paint: Paint, now: number, calm: boolean, /** It is painted pressed in, too. */ crushed: Paint | null = null): void {
     const it = this.dents.get(id); if (it === undefined) return paint(g);
-    if (crushed === null && it.copy?.key !== `${key} ${w}`) it.copy = { key: `${key} ${w}`, c: this.dented(id, w, h, paint) };
+    if (crushed === null && it.copy?.key !== `${key} ${w}`) it.copy = { key: `${key} ${w}`, c: dented(w, h, paint, this.of(id)) };
     // For a moment it is pressed together, and springs back as far as it still can.
     const t = now - it.at, gives = calm ? 0 : 0.24 * Math.exp(-t * 11) * Math.cos(t * 19);
     g.save(); g.translate(0, h / 2); g.scale(1 + 0.35 * gives, 1 - gives); if (crushed !== null) { g.translate(0, -h / 2); crushed(g); } else if (it.copy !== null) g.drawImage(it.copy.c, -w / 2, -h, w, h); g.restore();
@@ -49,25 +72,9 @@ export class Bends {
     t.beginPath(); if (crushed && this.dents.has(id)) { const side = PRESSED.map(([u, v]) => [x + u * w, v * w] as const); side.forEach(([X, Y], i) => { if (i === 0) t.moveTo(X, y - Y); else t.lineTo(X, y - Y); }); side.toReversed().forEach(([X, Y]) => t.lineTo(X, y + Y)); return void t.closePath(); } if (!this.dents.has(id)) return void t.rect(x - w / 2, y - h / 2, w, h);
     t.moveTo(x - w / 2, y + h / 2); for (let i = 0; i <= 24; i++) { const u = i / 24 - 0.5; t.lineTo(x + u * w, y - h / 2 + this.deep(id, u) * h); } t.lineTo(x + w / 2, y + h / 2); t.closePath();
   }
-  private dented(id: string, w: number, h: number, paint: Paint): HTMLCanvasElement {
-    const flat = this.copy(w, h, paint), { c, g } = sheet(w * FINE, h * FINE), W = c.width, H = c.height, by = 2;
-    for (let x = 0; x < W; x += by) {
-      const u = (x + by / 2) / W - 0.5, down = this.deep(id, u) * H, slope = ((this.deep(id, u + 0.01) - this.deep(id, u - 0.01)) / 0.02) * (h / w);
-      g.drawImage(flat, x, 0, by, H, x, down, by, H - down);
-      // The wall that turns from the light is dark, the other catches it, and both only as far down as the sheet is bent.
-      const shade = g.createLinearGradient(0, down, 0, down + H * 0.62), k = Math.min(0.6, Math.abs(slope) * 0.5), tone = slope > 0 ? "8,10,14" : "255,244,226";
-      shade.addColorStop(0, `rgba(${tone},${slope > 0 ? k : 0.7 * k})`); shade.addColorStop(1, `rgba(${tone},0)`); g.fillStyle = shade; g.fillRect(x, down, by, H - down);
-      const deep = g.createLinearGradient(0, down, 0, down + H * 0.4), d = Math.min(0.45, 1.4 * this.deep(id, u)); deep.addColorStop(0, `rgba(8,10,14,${d})`); deep.addColorStop(1, "rgba(8,10,14,0)"); g.fillStyle = deep; g.fillRect(x, down, by, H - down);
-    }
-    // The paint is gone from the edge that was struck: bare metal.
-    g.lineWidth = 0.022 * H; g.lineCap = "round"; g.strokeStyle = "rgba(226,232,236,.75)";
-    for (const d of this.dents.get(id)?.all ?? []) { g.beginPath(); for (let i = 0; i <= 12; i++) { const u = d.at + (i / 12 - 0.5) * 0.3, x = (u + 0.5) * W, y = this.deep(id, u) * H + 0.012 * H; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
-    return c;
-  }
-  private copy(w: number, h: number, paint: Paint): HTMLCanvasElement { const { c, g } = sheet(w * FINE, h * FINE); g.translate(c.width / 2, c.height / 2); g.scale(FINE, FINE); paint(g); return c; }
   /** It does not hold: from this picture on there are only pieces of it. `way`: where the blow goes on to, one long. */
   burst(id: string, at: Spot, w: number, h: number, paint: Paint, way: Spot, now: number): void {
-    const { c, g } = sheet(w * FINE, h * FINE), seed = now * 7 + at.x, W = c.width, H = c.height, holds = this.dents.get(id); g.drawImage(holds === undefined ? this.copy(w, h, paint) : this.dented(id, w, h, paint), 0, 0); this.dents.delete(id);
+    const { c, g } = sheet(w * FINE, h * FINE), seed = now * 7 + at.x, W = c.width, H = c.height, holds = this.dents.get(id); g.drawImage(holds === undefined ? asPainted(w, h, paint) : dented(w, h, paint, holds.all), 0, 0); this.dents.delete(id);
     const dark = sheet(W, H); dark.g.drawImage(c, 0, 0); dark.g.globalCompositeOperation = "source-atop"; dark.g.fillStyle = "rgba(14,13,15,.74)"; dark.g.fillRect(0, 0, W, H);
     // It tears along lines that wander: one across, and one from there to the top and one to the bottom, not at the same place.
     const wave = (v: number, i: number): number => 0.085 * Math.sin(v * 7 + 6 * chance(seed, i + 4)) + 0.03 * Math.sin(v * 17 + i), across = (u: number): number => 0.5 + 0.12 * Math.sin(u * 5.3 + 6 * chance(seed, 9)) + 0.035 * Math.sin(u * 15);

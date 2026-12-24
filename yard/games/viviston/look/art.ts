@@ -1,5 +1,5 @@
-// The pictures of the new look, each fetched once.
-const ART = import.meta.glob<string>('./art/*.webp', { query: '?url', import: 'default', eager: true });
+// The pictures of the new look, each fetched once. The small ones are files as well: written into the script as text, 71 of them were a fifth of what comes before the title answers (measured 2026-12-24).
+const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
 const had = new Map<string, Promise<HTMLImageElement>>();
 /** What there is, by name. */
 export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));

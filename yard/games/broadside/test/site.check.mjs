@@ -9,6 +9,7 @@
 // or names the stop where nothing could be pressed. A whole act takes some minutes: two halves run side by side.
 // --run [--regular]: instead of all that one whole run, from the first lesson to the last page, act.mjs `whole`. About ten minutes.
 // --speed [--slow N] [--net MBIT] [--reads S]: instead of all that how long it is from the link to the first press that does something, speed.mjs.
+// --boss NAME [--turns N]: instead of all that a boss is opened by himself, `?trial&start=NAME`, while a run lies saved: some turns are played (End turn, nothing else), and the saved run is the same. With --pictures one of each turn.
 // --title: takes the picture behind the title, client/title.webp, of the first page as the build draws it, at its first moment. Whoever takes it anew looks at it, and builds again.
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -54,6 +55,13 @@ check: try {
   const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { polling: 100 /* by its frames the driver asked once and never again, while the page drew on */, timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, flies: window.table?.scene?.flying, still: window.table?.scene?.still, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
+  if (arg('--boss')) {
+    const kept = () => page.evaluate(() => { const { state, profile, kept } = JSON.parse(localStorage.getItem('yard.broadside.save')); return JSON.stringify({ state, profile, kept, ...Object.fromEntries(Object.entries(localStorage).filter(([k]) => /\.(met|struck)$/.test(k))) }) })
+    await page.goto(address); await title('new-hard').waitFor(); await press(title('new-hard')); await there(); await page.waitForTimeout(3000); const before = await kept(); must((await saved()).place === 'stop', 'no run was saved before')
+    await page.goto(`${address}?trial&start=${arg('--boss')}`); await there(); await rest(); await page.waitForTimeout(2500); const s = await mine(); must(s.place === 'fight' && s.fighting === `match.${arg('--boss')}`, `another fight opened: ${s.place} ${s.fighting}`); await shot(`${arg('--boss')} begins`)
+    for (let t = 1; t <= +(arg('--turns') ?? 1) && (await mine()).place === 'fight'; t++) { await frame().waitForFunction((n) => window.table.road.state.match?.keys.filter((k) => k.startsWith('his')).length >= n, t, { polling: 200, timeout: 60000 }); await rest(); await page.waitForTimeout(1200); await shot(`${arg('--boss')} turn ${t}`); await press(game().locator('[data-do=end]')); await rest() }
+    await page.waitForTimeout(1500); await shot(`${arg('--boss')} after`); must((await kept()) === before, 'the trial wrote into what is kept'); must(!errors.length, errors.join('\n')); console.log(`holds: ${arg('--boss')} opened by himself, ${phone ? 'by touch' : 'on the desk'}, and the saved run is the same`); break check
+  }
   await page.goto(address); await title('new-hard').waitFor()
   // The picture behind the title and what the game draws there are one: at any size of the window nobody sees the one go and the other come.
   await page.waitForSelector('.sa-gone', { state: 'attached', timeout: 60000 }); await T(() => { window.halted = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.next = f; return 0 } }); await page.waitForTimeout(600); await shot('title')

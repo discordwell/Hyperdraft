@@ -10,7 +10,7 @@ export const CSS = `
 #hf-under .hff-arms { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hf-water { background: linear-gradient(180deg, #33494a 0%, #56706d 45%, #1a2b2a 100%); }
 .hf-water[data-place="title"] { background: var(--game-dusk); }
-.hf-first { position: absolute; background: center / 100% 100% no-repeat; } .hf-first[data-other] { filter: brightness(.3) saturate(.7); } .hf-water:not([data-place="title"]) ~ .hf-her > .hf-first { opacity: 0; transition: opacity .3s; }
+/* Until all of her is there her picture stands in her place, and what is there already is out of sight (first/stands.ts). */ .hf-first { position: absolute; background: center / 100% 100% no-repeat; } #hf-under[data-first] > .hf-her > :not(.hf-first), #hf-under[data-first] > .hf-front > :is([data-cranes], .hf-fire) { opacity: 0; animation: none; }
 .hf-water[data-act="2"] { background: linear-gradient(180deg, #131d25 0%, #37505a 45%, #101b20 100%); }
 .hf-water[data-act="3"] { background: linear-gradient(180deg, #101820 0%, #2b3a40 48%, #0c1716 100%); }
 .hf-sky { position: absolute; inset: -4%; background: center / cover; animation: hf-sail 170s ease-in-out infinite alternate; } @keyframes hf-sail { from { transform: translate(-1.8%, -.7%) scale(1.03); } to { transform: translate(1.8%, .7%) scale(1); } }
