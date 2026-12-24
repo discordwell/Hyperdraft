@@ -473,16 +473,26 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first?: number): void
 /**
  * A card's Loud as it would land with this cage, for the noise and for the number on its face (now.ts; 2026-12-22: under
  * Second Camera the horn said one number and the words another): `lift`, The Bullhorn's part of it; `silent`, one Indoor
- * Voice keeps from landing. `printed`: its printed number, or the one its own count makes.
+ * Voice keeps from landing; `hushed`, what a hush takes off it, every lift in it: the number its horn would show with none
+ * (Hold It In saves it up, 2026-12-24). `printed`: its printed number, or the one its own count makes (`ownLoud`).
  */
-export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean } {
+export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean; readonly hushed: number } {
   // The families' `loud` point first (A3 r1: Turn It Up, Quiet on Set!, Superfan), on the card this port is made for.
-  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  // 2026-12-24: The Bullhorn lifts whatever is loud once the rest is said, so a quiet card stays quiet.
-  const lift = ctx.r.bullhorn && n > 0 ? ctx.t.bullhorn : 0;
-  const loud = n + lift;
-  return { loud, lift, silent: loud === 1 && ctx.r.indoor === true };
+  const full = acts("loud") ? at.lifted({ s, ctx, card }, printed) : printed;
+  const n = acts("loud") ? at.hush({ s, ctx, card }, full) : full;
+  const lands = horned(ctx, n);
+  const would = horned(ctx, full);
+  return { ...lands, hushed: n < full && !would.silent ? would.loud - Math.max(0, lands.loud) : 0 };
 }
+
+/** A Loud number with The Bullhorn on it (2026-12-24: it lifts whatever is loud once the rest is said, so a quiet card stays quiet), and whether Indoor Voice keeps it from landing. */
+function horned(ctx: RuleCtx, n: number): { readonly loud: number; readonly lift: number; readonly silent: boolean } {
+  const lift = ctx.r.bullhorn && n > 0 ? ctx.t.bullhorn : 0;
+  return { loud: n + lift, lift, silent: n + lift === 1 && ctx.r.indoor === true };
+}
+
+/** The Loud a card has by itself as its noise is due: the number printed, or its own count's where that is more (Encore, Down the Chute), and on top what it saved up (Hold It In). */
+export const ownLoud = (s: CageState, printed: number): number => Math.max(printed, s.loudAs ?? 0) + (s.loudMore ?? 0);
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Turn It Up, Quiet on
@@ -499,17 +509,17 @@ export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printe
  * True for a card that was loud.
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 4, counted in the
- * turn's Loud at 4 (T5 r5 triage F3: it read the printed Loud). Returns the Loud as it landed.
+ * turn's Loud at 4 (T5 r5 triage F3: it read the printed Loud). Returns the Loud as it landed, and what a hush took off it.
  */
-function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
+function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { readonly landed: number; readonly hushed: number } {
   const card = port.card();
-  const { loud, lift, silent } = loudOf(s, ctx, card, printed);
-  if (loud <= 0) return 0;
+  const { loud, lift, silent, hushed } = loudOf(s, ctx, card, printed);
+  if (loud <= 0) return { landed: 0, hushed };
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
   if (silent) {
     port.emit("indoor", 0);
-    return 0;
+    return { landed: 0, hushed };
   }
   const isBig = loud >= ctx.t.bigLoud;
   const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
@@ -526,7 +536,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     dig(s, port, ctx, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, heard, big: isBig });
-  return landed;
+  return { landed, hushed };
 }
 
 /**
@@ -1027,22 +1037,24 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = port.card();
-      // The card's own count may make it louder than it is printed (Encore, Down the Chute: `loudAs`).
-      const own = Math.max(n, s.loudAs ?? 0);
+      // The card's own count may make it louder than it is printed (Encore, Down the Chute, Hold It In).
+      const own = ownLoud(s, n);
+      const says = n + (s.loudMore ?? 0);
       delete s.loudAs;
+      delete s.loudMore;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });
       if (s.chalk.ready > 0) {
         const chalk = s.chalk.ready;
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk, true);
       }
-      const landed = noise(s, port, own, ctx);
+      const { landed, hushed } = noise(s, port, own, ctx);
       if (s.stored?.awake === false && landed >= STORAGE.loud) {
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
       }
-      // As printed, so an Encore never reads what another Encore read.
-      if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
+      // As its face says it, so an Encore never reads what another Encore read. Hold It In's says what it has saved.
+      if (card !== null && says > (s.loudest ?? 0)) s.loudest = says;
       runIn(s, port, ctx);
       s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
@@ -1052,7 +1064,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       const before = s.last ?? null;
       if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
       if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
+      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed, hushed });
       payCalm(s, port, ctx);
       return;
     }

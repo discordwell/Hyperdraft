@@ -101,7 +101,7 @@ import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
-import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -778,7 +778,7 @@ function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) 
  */
 export function NarrowCard(props: { readonly face: CardFace; readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly says?: Says | null; readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; /** Where it is drawn, off his hand. */ readonly zone?: string }) {
   const f = props.face;
-  const loud = loudOf(f);
+  const horn = hornOf(f), loud = horn?.n ?? null;
   const flying = useFlyingCard(f.uid);
   const small = narrowChipsSmall(props.numbers, loud, props.w);
   return (
@@ -791,10 +791,10 @@ export function NarrowCard(props: { readonly face: CardFace; readonly numbers: r
               <NumberChip x={x} small={small} />
             </NamedUnder>
           ))}
-          {loud !== null && (
+          {horn !== null && (
             <span style={{ pointerEvents: "auto" }}>
               <NamedUnder glyph="loud">
-                <Loud n={loud} was={f.was} noiseIn={noiseInOf(f)} small={small} />
+                <Loud horn={horn} was={f.was} noiseIn={noiseInOf(f)} small={small} />
               </NamedUnder>
             </span>
           )}
@@ -1213,9 +1213,10 @@ export function AimRing(props: { readonly figure: FigureId | "cage"; readonly bo
  * 2026-12-23: "as strongly as a foe is lit"): the cage and the loose things as the card itself says (mechanics/cage/lights.ts),
  * of those each it touches; him for the Block or the health it gives him beside that, and for all else.
  */
-export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[] } {
+export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[] } {
   const things = !lights.loose || pv === null || cage === null ? [] : cage.things.filter((x) => !x.inCage && touched(x, pv.things[String(x.uid)])).map((x) => x.uid);
-  const onCage = cage !== null && (lights.cage || (lights.caged && cage.things.some((x) => x.inCage)));
+  const inside = cage?.things.filter((x) => x.inCage) ?? [];
+  const onCage = cage !== null && (lights.cage || (lights.caged && inside.length > 0) || (lights.heard && inside.some((x) => touched(x, pv?.things[String(x.uid)]))));
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   return { cage: onCage, him: gives || (!onCage && things.length === 0), things };
 }

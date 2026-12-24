@@ -109,6 +109,9 @@ export const at = {
   dared: run("dared"),
   prized: run("prized"),
   hyped: run("hyped"),
+  /** A card's Loud with every family's lift (`loud`) and nothing that hushes it, and what every hush (`hush`) leaves of it. */
+  lifted: lift,
+  hush,
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
   room: fold("room", "room"),

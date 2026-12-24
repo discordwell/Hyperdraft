@@ -71,6 +71,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   got_your_nose: { motion: "nose", hand: "finger", size: 1.2 },
   tug_of_war: { motion: "haul", hand: "rope" },
   switcheroo: { motion: "whirl" },
+  // A gesture that was there, until its own comes with his new body.
+  hold_it_in: { motion: "hush", stand: "home", fly: "none" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },

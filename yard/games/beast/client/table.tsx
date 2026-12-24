@@ -40,7 +40,7 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, shownFace } from "../mechanics/cage/words.ts";
+import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -1545,11 +1545,17 @@ export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
  * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
- * said 1 and its words Loud 2.
+ * said 1 and its words Loud 2. Hold It In's counts from 0 up, so its 0 is a number.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const n = loudWorded(o, c);
-  return n === null || n <= 0 ? null : n;
+  return n === null || (n <= 0 && !countsUp(o, c)) ? null : n;
+}
+
+/** Whether a card's Loud is what it has saved up in his hand (Hold It In). */
+function countsUp(o: Pick<Observation, "run"> | null, c: OfCard): boolean {
+  const face = faceDef(o, c);
+  return face !== null && savesUp(face);
 }
 
 /** The Loud a card's words end on: 0 where they say it is quiet, null for one that says neither. */
@@ -1558,23 +1564,35 @@ function loudWorded(o: Pick<Observation, "run"> | null, c: OfCard): number | nul
   return def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
 }
 
-/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
-export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
+type InHand = Pick<CardFaceView, "card" | "tier"> & { readonly uid: number };
+/** What is said now of a hand card's Loud, where that is not as its face prints it. */
+function loudMade(o: BeastObs | null, h: InHand): AmountNow | undefined {
   const effect = faceDef(o, h)?.effect ?? [];
-  const made = o?.numbers?.[String(h.uid)]?.find((a) => {
+  return o?.numbers?.[String(h.uid)]?.find((a) => {
     const op = effect[a.op];
     return op?.op === "mech" && op.ev === "loud";
   });
+}
+
+/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
+export function loudNow(o: BeastObs | null, h: InHand): number | null {
+  const made = loudMade(o, h);
   return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
+}
+
+/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In beside it saves that up; undefined for one that nothing hushes. */
+export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
+  const n = loudMade(o, h)?.hushed;
+  return n === undefined ? undefined : { n, saved: encounterOf(o)?.hand.some((x) => (x.uid as unknown as number) !== h.uid && countsUp(o, { card: x.card, tier: x.tier })) === true };
 }
 
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
- * none, and `and` is a second thing the word does.
+ * none, `and` is a second thing the word does, and `more` one that its number is for, where it has one.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber }>> = {
+const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } }>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -1638,6 +1656,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
+  // Hold It In: the others are quiet; its better face is so much louder for each card he plays, as Turn It Up says it.
+  saves: { glyph: "quiet", bare: true, more: { glyph: "loud", per: "played" } },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
@@ -1752,7 +1772,7 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
     const n = said.n ?? (typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n : null);
-    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and])];
+    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and]), ...(said.more === undefined || typeof op.n !== "number" || op.n <= 0 ? [] : [{ ...said.more, n: op.n, scaled: true }])];
   });
 }
 
@@ -1858,10 +1878,11 @@ export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", sk
 
 /**
  * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not; `noiseIn`: the
- * number it frightens by has it in it), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * number it frightens by has it in it; `hushed`: something keeps it quiet now, and `n` is the Loud it would have; `saves`: its
+ * Loud is what it has saved up so far), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; /** On a card offered: how many cards of the deck give what it counts. */ readonly inDeck?: InDeck; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; readonly hushed?: { readonly n: number; readonly saved: boolean } | undefined; readonly saves?: true; /** On a card offered: how many cards of the deck give what it counts. */ readonly inDeck?: InDeck; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
@@ -1872,7 +1893,9 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   const { word, plus } = c.tierMark;
   const title = word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`;
   // The Loud its count makes now, where the whole observation is given: a card in the hand of a fight.
-  const loud = o !== null && "screen" in o ? loudNow(o as BeastObs, { ...c, uid }) : loudNumber(o, c);
+  const here = o !== null && "screen" in o ? (o as BeastObs) : null;
+  const loud = here !== null ? loudNow(here, { ...c, uid }) : loudNumber(o, c);
+  const hushed = here === null ? undefined : hushedNow(here, { ...c, uid });
   return {
     uid,
     title,
@@ -1884,6 +1907,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: null,
     loud,
     quiet: loud === null && loudWorded(o, { ...c, uid }) !== null,
+    ...(hushed === undefined ? {} : { hushed }),
+    ...(countsUp(o, { ...c, uid }) ? { saves: true as const } : {}),
     noiseIn: ((face) => face !== null && holdsNoise(face))(faceDef(o, c)),
     upgraded: plus > 0,
     id: c.card as string,

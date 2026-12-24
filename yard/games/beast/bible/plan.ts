@@ -132,6 +132,8 @@ const SCALES_SAID = {
   "things shut in this run": "things shut in this run",
   // 2026-12-24: Tug of War's.
   "the push of what is loose": "the push of every loose thing",
+  // 2026-12-24: Hold It In's.
+  "the Loud of your other cards": "saves up their Loud",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",

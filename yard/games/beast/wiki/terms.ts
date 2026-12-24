@@ -180,6 +180,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudUp: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
   loudAsTop: NONE,
+  // All the Loud of the cards before it, on everything.
+  saves: scare(T.loud),
   creep: CREEP,
   creepLoose: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },

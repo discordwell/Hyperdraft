@@ -450,14 +450,17 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It); `sum` the Fright a card's hits print together, where it hits more than once; `tail` what is said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; sum?: number; tail?: string };
-/** A card's Loud as its last sentence says it: its place on the face, its number under the run's trophies, 0 for a quiet card, and whether another word's count makes it (Encore). */
-type LoudSaid = { readonly text: string; readonly op: number; readonly n: number; readonly counted: boolean };
+/** A card's Loud as its last sentence says it: its place on the face, its number under the run's trophies, 0 for a quiet card, and whether another word's count makes it (Encore); `soFar`, it is what the card has saved up, and 0 is a number too (Hold It In). */
+type LoudSaid = { readonly text: string; readonly op: number; readonly n: number; readonly counted: boolean; readonly soFar?: true };
 /** A face's words, clause by clause: another module's first, each clause of its own, its Loud's last; `shown`, its operations with the numbers the words say. */
 type Worded = { readonly face: CardFace; readonly shown: readonly Op[]; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: LoudSaid | null };
 
 const isCage = (op: Op | undefined): op is Extract<Op, { op: "mech" }> => op?.op === "mech" && op.id === CAGE;
 const evAt = (effect: readonly Op[], i: number): string => ((op) => (isCage(op) ? op.ev : ""))(effect[i]);
 const numberAt = (effect: readonly Op[], i: number): number => ((n) => (typeof n === "number" ? n : 0))((effect[i] as { readonly n?: unknown } | undefined)?.n);
+
+/** Whether a card saves up the Loud of the others while he holds it (Hold It In): its own Loud is what it has saved, from none up. */
+export const savesUp = ({ effect }: Pick<CardFace, "effect">): boolean => effect.some((_, i) => evAt(effect, i) === "saves");
 
 /** A card's Loud under the run's trophies (A3 r2, TT-4): Second Camera's on an aimed card, then The Bullhorn's on whatever is loud (rules.ts `loudOf`); none where Indoor Voice keeps a Loud of 1 silent. */
 function loudPrinted(game: Game, effect: readonly Op[], said: Said): { readonly lifted: number; readonly lands: number } {
@@ -557,6 +560,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       const own = loudPrinted(game, face.effect, said);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const n = by === null ? (now.get(i) ?? own.lands) : own.lands;
+      // As asked, 2026-12-24: "Loud 0 so far" on the shelf and in the deck, the live number in a fight.
+      if (savesUp(face)) {
+        loud = { text: `Loud ${n} so far`, op: i, n, counted: false, soFar: true };
+        continue;
+      }
       const text = by?.ev === "loudAsTop" ? words(by.ev, own.lifted) : by !== null ? words(by.ev, by.n) : n === 0 ? "quiet" : words("loud", n);
       loud = { text, op: i, n, counted: by !== null };
       continue;
@@ -753,6 +761,10 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   const { it, other, known } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false };
   // The Big Reveal's Hype has its own number beside what the card gives without it.
   const reveal = body.find((b) => b.ev === "reveal"), spent = reveal === undefined ? 0 : Math.min(it ?? 0, counts(reveal)[0]?.n ?? 0);
+  // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
+  const noise = loud === null ? null : read({ op: loud.op, floor: null });
+  const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
+  const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed }];
   return [
     ...body.flatMap((b): readonly AmountNow[] => {
       if (b === reveal) return counts(b).map((a) => ({ ...a, n: spent }));
@@ -765,7 +777,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
       const prints = b.sum ?? (b.floor !== null ? numberAt(shown, b.floor) : AGAIN.has(b.ev) ? numberAt(shown, b.op) : null);
       return it === prints ? [] : [{ op: b.op, floor: b.floor, n: it }];
     }),
-    ...(loud === null ? [] : loud.counted ? counts({ ev: "loud", text: "", op: loud.op, floor: null }).filter((a) => a.n !== loud.n) : put(loud.op, read({ op: loud.op, floor: null })?.n ?? null, loud.n)),
+    ...hushed,
   ];
 }
 
@@ -808,7 +820,10 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
   // `pocket` keeps it only where it is not played.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Stays until played.");
-  if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, n) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
+  // One that another keeps quiet says what it has saved, and that it is quiet now.
+  const quiet = loud?.soFar === true ? amounts.find((a) => a.op === loud.op)?.hushed : undefined;
+  if (quiet !== undefined) sentences.push(`Loud ${quiet} so far (quiet now).`);
+  else if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, n) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
   return sentences.join(" ");
 }
 

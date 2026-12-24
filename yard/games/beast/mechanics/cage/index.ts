@@ -33,7 +33,7 @@ import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { comesBack } from "./ops/clean.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
-import { heldBack } from "./box.ts";
+import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
@@ -519,8 +519,9 @@ export const cage: Mechanic = {
       playedIn(es, cageOf(s), card);
       nextUp(es);
     },
-    // One More Crisp (deals.ts): Buffering bursts the cage as it comes up.
+    // One More Crisp (deals.ts): Buffering bursts the cage as it comes up. And a card that does something while he holds it starts anew.
     cardDrawn: (es: EncSim, s: Json, card: CardUid): void => {
+      inHandAnew(es, card);
       if (stopsHim(es, card)) burstNow(cageOf(s), cagePort(es, null), ruleCtx(es));
     },
     afterDraw: (es: EncSim, s: Json): void => {

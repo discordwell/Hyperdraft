@@ -14,7 +14,7 @@ import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn, nameSize } from "./reads.ts";
 import { ZONE } from "./shape.tsx";
-import { Loud, loudOf, noiseInOf, withoutLoud } from "./skin.tsx";
+import { Loud, hornOf, noiseInOf, withoutLoud } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
 
 /** The white round the picture: at its left and its foot, and between the name and it. */
@@ -40,7 +40,7 @@ export const chipWhileFlying = (flying: boolean): CSSProperties => (flying ? { v
 /** The covered card: `inSight` of its width is seen. The picture goes on under the next card, so the strip shows no edge as the row moves. */
 export function StripCard(props: { readonly face: CardFace; readonly inSight: number; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly says: Says | null; readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const { face, inSight, w, h } = props;
-  const loud = loudOf(face);
+  const horn = hornOf(face);
   const away = chipWhileFlying(useFlyingCard(face.uid));
   const picture = useCardPicture(face.id ?? null);
   // All names of a row are of one size on one line, so all its pictures begin at one height.
@@ -58,9 +58,9 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
         <span data-strip-picture="" style={{ position: "absolute", left: EDGE, top, width: window.w, height: window.h, overflow: "hidden", borderRadius: 2, background: "var(--chip)", display: "grid", placeItems: picture === null ? "center start" : undefined }}>
           {picture !== null ? <Art artKey={picture} w={window.w} h={window.h} style={{ objectPosition: liesIn(picture, window.w, window.h, inSight - EDGE - 2) }} /> : face.glyph !== null && <span style={{ width: inSight - EDGE - CLEAR, display: "grid", placeItems: "center" }}><Glyph name={face.glyph} size={Math.min(52, inSight - 24)} /></span>}
         </span>
-        {loud !== null && (
+        {horn !== null && (
           <span style={{ position: "absolute", left: EDGE + 5, bottom: EDGE + 5, pointerEvents: "auto" }}>
-            <Loud n={loud} was={face.was} noiseIn={noiseInOf(face)} edged />
+            <Loud horn={horn} was={face.was} noiseIn={noiseInOf(face)} edged />
           </span>
         )}
       </span>

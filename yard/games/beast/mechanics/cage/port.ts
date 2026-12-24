@@ -13,7 +13,7 @@ import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeSt
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { handToBox, outOfBox, usedUp } from "./box.ts";
+import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
@@ -483,7 +483,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
-      for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
+      for (const uid of cards) {
+        toHandOrDiscard(es, uid as CardUid);
+        inHandAnew(es, uid as CardUid);
+      }
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {

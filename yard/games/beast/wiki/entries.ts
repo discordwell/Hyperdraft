@@ -134,7 +134,7 @@ function does(card: string): readonly string[] {
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
-    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo)$/),
+    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
     block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
     draw: has(/^(draw\w*|scry)$/),
@@ -144,7 +144,7 @@ function does(card: string): readonly string[] {
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
     "brings them in": has(/^(runNow|runAll|swap|swapNear)$/),
-    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp)$/),
+    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
