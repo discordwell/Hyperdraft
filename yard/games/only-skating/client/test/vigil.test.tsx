@@ -21,6 +21,7 @@ import { artPaths, artPlan, loadGame, packetFile } from "../../../../tools/art/c
 import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
+import { looksLike } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { whoseBody } from "../bodies.ts";
@@ -91,7 +92,8 @@ describe("the kept look, vigil", () => {
 
   it("answers every foe of the pack who has no body with a built figure or the plain stand-in, and never throws", () => {
     const named = (id: string): string => aliases[id] ?? id;
-    const drawn = ENEMIES.filter((id) => whoseBody(id) === null);
+    // One who is another under a second name is drawn as him (content/keys.ts `looks`).
+    const drawn = [...new Set(ENEMIES.map(looksLike))].filter((id) => whoseBody(id) === null);
     for (const id of drawn) expect(BUILT.includes(named(id)) || STAND_INS.includes(id), id).toBe(true);
     // A stand-in is told from a built figure, so a party that is built stops being listed here.
     for (const id of STAND_INS) expect(BUILT.includes(named(id)), id).toBe(false);

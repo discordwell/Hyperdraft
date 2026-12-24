@@ -82,7 +82,7 @@ export const FOES3: readonly Foe[] = [
   // The Collection: he stands alone, and all he has to do is wait. What hangs over her hits harder than he does
   // (mechanics/line/spots-bosses.ts).
   {
-    key: "lord_collection", name: castName("boss-3"), hp: COLLECTION.hp / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
+    key: "lord_collection", name: castName("boss-3"), hp: COLLECTION.hp[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
     cycle: [move("Please Don't Touch", "reach", [hit(COLLECTION.own / LEVEL[3].boss.hit)])],
   },
   // Alone, with one blow that is as big as she is deep (mechanics/line/deep-pool.ts, where his numbers are as well).

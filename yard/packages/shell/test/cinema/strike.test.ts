@@ -142,7 +142,7 @@ describe("a body takes a blow", () => {
   // Seen on film, 2026-12-23: struck for a third of his health, an Attendant stood like a post. The stage's bend is small for a small blow, and it was made smaller here twice more.
   it("is seen to take the smallest blow, as little as the stage bends him by it", () => {
     const cast = striker("chop"), rests = seen(cast, null), all = told(cast, { struck: struck(0.375) }, 0.35);
-    expect(across(all["head"]!)[1] - across(rests["head"]!)[1]).toBeGreaterThan(0.05);
+    expect(across(all["head"]!)[1] - across(rests["head"]!)[1]).toBeGreaterThan(0.08);
   });
 
   it("takes it as a movement: his chest goes first and his head after it, and the next blow finds him where that one has him", () => {
@@ -159,6 +159,14 @@ describe("a body takes a blow", () => {
     expect(top(bent)).toBeLessThan(top(rests) - 0.03);
     expect(across(bent["head"]!)[0] - across(bent["trunk"]!)[0]).toBeLessThan(across(rests["head"]!)[0] - across(rests["trunk"]!)[0] - 0.05);
     expect(Math.abs(low(bent))).toBeLessThan(0.03);
+  });
+
+  it("is bent out of how he stood ready for his own, stands so again after it, and goes down from there", () => {
+    const cast = striker("frames"), rests = seen(cast, null), stood = told(cast, { ready: "raise" }), lands = told(cast, { ready: "raise", struck: struck(0.5, 0) }, 1);
+    expect(far(rests, stood)).toBeGreaterThan(0.1);
+    expect(far(stood, lands)).toBeLessThan(0.06);
+    expect(far(lands, told(cast, { ready: "raise", struck: struck(0.5) }, 1))).toBeGreaterThan(0.05);
+    expect(far(stood, told(cast, { ready: "raise" }))).toBeLessThan(0.02);
   });
 
   it("goes down from where the blow has bent him, and lies there with his legs on the floor too", () => {

@@ -54,7 +54,7 @@ describe("the keywords", () => {
   it("mark a capitalised term only where the text says it so", () => {
     // The terms mark a card's words (the shell's keywords do so only for a game with no terms), and a capitalised form
     // matches only as written. A term the cards capitalise (Block, Grip, Hands) must never meet the same word in another
-    // sense: "Hold" would mark "the gods you hold" (Owe It) and "the line holds" (Wind Up) as Hold.
+    // sense: "Hold" would mark "the gods you hold" (Count Your Blessings) and "the line holds" (Wind Up) as Hold.
     const c = compileTerms(registryOf(game));
     const wrong = texts.flatMap((t) =>
       findTerms(c, t)

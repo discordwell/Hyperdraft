@@ -657,6 +657,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
+    free: does !== "remove" && o.screen.costs === undefined,
     take: (
       <>
         <Glyph name={WORK[does].glyph} size={24} />
