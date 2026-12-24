@@ -85,6 +85,16 @@ const WORD_SIGNS: NonNullable<OwnEntries["wordSigns"]> = {
   [T.hiding]: "hiding", [T.field]: "takes", [T.map]: "map", [T.rest]: "rest", [T.read]: "page", [T.shop]: "shop", [T.trophy]: "trophy", [T.money]: "prize",
 };
 
+/** What each sign looks like as client/glyphs.tsx draws it now, in two to five words, for the search: a sign drawn anew takes its words here with it. */
+const SIGN_LOOKS: NonNullable<OwnEntries["signLooks"]> = {
+  hit: "a clenched fist", lost: "a crossed-out fist", swing: "a shield with an arrow", call: "a person in a doorway", mend: "a burst, arrow pointing down", cut: "open scissors between bars", lays: "an egg with a plus", hatches: "a cracked egg",
+  scare: "a pink spiky burst", cage: "a cage with a padlock", push: "an arrow against a wall", bars: "a row of grey bars", shut: "a door with a tick", cell: "a door with barred window", hold: "a hand holding a door", burst: "a door flying open",
+  calm: "a heartbeat going flat", loud: "a loudspeaker with sound waves", quiet: "a crossed-out loudspeaker", loose: "a person on a line", hiding: "a face behind a wall", takes: "a hand under a card",
+  hype: "a yellow flame", spooked: "two exclamation marks", jittery: "a shaking yellow face", creeped: "a purple ghost", starstruck: "a yellow star", cornered: "a burst in a corner", counted: "dots in growing piles", guest: "a person with a plus", mark: "a tag on a string",
+  exhausted: "a crossed-out card", block: "a blue shield", dare: "a dice with five dots", forfeit: "a coin, arrow pointing down", gift: "a wrapped present, a bow", prize: "a coin, a dollar sign",
+  map: "a floor plan, pink dot", rest: "a bunk bed", page: "an open book", shop: "a vending machine, an arrow", trophy: "a silver cup", hard: "a cross ringed in red",
+};
+
 // ---- what cards are about --------------------------------------------------------------------------------------------
 
 /** What each kind of deck does, by the kind's id (content/deck-kinds.ts). */
@@ -246,6 +256,7 @@ export const entries: OwnEntries = {
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
+  signLooks: SIGN_LOOKS,
   groups: GROUPS,
   groupOf,
   does,
