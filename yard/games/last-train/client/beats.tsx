@@ -1192,7 +1192,7 @@ export const cues: CueTable<Shape> = {
       const laps = (ms: number | null): readonly Beat[] => (ms === null ? [] : [under(ms)]);
       // One on its way out of the pan is waited for as long as it says, and so is the Town's house.
       if (isOut(event) || houseBeats(event, parent, at) !== null) return told;
-      // What a boss says as it falls is heard to its end, whatever felled it. Regression (a film, 2026-12-24): felled by a
+      // What a boss says as it falls is waited for as long as it holds, whatever felled it. Regression (a film, 2026-12-24): felled by a
       // carriage it fell 80 ms into its last words, as the next hit of a pass does.
       if (event.e === "words") return told;
       const says = saysAfter(event, told, parent, at);
