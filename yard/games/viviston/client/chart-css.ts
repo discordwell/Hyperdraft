@@ -69,7 +69,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-told section { min-width: 0; } .pl-told h2 { font-size: 30px; } .pl-told h3 { font-family: var(--font-body); font-size: max(var(--least), 15px); font-weight: 400; color: var(--faded); margin-bottom: 5px !important; }
 .pl-there { flex: 0 0 256px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; } .pl-there[data-full="true"] { flex-basis: 340px; gap: 4px; } .pl-there:only-child { flex: 1; }
 .pl-days { font-size: 18px; } .pl-days span { color: var(--faded); } .pl-days .hf-good { color: var(--does); }
-.pl-own { font-family: var(--font-display); font-size: 19px; }
+.pl-own { font-family: var(--font-display); font-size: 17px; color: var(--faded); }
 .pl-who { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px 14px; } .pl-who > span { display: flex; flex-direction: column; align-items: center; } .pl-who b { font-family: var(--font-display); font-size: 16px; max-width: 130px; text-align: center; line-height: 1.1; } .pl-who i { font-style: normal; }
 .pl-who[data-crowd="true"] { flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 10px; } .pl-who[data-crowd="true"] > span { width: 111px; } .pl-who[data-crowd="true"] b { font-size: max(var(--least), 14px); line-height: 1; }
 .pl-may { flex: 1 1 auto; } .pl-may .hf-row { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 4px 8px; } .pl-may .hf-stamp { color: var(--ink); }

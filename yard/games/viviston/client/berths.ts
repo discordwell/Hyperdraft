@@ -79,25 +79,43 @@ export function solidsOf(at: string, stops: readonly SeenStop[], { spots, moored
 export const HERS = [0.56, 0.18] as const;
 export const covers = (c: At, w: number, { x, y, w: a, h: b }: Rect): boolean => (Math.max(0, Math.abs(x - c.x) - a) / (w * HERS[0])) ** 2 + (Math.max(0, Math.abs(y - c.y) - b) / (w * HERS[1])) ** 2 < 1;
 
-/** Where she lies at a stop: beside it, on whichever side she covers no stop, none of the ships beside one, and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). `y0`: how far up she can lie with her stern at `left`. */
-export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
-  const [a, b] = [w * 0.52, w * 0.18], off = w * 0.14;
-  let best: At = { x: at.x, y: at.y - b - off }, least = Infinity;
-  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
-    const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
-    const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
-    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
-    const cost = (out ? 900 : 0) + solids.filter((r) => covers(c, w, r)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14 + Math.max(0, c.x - at.x) * 0.25;
-    if (cost < least) [best, least] = [c, cost];
+/** Where she lies at a stop, and how long she is drawn there. */
+export type Lying = At & { readonly w: number };
+/** Whether the straight line from one place to another goes over this. */
+const crosses = (a: At, b: At, { x, y, w, h }: Rect): boolean => {
+  let [from, to] = [0, 1];
+  for (const [o, d, mid, half] of [[a.x, b.x - a.x, x, w], [a.y, b.y - a.y, y, h]] as const) {
+    if (d === 0) { if (Math.abs(o - mid) > half) return false; continue; }
+    const [p, q] = [(mid - half - o) / d, (mid + half - o) / d]; from = Math.max(from, Math.min(p, q)); to = Math.min(to, Math.max(p, q));
+  }
+  return from < to;
+};
+/** How long the line to her is, to where it meets her side: she is an ellipse for this. */
+export const lineOf = (at: At, her: At, w: number): number => { const [dx, dy] = [her.x - at.x, her.y - at.y]; return Math.max(0, Math.hypot(dx, dy) * (1 - 1 / Math.max(1, Math.hypot(dx / (w * 0.44), dy / (w * 0.1))))); };
+/** Close beside it, on whichever side she covers no stop, none of the ships beside one, and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). Where there is no such place close by she is drawn smaller rather than further off, and the line to her crosses no stop and no ship (asked for so, 2026-12-24). `y0`: how far up she can lie with her stern at `left`; `under`: so far she may go under the card of a stop that is pointed at, where all else is worse. */
+export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], long: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number; readonly under: number }): Lying {
+  let best: Lying = { x: at.x, y: at.y - long * 0.32, w: long }, least = Infinity;
+  for (const small of [1, 0.86, 0.74]) {
+    const w = long * small, [a, b] = [w * 0.52, w * 0.18], off = w * 0.14, less = (1 - small) * 220;
+    if (least <= less) break;
+    for (const far of [1, 1.15, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
+      const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
+      const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
+      const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1 + ground.under, low = Math.max(0, c.y + b - ground.y1);
+      const line = lineOf(at, c, w) / long; let cost = less + (out ? 900 : 0) + low * 1.5 + line * 160 + Math.max(0, line - 0.7) * 500 + Math.max(0, c.x - at.x) * 0.8; if (cost >= least) continue;
+      cost += solids.filter((r) => covers(c, w, r) || crosses(at, c, r)).length * 900; if (cost >= least) continue;
+      cost += ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0);
+      if (cost < least) [best, least] = [{ ...c, w }, cost];
+    }
   }
   return best;
 }
 /** How large the letters are in which the ship at the end of the act is named, in pixels. */
 export const endLetters = (phone: boolean): number => (phone ? 14 : 20);
-/** Where that name stands, all through the act, so that a deck can be built towards it (asked for so, 2026-12-23): under its sign, else over it or beside it, where it covers no stop, no ship, not the city and its number, and least of the ways, as near its ship as that goes. `long`: of how many letters it is. */
-export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways">, city: At, size: Size, l: Layout): Rect {
+/** Where that name stands, all through the act, so that a deck can be built towards it (asked for so, 2026-12-23): under its sign, else over it or beside it, where it covers no stop, no ship, not the city and its number, not her where she lies now (it gives way to her: asked for so, 2026-12-24), and least of the ways, as near its ship as that goes. `long`: of how many letters it is. */
+export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways">, city: At, size: Size, l: Layout, her: Lying | null): Rect {
   const at = spots.get(end.id) ?? { x: 0, y: 0 }, mark = markOf("boss", drawnIn(stops)(end).length, l.phone), px = endLetters(l.phone), [w, h] = [long * px * 0.28 + 4, px * 0.62], [mw, mh] = [mark[0] / 2 + 8, mark[1] / 2 + 5];
-  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, { ...city, w: l.city, h: l.city }, { x: city.x, y: city.y + l.city * 1.08, w: 40, h: 14 }], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
+  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, { ...city, w: l.city, h: l.city }, { x: city.x, y: city.y + l.city * 1.08, w: 40, h: 14 }, ...(her === null ? [] : [{ x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] }])], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
   let best: At = { x: within(at.x), y: at.y + mh + h }, least = Infinity;
   const round = (far: number): readonly (readonly [x: number, y: number, more: number])[] => [...[0, 0.35, -0.35, 0.7, -0.7].flatMap((off) => [[at.x + off * mark[0], at.y + mh + h + far, Math.abs(off) * 2] as const, [at.x + off * mark[0], at.y - mh - h - far, 1 + Math.abs(off) * 2] as const]), [at.x - mw - w - far, at.y, 2], [at.x + mw + w + far, at.y, 2]];
   for (const far of [0, 14, 30, 48, 70]) for (const [x, y, more] of round(far)) {
@@ -110,4 +128,4 @@ export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], 
 /** How long she is on the chart. */
 export const herLong = (phone: boolean): number => (phone ? 112 : 224);
 /** Where she can lie at all. `feed`: something is asked at the upper left of a phone; `behind`: something stands beside the name of the act. */
-export const groundOf = (size: Size, l: Layout, feed: boolean, behind: boolean) => ({ x0: 4, x1: size.w - l.city * 2.3 - 20, y0: (left: number): number => l.bar + (l.phone ? (feed && left < 150 ? 44 : 18) : left > 420 && !behind ? 14 : 74), y1: size.h - (l.phone ? l.foot : l.strip) });
+export const groundOf = (size: Size, l: Layout, feed: boolean, behind: boolean) => ({ x0: 4, x1: size.w - l.city * 2.3 - 20, y0: (left: number): number => l.bar + (l.phone ? (feed && left < 150 ? 44 : 18) : left > 420 && !behind ? 14 : 74), y1: size.h - (l.phone ? l.foot : l.strip), under: l.phone ? 0 : 60 });

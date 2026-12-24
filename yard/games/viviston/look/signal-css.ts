@@ -11,8 +11,8 @@ export const LOOK_SIGNAL_CSS = `
 .lk-answer { transition: opacity .14s; } :is([data-pulls="has"], [data-pulls="does"]) .hf .lk-answer { opacity: .14; } [data-pulls="does"] .hf .lk-answer { pointer-events: none; }
 .hf[data-made="call"] .hf-foot button { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf[data-made="call"] .hf-foot button:is(:hover, :focus-visible) { border-color: #fbefe3; }
 .lk-brings { display: flex; gap: 10px; align-items: flex-start; margin-top: 5px; } .hf .lk-brings > .hf-grip-of { position: static; flex: none; margin-top: 3px; color: #fff6ea; } .hf .lk-answer [data-word] { color: inherit; text-decoration-color: #a78a92; } .hf .lk-answer .lk-brings :is(em, strong, [data-changed="true"]) { color: var(--good); font-style: normal; font-weight: 700; }
-.lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .lk-answer:disabled { opacity: .62; } .hf .lk-answer:active:not(:disabled) { scale: none; }
-.lk-call .hf-why { color: var(--bad); font-size: 17.4px; }
+.lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .lk-answer:disabled { color: #b3a3aa; } .lk-answer:disabled > .hf-good { color: inherit; } .hf .lk-answer:active:not(:disabled) { scale: none; }
+.lk-call .hf-why { color: var(--bad); font-size: 17.4px; text-align: inherit; }
 .lk-call-who { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; animation: lk-who .5s ease-out; } @keyframes lk-who { from { opacity: 0; translate: -18px 0; } }
 .lk-call-who > img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 0; } .lk-call-who[data-cut] { -webkit-mask-image: linear-gradient(to top, transparent, #000 16%); mask-image: linear-gradient(to top, transparent, #000 16%); }
 .lk-calling { z-index: 0; } .lk-call { z-index: 1; } .lk-call-seen { position: absolute; inset: 0; width: 100%; height: 100%; }
