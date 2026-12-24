@@ -59,7 +59,7 @@ export function KerbStone(props: { readonly iron: number; readonly stone: number
 }
 
 /** The holes and specks a stencil leaves in a number, as a mask: a still picture. */
-const SPECKS = `url("data:image/svg+xml,${encodeURIComponent(
+export const SPECKS = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120"><path fill-rule="evenodd" d="M0 0H220V120H0Z${Array.from({ length: 150 }, (_, i) => {
     const x = (i * 73.3 + (i % 7) * 11) % 218, y = (i * 41.7 + (i % 5) * 17) % 118, r = 0.5 + ((i * 37) % 11) / 9;
     return `M${x.toFixed(1)} ${y.toFixed(1)}h${r.toFixed(1)}v${(r * 1.2).toFixed(1)}h-${r.toFixed(1)}z`;

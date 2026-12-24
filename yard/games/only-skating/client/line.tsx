@@ -442,7 +442,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): strin
 }
 /** What the plain cards add, after the multiplier: bone, where what is multiplied is gold with it. */
 function Plain(props: { readonly ink: string; readonly n: number; readonly would?: string | undefined }) {
-  const tip = useTip({ title: `+${whole(props.n)}`, line: "Damage from your plain cards. The multiplier doesn't touch it." }, { focusable: false });
+  const tip = useTip({ title: `+${whole(props.n)}`, line: "Damage from your plain cards. The multiplier doesn't touch it." }, { focusable: false, page: "t:line" });
   return (
     <span {...tip} className="display" style={{ fontSize: TIMES_PX.least, marginLeft: 6, color: "var(--game-bone)", lineHeight: 1, whiteSpace: "nowrap" }}>
       <Num now={`+${figure(props.n)}`} would={props.would} by={overIt(TIMES_PX.least)} takes={RUNS_UP} ink={props.ink} holds attrs={{ "data-value-of": wholeFigure(props.n) ? VALUE.linePlain : undefined }} />
@@ -483,7 +483,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
   const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most);
-  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
+  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false, page: "t:bar" });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
@@ -1129,7 +1129,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const collects = props.phone === true && !collectsBeside(props.rect.w, true) ? undefined : e.collects;
   const more = collects === undefined || collectsBeside(props.rect.w, props.phone === true) ? 0 : COLLECTS_H;
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
-  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
+  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` }, { page: "t:land" });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
   const arrived = useAlong(FIG.foe(e.foe ?? 0));
   const phone = props.phone === true, over = props.over === true;
@@ -1522,7 +1522,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** Those who s
   const foe = (uid: number) => props.foes?.find((x) => x.uid === uid);
   const hurts = end === null ? [] : rideHurts(end, (uid) => foe(uid)?.foe ?? "");
   const line = off ?? (end === null ? "Ends your turn." : [...(hurts.length === 0 || end.trick !== undefined ? [] : [`${capitalize(tookWords(end.took, (uid) => foe(uid)?.name ?? "one of them"))}.`]), ...rideLines(end, hp, props.anyway), ...(trick === null || end.words.includes(trick) ? [] : [`${trick} covers it.`])].join("\n"));
-  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
+  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" }, { page: "t:ride" });
   const takes = end?.after?.takes ?? null;
   const priced = quiet ? null : end;
   const then = priced === null ? undefined : props.then;

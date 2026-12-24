@@ -286,7 +286,7 @@ const RING_R = 60;
 /** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`). A card held over the stage goes to the stage. */
 function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
   const { trick, at: to, r } = props;
-  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false });
+  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
@@ -308,7 +308,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; /** The pl
   const rect: Rect = { x: Math.round(props.at.x - size.w / 2), y: Math.round(props.at.y - size.h / 2), w: size.w, h: size.h };
   const lit = props.ready || props.ringed;
   const took = tookWords(e.took, props.foeName);
-  const tip = useTip({ title: `${LAND} on ${props.name}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` });
+  const tip = useTip({ title: `${LAND} on ${props.name}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` }, { page: "t:land" });
   return (
     <>
       <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: rect.x - 24, top: rect.y - 70, width: rect.w + 48, height: rect.h + 94, pointerEvents: "none" }} />
