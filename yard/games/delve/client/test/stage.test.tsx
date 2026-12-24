@@ -510,6 +510,8 @@ describe("A boss's fall", () => {
     expect(seen.flatMap((c) => handSinksAfter(c.beats) ?? []).filter((ms) => first.t + ms + 460 < over.t)).toHaveLength(1);
     expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
+    // Regression (the game played by mouse, 2026-12-24): one who had long lain still stood on the page for a second more.
+    if (["adder", "badger", "toad"].includes(key)) expect(over.t - first.t).toBeLessThanOrEqual(2600);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
 

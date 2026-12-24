@@ -34,7 +34,7 @@ import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
-import { GOES, Morning, rises } from "../nightfall.tsx";
+import { GOES, Morning, ON_LEDGE, rises } from "../nightfall.tsx";
 import { FireOut, Forged, LIST_SAYS, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { KIT_RING } from "../skin.tsx";
@@ -48,7 +48,7 @@ import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { NO_SLAB } from "../shelves.ts";
-import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
+import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone, type WonPlaces } from "../slabs.tsx";
 import { inParting, oreWon } from "../won.tsx";
 import { Leftover } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
@@ -287,17 +287,16 @@ export function PhoneRest(props: Props) {
   const place = placeOfAct(o.inner.run.act);
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   const done = rectOf(movedBy(phoneRestLayout(narrow, { spent: true, ways: 1, tiles: listed, leftover: rest.length }), PAST), "done card")!;
-  // Nobody stands there while the night passes.
-  const her = passes === null ? {} : { plateOnly: true };
+  const hers = narrowIn(props.box), her = { figure: ON_LEDGE };
   const bunk = (
     <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
       {nights === null ? (
         <>
           <Bunkhouse place={place} rooms={roomsOn(under, first)} day />
-          <Morning on={passes} place={place} rooms={roomsOn(under, first)} />
+          <Morning on={passes} place={place} page={under} rooms={roomsOn(under, first)} hers={hers} />
         </>
       ) : (
-        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
+        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} hers={hers} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
       )}
     </div>
   );
@@ -394,6 +393,19 @@ export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
   return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
 }
 
+/** How many marks of what the fight gave stand on a phone's reward. */
+const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fight" ? 0 : ((m.healed ?? 0) > 0 ? 1 : 0) + ((m.gained?.gold ?? 0) > 0 ? 1 : 0) + oreWon(m.gained ?? null, o.paid ?? null).length) + (o.kit === undefined ? 0 : 1);
+/** What a reward offers on a phone, each where it stands. */
+function offeredAt({ cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, l: ReturnType<typeof phoneRewardAt>["l"]): readonly Rect[] {
+  const offer = rectOf(l, "offer");
+  return cards.length > 0 ? cards.map((_, i) => rectOf(l, `card ${i + 1}`) ?? { x: offer!.x + i * (l.face.w + 8), y: offer!.y, w: l.face.w, h: l.face.h })
+    : relics.flatMap((_, i) => { const w = rectOf(l, `relic ${i + 1} words`); return w === null || offer === null ? [] : [{ x: offer.x, y: w.y, w: offer.w, h: w.h }]; });
+}
+/** Where the parts of a won fight's end stand on a phone (slabs.tsx `phonePlaces`). */
+export function phonePlacesWon(m: Model, o: DelveObs, box: Size, l = phoneRewardAt(m, o, box, gainsOn(m, o)).l): WonPlaces {
+  return wonPhone(box, fellOn(m), { plate: rectOf(l, "health")!, offers: offeredAt(rewardParts(m), l), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(phoneRoom(box)), sill: WON_SILL });
+}
+
 /** The reward on a phone: the heading and the next fight's line, the cards (or keepsakes), and the column. */
 export function PhoneReward(props: Props) {
   const m = props.model;
@@ -426,16 +438,12 @@ export function PhoneReward(props: Props) {
   const heading = kind === "opening" ? rewardHeading(o.inner) : null;
   const offer = rectOf(l, "offer");
   // A won fight's end is a place (slabs.tsx).
-  const won = kind === "fight", offerAt = (i: number): Rect => rectOf(l, `card ${i + 1}`) ?? { x: offer!.x + i * (l.face.w + 8), y: offer!.y, w: l.face.w, h: l.face.h };
-  const row = (i: number): Rect | null => {
-    const w = rectOf(l, `relic ${i + 1} words`);
-    return w === null || offer === null ? null : { x: offer.x, y: w.y, w: offer.w, h: w.h };
-  };
+  const won = kind === "fight", offers = offeredAt({ cards, relics }, l);
   return (
     <PhonePage {...props} region="reward" her={won ? null : beside ? {} : { hers: { ...narrowIn(props.box), plate: rectOf(l, "health")! }, plateOnly: true }}>
       {won && (
         <div data-behind="" style={{ position: "absolute", left: 0, top: 0, width: page.w, height: page.h, isolation: "isolate", pointerEvents: "none" }}>
-          <WonPlace model={m} size={page} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(page, fellOn(m), { plate: rectOf(l, "health")!, offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(size), sill: WON_SILL })} />
+          <WonPlace model={m} size={page} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={phonePlacesWon(m, o, props.box.size, l)} />
         </div>
       )}
       {won && <HerPlate r={rectOf(l, "health")!} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed} gives={inParting(m)} phone />}
@@ -482,7 +490,7 @@ export function PhoneReward(props: Props) {
                 </div>
               );
             }
-            const r = offerAt(i);
+            const r = offers[i]!;
             return (
               <div key={c.uid} {...(won ? { "data-slab": "" } : {})} style={{ ...(won ? SLAB_STONE : {}), position: "absolute", left: r.x - offer.x, top: r.y - offer.y, width: l.face.w, height: l.face.h }}>
                 <OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={l.face} />
@@ -495,7 +503,7 @@ export function PhoneReward(props: Props) {
         const pic = rectOf(l, `relic ${i + 1}`);
         const words = rectOf(l, `relic ${i + 1} words`);
         const take = rectOf(l, `take ${i + 1}`);
-        const box = won ? row(i) : null;
+        const box = won ? (offers[i] ?? null) : null;
         if (pic === null || words === null || take === null) return null;
         if (box === null) return <RelicRow key={r.relic} relic={r.relic} name={r.name} text={r.text} k={r.key} pic={pic} words={words} take={take} />;
         return (

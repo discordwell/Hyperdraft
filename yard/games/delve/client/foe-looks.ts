@@ -208,12 +208,13 @@ export const KING_COMES = "king-comes";
  * What goes before a boss (2026-12-23, as asked: "Find your own length"; under the ground quiet is no silence, it is a drip and
  * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last
  * one alone, and nothing (ms after the fight's page is there). Longer in every act: before the Great Tor, the Mason and the King.
+ * The nothing is a breath, no wait (2026-12-24: played by mouse, the floor lay empty for half a second and more before he set out).
  */
 export type Nears = { readonly drips: readonly number[]; /** Each stone as it strikes; the grit is heard with the first. */ readonly runs: readonly number[]; readonly last: number; readonly ms: number };
 export const NEARS: readonly Nears[] = [
-  { drips: [], runs: [120, 210, 300, 440], last: 690, ms: 1100 },
-  { drips: [0], runs: [500, 590, 680, 820], last: 1100, ms: 1630 },
-  { drips: [0, 520], runs: [900, 990, 1080, 1220], last: 1530, ms: 2210 },
+  { drips: [], runs: [60, 150, 240, 370], last: 600, ms: 840 },
+  { drips: [0], runs: [420, 510, 600, 740], last: 1000, ms: 1280 },
+  { drips: [0, 480], runs: [800, 890, 980, 1120], last: 1400, ms: 1720 },
 ];
 export const COMES = { open: 460, stands: 640, goes: 1240, step: 400, home: 2440, ms: 2600 } as const;
 /** One of his men who will step onto her course for a notch just passed looks up, at the notch and not when he steps (2026-12-23, as asked: "the one it calls is seen to answer it"). */

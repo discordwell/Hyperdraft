@@ -416,12 +416,16 @@ export function Theatre(props: StageProps) {
       // Who the noise woke comes in over the course, where this picture does not reach: the page has one there for as long (den.tsx).
       // So has it for the feet of the King's house.
       const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow], canvas[data-over-course]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
+      // And for whoever falls last, whom the page after the fight has lying on the ground under this picture (last-fell.tsx).
+      const low = document.querySelector<HTMLCanvasElement>("canvas[data-under-stage]"), under = low?.getContext("2d") ?? null;
       over?.clearRect(0, 0, hollow!.width, hollow!.height);
-      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, over === null ? null : (image, x, y, w, h, alpha = 1) => {
-        over.globalAlpha = alpha;
-        over.imageSmoothingEnabled = false;
-        over.drawImage(image, x/unit, y/unit, w/unit, h/unit);
-      });
+      under?.clearRect(0, 0, low!.width, low!.height);
+      const on = (ctx: CanvasRenderingContext2D | null, top: number): Stamp | null => ctx === null ? null : (image, x, y, w, h, alpha = 1) => {
+        ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, x/unit, (y-top)/unit, w/unit, h/unit);
+      };
+      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, on(over, 0), on(under, h));
       gpu.flush();
       dust();
       carry();

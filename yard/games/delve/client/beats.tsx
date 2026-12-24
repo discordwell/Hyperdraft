@@ -59,7 +59,8 @@ import { oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
-import { goldLands } from "./won.tsx";
+import { goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
+import { gainedOf } from "./slice.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -141,6 +142,8 @@ const HOLD = {
   /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
   bossFalls: 2500,
   bossFallsLeast: 1200,
+  /** One whose fall is over before what the fight pays has flown (`FALLS_SHORT`): so long, and the page turns as that is in (2026-12-24: the stage stood still for the better part of a second first). */
+  bossFallsShort: 2130,
   leaves: 350,
   /** The last foe of any other fight is down (2026-12-23, as asked: "The page turns 1.5 s after the blow; a press skips"): so long from the blow that fells him, `struck` of it gone as his fall is told. He is on the ground, and then the chime. */
   won: 1500,
@@ -459,7 +462,7 @@ const fallsIn = (act: Block<DelveEvent>, foe: number): boolean => act.children.s
 function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, at: At): readonly Beat[] {
   const off = "level" in at && at.level === "off";
   return [...bite].flatMap(([foe, n]): Beat[] => {
-    const hit = { ...lands(foeFigure(foe), n, n), ...(bossOf(foe, at) && fallsIn(act, foe) ? { force: 1 } : {}) };
+    const hit = { ...lands(foeFigure(foe), n, n), ...(bossOf(foe, at) !== null && fallsIn(act, foe) ? { force: 1 } : {}) };
     return off ? [hit] : [{ beat: "own", move: CRACKS_OPEN, who: foeFigure(foe), n, ms: gapesAfter(n) + HOLD.gape }, { ...hit, after: gapesAfter(n) }];
   });
 }
@@ -828,17 +831,19 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return [beat !== null ? ({ ...beat, n: beat.ms, ms: 0 } as LastBeat) : fall(foe, at), ...lastBlow(cue, foe, at)];
 }
 /** One goes down from where it stands. */
-const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
+const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) !== null ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
   const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && onFoe(x, foe) && x.amount > 0) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
   return by >= 0 && felledBy(list, by, foe) !== null;
 }
-/** Whether a foe of the fight is one of the bosses, who goes down in his own way. */
-function bossOf(foe: number, at: At): boolean {
-  const was = at.before?.inner.screen;
-  return was?.view === "encounter" && was.enemies.some((x) => (x.uid as unknown as number) === foe && BOSS_MOVES[x.enemy] !== undefined);
+/** The content id of a foe of the fight that is one of the bosses, who goes down in his own way; null for any other. */
+function bossOf(foe: number, at: At): string | null {
+  const was = at.before?.inner.screen, it = was?.view === "encounter" ? was.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
+  return it !== undefined && BOSS_MOVES[it.enemy] !== undefined ? it.enemy : null;
 }
+/** The bosses who lie still two seconds after the blow or sooner (each one's `FALL`, skin/). */
+const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID]);
 
 /** Whether the sign at `i` is a part of `foe` breaking out in the Work (`erupts`), before he strikes; `last`: and nothing more of it follows. */
 function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): boolean {
@@ -1082,9 +1087,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
       const down = began ? [falls] : [falls, fall(uid, at)];
-      if (!bossOf(uid, at)) return [...down, ...won];
+      const boss = bossOf(uid, at);
+      if (boss === null) return [...down, ...won];
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "over" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, (FALLS_SHORT.has(boss) ? HOLD.bossFallsShort : HOLD.bossFalls) - leave * HOLD.leaves), press: "over" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
@@ -1179,11 +1185,17 @@ export const cues: CueTable<Shape> = {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
     if (night !== null) return night;
     const seen = seenOf(cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
-    return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at)];
+    return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at), ...paidBeats(seen, at)];
   },
   // No panel stands before a step's events: the shell's intro is the only one (the T7 architect, LN34).
   panels: () => [],
 };
+
+/** The pay of a fight won is heard as each piece of it lands (won.tsx `usePay`). */
+function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
+  const from = paysAfter(beats), { before = null, obs } = at;
+  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from));
+}
 
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
 function withinOf(cue: EventCue, at: At): Within {

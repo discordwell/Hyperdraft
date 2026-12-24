@@ -11,7 +11,7 @@ import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
-import { lineKeyOf } from "./table.tsx";
+import { lineKeyOf, packOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { DelveEvent, DelveObs, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
@@ -43,20 +43,26 @@ function gainedRead(raw: unknown): Gained | null {
   return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
 }
 
-/** Who lies there after a fight won: the last of those that stood as its last Work began, and where among them. */
-export function fellOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "fell">): Fell | null {
+/**
+ * Who lies there after a fight won: the one its last Work felled last, and where he stood in the line as that Work began, with
+ * whoever came in during it at its end. Regression (2026-12-24): it was the last in the line, whoever fell last, and he whom the
+ * last blow threw down in front of him was gone from the page after it.
+ */
+export function fellOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "fell">): Fell | null {
   if (leavesReward(step)) return local.fell ?? null;
   if (step.after.inner.screen.view !== "reward") return null;
   const was = step.before.inner.screen;
   if (was.view !== "encounter") return local.fell ?? null;
-  const last = was.enemies.at(-1);
-  return last === undefined ? null : { enemy: last.enemy, i: was.enemies.length - 1, of: was.enemies.length };
+  const told = events(step.shown), line = new Map(was.enemies.map((x) => [x.uid as unknown as number, x.enemy as string]));
+  for (const e of told) if (e.e === "arrived" && !line.has(e.enemy as unknown as number)) line.set(e.enemy as unknown as number, e.def);
+  const last = told.findLast((e): e is Extract<DelveEvent, { readonly e: "defeated" }> => e.e === "defeated" && e.how !== "fled"), all = [...line], at = last === undefined ? -1 : all.findIndex(([uid]) => uid === (last.enemy as unknown as number)), i = at < 0 ? all.length - 1 : at;
+  return all[i] === undefined ? null : { enemy: all[i][1], i, of: all.length, pack: packOf(step.before, was) };
 }
 /** The same as a save keeps it. */
 function fellRead(raw: unknown): Fell | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { enemy, i, of } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown };
-  return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number } : null;
+  const { enemy, i, of, pack } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown; readonly pack?: unknown };
+  return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number, ...(Number.isInteger(pack) && (pack as number) > 0 && (pack as number) < 20 ? { pack: pack as number } : {}) } : null;
 }
 
 /** What the forge raised on the kind of page that stands there; null on any other. */

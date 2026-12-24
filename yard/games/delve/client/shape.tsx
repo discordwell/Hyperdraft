@@ -576,8 +576,8 @@ export type Refused = { readonly uid: number; readonly why: string | null; reado
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
-/** The last foe of a fight won: its content id, and which of how many it was as they stood. */
-export type Fell = { readonly enemy: string; readonly i: number; readonly of: number };
+/** The foe a fight won felled last: its content id, which of how many it was as they stood, and how many the fight's layout keeps places for (table.tsx `packOf`); absent in an older save. */
+export type Fell = { readonly enemy: string; readonly i: number; readonly of: number; readonly pack?: number };
 /** A place of the forge's row: the card its tile raises, at the tier it stood at. */
 export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**

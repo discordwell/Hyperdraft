@@ -35,7 +35,7 @@ import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
 import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
-import { useWon } from "../won.tsx";
+import { usePay, useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, tin, under, wall, type Rock } from "./draw.ts";
 import { BELT, LIP, STONE, WALL, cornerFoot, pilesEnd } from "./room.ts";
 
@@ -293,11 +293,12 @@ function useHung(model: Model, o: DelveObs | null) {
 
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
 export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps): ReactNode {
-  const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
+  const phone = useForm() === "phone", won = useWon(model), pay = usePay(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
   const run = o.inner.run, fight = o.inner.screen.view === "encounter", tall = BELT[form], stands = phone ? tall + LIP.phone : tall + 9, n = run.deck.length, packW = packWidth(n, phone);
-  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
+  const held = oreItems(o, model.view?.ore), first = (pay?.metals ?? []).filter((metal) => !held.some((x) => x.metal === metal)).map((metal) => ({ metal, n: 0, dug: 0 }));
+  const ore = [...held, ...first].map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) + (pay?.had(`ore:${x.metal}`) ?? 0), dug: x.dug - (pay?.dug(x.metal) ?? 0) }));
   const hangs: Hangs[] = [...relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id, o), kit: true }))];
   // No box of its own: a page's things stand between its parts. The shell hides a strip on top while its first lesson stands there; this is none.
   return (
@@ -305,6 +306,7 @@ export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps)
       <style>{`${STILL_CSS}\n${phone ? PHONE_CSS : HANGS_CSS}`}</style>
       <Flights model={model} />
       {won.air}
+      {pay?.air}
       <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} king={king} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
@@ -316,8 +318,8 @@ export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps)
           <Cells of={belt(`${cells(w) + 1}:${cells(tall)}:${phone ? 0 : cells(10)}`)} cell={cell} />
         </span>
         <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: (fight ? pilesEnd(form) : packW) + (phone ? 6 : 16), display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
-          <Gold n={run.gold} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight} />
-          <Ores all={ore} phone={phone} h={stands} back={fight} />
+          <Gold n={run.gold + (pay?.had("gold") ?? 0)} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight && pay === null} />
+          <Ores all={ore} phone={phone} h={stands} back={fight && pay === null} />
           <Hanging all={hangs} phone={phone} h={stands} />
           <DealHere phone={phone} />
           <span style={{ flex: 1 }} />

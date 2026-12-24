@@ -1,6 +1,7 @@
 // Her health where she stands, on every page of a run that is no fight (2026-12-23, as asked: "the same plate at the same
 // place"): the fight's own plate where a fight has it, and she over it unless the page has her already.
 
+import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -97,7 +98,7 @@ function useFelt(hp: number, after: number): number {
   return after > 0 ? felt : hp;
 }
 
-export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean }) {
+export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean; /** How her figure is drawn there, where the page takes her from her place for a while. */ readonly figure?: CSSProperties }) {
   const { model, phone, place, plateOnly = false } = props, { feet, plate, height } = props.hers, o = pageObs(model), px = usePixels();
   const she = useMemo(() => figure("hero", "idle"), []);
   const dug = model.dug ?? null, pace = usePace(), out = useOut(dug, o?.event?.chose != null);
@@ -114,7 +115,7 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
         </span>
       )}
       {!plateOnly && (
-        <span aria-hidden="true" data-wren={out ? "out" : ""} style={{ ...at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell }), opacity: out ? 0 : 1, transition: `opacity ${(STAYS.goes / 2) * pace}ms ease-out` }}>
+        <span aria-hidden="true" data-wren={out ? "out" : ""} style={{ ...at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell }), opacity: out ? 0 : 1, transition: `opacity ${(STAYS.goes / 2) * pace}ms ease-out`, ...props.figure }}>
           <Cells of={she} cell={cell} />
         </span>
       )}

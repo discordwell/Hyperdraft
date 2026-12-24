@@ -1,12 +1,14 @@
 // The lesson's steps on the page (as asked, 2026-12-23): for each board of content/lesson.ts its one sentence, what is
 // ringed, and what the player's Work came to. The shell draws them and opens the boards (packages/shell/src/app/Boards.tsx).
 
-import type { Committed, BoardSeen, LessonBoard } from "../../../packages/shell/src/game.ts";
+import type { Committed, BoardSeen, Delivered, LessonBoard } from "../../../packages/shell/src/game.ts";
 import type { LessonStep } from "../content/lesson.ts";
 import { LESSON_ROWS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import { COURSE } from "../mechanics/types.ts";
+import { FIGHT_WON } from "./foe-looks.ts";
 import { hintsAfter, rowReady } from "./hints.tsx";
-import type { DelveObs, Laid, Shape } from "./shape.tsx";
+import type { DelveEvent, DelveObs, Laid, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 
 type Took = Committed<Shape>;
@@ -25,6 +27,14 @@ const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?:
   noise: { says: "Noise wakes what sleeps. Dig quietly.", did: (c) => dug(c) && foesIn(c.after) === foesIn(c.before) },
   two: { says: "Fell both in one Work.", did: allFell },
 };
+
+type Cue = Delivered<DelveEvent>;
+/** The last of them lies there, and the chime is heard. */
+const won = (d: Cue): number | null => d.beats.flatMap((b) => (b.beat === "own" && b.move === FIGHT_WON ? [b.n ?? 0] : []))[0] ?? null;
+/** So long after what the course tells here (`ev`). */
+const told = (ev: string, ms: number) => ({ cue }: Cue): number | null => (cue.t === "event" && cue.event.e === "mech" && cue.event.by === COURSE && cue.event.ev === ev ? ms : null);
+/** What each step asks for, as it is seen done: he is down, his blow is on the wall, the ore she dug is on her belt. */
+const DONE: Readonly<Record<LessonStep, (d: Cue) => number | null>> = { lay: won, order: won, wall: told("walled", 200), dig: told("dug", 560), noise: told("dug", 560), two: won };
 
 const WORK = `[data-control="${CONTROL.work}"]`;
 const inHand = (uid: number): string => `[data-hand-card="${uid}"]`;
@@ -59,4 +69,5 @@ export const boards: readonly LessonBoard<Shape>[] = LESSON_STEPS.map((step) => 
   },
   at: (seen) => ringed(step, seen),
   came: (c) => (c.action.t === "work" ? STEPS[step].did(c) : null),
+  done: DONE[step],
 }));
