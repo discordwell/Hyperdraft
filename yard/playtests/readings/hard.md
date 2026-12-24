@@ -1,10 +1,10 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 22:12 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 22:25 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 96 and 57, Last Train 80 and 50, Only Skating 70 and 55, Delve! 60 and 60, Harrow 45 and 60, Put It Down 51 and 47, Moult 72 and 25, Mothlight 35 and 50, Pelagic 45 and 35, PONDEROUS 52 and 22. There already: Everybody Back In 25 and 20.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 96 and 57, Last Train 80 and 50, Only Skating 70 and 55, Delve! 60 and 60, Harrow 45 and 60, Moult 75 and 25, Put It Down 51 and 47, Mothlight 35 and 50, Pelagic 45 and 35, PONDEROUS 52 and 22. There already: Everybody Back In 25 and 20.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 109 of 200, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 15 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
 
@@ -20,7 +20,7 @@ Whole runs on Hard, 24 December 2026, 22:12 UTC. Renewed whenever a game is coun
 | Hold Fast | 92 of 96 (3 / 0 / 1) | 55 of 96 (3 / 12 / 26) | 1 of 96 (57 / 37 / 1) \* | `36ec94f6c` (strongest, by habit), 24 Dec; `de7cb4935` (beginner), 24 Dec |
 | PONDEROUS | 21 of 40 (4 / 9 / 6) | 9 of 40 (5 / 9 / 17) | 2 of 40 (15 / 15 / 8) | `3007d1e23` (strongest, beginner), 24 Dec; `d1f34ca14` (by habit), 24 Dec |
 | Put It Down | 49 of 96 (floor 11: 8, floor 13: 39) | 45 of 96 (floor 11: 10, floor 13: 41) | 1 of 96 (floors 4 to 7: 36, floors 9 to 11: 45, floor 13: 14) | `38ba350b3`, 24 Dec |
-| Moult | 29 of 40 (1 / 4 / 6) | 10 of 40 (1 / 13 / 16) \* | 0 of 72 (72 / 0 / 0) | `6affa5a2a` (strongest), 24 Dec; `8af1c3afe` (by habit), 24 Dec; `e39b02299` (beginner), 24 Dec |
+| Moult | 30 of 40 (1 / 2 / 7) | 10 of 40 (1 / 13 / 16) \* | 0 of 72 (72 / 0 / 0) | `e39b02299` (strongest, beginner), 24 Dec; `8af1c3afe` (by habit), 24 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3.
 
