@@ -11,6 +11,7 @@ import { dealLesson } from './lesson';
 import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
+import { levelFor } from './record';
 import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
 import { Painting } from './kit/face';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
@@ -44,7 +45,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);

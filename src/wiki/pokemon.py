@@ -26,12 +26,16 @@ GROUPS = {C.POKEMON: "Pokémon", C.SUPPORTER: "Supporters", C.ITEM: "Items", C.T
 def constants() -> dict[str, object]:
     copies = max(n for deck in DECKS.values() for card, n in deck.items() if CARDS[card].kind != C.ENERGY)
     ex = next(c for c in CARDS.values() if "ex" in c.tags)
+    attacks, hit = [a for c in CARDS.values() for a in c.attacks], 30
     return {
         "PRIZES": _WORDS[C.PRIZES], "PRIZES_AT_FIRST": _WORDS[C.PRIZES].capitalize(), "BENCH": _WORDS[C.BENCH], "HAND": _WORDS[C.HAND],
         "EX_PRIZES": _WORDS[ex.prizes], "COPIES": _WORDS[copies], "DECK": len(deck_list(next(iter(DECKS)))),
         "TIMES": {2: "twice"}[C.WEAKNESS], "RESISTANCE": C.RESISTANCE,
         "STAGE_1": STAGES[1], "STAGE_2": STAGES[2],
         "POISON": C.POISON, "BURN": C.BURN, "CONFUSION": C.CONFUSION, "COUNTER": 10,
+        # the numbers of the signs in the chapter about them
+        "HIT": hit, "DOUBLED": hit * C.WEAKNESS, "COUNTERS": 10 * max(a.counters for a in attacks), "BEHIND": 10 * max(a.spread for a in attacks),
+        "N_PRIZES": C.PRIZES, "N_EX": ex.prizes, "N_PILE": len(deck_list(next(iter(DECKS)))) - C.HAND - C.PRIZES, "N_LOW": 3,
     }
 
 
@@ -113,6 +117,27 @@ MANUAL = (
         ("Can I play the Stadium that is already there?", "No, only one with another name."),
         ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn."),
     ), "test_what_a_turn_allows_once"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there and why.",
+        "Energy: {{fire}}Fire, {{water}}Water, {{grass}}Grass, {{bolt}}Lightning, {{mind}}Psychic, {{dark}}Darkness, {{fist}}Fighting, {{metal}}Metal, "
+        "{{dragon}}Dragon, {{any}}of any kind, {{lacks}}still missing.",
+        "An attack: {{force:{HIT}}}the damage it does if you make it now, {{doubled:{DOUBLED}}}doubled by Weakness, {{force:{HIT}+{HIT}}}it hits twice, "
+        "{{counters:{COUNTERS}}}in damage counters, {{behind:{BEHIND}}}in damage counters on the Bench, {{out}}it Knocks Out.",
+        "On a white plate it can be made, on a {{not:{HIT}}}dark one it cannot. {{power}}A red plate is an Ability.",
+        "On a Pokémon, round: {{sleep}}Asleep, {{shock}}Paralyzed, {{dizzy}}Confused, {{venom}}Poisoned, {{burn}}Burned. Square, until a turn is over: "
+        "{{nofight}}it can't attack, {{noback}}it can't retreat, {{dearer}}either costs one Energy more.",
+        "Beside its Hit Points: {{worth:{N_EX}}}it gives {EX_PRIZES} Prize cards. Under it: {{waits}}an Energy card from your hand can still go here.",
+        "By your hand, once a turn each: {{once}}an Energy card, {{person}}a Supporter, {{flag}}a Stadium, {{swap}}retreating. {{person::can}}With a rim "
+        "you can do it now, {{person::used}}grey you no longer can.",
+        "Numbers: {{prizes:{N_PRIZES}}}Prize cards left, {{pile:{N_PILE}}}cards in a pile, {{low:{N_LOW}}}a deck that is nearly empty, {{heap:{N_LOW}}}so many "
+        "alike in your hand, or so many you would draw.",
+        "While you lay things down: {{less}}takes one back. The coin: {{heads}}heads, {{tails}}tails.",
+    ), (
+        ("What is the number behind the Hit Points?", "What is left after the move you are about to make. With a question mark, a coin or a card "
+         "that nobody has seen yet decides."),
+        ("Why is the number on an attack not the printed one?", "Weakness, Resistance, Tools and all that is in play are in it. Point at it to read "
+         "how it came to be."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
     ("decks", "The decks", (
         "A deck has {DECK} cards, and no more than {COPIES} of one name, except basic Energy. It holds one ACE SPEC card and at most one Radiant Pokémon.",
     ), (), "test_every_deck_is_legal"),
@@ -140,7 +165,7 @@ GLOSSARY = (
     ("Supporter", "One a turn, and none on the very first turn.", "test_the_first_turns"),
     ("Stadium", "The place, for both sides, until another is played. One a turn.", "test_what_a_turn_allows_once"),
     ("Basic Pokémon", "Can be put on your Bench from the hand.", "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
-    ("Rule Box", "The words at the foot of a Pokémon ex or a Radiant Pokémon.", "test_every_deck_is_legal"),
+    ("Rule Box", "Pokémon ex and Radiant Pokémon have one. No other Pokémon has.", "test_every_deck_is_legal"),
     ("ex", "When it is Knocked Out, the other side takes {EX_PRIZES} Prize cards.", "test_amp_takes_one_prize_more_and_only_for_a_knock_out_by_its_damage"),
     ("Tera", "Takes no damage from attacks while it is on the Bench.", "test_a_tera_pokemon_takes_no_attack_damage_on_the_bench_but_counters_reach_it"),
     ("ACE SPEC", "A deck holds only one of these.", "test_every_deck_is_legal"),

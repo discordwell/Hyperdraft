@@ -2,7 +2,7 @@
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
-import { friendFrom } from './beats';
+import { friendFrom, type CatBeat } from './beats';
 import type { Share } from './count';
 import type { Bout } from './fight';
 import { edgeAt, ringOf, type Layout } from './layout';
@@ -255,6 +255,20 @@ export function overScene(room: Element | null, place: PlaceName): void {
     moves(cat.querySelector('.cats-nod'), [{ transform: 'none' }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.3 }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.7 }, { transform: 'none' }], 620, { delay: i * 35, easing: 'ease-in-out' });
   });
   if (place === 'bowl') moves(room?.querySelector('.cats-bowl[data-who=you]'), [0, 3, -2.4, 1.2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 300);
+}
+
+/** One sends another away: it gets up towards where that one runs, and so everybody sees whose doing it is. Who drives them off growls at it; else it is a paw. */
+export function sendScene(room: Element | null, { sent_by, cat, does }: CatBeat, at: Layout): void {
+  const [sends, goes] = [sent_by, cat].map((id) => room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${id}"]:not([data-ghost])`));
+  if (!sends) return;
+  const mid = (thing: HTMLElement) => thing.offsetLeft + thing.offsetWidth / 2, x = mid(sends), way = goes && mid(goes) < x ? -1 : 1, foe = sends.dataset.home?.startsWith('foe') ?? false;
+  const drives = does === 'drives', much = drives ? 1 : 0.6, px = at.k * at.s * (foe ? 0.6 : 1), up = (part: number) => `translate(${(way * 12 * much * part * px).toFixed(1)}px, ${(-20 * much * part * px).toFixed(1)}px) rotate(${(way * 7 * much * part).toFixed(1)}deg)`;
+  moves(actOf(sends), [
+    { transform: 'scale(1.07, .86)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `${up(1)} scale(.96, ${1 + 0.18 * much})`, offset: 0.32 }, { transform: `${up(0.8)} scale(.97, ${1 + 0.15 * much})`, offset: 0.62, easing: 'ease-in' },
+    { transform: 'scale(1.06, .92)', offset: 0.84 }, { transform: 'none' },
+  ], 520);
+  if (drives) burst(layerOf(room), { shape: 'puff', n: 3, ink: ['#fbf4e2', '#e6d6ba'], x: x + way * sends.offsetWidth * 0.4, y: sends.offsetTop + sends.offsetHeight * 0.8, way: way > 0 ? -18 : -162, wide: 60, far: 90 * px, sinks: -8 * px, size: 0.7 * Math.max(0.5, px), ms: 480, after: 90 });
+  say(drives ? 'growl' : 'pad', { pan: panOf(x, at), theirs: foe, gain: drives ? 1 : -2 });
 }
 
 /** Everybody at that bowl heaves, three times, and then it comes. As long as the voices `sick` and `splat`. */

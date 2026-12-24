@@ -8,7 +8,7 @@ import type { CatsBoard, PlaceName, Trick, Who } from './types';
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains };
+export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains };
 
 /** The room in this window. */
 export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
@@ -44,7 +44,7 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
 /** How a beat of the server is shown. The one thing that is a scene stays longest: somebody is sick. */
 export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
-  const cat = name(b.cat), house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
+  const cat = name(b.cat), sent = b.sent_by && b.sent_by !== b.cat ? `${name(b.sent_by)} ${b.does} ${cat}` : null, house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
   const theirs = step.by === 'foe'; // a cat of theirs is no card that is held up: it comes over the hedge itself (`acts`)
   const last = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before anybody has won
   const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
@@ -68,8 +68,8 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       return { ...bare, kind: 'bout', home, down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
     }
     case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
-    case 'moves': return { ...b, lasts: during(1.1), says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
-    case 'leaves': return { ...b, lasts: 1.2, says: `${cat} runs off` };
+    case 'moves': return { ...b, lasts: during(1.1), says: `${sent ?? `${cat} goes`} to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
+    case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
     case 'points': return { ...b, lasts: 1.1, says: `${b.points} points for ${name(b.cat)}` };

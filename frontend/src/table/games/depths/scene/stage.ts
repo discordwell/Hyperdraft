@@ -9,7 +9,7 @@ import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
-import { lightEdge, type Berth, type Metrics } from './layout';
+import { PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
 import { bend, calm, glide, line, run, type Way } from './way';
@@ -48,6 +48,8 @@ export interface Held {
   can: { fire: boolean; guard: boolean };
   depth: number | null;
   target: string | null;
+  /** A finger does it, and hides what it points at. */
+  finger: boolean;
   /** The depths it can go to. */
   between: [number, number];
   long: number;
@@ -1518,7 +1520,7 @@ export class Stage {
       g.fillRect(p.x, p.y, p.s, p.s);
     }
     g.globalAlpha = 1;
-    if (this.tip && view.held) this.course(g, m, view.held.id, !!view.held.target);
+    if (this.tip && view.held) this.course(g, m, view.held);
     for (const w of this.trails) this.wake(g, m, w, w.t, w.l);
     for (const o of this.torpedoes) {
       if (o.delay > 0) continue;
@@ -1712,7 +1714,7 @@ export class Stage {
         g.globalAlpha = alpha * own * b.hush * 0.5;
         g.drawImage(dress.shade, -w / 2, y - b.long * SOFT, w, (w * dress.shade.height) / dress.shade.width);
       }
-      const glow = Math.max(this.held > 0 && b.shake > 0.4 ? 0.9 : (b.shake - 0.5) * 0.9, b.near * 0.3, this.struck?.id === b.id ? this.struck.near * 0.45 : 0); // the blow lights it up, and a little so does the pointer
+      const glow = Math.max(this.held > 0 && b.shake > 0.4 ? 0.9 : (b.shake - 0.5) * 0.9, b.near * 0.3, this.view!.held?.finger && this.view!.held.target === b.id ? this.locks * 0.6 : 0, this.struck?.id === b.id ? this.struck.near * 0.45 : 0); // the blow lights it up, and so does the finger that points at it, and a little the pointer
       if (glow > 0.01) {
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = Math.min(1, glow) * alpha;
@@ -1767,12 +1769,11 @@ export class Stage {
     g.moveTo(x, y0);
     g.lineTo(x, y1);
     g.stroke();
-    const tags: [number, string, number[], number][] = [[1, '#d8cba4', [-6], 11], [2, '#d6d8cc', [-13, 1], 10], [3, '#8f3a2a', [-20, -6, 8], 10], [4, '#4a6c86', [-26, -13, 0, 13], 9]];
-    for (const [d, colour, at, h] of tags) {
+    for (const [d, [colour, at, h]] of Object.entries(PENNANTS)) {
       g.save();
-      g.translate(x, b[d]);
+      g.translate(x, b[+d]);
       g.scale(k, k);
-      g.rotate(Math.sin(this.T * 0.8 + d) * 0.05);
+      g.rotate(Math.sin(this.T * 0.8 + +d) * 0.05);
       g.fillStyle = colour;
       g.strokeStyle = 'rgba(8,18,22,.6)';
       g.lineWidth = 1.2;
@@ -1862,7 +1863,8 @@ export class Stage {
   }
 
   /** Before you let go: a string of bubbles from the tube to where the torpedo is held. */
-  private course(g: CanvasRenderingContext2D, m: Metrics, id: string, sure: boolean): void {
+  private course(g: CanvasRenderingContext2D, m: Metrics, { id, target, finger }: Held): void {
+    const sure = !!target;
     const a = this.bow(id);
     const e = this.tip!;
     if (!a) return;
@@ -1889,7 +1891,7 @@ export class Stage {
         g.fill();
       }
     }
-    this.cross(g, e, back, sure);
+    if (!finger) this.cross(g, e, back, sure); // it would lie under the finger, and the boat lights up
   }
 
   /** The cross of a periscope: it closes on what will be hit. The torpedo waits in its tube. */

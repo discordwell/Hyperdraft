@@ -12,6 +12,7 @@
   /* A block of the wall, hewn, and letters cut into it. */
   --stone: linear-gradient(#b3a798, #998d80 42%, #80746a); --hewn: inset 0 1px 0 #d6ccbd, inset 0 -2px 0 #5e534a, 0 0 0 2px #3a322d, 0 4px 10px rgb(20 10 10 / .5); --carved: #2a1b17; --cut: 0 1px 0 rgb(255 248 230 / .62), 0 -1px 1px rgb(20 8 4 / .5);
   --kite: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --point: polygon(50% 0, 100% 27%, 100% 100%, 0 100%, 0 27%); --round: circle(50%);
+  --blade: polygon(8% 10%, 60% 0, 97% 12%, 97% 27%, 78% 36%, 97% 45%, 97% 59%, 78% 68%, 97% 77%, 97% 90%, 60% 100%, 8% 90%);
   --kite-in: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
 }
@@ -54,9 +55,15 @@
 .hs-gem[data-gem=attack] .hs-numeral path { fill: #2c1503; stroke: none; }
 .hs-gem[data-gem=mana] .hs-numeral { top: 25%; height: 50%; }
 .hs-gem[data-gem=attack] .hs-numeral { top: 29%; height: 56%; }
-.hs-gem[data-more=more] { --fill: radial-gradient(circle at 45% 30%, #fff6c8, #ffc02e 60%, #e08a00); }
-.hs-gem[data-gem=health][data-more=more] .hs-numeral path { stroke: #7a3a00; }
-.hs-gem[data-gem=mana][data-more=less] { --fill: linear-gradient(155deg, #f2fff2 18%, #b6efb9 50%, #58c07b 90%); }
+.hs-gem[data-gem=uses] { --cut: var(--blade); --fill: linear-gradient(120deg, #7d8898 12%, #4c5666 52%, #2e3542); }
+.hs-gem[data-gem=uses] .hs-numeral path { fill: #fdf3dc; stroke: none; }
+/* Not what is printed on the card: gold is good and red is dear, whatever the number is of, and the point at its corner says above or below. */
+.hs-gem[data-worth=good] { --fill: radial-gradient(circle at 45% 30%, #fff6c8, #ffc02e 60%, #e08a00); --worth: #ffd75e; }
+.hs-gem[data-worth=bad] { --fill: linear-gradient(155deg, #ffe3dc 8%, #ff9d8c 46%, #d23a2c 92%); --worth: #ff6a55; }
+.hs-gem[data-gem=health][data-worth=good] .hs-numeral path { stroke: #7a3a00; }
+.hs-than { position: absolute; right: -9%; top: -3%; width: 40%; height: 36%; background: #241d26; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hs-than::after { content: ''; position: absolute; inset: 27% 21% 13%; background: var(--worth); clip-path: inherit; }
+.hs-gem[data-than=less] > .hs-than { rotate: 180deg; }
 /* What a move will make of the number stands over it, smaller, in a ring of light: the number itself is what is true, until the blow. */
 .hs-gem[data-change], .hs-gem[data-came] { z-index: 6; }
 .hs-gem[data-came] > .hs-numeral { animation: hs-counts .24s ease-out; transform-origin: 50% 50%; }
@@ -68,6 +75,13 @@
 .hs-will[data-last] { left: -4%; bottom: 96%; width: 108%; height: 108%; } /* the end of somebody is seen at once */
 .hs-will[data-last]::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 80 60 / .85), transparent); animation: hs-last .7s ease-in-out infinite alternate; }
 .hs-will[data-went] { animation: hs-goes-in .2s ease-in both; }
+/* While a finger aims, what a minion will have left stands over its upper edge, as large as the end of somebody: at its gem it lay under the finger, and
+   yours under the hand. On your side it stands on that edge: above it are their numbers. Let go, it goes down to its gem, where the blow finds it. */
+.hs-will { transition: translate .16s ease-out, scale .16s ease-out; }
+.hs[data-finger] .hs-minion .hs-will { translate: 0 -80cqw; scale: 1.24; transform-origin: 50% 100%; }
+.hs[data-finger] .hs-minion[data-who=foe][data-aimed] .hs-will { translate: 0 -104cqw; }
+.hs[data-finger] .hs-minion .hs-will[data-last] { scale: 1; }
+.hs[data-finger] .hs-hero[data-who=foe][data-aimed] .hs-health > .hs-will { translate: 62% 8%; scale: 1.24; } /* at the wall's edge there is no room over them: beside them there is */
 @keyframes hs-foreseen { from { opacity: 0; transform: translateY(40%) scale(.5); } }
 @keyframes hs-goes-in { to { opacity: 0; transform: translateY(100%) scale(.7); } }
 @keyframes hs-counts { 30% { transform: scale(1.32); } }
@@ -195,6 +209,9 @@
 :is(.hs-minion[data-who=you], .hs-fight-mine)::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #ffe9a0; box-shadow: 0 0 0 2.4cqw #fff6cf, 0 0 7cqw 5cqw rgb(255 150 24), 0 0 16cqw 8cqw rgb(255 104 0 / .7); border-radius: 26cqw 26cqw 0 0; opacity: 0; transition: opacity .3s; }
 .hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion[data-who=you]::before { box-shadow: 0 0 0 2cqw #fff6cf, 0 0 6cqw 4cqw rgb(255 152 28), 0 0 11cqw 5cqw rgb(255 104 0 / .5); } /* six stand close, and less of it is seen better */
 :is(.hs-minion[data-who=you][data-thing][data-lit]:not([data-ghost]), .hs-fight-mine)::before { opacity: 1; }
+/* Six stand so close that the fire of one lights the next: there whoever has just come stands a step further back, with air round it that no fire is in. */
+.hs-minion { transition: scale .3s ease-out; }
+.hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion[data-who=you][data-new]:not([data-lit]) { scale: .86; }
 .hs-minion::after { inset: 0 -1cqw -1cqw !important; border-radius: 22cqw 22cqw 2cqw 2cqw !important; }
 .hs-minion[data-can=use]::after { box-shadow: none; }
 .hs-minion .hs-gem { --g: 31cqw; }
@@ -225,6 +242,10 @@
 /* ---- the hearths and the kiln */
 .hs-mana .hs-gem { --g: 100%; }
 .hs-mana { display: grid; }
+/* What the next turn will bring is not lit yet. */
+.hs-mana[data-next] .hs-gem { --fill: linear-gradient(155deg, #56617a, #333d56 55%, #1f2639); }
+.hs-mana[data-next] .hs-gem .hs-numeral path { fill: #c3cfe8; }
+.hs-mana[data-next] .hs-gem-body::after { opacity: .3; }
 .hs-trough { border-radius: 0; }
 .hs-trough[data-place]::after { content: none; }
 .hs-trough-glass { --day: .75; }
@@ -254,9 +275,6 @@
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
-.hs-pips[data-can] { align-items: center; padding: calc(5 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)); background: var(--stone); border-radius: 3px; box-shadow: var(--hewn); white-space: nowrap; }
-.hs-pips b { font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: var(--carved); text-shadow: var(--cut); }
-.hs[data-phone] .hs-pips[data-can] { padding: 0; background: none; box-shadow: none; }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
 .hs-pips i[data-goes] { animation: hs-goes .4s infinite alternate; }
@@ -280,6 +298,9 @@
 .hs-power { width: calc(100 * var(--u)); height: calc(100 * var(--u)); border-radius: 50%; --day: .1; }
 .hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .25; }
 .hs-power[data-lit], .hs-weapon[data-lit] { --day: 1; }
+.hs-power { transition: scale .14s cubic-bezier(.3, 1.4, .5, 1); }
+.hs-power[data-again] { scale: 1.16; } /* touched: it comes up, and the light round it says that it waits to be touched again */
+.hs-power[data-again]::before { content: ''; position: absolute; inset: -3%; border-radius: 50%; box-shadow: 0 0 0 calc(3 * var(--u)) #fff6cf, 0 0 calc(14 * var(--u)) calc(7 * var(--u)) rgb(255 150 24 / .95); animation: hs-goes .7s infinite alternate ease-in-out; }
 .hs-power[data-used] { filter: brightness(.8); }
 .hs-power[data-out] > * { visibility: hidden; } /* it is the one held up */
 .hs-arms .hs-gem { --g: calc(38 * var(--u)); }
@@ -328,7 +349,6 @@
 @keyframes hs-ready { to { opacity: 1; } }
 .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(22 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
-.hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
 
 /* ---- said on the iron between the rows */
@@ -374,7 +394,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 .hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 @keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .hs-up-glass .hs-on, .hs-stone[data-pays]::before { animation: none !important; } .hs-up-light { display: none; } .hs-up-fire { animation: none; transform: scale(1, .46); }  .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-up-glass .hs-on, .hs-stone[data-pays]::before, .hs-power[data-again]::before { animation: none !important; } .hs-up-light { display: none; } .hs-up-fire { animation: none; transform: scale(1, .46); }  .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
 
 /* ---- phone */
 @media (max-width: 700px) {
@@ -390,7 +410,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-hero .hs-gem { --g: calc(40 * var(--u)); bottom: calc(-4 * var(--u)); }
 .hs[data-phone] .hs-hero .hs-armor { left: auto; right: calc(-4 * var(--u)); --g: calc(34 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-armor { left: calc(-4 * var(--u)); right: auto; }
-.hs[data-phone] .hs-hero .hs-attack { left: calc(-4 * var(--u)); right: auto; bottom: auto; top: 30%; --g: calc(34 * var(--u)); }
+.hs[data-phone] .hs-hero .hs-attack { left: 50%; right: auto; translate: -50% 0; --g: calc(32 * var(--u)); } /* between life and armour: over them is what can be dealt to him */
 .hs[data-phone] .hs-arms { gap: calc(8 * var(--u)); justify-content: flex-start; }
 .hs[data-phone] .hs-arms[data-who=foe] { flex-direction: row; }
 .hs[data-phone] .hs-arms[data-who=you] { flex-direction: column; justify-content: center; }
@@ -492,3 +512,15 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-springs em[data-else] { background: #5a4a8a; }
 .hs-springs em:empty { display: none; }
 .hs-springs em .hs-effect { display: inline-flex; align-items: center; gap: .15em; }
+
+/* ---- the signs in a sentence, as they stand on the table (manual.tsx) */
+.hs-told-row { white-space: nowrap; }
+.hs-told { display: inline-flex; vertical-align: middle; align-items: center; gap: .16em; margin: 2px .34em 3px .1em; font: 700 17px/1 var(--t-display); }
+.hs-told-gem { position: relative; width: 28px; height: 28px; margin-right: .5em; } .hs-told-gem.hs-told-gem .hs-gem { --g: 28px; }
+.hs-told-pane { width: auto; height: 30px; }
+.hs-told > .hs-mark { font-size: 18px; }
+.hs-told-plate { padding: 3px 7px; background: #f3e8cf; color: #3b1519; border-radius: 5px; box-shadow: 0 0 0 2px var(--came); }
+.hs-told:is(.hs-told-ember, .hs-told-glow, .hs-told-trap) { padding: 3px 6px; color: #fff3d6; background: #a5300c; border-radius: 0 5px 5px 0; box-shadow: 0 0 0 2px var(--came); } .hs-told.hs-told-glow { background: #a87708; } .hs-told.hs-told-trap { background: #4a2d7a; }
+.hs-told:is(.hs-told-threat, .hs-told-kills) { padding: 4px 8px 3px 6px; color: #ffe2a0; background: #2b2630; border-radius: 4px; } .hs-told.hs-told-kills { color: #fff6e2; background: #b01028; }
+.hs-told:is(.hs-told-lamp, .hs-told-pip, .hs-told-drawn) { justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #4a2a00; background: #ffd873; box-shadow: 0 0 0 2px var(--came); } .hs-told.hs-told-pip { color: #b3300c; } .hs-told.hs-told-drawn { color: #ffb39a; background: #2b2630; }
+.hs-told.hs-jewels { position: static; } .hs-told.hs-jewels i { width: 26px; height: 26px; font-size: 18px; box-shadow: 0 0 0 2px var(--came); }

@@ -1,14 +1,14 @@
 {
- "commit": "eb810534b33781ed1529ae3e758112cf852063e1",
+ "commit": "078fdcf491a364d73d1ba0d0841ca226810b641d",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-23T19:57:20Z",
+ "moved": "2026-12-24T01:15:00Z",
  "news": {
-  "said": "A quick press picks the card up",
-  "at": "2026-12-23T19:57:20Z"
+  "said": "A new build loads faster",
+  "at": "2026-12-24T01:15:00Z"
  }
 }

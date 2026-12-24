@@ -17,11 +17,14 @@ export interface Preview {
 export type Grip = 'drag' | 'click' | 'tap';
 
 export interface Look {
+  /** The card's; a sign, which is no card, has none (''), and says of itself what it means (`kit/signs.ts`). */
   id: string;
   /** It stays until sent away, and its words can be hovered. */
   pinned: boolean;
   /** What it stands beside. Default: the thing of this id. */
   at?: HTMLElement;
+  /** The sign on it that was pointed at: what that means is told first. */
+  on?: Element | null;
 }
 
 /** Where a note stands that is about what the pointer just did. */

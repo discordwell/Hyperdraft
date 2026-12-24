@@ -80,8 +80,10 @@ class Power:
     """What one cat does. Every hook is optional; ``None`` on the class means the trick skips it."""
 
     says: str = ""  # what it does in a sentence, with a sign before the words it stands for: "{plate:+4}4 points when ..."
-    text: str = ""  # the same without the signs
+    theirs: str = ""  # the same, told to the other side; empty where it names none
+    text: str = ""  # what it does, without the signs
     adds: Adds = Adds()
+    does = "sends"  # what it does to a cat it has go somewhere, told of it: "Loud Kevin drives Crumpet to your sunbeam"
     picks = False  # when it wins, its side names the place after all
     leaves_with_winner = False  # when it loses, the cat that beat it runs off
     again = False  # when it wins, its side leads the next round too
@@ -257,17 +259,21 @@ class House:
             for i, n in spec.theirs[place]:
                 t[i] -= n
 
-    def move(self, cat: int, side: int, place: int, to_side: int, to_place: int) -> None:
+    def move(self, cat: int, side: int, place: int, to_side: int, to_place: int, sent_by: int) -> None:
+        """``sent_by``, here and in ``leave``: the cat whose doing it is."""
         self.lift(cat, side, place)
         self.lay(cat, to_side, to_place)
         if self.events is not None:
-            self.tell("moves", cat=cat, side=side, place=place, to_side=to_side, to_place=to_place)
+            self.tell("moves", cat=cat, side=side, place=place, to_side=to_side, to_place=to_place, **self.doing(sent_by))
 
-    def leave(self, cat: int, side: int, place: int) -> None:
+    def leave(self, cat: int, side: int, place: int, sent_by: int) -> None:
         self.lift(cat, side, place)
         self.gone.append(cat)
         if self.events is not None:
-            self.tell("leaves", cat=cat, side=side, place=place)
+            self.tell("leaves", cat=cat, side=side, place=place, **self.doing(sent_by))
+
+    def doing(self, cat: int) -> dict[str, Any]:
+        return {"sent_by": cat, "does": self.cats[cat].power.does}
 
     def where(self, cat: int) -> Optional[tuple[int, int]]:
         for side in (0, 1):
@@ -434,7 +440,7 @@ def _home(h: House) -> None:
             lain.append((other, at))
     if op.leaves_with_winner and not o_quiet:
         h.gone.append(best)
-        h.tell("leaves", cat=best, side=winner, place=None)
+        h.tell("leaves", cat=best, side=winner, place=None, **h.doing(other))
     else:
         at = (winner, place)
         if bp.goes is not None and not b_quiet:

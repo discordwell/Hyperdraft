@@ -13,7 +13,8 @@ import { programOf } from './beat';
 import { machineSize, standsAt } from './Floor';
 import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
-import { Sign } from './signs';
+import SAID from './said.json';
+import { Hours, Sign, says } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 
 /** Where what hangs on the hook is wanted: at the pointer, or at a place in the hall. */
@@ -120,6 +121,13 @@ function Bill({ card, id, board }: { card: Card; id: string; board: Clankers }) 
   );
 }
 
+interface Box { l: number; r: number; t: number; b: number }
+/** What a finger has only lifted hangs where it lies on as little as can be of what it could go to (`needs`): the first of these places that is free, else the one that hides least. */
+export function hangsAt(tries: readonly number[], y: number, w: number, h: number, needs: readonly Box[]): number {
+  const hides = (x: number) => needs.reduce((sum, b) => sum + Math.max(0, Math.min(b.r, x + w / 2) - Math.max(b.l, x - w / 2)) * Math.max(0, Math.min(b.b, y + h / 2) - Math.max(b.t, y - h / 2)), 0);
+  return tries.reduce((best, x) => (hides(x) < hides(best) - 1 ? x : best));
+}
+
 /** Out of sight, until the clock has put it in its place. */
 const AWAY = 'translateX(-9999px)';
 const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
@@ -128,7 +136,7 @@ const HOOKED = 0.2, HIGH = 0.56;
 
 export function Crane({ board, hall, places, homes, aside, load }: { board: Clankers; hall: Hall; places: Map<string, Spot>; homes: Homes; aside: boolean; load: Load | null }) {
   const play = usePlay<Clankers>();
-  const { pointer, by, table, aim, sent, landed, el } = play;
+  const { pointer, by, table, aim, asked, sent, landed, el } = play;
   const [taken, isAway] = useTaken(board, places);
   const card = load ? table.coming?.board.cards[load.id] ?? board.cards[load.id] : undefined;
   const { s, phone } = hall;
@@ -201,8 +209,14 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   const high = sheet ? tall * (read ? DONE : 1) : cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
   const paper = !cut; // a card with nothing to build or weld on it
-  const live = useRef({ goal, high, by, load, aside, paper, standsMs, taken, happens: false });
-  live.current = { goal, high, by, load, aside, paper, standsMs, taken, happens: beats.length > 0 };
+  const needs = !card || !load || load.theirs || goal ? [] : [...asked.spots.keys()].flatMap((spot) => {
+    const id = spot.replace(/^thing:/, ''), at = places.get(id), robot = board.cards[id];
+    if (!at || !robot) return [];
+    const { w, h } = sizeOf(robot, at);
+    return [{ l: at.x - w / 2, r: at.x + w / 2, t: at.y - h, b: at.y + at.r }];
+  });
+  const live = useRef({ goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: false });
+  live.current = { goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: beats.length > 0 };
   const took = useRef(0), there = useRef(0); // when it was taken up, and when it had been swung over its place
 
   // What the clock below has to know of one that is lifted out.
@@ -288,11 +302,12 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         at.v = 0;
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
-        const x = l.goal?.x ?? hall.mid + (l.load ? (phone ? 50 : 150) : (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
+        const hangs = phone ? hall.wall + 60 : 330;
+        const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
         // Swung there high over the floor, and let down without a stop for as long as its card is read: it is there when that goes.
         if (l.goal?.over && !there.current && Math.abs(x - at.x) < (phone ? 40 : 110)) there.current = t;
         const p_ = !there.current ? 0 : Math.min(1, (t - there.current) / Math.max(200, took.current + l.standsMs - 90 - there.current)), down = l.happens ? 1 : p_ * (1.4 - 0.4 * p_), over = l.goal?.over ?? 0;
-        const y = l.goal ? l.goal.y - over * (1 - down) : l.load ? (phone ? hall.wall + 60 : 330) : phone ? 74 : 205;
+        const y = l.goal ? l.goal.y - over * (1 - down) : l.load ? hangs : phone ? 74 : 205;
         at.cart += (x - at.cart) * near(l.load?.runs ? 0.00002 : 0.004); // what is to be read is there at once
         at.v += ((at.cart - at.x) * 85 - at.v * 8) * dt;
         at.x = calm ? at.cart : at.x + at.v * dt;
@@ -426,14 +441,14 @@ const EYES: Record<string, string> = {
 };
 
 /** The sign on its two chains: the shop's face, or the question that is asked. */
-export function Plate({ hall, words, eyes, shop, order }: { hall: Hall; words: ReactNode; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
+export function Plate({ hall, words, tells, eyes, shop, order }: { hall: Hall; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
   const { s, phone } = hall, w = phone ? 66 : 128;
   const top = hall.girder * s;
   if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
   return (
-    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
+    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
       {words ? <span>{words}</span> : (
-        <svg viewBox="-59 -25 118 50" aria-label="[ o_o ]">
+        <svg viewBox="-59 -25 118 50">
           <path d="M-32-14H-41V14H-32M32-14H41V14H32M-6 9H6" />
           <path d={EYES[eyes]} transform="translate(-17 -1)" /><path d={EYES[eyes]} transform="translate(17 -1)" />
         </svg>
@@ -449,9 +464,9 @@ export function Clock({ board, hall }: { board: Clankers; hall: Hall }) {
   const x = across(hall, 'foe', phone ? 62 : 205), y = phone ? 86 : 178;
   return (
     <div className="clk-clock" data-on={left === 0 ? '' : undefined} style={{ left: x * s, top: y * s, fontSize: (phone ? 13 : 27) * s }}
-      title={left > 0 ? `Overtime in ${left} turns: whoever starts a turn then loses workshop` : `Overtime: whoever starts the next turn loses ${loss} workshop`}>
-      <Sign kind="dial" n={left > 0 ? left : `-${loss}`} />
-      <small>{left > 0 ? 'turns to overtime' : 'overtime'}</small>
+      {...(left > 0 ? says(`Overtime in ${left} turn${left > 1 ? 's' : ''}`, SAID.overtime) : says('Overtime', `Whoever starts the next turn loses ${loss} workshop, and more each time.`))}>
+      <Hours n={left > 0 ? left : `-${loss}`} />
+      <small>{left > 1 ? 'turns to overtime' : left ? 'turn to overtime' : 'overtime'}</small>
     </div>
   );
 }

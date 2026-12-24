@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import type { Bet, Span } from './bets';
+import { rivalsSay, ticketSays, type Bet, type Span } from './bets';
 import type { House, Who } from './types';
 
 let bet: Bet, here = false;
@@ -18,14 +18,14 @@ const points = (you: Span, foe: Span) => Object.fromEntries((['you', 'foe'] as c
 function said(who: Who, won: Bet['won'], lost: Bet['lost'], asks: Who[] = []) {
   bet = { rivals: [], won, lost, asks };
   const { container, unmount } = render(<Score who={who} house={{ score: 6, points: { more: 0 } } as House} size={40} over="bowl" />);
-  const all = [...container.querySelectorAll('.cats-ticket')].map((t) => [...t.querySelectorAll('small, svg')].map((e) => e.getAttribute('aria-label') ?? e.textContent).join(' '));
+  const all = [...container.querySelectorAll('.cats-ticket')].map((t) => t.getAttribute('aria-label'));
   unmount();
   return all;
 }
 
 it('tells at each score what your win brings it and what theirs does', () => {
   const won = points([3, 3, 3], [0, 0, 0]), lost = points([-3, 0, 0], [6, 9, 10]);
-  expect(said('you', won, lost)).toEqual(['you win +3', 'they win -3 to 0']);
+  expect(said('you', won, lost)).toEqual(['you win +3', 'they win −3 to 0']);
   expect(said('foe', won, lost)).toEqual(['they win +6 to 10']);
 });
 
@@ -46,4 +46,20 @@ it('leaves it to the place under the cat, which has one number for each house, w
   const { container } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over="bowl" />)}</>);
   expect([...container.querySelectorAll('.cats-ticket')].map((t) => t.querySelector('svg')?.getAttribute('aria-label'))).toEqual(['~+6', '~+2']);
   here = false;
+});
+
+it('says in words what a ticket shows, to who holds the cat', () => {
+  expect(ticketSays({ by: [2, 2, 2], who: 'you', place: 'sunbeam' })).toBe('With this move your sunbeam gets 2 points.');
+  expect(ticketSays({ by: [0, 6, 9], who: 'foe', if: 'foe', mostly: true })).toBe('If they win this trick, their house gets 0 to 9 points, mostly 6. It hangs on the cat that meets yours.');
+  expect(ticketSays({ by: [-3, 0, 4], who: 'you', asks: 'foe' })).toBe('With this move your house gets or loses: −3 to +4 points. They still choose something then.');
+  expect(ticketSays({ by: [-5, -5, -1], who: 'you', if: 'you' })).toBe('If you win this trick, your house loses 1 to 5 points. It hangs on the cat that meets yours.');
+  expect(ticketSays({ by: [1, 1, 1], who: 'foe', kind: 'better' })).toBe('With this move their cats are 1 better.');
+});
+
+it('says in words how many of theirs a cat beats', () => {
+  expect(rivalsSay([['a', 3, true], ['b', 9, false], ['c', 1, false]], false)).toBe('Your cat beats 2 of the 3 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', null, null], ['c', 1, false]], true)).toBe('Your cat beats 1 to 2 of the 3 cats that may lie under the blanket.');
+  expect(rivalsSay([['a', 3, false], ['b', 9, false]], false)).toBe('Your cat beats all of the 2 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', 9, true]], false)).toBe('Your cat beats none of the 2 cats they may answer with.');
+  expect(([false, null, true] as const).map((b) => rivalsSay([['a', 3, b]], false).slice(0, 18))).toEqual(['Your cat beats the', 'Your cat may beat ', 'Your cat loses to ']);
 });
