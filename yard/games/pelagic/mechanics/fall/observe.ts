@@ -123,8 +123,8 @@ function roomsOf(es: EncSim, key: string, tier: number): number {
   return Number(at[1] ?? 0);
 }
 /** What a card does as it joins, of one kind each: one that comes young does it once it is grown. */
-export type JoinDeed = "strike" | "grow" | "stings" | "calls" | "again";
-const JOIN_DEEDS: readonly (readonly [string, JoinDeed])[] = [["strike", "strike"], ["strike_all", "strike"], ["fight", "strike"], ["growall", "grow"], ["cash", "stings"], ["takekin", "calls"], ["rejoin_all", "again"]];
+export type JoinDeed = "strike" | "grow" | "stings" | "calls" | "again" | "food";
+const JOIN_DEEDS: readonly (readonly [string, JoinDeed])[] = [["strike", "strike"], ["strike_all", "strike"], ["fight", "strike"], ["growall", "grow"], ["cash", "stings"], ["takekin", "calls"], ["rejoin_all", "again"], ["drop", "food"]];
 function joinDeed(es: EncSim, key: string, tier: number): JoinDeed | null {
   const lines = wordsOf(es.game, key, tier).on.joins ?? [];
   return JOIN_DEEDS.find(([verb]) => lines.some((l) => l.calls.has(verb)))?.[1] ?? null;

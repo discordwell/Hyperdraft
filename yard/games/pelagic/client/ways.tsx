@@ -48,7 +48,7 @@ function Cost(props: { readonly cost: ManaCost; readonly size: number }) {
   );
 }
 
-const DEED: Readonly<Record<JoinDeed, GlyphName>> = { strike: "strike", grow: "grow", stings: "stung", calls: "crowd", again: "round" };
+const DEED: Readonly<Record<JoinDeed, GlyphName>> = { strike: "strike", grow: "grow", stings: "stung", calls: "crowd", again: "round", food: "fall" };
 
 function Bubble(props: { readonly way: Way; readonly card: string; readonly view: HandView; readonly rect: Rect; readonly over: boolean }) {
   const { view, rect, way } = props;

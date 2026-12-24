@@ -269,8 +269,8 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, eats nothing, or there is nothing to eat; and never where it may act", () => {
-    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
+  it("is told why: it is new, tired, eats nothing, or there is nothing to eat; and never where it may act", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word. A tired one still did (2026-12-24), or was told of food it could not have eaten.
     const met = new Map<string, number>();
     for (const s of turns.filter((_, i) => i % 5 === 0)) {
       const { b, u } = at(modelOf(s));
@@ -284,17 +284,18 @@ describe("a fish held where it may not act", () => {
           expect(why, `${f.name} ${where}`).toBe(want);
           if (want !== null) met.set(want, (met.get(want) ?? 0) + 1);
         };
-        no(say({ x: u.zone.cx, y: u.zone.cy }), f.fresh ? "new" : null, "over the attack");
+        const idle = f.fresh ? "new" : f.tapped ? "tired" : null;
+        no(say({ x: u.zone.cx, y: u.zone.cy }), idle, "over the attack");
         const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" });
-        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
+        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : (idle ?? (feeds ? null : "empty")), "over the seabed");
         no(say(u.wait), null, "behind Maren");
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
-          no(say(p), null, "before a strike");
+          if (!f.tapped) no(say(p), null, "before a strike");
         }
       }
     }
-    for (const why of ["never", "new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["never", "new", "tired", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {
@@ -352,6 +353,25 @@ describe("a fish held where it may not act", () => {
     expect(live.said()?.text).toBe("It is new: it can rise from your next turn");
     live.drop(true);
     live.leave();
+  });
+
+  it("says it over the hand of one that has no Rise, and of a tired one before a strike", () => {
+    // Regression (2026-12-24, by mouse): a Rockfish dragged down into the hand swam back without a word, and so did a tired one led before a strike.
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready))!;
+    const { b: real, u } = at(modelOf(s));
+    const kin = { ref: 77, foe: 77, fig: "e77", amount: 2, times: 1, flags: [], comes: true, lands: 2, reaches: 2, guards: [], hidden: false, tapped: false } as unknown as Board["lanes"][number];
+    const id = real.fish.find((x) => !x.fresh)!.id;
+    const b: Board = { ...real, fish: real.fish.map((f) => (f.id === id ? { ...f, rise: null, tapped: true, order: { kind: "w" } } : f)), kin: [{ ...(real.kin[0] ?? spare), uid: 77, fig: "e77", does: "strike", tapped: false, holds: null } as Board["kin"][number]], lanes: [kin] };
+    live.show(b, u, (_, o) => o.kind === "w", (_, place) => place);
+    live.scene!.settle();
+    const way = live.scene!.lanes.get(77)!.way.way;
+    for (const [to, why] of [[{ x: u.food.x - 80, y: u.H + 70 }, REFUSED.stays], [along(way, way.len * 0.4), REFUSED.tired]] as const) {
+      live.take(id, null, { touch: false, stuck: false });
+      live.carry(to);
+      expect(live.drop()?.order).toEqual({ kind: "w" });
+      expect(live.said()?.text).toBe(why);
+      live.leave();
+    }
   });
 
   it("goes as the fish is led away, however long it was held there, and with the next press once it is let go", async () => {
