@@ -7,9 +7,11 @@ import { describe, expect, it } from "vitest";
 import type { DesignBox, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FACE_LEAST } from "../faces.ts";
 import { PLATE, benchLay, leverAt, plateNeeds, shopLay } from "../near.ts";
+import { NEAR_CSS, STILL_CSS } from "../near-css.ts";
 import { PHONE_GRID, TAP, inside, least, meets } from "../phone/rect.tsx";
 import type { Model } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
+import { CLOPPER_SIGN } from "../station-cuts.ts";
 import { wayKeys, wayOn } from "../way.tsx";
 import { FITTINGS, PHONES, boxAt, drawnAt } from "./page-at.tsx";
 
@@ -63,6 +65,29 @@ describe("the way on", () => {
     const { model } = drawnAt("shop-remove", DESK, "desk");
     expect(wayKeys({ key: "Enter" } as KeyboardEvent, model, () => expect.unreachable())).toBe(false);
     expect(wayOn(drawnAt("run-ways", DESK, "desk").model)).toBeNull();
+  });
+});
+
+describe("with the motion off", () => {
+  const still = (motion: "lively" | "reduced") => drawnAt("reward", DESK, "desk", "mouse", (store) => store.setSettings({ motion })).markup.includes(STILL_CSS);
+  // Regression (the look at the wagon, 2026-12-23): his car slid 90 px back as the lever was pointed at.
+  it("what the lever leaves stands back at once, and what a pointer brings forward is there", () => {
+    expect([still("reduced"), still("lively")]).toEqual([true, false]);
+    const slides = NEAR_CSS.split("\n").filter((rule) => /transition: (translate|scale)/.test(rule)).map((rule) => rule.slice(0, rule.indexOf(" {")));
+    expect(slides.length).toBeGreaterThan(2);
+    // The station's two ways are things to press as well.
+    for (const on of slides) expect(STILL_CSS).toContain(on.replace('="way"', ""));
+  });
+});
+
+describe("money", () => {
+  // Asked for (the owner, 2026-12-23): one sign for it everywhere, her Clopper card.
+  it.each([["shop", 5], ["reward", 0], ["shop-remove", 1]] as const)("has one sign, her card, in the bar and at all it buys and pays: %s", (frame, least) => {
+    const { markup } = drawnAt(frame, DESK, "desk");
+    const signs = markup.match(/<svg[^>]*data-glyph="gold".*?<\/svg>/gs) ?? [];
+    expect(signs.length).toBeGreaterThanOrEqual(least);
+    for (const sign of signs) expect(sign).toContain(CLOPPER_SIGN.of);
+    expect(markup.split(CLOPPER_SIGN.of).length - 1).toBe(signs.length + 1);
   });
 });
 
