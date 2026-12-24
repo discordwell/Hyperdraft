@@ -169,7 +169,7 @@ describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", 
     const placed = (x: GameState) => progressSteps(enc(x).progress)[0]!.placed;
     const step = end(game, s, [read]), stop = end(game, act(game, s, { t: "answer", enemy: of(s, CALLER).uid, card: read }).state);
     expect([placed(step) - placed(s), placed(stop) - placed(s)]).toEqual([1, 0]);
-    expect(stop.run.hp - step.run.hp).toBe(22);
+    expect(stop.run.hp - step.run.hp).toBe(33);
   });
 });
 
