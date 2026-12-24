@@ -120,7 +120,7 @@ const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]]
   ["The Melk", of("melk")],
   ["The Bitaxi", of("bitaxi")],
   ["The Lishanist Court", [...of("court"), ["absolute", "The last ship is met"]]],
-  ["Her body", [["breath", "Breath"], ["heart", "Heart"], ["rush", "An open wound, with each beat"], ["groan", "She stretches"], ["wound", "A wound opens"], ["deep", "A blow that drives her down"], ["knocks", "Her wrist is struck aside"], ["shut", "Held shut"], ["seal", "Sealed"], ["brace", "Holds her breath"], ["eat", "Feeds on a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
+  ["Her body", [["breath", "Breath"], ["breath.out", "She lets go of a breath she has held"], ["heart", "Heart"], ["rush", "An open wound, with each beat"], ["groan", "She stretches"], ["wound", "A wound opens"], ["deep", "A blow that drives her down"], ["knocks", "Her wrist is struck aside"], ["shut", "Held shut"], ["seal", "Sealed"], ["brace", "Holds her breath"], ["eat", "Feeds on a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
   ["Containers", [["leaves", "One leaves its rack"], ["rack", "One goes onto its rack"], ["burst", "One bursts"]]],
   ["The radio", [["radio", "Somebody is on it"], ["word", "One word"], ["day", "A light goes out"]]],
   ["The page", [["take", "Taken up"], ["lay", "Laid down, pressed"], ["undo", "Undo"], ["choice", "A choice"], ["no", "No"]]],

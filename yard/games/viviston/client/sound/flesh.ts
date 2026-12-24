@@ -161,6 +161,14 @@ function blunt(b: Bench, f: number, out: AudioNode): AudioNode {
   return g;
 }
 
+/** It goes out of her, from `at` on: a wind, and under it the wall of her that gives. */
+function goesOut(b: Bench, at: number, s: number, g: AudioNode): void {
+  const of = (all: Points): Points => all.map(([t, v]) => [at + t * s, v] as const);
+  gust(b, of([[0, 0], [0.75, 0.7], [1.65, 0.45], [3.55, 0]]), "bandpass", of([[0.05, 480], [1.05, 310], [3.45, 140]]), 0.8, g);
+  gust(b, of([[0.05, 0], [0.95, 0.3], [3.05, 0]]), "lowpass", 150, 0.7, g);
+  moan(b, of([[0.1, 46], [1.05, 43], [3.25, 38]]), of([[0.1, 0], [1.05, 0.36], [2.05, 0.22], [3.25, 0]]), [[110, 1.5, 0.4], [270, 2, 1], [640, 3, 0.4]], g, 0.04);
+}
+
 export const FLESH = {
   /** One breath, in and out. It takes a while: there is a great deal of it. */
   breath: {
@@ -173,10 +181,13 @@ export const FLESH = {
       gust(b, [[0.2, 0], [1.9 * s, 0.07], [2.5 * s, 0]], "bandpass", [[0.2, 900], [2.4, 1500]], 1.4, g);
       // Ribs that open for it.
       stretch(b, 0.5 * s, 1.6 * s, [[0, 120], [1.6, 175]], [[0, 4], [0.9, 15], [1.6, 5]], 0.12, g);
-      gust(b, [[2.95 * s, 0], [3.7 * s, 0.7], [4.6 * s, 0.45], [6.5 * s, 0]], "bandpass", [[3, 480], [4, 310], [6.4, 140]], 0.8, g);
-      gust(b, [[3.0 * s, 0], [3.9 * s, 0.3], [6 * s, 0]], "lowpass", 150, 0.7, g);
-      moan(b, [[3.05 * s, 46], [4, 43], [6.2 * s, 38]], [[3.05 * s, 0], [4, 0.36], [5, 0.22], [6.2 * s, 0]], [[110, 1.5, 0.4], [270, 2, 1], [640, 3, 0.4]], g, 0.04);
+      goesOut(b, 2.95 * s, s, g);
     },
+  },
+  /** She lets go of a breath she has held: on her way she holds it until the last light that goes out is dark (heard.ts; asked for so, 2026-12-24). */
+  "breath.out": {
+    bus: "effects", takes: 2, ms: 3900, level: -10,
+    draw: (b, take, out) => { const g = b.gain(1, out); g.connect(inside(b, 0.5, out)); goesOut(b, 0, take === 0 ? 1 : 0.9, g); },
   },
   /** One beat, from inside. `blood` asks for it, sooner and louder the less she has. */
   heart: {
