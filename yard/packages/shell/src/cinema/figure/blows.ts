@@ -75,6 +75,9 @@ export type Blow = {
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
 const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
 
+/** On something as high as her knees, leant back a little. */
+const SEATED: Pose = { hips: { ahead: -0.1, down: 0.2, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
+
 /** He waits for his cue with his boards wide open before him. */
 const AGAPE = { pose: { hips: { ahead: -0.03, down: 0.045, faces: 46 }, trunk: { bent: -9, turned: -4 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.15), hand: hand(26, 0.82), holds: 44, other: hand(-30, 0.8) }, open: 70 } as const satisfies Blow["waits"];
 
@@ -273,6 +276,11 @@ export const BLOWS = {
     hangs: { trunk: { bent: 10 }, head: { down: 20 } },
     ends: "nothing", frees: true, face: "bare",
     waits: { pose: { hips: { ahead: 0, down: -0.036, faces: 58 }, trunk: { bent: 7, turned: 0 }, head: { faces: 46, down: 34 }, front: foot(0, 44), back: foot(0, 52), hand: hand(-94, 0.98), holds: 0, other: hand(-88, 0.98), rides: { ahead: 0, up: -0.014, tips: -3 }, grips: { hand: 0.42, other: 0.4 } }, open: 0, keeps: true },
+  },
+  /** She sits, as high as her knees, her shins hanging before it and one hand open in her lap; no blow, only a way to be where nobody fights. */
+  seated: {
+    drawn: SEATED, lands: SEATED, hangs: {}, ends: "nothing", face: "warm",
+    waits: { pose: SEATED, open: 0, keeps: true },
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {

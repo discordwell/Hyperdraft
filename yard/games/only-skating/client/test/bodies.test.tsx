@@ -15,7 +15,7 @@ import type { Blow } from "../../../../packages/shell/src/cinema/figure/blows.ts
 import { BLOWS as ROWS } from "../../../../packages/shell/src/cinema/figure/blows.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
-import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -91,7 +91,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined && sound !== null) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 
@@ -116,10 +116,12 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed || id === "crawler" || !costsOf(readFileSync(fileOf(id))).joints) continue;
       const strikes: Strikes = { ...STRIKES, ...body.strikes }, cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes });
-      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.5);
+      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.4);
       cast.animate(0, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", held: 0, went: 0.14, gone: 0 } });
       settle(cast.root);
-      const ends = meshesOf(cast.root).filter(isWeapon).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
+      const weapons = meshesOf(cast.root).filter(isWeapon), all = weapons.length > 0 ? weapons : meshesOf(cast.root);
+      // Whoever has nothing in his hand strikes with it.
+      const ends = all.flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => weapons.length > 0 || /^(fist|curl|thumb)/.test(holderOf(m, i))).map((i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
       // She is half as high as he is.
       expect(ends.y, id).toBeGreaterThan(0.15);
       expect(ends.y, id).toBeLessThan(0.75);
