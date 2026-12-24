@@ -74,7 +74,7 @@ import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
 import { ridesNext } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
-import { marksAt } from "../mechanics/train/marks.ts";
+import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
 import { playsNow } from "../mechanics/train/plays-now.ts";
 import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -335,6 +335,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     ...(took.length === 0 ? {} : { took }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };
+  // A turn played out keeps the page on this fight till it has, while the next turn's cards are dealt and can be picked up:
+  // one of those is not in this hand, and nothing is said of it played here. Regression (played on a phone, 2026-12-24):
+  // every END TURN stopped the page.
+  const { hand } = s.inner.screen.enc.piles;
+  const inHand = (card: number): boolean => hand.some((h) => (h.uid as number) === card);
   // Any other end of the turn (a card held over a carriage, a foe or the ground), and what a card held is about there, is
   // read when the page asks for it, from this state.
   keepAhead(fight, {
@@ -342,8 +347,8 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     read: (w) => readEnd(g, s.inner, w),
     lever: (held) => leverAfter(g, s.inner, held),
     shuts: (key) => shutAfter(g, s.inner, key),
-    marks: ({ card, on, foe }) => marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null),
-    idle: (card) => idleNow(g, s.inner, card as CardUid),
+    marks: ({ card, on, foe }) => (on === null && !inHand(card) ? NO_MARKS : marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null)),
+    idle: (card) => (inHand(card) ? idleNow(g, s.inner, card as CardUid) : null),
     lines: (held) => linesAfter(g, s.inner, held),
   });
   return fight;

@@ -24,8 +24,8 @@ export type Sits = "boarder" | "rest" | "drag";
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
-  /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. */
-  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean } | null;
+  /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. `paid`: the energy it took, which taking it back returns. */
+  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; readonly paid: number } | null;
   readonly boarded: boolean;
   readonly sits: Sits | null;
   readonly chip: string;
@@ -138,7 +138,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       // A foe felled by a card climbs onto one laid the same turn (forecast.ts `arrives`), which then couples and does nothing.
       const sits: Sits | null = l !== undefined && boarded && !(coupledOn !== null && holdsNow(coupledOn, "worksBoarded")) ? "boarder" : null;
       const chip = l === undefined ? "empty" : sits !== null ? `Sits out: ${SITS[sits]}.` : ((c === undefined ? null : doesNow(game, coupledOn, l.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
