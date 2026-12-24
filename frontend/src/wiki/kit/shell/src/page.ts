@@ -52,6 +52,8 @@ export const ATTR = {
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
+  /** The next page's faces, set in their sizes ahead of it where nobody sees them (ui/card/FacesAhead.tsx): no cards of this page. */
+  facesAhead: "data-faces-ahead",
   /** The element a zone's cards are drawn in, by the zone's name: where a card's flight starts or lands. */
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
