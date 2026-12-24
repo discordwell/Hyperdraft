@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Ask the wiki which card to take first', at: '2026-12-24T11:02:06Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'The blow that ends a duel splits the ground', at: '2026-12-24T09:31:00Z' } },
+    news: { said: 'Ask the wiki how to use a trap', at: '2026-12-24T11:09:51Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'The Builder holds up better against monsters', at: '2026-12-24T10:40:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
