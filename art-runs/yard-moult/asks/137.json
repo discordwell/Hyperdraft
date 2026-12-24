@@ -1,0 +1,119 @@
+[
+ {
+  "out": "../book/card/setting.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/card/plate.png"
+  ],
+  "prompt": "Seen from the front, very close, at the height of the chest. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for the make of her blue shell; its position and its composition are not to be copied. What it is: Shell that has hardened overnight. One broad blue breastplate fills the picture and is cut off by the left, the right and the lower edge. It is deep, dark ultramarine and thick, with only its rim at the collar still pale slate blue, as it was yesterday. In the middle an iron boathook has been driven against it from the right: the hook has snapped off and stands bent flat on the plate, which has not a scratch, and the bare broken end of the pole, held by two brown insect hands in short sleeves, stops a hand's breadth away. The broken pole against the whole plate is what is seen first. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/backswing.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/thumb-splitter.png"
+  ],
+  "prompt": "Seen from the side, close to, from the hip to the crown of the head. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for the make and the folded arm of the big insect; its position is not to be copied either. What it is: She is inside its reach. On the right a mantis shrimp as big as a wardrobe, cut off by the right and the upper edge, has its great clubbed arm folded right back behind its shoulder for a blow. On the left Gunnora, bare to a cream linen shirt and without any shell but the great blue claw, has stepped in under that arm, so near that her shoulder leans on its chest, and has the claw shut round the joint of the folded arm. The folded arm and the claw that holds it make one strong shape in the middle. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/newone.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Seen from above, close to, over a stone slab. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. What it is: The new claw beside the old one. On a pale stone slab, which is cut off by three edges, lie two great claws side by side, nothing else. The left one is on her arm, which comes in from the lower left in a rolled cream sleeve: it is wet, smooth, pale verdigris and cream, and half as big again. The right one is the old one, empty, dull slate blue, chipped along its teeth, lying on its side with a frayed edge where the arm was. That the new one is bigger is what is seen first. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/twomoves.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/stag.png"
+  ],
+  "prompt": "Seen from behind and above, over the shoulder of a huge beetle. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for the make of the stag beetle; its position is not to be copied either. What it is: The dark umber shoulder and one raised foreleg of a stag beetle that has reared up fill the right and the upper part of the picture and are cut off by both edges. Below, small between its foreleg and its great antler jaw, stands Gunnora in her blue shell with her feet apart, both arms spread wide and her chin up, and waves it on with the fingers of her small hand. Her face looks straight up at it, bored. The large dark curve above and the small blue figure with open arms below are all there is. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/missedme.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/hornet/rest.png"
+  ],
+  "prompt": "Seen from the front, from the knee to the crown of the head. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for the colour and the make of the sting and the leg; its position is not to be copied either. What it is: It went past her. On the left Gunnora stands in a cream shirt and an open umber waistcoat, without any shell, her small hand and her great claw on her hips, and looks out of the corner of her eye, without moving her head, at the thing beside her ear. That is an ochre and umber hornet's sting as long as her arm: it has come from the right, cut off by the right edge, and stuck fast in a thick green-grey wooden post right behind her, a finger's breadth from her brown-grey curls. The straight sting across the picture at the height of her eyes is seen first. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/plenty.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Seen from the far end of a long table, at the height of the table. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. What it is: One arm does the work of four. At the head of a long inn table sits Gunnora, broad, in a cream shirt; three of its sleeves are empty and pinned up neatly, and with the one arm she has, the great blue claw, she cuts a loaf as big as a cushion. The loaf and the claw are the middle of the picture and by far its largest things. Four hands of different people reach in from the left, the right and the lower edge, each with an empty wooden plate, and are cut off there. The table runs out of the picture below. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/windback.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/slater/rest.png"
+  ],
+  "prompt": "Seen from the side, close to, a little from below. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for the make of the woodlouse; its position is not to be copied either. What it is: She has a sit down. Gunnora, in a cream shirt and bare arms, sits on the edge of her own empty blue breastplate, which lies on its back like an upturned boat and is cut off by the left and the lower edge. Her elbows are on her knees, her cheeks are round and she blows out her breath with her eyes shut. Behind her on the right waits a grey woodlouse as big as an ox, cut off by the right edge, with its feelers laid back, and looks at her patiently. The blue shell and the cream figure on it are seen first. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/attention.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/foe/sexton.png",
+   "../book/foe/pismire/rest.png"
+  ],
+  "prompt": "Seen from a little above, across a room. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND and the THIRD reference pictures are only for the make of a burying beetle and of an ant; their positions are not to be copied. What it is: They have all smelled the same thing. Four insects in plain working clothes stand at four jobs, large, close together and each cut off by one edge: a burying beetle with a spade in a hole, an ant sharpening a knife, a fat chinch with a spoon before a bowl, an earwig bent over one pale egg. Each has stopped in the middle of it, and all four have turned their heads and their long feelers to the left, to the same point outside the picture. The eight feelers, all parallel like grass in wind, are what is seen first. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/scraps.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Seen from the front, close to, at the height of a man. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. What it is: A suit made of what was left over. Strips and half-plates of blue fluted shell, no two alike in width and all with a cut edge of ochre, are tied with thick cord to an upright broomstick, one above the other, so that they make something like a narrow man with one shoulder; one boot stands under it. It fills the middle and is cut off by the upper and the lower edge. From behind its one shoulder on the right looks half of Gunnora's face, one eye and her curls, to see whether it holds. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/second.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/hero/soft.png"
+  ],
+  "prompt": "Seen from behind her, close to, from the thigh to the crown of the head. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for how she looks without her shell; its position is not to be copied either. What it is: She is going back in. Her old blue shell stands with its back to us, split open from the collar to the belt, and Gunnora, in a cream shirt, is half inside it again: one leg and one shoulder are in, and with both hands, one small and one great claw, she pulls the two halves of the split shut behind her. She looks back over her shoulder to the right with wide eyes, where the dark umber end of something enormous, a single hooked foot as tall as she is, leans into the picture and is cut off by the right and the upper edge. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/hole.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/sir-aubrey.png"
+  ],
+  "prompt": "Seen from the side, close to, from the belt to the crown of the head. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for who she is and how she is made: her face, her hair, her great claw, her blue shell. Its position and its composition are not to be copied. The THIRD is only for the dress and the make of the lord; its position is not to be copied either. What it is: He has hold of nobody. On the right a thin lord with a powdered wig and a long hooked forearm, cut off by the right edge, has run his arm up to the elbow through the breast of a blue suit of shell. The suit is empty: through the hole and the open collar one sees its green lining and nothing else. On the left behind it stands Gunnora in her cream shirt, already out of it, her arms folded, and looks at him over the empty collar. He looks into the hole. The arm through the empty shell is the middle of the picture. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ }
+]
