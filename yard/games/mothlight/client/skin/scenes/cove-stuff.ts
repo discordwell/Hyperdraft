@@ -276,20 +276,24 @@ export class Heap {
     const m = new THREE.Mesh(g, material);
     m.castShadow = casts;
     m.receiveShadow = true;
-    if (casts && this.index.length > 900) {
-      // Its shadow is thrown by a coarser shape of the same points: nobody sees more in it.
-      const fine = this.index.length, shade = coarser(this.at, this.index, 0.08);
-      g.setIndex([...this.index, ...shade]);
-      g.setDrawRange(0, fine);
-      m.onBeforeShadow = () => g.setDrawRange(fine, shade.length);
-      m.onAfterShadow = () => g.setDrawRange(0, fine);
-    }
+    if (casts) throwsLess(m, 0.1);
     return m;
   }
 }
 
+/** Has the shadow of a shape thrown by a coarser one of the same points: nobody sees more in it. */
+export function throwsLess(m: THREE.Mesh, cell: number): void {
+  const g = m.geometry, p = g.getAttribute("position"), index = Array.from(g.index?.array ?? { length: p.count }, (i, k) => i ?? k), fine = index.length;
+  if (fine < 900) return;
+  const shade = coarser(p.array, index, cell);
+  g.setIndex([...index, ...shade]);
+  g.setDrawRange(0, fine);
+  m.onBeforeShadow = () => g.setDrawRange(fine, shade.length);
+  m.onAfterShadow = () => g.setDrawRange(0, fine);
+}
+
 /** The triangles that are left where all points of a cell are one point. */
-function coarser(at: readonly number[], index: readonly number[], cell: number): number[] {
+function coarser(at: ArrayLike<number>, index: readonly number[], cell: number): number[] {
   const known = new Map<number, number>(), of = new Int32Array(at.length / 3), out: number[] = [], had = new Set<number>(), step = (x: number) => Math.round(x / cell) + 512;
   times(of.length, (i) => {
     const key = (step(at[i * 3]!) * 1024 + step(at[i * 3 + 1]!)) * 1024 + step(at[i * 3 + 2]!), first = known.get(key);

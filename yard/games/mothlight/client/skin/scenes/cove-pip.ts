@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { makePip } from "../pip.ts";
 import type { Now, Seats } from "./cove.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
-import { PI, edged, max, mix, ramp, sin } from "./cove-stuff.ts";
+import { PI, edged, max, mix, ramp, sin, throwsLess } from "./cove-stuff.ts";
 
 /** How he holds himself: his head nods and tilts, each wing folds back and is raised, each leg goes forward and out, and his two arms point some way, as he himself sees it. */
 type Pose = { readonly nod: number; readonly tilt: number; readonly look: number; readonly wings: readonly [number, number]; readonly up: number; readonly legs: readonly [number, number]; readonly arm: V3; readonly hand: V3; readonly eyes: number; readonly beat: number };
@@ -35,6 +35,7 @@ export function makeGuest(light: Light, seats: Seats, needle: THREE.Object3D) {
     // His eyes and buttons throw none that is seen.
     o.geometry.computeBoundingSphere();
     o.castShadow = o.geometry.boundingSphere!.radius > 0.09;
+    if (o.castShadow) throwsLess(o, 0.05);
     edged(o.material as THREE.Material, light, j.wings.some((w) => w.children[0] === o) ? 0.5 : 0);
   });
   j.hand.add(needle);

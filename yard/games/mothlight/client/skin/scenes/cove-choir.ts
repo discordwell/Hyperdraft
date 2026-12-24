@@ -70,7 +70,8 @@ function nave({ far, light }: Making): void {
     for (const [gx, z] of [[3.45, -3.4], [2.9, -6]] as const) { const x = over(gx, z); heap.limb({ ...stone, color: "#8086a6" }, [[s * x, 4.2, z], [s * x * 0.93, 5.2, z], [s * x * 0.66, 6.2, z], [s * x * 0.3, 6.9, z], [0, 7.2, z]], 0.17, 30, 8); }
     heap.sheet({ ...stone, color: "#5d6286", under: "#2b2f4c", of: "ground" }, 1, 1, (u, v): V3 => [s * over(4.7, -3.4 - 4 * u) * 1.02, mix(8, -0.4, v), mix(-1.5, -7.7, u)], (_x, y, z) => [z, y, 0.4]);
   }
-  far.add(heap.mesh(makeStuff(light, { ground: COURSES })));
+  // It stands round the lamp, and has nothing behind it that its shadow would fall on.
+  far.add(heap.mesh(makeStuff(light, { ground: COURSES }), false));
 }
 
 /** What is dry of the floor: flags laid in rows, their edge broken. */
@@ -96,7 +97,7 @@ function floors({ bed, lamp, bench, light, roll }: Making): void {
   b.turned(flag, [[1.12, -0.2], [1.12, 0.09], [1.09, 0.12], [0.86, 0.125], [0.85, 0.22], [0.82, 0.25], [0, 0.25]], -0.05, 0, -0.5, 56);
   for (const [r, w, color] of [[0.73, 0.05, "#3f7f86"], [0.62, 0.025, "#c9a35c"], [0.42, 0.13, "#355f80"], [0.2, 0.1, "#c9a35c"]] as const) b.turned({ color, under: "#27405a", of: "stone", rough: 0.42 }, [[r + w, 0.2515], [r + w - 0.004, 0.256], [r, 0.256]], -0.05, 0, -0.5, 48);
   times(16, (i) => { const t = (i / 16) * TAU; b.limb({ color: "#4a444c", rough: 1 }, [[-0.05 + 0.87 * cos(t), 0.127, -0.5 + 0.87 * sin(t)], [-0.05 + 1.09 * cos(t), 0.124, -0.5 + 1.09 * sin(t)]], 0.005, 2, 4); });
-  bed.add(a.mesh(stuff)); lamp.add(b.mesh(stuff)); bench.add(c.mesh(stuff));
+  bed.add(a.mesh(stuff, false)); lamp.add(b.mesh(stuff, false)); bench.add(c.mesh(stuff, false));
 }
 
 const hull = (it: Making): void => hullAt(it, [0.08, 0.37, -0.36], [0.3, 0.2, -0.01], "#4f4a92");
