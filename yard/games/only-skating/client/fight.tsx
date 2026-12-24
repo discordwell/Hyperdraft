@@ -508,13 +508,18 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     const { roped, ropedOff = "grind" } = mech.line.marks;
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
-    const ban = bare ? undefined : m.bans.find((b) => b.kind === kind);
-    if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` };
-    // Done twice, it is only the first time that scores nothing (`brings.ts`).
-    if (!bare && m.hush?.next === true && (mech.line.brings[String(h.uid)]?.goes ?? 1) === 1) return { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." };
-    if (!bare && m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` };
+    // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
-    if (!bare && stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
+    const ban = m.bans.find((b) => b.kind === kind);
+    const hits: Stamp | null = bare ? null
+      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` }
+      : m.long?.left === 0 ? { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` } : null;
+    const nothing: Stamp | null = bare ? null
+      // Done twice, it is only the first time that scores nothing (`brings.ts`).
+      : m.hush?.next === true && (mech.line.brings[String(h.uid)]?.goes ?? 1) === 1 ? { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." }
+      : stale !== null && kind === stale ? { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` } : null;
+    if (hits !== null && nothing !== null) return { ...hits, line: `${hits.line} ${nothing.line}`, nothing: true };
+    if ((hits ?? nothing) !== null) return hits ?? nothing;
   }
   const now = mech.line.brings[String(h.uid)];
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
