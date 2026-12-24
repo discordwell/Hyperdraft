@@ -3,11 +3,10 @@
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
 // room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
-// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf names nobody, where one more of the kind
-// at once was too many, and in Crawlers, where it was too many on turn two, it comes on turn four. The Lamp-thief
-// has a Lamp-eater after his Hound, on turn three: it comes for the lights in his sack and creeps in before it strikes (as
-// asked, 2026-12-23). The page names each from the first turn on (course/joins.ts). He comes in after the Work and stands
-// all of his first turn, turn two but there, with his move in sight. He is the fight's own: it ends once he has fallen too.
+// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf and Crawlers name nobody, where one more
+// of the kind was too many. The Lamp-thief has a Lamp-eater beside his Hound: it comes for the lights in his sack and creeps
+// in before it strikes (as asked, 2026-12-23). The page names each from the first turn on (course/joins.ts). He comes in after
+// the Work and stands all of his first turn with his move in sight. He is the fight's own: it ends once he has fallen too.
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 
@@ -18,3 +17,10 @@ import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 export const HARD_SAYS = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
 
 export const second = (enemies: readonly EnemySlot[], turn = 2): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn, afterTurnEnd: true });
+
+/**
+ * On Hard a wave with a turn of its own comes a turn sooner and does nothing that turn, so it is seen first and its blows keep
+ * their turns (2026-12-24, as asked: "one who joins later never strikes in the turn he comes"). For a wave of turn three or
+ * later: who comes on turn two would come on turn one (test/comes-in.test.ts names those).
+ */
+export const sooner = (turn: number): Pick<WaveDef, "hardTurn" | "hardLate"> => ({ hardTurn: turn - 1, hardLate: true });

@@ -395,9 +395,12 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
+/** What the shell's rarity corner is sized by: a face's width, and on one wider than tall its height, or the mark of a card three places wide stood as large as a third of it. */
+const cornerBy = (w: number, h: number): number => Math.min(w, h);
+
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
-export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
-  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined, h = w): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, cornerBy(w, h));
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
@@ -1226,7 +1229,7 @@ function ShellCard(props: CardProps) {
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={cornerBy(w, h)} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const costNow =
@@ -1285,7 +1288,7 @@ function ShellCard(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>

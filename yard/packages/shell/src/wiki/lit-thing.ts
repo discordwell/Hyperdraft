@@ -24,6 +24,8 @@ export type LitThing = {
   readonly zone?: string;
   /** Whose it is in the fight, a figure's id: "e2". */
   readonly who?: string;
+  /** It is a stop of the run's map: all of it is its sign, so no name is written over it, not its own either. */
+  readonly stop?: true;
   /** The head it stands under where the page is read as a list: "Yours", "Theirs". Absent: with the hand, with what is laid or with the rest, by what it is. */
   readonly under?: string;
   /** It is a sign of what that figure means to do, which the game says by itself (frame/state.ts `LitPage.over`). */

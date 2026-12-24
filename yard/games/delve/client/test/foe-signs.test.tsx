@@ -589,7 +589,7 @@ describe("the Great Digger on the page before Work", () => {
     const left = (at: number) => engine.observe(lay([pick!, at])).turn!.after.foes[0]!.hp;
     expect(left(0) - left(2)).toBeGreaterThan(0);
     const m = { obs: engine.observe(lay()), shown: null, view: null } as never;
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."], ["Breaks open next", undefined, "Great Digger goes under. Next turn block 2 breaks open, and it comes up there."]]);
   });
 
   // Regression (2026-12-23, seen in The Low Gallery): with a card picked up the 28 lay under the mark of the wall he throws down.

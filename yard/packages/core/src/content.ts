@@ -723,6 +723,12 @@ export type WaveDef = {
   readonly hardFromTheStart?: true;
   /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
   readonly hardTurn?: number;
+  /**
+   * On Hard, coming in on its turn, they sit that turn out as one just in does (rule 54), their next move over their heads.
+   * With `hardTurn` a turn sooner they are seen a whole turn before they do anything, and their moves keep their turns
+   * (delve, 2026-12-24). Whoever the cleared room brings in has sat out the turn it was cleared in, and sits out no other.
+   */
+  readonly hardLate?: true;
 };
 
 /**

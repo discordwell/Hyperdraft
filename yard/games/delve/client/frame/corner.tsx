@@ -20,6 +20,7 @@ import { mapStands } from "../grid.tsx";
 import { Cells } from "../painted.tsx";
 import type { Model } from "../shape.tsx";
 import { DRAWER } from "../shape.tsx";
+import { useSignPx } from "../sign-px.ts";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
 import { STONE, cornerFoot } from "./room.ts";
@@ -62,7 +63,7 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
 
 /** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
 function StopUndo() {
-  const snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
+  const sign = useSignPx(), phone = useForm() === "phone", snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
   // The shell hides UNDO over a drawer and over the wiki (its ui/Corner.tsx), and its stone goes with it.
   const covered = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) || snap.shell.drawer !== null;
   const at = (shown ?? obs)?.inner.screen.view;
@@ -71,7 +72,7 @@ function StopUndo() {
   return (
     <span style={covered ? { visibility: "hidden" } : {}}>
       <OnStone i={CORNER.length}>
-        <UndoButton style={{ ...LOOK, letterSpacing: 0 }} />
+        <UndoButton style={{ ...LOOK, letterSpacing: 0, fontSize: sign(phone ? 12 : 13) }} />
       </OnStone>
     </span>
   );

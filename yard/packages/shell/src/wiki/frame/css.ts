@@ -478,7 +478,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 [data-form="phone"] .wk-line { left: ${P.rail}px; height: ${P.line}px; padding: 7px calc(var(--corner-w, 0px) + 12px) 0 ${P.gut}px; gap: 10px; }
 ${SMALL} .wk-ask { height: 44px; padding: 0 12px; gap: 8px; } ${SMALL} .wk-prev { margin: 0 -12px; } ${SMALL} .wk-q, ${SMALL} .wk-ghost { font-size: 18px; } ${SMALL} .wk-ghost { left: 43px; }
 [data-form="phone"] .wk-leaf { left: ${P.rail}px; top: ${P.line}px; padding: 6px ${P.gut}px 40px; }
-${SMALL} .wk-tag { font-size: 13px; padding: 2px 6px; } ${SMALL} .wk-lit-foe .wk-tag { font-size: 14px; } ${SMALL} .wk-hold { display: none; }
+${SMALL} .wk-tag { font-size: 13px; padding: 2px 6px; width: max-content; max-width: 116px; white-space: normal; text-align: center; } ${SMALL} .wk-lit-foe .wk-tag { font-size: 14px; } ${SMALL} .wk-hold { display: none; }
 ${SMALL} .wk-peek { max-width: 340px; font-size: 16px; padding: 12px 14px; }
 ${SMALL} .wk-peek-c { max-width: 480px; display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / auto minmax(0, 260px); column-gap: 16px; } ${SMALL} .wk-peek-c > * { grid-column: 2; } ${SMALL} .wk-peek-c > .wk-pk-card { grid-area: 1 / 1 / span 5; margin: 0; } ${SMALL} .wk-peek h4 { font-size: calc(21px * var(--w-k)); } ${SMALL} .wk-go, ${SMALL} .wk-more-to { display: inline-flex; align-items: center; min-height: 44px; }
 ${SMALL} .wk-found, ${SMALL} .wk-found.wk-wide { left: ${P.rail}px; right: var(--w-right, 0px); top: ${P.line}px; bottom: 0; width: auto; max-width: none; max-height: none; display: block; overflow: auto; border-radius: 0; box-shadow: none; } ${SMALL} .wk-hits { columns: 2; padding: 8px; overflow: visible; }

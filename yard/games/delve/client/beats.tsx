@@ -20,13 +20,14 @@
 
 import type { CaseId, EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import { gameForRun } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, Log, OwnMove, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { game } from "../content/index.ts";
+import { lessonNext, lessonOf } from "../content/lesson.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { BREATHES } from "../mechanics/course/foes/toad.ts";
@@ -37,12 +38,14 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { ADDER_COMES, SLIDES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, NEXT_COMES, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { GAITS, walksAs } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
+import { onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -60,7 +63,8 @@ import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
-import { gainBeats, leftBeats } from "./taken.tsx";
+import { gainBeats, leftBeats, nightFalls } from "./taken.tsx";
+import { CUT, NIGHT_MORE } from "./first-night.ts";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
 import { gainedOf } from "./slice.tsx";
@@ -751,8 +755,14 @@ function lastStrike(block: Block<DelveEvent>): Of<"hit"> | undefined {
 }
 /** The fight is won with the fall a cue tells: `chimes` ms on he lies there, the chime is heard, the lamps flare and the hand goes down (2026-12-23). */
 const wonWith = (foe: number, chimes: number): Beat => ({ beat: "own", move: FIGHT_WON, who: foeFigure(foe), n: chimes, ms: 0 });
-/** The blow that fells the last of them ends the fight's music. */
-const lastBlow = (cue: EventCue, foe: number, at: At): readonly Beat[] => (isLast(cue, foe, at) ? [{ beat: "own", move: LAST_BLOW, who: foeFigure(foe), ms: 0 }] : []);
+/** The step of the lesson that is played, or null in any run. */
+const lessonAt = (at: At) => (at.obs == null ? null : lessonOf(at.obs.inner.run));
+/** The blow that fells the last of them ends the fight's music. In the lesson the next one walks in on it. */
+function lastBlow(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if (!isLast(cue, foe, at)) return [];
+  const step = lessonAt(at), comes: readonly Beat[] = step === null || lessonNext(step) === null ? [] : [{ beat: "sound", sound: "foe.arrive", after: NEXT_COMES.after }];
+  return [{ beat: "own", move: LAST_BLOW, who: foeFigure(foe), ms: 0 }, ...comes];
+}
 
 /** Her last health is gone: she goes down with the blow that takes it, on its own cue, or where no blow does, as she loses it; and she lies there. */
 function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
@@ -1107,11 +1117,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "walk":
       return walkBeats(at.level ?? "light");
     case "left":
-      return leftBeats(at.before, at.level ?? "light");
+      return leftBeats(at.before, at.level ?? "light", nightFalls(at.before, at.obs));
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
-      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light", nightFalls(at.before, at.obs)) : handedBeats(e, at);
     case "cardUpgraded":
       return raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
@@ -1143,12 +1153,13 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
       // The King comes out of his gate, or in his house from beyond the stage, and the first stamps of the fight wait for him. A press goes on to where he stands.
       if (isKing(e.def) && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: KING_COMES, ms: COMES.ms } }, { beat: "own", move: (e.def as string) === HOUSED ? HOUSE_COMES : KING_COMES, who: foeFigure(e.enemy), ms: 0 }, { beat: "hold", ms: COMES.ms, press: "ends" }];
+      if ((e.def as string) === ADDER && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: ADDER_COMES, ms: SLIDES.ms, waits: SLIDES.waits, behind: true } }];
       // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       if (HEAVES_UP.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "own", move: TOR_RISES, who: foeFigure(e.enemy), ms: HOLD.rises }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
-      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
+      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right", ...onPaws(e.def, e.enemy as unknown as number, at) }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
       const uid = e.enemy as unknown as number, ends = isLast(cue, uid, at);
@@ -1156,7 +1167,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== null) return [lastBeat(last), ...(ends ? [wonWith(uid, lastBeat(last).ms + HOLD.struck)] : [])];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
       const began = falls.how !== "flee" && wentDown(cue, uid), gone = began ? HOLD.struck : 0;
-      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
+      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, (lessonAt(at) !== null ? HOLD.struck : HOLD.chimes) - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
       const down = began ? [falls] : [falls, fall(uid, at)];
       const boss = bossOf(uid, at);
@@ -1171,9 +1182,12 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "turnStarted":
       return [{ beat: "turn", who: HERO }, ...houseLifts(at)];
     case "encounterStarted":
-      return [{ beat: "cut" }, ...bossNears(e.case, at)];
-    case "encounterEnded":
+      // The first night has fallen on the page before, and she stands where the fight has her: its picture stays, and what that took longer is not waited for again.
+      return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
     case "day":
+      // The night fell in her page's own time: nothing is left to cut to, and a press that ended it is not followed by a page that stands still.
+      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }];
+    case "encounterEnded":
     case "runEnded":
       return [{ beat: "cut" }];
     default:
@@ -1185,6 +1199,16 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 function houseLifts(at: At): readonly Beat[] {
   const house = "level" in at && at.level === "off" ? undefined : courseOf(at.obs ?? null)?.foes.find((f) => f.ask === "kinghouse" && (f.at ?? f.next) !== undefined);
   return house === undefined ? [] : [{ beat: "own", move: house.down === true ? HOUSE_DRAWS : HOUSE_LIFTS, who: foeFigure(house.uid), ms: 0 }];
+}
+
+/** Those on four legs that go heavily, however many there are, and those that never do. */
+const HEAVY: ReadonlySet<string> = new Set(["delve_bear", "delve_thaw", "delve_dam"]), LIGHT: ReadonlySet<string> = new Set(["delve_gnawer"]);
+/** One on four legs comes in on them (gaits.ts), and no two of a pair alike (2026-12-24, as asked: "first heavy and slow, second quicker and lower"). */
+function onPaws(def: string, uid: number, at: At): { readonly by?: OwnMove } {
+  if (("level" in at && at.level === "off") || !onFours(def) || BOSS_MOVES[def] !== undefined) return {};
+  const before = (at.view.inner.encounter?.enemies ?? []).filter((x) => (x.uid as unknown as number) < uid && onFours(standing(x.uid as unknown as number, at)?.id ?? "")).length;
+  const goes = LIGHT.has(def) || (!HEAVY.has(def) && before % 2 === 1) ? "quick" : "heavy", { ms, waits } = GAITS[goes];
+  return { by: { pose: walksAs(goes), ms, waits, behind: true } };
 }
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */
@@ -1268,7 +1292,7 @@ export const cues: CueTable<Shape> = {
 /** The pay of a fight won is heard as each piece of it lands (won.tsx `usePay`). */
 function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
   const from = paysAfter(beats), { before = null, obs } = at;
-  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from));
+  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from, lessonOf(obs.inner.run) !== null));
 }
 
 /** The signs of a blow a foe strikes beside its move, past her walls (course/foes `beside`). */

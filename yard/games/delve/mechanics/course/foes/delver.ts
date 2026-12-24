@@ -74,18 +74,25 @@ const biggest = ({ c }: FoeCtx): Built | undefined => c.built.filter((b) => b.at
 const underNext = (x: FoeCtx): number => biggest(x)?.at ?? Math.min(FIRST, x.c.len - 1);
 /** Whether he has broken out in this turn's Work, which was his move. */
 const isOut = (x: FoeCtx): boolean => struckInWork(x) !== undefined;
+/**
+ * The hole he goes back down in the turn he came up through it, on Hard and once after each Heave (2026-12-24, as asked: "the Digger on turns 2
+ * and 3"); undefined where he does not. Under her biggest pile again he threw down a second wall of hers, and a Hound bit through the gap: 48 in
+ * one replayed turn, with the same blow 29 so.
+ */
+const sameHole = (x: FoeCtx): number | undefined => (x.hard && isOut(x) && x.me.own!["again"] !== true ? Number(x.me.own!["hole"]) : undefined);
 
 export const kingsDelver: Foe = {
   ...delver,
   // 2026-12-23, as asked: "The words are behind the pointer: two sentences, about 30 words."
-  says: (_hard, _n, at) =>
-    at === undefined ? "Every second turn it goes under your biggest pile, out of reach. In your next Work it comes up there." : `It is under block ${at + 1}, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.`,
-  brief: (_hard, _n, at) =>
-    at === undefined ? "Every second turn it goes under your biggest pile, out of reach, and comes up there in your next Work." : `Under block ${at + 1} it is out of reach; it comes up there in your Work, right after that block activates, and only the Guard you have by then meets its blow.`,
+  says: (hard, _n, at) =>
+    at === undefined ? (hard ? "After it Heaves it goes under your biggest pile, out of reach, and comes up there in your next Work. Then it does so once more, through the same hole." : "Every second turn it goes under your biggest pile, out of reach. In your next Work it comes up there.") : `It is under block ${at + 1}, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.`,
+  brief: (hard, _n, at) =>
+    at === undefined ? (hard ? "After it Heaves it goes under your biggest pile, and comes up there in your next Work and once more, through the same hole, in the one after." : "Every second turn it goes under your biggest pile, out of reach, and comes up there in your next Work.") : `Under block ${at + 1} it is out of reach; it comes up there in your Work, right after that block activates, and only the Guard you have by then meets its blow.`,
   more: [
     "It Heaves, then goes under the block where the most health of yours stands, of two alike the one further right. With nothing standing on the blocks it is block 2. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "In your next Work it breaks out there, once that block has activated. That is its move for the turn. Its blow passes your walls and meets the Guard you have by then, so Guard helps from the left of that block or on it. The blocks to its right can hit it again in the same Work.",
     "What stands there is thrown down to your discard pile, and a stone is left on the block. With only a fallen wall there, the wall stays and no stone is left. What lies beside the blocks is safe.",
+    "On Hard it goes back down the same hole in the turn it came up, and comes up there once more in your next Work. Then it Heaves.",
     "If it loses its move it stays as it is, up or under, and does that on its next turn.",
   ],
   passed: (x, block) => {
@@ -95,13 +102,17 @@ export const kingsDelver: Foe = {
     // He is up before he strikes, so what strikes back at him finds him.
     delete me.at;
     delete me.under;
+    me.own = { ...me.own, hole: block };
     breaksOut(x, block);
     x.make();
   },
   acts: (x) => isUnder(x) || isOut(x),
   after: (x) => {
-    if (isUnder(x) || isOut(x)) return;
-    x.me.at = underNext(x);
+    const hole = sameHole(x);
+    if (isUnder(x) || (isOut(x) && hole === undefined)) return;
+    if (hole === undefined) delete x.me.own;
+    else x.me.own = { again: true };
+    x.me.at = hole ?? underNext(x);
     x.me.under = true;
     x.sign("cracks", { block: x.me.at });
   },
