@@ -9,7 +9,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
-/** How a piece moves: leaves and cages turn about a point, washing blows, somebody breathes from his feet up, somebody speaks out, clouds go by, the piano is borne; hair streams, a hand plays or beckons, a basket turns on its rope, a bird flies, a ship sails, a fork rings, a sparrow pecks; two who carry shift their grip, and what they carry dips and comes up. */
+/** How a piece moves: leaves and cages turn about a point, washing blows, somebody breathes from his feet up, somebody speaks out, clouds go by, the piano is borne; hair streams, a hand plays or beckons, a basket turns on its rope, a bird flies, a ship sails, a fork rings, a sparrow pecks; two who carry: it slips by a finger's breadth and is caught, held there and heaved up again, as one comes and then four times a minute. */
 type How = "heaves" | "leaves" | "hangs" | "blows" | "breathes" | "scolds" | "clouds" | "borne" | "streams" | "plays" | "beckons" | "turns" | "flies" | "sails" | "rings" | "pecks";
 type Box = readonly [number, number, number, number];
 /**
@@ -27,6 +27,8 @@ type Place = {
   /** What is cut out has a hard edge, so many px within its outlines; else a soft one. */
   readonly within?: number;
   readonly h: number; readonly pieces: readonly Piece[];
+  /** What is seen behind the edge of a piece that goes further than a hair: within `cut`, `box` has what the picture has in `of`, drawn as large as the box. */
+  readonly behind?: readonly { readonly box: Box; readonly of: Box; readonly cut: string }[];
   readonly glows?: readonly Glow[]; readonly falls?: readonly Falls[];
   /** Where steam goes up: it begins at the foot of the box and is gone at its top. */
   readonly steam?: readonly Box[];
@@ -46,14 +48,22 @@ const cut = (how: How, ms: number, by: number, from: readonly [number, number], 
   const [x, y] = [Math.min(...xs) - EDGE, Math.min(...ys) - EDGE];
   return { how, ms, by, from, cut: outlines, box: [x, y, Math.max(...xs) + EDGE - x, Math.max(...ys) + EDGE - y] };
 };
+/** On the first page, the upper edge of the piano, a few px outside of it: what lies over its keys, and its lid. */
+const SLAB = "474,314 497,289 518,274 538,259 552,250 567,246", LID = "567,246 570,230 579,218 598,206 618,200 640,196 680,193 720,191 760,190 820,189 900,186 1080,184 1200,183 1300,183 1336,185 1349,189 1357,202 1367,215";
 /** Every place that has a life, by its picture's key. */
 export const PLACES: Readonly<Record<string, Place>> = {
   "bg/title": {
+    // It sinks by a finger's breadth. Over the lid the bars go on down; beside it is what the picture has a little further off.
+    behind: [
+      { box: [474, 246, 93, 84], of: [474, 232, 93, 84], cut: `${SLAB} 567,285 500,325 480,330` },
+      { box: [1340, 189, 60, 136], of: [1354, 189, 60, 136], cut: "1349,189 1357,202 1367,215 1376,248 1385,282 1398,297 1400,325 1380,325 1366,282 1352,240 1340,200" },
+      { box: [567, 181, 810, 62], of: [567, 181, 810, 2], cut: `${LID} 1370,243 567,243` },
+    ],
     h: 574, gull: 84, sky: [0, 0, 498, 96], water: [[70, 122, 420, 34], [250, 170, 190, 40], [0, 160, 60, 20]],
     pieces: [
       { how: "clouds", box: [0, 0, 498, 100], ms: 16000 },
-      // The two and the piano are one piece, from the soles of their shoes up: they give at the knees with it.
-      cut("heaves", 940, 1, [930, 522], "466,300 520,262 556,236 566,206 612,182 720,174 1000,173 1350,173 1384,212 1410,296 1406,330 1398,376 1414,410 1408,434 1392,446 1394,512 1380,522 540,526 528,500 550,470 560,440 500,436 490,410 488,360 468,336"),
+      // The two and the piano are one piece, from the soles of their shoes up: they give at the knees with it. It is cut close along the lid, where only the bars of the railing are.
+      cut("heaves", 940, 1, [930, 522], `${SLAB} ${LID} 1376,248 1385,282 1398,297 1400,325 1398,376 1414,410 1408,434 1392,446 1394,512 1380,522 540,526 528,500 550,470 560,440 500,436 490,410 488,360 470,336`),
       { how: "scolds", box: [1022, 104, 156, 82], from: [1120, 186], ms: 420 }, { how: "breathes", box: [1184, 74, 140, 112], from: [1255, 186], ms: 1700 },
       leaves(505, 48, 126, 104, 2100), leaves(1364, 70, 100, 84, 2500), leaves(1502, 338, 116, 118, 1900),
       { how: "blows", box: [838, 50, 246, 96], from: [960, 52], ms: 1300, by: 1.9 }, { how: "hangs", box: [762, 40, 66, 92], from: [795, 42], ms: 1150, by: 1.7 },
@@ -220,7 +230,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
 };
 
 const STYLE = `
-@keyframes pid-heaves { 0%, 34%, 78%, 100% { transform: none; animation-timing-function: ease-in-out } 9% { transform: scaleY(.974) rotate(.2deg); animation-timing-function: ease-in-out } 14% { transform: scaleY(.978) rotate(.16deg); animation-timing-function: cubic-bezier(.3, 0, .3, 1) } 21% { transform: scaleY(1.008) rotate(-.16deg); animation-timing-function: ease-in-out } 27% { transform: scaleY(.996); animation-timing-function: ease-in-out } 56% { transform: scaleY(.9965); animation-timing-function: ease-in-out } }
+@keyframes pid-heaves { 0% { transform: none; animation-timing-function: cubic-bezier(.5, 0, .9, .6) } 1.5% { transform: scaleY(.94) rotate(-.5deg); animation-timing-function: ease-out } 2.4% { transform: scaleY(.957) rotate(-.36deg); animation-timing-function: ease-in-out } 3.2% { transform: scaleY(.946) rotate(-.44deg); animation-timing-function: ease-in-out } 3.8% { transform: scaleY(.95) rotate(-.4deg); animation-timing-function: ease-in-out } 4.4% { transform: scaleY(.945) rotate(-.44deg); animation-timing-function: ease-in-out } 5% { transform: scaleY(.951) rotate(-.38deg); animation-timing-function: ease-in-out } 5.6% { transform: scaleY(.946) rotate(-.42deg); animation-timing-function: cubic-bezier(.4, 0, .3, 1) } 9.4% { transform: scaleY(1.009) rotate(.18deg); animation-timing-function: ease-in-out } 11.4% { transform: scaleY(.995); animation-timing-function: ease-in-out } 13%, 38%, 44%, 68%, 74%, 100% { transform: none; animation-timing-function: ease-in-out } 41% { transform: scaleY(.985) rotate(.1deg); animation-timing-function: ease-in-out } 71% { transform: scaleY(.988) rotate(-.1deg); animation-timing-function: ease-in-out } }
 @keyframes pid-crosses { from { transform: translate(var(--from), 0) } 46%, 100% { transform: translate(var(--to), var(--rise)) } }
 @keyframes pid-beats { 0% { transform: scaleY(1) } 14% { transform: scaleY(-.55) } 28% { transform: scaleY(.95) } 42% { transform: scaleY(-.5) } 56%, 88% { transform: scaleY(.62) rotate(-4deg) } 100% { transform: scaleY(1) } }
 @keyframes pid-leaves { from { transform: rotate(calc(-1.5deg * var(--by))) skewX(calc(-.8deg * var(--by))) } to { transform: rotate(calc(1.7deg * var(--by))) skewX(calc(1deg * var(--by))) } }
@@ -247,7 +257,7 @@ const STYLE = `
 @keyframes pid-flap { from { d: path("M0 5Q6 -3 12 5Q18 -3 24 5") } to { d: path("M0 0Q6 1 12 5Q18 1 24 0") } }
 `;
 /** Those that have a beat of their own, and how many times as long as `ms` it is; the others go to and fro. */
-const BEATS: Partial<Record<How, number>> = { heaves: 6, scolds: 9, plays: 7, rings: 5, pecks: 6 };
+const BEATS: Partial<Record<How, number>> = { heaves: 16, scolds: 9, plays: 7, rings: 5, pecks: 6 };
 const line = (how: How, ms: number): string => ((n) => (n === undefined ? `pid-${how} ${ms}ms ease-in-out infinite alternate` : `pid-${how} ${ms * n}ms linear infinite`))(BEATS[how]);
 /** An outline's inside, soft at its edge, as a mask for its box. */
 const CUT = ([x, y, w, h]: Box, outlines: readonly string[], within?: number): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${within === undefined ? `<feGaussianBlur stdDeviation="2.4"/>` : `<feMorphology operator="erode" radius="${within}"/><feGaussianBlur stdDeviation="0.5"/>`}</filter><g filter="url(#s)">${outlines.map((o) => `<polygon points="${o}"/>`).join("")}</g></svg>`)}") 0 0 / 100% 100% no-repeat`;
@@ -265,6 +275,9 @@ export const Alive = memo(function Alive(props: { readonly picture: string; read
   return (
     <div aria-hidden="true" data-alive="" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", ...props.style }}>
       <style>{STYLE}</style>
+      {(place.behind ?? []).map(({ box: b, of: [x, y, ow, oh], cut: line }, i) => (
+        <div key={`behind-${i}`} style={{ ...box(b), background: `url("${url}") ${(-x * k * b[2]) / ow}px ${(-y * k * b[3]) / oh}px / ${(wide * k * b[2]) / ow}px ${(place.h * k * b[3]) / oh}px no-repeat`, clipPath: `polygon(${line.split(" ").map((p) => p.split(",").map(Number)).map(([px, py]) => `${(px! - b[0]) * k}px ${(py! - b[1]) * k}px`).join(", ")})` }} />
+      ))}
       {place.pieces.map(({ how, box: b, from = [b[0] + b[2] / 2, b[1]], ms, round, by = 1, cut: outlines }, i) => {
         const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, animation: line(how, ms), animationDelay: how === "heaves" ? "350ms" : `${-(i * 1370) % 9000}ms`, ["--by" as string]: by };
         if (outlines !== undefined) return <div key={i} data-moves={how} style={{ ...box(b), ...painted, WebkitMask: CUT(b, outlines, place.within), mask: CUT(b, outlines, place.within) }} />;
