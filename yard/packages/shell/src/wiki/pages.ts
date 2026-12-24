@@ -31,7 +31,7 @@ export const onHard = (line: string): string => line.replace(/^(Health) .+?, (.+
 /** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
   // One that tells of a later act waits for the file, which knows how far a run has come.
-  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: ownPage(p), kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: ownPage(p), kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks, ...(p.event === true ? { act: 1 } : {}), ...(p.gets === undefined ? {} : { gets: p.gets }) }));
   return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,

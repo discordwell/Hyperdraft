@@ -16,8 +16,9 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
-import { pagesTyped } from "../../../../packages/shell/src/wiki/search.ts";
+import { answerLocal, pagesTyped } from "../../../../packages/shell/src/wiki/search.ts";
 import { askOwn, shellAskFile } from "../../../../packages/wiki/src/ask.ts";
+import { compileTerms, pagesAt } from "../../../../packages/wiki/src/registry.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import type { ActNo } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
@@ -114,6 +115,28 @@ describe("an Unknown stop Ezra knows", () => {
     for (const [typed, id] of [["company store", "v:a2-store"], ["tally office", "v:a1-form"], ["remove a card", "v:a1-form"], ["heal", "v:a2-bar"], ["the storekeeper", "v:a2-store"], ["cheat death", null], ["rob the till", "v:a2-store"]] as const)
       if (id === null) expect(found(typed), typed).toEqual([]);
       else expect(found(typed), typed).toContain(id);
+  });
+
+  // Regression (2026-12-24): with the Milk Bar ahead "heal" was answered with the Station alone, "remove a card" with the Shop
+  // and "upgrade a card" with an event of Act 1; and "the auction", which waits in Act 3, with "The rules say nothing on that".
+  it("stands under the answer to what one gets there, those of the act she is in first, and one of an act to come is told by its name", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "last-train", client.words.title, terms, askOwn(wikiData)))))!;
+    const compiled = compileTerms(terms, client.words.title);
+    for (const act of [1, 2, 3] as const) {
+      const { pages, held } = pagesAt(file, act);
+      const ask = (q: string) => answerLocal(q, { ...file, pages, later: held }, compiled, undefined, act);
+      const open = HAPPENINGS.filter((h) => pages.some((p) => p.id === `v:${h.key}`));
+      for (const q of new Set(open.flatMap((h) => h.gets))) {
+        const giving = open.filter((h) => h.gets.includes(q));
+        const { pages: said, road = [] } = ask(q);
+        for (const h of giving) expect([...said, ...road], `act ${act}: ${q}`).toContain(`v:${h.key}`);
+        expect(road.map((id) => open.find((h) => `v:${h.key}` === id)!.act === act), `act ${act}: ${q}`).toEqual(road.map((_, i) => i < road.filter((id) => open.find((h) => `v:${h.key}` === id)!.act === act).length));
+      }
+      for (const p of held) expect(ask(p.title).held, p.title).toBe(p.id);
+    }
+    const { pages, held } = pagesAt(file, 2);
+    const ask = (q: string) => answerLocal(q, { ...file, pages, later: held }, compiled, undefined, 2);
+    expect(["heal", "remove a card", "take a card out of your deck", "upgrade a card"].map((q) => [ask(q).pages[0], ask(q).road![0]])).toEqual([["t:water", "v:a2-bar"], ["t:shop", "v:a2-grill"], ["t:shop", "v:a2-grill"], ["t:upgraded", "v:a2-union"]]);
   });
 
   it("its page is headed with the painting it stands in, and no other page with one", () => {

@@ -21,6 +21,7 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
+import { actOf } from "./reached.ts";
 import { actReached, onHard, openPages, pagesNow, showHeld, stoodNow, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
@@ -38,6 +39,7 @@ export const WIKI_WORDS = {
   rests: "Rests on",
   questions: "Questions",
   like: "Questions like yours",
+  road: "On the road",
   see: "See",
   showHeld: "Show it now",
   missing: "No page for that here.",
@@ -228,11 +230,12 @@ type SaidProps = {
 function Said(props: SaidProps) {
   const { why, file, pages } = props;
   const { game } = useStore();
-  const { model } = useSnap();
+  const { model, obs } = useSnap();
+  const act = actOf(game, obs) ?? 1;
   const terms = useTerms();
   const reason = why?.reason ?? null;
   const q = reason === null ? (props.question ?? "") : `Why can't I do that? ${reason}`;
-  const own = useMemo((): Answer => (reason === null ? answerLocal(q, file, terms, game.words.terms) : { answer: reason, pages: [] }), [q, reason, file, terms, game]);
+  const own = useMemo((): Answer => (reason === null ? answerLocal(q, file, terms, game.words.terms, act) : { answer: reason, pages: [] }), [q, reason, file, terms, game, act]);
   // The game's own questions nearest to the one asked stand under whatever answers it.
   const like = useMemo(() => (reason === null ? questionsLike(q, pages, terms) : []), [q, reason, pages, terms]);
   const [said, setSaid] = useState<ModelAnswer | null>(null);
@@ -251,7 +254,7 @@ function Said(props: SaidProps) {
   }, [q, asks]);
   // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then the
   // model, sent other pages, put "I can only answer questions about ..." in their place.
-  const answer: Drawn = said !== null && (said.held || (own.named !== true && reason === null)) ? modelDrawn(said, reason) : { ...own, from: reason === null ? "wiki" : "rules" };
+  const answer: Drawn = said !== null && (said.held || (own.named !== true && reason === null)) ? { ...modelDrawn(said, reason), ...(own.road === undefined ? {} : { road: own.road }) } : { ...own, from: reason === null ? "wiki" : "rules" };
   // Its pages are read against the wiki file as drawn (`answerLinks`), which may come in after a Why is asked.
   return <AnswerView answer={answer} byId={props.byId} tap={props.tap} like={like} onChoose={(x) => props.onAsk(x.question.q)} />;
 }
@@ -321,6 +324,7 @@ export function AnswerView(props: AnswerProps) {
     const said = a.reason === undefined ? a : { ...a, answer: `${a.answer}\n${a.reason}` };
     return answerLinks(said, [...props.byId.values()], terms, title);
   }, [props.answer, props.byId, terms, title]);
+  const road = (props.answer.road ?? []).filter((id) => !links.includes(id)).flatMap((id) => props.byId.get(id) ?? []);
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite">
       {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}><Name of={WIKI_WORDS.why} at="part" /></h3>}
@@ -351,6 +355,16 @@ export function AnswerView(props: AnswerProps) {
         </button>
       )}
       <Links ids={links} byId={props.byId} tap={props.tap} />
+      {road.length > 0 && (
+        <div data-wiki-road="" style={{ marginTop: 10 }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+            <Name of={WIKI_WORDS.road} at="part" />
+          </h3>
+          {road.map((p) => (
+            <PageRow key={p.id} page={p} says={lineBeside(p)} tap={props.tap} />
+          ))}
+        </div>
+      )}
       <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked && !fits.includes(x))} tap={props.tap} onChoose={props.onChoose} />
     </section>
   );

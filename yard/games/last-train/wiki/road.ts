@@ -37,9 +37,10 @@ export type HappeningWay = { readonly name: string; readonly costs: string; read
 /**
  * One thing that can stand at a stop. `act`: the first it can stand in. `picture`: the name its art goes by, its scene's.
  * `where`: at which stop, from which day, and how often. `says`: what is said there, and by whom. `note`: what holds
- * beside its choices. `asks`: what a player who has none of its words looks for it by: what one gets there, and who stands there.
+ * beside its choices. `asks`: what a player names it by beside its name: a choice there, or who stands there. `gets`: what one
+ * gets there, in the words of a player who has none of the game's.
  */
-export type Happening = { readonly key: string; readonly name: string; readonly act: ActNo; readonly picture: string | null; readonly where: string; readonly says: { readonly by: string; readonly text: string } | null; readonly ways: readonly HappeningWay[]; readonly note: string; readonly asks: readonly string[] };
+export type Happening = { readonly key: string; readonly name: string; readonly act: ActNo; readonly picture: string | null; readonly where: string; readonly says: { readonly by: string; readonly text: string } | null; readonly ways: readonly HappeningWay[]; readonly note: string; readonly asks: readonly string[]; readonly gets: readonly string[] };
 
 const t = trainTuning(game);
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -81,7 +82,8 @@ const way = (act: ActNo, c: Pick<Choice, "name" | "steps">, when?: string): Happ
   };
 };
 
-/** What each thing a choice does is looked for by, in the words of a player who has none of the game's. */
+const REMOVES = ["remove a card", "take a card out", "take a card out of your deck", "get rid of a card"];
+/** What each thing a choice does is looked for by, in the words of a player who has none of the game's. A fight is no such thing: nobody looks for where they get one. */
 const SOUGHT: { readonly [K in Step["do"]]?: (s: StepOf<K>) => readonly string[] } = {
   heal: () => ["heal", "rest"],
   grow: () => ["more health"],
@@ -89,16 +91,17 @@ const SOUGHT: { readonly [K in Step["do"]]?: (s: StepOf<K>) => readonly string[]
   carriage: () => ["another carriage", "longer train"],
   cards: (s) => [`${s.of} card`, "new card"],
   fitting: (s) => [...s.of.map((r) => `${r} fitting`), "fitting", "relic"],
-  work: (s) => (s.work === "remove" ? ["remove a card", "take a card out"] : ["upgrade a card", "better card"]),
-  ask: (s) => ({ siding: ["sell a card"], repent: ["remove a card", "take a card out"], sell: ["sell a card", "sell a fitting"], favour: ["cheat death", "extra life"] })[s.of],
-  fight: () => ["fight"],
-  ahead: () => ["hard fight"],
+  work: (s) => (s.work === "remove" ? REMOVES : ["upgrade a card", "better card"]),
+  ask: (s) => ({ siding: ["sell a card"], repent: REMOVES, sell: ["sell a card", "sell a fitting"], favour: ["cheat death", "extra life"] })[s.of],
   jump: () => ["skip a day"],
   bill: () => ["bill of sale"],
 };
 const sought = (steps: readonly Step[]): readonly string[] => steps.flatMap((s) => [...((SOUGHT[s.do] as ((s: Step) => readonly string[]) | undefined)?.(s) ?? []), ...(s.do === "fight" ? sought(s.won) : [])]);
-/** What a player types for something to find it: what is chosen there, what one gets there, and who stands there. */
-const asksFor = (choices: readonly Pick<Choice, "name" | "steps">[], who: readonly string[] = []): readonly string[] => [...new Set([...choices.map((c) => c.name), ...who, ...choices.flatMap((c) => sought(c.steps))])];
+/** What a player types for something to find it: what is chosen there and who stands there; and what one gets there. */
+const foundBy = (choices: readonly Pick<Choice, "name" | "steps">[], who: readonly string[] = []): Pick<Happening, "asks" | "gets"> => ({
+  asks: [...new Set([...choices.map((c) => c.name), ...who.map((w) => w.replace(/^(the|an?) /iu, ""))])],
+  gets: [...new Set(choices.flatMap((c) => sought(c.steps)))],
+});
 
 /** What a choice's `was` and `not` turn on, as a sentence opens with it: what she did there, or who she left. */
 function whenOf(key: string, c: Choice): string | undefined {
@@ -125,7 +128,7 @@ function happening(key: EventKey): Happening {
       : `At an Unknown stop in Act ${act}, the next one you come to after ${sceneOf(after).title}, from day ${rowOfScene(key) + 1} on. Never twice in a run.`;
   const only = boss === undefined ? "" : ` Only in a run whose Act ${act} ends on ${game.content.cases[fight(boss)]!.name.replace(/^The /, "the ")}.`;
   const who = (sceneOf(key).meets ?? []).map((m) => story.cast.find((c) => c.id === m.person)!.name);
-  return { key, name: title, act, picture: `panel/${key.replace(/-/g, "_")}`, where: `${where}${only}`, says: saidAt(key, ...choices.map((c) => `${key}/${c.key}`)), ways: choices.map((c) => way(act, c, whenOf(key, c))), note: KEEP, asks: asksFor(choices, who) };
+  return { key, name: title, act, picture: `panel/${key.replace(/-/g, "_")}`, where: `${where}${only}`, says: saidAt(key, ...choices.map((c) => `${key}/${c.key}`)), ways: choices.map((c) => way(act, c, whenOf(key, c))), note: KEEP, ...foundBy(choices, who) };
 }
 
 const DEAL_ACTS = Object.keys(DEALS).map(Number) as ActNo[];
@@ -135,12 +138,12 @@ const deal: Happening = {
   says: saidAt("deal/price"),
   ways: OFFER_KEYS.map((k) => way(1, OFFERS[k])),
   note: "The Devil makes two of these at a time, and you can say no to both. As Act 3 starts he takes the card his bill of sale is on, and a carriage.",
-  asks: asksFor(OFFER_KEYS.map((k) => OFFERS[k]), ["the Devil", "the Devil's offer"]),
+  ...foundBy(OFFER_KEYS.map((k) => OFFERS[k]), ["the Devil", "the Devil's offer"]),
 };
 
 const wreck: Happening = {
   key: "wreck", name: game.content.map!.kinds["find"]!.word, act: 1, picture: null,
-  where: "At a Wreck, which the map shows.", says: null, ways: WRECK.map((c) => way(1, c)), note: KEEP, asks: asksFor(WRECK),
+  where: "At a Wreck, which the map shows.", says: null, ways: WRECK.map((c) => way(1, c)), note: KEEP, ...foundBy(WRECK),
 };
 
 /** The riders of an act: two wait at each of its Pick-ups. */
@@ -150,7 +153,8 @@ const pickup = (act: ActNo): Happening => ({
   says: null,
   ways: RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => ({ name: cap(RIDERS[k].name), costs: RIDERS[k].health === undefined ? "" : `${RIDERS[k].health} health`, gives: `${carriedWords(game, RIDERS[k])} One more carriage, or ${t.pickUpAtCap} money if your train has ${t.cap} already.`, leads: [`u:${riderPage(k)}`] })),
   note: KEEP,
-  asks: [...RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => RIDERS[k].name), "riders", "another carriage", "longer train"],
+  asks: RIDER_KEYS.filter((k) => RIDERS[k].act === act).map((k) => RIDERS[k].name),
+  gets: ["rider", "another carriage", "longer train"],
 });
 
 /** Everything that can stand at a stop of the road, in the order of the acts. */

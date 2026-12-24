@@ -33,7 +33,7 @@ export const events: readonly EventEntry[] = HAPPENINGS.map((h) => ({
   id: h.key,
   name: h.name,
   ...(h.act === 1 ? {} : { waits: { act: h.act } }),
-  asks: h.asks,
+  asks: [...h.asks, ...h.gets],
   kind: kindOf(h),
   act: h.act,
   ...(h.picture === null ? {} : { pic: h.picture }),

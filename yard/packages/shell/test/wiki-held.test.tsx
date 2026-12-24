@@ -68,6 +68,22 @@ describe("a page the wiki holds back until its act", () => {
     expect(hasPage("e:friend")).toBe(true);
   });
 
+  // Regression (2026-12-24): "the auction", what stands on the road in Act 3, was told that the rules say nothing on it, and
+  // "hello again", another, what "again" means.
+  it("is told to a question that says its name, whatever it tells of, or who stands there or what one gets where nothing open has it", () => {
+    const own = (id: string, title: string, act: number, more: object = {}) => ({ id, kind: "rule", title, text: "Sell: 80 money.", links: [], act, ...more });
+    const again = { id: "t:again", kind: "term", title: "Again", short: "Once more.", text: "Once more.", links: [] };
+    const file = openPages(parseAskFile({
+      v: 1, game: "tiny", title: "Tiny", build: "w", pages: [again, foe("crab", "The Crab")],
+      later: [own("v:auction", "The Auction", 3, { gets: ["sell a card"], text: "Sell: 80 money.\nOther words for it: Sell, auctioneer, sell a card." }), own("v:hello", "Hello Again", 3), own("u:rider", "The Lookout", 3), own("u:fights-3", "The fights of Act 3", 3), foe("queen", "The Drowned Queen", 2)],
+    })!);
+    const said = (q: string) => answerLocal(q, file, null);
+    for (const [q, id] of [["the auction", "v:auction"], ["What is the Auction?", "v:auction"], ["auction", "v:auction"], ["hello again", "v:hello"], ["who is the lookout", "u:rider"], ["the fights of act 3", "u:fights-3"], ["drowned queen", "e:queen"], ["the auctioneer", "v:auction"], ["where can I sell a card", "v:auction"]] as const) expect(said(q).held, q).toBe(id);
+    expect(said("the auction").answer).toBe("The Auction waits in Act 3. The page opens when you get there.");
+    expect(said("the fights of act 3").answer).toBe("The page opens when you get to Act 3.");
+    expect(said("again").pages).toEqual(["t:again"]);
+  });
+
   it("gives way to an open page the question names too", () => {
     expect(answerLocal("does the crab come before the drowned queen", openPages(FILE), null)).toMatchObject({ pages: ["e:crab"] });
   });
