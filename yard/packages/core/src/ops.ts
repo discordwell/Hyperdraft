@@ -62,6 +62,8 @@ export type Count =
   | { readonly count: "taken" }
   /** The symbols this card has just taken off the case (`takeSymbols`). */
   | { readonly count: "torn" }
+  /** The enemies this card has just made attack you (`goad`). */
+  | { readonly count: "goaded" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies on the board who will not (`aboutToAttack`). */
@@ -302,6 +304,8 @@ export type TwiceOp = { readonly op: "twice" };
 export type SpreadOp = { readonly op: "spread" };
 /** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Every enemy about to do something else attacks you instead, with the next blow of his own order; one who has none, is just in or Hesitates keeps what he shows. The `goaded` count is how many did. */
+export type GoadOp = { readonly op: "goad" };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -467,6 +471,7 @@ export type Op =
   | TwiceOp
   | SpreadOp
   | TurnAroundOp
+  | GoadOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -543,7 +548,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
     "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
