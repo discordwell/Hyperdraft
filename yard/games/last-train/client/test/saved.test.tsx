@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { step } from "../../../../packages/core/src/index.ts";
+import { newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { Envelope } from "../../../../packages/shell/src/game.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
@@ -132,9 +132,61 @@ describe("a run an earlier build saved", () => {
       return o.envelope.state.inner.screen;
     };
     expect(at({ screen: "fence", stock: { cards: [], relics: [shelf("flying_switch", 220), shelf("headlamp", 150)], removalPrice: 75, removalUsed: false } })).toMatchObject({
-      stock: { relics: [shelf("flying_switch", 220), shelf("big_stack", 150)] },
+      stock: { relics: [shelf("flying_switch", 44), shelf("big_stack", 30)] },
     });
     expect(at({ screen: "reward", queue: [{ choice: "prizeRelic", options: ["ash_pan", "headlamp"] }], later: [], followUps: [], bossClosed: false })).toMatchObject({ queue: [{ options: ["ash_pan", "big_stack"] }] });
+  });
+
+  // 2026-12-24, small sums: a run saved when a common card was 50 keeps its worth, a fifth of every sum with the odd money
+  // hers. Opened again, or by a later build, it is not divided a second time.
+  describe("whose money was five times as much", () => {
+    type Sums = { readonly gold: number; readonly tab?: number; readonly cards?: readonly number[]; readonly relics?: readonly number[]; readonly removal?: number };
+    const sumsOf = ({ inner: { run, screen } }: LtState): Sums => {
+      const { road } = (run.mech as unknown as Record<string, TrainRun>)[TRAIN]!;
+      const stock = screen.screen === "fence" ? screen.stock : null;
+      return { gold: run.gold, ...(road?.tab === undefined ? {} : { tab: road.tab }), ...(stock === null ? {} : { cards: stock.cards.map((c) => c.price), relics: stock.relics.map((r) => r.price), removal: stock.removalPrice }) };
+    };
+    const opened = (saved: string): Envelope<Shape> => {
+      const o = openEnvelope<Shape>(saved, now);
+      if (o.kind !== "ok") throw new Error(o.kind);
+      return o.envelope;
+    };
+    /** What the build after this one finds of a run this one wrote. */
+    const later = (e: Envelope<Shape>): string => {
+      const old = (s: LtState): LtState => ({ ...s, inner: { ...s.inner, contentHash: "this-build" } });
+      return JSON.stringify({ ...e, contentHash: "this-build", state: old(e.state), undo: e.undo === null ? null : { ...e.undo, base: old(e.undo.base) } });
+    };
+    /** The run owes this much at the Company Store. */
+    const owing = (tab: number) => (s: LtState): LtState => {
+      const { run } = s.inner;
+      const train = (run.mech as unknown as Record<string, TrainRun>)[TRAIN]!;
+      return { ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, [TRAIN]: { ...train, road: { ...train.road, tab } } as never } } } };
+    };
+
+    it.each<readonly [string, string, Sums]>([
+      ["on the map with 114", left("map"), { gold: 23 }],
+      ["in a fight with 99", left("fight"), { gold: 20 }],
+      ["on the map with 11, owing 143", left("grown-map", owing(143)), { gold: 3, tab: 28 }],
+      ["in a shop with 42, a removal at 125", left("grown-shop"), { gold: 9, cards: [15, 10, 10, 10, 10], relics: [44, 44, 44], removal: 25 }],
+    ])("keeps its worth, and is divided once: %s", (_name, saved, sums) => {
+      const first = opened(saved);
+      expect(sumsOf(first.state)).toEqual(sums);
+      expect(sumsOf(opened(later(first)).state)).toEqual(sums);
+    });
+
+    it("and so is the state its last step is taken back to", () => {
+      const first = opened(left("fight"));
+      expect(first.undo!.base.inner.run.gold).toBe(20);
+      expect(opened(later(first)).undo!.base.inner.run.gold).toBe(20);
+    });
+
+    it("but a run begun in this build is left as it is", () => {
+      const { run } = newRun(game, { seed: seed(1), difficulty: "regular" });
+      const e = later({ ...(JSON.parse(left("map")) as Saved), undo: null });
+      const mine = JSON.parse(e) as Saved;
+      const begun = JSON.stringify({ ...mine, state: { ...mine.state, inner: { ...mine.state.inner, run: { ...mine.state.inner.run, gold: run.gold, mech: run.mech } } } });
+      expect(sumsOf(opened(begun).state).gold).toBe(game.content.economy.startGold);
+    });
   });
 
   // 2026-12-23: the act's own card is gone. A run saved while one stood opens on what comes after it, and not on a page with no picture.
