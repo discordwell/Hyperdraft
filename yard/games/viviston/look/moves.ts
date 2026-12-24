@@ -76,7 +76,7 @@ const drops = (t: number, rises: number, stays: number): Pick<Pose, 'near' | 'le
 export const SLAPS = way(0, (t, on = 1) => ({
   ...drops(t, 70, 0.2), up: t < 0 ? drops(t, 70, 0.2).up! : 0.7 * 70 * up(0.2, 0.4, t) * (1 - up(0.42, 0.7, t)), tilt: 0.2 * up(-0.62, -0.32, t) * (1 - fall(-0.16, 0, t, 1)) + 0.12 * up(0.2, 0.34, t) * (1 - up(0.4, 0.7, t)),
   open: t < 0 ? up(-0.68, -0.36, t) : 1 - up(0.46, 0.8, t), out: t <= 0 ? on : 1, late: t < 0 ? 0.3 * up(-0.36, -0.22, t) + 0.7 * fall(-0.2, 0, t, 1) : t < 0.14 ? 1 : -0.4 * up(0.16, 0.28, t) * (1 - up(0.3, 0.46, t)),
-}), { ...SWIFT, stays: 0.2, home: 0.62, lies: 0.15, stand: [-125, -30], wide: true });
+}), { ...SWIFT, stays: 0.2, home: 0.62, lies: 0.15, stand: [-9, -30], wide: 'first' });
 /** The Magpie drops on her with its belly, where it is heavy, its long spar and its loop far beyond that. */
 export const DROPS = way(0, (t) => drops(t, 90, 0.18), { ...SWIFT, stays: 0.18, home: 0.55, lies: 0.15, stand: [-338, -20] });
 /** The two Albatrosses stay up where they are: the line between them is drawn down over a rib, tight, and saws there (asked for so, 2026-12-23). `out`: how far down it is, `open`: how hot. */
@@ -88,7 +88,7 @@ export const CHOPS = way(0, (t) => drops(t, 60, 0.12), { ...SWIFT, stays: 0.12, 
 /** The Oxpecker is there as quickly as the others, but stays: it leans on its drill and drinks. */
 export const DRILLS = way(1.5, (t) => ({ ...stoops(t, 0.05), near: t < 0 ? stoops(t, 0.05).near : (1 + 0.05 * up(0, 0.3, t) + 0.006 * Math.sin(t * 70) * (1 - up(0.45, 0.5, t))) * (1 - up(0.5, 0.5 + AWAY, t)), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.7, 1.1, t), bite: up(-0.02, 0.03, t) * (1 - up(0.4, 0.5, t)) }), { ...SWIFT, stays: 0.5 });
 /** The Eider lies along all the bays it strikes and slides on, softly, with all its edges: they stand up over one bay after the other, and lie down again. */
-export const RUBS: Way = { ...SLIDES, still: true, wide: true, pose: (t, on = 1) => ({ ...SLIDES.pose(t), aside: t < 0 ? 60 + 150 * (1 - up(-0.6, 0, t)) : 60 - 50 * on - 110 * clamp(t / WORKS), open: t < 0 ? up(-0.3, -0.04, t) : 1 - up(WORKS, WORKS + 0.4, t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
+export const RUBS: Way = { ...SLIDES, still: true, wide: 'middle', pose: (t, on = 1) => ({ ...SLIDES.pose(t), aside: t < 0 ? 60 + 150 * (1 - up(-0.6, 0, t)) : 60 - 50 * on - 110 * clamp(t / WORKS), open: t < 0 ? up(-0.3, -0.04, t) : 1 - up(WORKS, WORKS + 0.4, t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
 /** The Winter Garden keeps its distance: for every bay it strikes one spar of its bow swings down until it points there, and shoots out until its steel is in her; all of them are drawn in and laid back together (asked for so, 2026-12-23). `late`: how far they point there, `out`: how far they are not drawn in again. */
 export const SPEARS = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.2, 0.44, t), late: t < 0 ? up(-0.66, -0.28, t) : 1 - up(0.4, 0.8, t), open: t < 0 ? up(-0.74, -0.66, t) : 1 - up(0.8, 0.9, t), bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.2, home: 0.7, still: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
