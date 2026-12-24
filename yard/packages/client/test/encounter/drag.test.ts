@@ -123,7 +123,7 @@ describe("dragging a card", () => {
       const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
       const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, placesOf(store, m, card.uid as CardUid), place);
       for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
-      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(stepKey === open && fits(...asked) ? { zone: "spend", target: null, step: stepKey } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(stepKey === open && fits(...asked) ? { zone: "spend", target: null, step: stepKey } : { ...home, no: stepKey });
     }
   });
 
