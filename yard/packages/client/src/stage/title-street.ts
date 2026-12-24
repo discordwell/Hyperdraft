@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
 import { fileAt } from "../shared/assets/carried.ts";
+import { again } from "../shared/assets/retry.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { TITLE_AUGIE } from "../shared/layout/title-picture.ts";
 import type { Body } from "./body.ts";
@@ -244,7 +245,7 @@ const PIVOT = 17;
 export const STEP = { x: 0.34, y: 0.1 } as const;
 
 async function picture(name: string): Promise<THREE.Texture> {
-  const t = await ahead.hold(new THREE.TextureLoader().loadAsync(fileAt(`title/${name}.webp`)));
+  const t = await ahead.hold(again(() => new THREE.TextureLoader().loadAsync(fileAt(`title/${name}.webp`))));
   t.flipY = false;
   t.colorSpace = THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;

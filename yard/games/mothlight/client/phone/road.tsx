@@ -23,7 +23,7 @@ import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offe
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown, coveShade, restSaid } from "../road/cove.tsx";
+import { BED, bedShown, restSaid, useCove } from "../road/cove.tsx";
 import { Line, answerKey, nameOfAnswer } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
@@ -33,7 +33,7 @@ import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
-import { useSea } from "../sea.tsx";
+import { useHome, useSea } from "../sea.tsx";
 import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
@@ -81,12 +81,11 @@ export function PhoneChartOver(props: Props) {
   return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonly goes?: (() => void) | null | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
-      <Painted of={props.of} />
-      {props.over}
+      {props.of !== undefined && <Painted of={props.of} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
     </div>
@@ -188,9 +187,10 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
 
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), ground = useCove(props.act);
+  // The bed is for sale: a smaller board with a price (road/cove.tsx), whose place stays empty once it was slept in.
   const stay = (n: number, control: string, key: ActionKey | null, name: string, does: string, sums: readonly Sum[], deed: string) => (
-    <div>
+    <div data-for-sale={control === "bed" ? "" : undefined}>
       {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
       <button type="button" className="ph-answer planked" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} {...whyNot(key === null ? does : null)} aria-label={`${name}. ${does}`} onClick={() => setPicked(picked === control ? null : control)}>
         <Plank n={n} off={key === null} loose k={0.55} from={[0.5, 0]} />
@@ -200,10 +200,10 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={coveShade(props.act)} />}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open} {...(ground.picture === undefined ? {} : { ground: <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} /> })}
       foot={
         <div className="ph-three">
-          {stay(3, "bed", props.bed.key, "A warm bed", props.bed.does, props.bed.sums, "Sleep here")}
+          {props.bed.slept ? <div /> : stay(3, "bed", props.bed.key, BED, `${props.bed.does}.`, [["gold", `${props.bed.gold}`], ["health", `+${props.bed.heals}`]], "Sleep here")}
           {stay(4, "rest", props.rest, "Rest", restSaid(props), [["health", `+${props.heals}`]], "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer planked">
@@ -287,10 +287,11 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival(), drawn = useSea();
+  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome();
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
-  const stood = lostStood(props.model), sea = drawn && stood !== null, stands = sea || standsOver(foe), at = sea ? lostBy(box, stood, foe) : null;
+  const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
+  const shade = `linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`;
   // The name stands in the sky left of whoever bears it, or, on the sea itself, where its plate stood in the fight.
   const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
@@ -300,7 +301,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       region="ending"
       wide
       open={sea}
-      ground={sea ? undefined : <Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={sea && !won ? undefined : <Ground box={box} {...(home && !late ? {} : { of: pictureOf(won ? "won" : lostTo(foe), run.act), over: won && <FerryIn wide={w} high={h} /> })} goes={late ? gone : null} shade={shade} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>

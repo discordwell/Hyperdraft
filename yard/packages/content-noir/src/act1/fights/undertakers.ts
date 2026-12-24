@@ -36,7 +36,7 @@ export const undertakers: Fight = {
   ],
   case: {
     id: CASE, name: "Two Undertakers", act: 1, tier: "normal", street: false,
-    mech: says("The one left standing pays you.", "Who is left pays you"),
+    mech: says("The one left standing pays you.", "Who is left pays you", { pic: "coffin" }),
     grows: GROWS,
     place: { plate: "bg/case/two_undertakers", mirror: false, ways: [] },
     opening: null,

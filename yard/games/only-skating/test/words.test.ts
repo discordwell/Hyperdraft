@@ -92,6 +92,7 @@ const COUNT = `(?:for each blessing you hold|${Object.values(COUNTS).filter((c) 
 const SYMBOL = String.raw`(?:a|two|three|four|five) (?:spins?|grinds?|hand tricks?|flips?)`;
 const LINE_SENTENCE: readonly RegExp[] = [
   /^\+\d+ to the line\.$/,
+  /^\+\d+ damage\.$/,
   new RegExp(String.raw`^\+\d+ to the line, plus [\d.]+ ${COUNT}\.$`),
   new RegExp(String.raw`^\+[\d.]+ to the line ${COUNT}\.$`),
   /^\+\d+ to the line, plus (?:half |twice |a \w+ of )?the Block of your grind tricks\.$/,
@@ -147,8 +148,8 @@ describe("the small words every screen reads", () => {
 
 /** The bench's words at tiers 0 and 1. */
 const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
-  plain: ["+6 to the line.", "+6 to the line."],
-  plain_block: ["+4 to the line. Gain 4 Block.", "+4 to the line. A hand trick. Gain 4 Block."],
+  plain: ["+6 damage.", "+6 damage."],
+  plain_block: ["+4 damage. Gain 4 Block.", "+4 to the line. A hand trick. Gain 4 Block."],
   flip_one: ["+9 to the line. A flip.", "+9 to the line. A flip. Draw 1 card."],
   flip_draw: ["+8 to the line. A flip. Draw 1 card.", "+8 to the line. A flip. Draw 1 card."],
   flip_grind: ["+6 to the line. A flip and a grind. Gain 3 Block.", "+6 to the line. A flip and a grind. Gain 3 Block."],
@@ -175,10 +176,10 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick you have a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
-  ride_reader: ["+2 to the line, plus 8 for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
+  ride_reader: ["+2 damage. +8 to the line for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
   block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
-  god_reader: ["+3 to the line, plus 3 for each blessing you hold.", "+3 to the line, plus 3 for each blessing you hold. Draw 1 card."],
-  debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
+  god_reader: ["+3 damage. +3 to the line for each blessing you hold.", "+3 damage. +3 to the line for each blessing you hold. Draw 1 card."],
+  debt_reader: ["+4 damage. +6 to the line for each debt let go this run.", "+4 damage. +6 to the line for each debt let go this run."],
   burst: ["Exhaust. +4 to the line. A flip. Gain 1 energy.", "Exhaust. +4 to the line. A flip. Gain 2 energy."],
   chassis: ["Gain 5 Block.", "Gain 5 Block. Draw 1 card."],
 };
@@ -326,11 +327,12 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const text = textOf(g, g.content.cards[card(c.reader)]!, 0);
       const d = cardDefOfKey(c.reader);
       const n = counts[d.reader!.count]!;
-      const said = /^\+(\d+) to the line, plus ([\d.]+) for each /.exec(text);
-      const leans = /^\+(\d+) to the line, plus the Block of your grind tricks\./.exec(text);
+      const own = /^\+(\d+) (?:to the line|damage)[.,]/.exec(text);
+      const each = /to the line, plus ([\d.]+) for each |\+([\d.]+) to the line for each /.exec(text);
+      const leans = /[Tt]he Block of your grind tricks/.test(text);
       // "Gain 5 Block, plus 4 for each …" is the card's own Block and the reader's in one sentence.
       const blockSaid = /Gain (?:(?<own>\d+) Block, plus )?(?<per>[\d.]+)(?: Block)? for each /.exec(text)?.groups;
-      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : leans !== null ? Number(leans[1]) + n : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
+      const addsSaid = Number(own?.[1] ?? 0) + (each === null ? 0 : Number(each[1] ?? each[2]) * n) + (leans ? n : 0);
       const blockGot = read(g, s).enc.player.block - block;
       const ownBlock = sentences(text).reduce((sum, x) => sum + Number(/^Gain (\d+) Block\.$/.exec(x)?.[1] ?? 0), 0);
       expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + Number(blockSaid?.["own"] ?? 0) + Number(blockSaid?.["per"] ?? 0) * n]);
@@ -434,7 +436,7 @@ describe("the line's rules", () => {
 
   it("the rules follow the tuning, and are the game's own (core `rulesAt`)", () => {
     const text = (t: LineTuning, id: string) => rulesAt(t).find((r) => r.id === id)?.text;
-    expect(text(LINE_TUNING, "line.landing")).toContain("The multiplier works on the points of tricks.");
+    expect(text(LINE_TUNING, "line.landing")).toContain("The damage of plain cards goes on after that, and is not multiplied.");
     // LN665, LN666: the additions, said at the tuning's numbers.
     expect(text(LINE_TUNING, "line.mix")).toBe("Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2.");
     expect(text({ ...LINE_TUNING, closing: { ...LINE_TUNING.closing, first: 3 } }, "line.closing")).toContain("3, then 6, 12, 24");

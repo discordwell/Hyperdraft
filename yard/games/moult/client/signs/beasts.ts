@@ -243,6 +243,8 @@ const STATES: Readonly<Record<string, string>> = {
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
   toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
   toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),
+  // So many shells one behind the other.
+  shellsLeft: sign(at(-16, 12, 0.8, 0, egg(40)), at(46, 12, 0.8, 0, egg(40)), egg(48, "bone")),
   // A shell, and the line no blow gets under.
   strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.

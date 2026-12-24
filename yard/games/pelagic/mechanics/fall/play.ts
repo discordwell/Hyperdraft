@@ -225,7 +225,7 @@ export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard
   youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
 
 /** Why this card cannot be played now in any way, or null. */
-export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardFace): string | null {
+export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: CardFace): string | null {
   if (waits(s)) return WAITS;
   const card = cardByUid(es, uid);
   if (card === null) return "it is no card of the fall's";

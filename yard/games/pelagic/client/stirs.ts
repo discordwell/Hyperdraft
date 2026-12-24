@@ -1,6 +1,6 @@
 // The seahorse stirs as a hunt does something that the page shows and only RULES explains, and RULES then opens at that very
-// word. Each word once in a player's life (slice.tsx `device`). The first stranger, 2026-12-23: he found RULES by accident in
-// his seventeenth fight, called them excellent, and had guessed until then at each of the things here.
+// word. Each word once in a player's life (slice.tsx `device`). The first stranger, 2026-12-23: they found RULES by accident in
+// their seventeenth fight, called them excellent, and had guessed until then at each of the things here.
 
 import type { Committed } from "../../../packages/shell/src/game.ts";
 import type { GameTerm } from "../../../packages/wiki/src/registry.ts";

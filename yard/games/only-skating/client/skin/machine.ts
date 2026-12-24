@@ -147,11 +147,11 @@ export function machineAt(step: Step, rim?: readonly [number, number, number]) {
 }
 
 /** Stands it in a world while the page says it stands there. */
-export function withMachine<W extends { readonly root: T.Object3D; animate(time: number): void }>(world: W, backdrop: string, step: Step): W {
+export function withMachine<W extends { readonly root: T.Object3D; animate(time: number, ...says: never[]): void }>(world: W, backdrop: string, step: Step): W {
   let made: ReturnType<typeof machineAt> | null = null;
   const spot = spotOfPlate(backdrop), hour = spot === null ? PLAIN : HOURS[spotOf(spot).hour] ?? PLAIN;
-  return { ...world, animate(time: number): void {
-    world.animate(time);
+  return { ...world, animate(time: number, ...says: never[]): void {
+    world.animate(time, ...says);
     const { stands } = machine; if (stands === null) { if (made) made.root.visible = false; onStage.set(false); return; }
     if (made === null) { made = machineAt(step, hour.rim); world.root.add(made.root); }
     const far = 5-Z, one = stands.high/98*far;

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mover } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { drawAloft } from "./aloft.ts";
 import { makeFray } from "./fray.ts";
-import { beaconAt } from "./light.ts";
+import { beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 import { makePip } from "./pip.ts";
@@ -18,20 +18,15 @@ type Still = { readonly act: number; readonly beacons: number; readonly ground: 
 
 const STILLS: Readonly<Record<string, Still>> = {
   // The title's own water, before Pip has come to it: as high as the window, and wider than most (skin/harbour.ts). Its ground is what theatre.tsx makes of where Pip's feet are there (water.ts).
-  sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5 }, stands: [] },
-  // A keeper before its dark beacon, First Light on it, and the last one lit behind.
-  choir: {
-    act: 2, beacons: 1, ground: -1.12, lights: { flame: 6 }, strikes: true,
-    stands: [stand("hero", "hero", -2.75, 0, 2.1, { attack: 0.45 }), stand("foe", "enemy/moth_2_boss", 1.95, 0.36, 2.8)],
-  },
-  // The wick caught, and the lights of the fights it was carried through.
-  sound: {
-    act: 3, beacons: 2, ground: -1.12, lights: { flame: 9, caught: 1, afloat: 6, cover: 1 },
-    stands: [stand("hero", "hero", -1.75, 0.22, 2.5)],
+  sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5, cover: eclipseOf(1, 0) }, stands: [] },
+  // The last fight of every run: the Eclipse before the last beacon, First Light on it, and the two beacons that are lit behind.
+  eclipse: {
+    act: 3, beacons: 2, ground: -1.12, lights: { flame: 6, cover: 1 }, strikes: true,
+    stands: [stand("hero", "hero", -2.75, 0, 2.1, { attack: 0.45 }), stand("foe", "enemy/moth_3_boss", 1.95, 0.3, 3)],
   },
   // What the whole run is for: a beacon lit, and its beam over the water.
   cover: {
-    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12, windows: 1 } },
+    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, cover: eclipseOf(1, 0), beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12, windows: 1 } },
     stands: [stand("hero", "hero", 2, -0.05, 2.7)],
   },
 };

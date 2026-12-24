@@ -68,5 +68,5 @@ export const tankRule: RoomRule<Up | null> = {
   carries: true,
   value: (es, s) => (s !== null ? -LEFT_BELOW * unseen(es) : A_BREATH * es.enc.player.energy),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
-  observe: (es, s) => ({ short: s !== null ? "Going up" : leftNow(es), air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
+  observe: (es, s) => ({ short: s !== null ? "Going up" : leftNow(es), sign: { n: es.enc.player.energy }, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };

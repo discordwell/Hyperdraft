@@ -1,9 +1,10 @@
-# Mothlight: Hard with six new hard foes, 23 December 2026 (c7f111290; 16a6ae4ab, out since 22:07 UTC, has the same rules), read by 22:10 UTC
+# Mothlight: the build whose first rooms grow through Act 1 (498e2284c6, out since 23:25 UTC on 23 December 2026), read by 23:59 UTC
 
-- **A strong human who plans ahead wins about one run in five on Hard.** Our strongest test player won 7 of 40, so 9 to 32 in 100. On the same 40 starts it won 11 on the build before. That is no proof that it got harder; if it did, by half a step.
-- **Five of the six new hard fights cost what a hard fight should.** The Tide Race takes 17 health, Candlemas 20, The Undercroft 23, The Rookery 26, Sunken Moon 30. The older hard rooms behind the same doors took 18 in Act 1, 18 in Act 2 and 28 in Act 3.
-- **Gulls' Roost is too light.** It takes 6 health behind the same doors and took 3 in the runs, where Harbour Mouth takes 21. The fight is over before the eggs would hatch.
-- **Waiting out the first fights is over.** A player that only Blocks until it can win unhurt with 1 energy left used to come through 80 of 200 such fights without a scratch; now 12 of 200, and it loses 16 health a fight where it lost 6. That is the third blow of the Bollard, the Penny Clam and the Bellows. Who attacks from the start hardly notices: 4 health in under 3 turns.
-- **What ends runs:** The Two Choirs, 5 of 13 meetings, then Act 3's ordinary fights, 9 of 58, and its bosses, 5 of 12.
-- **What to change first:** a step on for Gulls' Roost. Nothing should be made kinder yet.
-- How: 40 runs on Hard by the strongest player, opened with Twin Flint, from the same starts on both builds; the six rooms put behind the doors where its runs came to a hard fight, 20 doors in Act 1, 19 in Act 2, 14 in Act 3. It sees only what a player sees. The player that waits had the first deck and full health. A player with a person's habits was not counted on this build.
+- **A strong human who keeps the lantern lit wins about one run in three on Hard.** A new test player that does so won 7 of 20, so 18 to 57 in 100. By the bolder way, with fewer ordinary rooms and more hard ones, it won 5 of the same 20.
+- **Take the light when it comes, but do not wait for it.** The same player, made to hold back the last blow until it has 1 energy left, comes to the first beacon with 4 lights instead of 2. It pays for them with a little health in every fight and won 2 runs where the other won 6, on the same 18 starts. That is a hint and not yet proof. So the choice between the light and the health is a real one.
+- **The first act's rooms no longer fall over in one turn.** With the lantern kept, 3 of 77 ordinary fights there ended on turn 1. They last just under three turns and take about 3 health.
+- **Nobody dies in Act 1.** All 58 runs came through it, even those that waited for the light.
+- **What ends runs:** Act 2's and Act 3's ordinary rooms, four each in 20 runs, and Act 2's beacon, three: The Organ Loft, The Two Choirs and The Bell Tower once each. Act 3's rooms take about 10 health each.
+- **The six new hard rooms** were read on the build before this one. Gulls' Roost has been made harder since; it takes 9 health where it took 6.
+- **What to change first:** nothing in the rules of the light. If Hard is to bite sooner, the place is late in Act 1: its beacon takes 11 health and has ended no run.
+- How: 58 whole runs on Hard on this build, all opened with Twin Flint: 20, 20 and 18 from the same starts. The player sees only what a player sees. Regular was not played.

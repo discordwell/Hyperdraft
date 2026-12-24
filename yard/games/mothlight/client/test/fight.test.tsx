@@ -329,18 +329,18 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   // The second Driftwood of the two passes the line: what it held comes up, and its blow falls as the page said it would.
   const whale = at("jetty", "diver", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(whale)[0]!.hp -= 80 - 44;
-  const out = heldThenPlayed(whale, [["Slipstream", "The Whale"], ["Twin Stars"], ["Driftwood", "The Whale"], ["Echo Chamber"], ["Slipstream", "The Whale"]]);
+  const out = heldThenPlayed(whale, [["Slipstream", "The Eclipse's Whale"], ["Twin Stars"], ["Driftwood", "The Eclipse's Whale"], ["Echo Chamber"], ["Slipstream", "The Eclipse's Whale"]]);
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(outside)[0]!.hp = 1;
   const inside = withEnergy(play(outside, "play:3:e1", "endTurn:"), 30);
   for (const e of enemies(inside).slice(0, 3)) Object.assign(e, { hp: 8, block: 0 });
-  const played = heldThenPlayed(inside, [["Slipstream", "The Heart"], ["Twin Stars"], ["Driftwood", "The Heart"], ["Echo Chamber"], ["Slipstream", "The Heart"]]);
+  const played = heldThenPlayed(inside, [["Slipstream", "The Swallowed Eclipse"], ["Twin Stars"], ["Driftwood", "The Swallowed Eclipse"], ["Echo Chamber"], ["Slipstream", "The Swallowed Eclipse"]]);
   expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
   expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
 });
@@ -388,7 +388,8 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
     return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
   };
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
-  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true], ["dark, health +6", false]]);
+  // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
+  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

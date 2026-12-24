@@ -21,11 +21,11 @@ import { ZONE } from "./shape.tsx";
 import { HIDE } from "./skin/hole.ts";
 import { faceOf } from "./table.tsx";
 
-/** Work on the deck as the pages say it: the act that does it, its glyph, what is asked of her for `n` cards, and the button that does it to one. */
-export const WORK: Readonly<Record<DeckWork, { readonly act: "upgrade" | "removeCard" | "copyCard"; readonly glyph: string; readonly ask: (n: number) => string; readonly tip: (n: number) => string; readonly take: string }>> = {
-  upgrade: { act: "upgrade", glyph: "upgrade", ask: (n) => `Fix ${numberWord(n)}`, tip: (n) => `Fix ${numberWord(n)} ${cards(n)} of your deck.`, take: "Fix it" },
-  remove: { act: "removeCard", glyph: "junk", ask: (n) => `Take ${numberWord(n)} out`, tip: (n) => `Take ${numberWord(n)} ${cards(n)} out of your deck for good.`, take: "Take it out" },
-  copy: { act: "copyCard", glyph: "deck", ask: (n) => (n === 1 ? "Double one" : `Double ${numberWord(n)}`), tip: (n) => (n === 1 ? "Pick a card of your deck and get another of it." : `Pick ${numberWord(n)} cards of your deck and get another of each.`), take: "Get another" },
+/** Work on the deck as the pages say it: the act that does it, its glyph, how a sign says `n` of it (the glyph and a number), what is asked of her for `n` cards, and the button that does it to one. */
+export const WORK: Readonly<Record<DeckWork, { readonly act: "upgrade" | "removeCard" | "copyCard"; readonly glyph: string; readonly sign: (n: number) => readonly [glyph: string, shown: string]; readonly ask: (n: number) => string; readonly tip: (n: number) => string; readonly take: string }>> = {
+  upgrade: { act: "upgrade", glyph: "upgrade", sign: (n) => ["upgrade", `\u00d7${n}`], ask: (n) => `Fix ${numberWord(n)}`, tip: (n) => `Fix ${numberWord(n)} ${cards(n)} of your deck.`, take: "Fix it" },
+  remove: { act: "removeCard", glyph: "junk", sign: (n) => ["deck", `\u2212${n}`], ask: (n) => `Take ${numberWord(n)} out`, tip: (n) => `Take ${numberWord(n)} ${cards(n)} out of your deck for good.`, take: "Take it out" },
+  copy: { act: "copyCard", glyph: "deck", sign: (n) => ["deck", `\u00d7${n + 1}`], ask: (n) => (n === 1 ? "Double one" : `Double ${numberWord(n)}`), tip: (n) => (n === 1 ? "Pick a card of your deck and get another of it." : `Pick ${numberWord(n)} cards of your deck and get another of each.`), take: "Get another" },
 };
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 
@@ -72,6 +72,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
           {props.behind}
           <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", inset: 0 }}>
             {things.map((t, i) => {
+              const sign = (glyph: string, shown: string): ReactNode => <><Glyph name={glyph} size={Math.round(wordSize(at.k) * 0.86)} />{shown}</>;
               const k = keyOf(i), x = start + slot * (i + 0.5), place = { x, foot: at.ledge, wide: Math.round(slot * 0.96), under, letter: wordSize(at.k), moveOn: "thing" };
               const does: Placed["does"] = k === null || t.gives === "deck" ? { takes: k } : { looks: k, onLook: look };
               if (t.gives === "card") {
@@ -87,7 +88,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
               // A Stash holds nothing else (content/map.ts STASH).
               if (t.gives !== "gold" && t.gives !== "deck") return null;
               const seen = SEEN[t.gives === "gold" ? "gold" : t.does], tall = fits(seen.px);
-              const said = t.gives === "gold" ? { label: `+${t.n}`, tip: COIN.tip(t.n), word: <><Glyph name="gold" size={Math.round(wordSize(at.k) * 0.86)} />+{t.n}</> } : { label: WORK[t.does].ask(t.n), tip: { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) }, word: WORK[t.does].ask(t.n) };
+              const said = t.gives === "gold" ? { label: `+${t.n}`, tip: COIN.tip(t.n), word: sign("gold", `+${t.n}`) } : { label: WORK[t.does].ask(t.n), tip: { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) }, word: sign(...WORK[t.does].sign(t.n)) };
               return (
                 <PlacedThing key={i} {...place} {...said} tall={tall} does={does}>
                   <ThingPicture art={seen.art} px={tall} />

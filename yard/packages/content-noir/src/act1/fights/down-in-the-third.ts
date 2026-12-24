@@ -31,7 +31,7 @@ export const downInTheThird: Fight = {
   case: {
     id: CASE, name: "Down in the Third", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`He falls in round ${ROUND} or it's no good. Round ${ROUND} is your turn ${ROUND}.`, `Round ${ROUND} is turn ${ROUND}`, {
+    mech: says(`He falls in round ${ROUND} or it's no good. Round ${ROUND} is your turn ${ROUND}.`, `Round ${ROUND} is turn ${ROUND}`, { pic: "bell" }, {
       rule: { id: "once_gone", who: KID, step: WIN, to: rewritten("Out through the lockers", [symbols(6, "boot", "key")]), rounds: ROUND },
     }),
     place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },

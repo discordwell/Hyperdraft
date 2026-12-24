@@ -346,6 +346,13 @@ it("an answer that waits in the next fights is there in each of them, and then n
   expect([one.hand, two.hand]).toEqual([three.hand - 1, three.hand - 1]);
 });
 
+// Regression (a stranger, 2026-12-23): "Soot" alone beside a dustbin read as the camp taking a Soot away; the answer gives one.
+it("says of a Soot that is given that it is one more", () => {
+  const { state, stop } = first(1, (s, st) => choiceAt(st.run, s)?.id === "falselight");
+  const rob = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === "falselight")!).find(a => a.lines.some(l => l.icon === "soot"))!;
+  expect(rob.lines.find(l => l.icon === "soot")).toMatchObject({ cost: true, sums: [["soot", "+1 Soot"]] });
+});
+
 it("the lantern's line names the Flame the next fight really starts with", () => {
   const { state, stop } = first(1, (s, st) => choiceAt(st.run, s)?.id === "falselight", 0);
   const line = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === "falselight")!)[0]!.lines[1]!.text;
