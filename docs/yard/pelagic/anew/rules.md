@@ -61,7 +61,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 ## 4. A full floor
 
-**A seventh can join.** It does what it does as it joins. Then your smallest sinks to make room. Of two as small, a fry goes first. It may be the newcomer itself. You see who goes before you let go of the card.
+**A seventh can join.** It does what it does as it joins. Then one sinks to make room. Let go on one of yours, a follower takes that one's place, even if that one leaves and joins again before it goes. Let go anywhere else, a ghost or a fry that has not grown goes first, then your smallest. It may be the newcomer itself. You see who goes before you let go of the card.
 
 Six fry joining a full floor are six joins, six sinkings and six food.
 
