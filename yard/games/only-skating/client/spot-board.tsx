@@ -188,10 +188,10 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   useEffect(() => {
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
-  if (paid === null || paid.to !== null) return null;
-  const tower = foes.find((f) => f.uid === paid.foe);
-  if (paid.thing === "bell" && tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x, y: tower.feet.y - tower.height * DIAL_AT }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
-  return paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
+  if (paid === null) return null;
+  const tower = paid.thing === "bell" ? foes.find((f) => f.uid === paid.foe) : undefined;
+  if (tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x, y: tower.feet.y - tower.height * DIAL_AT }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
+  return paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
 }
 
 /** How high the Town Clock's dial stands on it, as a share of its height (skin/clock.ts `DIAL`). */

@@ -103,6 +103,9 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
 /** The part a landing's strip has room for beside its price: what is most of it. */
 export const firstPart = (parts: readonly SeenPart[]): SeenPart | null => parts.reduce<SeenPart | null>((most, p) => (most === null || (typeof p.n === "number" ? p.n : 0) > (typeof most.n === "number" ? most.n : 0) ? p : most), null);
 
+/** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. */
+export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
+
 /** What an end comes to, as its price is written: so much, nothing, health gained, all she has (`fatal`), Bail Money's, or what nobody can know. */
 export type Comes = { readonly n: N; readonly fatal: boolean } | { readonly gains: number } | { readonly stands: number } | "hidden";
 /** Where it is all she has the number is still the whole of it, more than she has: so it adds up, and says how much Block she is short of. */

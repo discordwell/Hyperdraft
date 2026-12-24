@@ -14,6 +14,7 @@ import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { Deed, PartSign, Price, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
+import { isAll } from "./costs.ts";
 import { Claim, LAND, RIDE_ON, claimsOf, rideLines, tookWords } from "./line.tsx";
 import type { GlyphName, Kind, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
@@ -41,8 +42,8 @@ const ON = {
 } as const;
 
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
-export function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
-  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h), z.gap * (row.length - 1));
+export function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
+  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
   if (one >= PARTS_LEAST || parts.length < 3) return { rows: [parts], h: z.h * one };
   const cut = Math.ceil(parts.length / 2), rows = [parts.slice(0, cut), parts.slice(cut)];
@@ -54,7 +55,7 @@ const centred = (at: { readonly x: number; readonly w: number; readonly y: numbe
 
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
-  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts);
+  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes);
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
@@ -69,7 +70,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
         <span data-ride-parts="" style={{ ...centred(z.parts), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
-              {row.map((p, i) => <PartSign key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} />)}
+              {row.map((p, i) => <PartSign key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes)} />)}
             </span>
           ))}
         </span>

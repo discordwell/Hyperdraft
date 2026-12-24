@@ -34,10 +34,10 @@ import { turnOf } from "../turn.tsx";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
 /** The tail on the page for a state: its price, and the parts beside it, as she reads them. */
-function face(s: GameState): { readonly price: string; readonly parts: readonly string[] } {
+function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
   const turn = turnOf(s), c = costsOf(turn, null, null, { hp: s.run.hp, block: read(gameOf(s), s).enc.player.block }, null);
   const m = inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, anyway: false, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
-  return { price: /data-price="([^"]*)"/.exec(m)![1]!, parts: [...m.matchAll(/data-part="(\w+)" data-part-n="([^"]*)"/g)].map((x) => `${x[1]} ${x[2]}`) };
+  return { price: /data-price="([^"]*)"/.exec(m)![1]!, parts: [...m.matchAll(/data-part="(\w+)" data-part-n="([^"]*)"/g)].map((x) => `${x[1]} ${x[2]}`), numbers: (/data-ride-parts=""[^>]*>(.*)$/s.exec(m)?.[1] ?? "").replace(/<[^>]*>/g, " ").split(/\s+/).filter((x) => x !== "") };
 }
 const gameOf = (s: GameState) => gameForRun(game, s.run);
 const endTurn = (s: GameState): GameState => endTurnIn(gameOf(s), s).state;
@@ -129,10 +129,24 @@ describe("RIDE ON's number", () => {
     expect(of("falls")).toBeGreaterThan(0);
     expect(of("hits") + of("closes") + of("falls")).toBe(lost);
     // The hits stand over whoever deals them, and what riding adds beside the price.
-    expect(face(s)).toEqual({ price: `−${lost}`, parts: [`closes ${of("closes")}`, `falls ${of("falls")}`] });
+    expect(face(s)).toMatchObject({ price: `−${lost}`, parts: [`closes ${of("closes")}`, `falls ${of("falls")}`] });
     const said = rideLines(ride, s.run.hp);
     expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
     expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
+  });
+
+  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
+  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+      es.enc.turn = 2;
+      es.enc.player.block = block;
+    });
+    const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
+    expect(n).toBeGreaterThan(0);
+    expect([face(held).price, face(held).numbers.filter((x) => x === String(n))]).toEqual([`−${n}`, []]);
+    expect(face(held).parts).toContain(`place ${n}`);
+    expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
+    expect(face(open).numbers).toContain(String(n));
   });
 });
 

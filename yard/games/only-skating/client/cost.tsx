@@ -168,8 +168,8 @@ const TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close
 /** A part of a bill in words, for whoever hears the page. */
 export const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
 
-/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. */
-export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number }) {
+/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). */
+export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
   const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: COSTS.bone, opacity: p.pale ? PALE : undefined };
   const attrs = { "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
@@ -189,14 +189,17 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
       ) : (
         <Glyph name={sign} style={look} />
       )}
-      <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
-        {says}
-      </Splash>
+      {props.all !== true && (
+        <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
+          {says}
+        </Splash>
+      )}
     </span>
   );
 }
 /** How wide it is drawn, in the same px. */
-export const partWide = (p: SeenPart, h: number): number => {
+export const partWide = (p: SeenPart, h: number, all = false): number => {
+  if (all) return h * 0.82;
   const n = figureOf(p.n).length;
   switch (p.part.why) {
     case "block":

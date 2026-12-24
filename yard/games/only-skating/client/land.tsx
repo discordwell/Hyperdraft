@@ -18,7 +18,7 @@ import type { SpotMark } from "../mechanics/types.ts";
 import type { NoLand } from "./board-sign.tsx";
 import { PartSign, Price, Strip, WOULD_LINE, u } from "./cost.tsx";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
-import { firstPart } from "./costs.ts";
+import { firstPart, isAll } from "./costs.ts";
 import { Claim, KIND_NAME, LAND, SKATE_WITH_HER, ULTIMATE, afterLine, claimsOf, tookWords } from "./line.tsx";
 import { whole } from "./sum.tsx";
 import { UNSURE } from "./num.tsx";
@@ -128,7 +128,7 @@ export function LandFace(props: { readonly look: LandLook; readonly cannot: bool
         {does}
         {signed(look) ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
         {props.on}
-        {p !== null ? <span style={beside}><PartSign part={p} h={z.part} thing={props.thing} /></span> : mark !== undefined && (look.parts || all) && (
+        {p !== null ? <span style={beside}><PartSign part={p} h={z.part} thing={props.thing} all={isAll(p, props.price.comes)} /></span> : mark !== undefined && (look.parts || all) && (
           <span data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
             <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />
             <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>
