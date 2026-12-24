@@ -246,6 +246,11 @@ test("where several hands open, the hand under a Squeeze Engine closes for each,
   expect(grips.length).toBe(2);
   expect(grips[1]! - grips[0]!).toBeGreaterThan(80);
 });
+// Its number stood at her wound while it still flew from her brow (2026-12-24).
+test("a ship that a Dead Ahead runs down and that is not caught strikes only when it is back in its bay", () => {
+  const held = press(board({ hand: ["deadAhead"], on: { a0: "f1" }, crates: 6, turn: 3, foes: [{ kind: "picket", hull: 60, acts: [{ t: "shot", n: 9, rib: 3 }] }] }), "put:f1:0"), { list } = beats(events(held, "end") as unknown as readonly Ev[]), at = (of: (e: Ev) => boolean): number => list.find((b) => of(b.e))!.at;
+  expect(at((e) => e.t === "wound" && e.by === "f1") - at((e) => e.t === "hurt" && e.by === "ram")).toBeGreaterThan(420);
+});
 test("a ship winds up when her hands are through and the ship before it has struck; a turn that is wanted quick is no longer for it", () => {
   const turn: readonly Ev[] = [{ t: "squeeze", id: "f3", n: 3, hands: [["a1", 3]] }, { t: "hurt", id: "f3", n: 3, by: "hands", left: 9 }, { t: "wound", by: "f1", rib: 1, n: 4 }, { t: "wound", by: "f2", rib: 2, n: 4 }, { t: "wound", by: "f3", rib: 3, n: 4 }];
   const { list, ms } = beats(turn), through = list.find((b) => b.e.t === "hurt")!.at, blows = list.filter((b) => b.e.t === "wound");

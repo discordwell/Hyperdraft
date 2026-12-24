@@ -400,8 +400,13 @@ export const jackInTheBox = part({
 
 /** The ships of a throw that are still there: the one that flew and the one it hit. */
 const crashed = (c: C, t: Throw): readonly SeenFoe[] => [t.id, t.hit[0] ?? null].flatMap((id) => c.foe(id) ?? []);
-/** What this ship had ready hits that one, though it has broken: its wreck strikes with its last blows. */
-const strikesWith = (c: C, a: Hand, id: string, at: SeenFoe): void => { const it = c.foe(id) ?? c.thing(String(a.memo[`wreck ${id}`] ?? "")); if (it && c.foe(at.id)) c.firesAt(it, at); };
+/** What this ship had ready hits that one, though it has broken: its wreck strikes with its last blows. Once a turn: in a chain it has nothing ready any more. */
+const strikesWith = (c: C, a: Hand, id: string, at: SeenFoe): void => {
+  const it = c.foe(id) ?? c.thing(String(a.memo[`wreck ${id}`] ?? "")), key = `fired ${id}`;
+  if (!it || !c.foe(at.id) || c.s.arms.some((b) => b.memo[key] === c.s.turn)) return;
+  c.memo(a, key, c.s.turn);
+  c.firesAt(it, at);
+};
 const jams = (c: C, a: Hand, n: { readonly blows: number; readonly turns: number }, t: Throw): void => {
   if (t.kind !== "foe") return;
   const [one, other] = crashed(c, t), met = t.hit[0], crash = `${c.s.turn}.${c.s.now.threw}`;
@@ -411,20 +416,21 @@ const jams = (c: C, a: Hand, n: { readonly blows: number; readonly turns: number
     strikesWith(c, a, t.id, other ?? one);
     strikesWith(c, a, met, one);
   }
-  for (const f of crashed(c, t)) c.still(f, n.turns);
+  // Caught, so whoever can throw a ship at once throws it on. What nothing can catch is kept still all the same.
+  for (const f of crashed(c, t)) { c.keep(f, n.turns); c.still(f, n.turns); }
 };
 export const pileUp = part({
   id: "pileUp", name: "Pile-Up", family: "taken", rarity: "common", looks: "claw", grip: 3, places: 1, n: { blows: 0, turns: 1 },
-  // What a thrown ship leaves over struck in the same turn (asked for so, 2026-12-24).
-  text: "A ship you throw and the ship it hits do nothing this turn.",
-  job: "a throw takes two ships out of the turn",
+  // What a thrown ship leaves over struck in the same turn. Caught, and not only still: the one that is hit can be thrown at the next (asked for so, 2026-12-24).
+  text: "A ship you throw and the ship it hits are caught this turn.",
+  job: "a throw takes two ships out of the turn, and the second can fly on",
   on: {
     anyBroke: (c, a, _n, what) => { if (what.kind === "foe" && what.wreck !== null) c.memo(a, `wreck ${what.id}`, what.wreck); },
     threw: (c, a, n, t) => jams(c, a, n, t),
     otherThrew: (c, a, n, t) => { if (!a.limp) jams(c, a, n, t); },
   },
   own: { name: "Head-On", grip: 4, n: { blows: 1 }, text: "The blows both had ready hit the one that is left." },
-  metal: { name: "Long Daze", grip: 4, n: { turns: 2 }, text: "The one that is left does nothing next turn, either." },
+  metal: { name: "Long Daze", grip: 4, n: { turns: 2 }, text: "The one that is left is caught next turn, too." },
 });
 
 // ---------------------------------------------------------------------------
