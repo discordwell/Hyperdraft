@@ -13,6 +13,7 @@ import { useFrameNow } from "../shared/layout/phone.ts";
 import { useCornerRoom } from "../shared/ui/Corner.tsx";
 import { Sheet } from "../shared/ui/Drawer.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { startLessons } from "./teach/course.ts";
 import NAVY from "./pocket/navy.webp";
 import PAPER from "./pocket/paper.webp";
@@ -197,9 +198,14 @@ export function Settings() {
                 TUTORIAL
               </button>
             )}
-            <a href={skin.wikiHref} target="_blank" rel="noreferrer">
+            <button type="button" data-control="wiki" onClick={() => openWiki("/how")}>
               THE WIKI
-            </a>
+            </button>
+            {!phone && snap.obs !== null && (
+              <button type="button" data-control="keys" onClick={() => store.openDrawer("help")}>
+                KEYS
+              </button>
+            )}
             {snap.obs !== null && (
               <button type="button" data-control="to-title" {...(inRun ? title : {})} onClick={() => store.toTitle()}>
                 TITLE

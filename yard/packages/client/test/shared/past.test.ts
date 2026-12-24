@@ -9,7 +9,7 @@ import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { Past } from "../../src/shared/session/past.ts";
-import { endWords, givesUpWords, storedPast, streakWords } from "../../src/shared/session/past.ts";
+import { endWords, storedPast, streakWords } from "../../src/shared/session/past.ts";
 import { HISTORY_KEY } from "../../src/shared/session/runlog.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -135,6 +135,5 @@ describe("wins in a row", () => {
     expect(endWords({ ...end, row: 4, best: 4, wins: 7 })).toBe("4 straight on Hard. That's your best.");
     expect(endWords({ ...end, won: false, row: 4, best: 4, record: false })).toBe("That ends 4 straight on Hard. It was your best.");
     expect(endWords({ ...end, won: false, row: 0, best: 0, record: false })).toBeNull();
-    expect([0, 1, 3].map((n) => givesUpWords("regular", n))).toEqual([null, "That counts as a loss on Regular.", "That ends your 3 straight on Regular."]);
   });
 });

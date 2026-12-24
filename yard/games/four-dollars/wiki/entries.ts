@@ -36,13 +36,14 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest for ${REST_HP} health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it, or ${eco.healAfterCase.hard} on Hard.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
 
 /** A word said to somebody who knows none of the others. Those whose own line in terms.ts does that already stand there alone. */
 const PLAIN: OwnEntries["plain"] = {
+  hard: "From Act 2 on everybody has more health and hits harder. Elites and bosses have more from the start, others come in a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
@@ -151,7 +152,7 @@ const PAIRS: OwnEntries["pairsBy"] = {
 const RULES: Readonly<Record<string, string>> = {
   sewer_rat: "Weak alone, but there are always more of them.",
   mugger: "Every swing gives him 2 Grit, so each one hurts more than the last.",
-  goon: "He grabs you first and leaves you Exposed, and then he punches.",
+  goon: "He punches, or he grabs you. A grab leaves you Exposed, and a punch always comes after it.",
   butler: "He never hits you. He rings for a Goon instead.",
   runner: "He never hits you. He is on his way to warn the Ragman.",
   big_sal: "Leave him alone and he takes cover, and gains a lot of Grit at once.",
@@ -341,7 +342,22 @@ const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") :
 const plainly = (s: string): string => s.replace(/,? ?and set \*\w+\*|set \*\w+\*,? ?(and )?/gi, "").replace(/ \(rules? [^)]*\)/g, "").trim();
 
 /** What a step does as it fills, without the room's own change (`sceneLines` has it), and a move that is over said as that. */
-const filled = (s: string): string => plainly(s).replace(/^When it fills, /, "").replace(/(, | and |^)[A-Z]?[^,“]* does (nothing|“[^”]+”) instead of “[^”]+”/g, "").replace(/^ ?and /, "").replace(/ becomes Hesitate/g, " doesn't come any more").replace(/^\.$/, "");
+const filled = (s: string): string => SAID.reduce((x, [from, to]) => x.replace(from, to), plainly(s).replace(/^(When it fills|Once it fills), /, "").replace(/(, | and |^)[A-Z]?[^,“]* does (nothing|“[^”]+”) instead of “[^”]+”/g, "").replace(/^ ?and /, "")).replace(/^\.$/, "");
+/** What a rule orders, as one tells it: "apply 3 Exposed to Graves" is "Graves gets 3 Exposed", and a move stands in quotes. */
+const SAID: readonly (readonly [RegExp, string])[] = [
+  [/(^|, | and )((?:the )?[A-Z][^,“]*?)'s ([A-Z][^,“]*?) becomes Hesitate/g, "$1$2's “$3” doesn't come any more"],
+  [/(^|, | and )((?:the )?[A-Z][^,“]*?)'s ([A-Z][^,“]*?) becomes ([A-Z].*?)(?=\.(?:$| Once)|, | and )/g, "$1$2's “$3” becomes “$4”"],
+  [/\bmake (.+?) Hesitate(?=,| and |\.(?:$| Once))/g, "$1 hesitates"],
+  [/\bapply (\d+) (\w+) to (.+?)(?=,| and |\.(?:$| Once))/g, "$3 gets $1 $2"],
+  [/(^|, )([^,]+) hesitates(?:,| and) \2 gets/g, "$1$2 hesitates and gets"],
+  [/\bif there is still [^,]+, (.+?); otherwise, \./, "$1."],
+  [/\bif ([^,]+) is standing, (.+?)(?:; otherwise, )?\.$/, "$2, if $1 is still standing."],
+  [/\bgain one of the cards offered comes upgraded/, "one of the cards you are offered is upgraded"],
+  [/\bgain\b/g, "you get"],
+  [/ and you get A(?= )/g, " and a"],
+  [/^(?=make |take )/, "you "],
+  [/\. Once it fills, /, ". Then "],
+];
 /** "1 Goon arrives, up to 2 Goons", as one says it. */
 const comes = (s: string): string => s.replace(/(\d+) ([^,.]+?) arrive(s?), up to (\d+) [^,.(]+?(?= \(| or | and |\.|$)/g, (_, n: string, who: string, one: string, most: string) => `${n} ${who} ${one === "" ? "come" : "comes"} in, up to ${most} at once`);
 const SYMBOL = "(?:boot|lens|lips|key|book|any symbol)";
@@ -360,9 +376,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
     const asks = its.map((s) => (s.text === s.name ? `“${s.name}”` : `“${s.name}” (${asked(s.text)})`));
     const head = def.beats.length === 1 ? "What there is to do" : i === 0 ? "First" : i === def.beats.length - 1 ? "Last" : "Then";
     const does = its.flatMap((s) => {
-      const does = s.onFill === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$/.test(s.onFill) ? "" : filled(s.onFill);
-      if (does === "") return [];
-      return [/^Defeat /.test(s.name) ? `When you beat ${s.name.slice("Defeat ".length)}, ${does}` : `When “${s.name}” is full, ${does}`];
+      const said = (fills: string | null): string => (fills === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$|nothing else happens\.$/.test(fills) ? "" : filled(fills));
+      const does = said(s.onFill), onHard = s.hardOnFill === undefined ? does : said(s.hardOnFill);
+      const when = /^Defeat /.test(s.name) ? `hen you beat ${s.name.slice("Defeat ".length)}` : `hen “${s.name}” is full`;
+      return [...(does === "" ? [] : [`W${when}, ${does}`]), ...(onHard === "" || onHard === does ? [] : [`On Hard, w${when}, ${onHard}`])];
     });
     return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.`, ...does];
   });
@@ -375,7 +392,7 @@ function sceneLines({ scene }: CaseFacts): readonly string[] {
   const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
-    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!} instead.`;
+    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you$/, `the ${scene.name.replace(/^The /, "")} hits you for $1`)} instead.`;
     return `${scene.name}: ${s.replace(/^Turn /, "on turn ").replace(/^[A-Z]/, (c) => c.toLowerCase())}`;
   });
 }
@@ -467,13 +484,14 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  wordSigns: { hunch: "wild" },
   first: ["spend", "step", "wild", "block", "hunch", "energy", "grit", "exposed", "drunk"],
   wordGroups: [
     { id: "symbols", name: "The five symbols", words: ["boot", "lens", "lips", "key", "book", "wild"] },
     { id: "case", name: "Working on the case", words: ["case", "step", "spend", "spend-limit", "hunch", "floor", "fill", "beat", "held", "on-fill", "optional-step", "defeat", "passed", "victory", "rewrite", "rival", "advance", "odd-rule"] },
     { id: "wears", name: "On you or on them", words: ["grit", "exposed", "shaken", "bleeding", "block", "hp", "incoming", "trait", "amphibious", "diving-dress"] },
     { id: "cards", name: "On a card", words: ["attack", "skill", "habit", "junk", "paired", "spent", "both", "pocket", "exhaust", "once-a-turn", "scry", "window", "drink", "drunk", "miss", "dead-symbols", "temporary", "upgrade"] },
-    { id: "turn", name: "In a turn", words: ["turn", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
+    { id: "turn", name: "In a turn", words: ["turn", "undo", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
     { id: "them", name: "What they do", words: ["intent", "stop-move", "hesitate", "wave", "tell", "arrives", "just-in", "flee", "scene", "bystander"] },
     { id: "days", name: "Between cases", words: ["lead", "day", "act", "off-duty", "rest", "study", "fence", "removal", "gold", "relic", "card-reward", "rare-pity", "elite", "boss", "cold-open", "follow-up", "hot-tip", "midpoint", "late-case", "split-lead", "street-case", "goes-cold", "vanishes", "sours", "consequence", "flag", "kit", "piece", "favor", "hard", "profile"] },
   ],

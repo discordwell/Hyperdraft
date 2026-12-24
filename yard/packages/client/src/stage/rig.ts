@@ -182,8 +182,9 @@ export type Sample = {
   readonly crouch?: number;
   /** While it winds up for a blow: the pose the blow will land in, and how far into the wind-up it is, 0 to 1. */
   readonly winds?: Wound | null;
-  /** The blows it has thrown, so one after another in the same pose is told from the one before. */
+  /** The blows it has thrown and those it has taken, so one after another in the same pose is told from the one before. */
   readonly blows?: number;
+  readonly taken?: number;
 };
 
 /** A boss's stagger before he goes down: how long it takes, how far back it brings him, and how far down the knee that gives lets him (shares of his height). */
@@ -213,6 +214,12 @@ function turned(r: Rig, t: number): { readonly mirrored: boolean; readonly yaw: 
 
 /** How far into his wind-up he is: one nobody sees moving is only ever at a stop of it. */
 const stops = (at: number, cuts: boolean): number => (cuts ? Math.floor(at * 3) / 3 : at);
+
+/** The blow it is drawn back for at `t`: an enemy's coil, the detective's arm. */
+function winding(r: Rig, t: number, cuts: boolean): Wound | null {
+  const c = r.coil ?? r.arm;
+  return c === null || t < c.from || t >= c.blow ? null : { pose: c.pose, at: stops((t - c.from) / (c.blow - c.from), cuts) };
+}
 
 export type SampleOpts = {
   /** The client's clock, for the idles. */
@@ -342,7 +349,8 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     stride: manner !== null ? null : strideAt(t, r.walk),
     ...turned(r, t),
     crouch: manner !== null ? 0 : r.crouch.at(t),
-    winds: r.coil === null || t < r.coil.from || t >= r.coil.blow ? null : { pose: r.coil.pose, at: stops((t - r.coil.from) / (r.coil.blow - r.coil.from), cuts) },
+    winds: winding(r, t, cuts),
     blows: r.blows,
+    taken: r.taken,
   };
 }

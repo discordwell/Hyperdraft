@@ -99,16 +99,16 @@ export function betteredNext(session: Session | null, options: readonly PlayOpti
   return ends?.betters ?? null;
 }
 
-/** Each enemy's HP after the play, from the preview's kept events. */
+/**
+ * Each enemy's HP after the play, from the preview's kept events: of the one play shown, everybody it hits, so a card that
+ * names nobody too, and whoever a blow goes on to once the man it was aimed at is down (core rule 70's re-aim); of several
+ * choices, each man's as it would be were he the one. Regression (played on Hard, 2026-12-24): Rough Up+ over the room
+ * showed the Exposed it leaves and not the 13 it takes, and Kick Him over a dick nothing of its third blow, on Benny.
+ */
 export function hpCuts(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
   const out = new Map<number, number>();
-  if (session === null) return out;
-  for (const o of options) {
-    if (o.target === null) continue;
-    const p = session.previewPlay(o.key);
-    if (p === null) continue;
-    for (const { e } of eventsOf(p.events)) if (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === o.target) out.set(o.target, e.after);
-  }
+  for (const o of session === null ? [] : options)
+    for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "hp" && e.unit.unit === "enemy" && (options.length === 1 || e.unit.uid === o.target)) out.set(e.unit.uid, e.after);
   return out;
 }
 
@@ -126,7 +126,7 @@ export function sentOff(session: Session | null, options: readonly PlayOption[])
  * what the preview stopped at.
  */
 /** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
+export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -136,15 +136,16 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
+    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
   }
-  let { energy, drunk, spendLimit } = obs.screen;
+  let { energy, block, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
     if (e.e === "energy") energy = e.after;
+    else if (e.e === "block" && e.unit.unit === "player") block = e.after;
     else if (e.e === "drunk") drunk = e.after;
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
-  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
+  return { energy, block, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
 }
 
 /**

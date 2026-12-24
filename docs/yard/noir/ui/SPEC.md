@@ -543,11 +543,14 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 2. **Press** the upper part of a card to select it. It lifts whole and two buttons appear above it **(owner)**:
    - PLAY, for a card with no target or with exactly one legal target, whom the aim line shows. AIM, when two or more are (§6.2). Disabled with a reason under it when no `play` action names the card (request K5; until then "You cannot play this now.").
    - SPEND, which stages the card (§6.3). Absent on Junk.
-3. **Drag** a card, and two drop zones light at once: the stage, labelled PLAY, and the clip with the case band, labelled SPEND. A card that names a target draws no PLAY frame: the aim's rings under every enemy it can reach are its zone. The band's frame goes round its panel, its SPEND label beside it clear of any chip row (screen look 2, defect 10).
-   - A card with no target plays when dropped anywhere on the stage.
-   - A targeted card plays when dropped on a legal enemy: its sprite, plate or bubble, with 24 px of slop. Dropped on the empty stage it plays when exactly one target is legal, and otherwise returns with "Pick a target."
-   - A card that cannot be played returns to the hand with a short shake and the reason.
+3. **Drag** a card, or lift it by a press or its key, and every place that takes it is marked at once, and none that would refuse it (the owner, 2026-12-24, of every game where something is carried: "we should show highlights of the acceptable positions"). `encounter/places.ts` is the one list the marks, a drop and the numbers read.
+   - Red is played: a dashed ring, its floor lit, under every man the card is played on, and a frame round the room for a card that names nobody. Yellow is spent: the next free slot, each step of the case its symbols go on, the optional step, and the box that stops a man, he himself too where the card is not played on him.
+   - A place where it does more wears a second line: it fells the man, stops a blow, fills the step or closes the case.
+   - The card comes under the pointer with its middle, whatever part of it was taken, and its middle decides the place. A place reaches half the carried card beyond its edge, the nearest first.
+   - Over a place it lies there before it is let go: on the man, under the step or the box, in the slot. His bar, the step's rings, the struck move, the symbols counted and the heart's red number are those it would leave.
+   - Let go anywhere else it goes home and nothing is spent. One that cannot be played says why.
 4. Press the selected card again, or Esc, to cancel.
+5. A scry's cards are carried the same way (`ScryPanel.tsx`): the row, its numbers and the tray stand as they would with the card where it lies. A click of the mouse lifts one, and the next puts it down.
 
 ### 6.2 Targeting
 
@@ -555,7 +558,7 @@ AIM numbers each legal enemy's plate from 1, left to right, and lights it. Press
 
 ### 6.3 Spending
 
-1. A press anywhere on a card, its spend band too, lifts it and spends nothing. Stage a lifted card in any of three ways: press SPEND beside it, press the clip (a card lifted by its spend band lights the slot it would go into), or press its key. Or drag it, lifted or not, to the clip or the case band. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
+1. A press anywhere on a card, its spend band too, lifts it and spends nothing. Stage a lifted card in any of three ways: press SPEND beside it, press the lit slot or a lit step, or press its key. Or drag it, lifted or not, to the clip or a step. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
 2. Press a card in the clip to return it to its place in the hand. Drag it from the clip to the stage to play it instead, which unstages it first.
 3. A full clip refuses another card, and the card returns with "2 of 2 spends used."
 4. When some legal `endTurn` holds the window's front card (Ahead of the Story), that window row grows a spend band too.
@@ -859,13 +862,12 @@ With none eligible, Strand reads back one true line from the dead run (story sec
 
 ### 7.9 The title and a new run
 
-- The Act 1 plate, still, with rain drawn in code.
-- "HYPERDRAFT YARD" in small capitals over the title, "Four Dollars", and "Harrow, 1931" under it. The title is a theme token **(owner: HYPERDRAFT in capitals)**.
-- CONTINUE, when a save loads, with that save's act, day and HP.
-- NEW RUN, then REGULAR or HARD. HARD notes "The rules are on the wiki's difficulty page." with the link.
-- THE WINE CELLAR, GUIDED, with "5 minutes. The rules beside you." It sits first on the very first launch.
-- WIKI opens the wiki in a new tab, at the relative link `wiki/index.html` (a theme token).
-- SETTINGS and CREDITS.
+What starts a run is the same on every game's title (`docs/yard/shell/starts.md`: the words, the order, what is lit, what a press asks); Harrow draws it by itself.
+
+- "HYPERDRAFT YARD" in small capitals over "Harrow, 1931". The title is a theme token **(owner: HYPERDRAFT in capitals)**.
+- CONTINUE, when a save loads, with that save's day and HP.
+- REGULAR, HARD and TUTORIAL, each one press. Over a saved run REGULAR and HARD first ask in their own place: "You have a run in act 2 on Hard. Press again to give it up". While a button asks, it alone is lit.
+- THE LAST RUN after a run that is over, WIKI, SETTINGS and CREDITS, small.
 
 The first press anywhere on the title starts the audio context.
 

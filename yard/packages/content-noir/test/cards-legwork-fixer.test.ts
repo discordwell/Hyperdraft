@@ -8,6 +8,7 @@ import type { CardDef, CardFace, Content, Effect, GameState } from "@yard/core";
 import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
+import { neutralCards } from "../src/cards/neutral.ts";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -305,6 +306,15 @@ describe("Fixer", () => {
     expect(room(one)).toBe(all + (all - 1));
     expect(room(end(g, one))).toBe(all + room(one));
     expect(room(end(g, end(g, withCard("the_fix_is_in", false))))).toBe(all);
+  });
+
+  it("The Fix Is In: a card played with Both leaves the whole limit, as it takes no spend (regression: it was taken off what carries over)", () => {
+    const room = (s: GameState) => { const v = observe(withBoth, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    const withBoth = gameWith({ cards: [...legworkCards, ...fixerCards, ...neutralCards], cases: [arena] });
+    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in" }, { card: "smoking_gun" }, ...FILLER] });
+    const all = room(begun), gun = play(withBoth, play(withBoth, begun, 1), 2, 1);
+    expect(room(end(withBoth, gun))).toBe(2 * all);
+    expect(room(end(withBoth, gun, [3]))).toBe(2 * all - 1);
   });
 
   it("costs match the bible", () => {

@@ -5,7 +5,7 @@
 // Regression (played on a phone, 2026-12-24): the map went as the finger came down, and the click played the raised card.
 
 import type { ReactNode } from "react";
-import { createElement } from "react";
+import { createElement, useRef } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
@@ -14,7 +14,7 @@ import type { DrawerKind, Store } from "../../src/shared/app/store.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { WayBack } from "../../src/shared/ui/WayBack.tsx";
-import { WikiLayer } from "../../src/shared/wiki/Panel.tsx";
+import { WikiLayer } from "../../src/shared/wiki/Frame.tsx";
 import { wiki } from "../../src/shared/wiki/store.ts";
 import { Drawers } from "../../src/run/drawers/Drawers.tsx";
 import { InHand } from "../../src/run/PickedUp.tsx";
@@ -30,13 +30,19 @@ beforeAll(async () => {
 /** Every drawer there is. */
 const DRAWERS: Readonly<Record<DrawerKind, true>> = { deck: true, relics: true, casebook: true, log: true, notebook: true, draw: true, discard: true, exhausted: true, window: true, map: true, help: true, settings: true, credits: true };
 
+/** The wiki, and the page it lies over, which steps back. */
+function WikiOver() {
+  const under = useRef<HTMLDivElement>(null);
+  return [createElement("div", { key: "under", ref: under }), createElement(WikiLayer, { key: "wiki", under })];
+}
+
 /** What else lies over a page: how it is opened, whether it is, and how it is drawn. */
 type Over = { readonly name: string; readonly opens: (s: Store) => void; readonly open: (s: Store) => boolean; readonly draws: () => ReactNode };
 const OVERS: readonly Over[] = [
   ...(Object.keys(DRAWERS) as DrawerKind[]).map((kind): Over => ({ name: kind, opens: (s) => s.openDrawer(kind), open: (s) => s.getSnapshot().drawer !== null, draws: () => createElement(Drawers, { kind }) })),
   { name: "a thing picked up", opens: (s) => s.pickUp("x"), open: (s) => s.getSnapshot().pickedUp !== null, draws: () => createElement(InHand, { actionKey: "x", label: "It", press: "TAKE IT", children: null }) },
   { name: "the way back", opens: (s) => s.openWay(true), open: (s) => s.getSnapshot().wayOpen, draws: () => createElement(WayBack, { frame: phoneFrame() }) },
-  { name: "the wiki", opens: () => wiki.open(null), open: () => wiki.isOpen(), draws: () => createElement(WikiLayer) },
+  { name: "the wiki", opens: () => wiki.open(null), open: () => wiki.isOpen(), draws: () => createElement(WikiOver) },
 ];
 
 const FINGER = { pointerType: "touch", pointerId: 7, button: 0, clientX: 700, clientY: 210, detail: 1 } as const;

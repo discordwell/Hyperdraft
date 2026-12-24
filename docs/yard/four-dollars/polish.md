@@ -103,7 +103,7 @@ Files: `encounter/styles.ts`, `Hand.tsx`, `HandCard.tsx`, `hand-places.ts`, `Tip
 
 **2. A card lifted, carried, let go (509).**
 Now: let go over a man it jumps back towards its slot, crosses Augie and hangs behind his shoulder until 700. The man's tip opens and lies over the whole deed.
-Shall be: lifted it grows to 1.06 in 90 and is exactly under the pointer. It leans into its speed, 8 degrees at most, and is upright 120 after it stops. An attack slides to its parked place in 100. The ring on the man closes from 1.25 to 1 in 90 and is solid. The zones for PLAY and SPEND slide in, 90. Let go over nothing it springs back in 180 as today. Played, it goes from where he let it go into Augie's hand in 150, down to a third of its size, and is gone as the deed begins. After the deed it flies from his hand to the discard in 160. Only a card that still asks something stays up, and never over a man. No foe's tip while a deed plays, nor after a drop until the pointer has left that man.
+Shall be: lifted it grows to 1.06 in 90 and is exactly under the pointer. It leans into its speed, 8 degrees at most, and is upright 120 after it stops. Over a place that takes it, it slides in and lies there, in 100 (2026-12-24: an attack had a parked place of its own). The ring on the man closes from 1.25 to 1 in 90 and is solid. The zones for PLAY and SPEND slide in, 90. Let go over nothing it springs back in 180 as today. Played, it goes from where he let it go into Augie's hand in 150, down to a third of its size, and is gone as the deed begins. After the deed it flies from his hand to the discard in 160. Only a card that still asks something stays up, and never over a man. No foe's tip while a deed plays, nor after a drop until the pointer has left that man.
 Sound: `lift`, `aim`, `back` as it lands in its slot.
 Why: the deed must grow out of his own hand.
 Files: `encounter/drag.ts`, `DragLayer.tsx`, `AimLayer.tsx`, `fx/fx.ts` (play, leave), `model.ts` (`playBehind`), `Tip.tsx`.
@@ -130,7 +130,7 @@ Shall be, from the last contact:
 | 1190 | 1890 | Still. Coins fly into the purse, 60 apart. His bar takes the heal. |
 | 1890 | | The reward, which begins with this stamp in this place. |
 
-Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing and his arms sink, the others 90 apart, each with the click of a lamp. Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
+Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing and his arms sink, the others 90 apart, each with the click of a lamp (over the stamp by 11 dB and more from 2 kHz up, though it is as quiet as a card). Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
 Sound: the thud at 540, `encounterEnded` at 1190, `coin` as each arrives.
 Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable. On the table it covers nobody.
 Files: `encounter/cues.ts`, `fx/fx.ts`, `FxLayer.tsx`, `CaseBand.tsx`, `EncounterScreen.tsx`, `stage/director.ts` (`defeat`, `encounterEnded`, `darken`).
@@ -169,7 +169,7 @@ Files: `stage/director.ts` (`defeat`, `walkIn`), `encounter/EnemyPlate.tsx`.
 
 **9. Augie falls (1).**
 Shall be: the stop of 220, the music gone. Everything of the interface slides off in 240. One knee. The dark closes on his hat, where he kneels, in 900 and holds at about 90 px for 500. Then plain ink, 240. Today it closes where his head was when he stood.
-Sound: the blow, his knee, then nothing.
+Sound: the blow, his knee, then nothing. His knee is a fall of its own in an empty room (`fall.knee`), 120 after what put him down, 5 dB over what is left of the blow there. What else is heard of a loss waits until 300: begun before his knee, it lay over it in every pitch, and he went down in silence.
 Why: it is the last thing seen of a lost run, and it must show him.
 Files: `stage/effects.ts`, `director.ts`, `encounter/EncounterScreen.tsx`.
 
@@ -181,7 +181,7 @@ Why: the whole act led up to him.
 Files: `stage/director.ts` (`defeat`), `durations.ts`.
 
 **11. A boss comes (3), about 2000, any press skips.**
-Shall be: the room dark and empty but for Augie. Three steps, 260 apart. He walks in as the light comes, 240. His name in letters of 110 px on the free wall, 18 % down, never over Augie. His line. The bar of his rule only as wide as its words, where nobody stands. Then the cards. Today he stands there like any man, and the name lies across the people.
+Shall be: the room dark and empty but for Augie. Three steps, 260 apart. He walks in as the light comes, 240. His name in letters of 110 px on the free wall, 18 % down, never over Augie. His line. The bar of his rule only as wide as its words, where nobody stands. Then the cards. Today he stands there like any man, and the name lies across the people. He comes like this however his fight is reached: from the reward before him after a reload, and from CONTINUE. A run left on his morning, or in his fight before anything is done in it, wakes in the office that morning, his door before him (`shared/session/eve.ts`). His line lies on nobody's health.
 Sound: the three steps, a low note with the light.
 Why: three times in a run, and today it looks like every other fight.
 Files: `encounter/EncounterScreen.tsx`, `Says.tsx`, `durations.ts`.
@@ -214,7 +214,7 @@ Files: `run/hub/Prologue.tsx`, `run/style.ts`.
 
 **4. The reward (24).**
 Now: everything stands there in one frame. The card he takes is gone, and nothing says where to.
-Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
+Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. A press on an offer that lies face down still is kept, and takes it as it has turned over; only where the hand has gone to it since the page came, and it has lain there for 100. A second press on the killing card takes nothing. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
 The flights are one small part, `run/Flights.tsx`, over every page outside a fight, mounted in `App.tsx`. It reads `runCues` in `run/cues.ts`, which is written and which nothing reads today. It serves deck, shelf and purse.
 Sound: `stamp`, `fly` as it leaves.
 Why: what he won must be seen to become his.
@@ -248,7 +248,7 @@ Files: `shared/ui/Drawer.tsx`, `run/drawers/Drawers.tsx`, `run/Settings.tsx`.
 
 **9. Rest and study (11, 8).**
 Now: the rest shows a corner of the cot enlarged, then a page of numbers. An upgraded card is simply another.
-Shall be: the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
+Shall be: the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills, and the slip in the corner counts up with it, number for number. On a phone the bar lies over UNDO, not under it. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
 Sound: `stamp`.
 Why: these are his two rewards for a day not worked.
 Files: `run/Rest.tsx`, `run/hub/Close.tsx`, `run/Study.tsx`, `run/PickedUp.tsx`.

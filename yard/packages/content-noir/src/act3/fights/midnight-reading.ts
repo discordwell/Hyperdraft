@@ -15,7 +15,7 @@ const DOORMAN = enemyId("usher_at_the_station");
 const CALLER = enemyId("lamplighter_for_the_name");
 
 /** His one move, stopped by what the first step asks: each turn the same card is a part of the case or a turn without him. */
-const comes = stoppedBy({ symbol: "lips" }, onHard([attack(22)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
+const comes = stoppedBy({ symbol: "lips" }, onHard([attack(33)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
 
 const people: readonly EnemyDef[] = [
   usherOf(DOORMAN),

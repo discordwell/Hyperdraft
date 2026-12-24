@@ -15,7 +15,7 @@ import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Pose } from "./body-file.ts";
 import type { Body as Solid } from "./body.ts";
-import { bodyOf, down, JOINTS, lastOf, lyingOf, pose, sinking, turnsOf } from "./body.ts";
+import { bodyOf, down, JOINTS, lastOf, lyingOf, pose, reversed, sinking, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 import { Diver } from "./diver.ts";
@@ -537,10 +537,10 @@ export class Standing {
   };
   /**
    * The painting shown, when it was cut to on the stage's clock, and the body he had before it; and in his standing body, what
-   * he does by its joints (body.ts `Act`), what he did before that, and at which of his blows; `wasIn`: how the body before
-   * it stood when it went down into this painting.
+   * he does by its joints (body.ts `Act`), what he did before that, at which of the blows he throws or takes, and whether he
+   * is seen the other way round; `wasIn`: how the body before it stood when it went down into this painting.
    */
-  private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; wasIn: Pose | null; did: string } = { file: "", does: "", blow: 0, since: 0, was: null, wasIn: null, did: "" };
+  private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; wasIn: Pose | null; did: string; flipped: boolean } = { file: "", does: "", blow: 0, since: 0, was: null, wasIn: null, did: "", flipped: false };
   /** How his body stood in the last frame. */
   private stood: Pose = {};
   private readonly joints = JOINTS.map(() => new THREE.Matrix4());
@@ -589,13 +589,18 @@ export class Standing {
     const body = bodyOf(s.file);
     // Who has only just come has stood here a while.
     const does = s.does ?? "";
-    const blow = does.startsWith("attack") ? (s.blows ?? 0) : 0;
+    const blow = s.blow ?? 0;
+    const flipped = s.flipped === true;
     const now = this.shown;
-    if (now.file !== s.file) this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: bodyOf(now.file), wasIn: now.does === "goes" ? this.stood : null, did: "" };
-    else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, wasIn: null, did: now.does };
+    if (now.file !== s.file || now.flipped !== flipped) {
+      const was = bodyOf(now.file);
+      this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: was !== null && now.flipped !== flipped ? reversed(was) : was, wasIn: now.does === "goes" ? this.stood : null, did: "", flipped };
+    } else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, wasIn: null, did: now.does, flipped };
     const last = lastOf(s.file);
     if (body !== null) {
-      this.stood = turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, wasIn: this.shown.wasIn, last, left: s.from?.left ?? null, stride: s.stride ?? null, crouch: s.crouch ?? 0, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: o.wind ?? 0, asleep: o.asleep === true });
+      // Seen the other way round, what leans to the right on the screen leans to the left in him.
+      const as = flipped ? -1 : 1;
+      this.stood = turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: as * s.lean, side: o.side, was: this.shown.was, wasIn: this.shown.wasIn, last, left: s.from?.left ?? null, stride: s.stride ?? null, crouch: s.crouch ?? 0, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: as * (o.wind ?? 0), asleep: o.asleep === true });
       pose(body, this.stood, this.joints);
       mixable(this.joints, this.u.uJoints.value);
       this.stir(body, s.file, does, o);
@@ -662,7 +667,7 @@ export class Standing {
     const c = Math.cos(yaw);
     const n = Math.sin(yaw);
     const wideK = s.sx * unit;
-    const kx = o.mirrored === true ? -wideK : wideK;
+    const kx = (o.mirrored === true) !== flipped ? -wideK : wideK;
     const ky = s.sy * unit;
     this.u.uUnder.value = UNDER * ky;
     this.u.uFloor.value = (o.sunk ?? 0) > 0 || goes > 0 ? (cy - s.ground) * unit : -1e6;
