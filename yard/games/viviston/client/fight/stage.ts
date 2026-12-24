@@ -644,6 +644,8 @@ export class Stage {
   private readonly slabs = new Blocks();
   private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, h: this.h, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
   private slabPx(f: Foe): number { return this.phone ? 18 : Math.max(18, 0.62 * 43 * this.small(f) * this.z); }
+  /** So wide is what is said of its blow, as `tokens.ts` lays it: the icon, the number, and all three dots, so that no hand moves when one goes. */
+  private saidWide(f: Foe): number { const n = f.acts.reduce((all, a) => all + (a.t === "shot" ? (a.n ?? 0) : 0), 0); return (2.82 + 0.56 * String(n).length) * this.slabPx(f); }
   /** What is said of it stands on the stone: its hull, as large as the wall lets it be; and under that how much of it falls, and in how many turns. */
   private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null, falls: number): void {
     const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.slabPx(f), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot"), /* in the turn it falls, what this turn leaves of the blow */ all = dots === 0 && end !== null ? falls : f.acts.reduce((n, a) => n + (a.t === "shot" ? (a.n ?? 0) : 0), 0);
@@ -865,9 +867,9 @@ export class Stage {
     // Under Sentence they stand side by side, and lie with their fingers on its lower edge.
     if (f.kind === HANGS) {
       // On both sides of what is said of it, for a tool in a hand lay under its number; where the stone that is left is too narrow for that, side by side under it, and only their fingers are on it.
-      const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
-      const x = !beside ? from + 0.9 * size + ((to - from - 1.8 * size) * (i + 0.5)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
-      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low(x) + this.slabs.drops - 2.4 * size;
+      const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = this.saidWide(f) / 2 + 1.4 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
+      const x = !beside ? (from + to) / 2 + (Math.max(to - from - 1.8 * size, 2.3 * size * all.length) * (i + 0.5 - all.length / 2)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
+      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low + this.slabs.drops - 2.4 * size;
       return { at: { x, y: /* and while it lies on her they are between it and her back, not before her side */ pinned ? Math.min(y, back - 4.4 * size) : y }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: pinned, slim: false };
     }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
