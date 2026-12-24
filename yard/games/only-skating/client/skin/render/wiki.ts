@@ -22,7 +22,7 @@ import { ROOT, openStudio } from "./studio.ts";
 /** The window a place is drawn in, and the share of the stage's height that is kept: under it there is only ground. */
 const DESK = { w: 1600, h: 900 }, KEPT = 0.91;
 /** A place across its page and in a list, and a foe's longer side; each as heavy as the owner's line takes in a moment. */
-const PLACE = { w: 800, most: 52_000 }, SMALL = { w: 320, most: 9_000 }, FOE = { w: 480, most: 26_000 }, WHOLE = { w: 1100, most: 70_000 }, SIGN = { w: 72, most: 4_000 };
+const PLACE = { w: 800, most: 52_000 }, SMALL = { w: 320, most: 9_000 }, FOE = { w: 480, most: 26_000 }, WHOLE = { w: 1100, most: 70_000 }, SIGN = { w: 132, most: 4_000 };
 const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), OUT = join(FINAL, "wiki"), SHEETS = "/tmp/wiki-pictures";
 
 /** Whose figure a foe is, where he is another's by name (client/art.tsx `SAME_FIGURE`). */
@@ -126,7 +126,11 @@ if (foes.length > 0)
     const shots = (await page.evaluate("window.__look.shots()")) as readonly { readonly id: string; readonly width: number; readonly height: number }[];
     for (const foe of foes) {
       if (foe === FRONT) { keep(FRONT, await webp(cut, readFileSync(join(FINAL, `${FIRST_PICTURE}.webp`)), "webp", WHOLE, false)); continue; }
-      if (asked === "signs") { await keepFoe(cut, foe, readFileSync(join(OUT, `${nameOf(foe)}.webp`))); continue; }
+      if (asked === "signs") {
+        const his = join(OUT, `${nameOf(foe)}.webp`);
+        if (existsSync(his)) await keepFoe(cut, foe, readFileSync(his)); else console.log(`${foe}: no picture to cut from`);
+        continue;
+      }
       const id = `char.${foe}.idle`, final = join(FINAL, `${id}.webp`), shot = shots.find((s) => s.id === id);
       if (existsSync(final)) { await keepFoe(cut, foe, await webp(cut, readFileSync(final), "webp", FOE, true)); continue; }
       if (shot === undefined) throw new Error(`nobody draws ${foe} (render/page.ts)`);
