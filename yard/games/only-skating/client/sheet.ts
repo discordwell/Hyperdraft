@@ -217,6 +217,9 @@ const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
 
+/** Where a card is on its way to in her hand nothing of it is seen yet, and it takes no press there: the card seen there does. */
+const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }`;
+
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
 const corner = `
@@ -387,4 +390,4 @@ const refused = `
 `;
 
 /** Every size of it said in px is the player's (TEXT in Settings). */
-export const SHEET = sheetAsText([letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
+export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
