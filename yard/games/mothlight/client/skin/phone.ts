@@ -111,6 +111,9 @@ const CSS = `
 
 /* A card read before it is taken */
 .ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
+/* The corner stays at hand over a card held up to be read: the map is asked for while a card is chosen. */
+body:has(.ph-sheet[data-on="page"]) .string { z-index: calc(var(--z-dialog) + 2); }
+body:has(.ph-sheet[data-on="page"]) .string > :not(.string-quay) { visibility: hidden; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${WORDS} !important; }

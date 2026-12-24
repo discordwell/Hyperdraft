@@ -46,7 +46,7 @@ export function ChartOver(props: Props) {
   if (o?.run.map === undefined) return null;
   return <div onClick={e => e.target instanceof Element && e.target.closest('button, [role="img"]') === null && close()}>
     <Chart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} />
-    <Quiet name="Back" control="chart-close" onClick={close} style={{ position: "absolute", right: 236, top: 84 }} />
+    <Quiet name="Back" control="chart-close" onClick={close} style={{ position: "absolute", right: 14, top: 78 }} />
   </div>;
 }
 
