@@ -13,8 +13,8 @@ export function upAt(share: number): number {
 /** How high the top of him is at 0 (his back), 1 and 2 (his head), as a share of how high it is once he is upright. */
 const HEAD = [0.842, 0.974, 1] as const;
 
-/** How high his head is once he is upright, as a share of the height the layout has him drawn at (table.tsx `crestOf`); 1 for everybody else who is drawn in code. */
-export const uprightOf = (figure: string): number => (figure === "prizefighter" ? 1.163 : 1);
+/** How high the head of one who is drawn in code is once he is upright, in the height a figure is built in (table.tsx `crestOf`): the Prizefighter's is at the top of it. Null for everybody else. */
+export const uprightOf = (figure: string): number | null => (figure === "prizefighter" ? 1 : null);
 
 /** How high a foe holds his head as the things of the place are, as a share of that: 1 for everybody else. */
 export function headAt(enemy: string, things: Readonly<Record<string, number>>): number {

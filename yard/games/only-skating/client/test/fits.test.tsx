@@ -43,7 +43,7 @@ describe("what stands over their heads", () => {
 // Regression (2026-12-23): the sign stood at a foe's feet and hid him from the knee down, so that nobody was seen to walk or strike.
 describe("LAND's strip", () => {
   it("stands on the stone under a foe's health, clear of his boots, with its price inside his own column", () => {
-    for (const { l, phone, at } of pages([1, 3, 5])) {
+    for (const { l, phone, box, at } of pages([1, 3, 5])) {
       const top = phone ? landTop(l) : Math.round(LINES.land * l.u);
       // `parts`: how many things stand beside the price, as the blow that comes back or the place's coin (land.tsx). With them it may go out over his column, and over nobody's strip and no joint.
       for (const parts of [0, 1, 2, 3]) for (const [i, f] of l.foes.entries()) {

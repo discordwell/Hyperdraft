@@ -239,8 +239,8 @@ export function spanOf(art: string): Reach {
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
-  const top = topOf(look.figureArt(enemy));
-  return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
+  const top = topOf(look.figureArt(enemy)) ?? uprightOf(looksLike(enemy));
+  return top === null ? 1 : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;

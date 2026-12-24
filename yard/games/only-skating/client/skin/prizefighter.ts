@@ -15,8 +15,8 @@ import { puppet, type At, type Frame, type Joints, type Limb, type Painting } fr
  * him shows on his skin and in his breath, however he stands. He faces the skater, to the left.
  */
 const FRAME: Frame = { wide: 1120, high: 920, sole: 903, middle: 582 };
-/** How high he is standing up, and how much larger with both his fists up. */
-const TALL = 721, LARGER = .06;
+/** How high he is standing up, sole to crown, and how much larger with both his fists up: as high as a figure is drawn, then (stands.ts `uprightOf`). */
+const TALL = 791, LARGER = .06;
 
 type Side = 'Near' | 'Far';
 type Joint = 'pelvis' | 'thorax' | 'neck' | 'crown' | 'sash' | `${'shoulder' | 'elbow' | 'wrist' | 'fist' | 'hip' | 'knee' | 'ankle' | 'toe'}${Side}`;
@@ -129,7 +129,7 @@ export function prizefighter(key: string) {
   function pose(name: Move, t: number, a = +(name === 'attack'), h = +(name === 'hit'), _trick: unknown = null, steps: Steps | null = null): void {
     const s = stands(t), hurt = share(HIS.hurt);
     him.lamp.value = s/2; him.hurt.value = hurt;
-    base.scale.setScalar((1+LARGER*s/2)/TALL);
+    base.scale.setScalar((1+LARGER*s/2)/(1+LARGER)/TALL);
     if (name === 'defeat') { PAINTED.forEach((_, n) => him.lay(n, +(n === DOWN_IS), DOWN.joints)); return; }
     const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = Math.min(1, into);
     const shares = [Math.max(0, 1-s)*(1-far), (1-Math.abs(s-1))*(1-far), Math.max(0, s-1)*(1-far), far, 0];
