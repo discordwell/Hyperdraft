@@ -22,7 +22,7 @@ export const digsUp = (e: number): { readonly body: Blow; readonly under: number
 });
 
 /** The Toad: when each hop leaves the ground and is down on it, how much of the way (1 to 0) it has to go before and after it, and how high it goes, in cells. */
-export const HOPS = [{ from: -40, lands: 290, far: [1, .46], high: 15 }, { from: 370, lands: 670, far: [.46, 0], high: 18 }] as const;
+export const HOPS = [{ from: -40, lands: 290, far: [1, .46], high: 10 }, { from: 370, lands: 670, far: [.46, 0], high: 12 }] as const;
 const HOPPING: Motion<Blow> = { keys: [
   [0, { stride: 40, tilt: 12 }], [at(180), { stride: 20, tilt: -4 }], [at(290), { stride: -10, tilt: -9, low: 0 }, fall], [at(330), { low: 6, tilt: -3, nod: -8, stride: 0, jaw: 3 }, out], [at(370), { low: 4, tilt: 8 }],
   [at(440), { low: 0, stride: 46, tilt: 15, nod: 4, jaw: 0 }, out], [at(560), { stride: 22, tilt: -3 }], [at(670), { stride: -12, tilt: -10 }, fall], [at(715), { low: 7, tilt: -3, nod: -10, stride: 0, jaw: 4 }, out], [at(790), { low: -1, tilt: 1, nod: 3, jaw: 0 }], [1, STILL],
