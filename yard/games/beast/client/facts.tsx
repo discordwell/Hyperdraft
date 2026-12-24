@@ -115,6 +115,7 @@ function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"
 
 function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
+  if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.does === "open") && turn.cage.things.some((t) => t.uid === uid && t.inCage)) return { unread: false, chips: [{ glyph: "waits", n: null, times: 1 }] };
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
   // What sleeps in a room one hand long, and what a harder one hits him for (one-hand.tsx `idleSign`).
@@ -1257,6 +1258,31 @@ export function script(variant: string | null = null): { readonly frames: readon
       push(id, s);
     });
 
+  // The three of the door (2026-12-24), as those above: his bars go up in the first turn, and in the second small scares run the
+  // little ones in, with the card in his hand. One waits behind bars that hold, for Foot in the Door; two push harder together
+  // than his bars, and each alone does not, for Traffic Jam; and one pushes harder than his bars with others loose, for Stampede.
+  const doorThree: KindKey[] = [...STARTER, "foot_in_the_door", "traffic_jam", "stampede"];
+  const DOORS = [["foot_in_the_door", "card-foot-in-the-door", 1, 2], ["traffic_jam", "card-traffic-jam", 2, 1], ["stampede", "card-stampede", 1, 0]] as const;
+  for (const [key, id, inside, walls] of DOORS)
+    moment(KINDS[key].name, () => {
+      const name = KINDS[key].name, hello = KINDS["hello"].name, holds = (s: S, n: string) => handOf(s).filter((h) => h.name === n).length;
+      for (let n = 1; n < 400; n++) {
+        let s = enter(fight("room_1048"), { variant, seed: n, deck: doorThree });
+        if (holds(s, name) > 0 || holds(s, "Put Up Bars") < walls) continue;
+        for (let i = 0; i < walls; i++) s = play(s, "Put Up Bars");
+        s = press(s, PRESS);
+        const caged = () => cageIn(s)!.things.filter((x) => x.inCage).length;
+        const little = () => cageIn(s)!.things.filter((x) => !x.inCage && x.nerve < 20).sort((x, y) => y.fright - x.fright)[0];
+        if (!inFight(s) || holds(s, name) === 0) continue;
+        if (inside > 1 && holds(s, hello) > 0) s = play(s, hello);
+        while (caged() < inside && little() !== undefined && holds(s, "Surprise!") > 0) s = play(s, "Surprise!", little()!.uid);
+        const [loose, short, then] = [little() !== undefined, cageIn(s)!.door.short, engine.observe(s).turn?.previews[playKey(s, name)]];
+        const does = key === "foot_in_the_door" ? short === 0 && loose : key === "traffic_jam" ? short > 0 && (then?.push ?? short) <= cageIn(s)!.bars : short > 0 && loose;
+        if (caged() === inside && does) return push(id, s);
+      }
+      throw new Missed(`${name} has nothing to do`);
+    });
+
   // His block between fights with a cell of a hundred days (synthesis 5): The Tenant run in and shut by A Hundred Days,
   // the room cleared, its card taken, and the plan with his block on it.
   moment("a hundred days on his block", () => {
@@ -1420,7 +1446,7 @@ function choiceOf(o: Observation, route: readonly string[], picky = false): Acti
 }
 
 /** The cards the frames' player takes from a reward, best first: bars, Block, then the hardest scares. */
-const PICKS: readonly CardId[] = (["steel_bars", "take_cover", "found_you", "jump_scare", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
+const PICKS: readonly CardId[] = (["take_cover", "found_you", "jump_scare", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
 
 /** Lost: the opening, every turn ended with nothing played until he falls. */
 export function endingLost(variant: string | null): S {

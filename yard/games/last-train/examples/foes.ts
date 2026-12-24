@@ -10,7 +10,8 @@
 // - hook-takes-rear (train.leaves: the Hangman's hook takes the back carriage; its card drops into the discard pile when
 //   the Hook Car falls);
 // - smoke-lifts (train.smoke, promise 19: a foe in the smoke shows its intent once something hits it this turn);
-// - town-falls (train.end, promise 20: felling the Company Town ends the fight, its models leave with it);
+// - town-falls (train.end, promise 20: the Company Town's models leave with it as it falls, and the house it throws has to be
+//   beaten or run into);
 // - cars-home (train.end: after the fight the coupled and hooked cards are back in the deck).
 //
 // Each plays a fight of the pack (content/keys.ts `FIGHTS`, content/fights.ts) on Regular through the real `step`, at the
@@ -76,12 +77,14 @@ const [STAMPEDE, TURNED] = [0, 1].map((i) => FOES.drover.cycle[i]!.does.flatMap(
 const TOWN = FOES.company_town.hp;
 /** The Town's first model as it builds it. */
 const MODEL = FOES.company_town.data.town!.hp;
+/** The house it throws at half its health. */
+const HOUSE = FOES.company_town.data.throws!.hp;
 /** The Town once it has paid for that model out of its own health. */
 const TOWN_BUILT = TOWN - MODEL;
 
-/** The hand that fells the Company Town or the Hangman Express: 5 energy with Blowdown's 2, 8 Heat, tripled twice, at 7 damage each. */
-const KILLER: readonly DeckEntry[] = [deal("Blowdown", "blowdown"), deal("ShovelPlus", "coal_shovel", true), deal("BoilerPlus1", "runaway_boiler", true), deal("BoilerPlus2", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
-const kill = (target: string): Step[] => [play("Blowdown"), play("ShovelPlus"), play("BoilerPlus1"), play("BoilerPlus2"), play("BlastPlus", target)];
+/** The hand that fells the Company Town or the Hangman Express: 5 energy with Second Wind's 2, 8 Heat, tripled twice, at 7 damage each. */
+const KILLER: readonly DeckEntry[] = [deal("Wind", "blowdown"), deal("ShovelPlus", "coal_shovel", true), deal("BoilerPlus1", "runaway_boiler", true), deal("BoilerPlus2", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
+const kill = (target: string): Step[] => [play("Wind"), play("ShovelPlus"), play("BoilerPlus1"), play("BoilerPlus2"), play("BlastPlus", target)];
 
 // ---- the fights the examples share ------------------------------------------------------------------------------------
 
@@ -346,15 +349,19 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.end (promise 20) ------------------------------------------------------------------------------------------
   {
     id: "town-falls",
-    title: "Firebox Blast+ fells the Company Town while its model still stands: the model leaves with it, and the fight is won",
+    title: "Firebox Blast+ fells the Company Town from over half its health: its model leaves with it, its house comes down all the same, and the fight is won once your train has run into it",
     teaches: [],
-    // The Town builds a model with its first move, and turn 2's hand is `KILLER`.
-    setup: at("a2_town", [...dealBraces(1, 5), ...KILLER], { Town: 1, Model: 2 }),
+    // The Town builds a model with its first move, and turn 2's hand is `KILLER`. The house lands after turn 3's pass.
+    setup: at("a2_town", [...dealBraces(1, 5), ...KILLER], { Town: 1, Model: 2, House: 3 }),
     script: [
       end(),
       { expect: [{ check: "enemies", are: ["Town", "Model"] }, { check: "enemyHp", enemy: "Model", is: MODEL }, seen("built", 1)] },
       ...kill("Town"),
-      { expect: [events("sendOff:1"), { check: "ended", result: "victory" }] },
+      { expect: [events(`throw:${HOUSE}`, "sendOff:1"), { check: "enemies", are: ["House"] }] },
+      end(),
+      { expect: [{ check: "enemyHp", enemy: "House", is: HOUSE }] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }] },
     ],
   },
   {

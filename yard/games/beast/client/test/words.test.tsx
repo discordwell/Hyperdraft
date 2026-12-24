@@ -145,7 +145,7 @@ describe("the client's words", () => {
     for (const heads of [1, 2, 3]) expect(words.keywords["cell"]).toMatch(new RegExp(`\\b${cellPay({ heads })} for (?:a cell of )?(?:one|two|three)\\b`));
     // Regression (the first-timer, T7 r3, 2026-12-12): Hype's tip said only that it does nothing by itself, never how it
     // is gained; the cards that gain it say "gain N Hype".
-    expect(words.keywords["Hype"]).toMatch(/^The more you have, the more .+ some cards give you\. It stays from turn to turn\.$/);
+    expect(words.keywords["Hype"]).toMatch(/^The more you have, the more .+ some cards give you, .+\. It stays from turn to turn\.$/);
     expect(CARD_TEXTS.some((c) => /\bgain \d+ Hype\b/i.test(c.text))).toBe(true);
   });
 

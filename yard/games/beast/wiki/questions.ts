@@ -153,6 +153,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:cage": [
     {
+      id: "cage-holds",
+      q: "How many things fit in the cage?",
+      a: "There is no limit. All that run in press on the same bars, and one door shuts on them. A thing that won't go in beside others says so on the sign under it.",
+      also: ["Can two things be in the cage at once?", "Is there room for more than one thing in the cage?", "Can I shut everything in at once?"],
+    },
+    {
       id: "cage-by-turn-end",
       q: "Can I leave a thing in the cage until next turn?",
       a: "No. As your turn ends the door shuts on it or it gets out, so the bars that hold it have to be up by then.",
@@ -419,6 +425,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:read": [
     {
+      id: "plus-on-a-card",
+      q: "What does the + behind a card's name mean?",
+      a: `The card is made better, for the whole run: ${cardName("surprise")} frightens a thing ${face("surprise")}, and ${cardName("surprise")}+ ${face("surprise", "scare", "upgraded")}.`,
+      also: ["What does the + on a card mean?", "What does the plus on a card mean?", `What is a ${cardName("surprise")}+?`],
+    },
+    {
       id: "upgrade",
       q: "How do I make a card better?",
       a: `Go to a Rest stop, the bed on the map, and choose Read in place of rest. You pick as many as ${readMakes} cards, and each stays better for the whole run. Right-click a card, or hold it, to see it made better.`,
@@ -459,6 +471,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:map": [
     {
+      id: "same-run",
+      q: "Can I play the same run again?",
+      a: "No. Every new run has another map, other fights and other cards to choose from.",
+      also: ["Is there a daily run?", "Can I type in a seed?", "Is there a seed?", "Is the map the same every run?", "Are the fights the same every time?"],
+    },
+    {
       id: "run-saved",
       q: "Is my run saved if I close the game?",
       a: "Yes. Your run is kept in this browser after every card you play, in the middle of a fight too. CONTINUE on the title page goes on from there.",
@@ -492,6 +510,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:trophy": [
     {
+      id: "trophies-kept",
+      q: "How many trophies can I carry?",
+      a: "There is no limit. Every trophy you take is one more, and you never give one up for another.",
+      also: ["Is there a limit to my trophies?", "Can I have too many trophies?", "How many trophies can I have?"],
+    },
+    {
       id: "get-trophies",
       q: "How do I get trophies?",
       a: `You get trophies from the open lockers after your first fight, from Hard fights, from Lockers on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
@@ -520,6 +544,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn and its hand -------------------------------------------------------------------------------------------------
   "u:cage.hand": [
+    {
+      id: "see-deck",
+      q: "How do I see my deck?",
+      a: "Press the deck at the top of the page, or D, and you see every card you own. In a fight, press the draw pile or the discard pile to see the cards in it.",
+      also: ["Where is my discard pile?", "Which cards do I have?", "How do I look at my cards?", "What is left in my draw pile?", "How many cards are in my deck?"],
+    },
+    {
+      id: "card-order",
+      q: "Does the order I play my cards in matter?",
+      a: `Yes. Each card works on what is there as you play it. ${cardName("duck")} takes off half of the extra push there is by then, and nothing of what a loud card adds after it.`,
+      also: ["Does the order of my cards matter?", "Does it matter which card I play first?", `Is ${cardName("duck")} better after my loud cards?`],
+    },
     {
       id: "undo-card",
       q: "Can I undo a card I played?",
@@ -553,6 +589,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "u:cage.picks": [
     {
+      id: "aim-a-card",
+      q: "How do I aim a card?",
+      a: "Drag the card onto the thing, or press the card and then the thing. A card that asks for no thing is played anywhere in the room.",
+      also: ["How do I aim?", "How do I play a card?", "How do I play a card on a thing?", "How do I choose which thing a card frightens?", "Can I aim at another thing?"],
+    },
+    {
       id: "aimed-all",
       q: "Does a card that frightens every loose thing count as aimed?",
       a: `No. Only a card you put on one thing is aimed at it. ${cardName("hello")} and ${cardName("conga_line")} get nothing from ${cardName("megaphone")} or ${cardName("musical_chairs")}.`,
@@ -564,7 +606,31 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "win-fight",
       q: "How do I win a fight?",
       a: "Shut everything in the room in a cell. Frighten a thing until it breaks and runs into your cage, and have as many bars up as it pushes when your turn ends.",
-      also: ["How do I play?", "When is a fight won?", "What do I have to do in a fight?"],
+      also: ["How do I play?", "When is a fight won?", "What do I have to do in a fight?", "How do I catch a thing?", "How do I get a thing into the cage?"],
+    },
+    {
+      id: "win-run",
+      q: "How do I win the run?",
+      a: `Win the boss's fight at the end of each of the ${acts} acts. With the last of them the run is won. A boss's fight is won as any other is, by shutting everything in.`,
+      also: ["How do I win?", "How do I win the game?", "How do I finish the game?", "What is the goal?", "What do I have to do to win?", "How do I beat the boss?"],
+    },
+    {
+      id: "leave-a-fight",
+      q: "Can I run away from a fight?",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?"],
+    },
+    {
+      id: "why-lost",
+      q: "Why did I lose?",
+      a: "Press WHY DID I LOSE? on the last page of a lost run. The game plays your last fight again many times and tells you which turn lost it, and what would have been better.",
+      also: ["Why did I die?", "What killed me?", "What did I do wrong?", "How do I find out why I lost?", "What should I have done?", "Which turn lost me the fight?"],
+    },
+    {
+      id: "try-again",
+      q: "Can I go back after I lose?",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {
       id: "cards-by-cell",
@@ -865,6 +931,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `If I play ${cardName("eleven")} and then ${cardName("quiet_set")}, is my next card loud or quiet?`,
       a: `Quiet. That one card makes no noise, and the card after it is ${UP} louder again. ${cardName("quiet_set")} itself is Loud ${UP} there.`,
       also: [`What wins, ${cardName("eleven")} or ${cardName("quiet_set")}?`, `Does ${cardName("quiet_set")} cancel ${cardName("eleven")}?`],
+    },
+  ],
+  [c("hold_it_in")]: [
+    {
+      id: "hold-two",
+      q: `If I hold two ${cardName("hold_it_in")}, does one save up the other?`,
+      a: `No. Each saves up the Loud of your other cards, so both have all of it. On a turn you play one, the other keeps nothing quiet and saves nothing: every card after it is as loud as its own horn says.`,
+      also: [`Does ${cardName("hold_it_in")} save up what another one lets out?`, `Can I play ${cardName("hold_it_in")} and save up its Loud again?`, `Why are my cards loud while I hold ${cardName("hold_it_in")}?`],
     },
   ],
   [c("mic_drop")]: [

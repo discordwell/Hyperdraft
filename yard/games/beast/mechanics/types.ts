@@ -348,8 +348,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   frightens runs in, then the cage is calmed: Mic Drop), `loudAsTop` (its card is n
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
  *   better face, 2026-12-22), `saves` (while he holds its card every other card he plays is quiet, and its card is louder by the
- *   Loud each would have had, and by n more: Hold It In, 2026-12-24), `catcher` (n health lost where nobody is in the cage as the card
- *   lands: Stage Dive, 2026-12-24).
+ *   Loud each would have had; n 1: the cage does not hear it: Hold It In, 2026-12-24), `catcher` (n health lost where nobody is in the
+ *   cage as the card lands: Stage Dive, 2026-12-24).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
  *   every loose thing, `doubleCreep` (its stack doubles), `doubleCreepLoose` (every loose thing's does), `haunt` (power: each
  *   tick first adds n), `hauntTwo` (power: n with each of his first two cards each turn; the tick comes with the first), `tickNow` (every loose thing takes n percent of its stack now, then has none), `scareByCreep`
@@ -370,6 +370,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   thing), `scareByGuests` (n on it for each Special Guest, loose or caged), `scareByShut` (every
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).
  *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
+ *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move),
  *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs), `runAgain` (the cage is calmed, and everything in it runs out and
  *   straight back in, n times).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
@@ -381,8 +382,10 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   card that drew), `barsByCaught` (a bar for every n things shut in this run),
  *   `barsByCaughtAgain` (the same, and as many again for each cell shut this fight), `barsUp` (power: every card that puts up
  *   bars puts up n percent more).
- *   2026-12-24: `tug` (this turn, n percent of the push of what is loose counts as bars at the door), `shutFit` (the door shuts now on as many as
- *   the bars hold, the hardest pushers first, and the rest get out at half their nerve, or n short of it).
+ *   2026-12-24: `tug` (this turn, n percent of the push of what is loose counts as bars at the door), `ajar` (this turn's door stays open where the bars
+ *   hold: what is in the cage waits there), `barsNextByHeads` (and as the next turn starts puts up n bars for each head), `jam` and `jamLeast` (this
+ *   turn, only the hardest push in the cage counts, or only the weakest), `shutFit` (the door shuts now on as many as the bars hold, the hardest pushers
+ *   first, and the rest get out at half their nerve, or n short of it).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
  *   n more; Down the Chute, 2026-12-22); `giveAll` (use up the hand); `giveaway` (power: each card used up
@@ -412,9 +415,9 @@ export const POOL_WORDS = {
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore", "trend", "hypeByHits", "hypeHolds"],
   volume: ["mosh", "stack", "loudUp", "calmAfter", "loudAsTop", "saves", "catcher"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise", "alone", "eitherSide"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "payIn", "runAgain"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "runAgain"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
-  build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "shutFit"],
+  build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast", "shutFit"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "takeBack", "takeBetter"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
@@ -589,6 +592,8 @@ export type CageState = {
   loudAs?: number;
   /** The Loud the card being played has on top of that: what it saved up in his hand (Hold It In, 2026-12-24). Absent between cards. */
   loudMore?: number;
+  /** The cage does not hear the card being played (Hold It In's better face). Absent between cards. */
+  unheard?: true;
   /** The prize money he has paid things in this fight (I'll Pay You to Get In), for the worth of the position alone (value.ts). Absent: none. */
   spentOnThem?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
@@ -1092,9 +1097,10 @@ export type EndResult = { readonly mark: TurnMark | null; readonly shut: readonl
 export type Trophies = Readonly<Record<TrophyKey, boolean>>;
 
 /** What every rule is given beside the state and the port: the tuning and the run's trophies. */
-export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The enemy ids that slip a door in this room (`CaseData.slips`). */ readonly slips?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true; /** The cards in his hand that hush the others and save up their Loud (`saves`). Absent with none. */ readonly saving?: readonly Saver[] };
-/** A card he holds that saves up the Loud of the others: which, and how much more it adds for each card he plays. */
-export type Saver = { readonly card: number; readonly more: number };
+export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The enemy ids that slip a door in this room (`CaseData.slips`). */ readonly slips?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true; /** The cards in his hand that hush the others and save up their Loud (`saves`). Absent with none. */ readonly saving?: readonly number[] };
+
+/** Whether what is in the cage hears a card's noise now: not with Earplugs, nor what Hold It In's better face lets out. */
+export const cageHears = (s: CageState, ctx: RuleCtx): boolean => !ctx.r.earplugs && s.unheard !== true;
 
 // ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 

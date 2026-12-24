@@ -83,6 +83,7 @@ import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
+import type { Reads } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
@@ -145,8 +146,8 @@ export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.lega
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
-/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. */
-export function OfferedCard(props: { readonly takes?: readonly string[]; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
+/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. `reads`: what it has its letters at in place of what a face of its size has. */
+export function OfferedCard(props: { readonly takes?: readonly string[]; readonly reads?: Partial<Reads> | undefined; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
@@ -154,7 +155,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card {...wareFace(f.face, at)} zone={ZONE.reward} />
+        <Card {...wareFace(f.face, at)} reads={props.reads} zone={ZONE.reward} />
       </ActionButton>
     </Peekable>
   );
@@ -849,6 +850,13 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   );
 }
 
+/** How wide the row of what the first morning offers stands, its gaps with it, and whether it stands beside her as large as it is; a window too narrow for that has her plate over it. */
+function openingRow({ cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, box: Props["box"]): { readonly offered: number; readonly beside: boolean } {
+  const { w, h } = box.size, { from, to } = besideHer(box);
+  const offered = Math.max(cards.length, relics.length) * ((cards.some((c) => c.partner !== null) ? deskPair(w).size.w : cards.length > 0 ? firstOffer(h).w : offerWidth(relics.length)) + 18);
+  return { offered, beside: to - from >= offered - 18 };
+}
+
 /** The run's own first choice, on the first morning, over the garden: nothing was won yet. */
 function OpeningReward(props: Props) {
   const o = pageObs(props.model);
@@ -860,10 +868,7 @@ function OpeningReward(props: Props) {
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w), first = firstOffer(h);
-  // How wide the row of what is offered stands, its gaps with it.
-  const n = Math.max(cards.length, relics.length), offered = n * ((cards.some((c) => c.partner !== null) ? pairBox.size.w : cards.length > 0 ? first.w : offerWidth(relics.length)) + 18);
-  // It stands beside her as large as it is; a window too narrow for that has her plate over it.
-  const { from, to } = besideHer(props.box), beside = to - from >= offered - 18, sides = { from: beside ? from : PAD, to };
+  const { from, to } = besideHer(props.box), { offered, beside } = openingRow({ cards, relics }, props.box), sides = { from: beside ? from : PAD, to };
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;
   // Before the first fight, with nothing to raise, the forge says nothing.
@@ -1518,6 +1523,11 @@ export const views: Views<Shape> = {
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.
   full: { [DRAWER.map]: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
+  // On a desk it lies beside the cards she chooses between (map-over.tsx), but for a first morning's that take the window's whole width.
+  keepsOffers: (m, box) => {
+    const o = pageObs(m);
+    return box.form !== "phone" && (o === null || rewardKind(o.inner) !== "opening" || openingRow(rewardParts(m), box).beside);
+  },
   corner: RunCorner,
   settings: SettingsBench,
   route,

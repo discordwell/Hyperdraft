@@ -43,7 +43,7 @@ import { StatusRow } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_HOVER_MS, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -59,15 +59,15 @@ import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
 import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
-import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { winnable } from "../mechanics/dare/judge.ts";
 import { HIM, bodies, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
 import { CardArrow } from "./arrow.tsx";
+import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsAir, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
@@ -407,9 +407,9 @@ export function LeftBehind(props: { readonly o: Observation }) {
 
 /**
  * The things a card picked up has a ring on: `on` those it can go to, `whole` those of them whose ring is whole before it
- * is over one, `out` the one in the cage that would get out for it, and `fits` those in the cage it shuts in.
+ * is over one, and `out` the one in the cage that would get out for it.
  */
-export type Rings = { readonly on: readonly number[]; readonly whole: readonly number[]; readonly out: number | null; readonly fits: readonly number[] };
+export type Rings = { readonly on: readonly number[]; readonly whole: readonly number[]; readonly out: number | null };
 
 // ---- small parts -------------------------------------------------------------------------------------------------------
 
@@ -917,30 +917,6 @@ function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, 
   );
 }
 
-/** How much a door can still shut in, as a person says it: how many things, or, where one of them counts as more, what they count as. */
-function leftWords(things: number, heads: number): string {
-  if (things <= 0) return "Nothing is left to shut in";
-  if (heads !== things) return `What is left to shut in counts as ${numberWord(heads)}`;
-  return things === 1 ? "Only one thing is left to shut in" : `Only ${numberWord(things)} things are left to shut in`;
-}
-
-/**
- * A dare card in the hand whose bet the room can no longer meet, marked on its corner with why behind a hover: playing it
- * takes a dare that cannot be won (round 1's first-timer, 2026-12-12). It stands above the card, as the punched tag does at
- * its other end. Regression (the fresh player, 2026-12-22): on the card it lay over the Loud number, or the name. What is
- * left is counted as the dare is judged (mechanics/dare/judge.ts `winnable`). Regression (the Mac's word probes,
- * 2026-12-24): it stood on a dare for two over the one thing left, which counted as two, and that dare was won.
- */
-function DareNoWin(props: { readonly bet: number; readonly things: number; readonly heads: number }) {
-  const tip = useTip({ title: "This dare can't be won", line: `It bets on shutting the door on ${numberWord(props.bet)}. ${leftWords(props.things, props.heads)}.` }, { focusable: false });
-  return (
-    <span {...tip} data-dare-no-win={String(props.bet)} role="img" aria-label="This dare can't be won" style={{ position: "absolute", left: 8, top: -TAG_ABOVE, display: "inline-flex", alignItems: "center", gap: 2, height: TAG_ABOVE + TAG_OVER, borderRadius: 9, padding: "0 6px", background: "var(--hot)", color: "var(--on-hot)", pointerEvents: "auto", zIndex: 1 }}>
-      <Glyph name="dare" size={14} />
-      <Glyph name="forfeit" size={13} />
-    </span>
-  );
-}
-
 /**
  * The cage's view the page draws: the page's observation's, and once the replay has told a burst, the newest
  * observation's, after the burst emptied the cage. Regression (T7 r10 p1, looker-screen 6, 2026-12-15): after a burst
@@ -1235,15 +1211,21 @@ export function AimRing(props: { readonly figure: FigureId | "cage" | "played"; 
  * Where a card that aims at no thing does what it does, each lit while it is held as a thing is for a scare (asked for so,
  * 2026-12-23: "as strongly as a foe is lit"): the cage and the loose things as the card itself says (mechanics/cage/lights.ts),
  * of those each it touches; the cards of this turn that come back to him; him for the Block or the health it gives him
- * beside that, and for all else.
+ * beside that, and for all else. `inside`: who is lit in the cage, by what the door then does (`Lights.door`): all who wait
+ * in it, the one whose push counts, all the burst frightens, or each it shuts in (as asked, 2026-12-24).
  */
-export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly cards: boolean } {
-  const things = !lights.loose || pv === null || cage === null ? [] : cage.things.filter((x) => !x.inCage && touched(x, pv.things[String(x.uid)])).map((x) => x.uid);
-  const inside = cage?.things.filter((x) => x.inCage) ?? [];
-  const onCage = cage !== null && (lights.cage || (lights.caged && inside.length > 0) || (lights.heard && inside.some((x) => touched(x, pv?.things[String(x.uid)]))));
+export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played" | "door">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly inside: readonly number[]; readonly cards: boolean } {
+  const byDoor = (x: CageView["things"][number]): boolean => {
+    const then = pv?.things[String(x.uid)];
+    return lights.door === "waits" ? x.inCage : lights.door === "fits" ? pv?.shutsIn.includes(x.uid) === true : lights.door === "counts" ? (x.inCage || x.leans === true) && then !== undefined && then.idle !== true : then?.burst === true;
+  };
+  const lit = pv === null || cage === null ? [] : cage.things.filter((x) => (lights.loose && !x.inCage && touched(x, pv.things[String(x.uid)])) || (lights.door !== null && byDoor(x)));
+  const things = lit.filter((x) => !x.inCage).map((x) => x.uid), inside = lit.filter((x) => x.inCage).map((x) => x.uid);
+  const caged = cage?.things.filter((x) => x.inCage) ?? [];
+  const onCage = cage !== null && (lights.cage || (lights.caged && caged.length > 0) || (lights.heard && caged.some((x) => touched(x, pv?.things[String(x.uid)]))));
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   const cards = lights.played && pv?.comesBack !== undefined;
-  return { cage: onCage, him: gives || (!onCage && !cards && things.length === 0), things, cards };
+  return { cage: onCage, him: gives || (!onCage && !cards && things.length === 0), things, inside, cards };
 }
 const touched = (x: CageView["things"][number], then: ThingAfter | undefined): boolean => then !== undefined && (then.inCage !== x.inCage || then.fright !== x.fright || (then.pulls ?? 0) !== (x.pulls ?? 0) || then.move !== undefined || Object.entries(then.marks ?? {}).some(([id, n]) => (x.marks.find((m) => m.id === id)?.n ?? 0) !== n));
 
@@ -1988,6 +1970,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
   const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
   useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
+  // As asked, 2026-12-24: a place the card in the air can't go to says why in one line once it is pointed at. No hover opens
+  // while a card is in the air, so it said so only where the card was let go.
+  const pointsAt = drag !== null ? dragOver : aimedOver, airAt = useRef(inAir);
+  airAt.current = inAir;
+  const cantGo = inAir === null || pointsAt === null ? null : staysOutOn(m, inAir.uid, DROP.thing(pointsAt));
+  useEffect(() => {
+    if (cantGo === null) return;
+    const rests = setTimeout(() => airAt.current !== null && saysWhyAt(cantGo, airAt.current.at ?? airAt.current), TIP_HOVER_MS);
+    return () => clearTimeout(rests);
+  }, [cantGo, pointsAt]);
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
@@ -2042,6 +2034,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
   const alone = aloneNow(heldPlays, shownTurn);
+  // The Fright the turn's end gives a thing, on its bar: the Doorman's by his own doors, what is loose by the burst
+  // Stampede waits for, and whoever he left alone by the vents; with the card held that brings it, it is that card's own preview.
+  const tramples = (heldPlays.length === 0 ? shownTurn : (preview ?? heldPlays[0]))?.tramples ?? {};
+  const givesTo = (uid: number): number => {
+    const x = lineOf(cage, uid), then = aimedAt(uid), to = tramples[String(uid)];
+    const given = to === undefined || x === null || x.inCage || then?.burst === true ? (alone[String(uid)] ?? 0) : Math.max(0, to - (then?.fright ?? x.fright));
+    return given + (doors?.on === uid ? doors.gives : 0);
+  };
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
@@ -2215,7 +2215,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     on: lights.pays ? pays : lights.swaps ? swaps.map((x) => x.in) : goesTo,
     whole: lights.whole === "back" ? upPlays.flatMap((k) => (k.target !== null && k.pv?.back === true ? [k.target] : [])) : fates.runs,
     out: lights.swaps ? (preview?.swaps?.out ?? swaps[0]?.out ?? null) : null,
-    fits: lights.fits && lifted !== null ? (preview?.shutsIn ?? []) : [],
   };
   // A card a machine worked on is drawn as the step leaves it: what it has become, once it is out.
   const smallCard: SignsProps["small"] = (uid, booth) => {
@@ -2236,7 +2235,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, body }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, givesTo, body }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage), beside = insideOf(l).length > 0;
   // As the last door shuts, its locks and its fingers go with the cell. Regression (seen on film, 2026-12-24): they hung in the open cage behind it.
@@ -2347,7 +2346,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length > 0 || nextHand !== null)} preview={preview} held={pageObs(m)?.hype} />}
-      {dealt && dare !== null && <DareChips dare={dare} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
+      {dealt && dare !== null && <DareChips dare={dare} things={enc.enemies} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
@@ -2404,9 +2403,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null ? null : idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), t.stand === "loose" ? x : null, aimedAt(uid))} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
+            {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={givesTo(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && (rings.on.includes(uid) || on?.things.includes(uid) === true) && <AimRing figure={t.figure} box={ringOf(uid)!} runs={rings.whole.includes(uid)} over={isOver(uid)} />}
-            {t.stand === "cage" && (rings.out === uid || rings.on.includes(uid) || rings.fits.includes(uid)) && <AimRing figure={t.figure} box={ringInside(s, e.enemy as string, played)} runs={rings.fits.includes(uid)} over={rings.out === uid ? preview !== null : isOver(uid)} />}
+            {t.stand === "cage" && (rings.out === uid || rings.on.includes(uid) || on?.inside.includes(uid) === true) && <AimRing figure={t.figure} box={ringInside(s, e.enemy as string, played)} over={rings.on.includes(uid) ? isOver(uid) : on === null ? preview !== null : overRoom} />}
           </div>
         );
       })}
@@ -2489,9 +2488,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
             const dead = choice === null && !h.playable && plays.length === 0;
             const pale = !dead && choice === null && palesNow(h, takesThing(plays));
-            const bet = betOf(o, h);
-            const most = dare?.next?.most ?? null;
-            const noWin = bet !== null && most !== null && !winnable({ bet }, most) && !covered ? <DareNoWin bet={bet} things={enc.enemies.filter((e) => !staysIn(e.enemy as string)).length} heads={most} /> : null;
+            const lostBet = covered ? null : noWinOf(betOf(o, h), dare, enc.enemies);
+            const noWin = lostBet === null ? null : <DareNoWin of={lostBet} />;
             const face = dead ? (
               <DeadCard name={cardLabel(h)} card={h} g={played} raise={taught ? raisedOf(h, h.uid, o) : null}>
                 {drawn}

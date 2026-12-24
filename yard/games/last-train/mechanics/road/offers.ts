@@ -8,12 +8,12 @@ import { OFFERS, OFFER_KEYS } from "../../content/events/offers.ts";
 import type { At } from "./steps.ts";
 import { canTake } from "./steps.ts";
 import type { TrainRun } from "../types.ts";
-import { trainTuning } from "../train/tuning.ts";
+import { roomFor } from "../train/carriages.ts";
 
 /** Whether what he says of an offer is so now. */
 function so(at: At, row: OfferRow): boolean {
   if (row.while === "worn") return at.run.hp * 4 <= at.run.maxHp * 3;
-  if (row.while === "short") return at.r.flatcars + 2 <= trainTuning(at.game).cap;
+  if (row.while === "short") return roomFor(at.game, at.r, 2) === 2;
   return true;
 }
 

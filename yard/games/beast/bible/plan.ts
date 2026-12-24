@@ -56,7 +56,7 @@ export const PROMISES = [
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
   "A burst lets everything out at half its nerve, or at the Fright it had if that is less, with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
-  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
+  "On the things' turn everything not shut in acts, but what waits in the cage behind a door he kept open. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
   "The fight is won only when the last thing is shut in.",
   "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
@@ -92,8 +92,8 @@ const SCALES_SAID = {
   "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
   "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
-  // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes.
-  "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,
+  // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes. 2026-12-24: Stampede frightens by it.
+  "the push in the cage": /\ba burst frightens everything by (?:twice )?its push\b|\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,
   "things in the cage with no panic": "for each calm thing in the cage",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
@@ -109,8 +109,8 @@ const SCALES_SAID = {
   "its Chills": /(?:\bby|\bcopies|\bdouble|\bhalf|\b1½ times|¾ of|⅓ of|¼ of) its Chills\b|\bfor each Chill on it\b/i,
   "Chills on what is loose": /\ball Chills double\b|\beach Chill becomes\b|\bthe Chills on loose things\b|\bChills (?:double (?:now and, this fight, )?after they frighten|frighten once more)\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
-  // 2026-12-22: Slam the Door's better face reads the things its own door shut in.
-  "things in the cage": /\bfor each (?:thing in the cage|(?:thing )?shut in)\b/i,
+  // 2026-12-22: Slam the Door's better face reads the things its own door shut in. 2026-12-24: Foot in the Door's, those who wait.
+  "things in the cage": /\beverything in the cage waits and puts up \d+ bars\b|\bfor each (?:thing in the cage|(?:thing )?shut in)\b/i,
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
@@ -120,7 +120,7 @@ const SCALES_SAID = {
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
-  "cards played this turn": "played this turn",
+  "cards played this turn": /(?<!a card you )played this turn/i,
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
@@ -128,7 +128,7 @@ const SCALES_SAID = {
   "Hype you gain": "when you gain Hype",
   // 2026-12-24: Trending's.
   "each Trending before it": "twice as much as the last",
-  "the loudest card this turn": "your loudest card this turn",
+  "the loudest card this turn": "the highest Loud printed on a card you played this turn",
   "things that count as 2": "for each such thing",
   "cells shut this fight": /\bfor each cell this fight\b|\bfor each card this draws\b/i,
   "things shut in this run": "things shut in this run",
@@ -163,11 +163,11 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 127 reward kinds (38
- * common, 57 uncommon, 32 rare; the probe's 49 kept and 78 new, the last six of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 130 reward kinds (39
+ * common, 58 uncommon, 33 rare; the probe's 49 kept and 81 new, the last nine of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now; 2026-12-24: Tug of War, Hold It In and Just a Rehearsal; 2026-12-24, shorter faces: Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now; the same day Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -181,7 +181,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 135, relics: 62, scalers: 81 } as const;
+const DECIDED = { cards: 138, relics: 62, scalers: 83 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

@@ -404,6 +404,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
       scareByLoose: "loose things",
       scareByGuests: "things that count as 2",
       scareByShut: "things in the cage",
+      stampede: "the push in the cage",
     });
   });
 

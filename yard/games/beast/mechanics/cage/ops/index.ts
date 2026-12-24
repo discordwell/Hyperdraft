@@ -104,6 +104,7 @@ export const at = {
   door: run("door"),
   out: run("out"),
   burst: run("burst"),
+  burstOver: run("burstOver"),
   held: run("held"),
   turnEnd: run("turnEnd"),
   overnight: run("overnight"),

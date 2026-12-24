@@ -33,6 +33,7 @@ import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { endLine } from "../cage.tsx";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { lightsOf } from "../../mechanics/cage/lights.ts";
@@ -49,7 +50,7 @@ import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
-import { encounterOf, fightLayout, loudNow } from "../table.tsx";
+import { caughtByEvery, encounterOf, fightLayout, loudNow } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
 
@@ -448,13 +449,13 @@ describe("a card picked up, before it is over anything", () => {
 
   it("with no thing to go to, marks the cage where the card says so, and him for the Block it gives with that", () => {
     const then = (k: KindKey, block: number, hp = 50, things: readonly unknown[] = []) => goesOn(lightsOf((game.content.cards[kindId(k)] as ActionCardDef).base), { block, hp, things: {} } as unknown as PlayPreview, { things } as unknown as Parameters<typeof goesOn>[2], { block: 4, hp: 50 });
-    expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [], cards: false });
-    expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [], cards: false });
-    expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [], cards: false });
-    expect(then("duck", 9, 50, [{ uid: 1, inCage: true }]), "with somebody in the cage to calm").toEqual({ cage: true, him: true, things: [], cards: false });
+    expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [], inside: [], cards: false });
+    expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [], inside: [], cards: false });
+    expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [], inside: [], cards: false });
+    expect(then("duck", 9, 50, [{ uid: 1, inCage: true }]), "with somebody in the cage to calm").toEqual({ cage: true, him: true, things: [], inside: [], cards: false });
     // Its bars stay from the next door on: nothing is another number yet.
-    expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [], cards: false });
-    expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [], cards: false });
+    expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [], inside: [], cards: false });
+    expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [], inside: [], cards: false });
   });
 
   /** How the ring on each thing of the row is drawn, by its place: "solid", "dashed", or nothing. */
@@ -462,6 +463,7 @@ describe("a card picked up, before it is over anything", () => {
   const FORMS = [["desk", 1728, 934], ["phone", 844, 390]] as const;
   const left = (key: string, n: number): ThingPut => ({ key, fright: enemyDef(game.content, thingId(key as ThingKey)).hp - n });
   const caged = (key: string): ThingPut => ({ key, in: true });
+  const pushOf = (key: string): number => (enemyDef(game.content, thingId(key as ThingKey)).mech!["cage"] as { push: number }).push;
 
   it.each(FORMS)("Got Your Nose! has its whole ring where it comes back, and its way back to the hand is drawn over that one, on a %s", (form, w, h) => {
     const f = foeFight([left("eyes", 5), left("monitor", 4), "grey"], ["got_your_nose", "duck"]);
@@ -508,6 +510,86 @@ describe("a card picked up, before it is over anything", () => {
     expect(engine.observe(f.s as BeastState).turn!.previews[playOn(card, f.things[4]!)]!.swaps).toEqual({ in: f.things[4], out: f.things[3] });
   });
 
+  it.each(FORMS)("Foot in the Door rings the cage and everyone who would wait in it, and END TURN says the door stays open, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), caged("moth"), "monitor"], ["foot_in_the_door", "duck"], { bars: 40 });
+    const t = table(f.s, boxAt(w, h, form));
+    const card = f.hand[0] as unknown as number;
+    const page = dragged(t, card, null, false);
+    expect(ringsOn(page, f)).toEqual(["dashed", "dashed", undefined]);
+    expect([ringOf(page, "cage") !== undefined, ringOf(page, HERO)]).toEqual([true, undefined]);
+    if (form === "desk") expect(page).toContain('data-door-then="open"');
+    // Down, the end says it, and who waits shows no move.
+    const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
+    if (!r.ok) throw new Error("Foot in the Door is not played");
+    const turn = engine.observe(r.state).turn!;
+    expect(turn.ends.map((o) => [o.name, o.does, o.caught])).toEqual([["End turn: the door stays open", "open", []]]);
+    expect(f.things.map((uid) => caughtByEvery(turn, uid))).toEqual(["waits", "waits", "waits"]);
+    const after = table(r.state as BeastState, boxAt(w, h, form)).draw();
+    expect(after.match(/aria-label="[^"]*waits in the cage and makes no move/g)).toHaveLength(2);
+  });
+
+  it.each(FORMS)("Traffic Jam rings the one whose push counts, strikes the others' and shows the new sum, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), caged("moth"), "monitor"], ["traffic_jam", "duck"], { bars: 40 });
+    const t = table(f.s, boxAt(w, h, form));
+    const card = f.hand[0] as unknown as number;
+    const [eyes, moth] = [pushOf("eyes"), pushOf("moth")], most = eyes >= moth ? 0 : 1;
+    const page = dragged(t, card, null, false);
+    expect(ringsOn(page, f)).toEqual([0, 1, 2].map((i) => (i === most ? "dashed" : undefined)));
+    expect(page.match(/data-uncounted=""/g)).toHaveLength(1);
+    expect(t.draw()).not.toContain("data-uncounted");
+    expect(page).toMatch(new RegExp(`data-value-of="${VALUE.push}">${eyes + moth}</span><span data-preview=""[^>]*>→${Math.max(eyes, moth)}<`));
+    // Down, the one that does not count stays struck through.
+    const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
+    if (!r.ok) throw new Error("Traffic Jam is not played");
+    expect(table(r.state as BeastState, boxAt(w, h, form)).draw().match(/data-uncounted=""/g)).toHaveLength(1);
+  });
+
+  it.each(FORMS)("Stampede lights the cage with the push it still wants while the bars hold, and once they are short everyone in it too, each thing at the Fright it would stand at, on a %s", (form, w, h) => {
+    const at = (bars: number) => {
+      const f = foeFight([caged("eyes"), caged("moth"), "monitor", "grey"], ["stampede", "duck"], { bars });
+      const page = dragged(table(f.s, boxAt(w, h, form)), f.hand[0] as unknown as number, null, false);
+      return { f, page, turn: engine.observe(f.s as BeastState).turn! };
+    };
+    // Its own noise frightens the two in the cage 2 each, so they push that much harder.
+    const whole = pushOf("eyes") + pushOf("moth") + 2 * 2;
+    const holds = at(whole + 3);
+    // What is loose is lit for the noise alone, as by every loud card.
+    expect(ringsOn(holds.page, holds.f)).toEqual([undefined, undefined, "dashed", "dashed"]);
+    expect([ringOf(holds.page, "cage") !== undefined, /data-to-burst="(\d+)"/.exec(holds.page)?.[1]]).toEqual([true, "4"]);
+    const short = at(whole - 1);
+    expect(ringsOn(short.page, short.f)).toEqual(["dashed", "dashed", "dashed", "dashed"]);
+    expect(short.page).not.toContain("data-to-burst");
+    if (form === "desk") expect(/data-tramples="(\d+)"/.exec(short.page)?.[1]).toBe(String(whole));
+    // What each shows is where the turn's end leaves it.
+    const card = short.f.hand[0] as unknown as number, said = short.turn.previews[`play:${card}`]!;
+    const played = engine.step(short.f.s as BeastState, `play:${card}` as ActionKey);
+    if (!played.ok) throw new Error("Stampede is not played");
+    const ended = engine.step(played.state, "endTurn:press" as ActionKey);
+    if (!ended.ok) throw new Error("the turn does not end");
+    const left = engine.observe(ended.state).turn!.cage.things;
+    expect(short.f.things.map((uid) => said.things[String(uid)]!.fright)).toEqual(short.f.things.map((uid) => left.find((x) => x.uid === uid)!.fright));
+    // Down, the bars of what is loose are hatched for it.
+    const down = table(played.state as BeastState, boxAt(w, h, form)).draw();
+    expect(down.match(/data-end-gives=/g)).toHaveLength(2);
+    // The two in the cage are shut in or lose their move: neither has a fist over it.
+    expect(down.match(/aria-label="[^"]*gets out and makes no move/g)).toHaveLength(2);
+  });
+
+  it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {
+    const after = (key: KindKey, bars: number): Readonly<Record<string, string>> => {
+      const f = foeFight([caged("eyes"), caged("moth"), "monitor"], [key, "duck"], { bars });
+      const r = engine.step(f.s as BeastState, `play:${f.hand[0]}` as ActionKey);
+      if (!r.ok) throw new Error(`${key} is not played`);
+      const turn = engine.observe(r.state).turn!;
+      return Object.fromEntries(turn.ends.map((o) => [o.payload, endLine(o, turn.cage)]));
+    };
+    expect(after("foot_in_the_door", 40)["press"]).toMatch(/^The door stays open\. What is in the cage waits there for next turn\. Then the rest hit you for \d+\.$/);
+    expect(after("foot_in_the_door", 3)["hold"]).toMatch(/^You lose \d+ health, your foot comes out, and the door shuts on two\. /);
+    const burst = after("stampede", 5);
+    expect(burst["press"]).toContain(`The burst frightens everything ${pushOf("eyes") + pushOf("moth") + 2 * 2}, up to 1 short of breaking, and what got out makes no move.`);
+    expect(burst["hold"]).not.toContain("frightens");
+  });
+
   it("Switcheroo has its ring on the one that steps in front, and on no other", () => {
     const f = foeFight(["runner", "monitor", caged("eyes")], ["switcheroo", "duck"]);
     expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
@@ -547,6 +629,13 @@ describe("a card picked up, before it is over anything", () => {
     if (!r.ok) throw new Error("Force It Shut is not played");
     const left = encOf(r.state).enemies.map((e) => e.uid as unknown as number);
     expect(left.sort()).toEqual([...out, f.things[3]!].sort());
+  });
+
+  // Regression (2026-12-24): let go on a loose thing that is held back, it said "Drop it on a thing that's loose".
+  it("Switcheroo says of a loose thing that something keeps it out, and nothing of one it can bring in", () => {
+    const f = foeFight(["hands", "monitor", caged("eyes")], ["switcheroo", "duck"]), t = table(f.s), card = f.hand[0] as unknown as number;
+    expect(ringsOn(dragged(t, card, null), f).map((x) => x !== undefined)).toEqual([true, false, true]);
+    expect([0, 1, 2].map((i) => staysOutOn(t.model(), card, DROP.thing(f.things[i]!)))).toEqual([null, "Something keeps it from walking in.", null]);
   });
 
   it.each(FORMS)("Hold It In lights whoever would hear it, the cage too, each with the Fright it would have, on a %s", (form, w, h) => {
