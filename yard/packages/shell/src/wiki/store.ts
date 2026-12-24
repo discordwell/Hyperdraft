@@ -5,16 +5,9 @@
 
 import { cancelDrags } from "../ui/drag.ts";
 import { focusQuietly, tips } from "../ui/Tip.tsx";
+import { QUESTION } from "./places.ts";
 
-/** The page a run is planned from, as the panel's pages are named: `openWiki(PLAN_PAGE)` opens it for a game that has one. */
-export const PLAN_PAGE = "plan";
-
-/** The place in the panel where a refused action's Why is answered, its reason in the state beside it (`openWhy`). */
-export const WHY_PAGE = "why";
-
-const QUESTION = "q:";
-/** The question a place in the panel answers, or null for a page. */
-export const questionOf = (page: string | null): string | null => (page?.startsWith(QUESTION) === true ? page.slice(QUESTION.length) : null);
+export { PLAN_PAGE, WHY_PAGE, questionOf } from "./places.ts";
 
 /** A question the panel asks when it opens: a refused action's Why (`openWhy`). */
 export type WhyAsk = { readonly reason: string; readonly action: string | null };

@@ -570,9 +570,10 @@ export function App() {
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
   const coachedOver = s.coached !== null && s.coached.at >= (store.game.coached?.steps.length ?? 0);
   const taughtBy = lessonOf(store.game);
-  const inert = { page: under.page || coachedOver || wikiOpen, panel: under.panel || wikiOpen };
-  // In a game with the wiki every game is to have, all of the page steps back under it as one (wiki/StepBack.tsx).
+  // In a game with the wiki every game is to have, all of the page steps back under it as one, and is inert as one (wiki/StepBack.tsx).
   const framed = store.game.wiki?.frame !== undefined;
+  const wikiOver = wikiOpen && !framed;
+  const inert = { page: under.page || coachedOver || wikiOver, panel: under.panel || wikiOver };
   const page: ReactNode = (
     <>
       {waits ? (
@@ -606,22 +607,22 @@ export function App() {
         </div>
       )}
       {intro !== null && (
-        <div inert={wikiOpen} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={wikiOver} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} frame={frame} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && (
-        <div inert={wikiOpen} style={{ display: "contents" }}>
+        <div inert={wikiOver} style={{ display: "contents" }}>
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
+      <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />
       {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
       {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
-      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || waits} />}
-      {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || wikiOpen || waits} />}
+      {taughtBy === "boards" && <BoardsLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
     </>
   );
@@ -630,7 +631,7 @@ export function App() {
     <BoxContext.Provider value={f}>
       {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
       {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
-      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || (wikiOpen && !framed)} />}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}

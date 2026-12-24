@@ -2273,7 +2273,7 @@ export type WikiParts<G extends GameShape = GameShape> = {
  * every game wiki." And of the first of two designs, which this follows: "yeah, solid".
  */
 export type WikiFrame = {
-  /** Its sheet, scoped to `[data-region="wiki"]`: the frame's own properties (`--w-leaf`, `--w-hot`, …; wiki/frame/css.ts has them all) and what this game draws otherwise. */
+  /** Its sheet: the frame's own properties on `.wk` (`--w-leaf`, `--w-hot`, …; wiki/frame/css.ts has them all), and what this game draws otherwise, each rule under `.wk`. */
   readonly css?: string;
   /** What a foe has its eye on, drawn (ids of the file's `aims`): beside its rule on its page. */
   readonly Eyes?: ComponentType<{ readonly aims: readonly string[] }>;
