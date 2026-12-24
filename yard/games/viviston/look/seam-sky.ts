@@ -1,7 +1,7 @@
 // What lies ahead where an act ends. After the first: the plain of Corrigan's ring, out of its painting, she flies over it and the city stands at its end. After the second: Corrigan with its night side to us, drawn once. Places are in the pixels of the page it is laid for (asked for so, 2026-12-23).
 import { dealt } from '../client/shapes.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { lamps } from './city/draw.ts';
+import { CITY, lampOf } from './city/draw.ts';
 import { GREAT } from './city/order.ts';
 import { type Body, corrigan, type Painted } from './corrigan.ts';
 
@@ -17,7 +17,7 @@ export function windowsOf(of: number): readonly Pane[] {
   const free: Pane[] = [...PLAIN.painted.map(([x, y, w, h]): Pane => [x, y, w, h, false]), ...PLAIN.more.map(([x, y]): Pane => [x, y, 3, 3, true])], all: Pane[] = [];
   // The great ones choose first.
   for (const q of [...Array(of).keys()].sort((a, b) => Number(GREAT.has(b)) - Number(GREAT.has(a)) || a - b)) {
-    const at = lamps(of)[q]!, x = 1300 + at.x * 0.17, y = 360 + (at.y / 574) * 56, far = ([a, b]: Pane): number => Math.hypot(a - x, (b - y) * 2);
+    const at = lampOf('middle', q), x = 1300 + at.x * 0.17, y = 360 + (at.y / (1000 * CITY)) * 56, far = ([a, b]: Pane): number => Math.hypot(a - x, (b - y) * 2);
     const best = free.reduce((a, b) => (far(b) < far(a) ? b : a)); all[q] = best; free.splice(free.indexOf(best), 1);
   }
   return (panes = all);

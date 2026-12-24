@@ -55,7 +55,7 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'override': { w: 257, h: 456, knuckles: 155, wrist: { x: 128, y: 413 }, half: 66, heel: 325, pinch: { x: 121, y: 143 }, works: { x: 5, y: 4, way: -0.57 }, edge: 'below', angle: 0 },
   'flaying-edge': { w: 419, h: 520, knuckles: 150, wrist: { x: 280, y: 477 }, half: 57, heel: 385, pinch: { x: 131, y: 273 }, works: { x: 5, y: 386, way: -1.55 }, edge: 'below', angle: 0 },
   'arm-shared-tendon': { w: 623, h: 620, knuckles: 160, wrist: { x: 359, y: 590 }, half: 246, heel: 430, pinch: { x: 294, y: 286 }, works: { x: 294, y: 120, way: 0 }, edge: 'below', angle: 0 },
-  'arm-relay-muscle': { w: 378, h: 620, knuckles: 160, wrist: { x: 191, y: 577 }, half: 102, heel: 350, pinch: { x: 174, y: 170 }, works: { x: 174, y: 170, way: 0 }, edge: 'below', angle: 0 },
+  'arm-relay-muscle': { w: 667, h: 620, knuckles: 160, wrist: { x: 58, y: 577 }, half: 53, heel: 300, pinch: { x: 240, y: 240 }, works: { x: 500, y: 240, way: 1.57 }, edge: 'below', angle: 0 },
   'arm-growth-gland': { w: 469, h: 417, knuckles: 125, wrist: { x: 42, y: 374 }, half: 43, heel: 250, pinch: { x: 276, y: 91 }, works: { x: 345, y: 13, way: -0.09 }, edge: 'below', angle: 0.089 },
   'interdict': { w: 592, h: 760, knuckles: 105, wrist: { x: 443, y: 719 }, half: 37, heel: 655, pinch: { x: 323, y: 320 }, works: { x: 135, y: 155, way: -0.85 }, edge: 'above', angle: -2.289 },
   'hook': { w: 409, h: 734, knuckles: 155, wrist: { x: 320, y: 687 }, half: 73, heel: 734, pinch: { x: 107, y: 544 }, works: { x: 57, y: 534, way: 0.46 }, edge: 'below', angle: 0 },
