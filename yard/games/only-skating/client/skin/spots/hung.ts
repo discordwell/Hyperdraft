@@ -113,7 +113,7 @@ const set: SpotSet = {
       // Over her head it hangs before the dome's ribs, as dark as it is: a light goes there with it.
       const lamp = halo(k.pin(at.hangs.x, at.hangs.y, 3.2), 230, [0, 0, 0], '.62,.58,.42', { value: 0 });
       push(dust, 0); push(lamp, 0);
-      return { i, kind, at, pin, chain, body, rig, dust, lamp, loose: 0, falls: 0, wind: 0 };
+      return { i, kind, at, pin, chain, body, rig, dust, lamp, loose: 0, falls: 0, rises: false, wind: 0 };
     });
     type Hung = typeof hung[number];
     /** The stage's width by its height. */
@@ -157,7 +157,7 @@ const set: SpotSet = {
       const { x, lands, flat, over } = COMES_DOWN[b.kind];
       return over && ms>=flat ? { x: b.at.stands, t: along(ms, flat, FALL.ms+260) } : { x: between(x, b.at.stands, .3), t: along(ms, lands, over ? flat : FALL.ms) };
     };
-    /** What stood in the pool on its way back up (`HAULS`), in ms. */
+    /** What stood in the pool as he got up (`rises`) on its way back up (`HAULS`), in ms: what he lets go of meanwhile comes down past it. */
     let hauls = 0;
     /**
      * The chain comes down for it with a rattle and has it; it is pulled taut, and the piece tips before it leaves the
@@ -180,8 +180,8 @@ const set: SpotSet = {
         const held = hangs(b, 1), t = along(ms, LETS, FALL.ms);
         chain = { x: held.x, y: held.y-DRAWN-.07*Math.min(1, t*9)-.5*ease(along(t, .25, 1)), turn: .34*Math.sin(t*26)*(1-t)**2 };
       }
-      if (hauls>0 && down) { ({ piece, chain } = hauled(b, home)); dust = { x: piece.x, t: along(hauls-HAUL.apart*b.i, HAUL.lifts-40, HAUL.lifts+700)*.9 }; }
-      b.rig.visible = !down || ms<=LETS || hauls-HAUL.apart*b.i>=HAUL.hooks;
+      if (hauls>0 && b.rises) { ({ piece, chain } = hauled(b, home)); dust = { x: piece.x, t: along(hauls-HAUL.apart*b.i, HAUL.lifts-40, HAUL.lifts+700)*.9 }; }
+      b.rig.visible = !down || ms<=LETS || (b.rises && hauls-HAUL.apart*b.i>=HAUL.hooks);
       k.move(b.chain, chain); b.chain.rotation.z = chain.turn;
       k.move(b.pin, piece); b.pin.scale.setScalar((5-3.3)*.001*piece.grown);
       b.body.rotation.z = piece.turn;
@@ -190,10 +190,13 @@ const set: SpotSet = {
       k.move(b.dust.parent as Group, { x: dust.x, y: FLOOR }); b.dust.visible = dust.t>0 && dust.t<1; push(b.dust, dust.t);
     };
     const moves = (set: (b: typeof hung[number], t: number) => void) => (i: number): Move => (t) => { set(hung[i]!, t); pose(hung[i]!); };
-    const loosens = moves((b, t) => { b.loose = t; }), falls = moves((b, t) => { b.falls = t; });
+    const loosens = moves((b, t) => { b.loose = t; }), falls = moves((b, t) => { if (b.falls<=0 && t>0) b.rises = false; b.falls = t; });
     return {
       fit(a) { made.fit?.(a); aspect = a; for (const b of hung) pose(b); },
-      play: { ...Object.fromEntries(KINDS.flatMap((kind, i) => [[`loose-${kind}`, loosens(i)], [`fall-${kind}`, falls(i)]])), [HAULS](t: number) { hauls = t*(HAULS_MS+SWINGS_ON); for (const b of hung) pose(b); } },
+      play: { ...Object.fromEntries(KINDS.flatMap((kind, i) => [[`loose-${kind}`, loosens(i)], [`fall-${kind}`, falls(i)]])), [HAULS](t: number) {
+        if (hauls === 0 && t>0) for (const b of hung) b.rises = b.falls>=1;
+        hauls = t*(HAULS_MS+SWINGS_ON); for (const b of hung) pose(b);
+      } },
       idle(time) {
         made.idle?.(time);
         for (const b of hung) if (b.falls<=0) { b.wind = time === 0 ? 0 : .017*Math.sin(time*.8+b.i*1.9); pose(b); }

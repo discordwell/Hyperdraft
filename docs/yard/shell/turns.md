@@ -36,7 +36,15 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   that is not here or not unpacked, what its code asks for with `askFor(url)` (`src/art/coming.ts`), and a part of the script it
   says is loading. On a slow line also the pictures its sheets lay in it (a ground, a frame, a mask), and its stage until that
   has drawn. Nobody waits for the lower rows of a list, for what lies under a panel, or for what stands there wholly clear.
+- A page with nothing to show before its part of the script is here is waited for beyond the five seconds. The shell's own
+  page that says the game is loading (`src/app/waiting.ts`) is one; a game's own draws `data-loading-page="bare"` until then.
 - Until it is seen nothing on it moves, plays or sounds, and no press does anything. `data-waits` stands on `<html>` meanwhile.
+- **The title before the script fills his button.** A press there waits longest: for the script, and then for the page it leads to.
+  The button is pale and grows bright from left to right as the files come (`src/ui/press-fill.ts`), whatever the game draws it as,
+  and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line stays.
+- That title is no picture. It stays as it is over the page that comes, in a `<body>` of its own after the page's, until that page
+  is whole; then it gives way as any page does. So a rule that begins with `body` or `html` reaches both, one that asks what stands
+  on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well.
 - `GameClient.needs(page, obs)` names what cannot be read off a page: what is painted into a canvas, or what an opening plays with.
   It is a list of addresses, the most important first, fetched in that order and before anything else. A promise may stand in the
   list for what the game fetches in a way of its own. `null`: nothing. The names are those below, `intro` and `over:<panel>` too.
