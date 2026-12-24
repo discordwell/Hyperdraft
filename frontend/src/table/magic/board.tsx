@@ -357,16 +357,19 @@ function Stack() {
   );
 }
 
-/** What a card of theirs does, on a slip at its edge: nothing else would say why something happens. */
+/** What a card of theirs does, on a slip at its edge: nothing else would say why something happens. It lies over all that moves on
+ *  the table (the critic, 2026-12-24: the row that closed up went over it), and hangs where the card will stand when it has. */
 function Says({ of, text }: { of: string; text: string }) {
-  const { el } = usePlay(), own = useRef<HTMLParagraphElement>(null);
+  const { el } = usePlay(), own = useRef<HTMLParagraphElement>(null), [table, setTable] = useState<Element | null>(null);
   useLayoutEffect(() => {
-    const slip = own.current, home = slip?.offsetParent?.getBoundingClientRect(), r = el(`thing:${of}`)?.getBoundingClientRect();
-    if (!slip || !home || !r) return;
-    slip.style.left = `${Math.max(8, Math.min(home.width - slip.offsetWidth - 8, r.left + r.width / 2 - home.left - slip.offsetWidth / 2))}px`;
-    slip.style.top = `${r.bottom - home.top - 10}px`;
-  }, [of, text, el]);
-  return <p ref={own} className="mx-says">{withSigns(text.replace(/ ?\([^)]*\)/g, ''))}</p>;
+    const thing = el(`thing:${of}`), frame = thing?.closest('.t-table') ?? null, slip = own.current;
+    if (frame !== table) setTable(frame);
+    if (!slip || !thing) return;
+    const r = (thing.closest('.mx-bunch') ?? thing).getBoundingClientRect();
+    slip.style.left = `${Math.max(8, Math.min(window.innerWidth - slip.offsetWidth - 8, r.left + r.width / 2 - slip.offsetWidth / 2))}px`;
+    slip.style.top = `${r.bottom - 5}px`;
+  }, [of, text, el, table]);
+  return table && createPortal(<p ref={own} className="mx-says">{withSigns(text.replace(/ ?\([^)]*\)/g, ''))}</p>, table);
 }
 
 // ------------------------------------------------------------------------------------------------ the hand and its questions

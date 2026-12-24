@@ -238,6 +238,7 @@ describe('the draft', () => {
     await waitFor(() => expect(document.querySelector('.mx-item')).toBeNull());
     expect(document.querySelectorAll('[data-thing=gun]')).toHaveLength(1);
     expect(document.querySelector('.mx-says')).toHaveTextContent('1 damage');
+    expect(document.querySelector('.mx-says')!.parentElement).toHaveClass('t-table'); // over all that moves on the board, and not in it, where the row that closed up went over it
     now = page('draft', board(), [PASS]);
     await waitFor(() => expect(document.querySelectorAll('.mx-item[data-thing=s1]')).toHaveLength(1), { timeout: 4000 });
   });
