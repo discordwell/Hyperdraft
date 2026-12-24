@@ -191,7 +191,7 @@ function aim(s, f, g = grid(s)) {
 }
 /** When she has come to rest they turn to her and say what they do next. */
 export function theyAim(s) {
-  const g = grid(s); for (const f of s.foes) { f.had = f.took; f.took = 0; f.slow = 0; aim(s, f, g) }
+  const g = grid(s); for (const f of s.foes) { f.had = f.kept ? 0 : f.took; f.took = 0; f.slow = 0; aim(s, f, g) }
 }
 /** WHAT EACH OF THEM WANTS, as numbers: where it would lie, and which way it would look there.
  *  place(q): q.t and q.o say how far ahead of her middle and to her starboard, q.far how far from it. She lies there as she will when it matters to this one (`leads`).
