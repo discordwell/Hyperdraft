@@ -46,6 +46,17 @@ const all = six.map(ways);
 const solve = (i: number): string[] => all[i]!.filter((w) => w.good).map((w) => w.did);
 
 describe("the lesson", () => {
+  // Regression (2026-12-24): of 12 health the first line took 6, and the 6 on his bar could be what it takes or what it leaves.
+  it("begins with a line that takes another number of a foe than it leaves him", () => {
+    const now = lesson.at(client.engine.observe(press(lesson.run(six[0]!.state) as GameState, "play:1")) as SkateObs)!;
+    for (const [i, l] of mechOf(now.obs)!.line.lands.entries()) {
+      const hp = encounterOf(now.obs)!.enemies[i]!.hp as number;
+      expect(l.landing.deals).toBeGreaterThan(0);
+      expect(hp - l.landing.deals).toBeGreaterThan(0);
+      expect(l.landing.deals).not.toBe(hp - l.landing.deals);
+    }
+  });
+
   it("is solved by the asked act in each step, and by no other", () => {
     expect(solve(0)).toEqual(["ollie_flip"]);
     // Whichever of the two she lands on goes down.

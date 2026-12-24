@@ -1,6 +1,6 @@
 // A card of her hand where its place is too narrow for its words: the same sticker, its picture first, the wheel of its
 // cost on that and beside it what else it takes, its name whole on black, and on the cream what it gives as signs. All of it
-// stands in the part the next card leaves in sight. Its words are not begun there: they are read whole on the card once it is looked at.
+// stands in the part the next card leaves in sight, its picture's middle too, which has all that its name and those signs leave. Its words are not begun there: they are read whole on the card once it is looked at.
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -15,30 +15,42 @@ import { SOFT_HYPHEN, plusesOf } from "../../../packages/shell/src/ui/card/name.
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { EDGES, cardTop, standsAt } from "./hand-face.tsx";
+import { cardMiddle } from "./middles.ts";
 import { Scuffed } from "./scuffed.tsx";
 import { CardSigns, TakeMarks, pinnedOf } from "./signs.tsx";
 import { oneLine } from "./stickers.ts";
 
 /**
- * The sizes its name, its signs and what it takes are tried at, the largest first. `strip`: how high its name's strip is,
- * and `gives` the room its signs have under that, on a card `h` high in its form: the same on every card of a hand,
- * whatever it says, so that their names stand on one line (the owner, 2026-12-23: "Names jump in the hand").
+ * The sizes its name, its signs and what it takes are tried at, the largest first. `strip`: how high its name's strip is at
+ * the most, and `gives` the most room its signs have under that, on a card `h` high in its form. Of these it takes so many
+ * whole lines as its own have, with `air` round them, and its picture has the rest (the owner's sheet, 2026-12-24).
  */
 const FORM = {
-  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62 },
-  phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28) },
+  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62, air: { name: 8, signs: 12 } },
+  phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28), air: { name: 5, signs: 9 } },
 } as const;
 /** Its name, what it takes and what it gives where not even the smallest of those fits, set close. */
 const CLOSE = { name: [9, 8], takes: [11, 10, 9], signs: [12, 11, 10] } as const;
-/** Between two of its signs, and between their rows. */
-const GAP = "2px .4em";
+/** Between two of its signs, and between their rows; and how high one is, in shares of its size. */
+const GAP = "2px .4em", ROWS = 2, SIGN = 1.05;
 const LINE = 1.08;
+/** The most its picture is high, in shares of what is in sight of its width: higher, it shows less than two fifths of a picture twice as wide as high, and half of a trick. */
+const STANDS = 1.25;
 /** What is kept free at each side of its words, and of one with hardly any room for them. */
 const SIDE = 4, NARROW = { under: 40, side: 2 } as const;
 
 /** A name made of two words breaks between them, sooner than where the shell finds a syllable ("Noseg-rind", and "Boardslide" nowhere). */
 const HALVES = /(\p{L}{3,})(ball|boat|bone|down|fish|flip|less|grind|lash|mare|mill|plant|rail|ride|side|slide|spin|time)(?!\p{L})/giu;
 export const halved = (title: string): string => title.replace(HALVES, `$1${SOFT_HYPHEN}$2`);
+
+/**
+ * Where a card's picture lies on one `w` wide with `seen` of that in sight from its left: its middle (middles.ts) is that
+ * of what is in sight, and what the next card covers is the picture's still. A share of what is cut off is one of it all, less its own of what is covered.
+ */
+export function middleIn(art: string, w: number, seen: number): string {
+  const [across, down] = cardMiddle(art);
+  return `max(100%, calc(${Math.round(across * 100)}% - ${Math.round(across * (w - seen))}px)) ${Math.round(down * 100)}%`;
+}
 
 /** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
 type Slim = CardProps & { readonly inSight: number; readonly counts?: number | undefined };
@@ -67,43 +79,51 @@ export function SlimFace(props: Slim) {
   useLayoutEffect(() => {
     if (el.current !== null) setCardFace(el.current, f);
   });
-  const line = { strip: at.strip, words: at.gives(h) }, picture = h - line.strip - line.words - EDGES * w;
-  // Fitted on the drawn card, before it is painted: what it takes, its name and what it gives, each as large as its own room holds.
+  const line = { strip: at.strip, words: at.gives(h) };
+  // Fitted on the drawn card, before it is painted: its name and what it gives, each as large as the most room it may have holds, and what it takes, on the picture they leave.
   useLayoutEffect(() => {
-    const [n, g, q] = [name.current, gives.current, price.current];
-    if (n === null || g === null || n.offsetHeight === 0) return;
-    if (q !== null) {
-      const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")];
-      const holds = (px: number): boolean => {
-        q.style.fontSize = `${px}px`;
-        return q.offsetHeight < picture && marks.every((m) => m.offsetWidth <= sight - side);
-      };
-      delete q.dataset["close"];
-      if (!at.takes.some(holds)) {
-        q.dataset["close"] = "";
-        CLOSE.takes.some(holds);
-      }
-    }
-    const named = (px: number): boolean => {
-      n.style.fontSize = `${px}px`;
+    const [card, n, g, q] = [el.current, name.current, gives.current, price.current];
+    if (card === null || n === null || g === null || n.offsetHeight === 0) return;
+    let px = 0;
+    const named = (size: number): boolean => {
+      n.style.fontSize = `${(px = size)}px`;
       return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= at.strip;
     };
     if (!at.name.some(named)) {
       if (!broken) return setBreaks({ id, on: true });
       CLOSE.name.some(named);
     }
+    const strip = Math.min(line.strip, Math.round(Math.max(1, Math.round(n.offsetHeight / (px * LINE))) * at.name[0] * LINE + at.air.name));
     const signs = g.firstElementChild as HTMLElement | null;
-    if (signs === null) return;
-    const given = (gap: string, air: number) => (px: number): boolean => {
-      signs.style.gap = gap;
-      g.style.fontSize = `${px}px`;
-      return signs.offsetHeight + air <= g.clientHeight && g.scrollWidth <= Math.ceil(seen);
+    let lines = 1;
+    if (signs !== null) {
+      const given = (gap: string, air: number) => (size: number): boolean => {
+        signs.style.gap = gap;
+        g.style.fontSize = `${(px = size)}px`;
+        return signs.offsetHeight + air <= line.words - (f.upgraded ? 0.024 * w : 0) && g.scrollWidth <= Math.ceil(seen);
+      };
+      // Where there is no room for all its signs, the last are left out: what it lays and adds stands first.
+      const each = [...signs.children] as HTMLElement[];
+      for (let n = each.length; n > 0; n--) {
+        each.forEach((m, i) => (m.style.display = i < n ? "inline-flex" : "none"));
+        if (at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1))) break;
+      }
+      lines = Math.max(1, Math.round(signs.offsetHeight / (px * SIGN + ROWS)));
+    }
+    const least = Math.min(line.words, Math.round(lines * (at.signs[0] * SIGN + ROWS) + at.air.signs));
+    const words = Math.min(line.words, Math.max(least, Math.round(h - strip - EDGES * w - seen * STANDS)));
+    card.style.setProperty("--own-strip", `${strip}px`);
+    card.style.setProperty("--own", `${words}px`);
+    if (q === null) return;
+    const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")], picture = h - strip - words - EDGES * w;
+    const holds = (size: number): boolean => {
+      q.style.fontSize = `${size}px`;
+      return q.offsetHeight < picture && marks.every((m) => m.offsetWidth <= sight - side);
     };
-    // Where there is no room for all its signs, the last are left out: what it lays and adds stands first.
-    const each = [...signs.children] as HTMLElement[];
-    for (let n = each.length; n > 0; n--) {
-      each.forEach((m, i) => (m.style.display = i < n ? "inline-flex" : "none"));
-      if (at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1))) break;
+    delete q.dataset["close"];
+    if (!at.takes.some(holds)) {
+      q.dataset["close"] = "";
+      CLOSE.takes.some(holds);
     }
   }, [id, broken, fonts, JSON.stringify([rows, takes])]);
   // The price: the wheel, and what else it takes beside it, or over it where what is in sight of the card holds no more.
@@ -138,7 +158,7 @@ export function SlimFace(props: Slim) {
       <svg width={w} height={h} style={{ position: "absolute", inset: 0 }} aria-hidden="true" />
       <div style={{ position: "absolute", inset: 3, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div className="card-window" style={{ position: "relative", overflow: "hidden" }}>
-          {f.art !== null ? <Art artKey={f.art} w={Math.max(w, h)} h={Math.round(Math.max(w, h) / 2)} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room)} />}
+          {f.art !== null ? <Art artKey={f.art} w={Math.max(w, h)} h={Math.round(Math.max(w, h) / 2)} style={{ objectPosition: middleIn(f.art, w, Math.min(w, sight)) }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room)} />}
           {cost}
         </div>
         <div className="card-bar" style={{ width: seen, ...BAR }}>
@@ -151,7 +171,7 @@ export function SlimFace(props: Slim) {
             <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: GAP, maxWidth: room }}>
               {rows.flat().map((m, i) => (
                 <span key={i} {...(m.text?.startsWith("+") === true ? { "data-adds": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                  {m.glyph !== undefined && <Glyph name={m.glyph} size={18} style={{ width: "1.05em", height: "1.05em" }} />}
+                  {m.glyph !== undefined && <Glyph name={m.glyph} size={18} style={{ width: `${SIGN}em`, height: `${SIGN}em` }} />}
                   {m.text}
                 </span>
               ))}

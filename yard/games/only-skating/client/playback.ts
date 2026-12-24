@@ -6,6 +6,7 @@ import type { Game, GameEvent, Observation } from "../../../packages/core/src/in
 import type { Block, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { part } from "../content/keys.ts";
+import { timesOf } from "../mechanics/line/bar.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { type CardLanding, type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
 import { PACE } from "./pace.ts";
@@ -59,7 +60,7 @@ export function landingOn(o: Observation | null | undefined, foe: number | null)
  * of its own but a step of the place she comes up by (the Deep End): the one she reaches, and what she lands so far, which
  * each step adds the whole landing to once more.
  */
-export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number } };
+export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number }; /** The hour of the Town Clock, which comes into the sum once every trick is in it. */ readonly hour?: number };
 
 export type Playback = {
   readonly landing: Landing;
@@ -83,6 +84,8 @@ const LINE_MS = 1500;
 /** A step of the place on the way up, and all of them at most; of a very deep one the last are shown. */
 const MARK_MS = 190;
 const MARKS_MS = 950;
+/** The Town Clock's hour on its way off the dial into the sum, and how long the sum then stands with it. */
+export const HOUR = { flies: 300, stands: 260 } as const;
 /** From so many tricks on there is a sum to wait for. */
 const BREATH_FROM = 3;
 /** From the sum said to the blow: a small landing's, and what the biggest adds. The number flies with her for the last of it. */
@@ -124,6 +127,14 @@ export function playbackOf(landing: Landing, level: MotionLevel = "light"): Play
     counted += each[i]!;
     return { ...s, at, ms: each[i]! };
   });
+  // What the place adds is seen to come in by itself: up to there the last trick has the sum without it.
+  const own = shown.at(-1), hour = own?.parts.find((x) => x.what === "hour")?.n;
+  if (own !== undefined && hour !== undefined) {
+    const parts = own.parts.filter((x) => x.what !== "hour"), before = steps.pop()!, ms = before.ms + HOUR.flies;
+    counted = before.at + ms;
+    steps.push({ ...before, ms, parts, times: Math.min(own.times, timesOf(parts)) }, { ...own, at: counted, ms: HOUR.stands, hour });
+    counted += HOUR.stands;
+  }
   // Up out of a place that counts it whole again for each step she is down: one step after another, and at each the same is added.
   const n = placeTimes(landing), last = all.at(-1), once = landing.deals / n, first = Math.max(1, n - Math.floor(MARKS_MS / LEAST_MS));
   for (let k = first; last !== undefined && k < n; k++) {
