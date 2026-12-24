@@ -131,7 +131,7 @@ describe("a card laid over a loaded carriage, in company", () => {
   it("takes with it what the old card laid for nothing: the lays of one end of the turn cost what they do made one by one", () => {
     const greased = gameWith({ headbutt: { coupled: [{ do: "while", what: "freeLays", first: 2 }] } });
     const { s, hand } = fightWith(greased, { hand: ["brace", "brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 1 });
-    const [over, second, third] = hand as [number, number, number];
+    const [over, second, third] = [hand[0]!, hand[1]!, hand[2]!];
     expect(legalAction(greased, s, `endTurn:${over}@1,${second}@2`)).not.toBeNull();
     expect(legalAction(greased, s, `endTurn:${over}@1,${second}@2,${third}@3`)).toBeNull();
     // While the old card stays on, two lays are for nothing.
