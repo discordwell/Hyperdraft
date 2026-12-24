@@ -23,7 +23,7 @@ export type ParityLine = {
 
 export const PARITY: readonly ParityLine[] = [
   // ---- the reference deckbuilder's table ----
-  { table: REF, screen: "Title and character select", frames: ["title", "title-settings", "new-run"], waits: [{ ask: "G2-seed", what: "the run's seed, shown and entered on the new-run page" }] },
+  { table: REF, screen: "Title and character select", frames: ["title", "title-settings"], waits: [{ ask: "G2-seed", what: "the run's seed, shown and entered as a run begins" }] },
   { table: REF, screen: "Neow (run start)", frames: [FRAME.opening] },
   { table: REF, screen: "Map", frames: ["run", FRAME.runElite, FRAME.bossWay] },
   { table: REF, screen: "Top bar (every screen)", frames: [FRAME.barFull, FRAME.barKit], waits: [{ ask: "A1-bread", what: "bread, stone and lampstone in the pack" }] },
@@ -40,7 +40,7 @@ export const PARITY: readonly ParityLine[] = [
   { table: REF, screen: "Death and victory", frames: ["ending-lost", FRAME.summary] },
   { table: REF, screen: "Run history and compendium", frames: [], waits: [{ ask: "G2-run-history", what: "the runs recorded on this device, replayed by act and depth" }] },
   // ---- the founder's table, the game's own ----
-  { table: OWN, screen: "Starting a world", frames: ["new-run"], waits: [{ ask: "G2-seed", what: "a seed to share" }] },
+  { table: OWN, screen: "Starting a world", frames: ["title"], waits: [{ ask: "G2-seed", what: "a seed to share" }] },
   { table: OWN, screen: "First-time hints", frames: [FRAME.hintFight, FRAME.hintDig] },
   { table: OWN, screen: "The world, with its bar and meters", frames: [FRAME.barFull, "fight"] },
   { table: OWN, screen: "Inventory and its small grid", frames: [FRAME.deckRun] },

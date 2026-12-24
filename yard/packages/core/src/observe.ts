@@ -619,8 +619,6 @@ export type EncounterView = {
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
   readonly bothSpends: readonly CardView[];
-  /** Rule 29: something already went onto the case this turn (onto a step, or held, rule 28), so the Floor cannot happen. */
-  readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
   /** V34e: the energy you would keep if you ended your turn now, or null where a turn's end takes it all. */
@@ -647,6 +645,8 @@ export type EncounterView = {
     readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
     /** The hits as your turn ends, before anyone acts, that no held card deals (plan.ts `early`), which `total` and `afterBlock` leave out. Absent with none. */
     readonly early?: { readonly total: number; readonly afterBlock: number };
+    /** The run's money that goes in place of health (plan.ts `gold`): that part of the hits is not in `afterBlock`. Absent for none. */
+    readonly gold?: number;
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
   };
@@ -1727,7 +1727,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
-    floorOff: enc.turnState.placed,
     plays: playsView(game, enc.turnState.played),
     energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
@@ -1738,6 +1737,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
       ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
       ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
+      ...(fc.gold === 0 ? {} : { gold: fc.gold }),
       unknown: plan.unknown,
     },
   };

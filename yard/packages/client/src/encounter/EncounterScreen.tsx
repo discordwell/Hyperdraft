@@ -30,6 +30,7 @@ import { dragOf, under } from "./drag.ts";
 import type { Held } from "./places.ts";
 import { placesOf, stopsHim, thenOf } from "./places.ts";
 import { AimLayer } from "./AimLayer.tsx";
+import { Along } from "./Along.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
@@ -49,7 +50,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, heartOf, hookAsEnds, idleOf } from "./plan.ts";
+import { asLetGo, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -153,7 +154,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   if (m === null || scene === null) return null;
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
-  const moves = stopsHim(held?.zone) ? plan : shown;
+  const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : shown;
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -182,6 +183,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={shown} falls={falls} held={brings} reduced={reducedMotion} />
       </Leaves>
+      <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(shown?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <Leaves by="top">

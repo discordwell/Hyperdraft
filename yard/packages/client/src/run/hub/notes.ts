@@ -43,7 +43,7 @@ export const NOTES: readonly Note[] = [
   { id: "last-day", line: "This one goes cold after today.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
   { id: "map", line: "Each pin is a lead. You can follow one a day.", on: onHub("map"), at: "[data-pin]" },
   { id: "red-pencil", line: "Leads ringed in red are harder and pay a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
-  { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
+  { id: "soured", line: "This lead went sour. It's harder now, and you choose from 3 cards, not 5.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
   { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece], [data-blotter-piece]" },
@@ -57,7 +57,7 @@ export const NOTES: readonly Note[] = [
   // As many as the sign at the door has. Regression (a player, 2026-12-24): "Another one comes in next turn." beside a door and a 2.
   { id: "wave", line: (_, s) => comeNext(told(s), told(s) !== null && s.encounter?.ifCleared?.wave?.i === told(s)!.wave), on: (s) => inFight(s) && told(s) !== null, at: "[data-tell]" },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
+  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional-beat="true"]:not([data-done])' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
   { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get ${hunch.wilds === 1 ? "a wild, which fits" : `${count(hunch.wilds)} wilds, which fit`} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },

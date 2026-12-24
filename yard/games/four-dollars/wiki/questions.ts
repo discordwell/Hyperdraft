@@ -13,7 +13,7 @@
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { CASES_GROW, DEAD_FROM, HARD_BETWEEN, HARD_HP, LESS, MISS_FROM, MORE, REST_HP, SOUR_DAYS, cardName, eco, floor, missAt, relicName, tune } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, HARD_BETWEEN, HARD_HP, LESS, MISS_FROM, MORE, REST, SOUR_DAYS, cardName, eco, floor, missAt, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
@@ -82,7 +82,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:rewrite": [{ id: "rewrite-keeps", q: "Do I lose what I put on a step when it is rewritten?", a: "No. What is on it stays, up to what the new step asks for.", also: ["does a rewrite reset progress", "step changed do I start over"] }],
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "Yes, whatever the case has no use for. Press the optional step first and it takes them before the case does. A few take nothing until you press them.", also: ["how do I fill the optional step", "why didn't the optional step fill", "can leftover symbols fill the dashed step", "what is the dashed step beside the case"] }],
   "c:airtight_case": [{ id: "airtight-optional", q: "Does the optional step count as a filled step for Airtight Case?", a: `Yes. Once it is filled it adds ${says("airtight_case", "damage").per} damage, as every other filled step does.`, also: ["which steps count as filled", "does index cards count the optional step", "how many filled steps do I have"] }],
-  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back only from your discard pile. If it is still in your draw pile, it stays there.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
+  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back from your discard pile, and when it filled the step itself. If it is still in your draw pile, it stays there.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
 
   // ---- beating them -----------------------------------------------------------------------------------------------------------
   "t:passed": [
@@ -272,7 +272,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- the days and the leads -------------------------------------------------------------------------------------------------
   "t:hp": [
-    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard. Rest, on a day off, heals up to ${REST_HP}.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
+    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard. Rest, on a day off, heals ${REST} of your full HP.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
   ],
   "t:day": [
     { id: "day-harder", q: "Do cases get harder if I wait?", a: `Yes. In Act 1 some have one man more from day ${MORE_MEN}, and in others everybody has ${HEAVIER.by} more HP from day ${HEAVIER.from}. In ${CASES_GROW.acts} their HP goes up day by day until day ${CASES_GROW.until}.`, also: ["why do Goons have more health now", "one of his men is in some of your cases, what does that mean", `why is there one more man from day ${MORE_MEN}`] },

@@ -111,7 +111,7 @@ Files: `encounter/drag.ts`, `DragLayer.tsx`, `AimLayer.tsx`, `fx/fx.ts` (play, l
 **3. A symbol into its step (221 symbols, 44 steps).**
 Now: signs of 26 px cross 1500 px in 100 ms, then lie in a heap on the tile for 350. The cards leave as loose letters. Augie walks to the step after it is stamped, then stands with his arm out at an empty door for a whole turn.
 Shall be: each symbol peels off its card in 80 and is a paper disc of 52 px, ink on paper with a hard shadow. They wait in a row over the clip, moving 3 px up and down, until their step is up. Then they fly 90 apart, 400 each, up the right side and left over the heads: a curve whose control point is 400 px right of the start, at the ring's height. Each goes into its own ring and shrinks into it in the last 60. As the first one leaves, the tile comes out over the place at half as large again, in 90, and its halo opens; it goes back after the slam. When the last is home, 80 of breath, then the yellow slam as today, with nothing left lying on it. The spent cards fly to the discard at the same time, with their real small face.
-Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. Whoever the step is done to gives way at each landing too, a little more each time, and everybody on their side at the slam; a thing it is done to gives paper strokes where his hand is. A step done to nobody has no answer but his own. At a door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. HUNCH: the slip rises over his head and its symbols come out of his notebook.
+Augie sets out for the step as its first symbol leaves (the stage reads the step off `placed`). He takes its pose and gives 6 px at each landing. Whoever the step is done to gives way at each landing too, a little more each time, and everybody on their side at the slam; a thing it is done to gives paper strokes where his hand is. A step has its thing written in the case (`subject: { thing, at }`), as far as the picture shows one, and he stands within reach of it; only a step with nothing there has no answer but his own. At a door he waits in `look`; his shoulder or his foot goes in only as a symbol lands. HUNCH: the slip rises over his head and its symbols come out of his notebook.
 Sound: `placed` at each landing, `stepFilled` on the slam.
 Why: this is what the game is about, and today one sees neither the symbol nor the man doing it.
 Files: `encounter/fx/fx.ts` (spent, placed), `FxLayer.tsx`, `SpendClip.tsx`, `CaseBand.tsx`, `model.ts` (`augieOf`), `stage/driver.ts`, `stage/director.ts` (`spent`).
@@ -142,6 +142,7 @@ The chip of the man who acts swells to 1.15 as his act begins and goes at his co
 The shot: the gun arm comes level in 160. 80 dead still, the music down. Then on one frame the crack, the star at 2.5 times its size for 50, and the whole room with everybody in it lit by it, within three flashes a second. A paper streak for 34. He is thrown 1.4 times as far. Then the room falls to 0.8 of its light and comes back over 400, smoke stands at the muzzle for 600 (the paper puffs that are dust today), and the gun sinks in 300.
 Sound: the blow or the crack on the contact frame.
 Why: without the arm going back the first third of every blow is missing.
+Whoever holds a thing strikes with it, and the shield stands where that thing stops: the Great Magnus brings his hammer over and down (`acts.attack` in his cast file; `holds` and `propB` hang it on his hand). One whose act does not strike Augie stays in the row.
 Files: `stage/actors.ts`, `body.ts`, `cast/*.json`, `director.ts` (`windUp`, the shot, `flashAt`), `effects.ts`, `app.ts`, `encounter/IntentChips.tsx`.
 
 **6. The number and the bar (350).**
@@ -160,7 +161,8 @@ Files: `encounter/cues.ts`, `fx/fx.ts`, `LeftColumn.tsx`, `SpendClip.tsx`, `endt
 
 **8. Falls and newcomers (99, 56).**
 Now: a man from the window comes black, walks down through the air, and his bar was there before him.
-Shall be: the thud as the body lands. He lies: seat and shoulders on the floor, the trunk level, whoever he is and however he stood (`stage/lying.ts` finds the fall from his own body). He lies 500, his light goes in 240, then the row closes on foot. A newcomer's bar and chip come as his foot stands in the row. From a window he drops to the floor in 220, with dust, then walks. Never black, never on air.
+Shall be: the thud as the body lands. He lies: seat and shoulders on the floor, the trunk level, whoever he is and however he stood (`stage/lying.ts` finds the fall from his own body). He lies 500, his light goes in 240, then the row closes on foot. A newcomer's bar and chip come as his foot stands in the row. From a window he crouches on the sill for 90, jumps once, 150, and lands on bent knees, with dust; then he walks. From an arch or far back in the room he walks forward out of the dark. His shadow lies on the floor where he will land and is never wider than when he stands. Each way in says itself which it is (`comes` in the case's place). Never black, never on air.
+Who is run off turns round in 130 and runs, in his own colours, half his height a stride, out by the way he came in or by his own edge. One who only stood by turns too and walks off by the nearer edge, or in at his door where the picture has one (`goesOutBy`, `assets/acts`).
 Sound: `defeated` on the floor, `arrived` as the foot lands.
 Why: it ends most deeds, and today the bodies weigh nothing.
 Files: `stage/director.ts` (`defeat`, `walkIn`), `encounter/EnemyPlate.tsx`.
@@ -173,7 +175,7 @@ Files: `stage/effects.ts`, `director.ts`, `encounter/EncounterScreen.tsx`.
 
 **10. A boss goes down (3), about 2500.**
 Now: he is cut out in grey and wiped away.
-Shall be: the stop of 200, then 700 through the knee to the floor (into a painted defeat over 240). No grey, no wipe: he stays lying. His borrowed cards tear together in 300. Augie lowers his fist 400 after the floor. Then the case closes as in 4.
+Shall be: the stop of 200, then he reels, a knee gives, and seat or shoulders are on the floor with the thud, 340. No grey, no wipe: he stays lying. Who is painted beaten goes down on his own legs into that painting, and none of his frames is a jump (`falls` in his `stage/cast/<id>.json`: where his feet and the floor are in it). His borrowed cards tear together in 300. Augie lowers his fist 400 after the floor. Then the case closes as in 4.
 Sound: one low thud, one tear.
 Why: the whole act led up to him.
 Files: `stage/director.ts` (`defeat`), `durations.ts`.
@@ -185,6 +187,22 @@ Why: three times in a run, and today it looks like every other fight.
 Files: `encounter/EncounterScreen.tsx`, `Says.tsx`, `durations.ts`.
 
 **12. Small.** The cards looked at from the deck slide in face down in 120 and turn over 110 apart, each on its flick (`ScryPanel.tsx`). A clipped card slides to its slot in 120 and sounds as it lands (`SpendClip.tsx`). An intent whose number changes ticks from 1.2 to 1 (`IntentChips.tsx`).
+
+**13. Several blows of one card (4 a run, 16 blows).**
+Was: the arm stood out and he slid a little with each number, the numbers lay on each other, and with the first man down he struck the air where that man had stood.
+Is: one fist and then the other. After each blow he steps back 20 and draws the arm, and is in again on the number. When the next blow is on another man he strides on to him. The numbers of one card on one man fan out from the first and none lies on another. No longer than before.
+How: `boot` and `other` (the body of his blow to the left, seen the other way round, so his bandaged left stays his left); `Rig.arm` draws the arm back by the joints of his standing body (`cast/augie.json` `idle.acts`). A blow counts in `Rig.blows`, and the body starts anew with each.
+Files: `stage/director.ts` (`strike`, `AGAIN`), `stage/actors.ts`, `stage/standing.ts`, `encounter/fx/fx.ts` (`FAN`).
+
+**14. What he strikes with (`THING_OF` in `shared/theme/poses.ts`).**
+Was: the sound of a gun, a club, a bottle, a book, and his bare fist.
+Is: the thing its card shows is in his hand from the card on. The gun comes out of his coat, comes level in 160, is held still for 80 and speaks from where he stands, with the star, the dark and the smoke of anybody's shot. The sap, the plank, the book, the bottle and the chair are carried in, drawn back over his shoulder and brought down, and he stops as much shorter as the thing is long. The bottle and the chair go to pieces on the last man. The cue is pointed at the man whose blow comes a turn later. The lit stick is thrown.
+How: a thing is a small solid with its grip at nought (`public/things`, made by `tools/relief/things.py` from the card's painting or drawn there). `stage/things.ts` says how each is carried, drawn back and brought down; `standing.ts` puts it into the hand of the body he stands in. A new one: a line in `things.json`, a line in `USES`, its card in `THING_OF`.
+
+**15. What he does that is no blow (`stage/gestures.ts`).**
+Was: every card with Block the same guard, every other the same book, every drink the same glass.
+Is: he ducks under it and comes half up behind his forearms; backs off in quick steps; turns and runs; folds up as if he had enough; holds his chin out; steps back to have all of it before him; goes down on his heels and then writes; stands a man one; takes a drink in one, or two; and a habit is his coat set right by the lapels.
+How: a gesture is a list of his bodies with times, one pose of his joints over them and one under, and how far his feet go. The most played cards have one of their own, by count and not by taste.
 
 ## Ways
 
@@ -212,7 +230,7 @@ Files: `run/hub/Prologue.tsx`, `run/style.ts`.
 
 **4. The reward (24).**
 Now: everything stands there in one frame. The card he takes is gone, and nothing says where to.
-Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. A press on an offer that lies face down still is kept, and takes it as it has turned over; only where the hand has gone to it since the page came, and it has lain there for 100. A second press on the killing card takes nothing. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
+Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. A press on an offer that lies face down still, or has just turned, is kept, and takes it as soon as its face is up and it stands; only where the hand has gone to it since the page came, and it has lain there for 100. A second press on the killing card takes nothing. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
 The flights are one small part, `run/Flights.tsx`, over every page outside a fight, mounted in `App.tsx`. It reads `runCues` in `run/cues.ts`, which is written and which nothing reads today. It serves deck, shelf and purse.
 Sound: `stamp`, `fly` as it leaves.
 Why: what he won must be seen to become his.

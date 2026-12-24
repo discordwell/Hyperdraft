@@ -21,7 +21,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyByUid, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandFree, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -297,7 +297,9 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
-    return favor ? "there is nobody here he can take" : "it needs a target, and none can be aimed at now";
+    if (favor) return "there is nobody here he can take";
+    // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
+    return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
   return mechRefusal(es, uid, face);
@@ -418,9 +420,9 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     enc.turnState = rest;
   }
   if (face.keywords.includes("both") || marked) {
-    enc.turnState.bothPlayed.push(uid);
-    if (paired) enc.turnState.bothPaired.push(uid);
-    if (dead) enc.turnState.bothDead.push(uid);
+    const place = enc.turnState.bothPlayed.push(uid) - 1;
+    if (paired) enc.turnState.bothPaired.push(place);
+    if (dead) enc.turnState.bothDead.push(place);
   }
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
@@ -476,8 +478,9 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     const { comesBack: _comes, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
   }
-  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");
-  if (to !== null) landAt(es, uid, to);
+  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "drawTop" ? "top" : "hand");
+  if (to === "hand" && comes === "free") toHandFree(es, uid);
+  else if (to !== null) landAt(es, uid, to);
   else {
     piles.resolving = null;
     if (def.type === "habit") {

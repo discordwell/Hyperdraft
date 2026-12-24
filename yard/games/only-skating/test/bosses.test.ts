@@ -458,6 +458,27 @@ describe("the Prizefighter", () => {
       expect([shown(s), hitsOn(s).at(-1)], `${waiting} waiting`).toEqual([comes, comes]);
     }
   });
+  // Regression (2026-12-24, somebody new): he stood hunched over with his fists at his knees under a 39, for only what he had lost made him stand up.
+  it("stands by the number over his head, whatever that is made of, and shows how hurt he is beside that", () => {
+    const stood = (s: GameState) => viewOf(s).spot.trick!.things, most = he(start("a2-ring")).maxHp;
+    const whole = start("a2-ring"), hurt = edit(game, whole, (es) => void (es.enc.enemies[0]!.hp -= most / 2));
+    expect(stood(whole)).toEqual({ fists: 0, hurt: 0 });
+    expect(stood(hurt)["hurt"]).toBe(0.5);
+    expect(stood(hurt)["fists"]).toBeCloseTo(0.5, 1);
+    // What waits lifts his fists and leaves no mark on him; all of him waiting is the most he can hit for.
+    expect(stood(having(whole, 0, most / 2))).toEqual({ fists: stood(hurt)["fists"], hurt: 0 });
+    expect(stood(having(hurt, 0, 9000))).toEqual({ fists: 1, hurt: 0.5 });
+    // Whatever halves his blow has them come down.
+    const softer = edit(game, plantHand(game, fightOf(game, fight("a2-ring"), ["hush_money", ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), ["hush_money"]), (es) => void ((es.enc.enemies[0]!.hp -= most / 2), (es.run.gold = 50)));
+    const after = play(game, softer, inHand(game, softer, "hush_money")[0]!).state;
+    expect([shown(after) < shown(softer), stood(after)["fists"]! < stood(softer)["fists"]!]).toEqual([true, true]);
+  });
+  it("says his rule on himself, with what it counts now", () => {
+    const says = (s: GameState): string | undefined => (observe(game, s).screen as unknown as { enemies: { traits?: { says: string }[] }[] }).enemies[0]!.traits?.map((t) => t.says).join(" ");
+    const s = edit(game, start("a2-ring"), (es) => void (es.enc.enemies[0]!.hp -= 300));
+    expect(says(start("a2-ring"))).toBe(`${PUNCH.whole[1]}, and 1 more for each ${PUNCH.each[1]} you have landed on him or have waiting to land.`);
+    expect(says(having(s, 0, 100))).toBe(`${PUNCH.whole[1]}, and 1 more for each ${PUNCH.each[1]} you have landed on him or have waiting to land, 400 so far.`);
+  });
   it("gives nothing back for the landing that brings him down, and says so", () => {
     const s = edit(game, having(start("a2-ring"), 0, 5000), (es) => void (es.enc.player.block = 0));
     expect([land(s).landing.endsFight, land(s).landing.trick?.mark]).toEqual([true, undefined]);

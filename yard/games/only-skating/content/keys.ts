@@ -210,8 +210,13 @@ export const CARD_KEYS = [
   "say_your_prayers",
   "when_in_rome",
   "not_yet",
+  "lap_of_honour",
+  "back_to_basics",
+  "any_second_now",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
+/** A card whose own picture is not painted yet, and the card whose picture it lies on until it is: the nearest there is. */
+export const LIES_ON: Readonly<Partial<Record<CardKey, CardKey>>> = { lap_of_honour: "long_way_round", any_second_now: "varial", back_to_basics: "too_easy" };
 export const card = (k: CardKey): CardId => cardId(k);
 
 /**

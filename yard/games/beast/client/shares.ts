@@ -1,5 +1,5 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import type { LayoutInput, Stand } from "./table.tsx";
+import type { FigureSize, LayoutInput, Stand } from "./table.tsx";
 import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
@@ -116,6 +116,9 @@ const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i
 /** Where the star stands on the desk, as a share of the room's side: before the hole in the wall, short of the cells. */
 const STAR_AT = 0.385;
 
+/** The Doorman's furnace (furnace.tsx): as tall as the Beast, and so wide for its height. */
+const FURNACE_WIDE = 0.78;
+
 export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
   const spots = new Map<number, Stand>();
   const place = (uid: number, x: number, y: number, height: number) => {
@@ -123,7 +126,9 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   };
   const { last } = rowRoom(i);
   const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
-  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door };
+  // It stands between the cage and the Doorman, who has the row from there on.
+  const furnace: Rect | null = i.furnace !== true ? null : { x: Math.round(left), y: Math.round(ground - heroH), w: Math.round(heroH * FURNACE_WIDE), h: Math.round(heroH) };
+  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door, furnace };
   const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
@@ -166,10 +171,10 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
     const height = Math.min(h * .23, (back - top) * .84, slot / celled(uid));
     place(uid, right - bank + (k + .5) * slot, back, height);
   });
-  const from = left;
+  const from = furnace === null ? left : furnace.x + furnace.w + gap;
   // The part is as tall as the room, so it stands beside the cells and not under them.
   const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
-  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door, furnace };
 }
 
 /**
@@ -178,6 +183,12 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
 export const CAGE_BODY = 0.8;
+/**
+ * How much further off the cage stands, in his heights, in the room where SCP-2317 comes to stand in it: a hand's breadth,
+ * and it stands there all fight (asked for so, 2026-12-24). Regression (the first picture of it): the hand he holds out
+ * lay over the eye it watches him with.
+ */
+export const HAND_ON = 0.16;
 
 /** How far a cell round one thing alone reaches either side of it (table.tsx `cellBox`), by how far the thing does, in its heights. */
 export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, Math.max(0.3, reach) + 0.05));
@@ -201,6 +212,10 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
   const x = cage.x + cage.w;
   return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
 }
+
+/** The least the cage stands beside the Beast; and while one is on the board that lies in there with its ears out over the top (SCP-939), all fight. */
+const CAGE_LEAST = 0.5, CAGE_LOW = 0.32;
+export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => (roster.some((uid) => size(uid).lies !== undefined) ? CAGE_LOW : CAGE_LEAST);
 
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
@@ -233,4 +248,25 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
   const { x, at } = laid(loose <= room ? HUDDLE : tight >= room ? CRUSH : HUDDLE + ((CRUSH - HUDDLE) * (loose - room)) / (loose - tight));
   const fit = at <= room ? 1 : room / at;
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
+}
+
+/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
+const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
+
+/** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one `alone` in there as tall as out of it. */
+export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies?.whole === true && alone ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
+
+/**
+ * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of
+ * SCP-3199's smallest (`small`) stand in two lines, the first half of them behind the other and `up` the floor from it
+ * (2026-12-24): eight in one line were a quarter as tall as the cage.
+ */
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, small: (uid: number) => boolean): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
+  const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  const behind = caged.length > IN_ONE_LINE && caged.every(small) ? caged.slice(0, caged.length / 2) : [];
+  const line = (roster: readonly number[], up: number) => {
+    const { inCage, fit, x } = cagedSpots({ ...i, roster }, room, wide);
+    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up }));
+  };
+  return [...line(behind, BEHIND_UP), ...line(caged.filter((uid) => !behind.includes(uid)), 0)];
 }

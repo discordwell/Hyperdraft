@@ -5,8 +5,8 @@
 // - `art`: the art table. It names every final of the kept style (`art-runs/yard-beast/final/gloss`) by its file name,
 //   read from the folder as the build reads it, so a picture the packet's batch keeps is drawn as soon as it is there.
 //   A figure is drawn by its art id (shape.tsx `THING_ART`, `HERO_ART`) or by its content id (`beast_moth`). A figure
-//   with no final stands in as an organic silhouette in the packet's inks, never one built from boxes; the plan of an
-//   act (`map/act<n>`), the host's face (`face/host`), a ground with no plate, a story picture not painted yet, a card's
+//   with no final stands in as an organic silhouette in the packet's inks, never one built from boxes; the
+//   host's face (`face/host`), a ground with no plate, a story picture not painted yet, a card's
 //   and a trophy's picture are drawn in code the same way.
 // - `stage`: the code-built 3D Site and cast (skin/theatre.tsx `Theatre`, LN367), with the shell's 2D stage kept for a
 //   page with no WebGL2, one opened with `?nowebgl` and a stage that throws (the screen checks read the 2D stage). Each
@@ -60,8 +60,14 @@ import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
 import { titleSoft } from "./skin/title-soft.ts";
+import titleGoing from "./skin/title/going.jpg?url";
+import titleHard from "./skin/title/hard.jpg?url";
+import titleRegular from "./skin/title/regular.jpg?url";
+import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
+import { RISEN } from "../content/act3/index.ts";
 import { actOneThingId } from "../content/act1/things.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -637,7 +643,12 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
     beast_scp_1048: [0.5, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
     beast_bear: [0.34, PALETTE.cream, PALETTE.wall, PALETTE.ink],
-    beast_scp_939: [0.62, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
+    beast_scp_939: [0.86, PALETTE.paper, PALETTE.lilac, PALETTE.creamLight],
+    beast_scp_2006: [1.25, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
+    // At a man and a half's height, as it stands right behind him; from how far it comes is from-far.ts's.
+    beast_a2_scp_1471: [1.2, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
+    // The first of them: each it lays half of itself into stands smaller (table.tsx `HALVED`).
+    beast_a2_scp_3199: [1.1, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
     beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
     beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],
@@ -758,66 +769,6 @@ function hall(place: string): Drawn {
       `<path d="${box(0, foot - h * 0.006, w, h * 0.014)}" fill="${PALETTE.strip}" opacity="0.5"/>` +
       `<path d="${box(0, 0, w, h)}" fill="url(#ends-${place})"/>`;
     return svg(size, defs + body, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
-}
-
-// ---- the plan of an act (packet section 4; LN21 to LN23, B5.27) ---------------------------------------------------------
-
-/**
- * The rows of the plan as the shell's map lays them (packages/shell/src/ui/RunMap.tsx `mapLayout`): a stop's size from
- * the map's rows and its widest row, its pad, and each row's height, so the margin's numbers stand beside the rows the
- * map draws over the sheet. Act 1's plan has 12 rows (the cold open to the stair, content/map.ts) and four rooms at its
- * widest; the bible counts the cold open as row 1 and the stair as row 12.
- */
-export const PLAN_ROWS = 12;
-const PLAN_WIDEST = 4;
-const PLAN_COLS = "ABCDEFG";
-const PLACE_OF_ACT: Readonly<Record<number, string>> = { 1: "THE DEEP CELLS", 2: "THE OFFICES", 3: "THE YARD" };
-
-export function planRowY(size: Size, row: number): number {
-  const stop = Math.max(44, Math.min(60, (size.h / PLAN_ROWS) * 0.62, (size.w / (PLAN_WIDEST + 1)) * 0.6));
-  const pad = stop * 0.75;
-  return pad + (1 - row / (PLAN_ROWS - 1)) * (size.h - 2 * pad);
-}
-
-/**
- * The Site's own drawing of an act's floor, as the shell's map draws its rooms and corridors over it: pale paper held
- * by four drawing pins, a slate-blue print of rules row by row, the rows numbered down the margin (the bible's), columns
- * A to G across the top, and a title block in the corner. Nothing on it is a room: the map's own stops are the rooms, so
- * what the sheet shows and what the run offers cannot disagree.
- */
-function plan(act: number): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const m = Math.max(10, Math.min(w, h) * 0.02);
-    const sheet = flat(box(m * 0.6, m * 0.9, w - m * 0.6, h - m * 0.6), PALETTE.ink) + inked(box(m * 0.3, m * 0.3, w - m * 0.9, h - m * 0.9), PALETTE.sheet, 1.4);
-    const fs = Math.max(9, Math.min(15, h / 48));
-    let rules = "";
-    let numbers = "";
-    for (let r = 0; r < PLAN_ROWS; r++) {
-      const y = planRowY(size, r);
-      rules += `M${n(m * 2.6)} ${n(y)}H${n(w - m * 2)}`;
-      numbers += `<text x="${n(m * 1.5)}" y="${n(y + fs * 0.36)}" text-anchor="middle">${r + 1}</text>`;
-    }
-    let cols = "";
-    const x0 = m * 3.6;
-    const x1 = w - m * 2.4;
-    for (let c = 0; c < PLAN_COLS.length; c++) {
-      const x = x0 + ((c + 0.5) * (x1 - x0)) / PLAN_COLS.length;
-      cols += `<text x="${n(x)}" y="${n(m * 1.9)}" text-anchor="middle">${PLAN_COLS[c]}</text>`;
-      if (c > 0) rules += `M${n(x0 + (c * (x1 - x0)) / PLAN_COLS.length)} ${n(m * 2.6)}V${n(h - m * 1.6)}`;
-    }
-    const print = `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="${n(fs)}" fill="${PALETTE.print}">${numbers}${cols}</g>`;
-    const grid = stroke(rules, PALETTE.printLight, 1) + `<path d="${box(m * 2.6, m * 2.6, w - m * 4.6, h - m * 4.2)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.6"/>`;
-    // The title block in the bottom-left corner, clear of the rows' rooms (a row's first room stands a fifth of the way in).
-    const tw = Math.min(w * 0.2, 220);
-    const th = Math.min(h * 0.09, 64);
-    const tx = m * 2.6;
-    const ty = h - m * 1.6 - th;
-    const tf = th / 4.2;
-    const title = flat(box(tx, ty, tw, th), PALETTE.sheet) + `<path d="${box(tx, ty, tw, th)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.4"/>` + `<path d="M${n(tx)} ${n(ty + th * 0.48)}H${n(tx + tw)}" stroke="${PALETTE.printLight}" stroke-width="1"/>` + `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" fill="${PALETTE.print}"><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.36)}" font-size="${n(tf * 1.3)}">${PLACE_OF_ACT[act] ?? "THE SITE"}</text><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.82)}" font-size="${n(tf * 0.9)}">PLAN · SHEET ${act} OF 3</text></g>`;
-    const pins = ([[m * 1.2, m * 1.2], [w - m * 1.6, m * 1.2], [m * 1.2, h - m * 1.6], [w - m * 1.6, h - m * 1.6]] as const).map(([x, y]) => inked(ellipse(x, y, m * 0.55, m * 0.55), PALETTE.tile, 1.2)).join("");
-    return svg(size, sheet + grid + print + title + pins, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
 
@@ -1347,8 +1298,8 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   indoor: inked("M12 22h76v58H12Z", PALETTE.cream) + stroke("M24 66a26 26 0 0 1 52 0", PALETTE.ink, 3) + stroke("M66 47a26 26 0 0 1 10 19", PALETTE.pink, 6) + stroke("M28 52l5 4M38 43l3 5M50 40v6M62 43l-3 5", PALETTE.ink, 2.4) + stroke("M50 70L34 54", PALETTE.ink, 3.4) + flat(ellipse(50, 70, 4, 4), PALETTE.ink),
   // Two foam plugs, squashed and rounded.
   earplugs: inked("M20 40C20 28 40 26 44 38L46 66C46 78 22 78 22 66Z", PALETTE.lemon) + inked("M56 34C56 22 76 20 80 32L82 60C82 72 58 72 58 60Z", PALETTE.lemon) + stroke("M24 50h20M60 44h20", PALETTE.ink, 2),
-  // One key on its ring, his pink tag on it.
-  spare_key: inked(ellipse(30, 50, 16, 16), PALETTE.steel) + flat(ellipse(30, 50, 7, 7), PALETTE.paper) + inked("M44 46h40v8h-6v10h-8v-10h-6v8h-8v-8H44Z", PALETTE.steel) + inked("M12 64l10 4-4 12-10-4Z", PALETTE.pink, 2),
+  // Doorstop: a door from its edge down, and the wedge that is under it.
+  spare_key: inked(box(44, 4, 44, 58), PALETTE.door) + inked(ellipse(56, 34, 5, 5), PALETTE.lemon, 2) + inked("M8 90L82 58V90Z", PALETTE.hazard) + stroke("M34 82v8M48 76v14M62 70v20", PALETTE.ink, 2.4),
   // The padded cage: a cage of bars with a quilted cushion in it.
   padded: inked(box(14, 30, 72, 52), PALETTE.creamLight) + stroke("M14 47h72M14 64h72M38 30v52M62 30v52", PALETTE.steelDark, 2) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.ink, 5) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.steel, 3) + inked(box(14, 16, 72, 8), PALETTE.steel) + inked(box(14, 84, 72, 8), PALETTE.steelDark),
   // A party popper: its cone and the streamers out of it.
@@ -1370,11 +1321,11 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   boombox: stroke("M28 30V20h44v10", PALETTE.ink, 4) + inked(box(10, 30, 80, 48), PALETTE.steelDark) + inked(ellipse(30, 56, 13, 13), PALETTE.steel) + inked(ellipse(70, 56, 13, 13), PALETTE.steel) + flat(ellipse(30, 56, 5, 5), PALETTE.ink) + flat(ellipse(70, 56, 5, 5), PALETTE.ink) + inked(box(42, 36, 16, 8), PALETTE.tile, 2),
   // Creepy Doll: a round head with button eyes and a stitched mouth, a frock under it.
   creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
-  // Incident Report (2026-12-23): the Site's folder, a sheet clipped to it, the red stamp across.
-  bedtime: inked("M12 22H40L46 30H88V86H12Z", PALETTE.cream) + inked("M22 16H78V72H22Z", PALETTE.paper) + stroke("M30 28h28M30 36h38M30 44h34", PALETTE.steelDark, 2.4) + inked("M12 40H88V86H12Z", PALETTE.creamLight) + `<g transform="rotate(-9 50 63)">${stroke("M27 53h46v20H27Z", PALETTE.greaseRed, 3.4)}${stroke("M34 60h32M34 66.5h22", PALETTE.greaseRed, 3)}</g>` + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.ink, 5) + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.steel, 2.2),
-  // Glow Stick: a bent tube in the tile's glow, its two caps.
-  glow_stick: stroke("M22 84C22 40 78 60 78 16", PALETTE.ink, 16) + stroke("M22 84C22 40 78 60 78 16", PALETTE.tile, 10) + stroke("M24 70C28 50 60 56 70 30", PALETTE.tileLight, 3) + inked(box(14, 82, 16, 10), PALETTE.steel, 2) + inked(box(70, 8, 16, 10), PALETTE.steel, 2),
-  // Clicker: a hand tally counter, its window of figures and its button.
+  // Broken Heater: a radiator on its two feet, cracked from top to bottom, and cold.
+  bedtime: inked("M20 78h10v12H20ZM70 78h10v12H70Z", PALETTE.steelDark, 2) + [12, 28, 44, 60, 76].map((x) => inked(`M${x - 2} 30a7 7 0 0 1 14 0v46a7 7 0 0 1-14 0Z`, PALETTE.tile)).join("") + stroke("M60 14L42 40L58 50L38 88", PALETTE.ink, 7) + stroke("M60 14L42 40L58 50L38 88", PALETTE.paper, 2.6),
+  // Ice Pack: a soft blue pack with a snowflake on it.
+  glow_stick: inked("M16 26C30 18 70 18 84 26C89 42 89 62 84 78C70 86 30 86 16 78C11 62 11 42 16 26Z", PALETTE.tile) + stroke("M50 32v40M33 42l34 20M67 42l-34 20", PALETTE.ink, 10) + stroke("M50 32v40M33 42l34 20M67 42l-34 20", PALETTE.paper, 5.4),
+  // Tally Counter: the one for the hand, its window of figures and its button.
   clicker: inked(ellipse(50, 58, 30, 30), PALETTE.steel) + inked(box(36, 48, 28, 14), PALETTE.creamLight, 2) + stroke("M42 52v6M49 52v6M56 52v6", PALETTE.ink, 2) + inked(box(44, 18, 12, 12), PALETTE.steelDark, 2) + stroke("M78 70q10 6 4 18", PALETTE.ink, 3),
   // Toolbox: a box with its lid's handle and a hammer's head out of it.
   toolbox: inked(box(12, 44, 76, 40), PALETTE.door) + inked(box(12, 44, 76, 10), PALETTE.doorDark) + stroke("M36 44V32h28v12", PALETTE.ink, 4) + flat(box(44, 62, 12, 6), PALETTE.steel) + inked("M70 18l10 10-8 8-10-10Z", PALETTE.steel, 2),
@@ -1390,23 +1341,23 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   snack_bag: inked("M24 14h52l-4 8 4 8-4 50 4 8H24l4-8-4-50 4-8Z", PALETTE.hazard) + stroke("M24 22h52M24 80h52", PALETTE.ink, 2) + inked(ellipse(50, 52, 14, 10), PALETTE.creamLight, 2),
   // Clipboard: a board, its steel clip and the lines of a form.
   clipboard: inked(box(20, 16, 60, 78), PALETTE.door) + inked(box(28, 26, 44, 60), PALETTE.paper, 2) + inked(box(38, 10, 24, 12), PALETTE.steel) + stroke("M34 40h32M34 50h32M34 60h24M34 70h28", PALETTE.steelDark, 2.4),
-  // Night-Vision Camera: a camera's body and its wide lens glowing green.
-  night_vision: inked(box(12, 34, 56, 40), PALETTE.steelDark) + inked("M68 40l20-8v44l-20-8Z", PALETTE.steel) + inked(ellipse(40, 54, 14, 14), PALETTE.ink) + flat(ellipse(40, 54, 9, 9), PALETTE.green) + flat(ellipse(37, 51, 3, 3), PALETTE.wall) + inked(box(20, 24, 16, 10), PALETTE.steel, 2),
+  // Icicles: four of them, from the edge they hang on.
+  night_vision: inked("M14 24h20L25 74ZM34 24h20L45 94ZM54 24h16L63 62ZM70 24h18L80 82Z", PALETTE.tile) + stroke("M22 30l2 22M42 30l2 34M77 30l2 26", PALETTE.paper, 3) + inked(box(8, 10, 84, 16), PALETTE.steelDark),
   // Whistle: a whistle's barrel, its mouthpiece and the ring for its cord.
   whistle: inked("M30 40h44v12H54a22 22 0 1 1-24-12Z", PALETTE.steel) + flat(ellipse(32, 62, 7, 7), PALETTE.ink) + inked(box(70, 40, 18, 12), PALETTE.steelDark, 2) + stroke("M22 34a8 8 0 1 1 10-6", PALETTE.ink, 3),
-  // Laugh Track: a cassette tape, its two reels and its label.
-  laugh_track: inked(box(10, 26, 80, 50), PALETTE.steelDark) + inked(box(18, 32, 64, 22), PALETTE.creamLight, 2) + inked(ellipse(34, 60, 7, 7), PALETTE.paper, 2) + inked(ellipse(66, 60, 7, 7), PALETTE.paper, 2) + stroke("M28 40h44", PALETTE.pink, 3),
+  // Library Card: a card with a book on it and the lines of a name.
+  laugh_track: inked(box(8, 22, 84, 58), PALETTE.paper) + flat(box(10, 24, 80, 13), PALETTE.door) + inked("M18 46q10-5 17 2q7-7 17-2v24q-10-5-17 2q-7-7-17-2Z", PALETTE.pink, 2.6) + stroke("M35 48v24", PALETTE.ink, 2.4) + stroke("M62 50h22M62 60h22M62 70h14", PALETTE.steelDark, 3.4),
   // Catch and Release: a butterfly net on its pole.
   catch_release: stroke("M14 90L48 54", PALETTE.ink, 6) + stroke("M14 90L48 54", PALETTE.door, 3) + inked(ellipse(64, 36, 24, 20), PALETTE.creamLight) + stroke("M48 28l30 20M52 46l26-24M64 16v40", PALETTE.steel, 2),
   // Foam Finger: a big foam hand pointing across, a number one on its cuff.
   foam_finger: inked("M10 50h30V38h46c6 0 6 10 0 10H58v10h12c5 0 5 8 0 8H58v8H40V72H10Z", PALETTE.tile) + stroke("M22 56v10", PALETTE.ink, 3),
   // Velvet Rope: two brass posts and the rope sagging between them.
   velvet_rope: inked(box(14, 30, 10, 60), PALETTE.lemon) + inked(box(76, 30, 10, 60), PALETTE.lemon) + inked(ellipse(19, 26, 8, 6), PALETTE.lemon) + inked(ellipse(81, 26, 8, 6), PALETTE.lemon) + stroke("M24 38C40 66 60 66 76 38", PALETTE.ink, 9) + stroke("M24 38C40 66 60 66 76 38", PALETTE.dusk, 5),
-  // Name Tags: a tag with its coloured band and a written name.
-  name_tags: inked(box(12, 26, 76, 52), PALETTE.paper) + inked(box(12, 26, 76, 16), PALETTE.door) + stroke("M24 60c6-10 10 6 16-4s10 6 16-2 8 4 14 0", PALETTE.ink, 3),
-  // Folding Chairs: a folding chair seen from its side, its legs crossed.
-  folding_chairs: stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.ink, 7) + stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.steel, 4) + inked(box(28, 52, 44, 8), PALETTE.door),
-  // Gaffer Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
+  // Funhouse Mirror: a glass with waves in it, and two heads side by side in it where one stands before it.
+  name_tags: inked("M22 14C38 4 62 16 80 10C96 16 86 36 92 50C98 68 88 88 72 90C54 96 42 84 26 90C6 88 6 66 10 50C14 34 4 22 22 14Z", PALETTE.lemon) + inked("M27 23C42 16 60 26 76 20C84 26 77 40 82 52C86 66 79 78 69 80C54 84 42 74 28 80C16 78 16 64 19 50C22 38 17 28 27 23Z", PALETTE.tileLight, 2.6) + flat(ellipse(35, 50, 14, 17) + ellipse(65, 50, 14, 17), PALETTE.ink) + flat(ellipse(30, 46, 4, 5) + ellipse(40, 46, 4, 5) + ellipse(60, 46, 4, 5) + ellipse(70, 46, 4, 5), PALETTE.paper),
+  // Folding Fence: laths crossed over each other, a rivet where they meet.
+  folding_chairs: stroke("M12 24L36 80M36 24L12 80M36 24L62 80M62 24L36 80M62 24L88 80M88 24L62 80", PALETTE.ink, 11) + stroke("M12 24L36 80M36 24L12 80M36 24L62 80M62 24L36 80M62 24L88 80M88 24L62 80", PALETTE.lemon, 5.4) + [24, 49, 75].map((x) => flat(ellipse(x, 52, 4, 4), PALETTE.ink)).join(""),
+  // Duct Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
   gaffer: inked("M40 66h42l4 4-4 4 4 4-4 4H40Z", PALETTE.steelDark, 2) + inked(ellipse(40, 48, 30, 30), PALETTE.steelDark) + inked(ellipse(40, 48, 13, 13), PALETTE.paper),
   // The Tally Wall: a stretch of the block's wall, his chalk tally on it.
   tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),
@@ -1440,8 +1391,8 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   clown_car: [30, 42, 54, 66].map((x, i) => inked(ellipse(x, 38 - (i % 2) * 6, 7, 7), PALETTE.creamLight, 2)).join("") + inked("M10 70V52h20l8-10h28l10 10h14v18Z", PALETTE.lilac) + inked(ellipse(28, 72, 9, 9), PALETTE.ink) + inked(ellipse(72, 72, 9, 9), PALETTE.ink),
   // Running Commentary: a desk microphone on its stand.
   commentary: inked("M38 14h24v34a12 12 0 0 1-24 0Z", PALETTE.steel) + stroke("M38 26h24M38 36h24", PALETTE.steelDark, 2) + stroke("M30 42a20 20 0 0 0 40 0M50 62v18", PALETTE.ink, 3) + inked(box(30, 80, 40, 8), PALETTE.steelDark),
-  // Late Checkout: a hotel door hanger.
-  late_checkout: inked("M30 8h40v84H30Z", PALETTE.cream) + flat(ellipse(50, 22, 8, 8), PALETTE.paper) + stroke(ellipse(50, 22, 8, 8), PALETTE.ink, 2) + stroke("M38 46h24M38 56h24M38 66h16", PALETTE.door, 3) + stroke("M58 22h12", PALETTE.ink, 2),
+  // Shoulder Pads: a pair of them as a player wears them, laced over the chest.
+  late_checkout: inked("M30 40L47 34V82C38 84 30 82 26 74ZM70 40L53 34V82C62 84 70 82 74 74Z", PALETTE.paper) + inked("M6 60C12 72 24 72 34 62L30 44ZM94 60C88 72 76 72 66 62L70 44Z", PALETTE.paper) + inked("M42 30C24 14 2 30 4 58C16 62 32 58 42 46ZM58 30C76 14 98 30 96 58C84 62 68 58 58 46Z", PALETTE.greaseRed) + stroke("M45 46h10M45 58h10M45 70h10", PALETTE.ink, 3.4),
   // Prize Budget: a piggy bank, its slot and a coin.
   prize_budget: inked(ellipse(48, 58, 32, 24), PALETTE.lilac) + inked(ellipse(82, 58, 8, 8), PALETTE.lilacDark, 2) + stroke("M30 80v10M62 80v10M34 36l-6-10 12 4", PALETTE.ink, 4) + flat(box(40, 34, 16, 3), PALETTE.ink) + inked(ellipse(48, 18, 8, 8), PALETTE.lemon, 2) + flat(ellipse(64, 50, 3, 3), PALETTE.ink),
   // Found Footage: a video tape, its window and its two spools.
@@ -1640,7 +1591,7 @@ export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, 
 export const SCENE_ART: Readonly<Record<string, string>> = {};
 
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain" };
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain", [RISEN.chains]: "villain", [RISEN.fire]: "villain" };
 
 /**
  * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the
@@ -1685,7 +1636,6 @@ export function standIns(): readonly StandIn[] {
     .filter((c) => c.act >= 2)
     .map((c) => c.id as string);
   return [
-    ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
     ...pictures.filter((key) => WHOLES[key] === undefined).map((key) => ({ key, on: REDRAWN[key]?.painting ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
     ...[{ key: ART.endCard, on: "bg.block.home" }, { key: ART.reading, on: "bg.offices.filing" }].filter((x) => WHOLES[x.key] === undefined),
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
@@ -1703,17 +1653,22 @@ export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
+/** The title's own pictures: its hall with him in it, and the stills of its ways to begin. */
+const TITLES: Readonly<Record<string, string | undefined>> = { [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
+
+/** The ground of each still, until it is here. */
+const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleGoing]: PALETTE.nightLight, [ART.titleHard]: PALETTE.lemon, [ART.titleTutorial]: PALETTE.sage };
+
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => TITLES[key] ?? (REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
-    const act = /^map\/act(\d+)$/.exec(key);
-    if (act !== null) return plan(Number(act[1]));
     if (key === ART.face) return face;
+    if (key.startsWith("title/")) return ({ w, h }) => svg({ w, h }, flat(box(0, 0, w, h), TITLE_GROUND[key] ?? PALETTE.pool));
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);
     if (key.startsWith("relic/")) return trophy(key);
@@ -1727,7 +1682,8 @@ export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
+  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(unstanced(key)[0] === `enemy/${actTwoThingId("scp_1471")}` ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.

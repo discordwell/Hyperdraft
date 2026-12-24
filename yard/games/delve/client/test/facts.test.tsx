@@ -42,7 +42,7 @@ describe("the scripted frames", () => {
   });
 
   // Regression (2026-12-22): two frames offered, and a third held, five keepsakes written for them before the pool had any
-  // (Fleece Wrap, Hazel Rod, Waymark Stone, Waller's Line, Bluesilver Band), long after the pool had its own.
+  // (Fleece Wrap, Hazel Rod, Lamp Cairn Stone, Waller's Line, Bluesilver Band), long after the pool had its own.
   it("name only what the game has: every id of the pack's kind in a frame's save is one the pack holds", () => {
     // The pack as the frame's run plays it: a deal adds cards of its own.
     const held = (s: DelveState): ReadonlySet<string> => {
@@ -419,7 +419,7 @@ describe("synthesis 9.1, the first fight on the real module, as the frames show 
     expect(facts.truth(obsOf("example-2-start"))[VALUE.wall(1)]).toBe(8);
   });
 
-  // "Swing Through makes Drive Home fire twice at bluesilver ... Both wolves fall."
+  // "Once More makes Drive Home fire twice at bluesilver ... Both wolves fall."
   it("turn 2: Drive Home fires twice, and both wolves fall", () => {
     const o = obsOf("example-2");
     const t = facts.truth(o);
@@ -521,7 +521,7 @@ describe("the facts", () => {
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
         // One just in waits this turn: its move after that is listed, not over its head (2026-12-23, table.tsx `headOf`).
         const hits = (x.justIn ? [] : x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
-        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit" || c.glyph === "reach").map((c) => ({ n: c.n, times: c.times }));
+        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit" || c.glyph === "reach" || c.glyph === "batter").map((c) => ({ n: c.n, times: c.times }));
         expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
         numbers += hits.length;
       }

@@ -154,7 +154,8 @@ export const SYMBOLS = {
   },
   exposed: {
     family: "status",
-    svg: `<circle cx="12" cy="12" r="8.3" ${S} stroke-width="3.2"/><circle cx="12" cy="12" r="3.6"/>`,
+    // A target with the arrow in it: the bare target is a pip about to fill (pipGhost), on the same page.
+    svg: `<circle cx="10.4" cy="13.6" r="7.9" ${S} stroke-width="3"/><path d="M10.4 13.6 19 5" ${CUT(5.6)}/><circle cx="10.4" cy="13.6" r="3"/><path d="M10.4 13.6 18.6 5.4" ${S} stroke-width="2.4"/><path d="M16.6 7.4V3.6L19.8.6v3.6h3.6l-3 3.2Z"/>`,
     name: "Exposed",
     title: "Exposed {n}",
     line: "Whoever has it takes 50% more from attacks. It drops by 1 when their turn ends.",
@@ -619,7 +620,7 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder and pays no card. It stays {days} more days.",
+    line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
   },
   consequence: {
     family: "run",

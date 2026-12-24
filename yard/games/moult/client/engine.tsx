@@ -394,6 +394,7 @@ export const engine: Engine<Shape> = {
     if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
+  did: (_, key) => (key === MOULT_KEY ? { do: "moult", did: "moulted", done: "moulted" } : null),
   // The log a player reads says when a turn starts with a rule, not its number.
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),

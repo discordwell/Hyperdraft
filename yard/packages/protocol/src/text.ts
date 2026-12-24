@@ -310,8 +310,9 @@ export function movesLine(m: MovesView): string {
 
 /** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
 function lostInAll(v: EncounterView, w: Words): string {
-  const { lost, afterBlock, unknown } = v.incoming;
-  return lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`;
+  const { lost, afterBlock, unknown, gold } = v.incoming;
+  const paid = gold === undefined ? "" : `; ${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`;
+  return paid + (lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`);
 }
 
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
@@ -437,7 +438,6 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
-  if (v.floorOff) lines.push(`No wild for a bad hand this turn: something already went onto the case${ruleCited(w, "rule 29")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {

@@ -7,7 +7,7 @@ import type { SignEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/keys.ts";
-import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { cardOf, faceAt, idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardText, numberWord } from "../mechanics/fall/words.ts";
 import type { Build } from "../mechanics/types.ts";
@@ -29,8 +29,8 @@ const several = (id: string): string => (/(fish|squid)$/i.test(foeName(id)) ? fo
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The strikes of the hunter are drawn before you do anything. Each lands when you end your turn, and takes that much of your health if nobody guards you.", shows: ["e:hunter_a1_tiger", "glyph:strike", "glyph:guard"] },
-    { head: "Lay a source", text: `A [[t:source|source]] gives you 1 mana every turn from now on. You lay ${numberWord(t.lays.first)} on your first turn and ${numberWord(t.lays.later)} on each later one.`, shows: ["c:source_glow", "c:source_drift", "c:source_heat"] },
-    { head: "Cast your animals", text: "Mana pays for the cards in your hand. An animal stays beside you for the whole fight, unless it sinks. A [[t:trick|trick]] does what it says once.", shows: ["c:grouper", "c:rockfish", "c:nip"] },
+    { head: "Lay a source", text: `A [[t:source|source]] gives you 1 mana every turn from now on. You lay ${numberWord(t.lays.first)} on your first turn and ${numberWord(t.lays.later)} on each later one.`, shows: ["c:source_glow", "c:source_drift"] },
+    { head: "Cast your animals", text: "Mana pays for the cards in your hand. An animal stays beside you for the whole fight, unless it sinks. A [[t:trick|trick]] does what it says once.", shows: ["c:grouper", "c:nip"] },
     { head: "Tell each one what to do", text: "It can strike the hunter, guard you against one strike, eat, or wait. One that came this turn can only guard.", shows: ["glyph:strike", "glyph:guard", "glyph:eat", "glyph:wait"] },
     { head: "Feed them", text: `Whatever sinks leaves food. An animal that you tell to eat takes up to ${t.eat} and grows 1 for each. It stays that big until the fight is over.`, shows: ["glyph:fall", "glyph:eat", "glyph:grown"] },
     { head: "Give away what you can't use", text: `Once a turn you can give Maren cards as [[t:ink|ink]]. It costs no mana. Glow halves a strike, Drift makes a guard, Heat hurts every foe.`, shows: ["glyph:ink", "glyph:glow", "glyph:drift", "glyph:heat"] },
@@ -64,8 +64,8 @@ const PLAIN: OwnEntries["plain"] = {
   grown: "It is that much bigger than it came. An animal has that much more power and toughness, and a hunter strikes that much harder.",
   grow: "From now on every strike of the hunter does that much more damage, until the fight is over.",
   grows: "It gets that much more power and toughness, and keeps it as long as it stays beside you.",
-  "the-fall": "The heap of food in the middle. Whatever sinks leaves food there, and your side and the hunter's side both eat from it.",
-  drop: "That much food comes on to the heap in the middle.",
+  "the-fall": "The food in the middle. Whatever sinks leaves some there, and your side and the hunter's side both eat from it.",
+  drop: "That much food comes to the middle, and anyone can eat it.",
   eat: `You tell an animal to eat, and it does nothing else that turn. It takes up to ${t.eat} food, and for each it has 1 more power and toughness until the fight is over.`,
   "eat-intent": "It will eat that much food when you end your turn, if there is any left. What it eats makes it stronger.",
   gulp: "Each time it strikes, it eats that much food first, and grows 1 for each.",
@@ -104,7 +104,13 @@ const PLAIN: OwnEntries["plain"] = {
   keepsake: "A thing you keep for the whole run. It helps you in every fight and costs no mana.",
   deeds: `Something extra to do in a fight. Each one done pays ${t.deedPays} catch when you win.`,
 };
+/** A card writes the number where the term has its N. Three signs of the hunter's have the name of an order of hers, and say whose they are. */
+const CALLED: OwnEntries["called"] = {
+  stung: "Stung", grow: "Grow", grows: "Grows", drop: "Drop food", gulp: "Gulp", vent: "Vent", young: "Young",
+  "strike-intent": "Its strike", "eat-intent": "Its meal", "wait-intent": "It waits",
+};
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
+  "power-and-toughness": "biggest", follower: "crowd", hunter: "life", mana: "generic",
   "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise",
   fight: "stop-fight", "hard-fight": "stop-hard", rest: "stop-rest", treasure: "stop-treasure", unknown: "stop-unknown", "the-cleaners": "stop-shop",
 };
@@ -120,6 +126,11 @@ const BUILDS: { readonly [K in Build]: { readonly name: string; readonly chip?: 
   sting: { name: "Sting", line: "What is stung loses health every turn, and nothing can step in the way." },
   vent: { name: "Burn food", line: `Each food they burn takes ${t.vent} health off the hunter.` },
   ink: { name: "Ink", line: "They do more for every card that you give Maren as ink." },
+};
+/** All the mana a card asks for: its face tells the colours apart. A source asks for none. */
+const worth = (id: string, tier: number): number | undefined => {
+  const data = cardOf(game, id);
+  return data === null || data.kind === "source" ? undefined : wholeCost(faceAt(data, tier).cost);
 };
 const KIT_CARDS = new Set(KIT.map((k) => idOf(k)));
 const GROUPS: OwnEntries["groups"] = [
@@ -276,11 +287,12 @@ export const entries: OwnEntries = {
     examples: ["what does Through mean", "can I ink with a source", "shark", "how do I get food", "what is ink for", "how do I heal"],
   },
   sections: {
-    how: { pic: "c:goatfish" }, cards: { pic: "c:lanternfish" }, foes: { pic: "e:hunter_a1_tiger" }, relics: { pic: "r:tide_table" }, events: { pic: "stop/treasure-1" }, words: { pic: "glyph:ink" },
+    how: { pic: "c:goatfish" }, cards: { pic: "c:lanternfish" }, foes: { pic: "e:hunter_a1_tiger" }, relics: { name: "Keepsakes", pic: "r:tide_table" }, events: { pic: "stop/treasure-1" }, words: { pic: "glyph:ink" },
     hints: { line: "Each of these has won on Hard. Take the best card on offer, and see which one it becomes.", pic: "c:ocean_sunfish" }, plan: { pic: "map/act1" },
   },
   how: HOW,
   plain: PLAIN,
+  called: CALLED,
   shows: SHOWS,
   first: ["power-and-toughness", "source", "follower", "strike", "guard", "eat", "ink", "through", "stages"],
   wordGroups: [
@@ -295,6 +307,7 @@ export const entries: OwnEntries = {
   groups: GROUPS,
   groupOf,
   does,
+  worth,
   pairsBy: PAIRS,
   without: Object.fromEntries([
     ...cards.filter((c) => content.enemies[c.id as never] !== undefined).map((c) => [`c:${c.id}`, "a small one of the hunter's that joined her: its page as a foe tells it"]),
@@ -308,7 +321,8 @@ export const entries: OwnEntries = {
   },
   beside: Object.fromEntries(Object.keys(content.enemies).flatMap((id): [string, string][] => {
     const way = wayOf(id);
-    if (way !== null) return [[`e:${id}`, way]];
+    // The way he comes is named after him: beside his name stands the rest of it.
+    if (way !== null) return [[`e:${id}`, way.replace(`${foeName(id)} `, "")]];
     return foe(id) === null || !id.startsWith("kin_") ? [] : [[`e:${id}`, content.acts[actOf(id) - 1]!.name]];
   })),
   foes: FOES,

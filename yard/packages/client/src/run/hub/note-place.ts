@@ -163,8 +163,8 @@ export type Place = { readonly note: Box; readonly from: Point; readonly to: Poi
  * that stands over nothing in `keep` wins, its line counted with it. When none does, any place in the window: the one
  * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
  */
-export function placeNote(thing: Box, size: { readonly w: number; readonly h: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
-  const { w, h } = size;
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
+  const { w, h, tilt = 0 } = size;
   const midX = thing.x + thing.w / 2;
   const midY = thing.y + thing.h / 2;
   const xs = [midX - w / 2, thing.x, thing.x + thing.w - w];
@@ -174,7 +174,9 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   const clear = (p: Point): boolean => {
     const note = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
     if (overlap(note, thing) > 0) return false;
-    const { from, to } = arrowBetween(note, thing);
+    const line = arrowBetween(note, thing);
+    const from = atPaper(line.from, note, tilt);
+    const { to } = line;
     const over = (k: Box) => overlap(note, k) + within(from, to, k) * ARROW_W;
     if (never.some((k) => over(k) > 0)) return false;
     const cost = keep.reduce((sum, k) => sum + over(k), 0);
@@ -200,6 +202,12 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   best = null;
   for (let y = bounds.y; y <= bounds.y + bounds.h - h; y += GRID) for (let x = bounds.x; x <= bounds.x + bounds.w - w; x += GRID) clear({ x, y });
   return best;
+}
+
+/** Where a line that leaves by the note's top or foot meets the turned paper, whose edge lies higher at its right end and lower at its left. */
+function atPaper(from: Point, note: Box, tilt: number): Point {
+  const off = tilt / 2 - tiltOf(from.x - (note.x + note.w / 2));
+  return from.y === note.y ? { ...from, y: from.y + off } : from.y === note.y + note.h ? { ...from, y: from.y - tilt + off } : from;
 }
 
 /** From the note's edge facing the thing to just inside the thing's facing edge, along whichever axis parts them. */

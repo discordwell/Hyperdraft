@@ -1,6 +1,6 @@
 // What of the game the wiki has a page of, as an explanation asks it (ui/Tip.tsx): every one of its words, cards, relics and
 // people has one (test/shared/wiki.test.ts holds this against the wiki that is built). A page's id is `t:<word>`,
-// `c:<card>`, `r:<relic>` or `e:<foe>`. And a card as its pack prints it, for a page that shows one nobody holds.
+// `c:<card>`, `r:<relic>`, `e:<foe>` or `v:<whoever calls>`. And a card as its pack prints it, for a page that shows one nobody holds.
 
 import type { CardFaceView } from "@yard/core";
 import { cardTextAt, faceSymbols, opsIn, tierMark } from "@yard/core";
@@ -14,11 +14,19 @@ const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): D
 
 const THINGS = { c: "cards", r: "relics", e: "enemies" } as const;
 
+const { callers, door } = noir.content;
+/** The pages of whoever calls at the office or stands at its door, by the name he goes by there (games/four-dollars/wiki/events.ts lists them). */
+const CALLS: ReadonlyMap<string, string> = new Map([...(callers?.list ?? []).filter((c) => c.on?.answered === undefined).map((c) => [c.name, `v:${c.id}`] as const), ...(door?.list ?? []).map((d) => [d.name, `v:door_${d.id}`] as const)]);
+const CALL_PAGES: ReadonlySet<string> = new Set(CALLS.values());
+/** The page of whoever calls or stands at the door, or null for one the wiki does not tell of. */
+export const pageOfCall = (name: string): string | null => CALLS.get(name) ?? null;
+
 /** Whether the wiki has a page of this id: a thing without one has no way to it, never a dead one. */
 export function hasPage(id: string | null | undefined): id is string {
   if (id == null) return false;
   const kind = id.slice(0, 2), of = id.slice(2);
   if (kind === "t:") return GAME_TERMS.terms.some((t) => t.id === of);
+  if (kind === "v:") return CALL_PAGES.has(id);
   return (kind === "c:" || kind === "r:" || kind === "e:") && defOf(THINGS[kind[0] as keyof typeof THINGS], of) !== undefined;
 }
 
