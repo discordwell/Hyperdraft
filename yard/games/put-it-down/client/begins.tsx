@@ -8,17 +8,21 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Size, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { HIS, painted, whole } from "./art.tsx";
+import { HIS, NAIL, OutOfOrder, painted, whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { itself } from "./sound.ts";
 
 /**
  * The painting (../art/street.py), and where in it things are: the middle of the lift, the hole its doors stand in (it leans, as the whole wall does) and the gap
- * between them, the nail over it, the upper of its two buttons, and the ground before it. `sign`: how large the sign is, and where in it its nail is.
+ * between them, the nail over it, the upper of its two buttons, and the ground before it.
  */
-const STREET = { w: 1774, h: 887, lift: [262, 700], hole: [[229, 643], [377, 643], [356, 842], [208, 842]], gap: [303, 282], nail: [303, 633], sign: { w: 66, h: 78.5, nail: [35.4, 3.1] }, button: [406.5, 714], ground: 852 } as const;
+const STREET = { w: 1774, h: 887, lift: [262, 700], hole: [[229, 643], [377, 643], [356, 842], [208, 842]], gap: [303, 282], nail: [303, 633], button: [406.5, 714], ground: 852 } as const;
+/** How far to the right of the middle of him his hand with the nail is. */
+const HAND = 19;
+/** How wide his sign is in it. */
+const SIGN = 66;
 /** What of the picture of the open lift is its cabin: from the left, from the top, how wide and how high, in shares. */
-const CABIN = { x: 0.1, y: 0.098, w: 0.8, h: 0.87 } as const;
+const CABIN = { x: 0.1, y: 0.075, w: 0.697, h: 0.88 } as const;
 /** What he does at the lift, each from when to when, in ms: the sign goes up on its nail, the doors open, he goes in, they shut. */
 const HE = { hangs: [0, 300], opens: [330, 560], goes: [560, 1240], shuts: [1270, 1560] } as const;
 /** In ms: how long one looks at the lift, how long it takes to stand back, how long one looks up, and how long to go up. */
@@ -76,7 +80,7 @@ function Rides({ ms }: { readonly ms: (n: number) => string }) {
       <div style={{ position: "absolute", inset: 0, clipPath: outline(hole), background: INK.hole }}>
         {lift !== null && <div style={{ position: "absolute", left: a[0], top: a[1], width: wide, height: high, overflow: "hidden", transformOrigin: "0 0", transform: `skewX(${(Math.atan(lean) * 180) / Math.PI}deg)` }}><img src={lift.url} alt="" draggable={false} style={{ position: "absolute", maxWidth: "none", width: wide / CABIN.w, height: high / CABIN.h, left: (-CABIN.x * wide) / CABIN.w, top: (-CABIN.y * high) / CABIN.h }} /></div>}
       </div>
-      <Stands is="man.below.goes" x={(c[0] + d[0]) / 2 + 12} y={ground} style={{ animation: `${plays("pid-is-there", [HE.goes[0], HE.goes[0] + 1], "step-end")}, ${plays("pid-goes-in", HE.goes, "linear")}` }} />
+      <Stands is="man.below.goes" x={(c[0] + d[0]) / 2 + 12} y={ground} style={{ scale: "-1 1", animation: `${plays("pid-is-there", [HE.goes[0], HE.goes[0] + 1], "step-end")}, ${plays("pid-goes-in", HE.goes, "linear")}` }} />
       <div style={{ position: "absolute", inset: 0, clipPath: outline(hole) }}>
         {([[a, [gap[0], a[1]], [gap[1], d[1]], d], [[gap[0], a[1]], b, c, [gap[1], d[1]]]] as const).map((half, i) => (
           <div key={i} data-lift-door={i} style={{ position: "absolute", inset: 0, ["--aside" as string]: `${i === 0 ? -66 : 66}px`, animation: `${plays("pid-door-opens", HE.opens, "cubic-bezier(.5, 0, .3, 1)", "forwards")}, ${plays("pid-door-shuts", HE.shuts, "cubic-bezier(.5, 0, .5, 1)", "forwards")}` }}>
@@ -84,7 +88,7 @@ function Rides({ ms }: { readonly ms: (n: number) => string }) {
           </div>
         ))}
       </div>
-      <Stands is="man.below.hangs" x={nail[0] - 2} y={ground} style={{ animation: `${plays("pid-on-toes", HE.hangs)}, ${plays("pid-is-gone", [HE.goes[0], HE.goes[0] + 1], "step-end", "forwards")}` }} />
+      <Stands is="man.below.hangs" x={nail[0] - HAND} y={ground} style={{ animation: `${plays("pid-on-toes", HE.hangs)}, ${plays("pid-is-gone", [HE.goes[0], HE.goes[0] + 1], "step-end", "forwards")}` }} />
       {/* It is on its way up, and he with it. */}
       <div style={{ position: "absolute", left: button[0] - 7, top: button[1] - 7, width: 14, height: 14, borderRadius: "50%", background: HIS, boxShadow: `0 0 12px 6px ${HIS}`, animation: plays("pid-lights", [HE.shuts[0], HE.shuts[0] + 90]) }} />
       {FLOORS.slice(0, -1).map((y, i) => ((tall) => (
@@ -96,7 +100,7 @@ function Rides({ ms }: { readonly ms: (n: number) => string }) {
 
 /** `over`: it is seen, or was ended by a press. */
 function Street({ size, long, pace, over }: { readonly size: Size; readonly long: boolean; readonly pace: number; readonly over: () => void }) {
-  const { near, far } = looks(size), { sign, nail } = STREET, ms = (n: number): string => `${Math.round(n * pace)}ms`, all = long ? LONG : SHORT;
+  const { near, far } = looks(size), { nail } = STREET, ms = (n: number): string => `${Math.round(n * pace)}ms`, all = long ? LONG : SHORT;
   const done = useRef(over);
   done.current = over;
   useEffect(() => {
@@ -118,10 +122,7 @@ function Street({ size, long, pace, over }: { readonly size: Size; readonly long
         <div style={{ position: "absolute", left: 376, top: 846, width: 78, height: 14, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(4px)", mixBlendMode: "multiply" }} />
         {WAITS.map((w) => <Stands key={w.is} {...w} />)}
         {long && <Rides ms={ms} />}
-        <div style={{ position: "absolute", left: nail[0] - sign.nail[0], top: nail[1] - sign.nail[1], width: sign.w, height: sign.h, transformOrigin: `${sign.nail[0]}px ${sign.nail[1]}px`, filter: "drop-shadow(-1px 2px 0 rgb(40 34 60 / .45))", ...(long ? { animation: `pid-sign-up ${ms(HE.hangs[1])} ease-out both, pid-swings ${ms(2600)} ease-in-out ${ms(HE.goes[0] - 60)} forwards` } : {}) }}>
-          <img src={whole("street.sign") ?? undefined} alt="" draggable={false} style={{ width: "100%", height: "100%", display: "block" }} />
-          <span className="display" style={{ position: "absolute", left: "7%", top: "47%", width: "83%", rotate: "-9.4deg", textAlign: "center", fontSize: sign.w * 0.16, lineHeight: `${sign.w * 0.179}px`, fontWeight: 700, letterSpacing: ".02em", color: INK.lacquer }}>OUT OF<br />ORDER</span>
-        </div>
+        <OutOfOrder w={SIGN} style={{ left: nail[0] - SIGN * NAIL[0], top: nail[1] - SIGN * NAIL[1], ...(long ? { animation: `pid-sign-up ${ms(HE.hangs[1])} ease-out both, pid-swings ${ms(2600)} ease-in-out ${ms(HE.goes[0] - 60)} forwards` } : {}) }} />
       </div>
     </div>
   );

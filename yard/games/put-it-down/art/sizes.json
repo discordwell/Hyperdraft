@@ -307,19 +307,19 @@
   "h": 120
  },
  "lift.open": {
-  "w": 200,
+  "w": 138,
   "h": 230
  },
  "man.below.goes": {
-  "w": 83,
+  "w": 105,
   "h": 164
  },
  "man.below.hangs": {
-  "w": 118,
+  "w": 62,
   "h": 206
  },
  "man.below.leans": {
-  "w": 59,
+  "w": 70,
   "h": 150
  },
  "mover.0.cheers": {
@@ -411,7 +411,7 @@
   ]
  },
  "note.house": {
-  "w": 90,
+  "w": 82,
   "h": 114
  },
  "relic.bowl": {

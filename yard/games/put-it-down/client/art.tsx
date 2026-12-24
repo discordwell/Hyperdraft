@@ -2,6 +2,7 @@
 // Every place a picture will stand, by its key, and the flat shape that stands there until it does. A picture lies in ../art under its
 // key, each slash a dot (`foe.boy.webp`), put there by ../art/take_in.py, which writes down how large it stands on the board (sizes.json).
 
+import type { CSSProperties } from "react";
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import SIZES from "../art/sizes.json" with { type: "json" };
@@ -27,6 +28,14 @@ export const whole = (name: string): string | null => FINALS[name] ?? null;
 
 /** One colour is the man underneath's alone, the sharp yellow of his notes, paler than the gold of what can be pressed: where it is, he has been (../under.md). */
 export const HIS = "#f4e26a";
+/** His sign, as wide as asked for; `NAIL` is where in it its nail is, in shares of its width. */
+export const NAIL = [0.536, 0.047] as const;
+export const OutOfOrder = ({ w, style, ...more }: { readonly w: number; readonly style?: CSSProperties } & Record<`data-${string}`, string>) => (
+  <div {...more} style={{ position: "absolute", width: w, height: w * 1.19, transformOrigin: `${w * NAIL[0]}px ${w * NAIL[1]}px`, filter: "drop-shadow(-1px 2px 0 rgb(40 34 60 / .45))", ...style }}>
+    <img src={whole("street.sign") ?? undefined} alt="" draggable={false} style={{ width: "100%", height: "100%", display: "block" }} />
+    <span className="display" style={{ position: "absolute", left: "7%", top: "47%", width: "83%", rotate: "-9.4deg", textAlign: "center", fontSize: w * 0.16, lineHeight: `${w * 0.179}px`, fontWeight: 700, letterSpacing: ".02em", color: INK.lacquer }}>OUT OF<br />ORDER</span>
+  </div>
+);
 
 const fill = (d: string, ink: string): string => `<path d="${d}" fill="${ink}"/>`;
 const line = (d: string, ink: string, w = 5): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
