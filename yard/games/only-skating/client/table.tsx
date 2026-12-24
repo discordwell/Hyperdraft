@@ -17,9 +17,11 @@
 // behind a hover (L74). Every chip's words are its own part's.
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { andList, cardLabel } from "../../../packages/core/src/index.ts";
+import { andList, cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { FOES, foe, looksLike } from "../content/keys.ts";
@@ -1255,6 +1257,38 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
 function comesNext(c: IntentChip, name: string, his: ReturnType<typeof waitOf>): string {
   const says = `${his?.when ?? "Next turn"} ${his === null ? "it" : "he"} hits for ${(c.n ?? 0) * c.times}.`;
   return c.tip === `${name}: ${c.n} damage.` ? says : `${says} ${c.tip}`;
+}
+
+/** What a move heals, whoever is hurt by then: the page's own sign counts only what somebody has lost. */
+function mendsBy(e: EnemyView, name: string): Pick<Meant, "n" | "say"> | null {
+  const does = game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.name === name)?.effect ?? [];
+  const op = opsIn(does).find((o) => o.op === "mend");
+  if (op === undefined || typeof op.amount !== "number") return null;
+  const whom = op.target.sel === "named" ? `every ${game.content.enemies[op.target.enemy]!.name}` : "itself";
+  return { n: op.amount, say: `Heals ${whom} for ${op.amount}.` };
+}
+
+/**
+ * What a foe's signs say of its next move, for the wiki's tables of turns, which stand under the rules of the foe and of
+ * the place: so a hit leaves the foe's rules out, and what a place has standing on a foe is no part of his turn.
+ */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === foe) : undefined;
+  if (o.screen.view !== "encounter" || e === undefined) return null;
+  const name = e.intent?.name ?? "", rules = ` ${traitWords(e)}`;
+  const stands = (tip: string): boolean => (e.traits ?? []).some((t) => tip.startsWith(`${t.name}. `));
+  return meantOf(intentOf(e, o.screen)?.chips ?? [], name, ({ glyph, n, times, tip }) => {
+    if (glyph === "spares") return tip === LOST_CHIP.tip ? { n: null, say: "Does nothing this turn." } : { n: null };
+    if (stands(tip)) return null;
+    if (glyph === "mend") return { tone: "quiet", ...mendsBy(e, name) };
+    if (!(glyph === "hit" || glyph === "hit_coin" || glyph === "cue")) return glyph === "armour" ? { tone: "quiet" } : {};
+    if (n === null || n === 0) return null;
+    // "7 damage, counting the 2 Ridden it will have by then; doubled if you ride."
+    const more = /^[^,;]*?damage(?:, (?:twice|\d+ times))?(?:, ([^;]*))?(?:; (.*))?$/.exec(tip.slice(name.length + 2).replace(rules, "").replace(/\.$/, ""));
+    // How hard a Bailiff's hook is counts in its number already.
+    const words = [more?.[1], ...(more?.[2]?.split("; ") ?? [])].filter((x) => x !== undefined && !x.endsWith("as hard")) as string[];
+    return { hurts: "you", tone: "hurts", say: [hitsYou(n, times), ...words.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)].join(" ") };
+  });
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */

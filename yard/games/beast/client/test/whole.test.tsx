@@ -13,7 +13,7 @@ import type { Box } from "../framing.ts";
 import { PAGE_KEPT } from "../framing.ts";
 import { INTRO } from "../intro.ts";
 import { ART } from "../shape.tsx";
-import { DAY_ONE, wholeOf, wholesIn } from "../whole.ts";
+import { DAY_ONE, DRAWN_ON, wholeOf, wholesIn } from "../whole.ts";
 
 const RUN = new URL("../../../../../art-runs/yard-beast/", import.meta.url);
 
@@ -54,9 +54,9 @@ describe("a story's page painted whole", () => {
     expect(files.filter((f) => !f.endsWith(".webp") || !PAGES.includes(keyOf(f)))).toEqual([]);
   });
 
-  it("is ordered for every page with the old painted Beast on it", () => {
+  it("is ordered for every page with the old painted Beast on it that isn't another's painting drawn on", () => {
     const ordered = JOBS.map((j) => keyOf(j.file));
-    expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(key))).toEqual([]);
+    expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(DRAWN_ON[key]?.page ?? key))).toEqual([]);
   });
 
   it("keeps in its frame what the order says must stay in it", () => {
@@ -71,7 +71,7 @@ describe("a story's page painted whole", () => {
     }
   });
 
-  it("is shown the day its file is there, and every other page is as it was", () => {
+  it("is shown the day its file is there, with the pages drawn on it, and every other page is as it was", () => {
     for (const { file, the_game_writes_over_it: words } of JOBS) {
       const key = keyOf(file), one = artWith(lying([file]));
       if (key === DAY_ONE) continue;
@@ -82,7 +82,7 @@ describe("a story's page painted whole", () => {
       expect(filesOf(one, key), key).toEqual([`/${nameOf(file)}.webp`]);
       // A paper or a page the painter leaves empty has its words; the lesson's tag is its page's own (lesson-end.tsx).
       if (key !== ART.together) expect(/<path/.test(wholeOf(key, lying([file]), PLATE)!), `${key}: ${words}`).toBe(words !== null);
-      for (const other of PAGES) if (other !== key && other !== DAY_ONE) expect(drawn(one, other) === BEFORE.get(other), `${other} beside ${key}`).toBe(true);
+      for (const other of PAGES) if (other !== key && other !== DAY_ONE) expect(drawn(one, other) === BEFORE.get(other), `${other} beside ${key}`).toBe(DRAWN_ON[other]?.page !== key);
     }
   });
 

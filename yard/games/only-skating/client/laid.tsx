@@ -110,8 +110,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
   return {
     part: PAGES,
     title: Cover,
-    newRun: Cover,
-    deals: BOARDS_DRESS,
+    deals: { ...BOARDS_DRESS, Page: Cover },
     run: byForm("run"),
     layer: layerOf,
     fight: FormedFight,

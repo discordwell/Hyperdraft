@@ -29,6 +29,7 @@ import { facts, frames } from "./facts.tsx";
 import { needs } from "./first.ts";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
@@ -40,6 +41,7 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { meantBy } from "./table.tsx";
 import { upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 
@@ -151,6 +153,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),
@@ -187,6 +190,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   sent,
   hooks: null,
+  wiki: { meant: meantBy },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

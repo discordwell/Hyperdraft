@@ -300,7 +300,7 @@
     {
       "n": 2,
       "section": "2.1",
-      "text": "A wild symbol counts as any one of the five where a step, a pair or a text such as \"a boot card\" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+      "text": "A wild symbol counts as any one of the five where a step, a pair or a text such as \"a boot card\" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Hit Him with Everything.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1623,7 +1623,7 @@
     {
       "n": 151,
       "section": "2.1",
-      "text": "A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.",
+      "text": "A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Hit Him with Everything, and for pairs.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1657,7 +1657,7 @@
     {
       "n": 155,
       "section": "2.5",
-      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.",
+      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and whoever does nothing if you end your turn now shows a pause, whatever the reason: stopped, down before he acts, the case closed first, or a move with nothing in it.",
       "order": false,
       "terms": [],
       "cites": []

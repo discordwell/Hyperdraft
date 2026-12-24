@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { WAY } from "../../../../packages/shell/src/app/begins.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -81,8 +80,8 @@ describe("the next run", () => {
   it("is one press on either difficulty, the one just played first and lit, and begins at once on its first page", () => {
     for (const last of ["regular", "hard"] as const) {
       for (const size of sizes) {
-        const html = drawn(lost(last), boxOf(size)), ways = [...html.matchAll(new RegExp(`<button[^>]*\\s${WAY}="(\\w+)"[^>]*>`, "g"))];
-        expect(ways.map((w) => w[1]), size.form).toEqual(last === "hard" ? ["hard", "regular"] : ["regular", "hard"]);
+        const html = drawn(lost(last), boxOf(size)), ways = [...html.matchAll(/<button[^>]*data-move-on="new-run"[^>]*>([A-Z]+)/g)];
+        expect(ways.map((w) => w[1]), size.form).toEqual(last === "hard" ? ["HARD", "REGULAR"] : ["REGULAR", "HARD"]);
         expect(ways[0]![0]).toContain('data-control="again"');
         expect(html).not.toContain('data-control="choose-run"');
       }

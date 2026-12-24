@@ -84,7 +84,7 @@ function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" 
   const { ends, layout } = props, store = useStore(), canvas = useRef<HTMLCanvasElement>(null);
   // Once the replay is over it is as dark as it gets, until the page has turned.
   const t = useSince(ends) ?? Number.POSITIVE_INFINITY;
-  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.strays?.(ends.by) ?? 0), store.stageApi?.travelled?.() ?? null);
+  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.travelled?.() ?? null);
   const light = lightOf(picture, t - ends.lies);
   useLayoutEffect(() => {
     left = picture;

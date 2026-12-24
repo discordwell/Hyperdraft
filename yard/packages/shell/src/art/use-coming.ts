@@ -2,10 +2,11 @@
 // owner's line a hand's five paintings take many seconds (2026-12-22), and a frame is never empty.
 
 import type { CSSProperties, RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
-import { NOTHING, drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
+import { NOTHING, drawnEarly, hasCome, hasGone, hasLanded, keep, letGo, paintedStill, stillOf } from "./coming.ts";
+import { hasSmall, onSmall, smallAddress, smallTurn } from "./small.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
 export type Coming = {
@@ -17,6 +18,11 @@ export type Coming = {
   readonly src: string;
   readonly onLoad: () => void;
   readonly onError: () => void;
+  /**
+   * A picture already here is decoded within the frame that first draws it. Regression (filmed, 2026-12-23): left to the
+   * browser it was decoded after that frame, and the five cards of a new run's first hand stood a frame with none.
+   */
+  readonly decoding: "sync" | undefined;
   readonly style: CSSProperties;
 };
 
@@ -25,8 +31,9 @@ export type Lies = { readonly across: number; readonly fit: "cover" | "contain" 
 
 /**
  * An `<img>`'s stand-in until its picture is here: its own small copy where the page was opened with one (coming.ts
- * `stillOf`; `lies`), else `drawing` (an address), fills its box from the first frame, and the picture is kept out of the
- * box, half come, until it is whole and decoded; then it takes the stand-in's place in one frame. A picture already here
+ * `stillOf`; `lies`) or the game has one (small.ts; nothing at all until that is here), else `drawing` (an address), fills its
+ * box from the first frame, and the picture is kept out of the box, half come, until it is whole and decoded; then it
+ * takes the stand-in's place in one frame. A picture already here
  * is drawn at once. One that does not come is asked for again (again.ts), and its stand-in stands until it has.
  */
 export function useComing(url: string, drawing: () => string, lies: Lies | null = null): Coming {
@@ -36,7 +43,9 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
   const [gone, setGone] = useState<string | null>(null);
   const coming = !hasCome(url);
   const lost = coming && gone === url;
-  const still = coming && lies !== null ? stillOf(url, lies.across) : null;
+  useSyncExternalStore(onSmall, smallTurn, smallTurn);
+  const still = coming ? ((lies === null ? null : stillOf(url, lies.across)) ?? smallAddress(url)) : null;
+  const fit = lies?.fit ?? "fill";
   const here = () => {
     hasLanded(url);
     draw((n) => n + 1);
@@ -48,7 +57,11 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
     if (img.complete && img.naturalWidth > 0) here();
     else drawnEarly(img);
   }, [url]);
+  // A page that is left gives the line to the next. Regression (a run gone on with from the title at 80 KB a second,
+  // 2026-12-23): the title's moon and its Devil, 200 KB, came before the painting of the stop he had gone to.
+  useEffect(() => letGo, []);
   useEffect(() => (lost ? again(url, () => setGone(null)) : undefined), [url, lost]);
+  useEffect(() => (coming ? undefined : keep(url)), [url, coming]);
   return {
     coming,
     mark: lost ? "lost" : coming ? "" : undefined,
@@ -67,11 +80,14 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
       // It may have come since it was lost, to another part of the page, and be lost again: the state is the same then.
       draw((n) => n + 1);
     },
+    decoding: coming ? undefined : "sync",
     style: !coming
       ? {}
       : still !== null
-        ? { backgroundImage: `url("${still}")`, backgroundSize: lies!.fit === "fill" ? "100% 100%" : lies!.fit, backgroundPosition: lies!.at ?? "50% 50%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" }
-        : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
+        ? { backgroundImage: `url("${still}")`, backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: lies?.at ?? "50% 50%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" }
+        : hasSmall(url)
+          ? { objectPosition: "-200vw 0" }
+          : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
   };
 }
 

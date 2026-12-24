@@ -268,6 +268,8 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       renderer.toneMappingExposure = lit.exposure;
     },
     destroy() {
+      // The next fight is drawn by the same renderer, under a lamp of its own or none (easel.ts).
+      Object.assign(renderer.shadowMap, { enabled: false, autoUpdate: true });
       for (const [f, g] of [...grounds]) drop(f, g);
       soft.dispose();
       room.dispose();

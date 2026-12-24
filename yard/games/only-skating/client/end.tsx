@@ -7,15 +7,14 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
-import { LIT, WAY, WAY_CONTROL } from "../../../packages/shell/src/app/begins.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Difficulty, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
+import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
-import { useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -37,6 +36,7 @@ import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
 import { COMES_NEARER, endingAs, laidEnd } from "./stood.ts";
 import { whole } from "./sum.tsx";
+import { TakeBack } from "./take-back.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
 import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 
@@ -279,38 +279,31 @@ function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode })
   );
 }
 
-/** Her board with the run's cards on it over the kerb's left end, and the ways on over its right one. */
+/** The next run's one press; ui/Again.tsx says the difficulty after it. */
+export const AGAIN_WORDS = "Drop in again";
+/**
+ * Her board with the run's cards on it over the kerb's left end, and over its right one what goes back into a run just lost
+ * and the ways on. The next run is one press, straight to its first choice: no page asks how hard, the story is not told again.
+ */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
   const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
   const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
+  const deal = useStore().deal(), { again, none } = useDress().words, on = offers ? (again?.none ?? none.title) : deal === null ? null : (again?.on(deal.name) ?? deal.name);
   return (
     <Kerb box={box}>
       <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={wide} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
       <div data-row="ways" style={{ position: "absolute", right: edge + (phone ? 0 : 14), top: iron, height: stone }}>
-        {(last === "hard" ? (["hard", "regular"] as const) : (["regular", "hard"] as const)).map((way) => (
-          <Again key={way} way={way} lit={way === last} offers={offers} send={send} />
-        ))}
+        <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: phone ? 2 : 10 }} />
+        {/* The one just played is the same again, on the board that was lost with where there was one; beside boards laid out it is hers. */}
+        <AgainButton label={AGAIN_WORDS} difficulty={last} send={send} noDeal={offers}>
+          {DIFFICULTY_NAME[last].toUpperCase()}
+          {on !== null && <small>{on.trim()}</small>}
+        </AgainButton>
+        <OtherButton difficulty={last} className="other">{DIFFICULTY_NAME[last === "hard" ? "regular" : "hard"].toUpperCase()}</OtherButton>
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>
           TITLE
         </TipButton>
       </div>
     </Kerb>
-  );
-}
-
-/**
- * The next run at one press, straight to its first choice: no page asks how hard, and the story is not told again. The one
- * just played is the same again, on the board that was lost with where there was one; beside boards laid out it is hers.
- */
-function Again(props: { readonly way: Difficulty; readonly lit: boolean; readonly offers: boolean; readonly send: Send<Shape> }) {
-  const { way, lit, offers } = props, store = useStore(), { again, none } = useDress().words;
-  const deal = lit && !offers ? store.deal() : null, name = way === "hard" ? "Hard" : "Regular";
-  const variant = deal !== null ? deal.tuning : store.deal() !== null || offers ? store.withoutDeal() : (store.currentSession()?.variant() ?? null);
-  const on = deal !== null ? (again?.on(deal.name) ?? deal.name) : lit && offers ? (again?.none ?? none.title) : null;
-  return (
-    <TipButton words={{ title: name, line: difficultyLine(store.game.words, way) }} data-control={lit ? "again" : WAY_CONTROL[way]} data-move-on="new-run" {...{ [WAY]: way, ...(lit ? { [LIT]: "" } : {}) }} onClick={() => props.send({ kind: "newRun", difficulty: way, variant, again: true })}>
-      {name.toUpperCase()}
-      {on !== null && <small>{on.trim()}</small>}
-    </TipButton>
   );
 }

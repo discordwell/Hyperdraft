@@ -12,7 +12,8 @@ import { useFontsIn } from "./fonts.ts";
 import { skin } from "../theme/skin.ts";
 import { Symbols } from "./Glyph.tsx";
 import { BAR } from "./card/Card.tsx";
-import { cardWords } from "./card/words.ts";
+import { Plus, bareName } from "./card/Name.tsx";
+import { cardName, cardWords } from "./card/words.ts";
 import { useTip } from "./Tip.tsx";
 import { Words } from "./Words.tsx";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./card/rarity.tsx";
@@ -37,7 +38,7 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
   const bar = skin.parts.cardFrame === "bar";
   const cut = !bar && f.type === "attack" ? "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%)" : undefined;
   const fonts = useFontsIn();
-  const key = `${f.name}|${f.upgraded}|${rarity}|${fonts}`;
+  const key = `${cardName(f)}|${rarity}|${fonts}`;
   const [fit, setFit] = useState({ key: "", step: 0 });
   const step = fit.key === key ? fit.step : 0;
   const nameRef = useRef<HTMLSpanElement>(null);
@@ -69,9 +70,11 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
               {f.cost}
             </span>
           )}
-          <span ref={nameRef} className="name" data-card-name="true" style={{ fontSize: NAME_PX[step], lineHeight: 1, flex: 1, minWidth: 0, overflow: "hidden" }}>
-            {f.name}
-            {f.upgraded ? "+" : ""}
+          <span style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0, fontSize: NAME_PX[step], lineHeight: 1 }}>
+            <span ref={nameRef} className="name" data-card-name="true" style={{ minWidth: 0, overflow: "hidden" }}>
+              {bareName(f)}
+            </span>
+            <Plus face={f} />
           </span>
         </div>
         <div className="type small display" style={{ borderBottom: bar ? undefined : f.type === "habit" ? "var(--stroke) double var(--card-frame)" : f.type === "skill" ? "var(--stroke-hair) solid var(--card-frame)" : undefined }}>

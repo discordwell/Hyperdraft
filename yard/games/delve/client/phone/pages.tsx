@@ -3,12 +3,14 @@
 // as labelled rectangles (rect.tsx `Part`), what the tests hold to the phone's rules and the wireframes draw; a page's
 // own numbers (where the map's stops stand, whether a row scrolls) stand beside its parts.
 //
-// The pages share one plan, the fight's: the run bar 44 tall at the top; what the page is about at the left and in the
+// The pages share one plan, in the room her frame leaves (../frame/room.ts `phoneRoom`): what the page is about at the left and in the
 // middle; a column at the right (`COL_W`) holding what the right thumb presses, its way on at the foot (Skip, Leave) and
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { CORNER, CORNER_CONTROL } from "../../../../packages/shell/src/app/corner.ts";
+import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
+import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
 import { STRIP } from "../listed.tsx";
@@ -18,59 +20,17 @@ import { CRUSHER, HONESTY, type CartAt } from "../skin/stall.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
-// ---- the run bar -------------------------------------------------------------------------------------------------
+// ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
-export type BarNeeds = { readonly found?: boolean; readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
-
-/**
- * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
- * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
- * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
- */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, found: 52, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
-/** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
-export const BAR_GAP = 4;
-
-/**
- * The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). Where they are
- * more than its width holds, the ores fold to one chip, and then the depth goes: "This run" beside it says it too.
- */
-export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean; readonly depth: boolean } {
-  const left: [string, number, Part["kind"]][] = [["health", BAR_ITEM.health, "explain"]];
-  if (need.rested) left.push(["rested", BAR_ITEM.rested, "explain"]);
-  left.push(["gold", BAR_ITEM.gold, "explain"]);
-  if (need.keepsakes > 0) left.push(["keepsakes", BAR_ITEM.keepsakes, "explain"]);
-  if (need.keepers) left.push(["keepers", BAR_ITEM.keepers, "explain"]);
-  if (need.deal) left.push(["deal", BAR_ITEM.deal, "explain"]);
-  const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
-    ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
-    ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
-    ...(need.found === true ? ([["found", BAR_ITEM.found, "explain"]] as [string, number, Part["kind"]][]) : []),
-    ["deck", BAR_ITEM.deck, "control"],
-    ["stats", BAR_ITEM.stats, "control"],
-    // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
-    // three metals pushed the settings past a phone's edge (2026-12-22).
-    ["rules", BAR_ITEM.rules, "control"],
-    ["settings", BAR_ITEM.settings, "control"],
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. */
+function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
+  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - cornerFoot("phone");
+  return [
+    part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
+    part("pack", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
+    ...CORNER.map((name, i) => part(CORNER_CONTROL[name], "control", { x, y: 1 + i * sh, w: sw, h: sh })),
+    ...(deep < sh ? [] : [part("depth", "control", { x, y: cornerFoot("phone"), w: sw, h: deep })]),
   ];
-  const width = (xs: readonly [string, number, Part["kind"]][]): number => xs.reduce((a, [, w]) => a + w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;
-  const room = size.w - 2 * SIDE - 2 * BAR_GAP;
-  const oreFolded = need.ore > 1 && width(left) + width(right(false, true)) > room;
-  const depth = width(left) + width(right(oreFolded, true)) <= room;
-  const r = right(oreFolded, depth);
-  const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
-  let x = SIDE;
-  for (const [name, w, kind] of left) {
-    parts.push(part(name, kind, { x, y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
-    x += w + BAR_GAP;
-  }
-  x = size.w - SIDE - width(r);
-  for (const [name, w, kind] of r) {
-    parts.push(part(name, kind, { x, y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
-    x += w + BAR_GAP;
-  }
-  return { size, parts, oreFolded, depth };
 }
 
 // ---- a popout --------------------------------------------------------------------------------------------------------
@@ -96,12 +56,12 @@ export function phonePopout(anchor: Rect, size: Size, h: number): { readonly box
 // ---- the fight's page, whole -------------------------------------------------------------------------------------
 
 /** What the fight's page holds at the moment, besides its layout. */
-export type FightNeeds = { readonly bar: BarNeeds; /** Its cards' names, and how many blocks each takes. */ readonly hand: readonly string[]; readonly takes: readonly number[]; readonly raised: boolean };
+export type FightNeeds = { /** Its cards' names, and how many blocks each takes. */ readonly hand: readonly string[]; readonly takes: readonly number[]; readonly raised: boolean };
 
 /** The fight's page as parts, from its phone layout: what the tests hold and the wireframes draw. */
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
-  const parts: Part[] = [...phoneBar(size, need.bar).parts];
+  const parts: Part[] = [...frameParts(size, l.course.y - GAP)];
   // The stage is the picture behind the figures: a layer under the page's parts.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   for (const c of l.phone.columns) {
@@ -123,7 +83,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("beside", "explain", l.beside));
   parts.push(part("undo", "control", l.undo));
   parts.push(part("work", "control", l.work, { px: 16 }));
-  parts.push(part("piles", "control", l.phone.piles, { px: 12 }));
+  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 16 }));
   parts.push(part("hand", "area", l.hand));
   const tabs = phoneHandSlots(l, need.hand, need.takes);
   tabs.slots.forEach((r, i) => {
@@ -157,7 +117,9 @@ export const TILE = { w: 140, h: 52 } as const;
 export const ROW_TILE = 60;
 /** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
 const BESIDE = 124;
-/** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
+/** The most a won fight gives, one mark each: health, gold and three ores. */
+const GAINS_MOST = 5;
+/** The forge's head: its mark and what a raise takes. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
 export const FORGE_LEAST = 4 + FORGE_HEAD + 4;
@@ -169,7 +131,7 @@ function forgeParts(r: Rect, tiles: number): { readonly parts: Part[]; readonly 
   // lines over the forge on a short phone) shows the head, which says what a raise takes here, its tiles scrolling under.
   if (r.h < FORGE_LEAST) return { parts: [], scrolls: tiles > 0 };
   // The head alone is the forge's whole room then, so no tile stands cut at its foot.
-  if (r.h < FORGE_LEAST + TILE.h + 4) return { parts: [part("forge", "area", { ...r, h: FORGE_LEAST }), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })], scrolls: tiles > 0 };
+  if (tiles === 0 || r.h < FORGE_LEAST + TILE.h + 4) return { parts: [part("forge", "area", { ...r, h: FORGE_LEAST }), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })], scrolls: tiles > 0 };
   const parts: Part[] = [part("forge", "area", r), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })];
   const top = r.y + 4 + FORGE_HEAD + 4;
   const fit = Math.max(0, Math.floor((r.y + r.h - 4 - top + TILE_GAP) / (TILE.h + TILE_GAP)));
@@ -192,11 +154,11 @@ function wayParts(col: Rect, names: readonly string[]): { readonly parts: Part[]
 /** What stands over the ways on in the column: from its top to a gap over the ways, or to its foot with none. */
 const over = (col: Rect, ways: { readonly parts: readonly Part[]; readonly top: number }, top = col.y): Rect => ({ x: col.x, y: top, w: col.w, h: ways.top - (ways.parts.length > 0 ? GAP : 0) - top });
 
-/** The column's room: right of the page, under the bar, to its foot. */
-const column = (size: Size): Rect => ({ x: size.w - SIDE - COL_W, y: BAR_H + GAP, w: COL_W, h: size.h - FOOT - BAR_H - GAP });
+/** The column's room: right of the page, from its top to its foot. */
+const column = (size: Size): Rect => ({ x: size.w - SIDE - COL_W, y: GAP, w: COL_W, h: size.h - FOOT - GAP });
 
 /** The page's room left of the column. */
-const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: BAR_H + GAP, w: (col ? size.w - SIDE - COL_W - GAP : size.w - SIDE) - SIDE, h: size.h - FOOT - BAR_H - GAP });
+const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: GAP, w: (col ? size.w - SIDE - COL_W - GAP : size.w - SIDE) - SIDE, h: size.h - FOOT - GAP });
 
 // ---- the act's map, across ------------------------------------------------------------------------------------------
 
@@ -253,17 +215,17 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The bunk's choices on a phone: their names' type and their lines', the line over them and its type, the height of the words under each room, and the gap between two. */
-export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, words: 66, gap: 8 } as const;
+/** The bunk's choices on a phone: their names' type and their signs', the height of the words under each room, of those under a name in two lines in a room less than so `narrow`, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, words: 66, tall: 84, narrow: 130, gap: 8 } as const;
 
 /** Where the night's three choices stand, side by side: the first one's place, a `gap` between two, and at each one's foot its `words`, its room of the bunk over them (bunk.tsx `NightsOpen`). */
 export type NightRooms = Rect & { readonly gap: number; readonly words: number };
 
-/** The choices on a phone, under the bar and the line that says there is one night. */
+/** The choices on a phone. */
 export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
-  const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
-  return { x: c.x, y, w: Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: NIGHT_CHOICE.words };
+  const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
+  return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
@@ -272,12 +234,12 @@ const PICKED_ARROW = 56;
 /** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
 export const ALIKE_H = 24;
 
-/** What a night did to a card, on a phone: the slab's room round it and between it and its words, and their width. */
-const NIGHT_DONE = { pad: 8, words: 150 } as const;
+/** What a night did to a card, on a phone: the slab's room round it. */
+const NIGHT_DONE = { pad: 8 } as const;
 
 /**
  * The rest's page: the bunk behind, what the night did, the ways on from it, the forge in the column. While the night is
- * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place. A night spent
+ * still to spend (`choosing`; 2026-12-22), its three choices side by side stand in their place. A night spent
  * on a card (`spent`) draws the card itself over the ways on, what became of it beside it.
  */
 export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly spent?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
@@ -285,12 +247,11 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
   const c = content(size, true);
-  const house = part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 });
+  const house = part("house", "picture", { x: 0, y: 0, ...size }, { layer: -1 });
   if (need.choosing === true) {
     const { gap, words, ...first } = phoneNightRooms(size);
-    const head: Rect = { x: c.x, y: c.y, w: NIGHT_CHOICE.head.w, h: first.y - GAP - c.y };
-    const choice = (name: string, i: number): Part => part(name, "control", { ...first, x: first.x + i * (first.w + gap) }, { px: NIGHT_CHOICE.line });
-    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: NIGHT_CHOICE.head.px }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
+    const choice = (name: string, i: number): Part => part(name, "control", { ...first, x: first.x + i * (first.w + gap) }, { px: NIGHT_CHOICE.title });
+    return { size, parts: [house, ...forge.parts, ...ways.parts, ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
   }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
@@ -298,11 +259,10 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   if (need.spent === true) {
     const h = on.y - GAP - c.y;
     const card = { h: h - 2 * NIGHT_DONE.pad, w: Math.floor((h - 2 * NIGHT_DONE.pad) / 1.4) };
-    const w = card.w + NIGHT_DONE.words + 3 * NIGHT_DONE.pad;
+    const w = card.w + 2 * NIGHT_DONE.pad;
     const done: Rect = { x: Math.round(c.x + (c.w - w) / 2), y: c.y, w, h };
     parts.push(part("done", "area", done));
     parts.push(part("done card", "explain", { x: done.x + NIGHT_DONE.pad, y: done.y + NIGHT_DONE.pad, ...card }, { in: "done", px: 13 }));
-    parts.push(part("did", "words", { x: done.x + 2 * NIGHT_DONE.pad + card.w, y: done.y + NIGHT_DONE.pad, w: NIGHT_DONE.words, h: card.h }, { in: "done", px: 16 }));
   } else parts.push(part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }));
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };
@@ -328,6 +288,8 @@ export type RewardNeeds = {
   readonly openingChars: number;
   /** Each card comes with its partner (pair.tsx): the row is of pairs. */
   readonly pairs?: boolean;
+  /** The opening's offers leave her no room beside them: her plate stands in the page's corner, before the heading. */
+  readonly corner?: boolean;
   /** The face still stands open after the fight (2026-12-22): dig on's control under the marks. */
   readonly digOn?: boolean;
 };
@@ -336,24 +298,29 @@ export type RewardNeeds = {
 export const RELIC_PIC = 44;
 export const TAKE_W = 72;
 
-/** The row over the first morning's pairs: its heading in two lines, the next fight's line in two, and Skip at its end. */
-export const PAIRS_ROW = { head: 176, next: 104, skip: 72 } as const;
+/** Whether she stands at the left of the cards or keepsakes the opening offers; else they take her room, and her plate stands in the page's corner. */
+export const besideOffer = (size: Size, cards: number, relics: number): boolean => cards < 4 && relics < 3 && content(phoneRoom(size, PAST), true).w >= cards * (READ_FACE_LEAST + GAP) - GAP;
+/** Her plate where no offer leaves her room to stand beside it: the page's upper left corner. */
+const cornerPlate = (c: Rect): Rect => ({ x: c.x, y: c.y, w: NARROW, h: TAP });
+/** The row over the first morning's pairs, past her plate: its heading in two lines (in three where it is `narrow`), the next fight's line in two, and Skip at its end; and the height the pairs need `under` it. */
+export const PAIRS_ROW = { head: 176, narrow: 122, next: 104, skip: 72, under: 218 } as const;
 /** The first morning's lines in that row: three lines at this size stand in a finger's height. */
 export const PAIRS_LINES_PX = 12;
-/** A pair's slab: the room round its cards, its line in two lines at its size, and the least its two cards are wide. */
-const SLAB = { pad: 5, says: 12, saysH: 30, least: 2 * SHEET_FACE_LEAST } as const;
+export const PAIRS_LINES_H = 14;
+/** A pair's slab: the room round its cards, its line at its size in two lines, in three on a slab less than so `wide`, and the least its two cards are wide. */
+const SLAB = { pad: 5, says: 12, lineH: 15, wide: 218, least: 2 * SHEET_FACE_LEAST } as const;
 
 /** Where a pair's parts stand on a slab `w` by at most `h`: the big card a little over half, its partner a step lower. */
 function phonePair(w: number, h: number): PairBox {
-  const inner = w - 2 * SLAB.pad;
+  const inner = w - 2 * SLAB.pad, saysH = (w < SLAB.wide ? 3 : 2) * SLAB.lineH;
   const front = Math.round(inner * 0.54);
-  const faceH = Math.min(READ_FACE_MOST.h, Math.round(front * 1.5), h - 2 * SLAB.pad - SLAB.saysH - 3);
+  const faceH = Math.min(READ_FACE_MOST.h, Math.round(front * 1.5), h - 2 * SLAB.pad - saysH - 3);
   const step = Math.round(faceH * 0.1);
   return {
-    size: { w, h: 2 * SLAB.pad + faceH + 3 + SLAB.saysH },
+    size: { w, h: 2 * SLAB.pad + faceH + 3 + saysH },
     front: { x: SLAB.pad, y: SLAB.pad, w: front, h: faceH },
     behind: { x: SLAB.pad + front, y: SLAB.pad + step, w: inner - front, h: faceH - step },
-    says: { x: SLAB.pad, y: SLAB.pad + faceH + 3, w: inner, h: SLAB.saysH },
+    says: { x: SLAB.pad, y: SLAB.pad + faceH + 3, w: inner, h: saysH },
     px: SLAB.says,
   };
 }
@@ -402,9 +369,11 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   }
   const c = content(size, true);
   // The heading and the next fight's line share a row: a phone's Chrome (300 tall) has room for one row over the cards.
-  const headW = need.next ? Math.min(REWARD_HEAD_W, Math.floor(c.w / 2)) : c.w;
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: headW, h: TAP }, { px: 18 }));
-  if (need.next) parts.push(part("next", "explain", { x: c.x + headW + GAP, y: c.y, w: c.w - headW - GAP, h: TAP }, { px: 13 }));
+  const plate = need.corner === true ? cornerPlate(c) : null, x = c.x + (plate === null ? 0 : plate.w + GAP), wide = c.x + c.w - x;
+  const headW = need.next ? Math.min(REWARD_HEAD_W, Math.floor(wide / 2)) : wide;
+  if (plate !== null) parts.push(part("health", "explain", plate, { px: 12 }));
+  parts.push(part("heading", "words", { x, y: c.y, w: headW, h: TAP }, { px: 18 }));
+  if (need.next) parts.push(part("next", "explain", { x: x + headW + GAP, y: c.y, w: wide - headW - GAP, h: TAP }, { px: 13 }));
   const y = c.y + TAP + 4;
   const room: Rect = { x: c.x, y, w: c.w, h: c.y + c.h - y };
   let face = { w: 0, h: 0 };
@@ -436,10 +405,17 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls };
 }
 
+/** What a slab's edge takes of a keepsake's row, at either end. */
+const SLAB_EDGE = 6;
+/** A keepsake's row `w` wide, `inset` from its slab's edges: the room its words have, and how high it is with `chars` letters of them. */
+function relicRow(w: number, chars: number, inset = 0): { readonly words: number; readonly h: number } {
+  const words = w - RELIC_PIC - TAKE_W - 3 * 8 - 2 * inset, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
+  return { words, h: Math.max(56, lines * lineH(12) + 10) };
+}
+
 /** The keepsakes offered in `room`, a row each, and their parts: its picture, its name and words at 12 px, and the control that takes it, `inset` from a slab's edges. */
 function relicParts(room: Rect, n: number, chars: number, inset = 0): { readonly parts: Part[]; readonly scrolls: boolean } {
-  const words = room.w - RELIC_PIC - TAKE_W - 3 * 8 - 2 * inset, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
-  const h = Math.max(56, lines * lineH(12) + 10), parts: Part[] = [part("offer", "area", room)];
+  const { words, h } = relicRow(room.w, chars, inset), parts: Part[] = [part("offer", "area", room)];
   for (let i = 0; i < n; i++) {
     const y = room.y + i * (h + GAP);
     if (y + h > room.y + room.h + 0.5) break;
@@ -461,11 +437,19 @@ export const WON_SILL = 18;
  */
 function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
   const col = column(size), c = content(size, true), parts: Part[] = [], row = ROW_TILE + 4;
-  const ledge = need.tiles > 0 && c.h - Math.ceil(READ_FACE_LEAST * 1.4) - GAP >= row;
+  // A boss's three keepsakes, their words beside her plate, may need more than a card does.
+  const kept = need.relics * (relicRow(c.w - NARROW - GAP, need.relicChars, SLAB_EDGE).h + GAP) - GAP;
+  const ledge = need.tiles > 0 && c.h - Math.max(Math.ceil(READ_FACE_LEAST * 1.4), kept) - GAP >= row;
+  // Her plate at her boots, its row's first.
+  const plate: Rect = { x: c.x, y: c.y + c.h - row + (row - TAP) / 2, w: NARROW, h: TAP };
+  parts.push(part("health", "explain", plate, { px: 12 }));
   const room: Rect = { ...c, h: c.h - (ledge ? row + GAP : 0) };
   // The column, from its foot: the hole, a leftover action, and the way out takes what is left.
   let foot = col.y + col.h;
-  const beside = need.tiles > 0 && !ledge && need.leftover === 0, most = foot - col.y - (beside ? row + GAP : 0) - need.leftover * (TAP + GAP) - TAP - GAP;
+  // What the fight gave and her side of the page can't hold stands on past her plate, and the tiles after that; keepsakes
+  // have that room, and there it stands in the column.
+  const down = Math.floor((plate.y - 2 - c.y) / GAIN.h), more = need.cards === 0 || need.cards > 2 ? Math.max(0, need.gains - down) : 0, inColumn = more > 0 && need.relics > 0, past = NARROW + GAP + (inColumn ? 0 : more) * (GAIN.w + 3);
+  const beside = need.tiles > 0 && !ledge && need.leftover === 0, low = TILE.h + 4, most = foot - col.y - (beside ? low + GAP : 0) - (need.leftover + (inColumn ? 1 : 0)) * (TAP + GAP) - TAP - GAP;
   if (need.digOn === true) {
     const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, most));
     parts.push(part("dig on", "control", { x: col.x, y: foot - h, w: col.w, h }, { px: 14 }));
@@ -480,14 +464,15 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
     foot -= TAP + GAP;
   }
-  // On the shortest phone what the fight gave needs the page's whole height, and the tiles start beside it.
-  const past = ledge && need.gains * GAIN.h > room.h ? GAIN.w + GAP : 0;
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    const h = Math.max(row, Math.min(BESIDE, foot - col.y - TAP - GAP));
+    // It stands as high whatever the fight gave: over it is room for the way out, and for what may stand in the column.
+    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (down < GAINS_MOST ? 2 : 1) * (TAP + GAP)));
     forge = { x: col.x, y: foot - h, w: col.w, h };
     foot -= h + GAP;
   }
+  const extra = inColumn ? { x: col.x, y: foot - TAP } : { x: plate.x + NARROW + 3, y: plate.y };
+  if (inColumn) foot -= TAP + GAP;
   if (forge !== null) {
     parts.push(part("forge", "area", forge));
     const fit = ledge ? Math.floor((forge.w - 4 + TILE_GAP) / (TILE.w + TILE_GAP)) : 1;
@@ -498,34 +483,39 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   if (over) parts.push(part("next", "explain", { x: col.x, y: col.y, w: col.w, h: TAP }, { px: 13 }));
   const top = col.y + (over ? TAP + GAP : 0);
   if (need.skip) parts.push(part("skip", "control", { x: col.x, y: top, w: col.w, h: Math.max(TAP, Math.min(foot, wonGround(size) - WON_SILL) - top) }, { px: 14 }));
-  const { cards: n } = need, strip = need.gains > 0 || (need.next && !over) ? GAIN.w + GAP : 0, open: Rect = { ...room, x: room.x + strip, w: room.w - strip };
+  const { cards: n } = need, strip = need.gains > 0 || (need.next && !over) ? GAIN.w + GAP : 0, open: Rect = { ...room, x: room.x + strip, w: room.w - strip, h: need.cards > 0 ? room.h : Math.min(room.h, plate.y - GAP - room.y) };
   let face = { w: 0, h: 0 }, pair: PairBox | null = null, cardsScroll = false, relicsScroll = false, left = open.x;
   if (need.pairs === true) {
     const r = pairParts(open, n);
     parts.push(...r.parts);
     ({ pair, scrolls: cardsScroll } = r);
   } else if (n > 0) {
-    const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, room.h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
+    const wide = (h: number): number => Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
+    // A row that reaches back over her plate, or what stands past it, ends over them.
+    const hers = plate.x + plate.w + more * (GAIN.w + 3), over = open.x + open.w - n * wide(room.h) - (n - 1) * GAP < hers, clear = Math.min(room.h, plate.y - GAP - room.y), w = wide(over ? clear : room.h);
     face = { w, h: Math.round(w * 1.4) };
     const span = n * w + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;
-    parts.push(part("offer", "area", { ...room, x: left, w: room.x + room.w - left }));
+    const high = Math.max(face.h, left < hers ? clear : room.h);
+    parts.push(part("offer", "area", { x: left, y: room.y, w: room.x + room.w - left, h: high }));
     for (let i = 0; i < n; i++) {
       const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };
       if (r.x + r.w <= room.x + room.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "offer" }));
     }
   } else if (need.relics > 0) {
-    const r = relicParts(open, need.relics, need.relicChars, 6);
+    const over = relicParts(open, need.relics, need.relicChars, SLAB_EDGE), x = plate.x + plate.w + GAP;
+    // More than stand over her plate stand past it, down the whole room.
+    const r = over.scrolls && x > open.x ? relicParts({ ...room, x, w: room.x + room.w - x }, need.relics, need.relicChars, SLAB_EDGE) : over;
     parts.push(...r.parts);
     relicsScroll = r.scrolls;
   }
-  const across = Math.max(1, Math.min(3, Math.floor((left - c.x) / (GAIN.w + 3))));
-  const gainRows = Math.ceil(need.gains / across), step = Math.max(GAIN.h, Math.min(GAIN.h + 2, Math.floor(room.h / Math.max(1, gainRows))));
-  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step, w: GAIN.w, h: GAIN.h }, { px: 16 }));
+  const across = Math.max(1, Math.min(3, Math.floor((left - c.x) / (GAIN.w + 3)))), high = need.gains - more, side = plate.y - 2 - c.y;
+  const gainRows = Math.ceil(high / across), step = Math.max(GAIN.h, Math.min(GAIN.h + 2, Math.floor(side / Math.max(1, gainRows))));
+  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { ...(i < high ? { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step } : { x: extra.x + (i - high) * (GAIN.w + 3), y: extra.y }), w: GAIN.w, h: GAIN.h }, { px: 16 }));
   if (need.next && !over) {
     const y = c.y + gainRows * step;
-    if (y + TAP <= room.y + room.h) parts.push(part("next", "explain", { x: c.x, y, w: left - c.x - GAP, h: room.y + room.h - y }, { px: 11 }));
+    if (y + TAP <= c.y + side) parts.push(part("next", "explain", { x: c.x, y, w: left - c.x - GAP, h: c.y + side - y }, { px: 11 }));
   }
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls: forge !== null && need.tiles * (TILE.w + TILE_GAP) > forge.w };
 }
@@ -549,19 +539,21 @@ function pairParts(room: Rect, n: number): { readonly parts: Part[]; readonly pa
   return { parts, pair, scrolls };
 }
 
-/** The first morning's page: one row over the pairs, which take the page's whole width. */
+/** The first morning's page: one row over the pairs, which take the page's whole width, her plate the row's first. */
 function morningLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
-  const c = content(size, false);
-  const parts: Part[] = [part("heading", "words", { x: c.x, y: c.y, w: PAIRS_ROW.head, h: TAP }, { px: 15 })];
-  let x = c.x + PAIRS_ROW.head + GAP;
-  if (need.next) {
-    parts.push(part("next", "explain", { x, y: c.y, w: PAIRS_ROW.next, h: TAP }, { px: 13 }));
-    x += PAIRS_ROW.next + GAP;
-  }
-  const end = c.x + c.w - (need.skip ? PAIRS_ROW.skip + GAP : 0);
-  parts.push(part("opening lines", "words", { x, y: c.y, w: end - x, h: TAP }, { px: PAIRS_LINES_PX }));
+  const c = content(size, false), end = c.x + c.w - (need.skip ? PAIRS_ROW.skip + GAP : 0), plate = cornerPlate(c), at = plate.x + plate.w + GAP;
+  const lines = (head: number) => {
+    const x = at + head + GAP + (need.next ? PAIRS_ROW.next + GAP : 0);
+    return { x, w: end - x, high: Math.ceil(textW(need.openingChars, PAIRS_LINES_PX) / (end - x) + 0.3) * PAIRS_LINES_H };
+  };
+  // Where the lines take more than a finger's height, the heading stands narrower, in three.
+  const head = lines(PAIRS_ROW.head).high <= TAP ? PAIRS_ROW.head : PAIRS_ROW.narrow, says = lines(head);
+  const h = Math.min(Math.max(TAP, says.high), Math.max(4 * PAIRS_LINES_H, c.h - GAP - PAIRS_ROW.under));
+  const parts: Part[] = [part("health", "explain", plate, { px: 12 }), part("heading", "words", { x: at, y: c.y, w: head, h }, { px: 15 })];
+  if (need.next) parts.push(part("next", "explain", { x: at + head + GAP, y: c.y, w: PAIRS_ROW.next, h: TAP }, { px: 13 }));
+  parts.push(part("opening lines", "words", { x: says.x, y: c.y, w: says.w, h }, { px: PAIRS_LINES_PX }));
   if (need.skip) parts.push(part("skip", "control", { x: end + GAP, y: c.y, w: PAIRS_ROW.skip, h: TAP }, { px: 14 }));
-  const y = c.y + TAP + GAP;
+  const y = c.y + h + GAP;
   const row = pairParts({ x: c.x, y, w: c.w, h: c.y + c.h - y }, need.cards);
   return { size, parts: [...parts, ...row.parts], face: { w: row.pair.front.w, h: row.pair.front.h }, pair: row.pair, cardsScroll: row.scrolls, relicsScroll: false, forgeScrolls: false };
 }
@@ -644,6 +636,8 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 /** The room over the trader's wares: why nothing trades, and the caption of the two for gold, at 12 px. */
 export const WARE_CAP = lineH(12) + 2;
+/** The least room why nothing trades stands in, on one line. */
+const WHY_W = 430;
 /** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
 export const WARE_PRICE = 26;
 /** The gap between the trader's groups of wares (those traded for, the two for gold, the keepsakes) along the shelf. */
@@ -736,7 +730,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const face = { w, h: Math.round(w * 1.4) };
   const keepsake = { w: keepsakeW(w), h: face.h };
   const band = WARE_CAP + face.h + WARE_PRICE;
-  const cell = (size.h - BAR_H) / ROWS;
+  const cell = size.h / ROWS;
   // The wares stand no lower than leaves the honesty box its whole height under their shelf, its coin in it.
   const box = Math.ceil((HONESTY.h + 1) * cell);
   const top = Math.round(Math.max(c.y, Math.min(c.y + (c.h - band) / 2, size.h - box - band)));
@@ -759,9 +753,11 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
   // Why nothing trades stands over what is traded for, as the caption of the two for gold does over them.
-  if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
+  // On a narrow phone it begins over the crusher.
+  const traded = Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0));
+  if (need.line !== "") parts.push(part("line", "words", { ...(traded < WHY_W ? { x: all.x, w: c.x + c.w - all.x } : { x: x0, w: traded }), y: top, h: WARE_CAP }, { layer: 1, px: 12 }));
   const up = (y: number): number => Math.round((size.h - y) / cell);
-  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top + WARE_CAP - 2), ground: 2 };
+  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(3), hem: up(top + WARE_CAP - 2), ground: 2 };
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
 }
 
@@ -776,7 +772,7 @@ export const STRIP_GAP = 8;
  * is low.
  */
 export function phoneNightLayout(size: Size, need: { readonly cards: number; readonly picked?: { readonly pad: number; readonly label: number } }): Page & { readonly face: Size; readonly cols: number; readonly strip: Size } {
-  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
+  const room: Rect = { x: 0, y: 0, ...size };
   const head = TAP + 8;
   const under: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
   const cols = under.w >= 780 ? 3 : 2;
