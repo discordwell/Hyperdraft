@@ -260,7 +260,7 @@ export const HASP: Table<HaspRule> = {
     },
     acted: (a) => void Object.assign(a.mine, { done: false, in: false, flat: false }),
   },
-  // more: a card of hers has set it off, and it comes down when that card is done. 2026-12-23: a strong hand spent the turn of the great
+  // more: a card of hers sets it off, and it comes down when that card is done. 2026-12-23: a strong hand spent the turn of the great
   // blow as it liked, and had the beast dead before it fell. A moult is no card.
   hair: {
     words: { name: "Hair trigger", says: () => "Once its arm is folded back, the first card you play brings it down." },
@@ -269,7 +269,10 @@ export const HASP: Table<HaspRule> = {
     turn: (a) => void (a.mine.more = 0),
     card: (a) => void (a.mine.more = 1),
     settled(a, r) {
-      if (a.mine.more === 0 || shows(a.e) !== r.on || !yourTurn(a.es)) return;
+      // A card played while it eats, its arm out of sight, has set nothing off: a moult that then called the meal off brought the arm down (hand players, 2026-12-24).
+      const set = a.mine.more > 0;
+      a.mine.more = 0;
+      if (!set || shows(a.e) !== r.on || !yourTurn(a.es)) return;
       say(a, "hair", a.hits(r.on).all, "The arm comes down.");
       movesNow(a.es, a.e.uid);
     },

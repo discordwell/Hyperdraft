@@ -175,19 +175,19 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   porter: {
     ...PLAIN, breath: [4200, 0.006], heavy: 0.35, hurt: { x: -0.06, rot: -0.03, shake: 0.008 }, falls: { ...crumple, ms: 1700, to: { sy: 0.5, bend: 0.1, lean: 0.06 }, lands: 0.55, force: 0.8, how: "sinks" },
     moves: {
-      nips: point({ wind: 240, wait: 80, go: 80, stop: 60, stay: 40, back: 380, step: 0.95, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "rest"], mark: "snip", at: 0.6, force: 0.45 }),
-      sets: point({ wind: 520, wait: 240, go: 150, stop: 160, stay: 160, back: 620, step: 0.9, draw: { sy: 1.06, rear: 0.14, y: -0.03 }, hit: { reach: 0.1, lean: 0.12, sy: 0.93 }, poses: ["rest", "rest"], mark: "press", at: 0.7, force: 0.9 }),
+      nips: point({ wind: 240, wait: 80, go: 80, stop: 60, stay: 40, back: 380, step: 0.95, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "nips"], mark: "snip", at: 0.6, force: 0.45 }),
+      sets: point({ wind: 520, wait: 240, go: 150, stop: 160, stay: 160, back: 620, step: 0.9, draw: { x: -0.03, lean: -0.05 }, hit: { reach: 0.1, lean: 0.12, sy: 0.93 }, poses: ["sets", "sets"], mark: "press", at: 0.7, force: 0.9 }),
       backs: point({ wind: 220, wait: 60, go: 110, stop: 70, stay: 40, back: 420, step: 1.05, draw: { x: -0.07, lean: -0.05 }, hit: { reach: 0.08, lean: 0.1 }, poses: ["rest", "rest"], mark: "press", at: 0.5, force: 0.55 }),
-      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 380, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.08 }, poses: ["rest", "rest"], mark: "snip", at: 0.6, force: 0.45 }),
+      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 380, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.08 }, poses: ["rest", "nips"], mark: "snip", at: 0.6, force: 0.45 }),
     },
   },
   upholsterer: {
     ...PLAIN, breath: [1500, 0.012], heavy: 0.8, hurt: { x: -0.12, rot: -0.07, shake: 0.012 }, falls: { ...crumple, ms: 1500, to: { sy: 0.55, bend: 0.3, lean: 0.12 }, lands: 0.6, force: 0.5, how: "sinks" },
     moves: {
-      cuts: point({ wind: 260, wait: 110, go: 90, stop: 70, stay: 60, back: 380, step: 0.95, draw: { x: -0.06, lean: -0.08 }, hit: { reach: 0.12, lean: 0.14 }, poses: ["rest", "rest"], mark: "snip", at: 0.6, force: 0.55 }),
-      folds: point({ wind: 300, wait: 60, go: 120, stop: 60, stay: 40, back: 360, step: 1.05, draw: { sy: 0.96, rear: 0.06 }, hit: { reach: 0.1, lean: 0.2, sy: 0.97 }, poses: ["rest", "rest"], mark: "press", at: 0.5, force: 0.45 }),
-      tacks: point({ wind: 180, wait: 60, go: 60, stop: 40, stay: 20, back: 340, step: 1, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.1 }, poses: ["rest", "rest"], mark: "stab", at: 0.55, force: 0.35 }),
-      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 360, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.12 }, poses: ["rest", "rest"], mark: "stab", at: 0.5, force: 0.45 }),
+      cuts: point({ wind: 260, wait: 110, go: 90, stop: 70, stay: 60, back: 380, step: 0.95, draw: { x: -0.06, lean: -0.08 }, hit: { reach: 0.12, lean: 0.14 }, poses: ["rest", "cuts"], mark: "snip", at: 0.6, force: 0.55 }),
+      folds: point({ wind: 300, wait: 60, go: 120, stop: 60, stay: 40, back: 360, step: 1.05, draw: { sy: 0.96, rear: 0.06 }, hit: { reach: 0.1, lean: 0.2, sy: 0.97 }, poses: ["rest", "folds"], mark: "press", at: 0.5, force: 0.45 }),
+      tacks: point({ wind: 180, wait: 60, go: 60, stop: 40, stay: 20, back: 340, step: 1, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.1 }, poses: ["rest", "cuts"], mark: "stab", at: 0.55, force: 0.35 }),
+      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 360, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.12 }, poses: ["rest", "cuts"], mark: "stab", at: 0.5, force: 0.45 }),
     },
   },
   // Its parts: the man, on him the arm with the fork, the copper before him, the lid, his hand on it, the steam.
