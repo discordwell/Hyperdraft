@@ -176,7 +176,7 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("has the Crawler run with its feet holding the ground, its teeth on her board as it bites and still there for the next bite, no two of them alike, and shut on its back as it lies", async () => {
+  it("has the Crawler run with its feet holding the ground, its teeth on her board as it bites and still there for the next bite, no two of them alike, and on its back as it lies, each leg limp in its own way", async () => {
     const { falls, goes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
     const stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
     const [one, two] = [stood(), stood()], feet = Array.from({ length: 10 }, (_, i) => `foot${i}`);
@@ -208,18 +208,18 @@ describe("the bodies out of files", () => {
     // Where they stand they are never the same.
     const poses = [2, 3.3, 4.9, 6.1].map((t) => [one!, two!].map((cast) => (cast.animate(t, 0, 0, null, told), settle(cast.root), at(cast, "feeltip-1").z - at(cast, "feel-1").z))).map(([a, b]) => a! - b!);
     expect(Math.max(...poses) - Math.min(...poses)).toBeGreaterThan(0.03);
-    // It lies on its plates, nothing of it in the floor, and its feet are in over its belly.
-    const apart = (cast: Cast): number => at(cast, "foot4").distanceTo(at(cast, "foot5"));
+    // It lies on its plates, nothing of it in the floor, its feet over its belly and no two of them alike.
     one!.animate(12, 0, 0, null, told);
     settle(one!.root);
-    const stands = apart(one!), plate = at(one!, "crown").y;
+    const plate = at(one!, "crown").y;
     for (let ms = 0; ms <= 1500; ms += 30) one!.animate(12 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
     settle(one!.root);
     const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
     expect(plate).toBeGreaterThan(0.1);
     expect(lowest).toBeGreaterThan(-0.05);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
-    expect(apart(one!)).toBeLessThan(0.65 * stands);
+    const turned = feet.map((name) => one!.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion()));
+    turned.forEach((a, i) => turned.slice(i + 1).forEach((b) => expect(a.angleTo(b)).toBeGreaterThan(0.05)));
   });
 
   it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
