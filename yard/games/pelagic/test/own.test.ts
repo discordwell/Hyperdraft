@@ -483,12 +483,12 @@ describe("the Hairy Crab's Wavers", () => {
 describe("The One That Hasn't Eaten", () => {
   const said = (w: Water): number => Number(/\d+/.exec(own(w).says));
   it("gets the health it says for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
-    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "goatfish"], hand: ["krill", "krill", "krill", "krill"] });
+    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost^1"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
-    const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["goatfish", "g>h2"]]));
-    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats Whisk /.test(x)).length]).toEqual([20 - 2 * said(w), 2 * said(w), 2, 2]);
+    const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([20 - 2 * said(w), 2 * said(w), 2, 2]);
   });
 
   // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.

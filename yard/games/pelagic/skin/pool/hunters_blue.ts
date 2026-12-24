@@ -30,7 +30,7 @@ export function plump(knots: Knot[], n = 14): Knot[] {
 }
 /** The flat drawing (profile.ts) has no depth within a part: there, what lies on a skin is lifted off it by `z` to be seen. */
 export const lift = (j: Joint, z: number) => 'parts' in j ? z : 0
-export const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14) => j.tube(color, plump(knots, n), 0, belly, 1)
+export const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14, finish = 0) => j.tube(color, plump(knots, n), finish, belly, 1)
 
 /** A tooth: its root, its point, and how thick it stands. */
 export function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string = p.foam, bow = 0) {
