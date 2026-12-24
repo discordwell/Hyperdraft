@@ -862,7 +862,7 @@ export function Fight(props: Props) {
       <Pile form="desk" x={piles.draw} of="draw" n={held.draw} then={would?.then.draw} onOpen={openPile} />
       <Pile form="desk" x={piles.played} of="discard" top={held.last} n={held.discard} onOpen={openPile} />
       <Undo form="desk" right={piles.draw + UNDO_REACH} />
-      <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <div data-goes="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {/* Its own stacking context: the row's order, and the card looked at over it, stay under the page's panels, drawers and tips. */}
         <div
           data-zone={ZONE.hand}

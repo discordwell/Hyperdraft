@@ -104,6 +104,23 @@ it("the signs lie over the stage while a card is picked up", () => {
   expect(over(z('div data-region="corner"'))).toBeGreaterThan(over(z(`button[^>]*data-control="${CONTROL.playHere}"`)));
 });
 
+// Regression (filmed, 2026-12-24): as a fight ended the board under her hand left by the bottom edge, and the hand, the
+// wheel, the piles and RIDE ON stood on where they were, over her health that had come down to the page's foot.
+it.each(PAGES)("goes off the page with all that lies on her board as a fight ends, at %i by %i", (w, h) => {
+  const { page } = drawn(opened(fought()), [w, h]), inside: string[] = [], stays: string[] = [], hers = /data-(?:energy|undo|tail|hand-place|pile-thick)=/;
+  const goes = (tag: string): boolean => /data-goes=""|data-region="band"/.test(tag);
+  let seen = 0;
+  for (const [tag, ends, , alone] of page.matchAll(/<(\/?)([\w-]+)[^>]*?(\/?)>/g)) {
+    if (ends !== "") inside.pop();
+    else {
+      if (hers.test(tag)) (seen++, [...inside, tag].some(goes) || stays.push(tag.slice(0, 120)));
+      if (alone === "" && !/^<(?:img|br|input|hr)\b/.test(tag)) inside.push(tag);
+    }
+  }
+  expect(seen).toBeGreaterThan(8);
+  expect(stays).toEqual([]);
+});
+
 describe("an empty pile", () => {
   it("does not open", () => {
     const store = opened(fought({ spent: 0 }));
