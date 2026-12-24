@@ -12,7 +12,6 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { wideDrawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { WAYS } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
@@ -26,7 +25,7 @@ import { comesTip, placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
 import { phoneRunLayout } from "../phone/pages.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
-import { bossPageOf, deskPlanGeometry, rowsOf, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
+import { bossPageOf, deskPlanGeometry, rowsOf, sheetOf } from "../plan-lies.ts";
 import type { PlanGeometry } from "../plan-lies.ts";
 import type { Model, Shape } from "../shape.tsx";
 
@@ -143,8 +142,6 @@ describe("his sign on a run's maps", () => {
     for (const size of [{ w: 1665, h: 900 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }]) {
       const page = underCorners(size);
       clear(placeOnLine(size), deskPlanGeometry(rows, page, { side: 56 }), false, `a desk of ${size.w}`);
-      const drawer = stripPlanGeometry(rows, { w: 320, h: wideDrawer(size).h });
-      clear(placeOnPlan(map, drawer, game)!, drawer, false, `the drawer of a desk of ${size.w}`);
     }
   });
 

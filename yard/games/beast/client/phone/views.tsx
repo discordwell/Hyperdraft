@@ -929,7 +929,6 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
       <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
         <div style={{ position: "relative", width: span, height: h }}>
           <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
-          <HowHeComes o={o} at={placeOnPlan(map, geometry, g)} />
         </div>
       </div>
     </div>

@@ -84,7 +84,7 @@ import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { deskPlanGeometry, rowsOf, stripPlanGeometry } from "./plan-lies.ts";
 import type { PlanGeometry } from "./plan-lies.ts";
-import { AtTheEnd, placeOnLine, placeOnPlan } from "./how-he-comes.tsx";
+import { AtTheEnd, placeOnLine } from "./how-he-comes.tsx";
 import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -1802,11 +1802,10 @@ function MapDrawer(props: Props) {
   // On a phone, the plan across, scrolled to his row (phone/views.tsx).
   if (props.box.form === "phone") return <PhoneMapDrawer model={props.model} size={props.box.size} />;
   // A strip at the page's side, so that the cards he chooses between stay in sight beside it (2026-12-24, asked for so).
-  const room = { w: mapStrip(props.box), h: wideDrawer(props.box.size).h }, geometry = (rows: number) => stripPlanGeometry(rows, room);
+  const room = { w: mapStrip(props.box), h: wideDrawer(props.box.size).h };
   return (
     <div style={{ position: "relative", width: room.w, height: room.h }}>
-      <Plan model={props.model} geometry={geometry} open={false} />
-      <AtTheEnd model={props.model} at={(map, o) => placeOnPlan(map, geometry(rowsOf(map)), gameAt(o))} />
+      <Plan model={props.model} geometry={(rows) => stripPlanGeometry(rows, room)} open={false} />
     </div>
   );
 }
