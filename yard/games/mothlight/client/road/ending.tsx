@@ -7,7 +7,7 @@ import type { Observation, RunView } from "../../../../packages/core/src/index.t
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
@@ -20,7 +20,7 @@ import { lostBy } from "../water.ts";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
 import { FerryIn, HER_LAYERS } from "./ferry.tsx";
-import { DealMarks } from "./offered.tsx";
+import { DealMarks, OtherDeals } from "./offered.tsx";
 import type { Picture } from "./place.tsx";
 import { HIGH, Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
@@ -74,7 +74,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
             <DeckPack cards={run.deck.length} send={props.send} className="road-quiet" />
             <span style={{ flex: 1, display: "flex", gap: 14 }}>{!kept.over && relics}</span>
             <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
-            <OtherButton difficulty={run.difficulty} className="road-quiet" />
+            {!offer && <OtherDeals send={props.send} className="road-quiet" />}
             {offer && <DealMarks send={props.send} />}
             <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} noDeal={offer} className="road-main" />
           </footer>

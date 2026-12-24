@@ -40,6 +40,7 @@ import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { keepClicks } from "./ui/kept-click.ts";
+import { keepPresses } from "./ui/kept-press.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
@@ -259,6 +260,7 @@ watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
 keepClicks();
+keepPresses(store);
 watchPressed(() => store.atWork());
 watchRefused({
   moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",

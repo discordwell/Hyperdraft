@@ -187,7 +187,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
   if (!beats.every((b) => BESIDE.has(b.beat))) s.struck.clear();
-  else
+  // A scene may strike by itself (a carriage that burns up): who falls of it falls with it.
+  if (beats.every((b) => BESIDE.has(b.beat) || b.beat === "scenery"))
     for (const b of beats) {
       if (b.beat === "hit" && !b.blocked && b.amount > 0) s.struck.set(b.who, { by: laid, after: (b.after ?? 0) + blowPause(b) + KILL_GAP });
       else if (b.beat === "hit" || b.beat === "status" || b.beat === "guard" || b.beat === "heal") s.struck.delete(b.who);

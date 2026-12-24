@@ -112,7 +112,7 @@ export function redrawOver(store: Store<Shape>, size: Size, form: Form = "phone"
   const model = snap.model as unknown as Model;
   const over = client.views.over?.(model) ?? null;
   const send = sendOf(store as unknown as Store<GameShape>);
-  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send }), hasCorner(client.views, snap) ? createElement(CornerLayer, { key: "corner", box, fight: false, panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false }) : null];
+  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send }), hasCorner(client.views, snap) ? createElement(CornerLayer, { key: "corner", box, fight: model.obs?.inner.screen.view === "encounter", panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false }) : null];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, ...layers)));
 }
 

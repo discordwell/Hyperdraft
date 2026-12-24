@@ -237,6 +237,8 @@ export class RunLogError extends Error {}
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
 
+const countBelow = (v: unknown, n: number): boolean => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < n;
+
 /** One parsed JSON value as a line, or the reason it is not one. */
 export function parseLine(v: unknown): RunLogLine | string {
   if (!isObject(v)) return "not an object";
@@ -254,9 +256,11 @@ export function parseLine(v: unknown): RunLogLine | string {
       if (typeof v["n"] !== "number" || !Number.isInteger(v["n"]) || v["n"] < 1 || typeof v["key"] !== "string") return "an action without its number or key";
       if (v["undo"] !== undefined && !isStrings(v["undo"])) return "an action's undo is not a list of keys";
       if (v["look"] !== undefined && !isStrings(v["look"])) return "an action's look is not a list";
+      if (v["back"] !== undefined && !countBelow(v["back"], v["n"])) return "an action's back is not the number of an action before it";
       return v as RunLogAction;
     case "end":
       if (typeof v["n"] !== "number" || typeof v["hash"] !== "string" || !isObject(v["summary"])) return "a footer without its count, hash or summary";
+      if (v["back"] !== undefined && !countBelow(v["back"], v["n"] + 1)) return "a footer's back is not the number of an action of its run";
       return v as RunLogFooter;
     default:
       return `no line type ${String(v["t"])}`;

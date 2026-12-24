@@ -27,6 +27,7 @@ import { CLEARS } from "../stage/timing.ts";
 import { playLesson } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
+import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
@@ -465,6 +466,8 @@ export class Store<G extends GameShape> {
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
+  /** The press that turned the page as it last turned, or null where it turned by itself (ui/kept-press.ts). */
+  turnedBy: PressAt | null = null;
   /** The box the pages are drawn in (App.tsx), null before the first. */
   box: DesignBox | null = null;
   /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */

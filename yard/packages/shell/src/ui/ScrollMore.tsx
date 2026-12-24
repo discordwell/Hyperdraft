@@ -189,6 +189,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
       led.current.goes = false;
       onRead();
     };
+    const onLanded = () => latest.current.landed(el);
     el.addEventListener("scroll", onRead, { passive: true });
     el.addEventListener("scrollend", onEnd);
     for (const end of ENDS) el.addEventListener(end, onLanded);
