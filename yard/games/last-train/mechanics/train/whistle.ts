@@ -1,7 +1,8 @@
 // The end of the turn (a "whistle" in the code). `whistle` does the payload's turn end in this order, each step but the
 // last two stopping once the fight is over:
 //
-// 1. The foes are settled. From here until the next turn starts the turn is ending: what the train draws and gains is
+// 1. What each carriage hits for is read, for a foe who goes for the one that hits hardest (`turn.hits`). The foes are
+//    settled. From here until the next turn starts the turn is ending: what the train draws and gains is
 //    kept for the next turn (types.ts `Promised`). With a foe's train beside hers, the lever moves the one along the other
 //    first of all (foe-words/beside.ts).
 // 2. What the payload lays is paid for, and then the lever: a card that spends what energy is left, as it couples, spends
@@ -17,7 +18,7 @@
 //    next turn's hand, front one first, unless something else has promised it there or back onto the train. One that can't
 //    be destroyed or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
-//    settled.
+//    settled. Then the bottles a foe handed out leave the hand and the piles: those not drunk are his.
 // 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
 //    she has left is part of it (foe-words/moon.ts).
 // 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
@@ -32,6 +33,7 @@ import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
+import { bottlesGo } from "./foe-words/bottles.ts";
 import { keepsEnergy } from "./foe-words/moon.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
@@ -41,10 +43,12 @@ import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { isBoxcar } from "./side.ts";
 import { strike } from "./strike.ts";
+import { coupledInOrder } from "./who.ts";
 
 /** The end of the turn on a payload. */
 export function whistle(ctx: TrainCtx, w: Whistle): void {
   const { s, port } = ctx;
+  s.turn.hits = port.hits(w);
   settleFoes(ctx);
   s.turn.ending = "laid";
   if (!port.over()) besideAtEnd(ctx, w.lever);
@@ -68,6 +72,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnBoiler(ctx);
   if (!port.over()) burnCars(ctx);
   if (!port.over()) burnHand(ctx);
+  if (!port.over()) bottlesGo(ctx);
   if (!port.over()) keepsEnergy(ctx);
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
@@ -97,7 +102,9 @@ function coupleLaid(ctx: TrainCtx): void {
   // Before any stands: a card that destroys the back carriage, or lights the last two, would do it to itself.
   for (const l of lays) doesBothLines(ctx, l);
   if (port.over()) return;
+  const order = coupledInOrder(ctx);
   for (const lay of lays) stand(ctx, lay);
+  s.order = order.filter((c) => s.order.includes(c));
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
   if (t.firesAtCoupling) s.run = freshRun();
@@ -144,6 +151,7 @@ function burnCars(ctx: TrainCtx): void {
     }
     leave(ctx, f, "discard", undefined, "burnUp");
     isBackNextTurn(ctx, uid);
+    ctx.sees?.burnUp?.(uid, t.burnUp);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of foesThere(ctx).map((x) => x.uid)) {
       if (port.over()) break;

@@ -10,15 +10,16 @@
 // - A Cinder played is a card played: counted, heard, its hits on its target. It does not burn.
 // - A lay is no play. What makes a card cheaper to play leaves its lay as it is, and laying uses up neither.
 
-import type { Act, ActOf, Hold, TrainCtx } from "../../types.ts";
-import { SCALE_COUNTS } from "../../types.ts";
+import type { Act, ActOf, CardData, Hold, TrainCtx } from "../../types.ts";
+import { SCALE_COUNTS, flatActs } from "../../types.ts";
+import { isBottle } from "../foe-words/bottles.ts";
 import type { Doing, Lines } from "../acts.ts";
 import { doesPlayLine } from "../acts.ts";
 import { holding, holdsNow, useUp } from "../holds.ts";
 import { isBack, isPlayed } from "../lays.ts";
 import type { Family } from "../rows.ts";
 import { aCarriage, alone, clause, numberWord, often, ordinal, times } from "../say.ts";
-import { dataOfCard } from "../side.ts";
+import { dataOfCard, sideOf } from "../side.ts";
 import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 
 /** How much less a card in the hand costs to play now: all of it for one that came back free to play. */
@@ -56,11 +57,48 @@ export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   return c === null ? [] : c.data.played[c.tier];
 }
 
-/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight. */
-export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
+/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight, and so is a bottle. */
+export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder || isBottle(ctx, card) ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
 
 /** The health a card takes that costs more energy than she has, `short` of it by so much; null where nothing lets her play it. */
 export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);
+
+/** Whether a card's carriage does the Play lines of cards played: it is none of those itself. */
+const repeatsPlays = (d: CardData): boolean => d.coupled.some((acts) => flatActs(acts).some((a) => a.do === "playLine" && a.who === "played"));
+
+/** The most of the last cards played that a carriage does the Play lines of (Déjà Moo, upgraded). */
+const PLAYS_KEPT = 2;
+
+/** A card has been played, and is the last one played for whatever does its Play line again. */
+export function isLastPlayed(ctx: TrainCtx, card: number): void {
+  const c = dataOfCard(ctx, card);
+  if (c !== null && !repeatsPlays(c.data)) ctx.s.plays = [...(ctx.s.plays ?? []), card].slice(-PLAYS_KEPT);
+}
+
+/** The lines of the last cards played, the older first, as an act has a card's carriage do them. */
+const played = (ctx: TrainCtx, a: ActOf<"playLine">, by: number, flatcar: number): readonly Lines[] => (ctx.s.plays ?? []).slice(-(a.n ?? 1)).map((card) => ({ card, flatcar, tier: dataOfCard(ctx, card)?.tier ?? 0, by }));
+
+/** The Play lines of cards played that a card's carriage does each turn, each so many times over; null for a carriage that does none of any card. */
+export function playsDone(ctx: TrainCtx, by: number, flatcar: number): readonly (Lines & { readonly times: number })[] | null {
+  const acts = (sideOf(ctx, by) ?? []).flatMap((a) => (a.do === "playLine" && a.who === "played" ? [a] : []));
+  return acts.length === 0 ? null : acts.flatMap((a) => played(ctx, a, by, flatcar).map((line) => ({ ...line, times: a.times ?? 1 })));
+}
+
+/**
+ * A carriage does the lines of the last cards played: once a turn, as it couples or in the pass the turn starts with, and in
+ * no Highball. It has used its turn before the first of them is done, so that a line which activates the carriage again
+ * finds nothing left to do.
+ */
+function lastPlays(ctx: TrainCtx, a: ActOf<"playLine">, d: Doing): void {
+  if (d.at.face !== "coupled" || d.chain.how === "highball") return;
+  const lines = played(ctx, a, d.at.card, d.at.flatcar);
+  if (lines.length === 0) return;
+  const { used } = ctx.s.turn;
+  const key = `plays:${d.at.card}`;
+  if (used[key] !== undefined) return;
+  used[key] = 1;
+  for (const line of lines) doesPlayLine(ctx, line, a.times ?? 1, d.chain);
+}
 
 /** The carriages whose Play line the act has done: the one it heard about, or those its own last `destroy` took off. */
 function linesOf(ctx: TrainCtx, a: ActOf<"playLine">, d: Doing): readonly Lines[] {
@@ -81,6 +119,10 @@ function firstLine(ctx: TrainCtx, d: Doing, card: number): boolean {
 
 /** The act `playLine`. */
 function playLine(ctx: TrainCtx, a: ActOf<"playLine">, d: Doing): void {
+  if (a.who === "played") {
+    lastPlays(ctx, a, d);
+    return;
+  }
   for (const line of linesOf(ctx, a, d)) if (dataOfCard(ctx, line.card) !== null && firstLine(ctx, d, line.card)) doesPlayLine(ctx, line, a.times ?? 1, d.chain);
 }
 
@@ -101,7 +143,14 @@ const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? mo
 
 export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
   acts: {
-    playLine: { does: playLine, says: (a) => clause(`that one does its Play line${often(a.times)}`), worth: (a) => LINE * (a.times ?? 1) },
+    playLine: {
+      does: playLine,
+      says: (a) => {
+        if (a.who !== "played") return clause(`that one does its Play line${often(a.times)}`);
+        return alone(`each turn it does the Play ${(a.n ?? 1) === 1 ? "line of the last card" : `lines of the last ${numberWord(a.n!)} cards`} you played${often(a.times)}`);
+      },
+      worth: (a) => LINE * (a.n ?? 1) * (a.times ?? 1),
+    },
   },
   tallies: {
     cardsPlayed: {
@@ -190,19 +239,23 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       says: (a) => {
         const which = whichCards(a, "couple");
         const does = (one: boolean): string => `${one ? "does its Play line" : "do their Play lines"}${a.n === 1 ? "" : ` ${times(a.n)}`} too`;
-        return alone(which === null ? `every card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
+        return alone(which === null ? `each card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
       },
-      worth: (a) => uses(a, 2) * a.n * LINE * 0.7,
+      // With no end to it, three cards coupled in two of a carriage's turns: the places run out (players/both-ways.ts).
+      worth: (a) => (a.uses ?? a.first ?? 1.5) * a.n * LINE * 0.7,
     },
     moves: {
       stack: "any",
       says: (a) => {
         const played = a.till !== undefined;
         const can = `you can move your carriages${played ? " this turn" : ""}`;
-        if (a.activate !== true) return alone(can);
-        return played ? alone(`${can}, and the first you move activates`) : alone(can, "the first you move each turn activates");
+        if (a.activate === undefined) return alone(can);
+        const first = (when: string): string => (a.activate === 1 ? `the first you move${when} activates` : `the first ${numberWord(a.activate!)} you move${when} activate`);
+        return played ? alone(`${can}, and ${first("")}`) : alone(can, first(" each turn"));
       },
-      worth: (a) => 2 + (a.activate === true ? ONE_MORE : 0),
+      // Its carriages moved at will, and the best of them once more a turn; the next best is half as good (players/both-ways.ts:
+      // 11 points a fight for the first one moved, 14 for the first two).
+      worth: ({ activate: n = 0 }) => 2 + (n === 0 ? 0 : (ONE_MORE * (n + 1)) / 2),
     },
     swingLay: {
       stack: "any",

@@ -31,7 +31,7 @@ describe("a fight's opening line", () => {
       for (const b of got) expect(words(b.text) + (b.by === null ? 0 : words(b.by)), `${k}: "${b.text}"`).toBeLessThanOrEqual(CAPTION_WORDS);
     }
     // The rest open on their picture alone.
-    expect(said).toEqual(["a1_heelers", "a1_hangman", "a1_queen", "a2_town", "a2_furnace", "a2_copies", "a3_devil", "a3_devil_table", "a3_devil_moon"]);
+    expect(said).toEqual(["a1_heelers", "a1_hangman", "a1_queen", "a1_show", "a2_town", "a2_furnace", "a2_copies", "a3_devil", "a3_devil_table", "a3_devil_moon"]);
   });
 
   it("cuts a long sentence at its comma nearest the middle", () => {

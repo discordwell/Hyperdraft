@@ -10,6 +10,10 @@ import { buildEntries } from "../../../packages/wiki/src/build-entries.ts";
 import type { Entries, FightRow, FoeEntry, TurnSign } from "../../../packages/wiki/src/entries.ts";
 import { bare } from "../../../packages/wiki/src/entries.ts";
 import { FOES } from "../content/foes.ts";
+import { game } from "../content/index.ts";
+import { card, fight } from "../content/keys.ts";
+import { fightStart } from "../players/record.ts";
+import { take } from "./helpers/chart-walk.ts";
 import { ACT2_FOES } from "../content/foes/act2.ts";
 import { ACT3_FOES } from "../content/foes/act3.ts";
 
@@ -21,7 +25,7 @@ beforeAll(async () => {
 }, 120_000);
 
 const foe = (id: string): FoeEntry => e.foes.find((f) => f.id === id)!;
-const rowsIn = (id: string): readonly Pick<FightRow, "regular" | "from">[] => {
+const rowsIn = (id: string): readonly Pick<FightRow, "regular" | "hard" | "from">[] => {
   const f = foe(id);
   return f.alone !== undefined ? [f.alone] : e.fights.find((x) => x.id === f.fights[0])!.rows.filter((r) => r.foe === id);
 };
@@ -57,7 +61,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect([on("gandy_dancer", "drag"), on("gandy_dancer", "grit", "every foe"), numbers("gandy_dancer", "grit")]).toEqual([[1, 4, 7], [3, 6], ["1"]]);
     expect(takes("gandy_dancer")[1]!).toBeGreaterThan(takes("gandy_dancer")[0]!);
   },
-  bronc_rider: () => expect(on("bronc_rider", "car-hit", "hit hardest")).toEqual([2, 4, 6, 8]),
+  bronc_rider: () => expect(on("bronc_rider", "car-hit", "hits hardest")).toEqual([2, 4, 6, 8]),
   brand_inspector: () => expect([on("brand_inspector", "board", "front"), on("brand_inspector", "car-hit", "stands on")]).toEqual([[1, 4, 7], [3, 6]]),
   ramrod: () => {
     expect([on("ramrod", "car-hit", "front"), on("ramrod", "car-hit", "back"), on("ramrod", "arrive")]).toEqual([[2, 5, 8], [2, 5, 8], [3]]);
@@ -69,6 +73,11 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
+  // Nothing is drunk here, so each bottle he gives is one he drinks (foes/show.test.ts plays the ones she drinks).
+  medicine_show: () => {
+    expect(on("medicine_show", "bottle")).toEqual(EIGHT);
+    expect(takes("medicine_show")[4]!).toBeGreaterThan(takes("medicine_show")[1]!);
+  },
   // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
   riverboat_queen: () => {
     const { first, step } = FOES.riverboat_queen.data.bets!;
@@ -122,7 +131,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(greatest("tie_burner")).toEqual([2, 5, 8]);
   },
   coyote: () => {
-    expect([on("coyote", "board", "back"), on("coyote", "board", "hit hardest")]).toEqual([[1], [2, 4, 6, 8]]);
+    expect([on("coyote", "board", "back"), on("coyote", "board", "hits hardest")]).toEqual([[1], [2, 4, 6, 8]]);
     expect(ACT3_FOES.coyote.data.mad).toBeGreaterThan(0);
   },
   hound: () => {
@@ -159,6 +168,24 @@ describe("what a person wrote of the foes", () => {
       }
     });
     expect(wrong).toEqual([]);
+  });
+
+  // Regression (a player's look, 2026-12-24): on Hard the Devil's dinner was 11 in the table of his turns, Regular's number, for
+  // hits of 16, 26 and 41, and what a turn takes was a dash; the Copy Works' copies the same.
+  it("has the number a move that counts places or copies hits for, and what each turn takes, on each difficulty", () => {
+    for (const [id, key] of [["devil_table", "a3_devil_table"], ["copy_works", "a2_copies"]] as const)
+      for (const difficulty of ["regular", "hard"] as const) {
+        let s = fightStart(game, { caseId: fight(key), deck: Array.from({ length: 30 }, () => ({ card: card("brace"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty });
+        const took = EIGHT.map(() => {
+          const was = s.run.hp;
+          s = take(s, "endTurn:").state;
+          return was - s.run.hp;
+        });
+        const said = rowsIn(id)[0]![difficulty]!.turns;
+        // A hit on a carriage has its number, and is no part of what she loses while one is there to take it.
+        expect(said.map((t, i) => (t.signs.some((x) => x.sign === "car-hit") ? took[i] : t.takes)), `${id} on ${difficulty}`).toEqual(took);
+        expect(said.map((t) => t.signs.filter((x) => x.tone === "hurts").reduce((n, x) => n + Number(x.n) * (x.times ?? 1), 0)), `${id} on ${difficulty}, its signs`).toEqual(took);
+      }
   });
 
   it("has every line that counts something held here", () => {

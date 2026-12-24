@@ -4,6 +4,8 @@
 //
 // Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train" or "last".
 
+import type { BottleKey } from "./bottles.ts";
+import { BOTTLES, BOTTLE_KEYS } from "./bottles.ts";
 import type { CardId, CaseId, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, enemyId, relicId } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "./cards/index.ts";
@@ -35,6 +37,13 @@ export const card = (key: CardKey): CardId => cardId(key);
 export const CINDER: CardId = cardId("cinder");
 /** An empty boxcar: junk that rides the train from a fight's start (`boxcars`) and is in no deck, hand or pile. */
 export const BOXCAR: CardId = cardId("boxcar");
+/** The bottles a foe hands out for a turn (bottles.ts), in no deck. */
+export type { BottleKey };
+export { BOTTLES, BOTTLE_KEYS };
+export const bottle = (key: BottleKey): CardId => cardId(key);
+
+/** The card a foe becomes that joins her train (mechanics/train/hire.ts): made in a fight and gone with it. */
+export const HIRED = "hired_hand" satisfies CardKey;
 
 /** The starter deck, in order. */
 export const STARTER: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"];

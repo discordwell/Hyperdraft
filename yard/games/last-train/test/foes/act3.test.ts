@@ -32,7 +32,7 @@ describe("Act 3's foes", () => {
     tie_burner: { at: "ahead", hard: ["300", "light:front, drag 1, hit 12, +2", "hit 38, +2", "hit 16, +2"], regular: ["255", "light:front, drag 1, hit 10, +2", "hit 32, +2", "hit 14, +2"] },
     coyote: { at: "aboard", hard: ["140", "board:rear, hit 7, +1", "again", "board:hardest, hit 12, +2", "car:mine 9, +1"], regular: ["119", "board:rear, hit 6, +1", "again", "board:hardest, hit 10, +2", "car:mine 8, +1"] },
     hound: { at: "alongside", hard: ["116", "pack 2", "pack 6, +2", "pack 2, +3"], regular: ["99", "pack 2", "pack 6, +2", "pack 2, +3"] },
-    night_rider: { at: "ahead", hard: ["142", "hit 10, +2", "block 8", "hit 25, +3"], regular: ["121", "hit 9, +2", "block 8", "hit 21, +3"] },
+    night_rider: { at: "ahead", hard: ["142", "hit 10, +2", "block 8, +1", "hit 25, +3"], regular: ["121", "hit 9, +2", "block 8, +1", "hit 21, +3"] },
     night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
     vulture: { at: "alongside", hard: ["118", "block 6", "again", "hit 8x2", "hit 9, +1", "hook:blocker", "hit 28, +2"], regular: ["100", "block 6", "again", "hit 7x2", "hit 8, +1", "hook:blocker", "hit 24, +2"] },
     mail_engine: { at: "alongside", hard: ["168", "hit 10, +1", "hit 30, +1"], regular: ["143", "hit 9, +1", "hit 26, +1"] },
@@ -45,7 +45,7 @@ describe("Act 3's foes", () => {
     her_hook: { at: "alongside", hard: ["70", "hook:rear", "hit 8, +1"], regular: ["60", "hook:rear", "hit 7, +1"] },
     devil: { at: "alongside", hard: ["440", "hit 42, +3", "drag 1", "pull, hit 44, +3", "block 20"], regular: ["330", "hit 29, +3", "drag 1", "pull, hit 31, +3", "block 20"] },
     devil_aboard: { at: "aboard", hard: ["670", "hit 34, +4", "again", "block 20", "kick 32, hit 19x2, +4", "drag 1", "kick 32, hit 33, +4"], regular: ["503", "hit 24, +4", "again", "block 20", "kick 22, hit 13x2, +4", "drag 1", "kick 22, hit 23, +4"] },
-    devil_table: { at: "alongside", hard: ["1000", "serve 16, +3", "car:beside 40, +3", "hit 30, +3"], regular: ["750", "serve 11, +3", "car:beside 28, +3", "hit 21, +3"] },
+    devil_table: { at: "alongside", hard: ["1100", "serve 20, +3", "car:beside 50, +3", "hit 40, +3"], regular: ["825", "serve 14, +3", "car:beside 35, +3", "hit 28, +3"] },
     devil_moon: { at: "alongside", hard: ["1600", "car:rear 14, +3", "hit 24, +3", "hit 36, +3"], regular: ["1200", "car:rear 10, +3", "hit 17, +3", "hit 25, +3"] },
   });
 
@@ -118,7 +118,7 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_hounds", 0, 1, same("6")],
       ["a3_hounds", 0, 2, same("18")],
       ["a3_herd", 0, 2, same("")],
-      ["a3_herd", 0, 3, same("27")],
+      ["a3_herd", 0, 3, same("28")],
       ["a3_herd", 2, 1, same("1 Drag")],
       ["a3_birds", 2, 2, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_mail", 0, 2, same("31")],
@@ -129,8 +129,8 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_devil", 0, 1, same("42; 1 Drag")],
       ["a3_devil", 0, 2, { whole: "takes 1, 47", short: "takes 2, 47", burning: "takes 2, 47", none: "47" }],
       // One place is beside him by then.
-      ["a3_devil_table", 0, 1, same("16")],
-      ["a3_devil_table", 0, 2, { whole: "43 on 1", short: "43", burning: "43", none: "43" }],
+      ["a3_devil_table", 0, 1, same("20")],
+      ["a3_devil_table", 0, 2, { whole: "53 on 1", short: "53", burning: "53", none: "53" }],
       ["a3_devil_moon", 0, 1, { whole: "14 on 5", short: "14 on 2", burning: "14 on 4", none: "14" }],
       ["a3_devil_moon", 0, 2, same("27")],
     ];

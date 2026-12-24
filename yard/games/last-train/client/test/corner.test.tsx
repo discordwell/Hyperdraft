@@ -123,7 +123,9 @@ describe("the act's chart over a page", () => {
     const { store, page } = over(id, DESK, true);
     const map = pageObs(modelOf(store))!.inner.run.map!;
     const ahead = map.stops.filter((s) => s.been === undefined && (map.at === null ? s.row === 0 : map.paths.some(([a, b]) => a === map.at && b === s.id)));
-    expect(ahead.length).toBeGreaterThan(0);
+    // At the act's last stop, where a run may end, there is none.
+    const last = Math.max(...map.stops.map((s) => s.row));
+    if (map.stops.find((s) => s.id === map.at)?.row !== last) expect(ahead.length).toBeGreaterThan(0);
     const lit = (await mounted(page)).of("div").filter((d) => d["data-stop-state"] === "open");
     expect(lit.map((d) => d["data-stop"]).sort()).toEqual(ahead.map((s) => String(s.id)).sort());
   });

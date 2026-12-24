@@ -6,23 +6,25 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
+import { HIRED } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { idleNow } from "../mechanics/train/idle.ts";
 import type { Fight, Named, Ride } from "./helpers/card-fights.ts";
 import { ride } from "./helpers/card-fights.ts";
 import { read, trainIn } from "./helpers/train-fixture.ts";
 
-const KEYS = Object.keys(KINDS) as CardKey[];
+/** The Hired Hand is only ever made by a foe that joined, with that foe's damage on it (hired.ts). */
+const KEYS = (Object.keys(KINDS) as CardKey[]).filter((k) => String(k) !== HIRED);
 const PILE: readonly CardKey[] = Array.from({ length: 6 }, (): CardKey => "brace");
 /** A fight with this card the first of the hand. */
 const holding = (held: Named, o: Ride): Fight => ride({ energy: 9, draw: PILE, ...o, hand: [held, ...(o.hand ?? [])] });
 const said = (f: Fight): string | null => idleNow(f.game, f.s, f.hand[0]! as unknown as CardUid);
 
-/** All there is of a fight but what any play changes: where the card itself is, what it cost, and the count of the plays. */
+/** All there is of a fight but what any play changes: where the card itself is, what it cost, the count of the plays, and which card was played last. */
 function besides(f: Fight, s: GameState): string {
   const { enc, run } = read(s, f.game);
   const { hand, discard, ...piles } = enc.piles;
-  const { turn, fight, ...train } = trainIn(s, f.game);
+  const { turn, fight, plays: _p, ...train } = trainIn(s, f.game);
   const [{ count: _t, cards: _c, ...rest }, { count: _f, used: _u, ...ever }] = [turn, fight];
   const own = f.hand[0]! as unknown as CardUid;
   return JSON.stringify({ hp: run.hp, gold: run.gold, block: enc.player.block, foes: enc.enemies, hand: hand.filter((h) => h.uid !== own), discard: discard.filter((c) => c !== own), piles, train, rest, ever, ash: enc.mech?.["ash"] });

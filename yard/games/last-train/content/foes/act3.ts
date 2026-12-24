@@ -62,10 +62,11 @@ export const ACT3_FOES = {
     cycle: [move("Give Tongue", null, [word("pack", 2)]), move("Go for the Hocks", null, [word("pack", 6)], 2), move("Run with the Pack", null, [word("pack", 2)], 3)],
   },
   // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
-  // no song they hit for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
+  // no song they hit for 66 in two turns, and a run with more than half its health ended there. The song makes them 1
+  // stronger: a turn that does nothing and costs them nothing could be held for ever by Déjà Moo. grown: 98; 11, 13
   night_rider: {
     name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead" }, apart: 0,
-    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)]), move("Lights Out", "club", [hit(25)], 3)],
+    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)], 1), move("Lights Out", "club", [hit(25)], 3)],
   },
   // Nobody need fell it: it is cows. grown: 70
   night_herd: {
@@ -158,10 +159,11 @@ export const ACT3_FOES = {
   },
   // Another way he fights: at dinner on the last carriage of his dining train, on the track beside hers. Only her carriages on
   // the places beside him can hit him, and his dinner hits for each of those places (mechanics/train/foe-words/beside.ts). So
-  // she comes up for his other two moves and falls back for the first, and what hits belongs at the front.
+  // she comes up for his other two moves and falls back for the first, and what hits belongs at the front. At half his health
+  // he drops back along the whole of hers in place of a move: a long train has its day, and his next dinner is three turns off.
   devil_table: {
-    name: "The Devil Himself", role: "boss", hp: 1000, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
-    cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
+    name: "The Devil Himself", role: "boss", hp: 1100, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
+    cycle: [move("Dinner Is Served", null, [word("serve", 20)], 3), move("I'll Have That One", "hook", [onCar(50, "car:beside")], 3), move("Spill the Gravy", "club", [hit(40)], 3)],
   },
   // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
   // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps, for 4 more damage of his a

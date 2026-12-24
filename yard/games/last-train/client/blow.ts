@@ -58,6 +58,8 @@ export const GIVES = { each: 90, leaves: 120, lands: 400, blow: 170 } as const;
 export const DRIVES_MS = 330;
 /** How long after one hatch of the Devil's kitchens the next flies up (rail/diner.ts), in ms at Normal. */
 export const HATCH_MS = 70;
+/** He drops back along her whole train at half his health, in ms at Normal: so long he points at it, and so long his train is on its way. */
+export const DROPS_BACK_MS = { points: 320, drops: 1250 } as const;
 /** How long any other foe's way to the train and his wind-up take, and how long one who throws a rope stands as he threw it, in ms at Normal. */
 export const WINDS_MS = 240;
 export const ROPES_MS = 250;
@@ -86,6 +88,8 @@ export const LAYS_MS = 110;
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
 
+/** When each of Doctor Sulfur's six bottles goes off, ms from his fall on (rail/falls.ts). */
+export const POPS_MS = [260, 380, 500, 620, 740, 860] as const;
 /** The Riverboat Queen calls her bet off at two thirds of her health (rail/pot.ts), at Normal: how long her chips take back over onto her own deck, when she has done laughing and sets the next one down, and when that is over. */
 export const NEW_GAME_MS = { rakes: 480, sets: 1000, all: 1450 } as const;
 /** When the train is into the house, from the cue that sets it going (beats.tsx), ms. */

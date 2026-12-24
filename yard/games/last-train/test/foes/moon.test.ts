@@ -13,7 +13,6 @@ import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { givenBy, playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import { playsNow } from "../../mechanics/train/plays-now.ts";
 import { asNow, foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
-import { dataOf } from "../../mechanics/train/data.ts";
 import { ctxOf, trainIn as trainOf } from "../../mechanics/train/port.ts";
 import { leafOf } from "../../mechanics/train/value.ts";
 import type { FoeData } from "../../mechanics/types.ts";
@@ -320,7 +319,7 @@ describe("each card she keeps is more on his hit", () => {
   it("the players of our counts read it in the hit that comes", () => {
     const read = (n: number): number => {
       const es = encSim({ state: cloneState(hand(1, n)), log: createLog(false), game });
-      return leafOf(es, ctxOf(es, trainOf(es)!).port, dataOf(game)).hits;
+      return leafOf(es, ctxOf(es, trainOf(es)!)).hits;
     };
     expect([0, 1, 4].map(read)).toEqual([0, 1, 4].map((n) => SHADOW + GROWS + n * KEPT));
   });

@@ -3,7 +3,7 @@
 // in, two picks one right after the other"), each on the moment it is seen, and on the ladder asked for with it.
 
 import { expect, it } from "vitest";
-import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { DEFAULT_SETTINGS, type SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { soundsOf } from "../../../../packages/shell/src/audio/pick.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { moments } from "../../../../tools/audio/session.ts";
@@ -25,7 +25,6 @@ import { PATS } from "../skin/motions.ts";
 import { LEANS } from "../skin/pieces.ts";
 
 const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
-const SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 type Heard = SoundAsk & { readonly sound: DelveSound };
 /** Each cue of a Work of a row (which card of the fight on which block), with what is heard in it, in ms from its start. */
@@ -81,7 +80,7 @@ it("stands on the ladder: her quiet acts by a card laid, the thrown-down wall un
   const loud = await moments(AUDIO, {
     laid: [{ sound: "card.laid" }], pats: cs.flatMap((c) => c.heard.filter((a) => a.sound === "pat.stone")), grease: [{ sound: "grease.rubs" }], heavy,
     over: cs.find((c) => c.moves.includes(JOB_DONE))!.heard, two: pair.find((c) => at(c, "hit.foe").length === 2)!.heard, one: pair.find((c) => at(c, "hit.foe").length === 1)!.heard,
-  } as Record<string, readonly SoundAsk[]>, SETTINGS);
+  } as Record<string, readonly SoundAsk[]>, DEFAULT_SETTINGS);
   for (const id of ["pats", "grease"]) expect(Math.abs(loud[id]! - loud["laid"]!), id).toBeLessThan(2.5);
   expect(loud["heavy"]!).toBeGreaterThan(loud["over"]!);
   expect(loud["over"]!).toBeGreaterThan(loud["one"]!);

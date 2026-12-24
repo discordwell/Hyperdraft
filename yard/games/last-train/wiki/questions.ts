@@ -14,8 +14,10 @@ import { FITTINGS } from "../content/fittings.ts";
 import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
+import { BOTTLES } from "../content/bottles.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
+import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { capital, numberWord } from "../mechanics/train/say.ts";
 import { HOOKED } from "./parts.ts";
@@ -44,15 +46,26 @@ const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some
 const TOWN = FOES.company_town.data.town!;
 const BURSTS = FOES.bessemer.data.bursts!;
 const QUEENS = FOES.riverboat_queen.data.bets!;
+/** What Doctor Sulfur hands out: for how many turns each round of it lasts, and what each bottle gives. */
+const SHOW = FOES.medicine_show.data.bottles!;
+const [ENERGY, DRAWS] = [BOTTLES.horsepower.played[0][0].n, BOTTLES.eye_opener.played[0][0].n];
+/** The Block Doctor Sulfur's third act gives him. */
+const ACTS = FOES.medicine_show.cycle.map((m) => m.name);
+const SHOW_CURE = FOES.medicine_show.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "cure" ? [d.n ?? 0] : []))[0]!;
 /** The Cinders it drops into the ash pan itself. */
 const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+/** The number of a foe's word on Regular, and on Hard after it, as its page has both (parts.ts). */
+function onBoth(foe: FoeKey, word: FoeWord): string {
+  const [regular, hard] = [FOES, HARD].map((all) => all[foe].cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === word ? [d.n ?? 0] : []))[0]!);
+  return regular === hard ? `${regular}` : `${regular} (${hard} on Hard)`;
+}
 /** The places beside the Devil's table as the fight starts, and what his dinner hits for each of them. */
 const TABLE = FOES.devil_table.data.beside!.n;
 /** What each card kept adds to a hit of the Devil's in the moon. */
 const MOON = FOES.devil_moon.data.moon!.kept;
-const DINNER = FOES.devil_table.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "serve" ? [d.n ?? 0] : []))[0]!;
+const DINNER = onBoth("devil_table", "serve");
 /** What the Copy Works' other hit begins at, before what its copies give. */
-const COPIES = FOES.copy_works.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "copies" ? [d.n ?? 0] : []))[0]!;
+const COPIES = onBoth("copy_works", "copies");
 /** An act's stops on the map, its boss the last. */
 const STOPS = game.content.map!.rows + 1;
 const JUNK = game.content.cards[game.content.hardJunk]!.name;
@@ -79,7 +92,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:locomotive": [
     { id: "locomotive-hit", q: "Can a foe hit the locomotive?", a: "No. No foe can hit the locomotive or the caboose. A hit lands on a carriage or on you.", also: ["can the engine be destroyed", "can my engine take damage", "does the locomotive have health"] },
-    { id: "locomotive-flame", q: "What is the number by the flame on my locomotive?", a: "The number by the flame is your Heat. Some cards generate Heat and others spend it, and what you don't spend is there next turn.", also: ["what is the fire number on my engine", "what does the number on the engine mean", "what is the flame on my train", "the flame says 6 what is that", "what is the flame"] },
+    { id: "locomotive-flame", q: "What is the number by the flame on my locomotive?", a: "The number by the flame is your Heat. Some cards generate Heat and others spend it, and what you don't spend is there next turn. The flame comes with the first thing in your run that does either.", also: ["what is the fire number on my engine", "what does the number on the engine mean", "what is the flame on my train", "the flame says 6 what is that", "what is the flame"] },
   ],
   "t:carriage": [
     { id: "carriage-gap", q: "Do I have to fill my carriages in order?", a: "No. Couple a card on any empty carriage. An empty one between two others changes nothing: the train goes on to the next card.", also: ["does an empty carriage in the middle matter", "can I leave a gap in my train", "does it matter which carriage I use first", "do I have to fill my flatcars in order"] },
@@ -88,7 +101,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "carriage-most", q: "How many carriages can I have?", a: `${MOST}. Riders bring them until you have that many, and then ${t.pickUpAtCap} money instead. A fitting moves that limit with your train: with ${fit("old_flatcar")} it is ${limitWith("old_flatcar")}, with ${fit("flying_switch")} or ${fit("gravity_yard")} ${limitWith("flying_switch")}.`, also: ["what is the most carriages I can have", "what is the carriage limit", "what is the maximum number of carriages", "how long can my train get", "how many flatcars can I have"] },
     { id: "carriage-few", q: "Why do I have only five carriages?", a: `You start with ${numberWord(t.startFlatcars)}, Buck brings one at the first switch, and each rider from a Pick-up brings one more. ${HOOKED} takes your back one until you beat that foe. Point at your caboose: it says how many you have, and who has one of yours.`, also: ["why do I have only four carriages", "don't I start with five carriages", "why do I have fewer carriages than I should", "I took a rider and have no more carriages than before", "shouldn't I have six carriages"] },
     { id: "carriage-free", q: "Do carriages cost energy each turn?", a: "No. You pay once, when you couple the card. After that it costs no energy, however often it activates.", also: ["do I pay for a carriage every turn", "is a coupled card free after the first turn"] },
-    { id: "carriage-move", q: "Can I move my carriages around?", a: `Yes, with ${card("moove_over")}: drag a carriage to any other place, as often as you like while the card lets you. ${card("coupling_rod")} swaps two of them. No other card moves one. Or take your back carriage off with ${card("cut_loose")}, and couple its card on another one.`, also: ["can I move my wagons", "can I change the order of my carriages", "can I swap two cars"] },
+    { id: "carriage-move", q: "Can I move my carriages around?", a: `Yes, with ${card("moove_over")}: drag a carriage to any other place, as often as you like while the card lets you. Coupled, it has the first one you move each turn activate. ${card("coupling_rod")} swaps two of them. No other card moves one. Or take your back carriage off with ${card("cut_loose")}, and couple its card on another one.`, also: ["can I move my wagons", "can I change the order of my carriages", "can I swap two cars"] },
     { id: "carriage-draw", q: "Can I draw a card while it is a carriage?", a: "No. A coupled card is out of your draw until it leaves the train or the fight ends.", also: ["does a coupled card come back to my hand", "is a carriage still in my deck", "will I draw a card I coupled"] },
     { id: "carriage-worth", q: "When is coupling a card better than playing it?", a: `When it will ride for a while. A ${card("headbutt")} deals ${HEAD.played} played. Coupled, it deals ${HEAD.coupled} as you end your turn and ${HEAD.coupled} in each pass, so by the second pass it has done as much.`, also: ["is it better to play a card or couple it", "is it better to lay or play", "play or couple", "is it better to play or lay a card", "should I lay or play a card"] },
   ],
@@ -99,7 +112,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:couple": [
     { id: "lay-back", q: "Can I take back a card I coupled?", a: "Yes, until you end your turn. Press the card on its carriage, and it is back in your hand with the energy it cost. If you coupled it on a loaded carriage, or have since played a card that counts the cards you coupled, press UNDO instead.", also: ["can I undo laying a card", "I laid the wrong card", "how do I take a card back off a carriage", "how do I take a card back off a flatcar", "can I change my mind after I lay a card"] },
-    { id: "lay-zero", q: "Does a 0-cost card cost anything to couple?", a: `Yes. It costs ${t.layFloor} to couple, though it is free to play.`, also: ["is it free to lay a card that costs 0", "why does my free card cost 1 to couple", "how much does it cost to couple a 0 energy card"] },
+    { id: "lay-zero", q: "Does a 0-cost card cost anything to couple?", a: `Yes. It costs ${t.layFloor} to couple, though it is free to play. Only a card that says "Couple for 0" costs nothing.`, also: ["is it free to lay a card that costs 0", "why does my free card cost 1 to couple", "how much does it cost to couple a 0 energy card"] },
     { id: "lay-now", q: "Does a card I couple do anything before the foes act?", a: "Yes. It activates once when you end your turn, before the foes act.", also: ["does a card I lay do anything this turn", "when does a laid card start working", "does a card work the turn I couple it", "how long until a coupled card activates"] },
     { id: "lay-many", q: "How many cards can I couple at once?", a: "As many as you have energy and empty carriages for.", also: ["how many cards can I lay in one turn", "can I couple more than one card a turn", "can I lay two cards in the same turn"] },
     { id: "lay-order", q: "If I couple two cards, which activates first?", a: "The one nearer the locomotive. They activate from front to back.", also: ["what order do laid cards activate in", "does the order I lay cards in matter"] },
@@ -115,6 +128,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pass-draw", q: "Can I use cards a carriage draws in the pass?", a: "Yes. The pass comes before you play anything, so they are in your hand this turn.", also: ["do carriages draw before my turn", "when does Mail Car draw"] },
   ],
   "t:activate": [
+    { id: "activate-number", q: "What does the number over a carriage mean?", a: "What the carriage does the next time it activates, as your train stands now. It is the hit before a foe's Block takes any of it. A second number, in outline, is what it does the turn after, where that is different. What your foes will really lose is on their health.", also: ["what is the number above my carriage", "how much damage does my carriage do", "what does the outlined number mean", "why are there two numbers over my carriage"] },
     { id: "activate-boarded", q: "Can I activate a carriage a foe is standing on?", a: "No. It does nothing until the foe is beaten, whatever tries to activate it.", also: ["does Double Shift work on a boarded carriage", "can a card activate a carriage with an enemy on it"] },
     { id: "activate-dragged", q: "Can I activate a carriage that Drag is holding?", a: `Yes, once the pass is over. Play ${card("double_shift")} and your back carriage activates, Drag or no Drag.`, also: ["does Drag stop Double Shift", "can a card activate a carriage that is sitting out"] },
     { id: "activate-listens", q: `What happens if I activate a ${card("dining_car")}?`, a: `Nothing happens. ${card("dining_car")} gives energy when you draw your third card, not when it activates. ${card("salvage_crew")} and ${card("dead_mans_switch")} are the same: each waits for what its line names.`, also: ["does Double Shift work on Salvage Crew", "can I set off Dead Man's Switch with Double Shift", "does Double Shift work on Dining Car"] },
@@ -220,7 +234,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
-    { id: "turn-left", q: "What is the second number after a foe's health?", a: "It is the health the foe will have left after your next pass, if you end your turn now. A skull on the foe means it falls before it can act. A skull after its move means it acts first, and then it falls.", also: ["what does the skull on a foe mean", "what is the arrow by a foe's health", "what do the two numbers by a foe's health mean"] },
+    { id: "turn-left", q: "What is the second number after a foe's health?", a: "It is the health the foe will have left after your next pass, if you end your turn now. A skull on the foe means it falls. If its move is gray with a line through it, it falls before it can act.", also: ["what does the skull on a foe mean", "what is the arrow by a foe's health", "what do the two numbers by a foe's health mean"] },
     { id: "turn-last-foe", q: "If my carriages beat the last foe as I end my turn, do foes still act?", a: "No. The fight is won at once.", also: ["can I win at the end of my turn", "does the enemy attack if I kill it at the end of my turn"] },
     { id: "boiler-last-foe", q: `Does ${card("runaway_boiler")} hurt me on the turn my carriages win the fight?`, a: "No. If they beat the last foe as you end your turn, the fight is won before the damage lands.", also: ["do I take boiler damage if I win", "can Runaway Boiler kill me as I win"] },
   ],
@@ -258,7 +272,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- foes -----------------------------------------------------------------------------------------------------------
   "t:intent": [
     { id: "intent-number", q: "What does the number over a foe mean?", a: "The number by an arrow is the damage its next hit will do, before your Block. The number by a fist is Strength it is about to gain.", also: ["what does the number over the enemy mean", "what is the number above a foe", "how much damage will a foe do", "how hard will the enemy hit", "what do the signs over a foe mean"] },
-    { id: "intent-order", q: "How does a foe choose its next move?", a: "It doesn't choose. Every foe has a set order of moves and goes round it again. Hover over the foe, or hold it, to read the order.", also: ["do foes attack at random", "what will the foe do after this", "what will the enemy do next turn", "what is this foe's attack pattern", "how do I know what the enemy will do two turns from now", "do enemies repeat their moves"] },
+    { id: "intent-order", q: "How does a foe choose its next move?", a: "It doesn't choose. Every foe has a set order of moves and goes round it again. Hover over the foe, or hold it, to see its next moves in order, by their signs. Their numbers include the Strength it already has.", also: ["do foes attack at random", "what will the foe do after this", "what will the enemy do next turn", "what is this foe's attack pattern", "how do I know what the enemy will do two turns from now", "do enemies repeat their moves"] },
     { id: "intent-decoy", q: "If I couple a card at the back, does the foe hit that one instead?", a: "Yes, if it is going for your back carriage. A card you couple is on your train before the foes act, so it is the back carriage by then.", also: ["can I change which carriage a foe hits", "how do I protect my back carriage", "can I put something behind my best carriage"] },
     { id: "intent-arrow", q: "What does the arrow pointing at a carriage mean?", a: "The foe goes for a carriage. The one it will hit has the damage on it. If any of the hit gets past your Block, the carriage is destroyed: its card is torn.", also: ["what is the arrow over the carriage", "what does the arrow with a number mean"] },
     { id: "intent-none", q: "What if a foe goes for a carriage and I have none?", a: "The hit lands on you.", also: ["what happens if there is no back carriage", "does the attack miss if I have no carriages"] },
@@ -305,6 +319,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "queen-counts", q: `What counts towards ${theFoe("riverboat_queen")}'s bet?`, a: "All the damage you deal her since her last turn: the pass as your turn starts, the cards you play, and the pass you get from a Highball or Wide open. The health she loses when you meet a bet doesn't count towards the next.", also: ["does Highball count towards her bet", "do my carriages count towards the bet", "what damage counts for the bet"] },
     { id: "queen-miss", q: `Do I have to meet every bet of ${theFoe("riverboat_queen")}?`, a: "No. If you don't, she hits you once for the number she bet, and Block stops that like any other hit. Her next bet is low again. So meet the low ones, and let a high one go when you have the Block for it. Save some Block cards for when she bets on that.", also: ["how do I beat the Riverboat Queen", "what if I can't deal enough damage to the Riverboat Queen", "does Block stop the Riverboat Queen", "should I miss a bet on purpose"] },
   ],
+  "e:medicine_show": [
+    { id: "show-bottle", q: `What are the bottles ${theFoe("medicine_show")} gives me?`, a: `Free cards for this turn only: one a turn, two from turn ${SHOW.turns + 1} and three from turn ${2 * SHOW.turns + 1}. ${BOTTLES.horsepower.name} gives you ${ENERGY} energy, and ${BOTTLES.eye_opener.name} draws ${DRAWS} cards. For each one you drink, he does this turn's act once more.`, also: ["what does Horsepower do", "what does Eye-Opener do", "what is the bottle in my hand", "why did Doctor Sulfur act twice", "why does he hit me twice"] },
+    { id: "show-left", q: "What happens to a bottle I don't drink?", a: `${theFoe("medicine_show")} drinks it after his act and has 1 more Strength for the rest of the fight. Then it is gone: it goes to none of your piles.`, also: ["why does Doctor Sulfur get stronger", "what does the bottle over Doctor Sulfur mean", "what if I leave the bottle", "where did my bottle go"] },
+    { id: "show-which", q: "Which bottles should I drink?", a: `Look at his act first. As ${ACTS[0]} a bottle costs you one more big hit, and as ${ACTS[1]} three small ones, each with all the Strength he has. As ${ACTS[2]} he doesn't hit you, but gets ${SHOW_CURE} more Block. Drink when you can block that or do without the damage, and drink them all when they let you beat him this turn.`, also: ["how do I beat Doctor Sulfur", "should I drink the bottle", "is it better to leave the bottle", "when do I drink Doctor Sulfur's bottles"] },
+    { id: "show-keep", q: "Can I couple a bottle, or keep it for later?", a: "No. A bottle is played this turn or it is his. Nothing brings one back to your hand.", also: ["why can't I couple a bottle", "can I keep Horsepower", "can I put a bottle on my train"] },
+  ],
   "t:model": [
     { id: "model-win", q: `Do I have to beat the models to beat ${theFoe("company_town")}?`, a: `No. When ${theFoe("company_town")} falls, its models go with it. Only the house it throws has to be beaten or run into.`, also: ["can I ignore the models", "should I kill the models or the town"] },
     { id: "model-reach", q: `How do I hit ${theFoe("company_town")} past its models?`, a: "Play cards at it. A card reaches past the models, and so does a hit on every foe. Your carriages' other hits land on a model while one stands.", also: ["my train keeps hitting the models", "why won't my carriages hit the Town", "how do I beat the Company Town", "how do I beat the Town"] },
@@ -327,8 +347,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:devil_table": [
     { id: "table-reach", q: "Which of my carriages can hit the Devil at his table?", a: `The front ones, as many as the number on his sign of two wagons says. The fight starts with ${TABLE}. A carriage further back does all it does but its hit, and pays nothing for that. Cards you play reach him from anywhere, and so does a carriage as it burns up.`, also: ["why does my carriage not hit the Devil", "what do the two wagons on the Devil mean", "what does the number on the Devil's table mean", "why does my Steam Hammer not hit the Devil"] },
     { id: "table-more", q: "How do I bring more carriages beside him?", a: "Highball. Each one brings up one more, and that one hits in the same pass. One made by a card counts too. A turn without a Highball drops one back, but never the first.", also: ["how do I get closer to the Devil's table", "how do I reach the Devil with my back carriages", "why did a carriage drop back"] },
-    { id: "table-dinner", q: "When should I let him pull ahead?", a: `On turns 1, 4 and 7, when his dinner is served. It hits you for ${DINNER} for each of your places beside him, an empty one too, and his Strength once. On his other turns being near costs you nothing more.`, also: ["how do I beat the Devil at his table", "why does his dinner hit so hard", "should I Highball against the Devil at his table", "do empty carriages count for his dinner"] },
-    { id: "table-fork", q: "Which carriage does he put his fork in?", a: "The one on the last of your places beside him, on turns 2, 5 and 8. Your lever moves which one that is. With nobody on that place he hits you.", also: ["what is the carriage at his table", "how do I save the carriage at his table", "what does I'll Have That One do"] },
+    { id: "table-dinner", q: "When should I let him pull ahead?", a: `On a turn when his dinner is served: turn 1, and every third turn after that. It hits you for ${DINNER} for each of your places beside him, an empty one too, and his Strength once. On his other turns being near costs you nothing more.`, also: ["how do I beat the Devil at his table", "why does his dinner hit so hard", "should I Highball against the Devil at his table", "do empty carriages count for his dinner"] },
+    { id: "table-fork", q: "Which carriage does he put his fork in?", a: "The one on the last of your places beside him, on the turn after his dinner. Your lever moves which one that is. With nobody on that place he hits you.", also: ["what is the carriage at his table", "how do I save the carriage at his table", "what does I'll Have That One do"] },
+    { id: "table-half", q: "What does the Devil do at half his health?", a: "If he is at half his health or less when his turn comes, he doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him. He does it once in a fight. His fork comes next, then the gravy, and his next dinner is three turns later. So bring him to half on a turn when his dinner is served, and that dinner never comes.", also: ["what does the mark on the Devil's health bar mean", "why did the Devil not attack", "why are all my carriages beside the Devil", "what does I'll Have the Lot do", "when is the Devil's next dinner"] },
   ],
   "e:devil_moon": [
     { id: "moon-dark", q: "Why does nothing hurt the Devil?", a: "The moon behind him is dark, and nothing you do can hurt him until it is lit. It is dark on turn 1 and every third turn after that. The turn after a dark one it is half full and your hits count as they are, and the next it is full and they count double.", also: ["why is my damage 0 against the Devil", "why can't I hit the Devil in the Moon", "what does the moon on the Devil mean", "what does x0 on the Devil mean", "what does x2 on the Devil mean"] },
@@ -394,6 +415,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:ash_blanket": [
     { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
+  ],
+  "c:deja_moo": [
+    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
+    { id: "moo-played", q: `Does ${card("deja_moo")} count as playing a card?`, a: `No. Nothing that waits for you to play a card hears it, and the card itself stays where it is. A ${card("holy_cow")} it does uses up that card's once a fight.`, also: ["does Déjà Moo set off Trip Hammer", "does Déjà Moo cost energy"] },
+    { id: "moo-foe", q: `What does a foe do once ${card("deja_moo")} is over?`, a: "It goes on with the move that would have come next.", also: ["does Déjà Moo skip the foe's next move", "does a foe lose its turn to Déjà Moo"] },
+  ],
+  "c:youre_hired": [
+    { id: "hired-who", q: `Which foes join my train with ${card("youre_hired")}?`, a: "One that falls while the number over it is damage it is about to do. A foe about to do anything else just falls, and so does one that has had its turn.", also: ["why did the foe not join my train", "can I hire a boss", "does You're Hired work on every foe"] },
+    { id: "hired-number", q: "How much does a hired foe deal?", a: "The damage he was about to do you, all his hits added up, each time his carriage activates. That number stays the same for the fight, and he leaves your train after it.", also: ["does a hired foe stay in my deck", "do I keep a hired foe", "what does a Hired Hand do"] },
+    { id: "hired-full", q: "What if I hire a foe and every carriage is full?", a: "He goes to your hand as a card, and you can play it or couple it for its cost.", also: ["where does a hired foe go", "why is there a Hired Hand in my hand"] },
+  ],
+  "c:look_no_hooves": [
+    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Only those your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
+    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Take its carriage off your train, or let a foe destroy it. From your next turn you draw a hand and make one pass, as before.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

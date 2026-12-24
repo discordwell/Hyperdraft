@@ -39,6 +39,10 @@ describe("the tools", () => {
       says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage; # to a Flagged foe.",
       plus: "Play: Deal # damage and Flag the foe for # turns. Couple: Deal # damage; # to a Flagged foe.",
     },
+    deja_moo: {
+      says: "Play: Gain # Block. What a foe does this turn, it does again next turn. Couple: Each turn it does the Play line of the last card you played.",
+      plus: "Play: Gain # Block. What a foe does this turn, it does again for the next two turns. Couple: Each turn it does the Play lines of the last two cards you played.",
+    },
     rattle_the_rails: {
       says: "Play: Gain # Block and Rattle a foe for # turn. Couple: Rattle the foe your train aims at for # turn.",
       plus: "Play: Gain # Block and Rattle a foe for # turns. Couple: Rattle every foe for # turn.",
@@ -48,8 +52,8 @@ describe("the tools", () => {
     cow_pie: { says: "Play: Deal # damage and Rattle the foe for # turn. Couple for #: The foes' first hit each turn deals # less." },
     full_freight: { says: "Play: Deal # damage; # if every carriage is loaded. Couple: Deal # damage; # if every carriage is loaded." },
     milk_it: {
-      says: "Play: The next card you couple this turn does its Play line too. Couple for #: The first card you couple each turn does its Play line too.",
-      plus: "Play: The next two cards you couple this turn do their Play lines too. Couple for #: The first two cards you couple each turn do their Play lines too.",
+      says: "Play: The next card you couple this turn does its Play line too. Couple for #: Each card you couple does its Play line too.",
+      plus: "Play: The next two cards you couple this turn do their Play lines too. Couple for #: Each card you couple does its Play line too.",
     },
     axle_grease: {
       says: "Play: The next two cards you couple this turn cost nothing. Couple for #: The first card you couple each turn costs nothing.",
@@ -63,6 +67,8 @@ describe("the tools", () => {
       plus: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy and draw a card. Every foe gains # Strength.",
     },
     train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
+    youre_hired: { says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow each time it activates. Couple: Deal # damage. Every foe that falls about to hit joins your train." },
+    hired_hand: { says: "Play or couple: Deal damage equal to the blow this foe had for you.", plus: "Play for #, or couple for #: Deal damage equal to the blow this foe had for you." },
     tune_up: {
       says: "Play: Upgrade your two front carriages for this fight and draw a card. Couple: The carriages on either side work as if upgraded.",
       plus: "Play: Upgrade your three front carriages for this fight and draw a card. Couple: Every other carriage works as if upgraded.",

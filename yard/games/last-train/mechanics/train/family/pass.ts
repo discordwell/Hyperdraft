@@ -256,7 +256,7 @@ export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "carry" | "copy" | "drag",
   "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
-  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips" | "carriesOn"
+  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips" | "carriesOn"
 > = {
   acts: {
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
@@ -428,6 +428,7 @@ export const PASS: Family<
     alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)}, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
     // It pays where a foe climbs aboard, in about a fight of three.
     worksBoarded: { stack: "any", says: () => alone("carriages with a foe aboard activate all the same"), worth: () => ONE_MORE / 3 },
+    startPasses: { stack: "most", says: (a) => alone(`each turn starts with ${numberWord(a.n)} passes`), worth: (a) => 3 * ONE_MORE * (a.n - 1) },
     morePasses: { stack: "add", says: (a) => alone(`your Highballs activate your train ${times(a.n + 1)}, not once`), worth: (a) => a.n * ONE_MORE },
     mirror: { stack: "add", says: mirrorSays, worth: (a) => a.n * ONE_MORE },
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },

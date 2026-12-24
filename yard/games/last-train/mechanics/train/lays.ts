@@ -27,13 +27,15 @@ import { at, countsOf } from "../types.ts";
 import type { ActAt } from "./acts.ts";
 import { doesPlayLine } from "./acts.ts";
 import { stand } from "./couple.ts";
+import { isBottle } from "./foe-words/bottles.ts";
 import { changePlaces, setOff } from "./family/pass.ts";
+import { layPriceOf } from "./data.ts";
 import { settleFoes } from "./foes.ts";
 import type { Held } from "./holds.ts";
 import { giveBack, held, holding, holdsNow, stays, useUp, usesLeft } from "./holds.ts";
 import { isEmpty } from "./places.ts";
-import { newChain } from "./run.ts";
-import { dataOfCard, isBoxcar } from "./side.ts";
+import { newChain, sitsOut } from "./run.ts";
+import { dataOfCard, isBoxcar, sideOf } from "./side.ts";
 import { flatcarOf } from "./who.ts";
 import { doneAsPlayed } from "./cards.ts";
 
@@ -89,11 +91,16 @@ function backForNothing(ctx: TrainCtx, card: number): boolean {
 }
 
 /**
- * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing for one
- * that came back for nothing, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
- * before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
+ * What laying this card costs now: its own price for it, or the cost printed on it and never under `layFloor` (a Cinder's,
+ * too), or nothing for one that came back for nothing, or while a `freeLays` has a use left. `nth`: how many lays that take a
+ * use of that are made before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
  */
-export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
+export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : printedLay(ctx, card));
+
+function printedLay(ctx: TrainCtx, card: number): number {
+  const c = dataOfCard(ctx, card);
+  return layPriceOf(c?.data ?? null, c?.tier ?? 0, ctx.port.cost(card), ctx.t);
+}
 
 /** What making these lays costs, one after the other: one over a loaded carriage takes with it what that carriage laid for nothing. */
 export function laysCost(ctx: TrainCtx, lays: readonly Lay[]): number {
@@ -154,6 +161,7 @@ const flatcars = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriage
 /** Why a card cannot be laid there now, whatever it costs, or null. `moved`: it is laid on another carriage, and need not be in the hand. */
 export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false): string | null {
   if (!moved && !ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
+  if (isBottle(ctx, l.card)) return `${name(l.card)} is a bottle, and can't be coupled: play it, or leave it`;
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && isBoxcar(ctx, on)) return `a boxcar is on carriage ${l.flatcar}, and holds no card: couple ${name(l.card)} on an empty carriage`;
@@ -243,8 +251,17 @@ export function moveProblem(ctx: TrainCtx, m: Lay, name: Namer): string | null {
   return on !== undefined && isBoxcar(ctx, on) ? `a boxcar is on carriage ${m.flatcar}, and stays where it is` : null;
 }
 
-/** Whether a carriage moved now activates: where a rule says so, for one of a turn, whatever says it. */
-const activatesMoved = (ctx: TrainCtx) => (ctx.s.turn.moved === true ? undefined : held(ctx, "moves").find((h) => h.rule.activate === true));
+/** The rule that has this carriage activate once it is moved, one of the first so many of a turn; undefined where none does, or it has done so this turn. */
+function activatesMoved(ctx: TrainCtx, card: number): Held<"moves"> | undefined {
+  const did = ctx.s.turn.movers ?? [];
+  return did.includes(card) ? undefined : held(ctx, "moves").find((h) => (h.rule.activate ?? 0) > did.length);
+}
+
+/** Whether this carriage activates if it is moved now: a rule says so, and it can. */
+export function wouldActivate(ctx: TrainCtx, card: number): boolean {
+  const from = flatcarOf(ctx, card);
+  return from !== null && sideOf(ctx, card) !== null && !sitsOut(ctx, from, "hand") && activatesMoved(ctx, card) !== undefined;
+}
 
 /** Who lets her move them, as one who sets a carriage off: a coupled card, one played, or a fitting. */
 function whoLets({ key, card, flatcar, lasting }: Held<"moves">): ActAt {
@@ -263,27 +280,28 @@ export function moveCarriage(ctx: TrainCtx, m: Lay): void {
   changePlaces(ctx, from, m.flatcar);
   s.laid = s.laid.map((l) => (l.flatcar === m.flatcar ? { ...l, flatcar: from } : l));
   port.emit("moved", from, m);
-  const rule = activatesMoved(ctx);
-  s.turn.moved ??= false;
+  const rule = activatesMoved(ctx, m.card);
+  s.turn.movers ??= [];
   if (rule === undefined) return;
   const before = s.turn.acted[String(m.card)] ?? 0;
-  s.turn.moved = true;
   setOff(ctx, { at: whoLets(rule), chain: newChain("hand"), about: null, dealt: 0, took: 0 }, [m.card], 1);
-  if ((s.turn.acted[String(m.card)] ?? 0) === before) s.turn.moved = false;
+  if ((s.turn.acted[String(m.card)] ?? 0) > before) s.turn.movers.push(m.card);
   settleFoes(ctx);
 }
 
 /**
- * The moves worth making, until one has been made this turn: they are free and without number, and a player that takes
- * whatever is listed would move for ever (aim.ts `aimMenu` is so too). Off and onto each place a foe is going for, and
- * every carriage to the two ends of the train.
+ * The moves worth making: they are free and without number, and a player that takes whatever is listed would move for ever
+ * (aim.ts `aimMenu` is so too). So once one has been made this turn only those are left that have the carriage activate,
+ * for each of them is one of so many. Off and onto each place a foe is going for, and every carriage to the two ends of the
+ * train.
  */
 export function moveMenu(ctx: TrainCtx): string[] {
   const { s, port } = ctx;
-  if (s.turn.moved !== undefined || !holdsNow(ctx, "moves")) return [];
+  if (!holdsNow(ctx, "moves")) return [];
   const named = new Set(port.foes().flatMap((f) => port.names(f.uid)));
   const out: string[] = [];
   for (const [k, card] of Object.entries(s.cars)) {
+    if (s.turn.movers !== undefined && !wouldActivate(ctx, card)) continue;
     for (let flatcar = 1; flatcar <= s.flatcars; flatcar++) {
       const worth = named.has(Number(k)) || named.has(flatcar) || flatcar === 1 || flatcar === s.flatcars;
       if (worth && moveProblem(ctx, { card, flatcar }, () => "") === null) out.push(movePayload({ card, flatcar }));
@@ -379,7 +397,7 @@ export function swapMenu(ctx: TrainCtx): string[] {
  * the first free flatcar and on the last. Any other card is laid as well with the end of the turn, which lists it.
  */
 export function layMenu(ctx: TrainCtx): string[] {
-  const hand = ctx.port.hand();
+  const hand = ctx.port.hand().filter((h) => !isBottle(ctx, h.uid));
   const readers = hand.filter((h) => countsLays(ctx, h.uid));
   if (readers.length === 0) return [];
   const free = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);

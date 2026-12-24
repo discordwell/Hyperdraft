@@ -109,6 +109,36 @@ export function movesAgain(ctx: TrainCtx, foe: number): boolean {
   return true;
 }
 
+/** A foe will do again what it does this turn, on its next n turns (language.ts `again`): kept until it has made its moves. */
+export function doesAgain(ctx: TrainCtx, foe: number, n: number): void {
+  const again = (ctx.s.again ??= {});
+  again[String(foe)] = Math.max(again[String(foe)] ?? 0, n);
+  ctx.port.emit("again", n, { foe });
+}
+
+/** A foe begins the move it shows: from here on it has had its turn. */
+export function beginsMove(ctx: TrainCtx, foe: number): void {
+  const move = ctx.port.move(foe);
+  if (move !== null) ((ctx.s.turn.moves ??= {})[String(foe)] ??= []).push(move);
+}
+
+/**
+ * Every foe has acted, and none shows yet what is next: each that is to do its moves again has them before it, all of the
+ * turn's in their order. Regression (the order for the card, 2026-12-24): put before the Devil as he made the first of his
+ * two moves, a Ride held was made twice in the same turn, 84 damage. One that has made none keeps the word until it has.
+ */
+export function movesHeld(ctx: TrainCtx): void {
+  const { s, port } = ctx;
+  if (s.again === undefined) return;
+  const foes = port.foes();
+  for (const [foe, n] of Object.entries(s.again)) {
+    const moves = s.turn.moves?.[foe];
+    if (moves !== undefined) port.showsNext(Number(foe), moves, n);
+    if (moves !== undefined || !foes.some((f) => String(f.uid) === foe)) delete s.again[foe];
+  }
+  if (Object.keys(s.again).length === 0) delete s.again;
+}
+
 /** Whether what was thrown is on its way or on the line. */
 export const thrownStands = (ctx: TrainCtx): boolean => ctx.s.thrown !== undefined && ctx.port.foes().some((f) => f.uid === ctx.s.thrown!.foe);
 

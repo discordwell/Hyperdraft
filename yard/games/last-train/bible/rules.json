@@ -13,7 +13,7 @@
     {
       "id": "train.lay",
       "by": "train",
-      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1. Until you end your turn you can take a card you coupled back.",
+      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1 unless the card says so. Until you end your turn you can take a card you coupled back.",
       "kind": "exact",
       "examples": [
         "play-or-lay",

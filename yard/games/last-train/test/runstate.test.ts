@@ -75,9 +75,9 @@ describe("the train in the run", () => {
     expect(fightFlatcars({ ...t, backCar: "none" }, { ...fresh, backCar: "taken" }, [])).toBe(fresh.flatcars);
   });
 
-  it("carries the carriages out of a fight as they were, and nothing the fight built", () => {
+  it("carries the carriages out of a fight as they were, that Heat is something to it, and nothing the fight built", () => {
     const s = fightOf("first", SECTION_9, { run: (r) => ({ ...r, flatcars: 6 }) });
-    expect(trainRunOf(win(s))).toEqual({ ...fresh, flatcars: 6 });
+    expect(trainRunOf(win(s))).toEqual({ ...fresh, flatcars: 6, heat: true });
   });
 });
 
@@ -217,12 +217,12 @@ describe("fork F6: the hook's cards after the fight", () => {
     expect(withFlatcar.r.flatcars).toBe(t.startFlatcars - 1);
   });
 
-  it("is the module's close: the run's train is what `run.close` returns", () => {
+  it("is the module's close: the run's train is what `run.close` returns, but for the Heat it had something to do with", () => {
     const s = fightOf("first", SECTION_9);
     const es = read(s);
     const st = es.enc.mech!["train"] as unknown as TrainState;
     es.enc.outcome = "victory";
     const close = (f: NonNullable<NonNullable<typeof train.run>["close"]>): unknown => f({ ...structuredClone({ enc: es.enc, run: es.run }), game: es.game, log: es.log, closed: true } as never, structuredClone(st) as never, trainRunOf(s) as never);
-    expect(close(train.run!.close!)).toEqual(close(trainRunClose as never));
+    expect(close(train.run!.close!)).toEqual({ ...(close(trainRunClose as never) as TrainRun), heat: true });
   });
 });

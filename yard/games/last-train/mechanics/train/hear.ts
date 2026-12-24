@@ -12,13 +12,14 @@ import type { Act, Hears, Lasting, Listen, TrainCtx } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
 import type { ActAt, Doing } from "./acts.ts";
 import { doActs, holdsTrue } from "./acts.ts";
+import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
 import { newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
-/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. */
-export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1 };
+/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. */
+export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell };
 
 /** Which time this is that it has happened, from the turn's start and from the fight's. */
 export type Nth = { readonly turn: number; readonly fight: number };

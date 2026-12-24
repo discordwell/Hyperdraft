@@ -15,11 +15,12 @@ import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
+import { asText } from "../../theme/text.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useNamePx } from "../plate/PlateParts.tsx";
+import { useNameLeast } from "../plate/PlateParts.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
@@ -372,7 +373,7 @@ export type NamesOnFace = "under" | "after";
  * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
 function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
-  const title = useGlyphTitle(props.name), namePx = useNamePx();
+  const title = useGlyphTitle(props.name), least = useNameLeast();
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (props.labels === null) return glyph;
   if (props.labels === "after")
@@ -387,7 +388,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${Math.max(NAME_PX, namePx(0))}px)`, whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${asText(Math.max(NAME_PX, least))})`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>
@@ -410,7 +411,8 @@ export function RulesText(props: RulesProps) {
       {now.map((s, i) => (
         <div key={i} data-side={i}>
           <span data-side-name="">
-            <PlainRules {...props} text={s.name} />
+            {/* A part whose own cost is another says what it was, as the words under it do; a cost it only now has to say is none. */}
+            <SaidRules {...props} text={s.name} was={props.inPlace === true && sameWords(before?.[i]?.name, s.name) ? before?.[i]?.name : undefined} />
           </span>
           <span style={{ fontSize: 0 }}>{s.mark}</span>
           <SaidRules {...props} text={s.text.trimEnd()} was={before === null ? props.was : before[i]?.text.trimEnd()} />
@@ -421,6 +423,9 @@ export function RulesText(props: RulesProps) {
     </>
   );
 }
+
+/** Whether two names of a part are the same words, their numbers aside. */
+const sameWords = (was: string | undefined, now: string): boolean => was?.replace(/\d+/g, "#") === now.replace(/\d+/g, "#");
 
 type RulesProps = { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean; /** `was` is the same card as it prints itself (`CardFace.was`'s `now`). */ readonly now?: boolean | undefined };
 

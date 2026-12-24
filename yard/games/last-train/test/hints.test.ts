@@ -56,6 +56,12 @@ const big = (k: FoeKey): readonly number[] => {
 const after = (turns: readonly number[]): readonly number[] => turns.map((t) => t + 1);
 const before = (turns: readonly number[]): readonly number[] => turns.map((t) => t - 1);
 
+/** How many bottles Doctor Sulfur hands out on a turn. */
+const bottlesOn = (turn: number): number => {
+  const { rounds, turns } = (FOES.medicine_show.data as { readonly bottles: { readonly rounds: readonly (readonly string[])[]; readonly turns: number } }).bottles;
+  return rounds[Math.min(rounds.length - 1, Math.floor((turn - 1) / turns))]!.length;
+};
+
 /** "On turns 2, 4 and 6", as a line says it. */
 const NAMED = /turns? \d+(?:(?:, | and | to | or )\d+)*/g;
 const numbers = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number);
@@ -89,7 +95,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   drover: [after(when("drover", word("drag")))],
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],
-  devil_table: [when("devil_table", word("serve"))],
+  medicine_show: [TURNS.filter((t) => bottlesOn(t) === 2)],
 };
 
 /** What else a line says of a foe that its row can hold, on both difficulties. */
@@ -389,13 +395,19 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect([s.end().hand.length, s.end().end().hand.length]).toEqual([8, 10]);
     expect(taken(s, 2)[1]).toBeGreaterThan(taken(s, 1)[0]!);
   },
-  gravy_train: () => {
-    const played = (hand: readonly Held[], first: boolean): readonly number[] => {
-      const s = first ? scene({ cars: ["gravy_train"], hand, energy: 3 }).play("brace") : scene({ cars: ["gravy_train"], hand, energy: 3 });
-      const next = s.play("round_trip");
-      return [next.energy - s.energy, next.hand.length - (s.hand.length - 1)];
-    };
-    expect([played(["brace", "round_trip"], true), played(["round_trip"], false)]).toEqual([[1, 4], [-1, 4]]);
+  deja_moo: () => {
+    const s = scene({ cars: ["deja_moo"], hand: ["cowlossus"] }).play("cowlossus");
+    const hit = 200 - s.foes[0]!;
+    expect([hit > 30, 200 - s.end().foes[0]!, s.end().energy]).toEqual([true, 2 * hit, 3]);
+  },
+  youre_hired: () => {
+    const s = scene({ hand: ["youre_hired", "double_shift"], foes: [hits(9, 10), idle()] }).play("youre_hired").lay("double_shift", 2).end();
+    // As he joins, as the Double Shift couples behind him, and twice in the pass.
+    expect(s.foes[1]).toBe(200 - 4 * 9);
+  },
+  look_no_hooves: () => {
+    const drawn = (cars: readonly Held[]): number => scene({ cars }).end().hand.length;
+    expect([drawn(["look_no_hooves", "headbutt"]), drawn(["look_no_hooves", "headbutt", "perpetual_mootion"])]).toEqual([0, 6]);
   },
   return_ticket: () => {
     const once = scene({ hand: ["return_ticket", "steam_hammer"], heat: 10, energy: 3 }).play("return_ticket").play("steam_hammer");

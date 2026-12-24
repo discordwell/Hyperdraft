@@ -165,6 +165,13 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     if (drawn.sure) expect(`${where}: draws ${d.drew.n}, full ${d.drew.full}`).toBe(`${where}: draws ${drawn.n}, full ${drawn.full}`);
     else expect(d.drew.n, `${where}: draws at least ${drawn.n}`).toBeGreaterThanOrEqual(drawn.n);
   }
+  const all = flat(d.events);
+  const trains = (ev: string, from = 0) => all.slice(from).flatMap((e) => (e.e === "mech" && e.by === TRAIN && e.ev === ev ? [e] : []));
+  if (sure) expect(`${where}: hires ${trains("hire").map((e) => `${e.about!.foe} for ${e.n}`)}`).toBe(`${where}: hires ${a.hires.map((h) => `${h.foe} for ${h.blow}`).slice(-trains("hire").length || a.hires.length)}`);
+  if (sure && d.heat !== null && !d.won && !d.falls) {
+    const from = all.findIndex((e) => e.e === "turnStarted");
+    expect(`${where}: starts with ${trains("run", from).length} passes, no hand ${trains("noHand", from).length}`).toBe(`${where}: starts with ${a.starts.passes} passes, no hand ${a.starts.hand ? 0 : 1}`);
+  }
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
     if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);

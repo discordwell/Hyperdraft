@@ -30,7 +30,7 @@ const ONE_COLUMN = 7;
 const AHEAD = 0.9;
 
 /** What a typed line finds; null while it says nothing to look for. */
-export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>): Results | null {
+export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>, reasons: LitPage["reasons"] = []): Results | null {
   const found = find(w.index(), line);
   if (found === null) return null;
   // An answer about what is still ahead waits with it, and so does a sign of it.
@@ -40,7 +40,9 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
   const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => (h.exact || open(h.doc.to) ? h : { ...h, sum: h.sum * AHEAD })).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
   const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => open(a.ask.on)) });
-  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: shown.asks.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
+  // Of what was asked before, that comes first which has its reason on the page now.
+  const known = new Set(reasons.map((r) => r.ask)), byReason = [...shown.asks].sort((a, b) => Number(b.exact) - Number(a.exact) || Number(known.has(b.ask.id)) - Number(known.has(a.ask.id)));
+  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: byReason.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
   const rest = shown.groups.map((g): Part => ({
     head: headOf(w, g.section),
     asked: false,
@@ -57,9 +59,9 @@ export const leadsTo = (r: Result): string => (r.ask === undefined ? r.to : aske
 export const askedAt = (a: Ask): string => `${pathOf(a.on)}?ask=${a.id}`;
 
 /** What the line finds; for the root, which gives the frame to all others. */
-export function useResults(line: string, frame: Frame): Results | null {
+export function useResults(line: string, frame: Frame, reasons: LitPage["reasons"]): Results | null {
   const { w, reached } = frame, { opened } = useReading();
-  return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened)), [w, line, reached, opened]);
+  return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened, reasons)), [w, line, reached, opened, reasons]);
 }
 
 export function Found(props: { readonly found: Results | null; readonly chosen: number; readonly lit: LitPage; readonly line: string; readonly more?: (line: string) => ReactNode }) {
@@ -145,14 +147,26 @@ function Tries() {
   );
 }
 
-/** A question with its answer, what it is about drawn under it, and the way there. */
+/** A question with its answer, before it what the page has to say to it now, what it is about drawn under it, and the way there. */
 export function Answered(props: { readonly ask: Ask; readonly lit: LitPage }) {
   const { w } = useFrame();
   const { ask, lit } = props;
-  const x = w.at.get(ask.on);
+  const x = w.at.get(ask.on), now = (lit.reasons ?? []).filter((r) => r.ask === ask.id);
   return (
     <>
       <h2>{ask.q}</h2>
+      {now.length > 0 && (
+        <ul className="wk-reasons">
+          {now.map((r) => (
+            <li key={r.says}>
+              <em>Now</em>
+              <span>
+                <Txt text={r.says} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="wk-answer">
         <Txt text={ask.a} />
       </p>

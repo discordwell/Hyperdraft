@@ -28,6 +28,7 @@ import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
+import type { TextSize } from "./theme/text.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
@@ -38,7 +39,7 @@ import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
-export type { RunKept, RunSaid };
+export type { RunKept, RunSaid, TextSize };
 export type { DesignBox, FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
@@ -287,6 +288,8 @@ export type Settings = {
   readonly motion: MotionSetting;
   /** Label mode: each glyph's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /** How large the words stand (theme/text.ts). */
+  readonly text: TextSize;
   /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
@@ -298,7 +301,7 @@ export type Settings = {
   readonly effects: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
+export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, text: "normal", record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
@@ -1189,6 +1192,12 @@ export type StageFigure = {
    */
   readonly climbs?: { readonly over: readonly Point[]; readonly after: number; readonly leap: number };
   /**
+   * How one on wheels comes to the new place it has in this scene, where that is a move to be watched and no mere shunt: it
+   * sets out so long `after` the scene, and is on its way `ms` (ms at Normal). Its plate and its signs go with it as ever.
+   * Absent: at once, in the time a shunt takes.
+   */
+  readonly rolls?: { readonly after: number; readonly ms: number };
+  /**
    * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
    * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
    * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.
@@ -1423,7 +1432,8 @@ export type StageTable = {
   readonly bleeds?: true;
   /**
    * The pages the stage stands on (`Views.stage` is asked for a scene on each), one stage across all of them, so what
-   * moves on it goes on moving from page to page. Absent: the fight alone.
+   * moves on it goes on moving from page to page. Absent: the fight alone. None (`[]`): a game that draws its fights in its
+   * own page and says so, for which no stage is fetched: 170 KB of canvas had the line before such a game's own pictures (2026-12-24).
    */
   readonly pages?: readonly PageKind[];
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
@@ -1708,7 +1718,7 @@ export type IntentChip = {
   readonly page?: string;
   /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */
   readonly idle?: true;
-  /** It will miss: a line goes through it. */
+  /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
 };
 
