@@ -567,6 +567,32 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0.3, dur: 0.2, type: "lowpass", freq: 900, to: 260, q: 0.8, attack: 0.001, peak: 0.8 });
     for (const [at, f, a] of [[0.3, 760, 0.8], [0.322, 1080, 0.6]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: a }, { f: f * 2.4, decay: 0.035, amp: a * 0.5 }, { f: f * 4.1, decay: 0.02, amp: a * 0.3 }]);
   }),
+  // SCP-939 looks for him by ear (2026-12-24, as asked: "a creature that lives by hearing must be heard itself"): both its
+  // ears go round three times, thin dry skin through the air, low and then higher, and snap taut where each turn ends (skin/foe-acts.ts `SEARCHES`).
+  "hunts.listens": fx(1420, -6.5, (s) => {
+    for (const [at, dur, f] of [[0, 0.24, 620], [0.3, 0.42, 860], [0.8, 0.42, 700]] as const) {
+      s.chain(s.noise(at, dur), s.filter("bandpass", f, 1.3, { to: f * 1.9, at, until: at + dur }), s.swell(at, dur * 0.55, dur * 0.1, dur * 0.35, 0.7));
+      s.grains({ at: at + 0.02, span: dur * 0.85, count: Math.round(dur * 46), dur: [0.004, 0.011], freq: [f * 1.6, f * 3.4], q: 4, db: [-15, -6], accel: 0.7 });
+      s.burst({ at: at + dur, dur: 0.05, type: "lowpass", freq: s.vary(1500, 0.06), to: 420, q: 1, attack: 0.001, peak: 0.85 });
+      s.tone({ type: "triangle", freq: s.vary(f * 0.42, 0.04), to: f * 0.26, at: at + dur, dur: 0.07, attack: 0.001, peak: 0.6 });
+    }
+  }),
+  // It goes down for its leap: its claws take hold, two and two, a breath is drawn in through all its teeth, and it is off the floor (0.4 s on) and in the air.
+  "hunts.leaps": fx(980, -8, (s) => {
+    for (const at of [0, 0.024, 0.1, 0.122]) s.burst({ at, dur: 0.011, type: "bandpass", freq: s.vary(3100, 0.1), q: 2.5, attack: 0.0004, peak: 0.8 });
+    s.chain(s.noise(0.05, 0.34), s.filter("bandpass", 1500, 1.8, { to: 4200, at: 0.05, until: 0.38 }), s.swell(0.05, 0.27, 0.03, 0.04, 0.6));
+    growl(s, 0.08, 0.32, 105, 0.6);
+    scrape(s, 0.4, 0.07, 3600, 2300, 0.9);
+    thump(s, 0.4, 120, 0.09, 0.8);
+    s.burst({ at: 0.44, dur: 0.5, type: "bandpass", freq: 330, to: 980, q: 1.1, attack: 0.2, peak: 0.5 });
+  }),
+  // It is back: its front feet, its hind feet with its weight on them, its claws sliding to a stop, and it blows out through its nose.
+  "hunts.lands": fx(520, -4, (s) => {
+    for (const [at, w, f] of [[0, 0.6, 1900], [0.04, 0.5, 2100], [0.13, 0.8, 1500], [0.16, 0.7, 1600]] as const) s.footfall(at, w, f);
+    thump(s, 0.13, 82, 0.12, 0.8);
+    scrape(s, 0.17, 0.13, 3300, 1900, 0.4);
+    s.burst({ at: 0.33, dur: 0.15, type: "bandpass", freq: 780, to: 380, q: 1.4, attack: 0.02, peak: 0.55 });
+  }),
 
   // ---- The door, and a thing caged
   // He slams the door: steel on steel, a boom in the frame, and the latch.
