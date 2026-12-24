@@ -95,6 +95,8 @@ export type Heard = {
   readonly run: { readonly step: number; readonly last: boolean } | null;
   /** The wall's part of a blow was heard as the blow landed. */
   readonly walled: boolean;
+  /** What the hardest blow takes that a wind-up of this cue is for, her walls' part with it; none where it is not known. */
+  readonly comes?: number | undefined;
   /** Its blow is the Gas Toad's breath. */
   readonly breathes?: boolean;
   /** With motion off nobody winds up. */
@@ -119,8 +121,11 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
 /** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
 function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: number | null): readonly Ask[] {
   const foe = h.foe(b.who);
+  // A boss's follows the size of its blow (2026-12-24, as asked): it was one sound for a blow of 3 and of 30, as low as the
+  // blow itself, and covered every small one.
+  const gain = loud(h.comes ?? 20);
   // The Adder hisses, as it rears up and before it bites.
-  if (foe === "delve_adder") return [ask("wind.breath", { after: Math.max(0, (stays ?? 460) - 330), rate: 1.8 })];
+  if (foe === "delve_adder") return [ask("wind.breath", { after: Math.max(0, (stays ?? 460) - 330), rate: 1.8, gain })];
   if (b.hits <= 0) return [];
   // What is in the hole behind her reaches out once the foe before her has struck, and is heard as its arm comes out (it was heard under that foe's blow).
   if (b.who === IN_HOLE) return [ask("wind.arm", { after: HOLE_LANDS - ARM_OUT })];
@@ -130,7 +135,7 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
   if (snaps) return [ask(body === "stone" || body === "boss" ? "wind.stone" : body === "shell" ? "wind.shell" : b.swing === "bite" ? "wind.snarl" : "wind.arm", { rate: 1.7 })];
   // The Gas Toad draws its breath, and it is out as it reaches her (2026-12-24).
   if (h.breathes === true) return [ask("wind.breath", { after: Math.max(0, Math.round((stays ?? 460) - PEAK["wind.breath"] / BREATH_RATE)), rate: BREATH_RATE, gain: 2 })];
-  if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]) })];
+  if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]), gain })];
   const heavy = b.weight === "heavy" ? { rate: 0.82 } : {};
   if (b.swing === "bite") return [ask(body === "shell" ? "wind.shell" : body === "stone" ? "wind.stone" : "wind.snarl", { after: goes * 60, ...heavy })];
   return [ask(body === "stone" ? "wind.stone" : body === "shell" ? "wind.shell" : "wind.arm", { after: goes * (b.weight === "heavy" ? 180 : 90), ...heavy })];

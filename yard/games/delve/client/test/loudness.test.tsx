@@ -104,6 +104,17 @@ it("lets every boss fall as loud as the loudest blow of a boss, and no more than
   }
 });
 
+// Regression (every boss's blows measured, 2026-12-24): a boss wound up for a blow of 3 as loud as for one of 30, in the same
+// low band, so his small blows were not heard for it.
+it("winds a boss up under his blow, however small that is", async () => {
+  const at: Heard = { event: null, foe: () => "delve_badger", lands: "edge", after: 0, run: null, walled: false, off: false }, sizes = [3, 6, 9, 15, 30];
+  const winds = (foe: string, n: number) => heard([{ beat: "attack", who: "foe:1", at: ["hero"], hits: 1, swing: "bite", weight: "boss" }], { ...at, foe: () => foe, comes: n });
+  const loud = await moments(AUDIO, Object.fromEntries(sizes.flatMap((n) => [
+    [`blow ${n}`, heard([{ beat: "hit", who: "hero", amount: n, blocked: false, by: "boss" }], at)], [`wind ${n}`, winds("delve_badger", n)], [`hiss ${n}`, winds("delve_adder", n)],
+  ])) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const n of sizes) for (const by of ["wind", "hiss"]) expect(loud[`blow ${n}`]! - loud[`${by} ${n}`]!, `${by} ${n}`).toBeGreaterThan(2);
+});
+
 // 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a
 // second it falls in, the first knock and the ones after it, and if that needs the bed to step back for a moment, let it".
 it("lets the knock on the title be heard: 6 dB over the music it falls on, which steps back under it and comes again", async () => {
