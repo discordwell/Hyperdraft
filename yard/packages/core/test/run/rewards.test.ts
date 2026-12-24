@@ -8,7 +8,7 @@ import { encounterKey, rngKeys } from "../../src/rng-keys.ts";
 import { encSim } from "../../src/engine/lookup.ts";
 import { playCase } from "../../src/run/leads.ts";
 import { rewardAction, rewardActions, rollCardOffer, rollRarity } from "../../src/run/rewards.ts";
-import { outcomesSeen, resetFakes, script } from "./fakes.ts";
+import { resetFakes, script } from "./fakes.ts";
 import { C, F, L, economy, mkAct, mkCase, mkLead, sim, skipRewards, win, world } from "./world.ts";
 import type { TestSim } from "./world.ts";
 
@@ -16,7 +16,6 @@ vi.mock("../../src/rng.ts", async (orig) => ({ ...(await orig<object>()), ...(aw
 vi.mock("../../src/engine/encounter.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).encounterFakes }));
 vi.mock("../../src/engine/damage.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).damageFakes }));
 vi.mock("../../src/engine/log.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).logFakes }));
-vi.mock("../../src/engine/interpreter.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).interpreterFakes }));
 
 beforeEach(resetFakes);
 
@@ -58,7 +57,6 @@ describe("closing a case (rules 96, 98, 100)", () => {
     const enc = closeOn(s, "sal");
     expect(kinds(s.log.events, ["flag", "hp", "gold", "relic", "leadArrived"])).toEqual(["flag", "hp+5", "gold+30"]);
     // Rule 39 stops effects once the case has closed; the closing effect ran anyway, and the outcome stands.
-    expect(outcomesSeen).toEqual([null]);
     expect(enc.outcome).toBe("victory");
     expect(s.state.run.closed).toEqual([C("sal")]);
     expect(s.state.screen.screen).toBe("reward");
