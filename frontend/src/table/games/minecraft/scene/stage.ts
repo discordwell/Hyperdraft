@@ -7,7 +7,7 @@ import type { Fig } from './folk.js';
 import { lightsOf, poseOf } from './folk.js';
 import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
-import { BED_MS, COMING_MS, TOSS_MS } from '../board';
+import { BED_MS, COMING_MS, LAST_MS, TOSS_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import { extentOf, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
@@ -62,6 +62,8 @@ interface Live {
   let?: { at: P3; size: number; t: number; ms: number; /** Thrown: so high over the straight way, turning over as it flies, and what it looks like until it is there. */ thrown?: { high: number; fig: Fig } };
   /** The last of its lives is gone, or its player's is: it falls and lies there. */
   down?: number;
+  /** The colour of its wound is seen in the picture of the contact and no longer. */
+  brief?: boolean;
   /** Its player has won: since when it jumps for joy. */
   cheers?: number;
   /** The match is over and it is who won it: since when it goes to the front of the land, and how it stands there. */
@@ -232,8 +234,8 @@ export class Stage {
   onReady: (() => void) | null = null;
   /** One of the largest comes and is seen close, here on the page, for so long, ms. */
   onClose: ((x: number, y: number, ms: number, yours: boolean) => void) | null = null;
-  /** The world goes up close to a point of the page within so many ms, and stays there. */
-  onNear: ((x: number, y: number, ms: number) => void) | null = null;
+  /** The world goes up close to a point of the page within so many ms, by so much of the closest there is, and stays there. */
+  onNear: ((x: number, y: number, ms: number, much?: number) => void) | null = null;
   /** And goes back. */
   onFar: (() => void) | null = null;
   /** A figure is not where it stands but so many pixels off it: carried, or gone out to strike. What hangs over it goes with it. */
@@ -602,21 +604,35 @@ export class Stage {
     this.wake(900 + after);
   }
 
-  /** The last blow of the match has fallen on it: the picture stands, it goes over and lies there, those who fought for it
-   * drop after it, one by one, and the others jump. */
-  fell(id: string, its: string[], others: string[]) {
+  /** The last blow of the match has fallen on it: what it struck off flies, the whole world stands still with that in the air, and as it goes on
+   * the fallen one goes over and lies there, those who fought for it drop after it, one by one, and the others jump. `ms`: how long the board waits for it. */
+  fell(id: string, its: string[], others: string[], ms: number) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = this.now();
-    l.down = t + LAST_HOLD;
+    const t = this.now(), whole = LAST_MS.flies + LAST_MS.still + LAST_MS.falls, flies = (ms * LAST_MS.flies) / whole, quiet = calm();
+    l.down = t + (quiet ? LAST_HOLD : flies + 30);
+    l.brief = !quiet;
     l.dir = this.wayOf;
     const from = ([x, , z]: P3) => Math.hypot(x - l.a.at[0], z - l.a.at[2]);
     const all = (ids: string[]) => ids.flatMap((k) => (k === id ? [] : this.live.get(k) ?? [])).sort((a, b) => from(a.a.at) - from(b.a.at));
-    all(its).forEach((k, i) => { k.down = t + LAST_HOLD + 260 + i * 80; k.dir = this.wayOf; });
-    all(others).forEach((k, i) => { k.cheers = t + LAST_HOLD + 420 + hash(i, 41) * 160; });
-    this.jolts.push({ t, by: 1 });
-    this.flashes.push({ at: [l.a.at[0], l.a.at[1] + 0.5, l.a.at[2] + 0.1], born: t, lasts: 420, r: 2.1, col: [1, 0.93, 0.8], a: 1 });
-    this.dust(l.a.at, t + LAST_HOLD + 520, 1);
+    all(its).forEach((k, i) => { k.down = l.down! + 260 + i * 80; k.dir = this.wayOf; });
+    all(others).forEach((k, i) => { k.cheers = l.down! + 420 + hash(i, 41) * 160; });
+    this.jolts.push({ t, by: 1.1 });
+    for (const f of this.flashes) f.lasts = Math.min(f.lasts, Math.max(1, t + flies - f.born)); // nothing glares in the stillness
+    this.flashes.push({ at: [l.a.at[0], l.a.at[1] + 0.5, l.a.at[2] + 0.1], born: t, lasts: quiet ? 420 : flies, r: 2.1, col: [1, 0.93, 0.8], a: 1 });
+    if (!quiet) {
+      const [x, z] = this.wayOf;
+      const phone = this.places?.phone, ring = phone ? 0.55 : 0.2; // there it flies towards the eye, and must not hide them
+      coloursOf(l.a.fig, phone ? 16 : 30).forEach((hex, i) => { // of what they were made of, on the way the blow went
+        const a = hash(i, 81) * 6.28, out = 0.3 + hash(i, 82) * 0.7, large = i % 4 === 0;
+        this.bits.push({
+          at: [l.a.at[0] + Math.cos(a) * ring, l.a.at[1] + 0.45 + hash(i, 83) * 0.7, l.a.at[2] + Math.sin(a) * ring], v: [(x * 1.6 + Math.cos(a)) * 2.6 * out, 1.4 + hash(i, 84) * 4.4, (z * 1.6 + Math.sin(a) * 0.7) * 2.6 * out],
+          born: t, lasts: 620 + hash(i, 85) * 320, size: ((large ? 1.6 : 0.7) + hash(i, 86) * 0.7) * (phone ? 0.6 : 1), fig: chip(hex), spin: 420 * (hash(i, 87) - 0.3), falls: 13,
+        });
+      });
+      this.hush = { from: performance.now() + flies, ms: (ms * LAST_MS.still) / whole };
+    }
+    this.dust(l.a.at, l.down + 480, 1.2);
     this.wake(3400);
   }
 
@@ -646,6 +662,14 @@ export class Stage {
   /** Something is about to happen there that everybody should see: the world goes up close to it. */
   near(at: P3, ms: number) {
     if (this.places && !calm()) this.onNear?.(...this.places.cam.project([at[0], at[1] + 0.3, at[2]]), ms);
+  }
+
+  /** The same of somebody who falls for good: where they stand, and where the blow comes down if that is elsewhere (`spot`), then from less close. */
+  nears(id: string, ms: number, spot?: P3) {
+    const at = this.live.get(id)?.a.at;
+    if (!at || !this.places || calm()) return;
+    const mid: P3 = spot ? mix(at, spot, 0.28) : at; // more to where they will lie: over the hand
+    this.onNear?.(...this.places.cam.project([mid[0], mid[1] + 0.55, mid[2]]), ms, spot ? 0.68 : 0.95);
   }
 
   /** A Bed breaks, and nobody wakes in it any more: its pieces fly, the whole world stands still with them in the air, and as it goes
@@ -948,7 +972,7 @@ export class Stage {
       l.yaw = yaw;
       const since = t - l.hurt;
       const swells = l.act?.blow === 'blast' && (t - l.act.at >= l.act.hits || Math.floor((t - l.act.at) / 60) % 2);
-      const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
+      const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : l.brief ? 30 : 240);
       const flash = swells ? BRIGHT(0.6) : since < 0 || sore <= 0 ? undefined : a.as === 'thing' ? BRIGHT(0.32 * sore) : SORE((0.5 + l.force * 0.35) * sore);
       if (since >= 0 && since < HOLD + GIVES && !quiet) { // the picture stands for a moment, and then it gives way
         const k = Math.max(0, (since - HOLD) / GIVES);

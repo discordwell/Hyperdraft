@@ -237,7 +237,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
   const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
-  const turned = inside.map((b) => hold(cardIn(b.beat), b.board));
+  const turned = inside.map((b) => hold(cardIn(b.beat), b.board, !b.beat.glance));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
   // The beats. What strikes at you and what comes of it have their time; the third draw does not.

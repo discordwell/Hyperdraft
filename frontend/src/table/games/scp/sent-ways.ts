@@ -3,7 +3,7 @@
 import { played } from '../../beats';
 import type { Beat, Step } from '../../types';
 import { known, placeNumber, placesOf, type Scp } from './types';
-import { beat as told } from './words';
+import { beat as told, onCurtain } from './words';
 
 export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; place: number; i: number } | { what: 'draw' | 'coin'; n: number };
 
@@ -45,7 +45,7 @@ function outOfCell(all: Raw[], at: number): { out: number; now: Raw; nth: number
  *  comes down again, and what either side has from it is seen in the house. The heat a monster leaves behind runs out of its empty cell. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
   const all = step.beats as unknown as Raw[], at = all.indexOf(raw as Raw), heats = outOfCell(all, at), own = told(heats?.now ?? raw, board, step);
-  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what))) {
+  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what) && !onCurtain(b, all, step.board))) {
     const lasts = own.lasts! + GOES[raw.what === 'open' ? board.you.side : 'thieves']; // behind the shutters there was nobody
     return { ...own, lasts, holds: own.lasts! / lasts };
   }
