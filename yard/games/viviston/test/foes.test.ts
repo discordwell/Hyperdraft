@@ -13,7 +13,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
-  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -29,8 +29,8 @@ function deeds(s: State, turns: number): ReadonlySet<string> {
   const done = new Set<string>();
   for (let i = 0; i < turns && s.over === null; i++) {
     const now = (events(s, "end") as readonly Json[]).flatMap((e) => deed(e as Seen) ?? []);
-    // The wound of a ship that goes off, and its going, are one thing with that.
-    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now) done.add(d);
+    // The wound of a ship that goes off, and its going, are one thing with that; and so is what a ship gets out of the fruit it takes.
+    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now.includes("drinks") ? now.filter((x) => x !== "mend") : now) done.add(d);
     s = end(s);
   }
   return done;

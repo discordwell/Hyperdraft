@@ -23,15 +23,15 @@ type Way = { readonly light: "shadow" | "cold" | "strips" | "ranks" | "niches" |
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
-/** The Muster (asked for so, 2026-12-23): one great dark ship slides in over her tail, is there, and hangs still for as long as one takes it for one ship. Then it comes apart: the first of three falls off it, and the others so long after each other. */
-const MUSTER = { sets: 0.2, there: 1.45, parts: 1.95, apart: 0.24, falls: 0.5 } as const;
+/** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of four falls off it, the others so long after each other; and what is left goes back behind the row. */
+const MUSTER = { sets: 0.2, there: 1.45, opens: 2.2, parts: 2.45, apart: 0.2, falls: 0.5 } as const;
 /** The Capstan throws its hook first (asked for so, 2026-12-23): that is in her after so long, and jerks her; then the ship comes in along its chain. */
 const CASTS = { flies: 0.35, bites: 0.62 } as const;
 /** Appeal: when it is heard, and its wall stands so long after that; when each of its niches is light, as its ship is heard behind it (client/sound/appeal.ts), and how long that takes; and when the first ship comes out. */
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
   capstan: { light: "none", comes: 1.15, heard: 1.15, stiff: false, over: 1.15 + Math.PI / GIVES },
-  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 2 * MUSTER.apart + MUSTER.falls },
+  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
@@ -77,9 +77,9 @@ export class Entry {
   casts(now: number): number { return this.kind === "capstan" ? share((this.t(now) - CASTS.flies) / (CASTS.bites - CASTS.flies)) ** 1.6 : 1; }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
-  /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0, and how many of them have fallen off it. Null: it is one ship. */
-  ranked(now: number): { readonly off: number; readonly gone: number } | null {
-    if (this.way.light !== "ranks") return null; const t = this.t(now), q = share((t - MUSTER.sets) / (MUSTER.there - MUSTER.sets)); return { off: (1 - q) ** 2.6, gone: Math.max(0, Math.floor((t - MUSTER.parts) / MUSTER.apart) + 1) };
+  /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0; how far its seams are open; and how many of them have fallen off it. Null: it is one ship. */
+  ranked(now: number): { readonly off: number; readonly open: number; readonly gone: number } | null {
+    if (this.way.light !== "ranks") return null; const t = this.t(now), q = share((t - MUSTER.sets) / (MUSTER.there - MUSTER.sets)); return { off: (1 - q) ** 2.6, open: ease((t - MUSTER.opens) / (MUSTER.parts - MUSTER.opens)), gone: Math.max(0, Math.floor((t - MUSTER.parts) / MUSTER.apart) + 1) };
   }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
   off(id: string, rides: boolean, now: number): number | null {
