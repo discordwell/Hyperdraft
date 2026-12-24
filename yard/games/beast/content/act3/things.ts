@@ -362,8 +362,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
   // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
   // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
+  // His nerve is the chains': at 210 the test player put off shutting him in the first time here too.
   gate_fire: {
-    name: "The Doorman and the Fire", role: "boss", nerve: 210, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
+    name: "The Doorman and the Fire", role: "boss", nerve: 140, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [windsFor("Stoke the Fire", FIRE), FIRE],
     traits: [HUNDRED_DAYS_ON.gate_fire],
     rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
