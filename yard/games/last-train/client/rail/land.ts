@@ -6,7 +6,7 @@ import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
+import { TROLLEY_DECK, gaitOf, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
@@ -551,22 +551,23 @@ export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
 function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
-  let empty = Number.POSITIVE_INFINITY;
+  /** The land's way as somebody last rolled on it. */
+  let left: number | null = null;
   return (g: Going): number => {
     const under = trackUnder(g);
     const rolls = Number.isFinite(under);
-    empty = rolls ? 0 : empty + g.dt;
-    // Regression (a film with the motion off, 2026-12-24): it was gone in one frame from under a boss's wreck.
-    const wanted = rolls || (g.page === "fight" && (g.falls || (g.moving && empty < TROLLEY_GOES)));
-    // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
-    // it fades after that.
+    // It lies still under wheels that dip at its joints.
     if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
+    left = rolls ? g.way : g.page === "fight" ? left : null;
+    const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
+    // It is there as long as the last one's empty trolley is on the page (handcar.ts), and goes on by as it fades after that.
+    // Regression (a film with the motion off, 2026-12-24): it was gone in one frame from under a boss's wreck.
+    const wanted = rolls || (g.page === "fight" && (g.falls || (g.moving && left !== null && (g.way - left) * k < g.view.right - g.view.left)));
     // Laid under a car as it comes, it is there where it lies.
     alpha += ((wanted ? .9 : 0) - alpha) * (g.moving && g.unlaid === 0 ? Math.min(1, g.dt / 180) : 1);
     track.mesh.alpha = alpha;
     track.mesh.visible = alpha > .004;
     if (!track.mesh.visible) return 0;
-    const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
     const blur = Math.min(3.2, 1.2 * g.rush + Math.log2(1 + g.speed * Math.max(16.67, g.dt) / 7));
     track.draw(g, y - k, track.height * k, k, middle(g) / k - g.way, blur, 0, false, g.unlaid);
     return y;

@@ -21,7 +21,8 @@ const RUN_DOWN = 700;
 const SET_OFF_MS = 3200;
 /** To come to a halt beside what she stops at, and to gather way again. */
 const HALT = { stops: STOPS_MS, starts: 1300 } as const;
-/** The hardest she pulls, by a highball's pace. */
+/** The pull a won fight ends on, and the hardest she pulls, by a highball's pace: no quicker than a turn's run. */
+const EASES = RUN / HARD;
 const STRAINS = 2.4;
 /** Whatever she was at, once her brakes are on she stands well before this many ms. */
 const STANDS_BY = 4000;
@@ -80,13 +81,16 @@ export class Travel {
   }
 
   /**
-   * One pull, and no longer: she stands after it, or goes on as she did. Where she comes to a stand the pull is as hard as
-   * it takes to bring her `least` farther, px at scale 1, within so many ms or by the time she stands, and no harder than
-   * `STRAINS`. Regression (films, 2026-12-24): it was reckoned by her stand alone, and at Fast a boss's wreck still stood
-   * behind what he paid as that rolled in.
+   * One pull, and no longer: she stands after it, or goes on as she did. Where she has a wreck to leave behind her the pull
+   * is as hard as it takes to bring her `least` farther, px at scale 1, within so many ms or by the time she stands, and no
+   * harder than `STRAINS`. Regression (films, 2026-12-24): it was reckoned by her stand alone, and at Fast a boss's wreck
+   * still stood behind what he paid as that rolled in. With nothing to leave behind she eases off at a run. Regression (the
+   * look at the won fight, 2026-12-24): she put on a highball's speed first, and who fell last lay in the grass and shot
+   * 550 px along with it.
    */
   pulls(least = 0, within = STANDS_BY): void {
     this.turn("hard");
+    this.pull = least > 0 ? 1 : EASES;
     this.until = this.height = this.clock + WINS;
     if (!this.halted) return;
     const far = this.goes(within);
@@ -98,6 +102,11 @@ export class Travel {
   /** How much farther she goes until she stands, as things are now: 0 once she does. */
   get toRest(): number {
     return this.halted ? this.goes(STANDS_BY) : 0;
+  }
+
+  /** How much farther she will have to go so many ms from now. */
+  toRestIn(ms: number): number {
+    return Math.max(0, this.toRest - this.goes(ms));
   }
 
   /** How much farther she goes in `within` ms, as things are now. */

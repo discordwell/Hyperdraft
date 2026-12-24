@@ -26,6 +26,7 @@ import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
 import { Arrival } from "./arrival.ts";
 import { goesOff } from "./blast.ts";
+import { Funnels } from "./funnels.ts";
 import { Bearing } from "./bearing.ts";
 import type { Copied } from "./copies.ts";
 import { Copies } from "./copies.ts";
@@ -65,6 +66,7 @@ import { rings, shoot } from "./shots.ts";
 import { Show } from "./show.ts";
 import { Signs } from "./signs.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
+import { Skid } from "./skid.ts";
 import { makeSmoke } from "./smoke.ts";
 import { stands as itStands } from "./stands.ts";
 import { toLanding } from "./strides.ts";
@@ -160,6 +162,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const diner = new Diner(outlines, marks);
   const bearing = new Bearing();
   const arrival = new Arrival(atlas);
+  const funnels = new Funnels(atlas);
   const drives = new Drives(marks);
   const show = new Show(marks);
   const signs = new Signs();
@@ -168,8 +171,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const lash = new Lashes();
   const river = new River();
   const pot = new Pot(outlines);
-  back.addChild(land.back, river.back, lamp.back, light.root, field.back, under.root, falls.back, copies.back, diner.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, copies.front, falls.front, river.front, diner.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, downs.root, marks.root, lamp.front, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  back.addChild(land.back, river.back, lamp.back, light.root, field.back, under.root, falls.back, downs.back, copies.back, diner.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  front.addChild(field.front, copies.front, falls.front, river.front, diner.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, downs.root, marks.root, lamp.front, land.front, smoke.front, funnels.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds, what lies on its rake. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container; readonly pot: Container }>();
 
@@ -199,19 +202,25 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** How a vehicle of the train is placed in it: the engine 0, each flatcar its number, the caboose after them. */
   const place = (id: FigureId): number | null => (id === FIG.engine ? 0 : id === FIG.caboose ? running.flatcars + 1 : flatcarOfFigure(id));
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
-  /** The one who fell and lies on this page (`StageFigure.lies`): how far off it went down, how far the ground had to go by then, and the train's way as she came to a stand. */
-  let fell: { readonly who: FigureId; readonly way: number; readonly far: number; rests: number | null } | null = null;
-  /** It goes by with the ground it fell on, and comes to rest as the train does. */
+  /** The one who fell and lies on this page (`StageFigure.lies`): how he comes to his stand, and the train's way as she came to hers. */
+  let fell: { readonly who: FigureId; skid: Skid | null; rests: number | null } | null = null;
+  /** How far the ground at `f`'s row goes by for one px of her way. */
+  const groundBy = (f: StageFigure): number => goesBy(f.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
+  /** He comes to lie on the ground he fell on, comes to rest with it as the train does, and goes with it as she goes on. */
   const lying = (f: StageFigure): Carry => {
-    const as = { dy: 0, turn: 0, breathes: false, value: 1 } as const;
-    if (fell === null || fell.who !== f.id) return { ...as, dx: 0 };
-    const by = goesBy(f.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
-    const left = travel.toRest * by;
-    if (left === 0) fell.rests ??= travel.way;
+    const as = { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 } as const;
+    if (fell === null || fell.who !== f.id) return as;
+    const by = groundBy(f);
     if (fell.rests !== null) return { ...as, dx: (travel.way - fell.rests) * by, brought: 1 };
-    // Where the ground has farther to go than it lies off, it keeps up until its own piece of it comes.
-    const of = fell.way > 0 && fell.way < fell.far ? fell.way : fell.far;
-    return { ...as, dx: 0, brought: 1 - Math.min(1, left / of) };
+    const falls = where(f.id)?.falls;
+    if (fell.skid === null) {
+      if (falls === undefined || stage < falls.at) return as;
+      fell.skid = new Skid(f.feet.x - falls.x);
+    }
+    const left = travel.toRest * by;
+    fell.skid.step(stage, falls ?? { at: stage, lands: stage }, left, (ms) => travel.toRestIn(ms) * by);
+    if (left === 0 && fell.skid.down) fell.rests = travel.way;
+    return { ...as, dx: -fell.skid.off, brought: 1 };
   };
   const carryOf = (f: StageFigure): Carry | null => {
     if (f.kind === "down") return lying(f);
@@ -575,10 +584,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       let falling = false;
       if (down === undefined) fell = null;
       else if (fell?.who !== down.id) {
-        const at = now ? null : figure(down.id);
-        const far = travel.toRest * goesBy(down.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
-        falling = at !== null;
-        fell = { who: down.id, way: at === null ? 0 : down.feet.x - at.x, far, rests: far === 0 ? travel.way : null };
+        falling = !now && figure(down.id) !== null;
+        fell = { who: down.id, skid: null, rests: falling && travel.toRest > 0 ? null : travel.way };
       }
       const lain = downs.place(down?.lies === undefined ? null : down, falling, at.t);
       const engine = s.figures.find((f) => f.id === FIG.engine);
@@ -593,6 +600,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.clear();
         bearing.clear();
         arrival.clear();
+        funnels.clear();
         falls.clear();
         copies.clear();
         diner.clear();
@@ -737,6 +745,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       arrival.clear();
       falls.snap();
       downs.snap();
+      if (fell !== null && fell.rests === null) (fell.skid ??= new Skid(0)).snap();
       lamp.snap();
       river.snap();
       house.snap();
@@ -852,6 +861,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // He stands in the sky: nothing of the ground's is stirred up under him.
       smoke.draw(running.moon === undefined ? going : { ...going, standing: going.standing.filter((s) => !lamp.has(s.id)) });
       arrival.draw(going, view.height, stage, boat);
+      funnels.draw(going, boat, boat !== null && arrival.comes(boat.id, stage));
       falls.draw(going, stage);
       copies.draw(going, stage, copies.of === null ? null : figure(copies.of), copies.of !== null && moving && arrival.comes(copies.of, stage));
       diner.draw(going, stage, diner.of === null ? null : figure(diner.of));
@@ -899,7 +909,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x, struck: bearing.scratched(who) } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
-        if (figure?.kind === "down") downs.draw(figure, root, layer, at.w, where(who)?.y ?? root.y, stage, moving);
+        if (figure?.kind === "down") downs.draw(figure, root, layer, at, where(who)?.y ?? root.y, fell?.skid ?? null, stage, moving);
         const since = thrown.get(who);
         if (since !== undefined && moving) falls.start(who, at.art, "comes", since, railNow());
         thrown.delete(who);
@@ -956,6 +966,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       under.destroy();
       pass.destroy();
       arrival.destroy();
+      funnels.destroy();
       falls.destroy();
       downs.destroy();
       lamp.destroy();

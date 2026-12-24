@@ -19,6 +19,7 @@ import type { Comer } from "../arrival.ts";
 import { CASTS_FROM, SETTLES_MS } from "../arrival.ts";
 import { reachOf } from "../reach.ts";
 import { DRAW } from "../skin.tsx";
+import { MOUTHS } from "./funnels.ts";
 import type { Going, Standing } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
@@ -83,11 +84,10 @@ function left(how: Comer, v: number): number {
 const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
 /**
  * The bank before the Riverboat Queen is her own (a player's look, 2026-12-24: it stood over the caboose, and her two
- * funnels gave none): out of them as they come onto the page, one after the other and up into it, thick and then thinner
- * until she is level. Where each funnel's mouth is in her picture, shares of its width from her feet and of its height over
- * them; how many puffs, from when to when, shares of her way; and how long one lasts.
+ * funnels gave none): out of them as they come onto the page (funnels.ts `MOUTHS`), one after the other and up into it,
+ * thick and then thinner until she is level. How many puffs, from when to when, shares of her way; and how long one lasts.
  */
-const FUNNELS = { at: [[0.0094, 0.79], [0.0802, 0.79]], puffs: 44, from: 0.54, to: 1, lasts: 0.27 } as const;
+const FUNNELS = { puffs: 44, from: 0.54, to: 1, lasts: 0.27 } as const;
 /**
  * How far along the dust of a rider or a wagon is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
  * of him, and in with him behind his horse. Regression (films, 2026-12-24): it stood in one place for two seconds.
@@ -200,7 +200,7 @@ export class Arrival {
       const born = FUNNELS.from + (FUNNELS.to - FUNNELS.from) * (i / FUNNELS.puffs) ** 1.3;
       const u = (v - born) / FUNNELS.lasts;
       if (u <= 0 || u >= 1) continue;
-      const [mouth, a] = [FUNNELS.at[i % 2]!, seed(i + 1093)];
+      const [mouth, a] = [MOUTHS[i % 2]!, seed(i + 1093)];
       const w = height * (0.06 + 0.15 * u ** 0.8 + 0.02 * a);
       const x = boat.x + mouth[0] * boat.w + (left(on.how, born) - now) * on.far * (1 - (1 - u) ** 3) + 0.27 * height * u ** 1.4;
       const y = boat.y - mouth[1] * boat.h - 0.3 * w - 0.27 * height * (1 - (1 - u) ** 1.7);

@@ -391,6 +391,8 @@ export const LANDS_ON = {
     s.grains({ at: 0.01, span: 0.16, count: 9, dur: [0.008, 0.026], freq: [1300, 3400], q: 2, db: [-19, -9] });
     push(p, 0.18, 150, 70, 0.09, 0.42);
     crunch(p, 0.18, 0.08, 900, 260, 0.4);
+    // The turf he goes on through (client/rail/skid.ts).
+    crunch(s, 0.05, 0.36, 760, 220, 0.34);
   }),
   // A machine on its roof: her plates, and what is loose in her.
   "lands.iron": fx(900, -2, (s) => {
@@ -402,6 +404,14 @@ export const LANDS_ON = {
     push(p, 0.18, 140, 66, 0.1, 0.45);
     struck(p, { at: 0.18, f: 318, peak: 0.42, ring: 0.16, dull: 0.9 });
     for (let i = 0, at = 0.3; i < 4; at += 0.075 + 0.03 * i, i++) struck(s, { at: s.vary(at, 0.05), f: s.between(560, 1300), peak: 0.26 * 0.75 ** i, ring: 0.07, modes: BAR, dull: 0.9 });
+  }, 2),
+  // A fence post falls on its foot and then all its length: two knocks of green wood, and it rocks once.
+  "lands.post": fx(460, -6, (s) => {
+    for (const [at, f, k] of [[0, 246, 1], [0.085, 318, 0.8], [0.23, 290, 0.3]] as const) {
+      push(s, at, 190, 96, 0.06, 0.6 * k);
+      knock(s, at, 620, 0.8 * k, 0.014);
+      s.modal(at, [{ f: s.vary(f, 0.03), decay: 0.07, amp: 0.8 * k }, { f: s.vary(f * 2.7, 0.03), decay: 0.035, amp: 0.36 * k }]);
+    }
   }, 2),
   // A boot on its heel, and the wheel of its spur runs on.
   "lands.boot": fx(560, -6, (s) => {
