@@ -212,6 +212,12 @@ export const KING_CRASHES = "king-crashes";
  */
 export const KING_COMES = "king-comes";
 /**
+ * The Adder comes up at the left end of her row and over it to its place (skin/adder-comes.ts): its head is there, it turns to
+ * her between two times, and it is still (ms after its cue starts). The turn goes on after `waits` of it, as while any foe walks in.
+ */
+export const ADDER_COMES = "adder-comes";
+export const SLIDES = { there: 620, turns: [540, 720], ms: 800, waits: 350 } as const;
+/**
  * What goes before a boss (2026-12-23, as asked: "Find your own length"; under the ground quiet is no silence, it is a drip and
  * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last
  * one alone, and nothing (ms after the fight's page is there). Longer in every act: before the Great Tor, the Mason and the King.

@@ -315,7 +315,8 @@ export function beatSound(b: Beat): DelveSound | null {
       if (b.glyph === "lit") return "course.shied";
       return statusSound(b.glyph);
     case "arrive":
-      return "foe.arrive";
+      // Who comes in is heard by who it is, which a beat does not say (client/blow-sounds.ts `arrivesAs`).
+      return null;
     case "defeat":
       return b.how === "flee" ? "foe.flee" : "foe.fall";
     case "card":

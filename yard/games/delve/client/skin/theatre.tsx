@@ -20,6 +20,7 @@ import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { groundBy, groundKey, groundLater, groundSoon } from "./grounds.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
+import { howItLies } from "../adder.tsx";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
@@ -429,6 +430,7 @@ export function Theatre(props: StageProps) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(image, x/unit, (y-top)/unit, w/unit, h/unit);
       };
+      if (stage.boss.asksHowHeLies()) stage.boss.toldHowHeLies(howItLies(p.scene.rect));
       const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, on(over, 0), on(under, h));
       gpu.flush();
       dust();
