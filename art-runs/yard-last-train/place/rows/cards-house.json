@@ -440,7 +440,7 @@
  {
   "kind": "card",
   "id": "shake_the_grate",
-  "name": "Shake the Grate",
+  "name": "Hot Potato",
   "paint": "black",
   "night": 2,
   "measure": [
@@ -450,10 +450,10 @@
   "also": [
    "cow"
   ],
-  "shot": "From the ash pan, lying on our back under a great fire grate and looking up through its bars.",
-  "card": "Over us, from the left edge to the right, hangs one wide half-moon basket of a few thick curved bars of {colour} iron, heaped with burning coals, and it is swinging: it has tipped far over, so that the bars run across the picture aslant. Between the bars there is nothing but fire, lemon-white and pale blue. Exactly two cinders have fallen through and are on their way down to us, one behind the other, in the middle: round dark lumps with lemon-white cracks, the nearer one as large as a head. At the right, over the edge of the basket, one sees who shakes it: the great dark hind end of the black-and-white cow, seen from under, pushed hard against the long pale handle. She has an itch and is rubbing it, her eyes shut in bliss, her chin in the air, one hind hoof off the planks. Nobody else is in the picture.",
-  "small": "thick slanting bars with fire behind them, and two dark lumps falling out.",
-  "light": "The fire is overhead and the bars cut it into stripes: one stripe of light, one of shade lies over the ashes beside us, over the falling lumps and up the cow's belly. Round it, in the corners, is iron-blue night with a little steam. Everything is close, no more than a man's height away, and there is no horizon.",
+  "shot": "From right in front of her and a little below, as if we stood there with our hooves held out and were to have the next one.",
+  "card": "The black-and-white cow has picked two burning coals out of the fire with her bare hooves, and now she is juggling them, because neither can be held. She fills the picture from the waist up, a little right of the middle, leaning back from what she has in her hooves. Exactly two cinders: round black lumps as big as a large baked potato, with lemon-white cracks and thin steam coming off them. One is in the air in the upper middle, thrown high, and behind it stands the short bright arc it came along; the other has just come down on her left hoof, and that hoof is already jerking away from under it. Her other hoof is held up and shaken in the air, and she is blowing on it with round cheeks, her eyes wide open and crossed, fixed on the lump that is about to come down again. Behind her, low at the right, stands the open round door of the firebox, of thick {colour} iron, with the fire in it. Nobody else is in the picture.",
+  "small": "two black lumps with bright cracks, one high in the air and one on a hoof, and a cow blowing on her other hoof.",
+  "light": "The two coals light her from below and from the left, lemon-white, on her chin, her chest and the undersides of her hooves; from the right the firebox gives a pale blue edge. Round it is iron-blue night with a little steam. Everything is close, and there is no horizon.",
   "car": "A grate car: a flatcar carrying a great rocking fire grate: two stout slate posts, and hung between them, so that it can swing, one wide half-moon basket of a few thick curved iron bars, open at the top and heaped with big dark slate coals with lemon-white cracks; from its back end one long pale steel handle sticks out and up toward screen-right, well past the post. Under the basket a flat ash pan lies on the deck.",
   "foot": [
    "two posts",
