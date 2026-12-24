@@ -131,7 +131,9 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   );
 }
 
-function Piece({ id, card, at, places, line = null, crowd }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; crowd?: boolean }) {
+/** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
+const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
+function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
   const { table } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const ghost = id.startsWith(GHOST);
@@ -143,9 +145,10 @@ function Piece({ id, card, at, places, line = null, crowd }: { id: string; card:
   const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
+  const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
   const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={crowd ? '' : undefined} style={{ ...style, '--under': `${under}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
+    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
@@ -206,11 +209,11 @@ interface Standing { board: McBoard; places: Places }
 
 /** Everybody of one side in a lane, a player too when it stands there. */
 function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
-  const { mobs, player, crowd } = rowOf(board, places, who, n);
+  const { mobs, player, room } = rowOf(board, places, who, n);
   const figure = player ?? (board[who].stands === 'home' && n === 1 ? places.home(who) : null);
   return (
     <>
-      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} crowd={crowd} />)}
+      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} />)}
       {figure && <Figure who={who} board={board} places={places} at={figure} />}
     </>
   );

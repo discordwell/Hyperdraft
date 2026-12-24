@@ -13,7 +13,9 @@ import { SIGNS } from './art';
 import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
+import { placesOf } from './scene/places';
 import { bedPieces } from './scene/stage';
+import { rowOf } from './scene/view';
 import sound from './sound';
 import positions from '../../recorded/minecraft.json';
 
@@ -338,6 +340,18 @@ it('whatever is drawn round the board says what it means, and the stone is a sig
   expect(stone.closest('[data-look]')).not.toBeNull();
   expect([stone.dataset.ownTouch, stone.getAttribute('aria-label')]).toEqual(['', 'Their graveyard: 1']);
   expect(document.querySelector<HTMLElement>('.mc-purse[data-who=you] [data-of=iron]')!.dataset.say).toMatch(/^Mined in the cave.* An Iron Sword costs 2 of it\.$/);
+});
+
+/** The first ten minutes of a new player, 2026-12-24: "both mobs of a lane changed places" when one of them had struck. */
+it('the mobs of a lane keep their places when one of them has struck, and are drawn there', () => {
+  const mob = (tired: boolean) => ({ name: 'Zombie', kind: 'monster' as const, side: 'you' as const, lane: 'hills', attack: 2, health: 3, max_health: 3, tired, keywords: [], says: '', text: '' });
+  const places = placesOf(1728, 894);
+  const row = (...tired: string[]) => {
+    const board: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n === 1 ? { ...l, you: { ...l.you, mobs: ['a', 'b', 'c'] } } : l)), cards: { ...world.cards, ...Object.fromEntries(['a', 'b', 'c'].map((id) => [id, mob(tired.includes(id))])) } };
+    return rowOf(board, places, 'you', 1).mobs;
+  };
+  expect(row('b')).toEqual(row());
+  expect(row('c', 'a')).toEqual(row());
 });
 
 /** The mouse at a point where `el` lies uppermost. */
