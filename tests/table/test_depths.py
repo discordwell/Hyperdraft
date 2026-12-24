@@ -765,6 +765,34 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
         assert not doomed(_turn_of("hard", s, seed)[1], 5000)
 
 
+@pytest.mark.parametrize("first, hull, gone", [("Hunter-Killer", 8, ""), ("Escort Frigate", 4, "Hunter-Killer")])
+def test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it(first, hull, gone):
+    """Out of a match of 2026-12-24: at 8 hull it let a 4 and then a 1 through, with two dark boats beside it that could have taken them. A
+    Drone nobody can guard against and the other Flagship did the rest in the same turn."""
+    s = _stands(("carrier", "silent"), 7, MID, ((4, 1), (1, 2)), (("Hunter-Killer", "Escort Frigate", "Air Cover", "Fleet Carrier", "Crash Boat"),
+                ("Night Hunter", "Nightfall", "Stalker")), ((), ("Cold Layer", "Black Sea Doctrine")), (
+        (0, "f0", MID, 8, "seen"), (0, "Hunter-Killer", SURFACE, 5, "seen" if first == "Hunter-Killer" else "seen spent"), (0, "Light Carrier", SURFACE, 5, "seen"),
+        (0, "Escort Frigate", SURFACE, 5, "seen"), (0, "Drone", SURFACE, 1, "seen"),
+        (1, "f1", DEEP, hull, "seen"), (1, "Diesel Whisper", MID, 3, "shape"), (1, "Diesel Whisper", MID, 3, "shape")))
+    s.cold = ((MID, 1),)
+    s.relight()
+    s.sides[0].shots = 1 if gone else 0
+    C.do(s, next(m for m in C.moves(s) if m.kind == "fire" and m.source.startswith(first) and m.targets == ("f1",)))
+    for seed in range(5):
+        assert Thinker(1, LEVELS["hard"].effort, random.Random(seed)).answer(s).kind == "guard"
+
+
+def test_hard_keeps_its_only_guard_for_the_shot_that_would_sink_its_flagship():
+    """The 1 comes first, and the one boat that can guard is not thrown at it."""
+    s = _stands(("carrier", "silent"), 7, SURFACE, ((0, 0), (0, 0)), ((), ()), ((), ()), (
+        (0, "f0", MID, 20, "seen spent"), (0, "Hunter-Killer", SURFACE, 5, "seen"), (0, "Escort Frigate", SURFACE, 5, "seen"),
+        (1, "f1", PERISCOPE, 4, "seen spent"), (1, "Pressure Hull Veteran", PERISCOPE, 5, "seen")))
+    C.do(s, next(m for m in C.moves(s) if m.kind == "fire" and m.source.startswith("Escort") and m.targets == ("f1",)))
+    assert len(C.moves(s)) == 2
+    for seed in range(5):
+        assert Thinker(1, LEVELS["hard"].effort, random.Random(seed)).answer(s).kind == "let"
+
+
 def test_hard_does_not_rise_into_the_light_that_it_makes_itself():
     """In a match on 2026-12-24 its Carrier rose to Periscope in the first round and then lit it for good with Dawn Sortie: it took 5 for it."""
     s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)

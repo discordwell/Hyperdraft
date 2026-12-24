@@ -118,7 +118,7 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="foe" />
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
-      <Hand className="kin-hand" fan={9} />
+      <Hand className="kin-hand" fan={9} aside={board.deciding === 'take'} />
       <Tools />
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />

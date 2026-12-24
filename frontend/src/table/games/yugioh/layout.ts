@@ -56,6 +56,8 @@ export interface Court {
   /** The hollows of a row. */
   pits: (side: Side, row: 'monsters' | 'backs', cards: readonly (string | null)[]) => Block[];
   life: Record<Side, Block>;
+  /** Where the leader of each deck is hewn into the floor, behind that life; null where there is no room. */
+  relief: Record<Side, Block> | null;
   deck: Record<Side, Rect>;
   grave: Record<Side, Rect>;
   gone: Record<Side, Rect>;
@@ -99,6 +101,7 @@ function desk(W: number, H: number): Court {
     pits: (side, row) => Array.from({ length: SLOTS }, (_, i) => (row === 'monsters'
       ? { x: col(i), y: 0, z: ROW[side], w: 200, h: 0, d: 204 } : { x: col(i), y: 0, z: BACK[side], w: 156, h: 0, d: 112 })),
     life: { foe: painted(144, 166, 262, 116), you: painted(122, 590, 220, 112) },
+    relief: { foe: painted(286, 232, 560, 560), you: painted(290, 700, 620, 640) },
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
     gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },
@@ -155,6 +158,7 @@ function phone(W: number, H: number): Court {
         return { x, y: 0, z, w: row === 'monsters' ? w * 0.96 : w * 0.89, h: 0, d: d + 5 };
       });
     },
+    relief: { foe: painted(150 * u, (y3 - 7) / 2, 300 * u, y3 - 7), you: painted(160 * u, (y4 + y6 + line) / 2, 330 * u, y6 + line - y4) },
     life: { foe: painted(64 * u, 26 * u, 112 * u, 46 * u), you: painted(68 * u, y6 + line / 2, 114 * u, 52 * u) },
     deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
     grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },

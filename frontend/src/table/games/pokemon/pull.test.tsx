@@ -296,6 +296,19 @@ describe('every question that takes cards has one shape', () => {
     await waitFor(() => expect(sent).toEqual(['pick|1']));
   });
 
+  // Secret Box with eleven cards and a search of the whole deck lay over both Actives (2026-12-24): the tray has one height, and more cards are more columns.
+  it.each([[1, 1, 1], [11, 1, 11], [32, 2, 16]])('%i cards lie in %i row(s) of %i, all of them at once', async (n, rows, cols) => {
+    const many = Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, { ...cards.c28, name: `Kind ${i}` }]));
+    await sit('fight', {
+      board: { ...board, cards: { ...cards, ...many }, ask: { ...ask, words: 'Secret Box: take a card', where: 'deck', options: Object.keys(many), source: 'Secret Box', may_stop: null, lay: null } },
+      moves: Object.keys(many).map((id) => ({ ...end, id: `pick|${id}`, kind: 'pick', source: id, label: `Take ${id}`, targets: [] })),
+    });
+    const tray = document.querySelector<HTMLElement>('.pk-spread')!;
+    expect(names()).toHaveLength(n);
+    expect([tray.dataset.rows, tray.style.getPropertyValue('--cols')]).toEqual([String(rows), String(cols)]);
+    expect(css).toMatch(/^\.pk-spread \{[^}]* height: calc\(/m);
+  });
+
   it.each(['mouse', 'touch'])('with a %s, Energy goes from the tray on to a Pokémon, pulled or pressed, and is made by the button', async (by) => {
     const me = board.you.active!, energy = { name: 'Lightning Energy', kind: 'Energy' };
     const { mine } = await sit('fight', {
