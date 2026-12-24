@@ -300,7 +300,7 @@ describe("the button on an ending", () => {
     // What is drawn is the fight still, with nothing open on it, and its box says that it is only shown.
     const drawn = store.getSnapshot();
     expect([drawn.shown!.page, store.game.views.route(drawn.model, drawn.shell).view, drawn.offered.length]).toEqual(["fight", "fight", 0]);
-    expect(tagsWith(render(store, createElement(LessonLayer, { page: "fight", covered: false })), { "data-region": "lesson", "data-shown": "true" })).toHaveLength(1);
+    expect(tagsWith(render(store, createElement(LessonLayer, { covered: false })), { "data-region": "lesson", "data-shown": "true" })).toHaveLength(1);
     expect(press("Escape")).toBe(true);
     expect(store.lesson()).toBeNull();
     expect(store.ended()).toEqual(was);
