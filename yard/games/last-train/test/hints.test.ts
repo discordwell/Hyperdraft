@@ -190,9 +190,9 @@ const HEADS = (n: number): readonly CardKey[] => Array.from({ length: n }, () =>
 describe("what helps against a foe", () => {
   it("Model Two rolls three carriages deep or more, and a Straw Cow in front stops the whole hit", () => {
     for (const row of [FOES.model_two, HARD.model_two]) {
-      const bare = safe(scene({ cars: HEADS(7), foes: [row] }));
+      const bare = safe(safe(scene({ cars: HEADS(7), foes: [row] })));
       expect(gone(bare, bare.end())).toBeGreaterThanOrEqual(3);
-      const straw = safe(scene({ cars: ["straw_cow", ...HEADS(6)], foes: [row] }));
+      const straw = safe(safe(scene({ cars: ["straw_cow", ...HEADS(6)], foes: [row] })));
       expect([gone(straw, straw.end()), straw.health - straw.end().health]).toEqual([1, 0]);
     }
   });

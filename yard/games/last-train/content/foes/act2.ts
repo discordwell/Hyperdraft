@@ -80,10 +80,12 @@ export const ACT2_FOES = {
     cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(12)], 1), move("Whiteout", "reach", [hit(18)], 2), move("Pack It Hard", "club", [block(8), hit(12)], 1)],
   },
   // ---- the hard fights ----
-  // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
+  // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). Its hit on Daisy comes
+  // before that, on the turn after it warms up: at 184 health, rolling out second, it cost the trains that reach it 4 health,
+  // nearly all on turn 1, and stood for three turns more. grown: 195; 13, 20, 32
   model_two: {
-    name: "Model Two", role: "elite", hp: 184, data: { at: "alongside" },
-    cycle: [move("Warm Up", "club", [block(10), hit(17)], 2), move("Roll Out", "club", [onCar(28, "car:front", true)], 1), move("Flatten", "club", [hit(20)], 1)],
+    name: "Model Two", role: "elite", hp: 140, data: { at: "alongside" },
+    cycle: [move("Warm Up", "club", [block(10), hit(14)], 3), move("Flatten", "club", [hit(24)], 1), move("Roll Out", "club", [onCar(26, "car:front", true)], 1)],
   },
   // Two of his three moves are a bill, so a carriage that brings little costs more than it brings, and a train that burned
   // up the turn before is billed for nothing. A bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24

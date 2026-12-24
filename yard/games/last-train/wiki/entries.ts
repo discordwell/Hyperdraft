@@ -166,7 +166,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "snowman ice cold umbrella winter snow",
   },
   model_two: {
-    rule: "On turn 2 and every third turn after it rolls in from the front, through as many carriages as it takes to stop it.",
+    rule: "On turn 3 and every third turn after it rolls in from the front, through as many carriages as it takes to stop it.",
     hint: `Your Block meets it first, and then every carriage it goes through takes ${TRAIN_TUNING.hold} off it.`,
     looks: "steamroller rolling pin roller robot",
   },
