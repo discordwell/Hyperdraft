@@ -18,7 +18,8 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
-import { KING } from "../content/act3/index.ts";
+import { HOUSE, KING, KINGS } from "../content/act3/index.ts";
+import type { HouseSeen } from "./house-moves.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -863,14 +864,19 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
-export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe" };
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse" };
 /** The boss as the page has him now; null where none stands. */
 export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
   const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);
   const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === he?.uid);
   if (he === undefined || now === undefined) return null;
   const is = BOSSES[he.enemy]!;
-  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0 };
+  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : {}) };
+}
+/** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
+function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
+  const f = courseOf(pageObs(m))?.foes.find((x) => x.uid === (he.uid as unknown as number)), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
+  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
 }
 
 /**
@@ -1436,7 +1442,7 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -1706,6 +1712,10 @@ export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">
 
 /** The villain, the King (content id `delve_stowe`), whose health bar takes the skin's villain ink. */
 export const VILLAIN = "delve_stowe";
+/** The King in his walking house. */
+export const HOUSED = "delve_kinghouse";
+/** Whether a foe is The King, whichever way he comes. */
+export const isKing = (enemy: string): boolean => KINGS.includes(enemy as EnemyId);
 
 // ---- a card's face ------------------------------------------------------------------------------------------------
 

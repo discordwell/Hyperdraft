@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -381,7 +381,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
+  if (act !== undefined && drawnBossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
     out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
@@ -443,7 +443,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     }
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
     // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
-    const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
+    const drawn = drawnBossesOf(act).length;
+    const dealt = drawn === 1 ? "" : `, one of ${drawn}: the one you have not met first`;
     const v = boss?.variants.find((x) => x.case === c.id);
     const kinds = kitKinds(game, c.id);
     if (v !== undefined && kinds !== null) {

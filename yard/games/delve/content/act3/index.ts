@@ -11,11 +11,11 @@
 //   and `caseRows` takes `ACT3_PARTS.caseRows` (the King's Gate no higher than row 4);
 // - bible/story.ts: `ACT3_SCENES` in place of its `act3` list.
 
-export { ACT3_CAST, ACT3_ENEMIES, ACT3_FOE_KEYS, KING, act3FoeId } from "./foes.ts";
+export { ACT3_CAST, ACT3_ENEMIES, ACT3_FOE_KEYS, HOUSE, KING, KINGS, act3FoeId } from "./foes.ts";
 export type { Act3Key } from "./foes.ts";
 export { ACT3_CASES, ACT3_FIGHTS, ACT3_PARTS, ACT3_PLACE_NAME, HALL_SENDS, PIECE_MARKS, act3FightId } from "./fights.ts";
 export type { Act3Fight, Act3Slot } from "./fights.ts";
-export { KING_COMES } from "./ways.ts";
+export { KINGS_DRAWN, KING_COMES } from "./ways.ts";
 export type { KingComes, KingsWay } from "./ways.ts";
 export { ACT3_SCENES } from "./scenes.ts";
 export { ACT_THREE } from "./act.ts";

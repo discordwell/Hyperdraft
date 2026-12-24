@@ -15,7 +15,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { KingComes } from "../../content/act3/ways.ts";
-import { KING_COMES } from "../../content/act3/ways.ts";
+import { KINGS_DRAWN, KING_COMES } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -47,9 +47,9 @@ function page(s: GameState, w: number, h: number): string {
 }
 
 describe("the way The King comes", () => {
-  it("is drawn as the run begins: each of the three comes, and one she has not met before one she has", () => {
-    const drawn = (met?: Readonly<Record<string, number>>) => new Set(Array.from({ length: 30 }, (_, n) => begun(n + 1, met).run.deal?.places[3]?.boss));
-    const all = KING_COMES.map((k) => k.fight);
+  it("is drawn as the run begins, of the ways that are built alone: each of them comes, and one she has not met before one she has", () => {
+    const drawn = (met?: Readonly<Record<string, number>>) => new Set(Array.from({ length: 30 }, (_, n) => bossCase(game, { ...begun(n + 1, met).run, act: 3 })));
+    const all = KING_COMES.filter((k) => KINGS_DRAWN.includes(k.way)).map((k) => k.fight);
     expect([...drawn()].sort()).toEqual([...all].sort());
     for (const left of all) expect([...drawn(Object.fromEntries(all.filter((c) => c !== left).map((c) => [c, 1])))]).toEqual([left]);
   });

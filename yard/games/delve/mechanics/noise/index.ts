@@ -16,7 +16,7 @@
 // points (keepsakes.ts). At the search's leaf a told arrival is priced as the leaf prices the same enemy standing
 // (`value`), and its events have words of their own (`tell`).
 
-import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, FlagId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, dealtAct, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
@@ -185,6 +185,12 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
   return es.enc.enemies.some((e) => !came.has(e.uid));
 }
 
+/** Whether something the run holds keeps who sleeps by the seam from coming at all (the horn, in two of The King's fights). */
+function heldBack(es: EncSim): boolean {
+  const data = caseNoise(caseDef(es.game.content, es.enc.caseId));
+  return !("fault" in data) && data.unless !== undefined && es.run.flags.includes(data.unless as FlagId);
+}
+
 /**
  * Whether nobody sleeps by the seam any more: who did is up, or one from an earlier fight is here in his place (waits.ts).
  * One a fight (2026-12-22, dig in a fight), so the mark that wakes him is the one to weigh, and what is left in the seam
@@ -195,7 +201,7 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
  * price: a mark lifts every card a tier for the fight, and past the first it woke nobody.
  */
 const emptied = (es: EncSim, n: NoiseFight): boolean =>
-  holds(es.run, "echostone") ? (n.came ?? []).length > 0 && !ownFoesLeft(es, n) : (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0;
+  heldBack(es) || (holds(es.run, "echostone") ? (n.came ?? []).length > 0 && !ownFoesLeft(es, n) : (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0);
 
 /**
  * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
@@ -284,11 +290,12 @@ export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: strin
   const raw = def.mech?.[NOISE];
   if (raw === undefined) return { fault: "has no `mech.noise`: the kind its place sends when the noise wakes something" };
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { fault: "has a `mech.noise` that is not a record" };
-  const extra = Object.keys(raw).filter((k) => k !== "sends");
+  const extra = Object.keys(raw).filter((k) => k !== "sends" && k !== "unless");
   if (extra.length > 0) return { fault: `has \`mech.noise\` fields the noise does not read: ${extra.join(", ")}` };
-  const sends = (raw as { readonly sends?: Json }).sends;
+  const { sends, unless } = raw as { readonly sends?: Json; readonly unless?: Json };
   if (typeof sends !== "string" || sends === "") return { fault: "has a `mech.noise.sends` that is not a kind's id" };
-  return { sends };
+  if (unless !== undefined && typeof unless !== "string") return { fault: "has a `mech.noise.unless` that is not a flag" };
+  return { sends, ...(unless === undefined ? {} : { unless }) };
 }
 
 /** The kind most of an act's plain fights send, for what wakes with no fight at hand: at an event, on the map. */

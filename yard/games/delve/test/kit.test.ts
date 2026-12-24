@@ -16,6 +16,7 @@ import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { wikiData } from "../wiki/index.ts";
 import { courseIn } from "./helpers/course-fixture.ts";
@@ -101,6 +102,12 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
     expect(miners(turns(laden(fight(20, ["warmth"], 7, 2000)), 1))).toBe(KING.rankAtStart + 1);
     expect(KING.rankAtStart).toBeGreaterThan(0);
     expect(KIT_DOES.song).toBe("Nobody answers the King's call: no more miners join his fight.");
+  });
+
+  // 2026-12-24: in his walking house he calls nobody, and the noise still woke a Hall Miner there whatever the kit held.
+  it("promise 17: the horn's words where he comes in his house: nobody sleeps by the seam for the noise to wake", () => {
+    const next = (pieces: readonly Piece[]) => ((s) => (s.view === "encounter" ? (s.mech!["noise"] as unknown as NoiseView).next?.kind ?? null : undefined))(observe(game, fight(308, pieces)).screen);
+    expect([next([]), next(["song"])]).toEqual([foeId("hallminer"), null]);
   });
 
   it("promise 17: the lamp-thief's sack (colour): every foe of the last fight is lit as if a lampstone stood, and it takes no block", () => {

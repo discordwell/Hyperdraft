@@ -36,7 +36,7 @@ export type FoeCtx = {
   /** Says that another foe steps onto a block of hers, and for which card of hers. */
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
+  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[], /** What is left of it, where something took the rest already. */ most?: number) => void;
   /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. `most`: what is left of it for her, where something held the rest. */
   readonly strikeUp: (amount: number, most?: number) => void;
   /** The first hit of the move it shows, as the move says it and before its statuses; null for a move that hits nothing. */
