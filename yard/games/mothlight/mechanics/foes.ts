@@ -112,8 +112,6 @@ type Fight = {
   rising: EnemyUid[];
   /** Those that have got up again, and do it once. */
   righted: EnemyId[];
-  /** Your health before the hit now landing. */
-  hp: number;
   /** The cards of this turn's hand that were locked, and how many plays into the turn they open. */
   locked: CardUid[];
   opens: number;
@@ -229,6 +227,8 @@ const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
 /** The cards left in your hand: under the Ember Grate those the turn's end throws away have burned by then. */
 const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.piles.hand.length - (relicRules(es, "grate").length === 0 ? 0 : handAtEndOfTurn(es).thrown.length));
+/** What "it hits you" is where no move of its own does it: a blow like the others, which can miss (Blow Out the Lamp). */
+const BLOW = ["blow"];
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
 /**
@@ -382,7 +382,7 @@ function rise(es: EncSim, s: Fight, apart = false): void {
     const e = comeIn(es, id, undefined, apart ? ids.slice(0, i).filter((x) => x === id).length : 0);
     if (e === null) continue;
     darken(es, e, apart ? ids.length : 1);
-    const brace = heldBack(es, s) ? 0 : braceOf(es, id);
+    const brace = washedIn(es) || heldBack(es, s) ? 0 : braceOf(es, id);
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
@@ -391,6 +391,8 @@ function rise(es: EncSim, s: Fight, apart = false): void {
   }
 }
 /** "No foe moves this turn", said Dead Calm, and who came in for the last to fall struck for 24 (2026-12-24). */
+/** A Bow Wave felled who stood there before you had a hand: nobody could hold back, so who comes next comes bare. */
+const washedIn = (es: EncSim): boolean => (es.enc.mech?.[WICK] as { readonly breaking?: true } | undefined)?.breaking === true;
 const calmed = (es: EncSim): boolean => (es.enc.mech?.[WICK] as { readonly hold?: boolean } | undefined)?.hold === true;
 const losesMove = (e: EnemyState): void => { if (e.intent !== null) e.intent = { ...e.intent, hesitate: true }; };
 /**
@@ -685,7 +687,7 @@ const mechanic: Mechanic<Fight & Json> = {
   init(es) {
     // Whoever stands here as the fight opens; the rest have it as they come in (`comeIn`).
     for (const e of es.enc.enemies) e.hp = Math.min(e.hp, healthOf(es, e.enemy));
-    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0, struck: [], striking: [] } as Fight & Json;
+    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], locked: [], opens: 0, struck: [], striking: [] } as Fight & Json;
   },
 
   canPlay: (es, s, card) => {
@@ -880,12 +882,8 @@ const mechanic: Mechanic<Fight & Json> = {
     return half ? Math.ceil(n / 2) : n;
   },
 
-  beforeBlock(es, s, hit) {
-    s.hp = es.run.hp;
-    return { pass: hit.amount, block: true };
-  },
-  afterHit(es, s, hit) {
-    const lost = s.hp - es.run.hp;
+  afterHit(es, _s, hit) {
+    const lost = hit.lost ?? 0;
     if (lost <= 0 || hit.source.src !== "enemy" || !hit.attack) return;
     const e = enemyByUid(es, hit.source.enemy);
     if (e === null) return;
@@ -1000,7 +998,7 @@ const mechanic: Mechanic<Fight & Json> = {
         mine.n -= 1;
         if (mine.n > 0) continue;
         mine.n = t.every;
-        dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.hit, false);
+        dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.hit, false, BLOW);
         if (es.enc.outcome !== null) return;
       }
       show(es, s);
