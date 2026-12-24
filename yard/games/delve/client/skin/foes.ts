@@ -61,6 +61,9 @@ const BLOWS = {
   /** Its front legs go up, and both points come down. */
   stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
 
+  /** The Geode rocks back, its lid wide, and falls on her with it shut. */
+  snap: { keys: [[0,STILL],[.34,{tilt:13,jaw:7},out],[.5,{tilt:-17,jaw:-2},fall],[.64,{tilt:-12,jaw:0}],[1,STILL]], backs: { tilt: 9, jaw: 6 } },
+
   /** What takes and does not strike: a step in, a hand out to hers; what was in it goes to the box, and he looks after it. */
   pocket: { keys: [[0,STILL],[.3,{hand:-9,tilt:-15,stride:22,nod:-4},out],[.46,{hand:-11,tilt:-19,stride:26,nod:-8}],[.74,{hand:9,tilt:5,stride:0,nod:-24},out],[.88,{hand:9,low:2,nod:-20}],[1,STILL]] },
 
@@ -167,7 +170,7 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
-  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
+  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
   noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
@@ -176,7 +179,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
-const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
 /** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
 export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
   if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };

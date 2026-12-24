@@ -4,11 +4,12 @@
 
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
+import { POINTS } from "./skin/geode.ts";
 
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number }; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
@@ -83,6 +84,11 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hallminer": {
       const handed = told.done.some((s) => s.kind === "hands" && "foe" in s.on && s.on.foe === f.uid);
       return arms(hasCard(f) || (handed && hasCard(told.fist)), hasBlock(f) || (handed && hasBlock(told.fist)));
+    }
+    // A point for each ore in it, those the row will dig or knock out pale (2026-12-24, as asked: "the points of ore on the body and the number are always the same count").
+    case "geode": {
+      const { left, goes } = told.ore;
+      return left === 0 ? "open" : `ore-${Math.min(POINTS, left)}-${Math.min(POINTS, Math.max(0, left - goes))}`;
     }
     default: return null;
   }

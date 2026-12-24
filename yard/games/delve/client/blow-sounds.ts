@@ -41,10 +41,10 @@ const BODY: Readonly<Record<string, Body>> = {
   delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
   delve_noonman: "man", delve_delver: "man", delve_delver2: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
   delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
-  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_badger: "boss",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_badger: "boss", delve_geode: "boss",
 };
 /** What each boss is struck on, who is no man. */
-const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_badger: "hide" };
+const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_geode: "stone", delve_badger: "hide" };
 export const bodyOf = (foe: string | undefined): Body | null => (foe === undefined ? null : (BODY[foe] ?? null));
 const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
   const b = bodyOf(foe);

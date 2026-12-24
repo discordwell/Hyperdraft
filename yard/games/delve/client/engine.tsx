@@ -629,9 +629,9 @@ export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
-  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
+  if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
   return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
 }

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { fightsIn } from "../content/act2/fights.ts";
 import { GOLD, MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
@@ -15,6 +16,7 @@ import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -38,6 +40,7 @@ const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((
 /** Every foe a fight brings, its waves too. */
 const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
 
+const STONE = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
@@ -64,6 +67,11 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
+  // One for each ore left in it, one more of them each turn, and its lid a little harder each turn.
+  geode: {
+    Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? (STONE.seam.ore + (turn - 1) * GEODE.fuller) * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
+    Snap: (n, rise, on, turn) => n + rise + (turn - 1) * onEither(GEODE.harder, on),
+  },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
   // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.

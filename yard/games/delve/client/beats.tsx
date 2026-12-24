@@ -167,7 +167,7 @@ const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? 
 function oreHeld(ms: number, e: Extract<DelveEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const course = courseOf(at.before ?? null);
   if (course?.seam === undefined || ("level" in at && at.level === "off")) return [{ beat: "hold", ms }];
-  return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: e.ev === "dug" || e.ev === "quiet" ? course.len - 1 : (e.about?.block ?? -1) });
+  return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: (e.ev === "dug" || e.ev === "quiet") && course.seam.all !== true ? course.len - 1 : (e.about?.block ?? -1) });
 }
 
 /** The entries of the block a cue's event is in, and the event's place among them. */

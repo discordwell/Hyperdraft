@@ -1,0 +1,72 @@
+// The Geode's body (2026-12-24, as asked: three in black, and this one taken): a boulder that opens like a chest. Shut, its
+// lid stands ajar on a point of ore for each ore left in it, and those the row will dig or knock out are pale; dug
+// empty, the lid lies back and the bowl is bare.
+
+import { INK as I } from "../skin.tsx";
+import type { Blow } from "./foes.ts";
+import type { Model } from "./voxels.ts";
+
+type Turn = (m: Model, x: number, y: number, deg: number, build: () => void) => void;
+type Three = readonly [number, number, number];
+
+const ROCK = I.granite, BOWL = I.mist;
+/** How far its lid stands up (degrees): on the ore, and empty. */
+const AJAR = 17, OPEN = 66;
+/** The most points it shows; the number over its head tells the rest. */
+export const POINTS = 14;
+
+const bump = (i: number, j: number): number => ((i*7+j*13+((i*j)%5)*3)%5)/5;
+
+/** A stone egg about `c`, half its sizes `r`, from height `lo` to `hi` (of -1 to 1); hollow where it has a wall `t` thick. */
+function egg(m: Model, c: Three, r: Three, lo: number, hi: number, ink: string, t = 0) {
+  const st = 3, [cx,cy,cz] = c, [a,b,d] = r;
+  const run = (y: number, z: number, k: number): number => { const q = 1-(y/(b-k))**2-(z/(d-k))**2; return q > 0 ? (a-k)*Math.sqrt(q) : 0; };
+  for (let y = Math.round(lo*b); y < hi*b-.1; y += st) for (let z = -d; z < d; z += st) {
+    const w = run(y+st/2,z+st/2,0)-bump(Math.round(y),Math.round(z))*1.4, h = Math.min(st, hi*b-y);
+    if (w < 1) continue;
+    const inner = t > 0 ? run(y+st/2,z+st/2,t) : 0, light = (Math.round(y/st)+Math.round(z/st))%3 ? 0 : -1;
+    const put = (from: number, to: number) => { if (to-from > .4) m.add(ink, cx+from,cy+y,cz+z, to-from,h,st, "rock", light); };
+    if (inner <= 0) put(-w,w); else { put(-w,-inner); put(inner,w); }
+  }
+}
+
+/** Each point by the order it is there in, the first ones far apart, so that a few are counted at a glance: where it comes out, how far it leans to the right (degrees), how long and how thick. */
+const PLACES: readonly (readonly [x: number, y: number, z: number, leans: number, long: number, thick: number])[] = [
+  [-17,18,-3,-74,20,6], [0,37,-4,-8,17,6], [-5,19,-15,-158,12,5], [-12,33,-3,-34,16,5], [12,34,-5,24,15,5], [-15,15,-7,-100,17,5], [4,19,-16,166,11,5],
+  [19,26,-2,58,13,5], [13,18,-14,140,11,5], [-14,20,-10,-48,19,6], [6,37,2,10,13,5], [-6,36,3,-20,15,5], [16,32,1,40,13,5], [-19,21,2,-60,18,5],
+];
+
+function point(m: Model, about: Turn, [x,y,z,leans,long,t]: (typeof PLACES)[number], pale: boolean) {
+  const ink = pale ? I.cloud : I.lakeIron;
+  about(m, x,y, leans, () => {
+    m.add(ink, x-t/2,y,z, t,long*.55,t, "glass");
+    m.add(ink, x-t*.36,y+long*.5,z+t*.14, t*.72,long*.27,t*.72, "glass", 1);
+    m.add(ink, x-t*.2,y+long*.74,z+t*.3, t*.4,long*.28,t*.4, "glass", 2);
+  });
+}
+
+/** What it holds as its art says it (../foe-looks.ts): `points` of ore, of which so many stay with the row as laid. */
+const heldOf = (doing: string): { readonly points: number; readonly stay: number } => {
+  const said = /^ore-(\d+)-(\d+)$/.exec(doing);
+  return doing === "open" ? { points: 0, stay: 0 } : said === null ? { points: 5, stay: 5 } : { points: Number(said[1]), stay: Number(said[2]) };
+};
+
+export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
+  const { points, stay } = heldOf(s.doing), open = points === 0, up = Math.min(OPEN+10, (open ? OPEN : AJAR)+s.jaw*6), a = 23, b = 21, d = 14, y = 17-s.low*.5;
+  for (const [x,z,w] of [[-17,-8,9],[7,-9,10],[-5,6,9]] as const) m.add(I.basalt, x,0,z, w,3,6, "rock");
+  about(m, 0,0, s.tilt, () => {
+    egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);
+    if (open) egg(m, [0,y,0], [a-6,b*.86-6,d-6], -.98,-.35, BOWL);
+    else egg(m, [0,y,0], [a-2,6,d-2], 0,.3, I.coal);
+    about(m, a-5,y+1, up, () => {
+      egg(m, [0,y+1,0], [a,b,d], .02,.98, ROCK, open ? 6 : 0);
+      if (open) egg(m, [0,y+1,0], [a-5.5,b-5.5,d-5.5], .4,.98, BOWL);
+      else egg(m, [0,y+2,0], [a-2,6,d-2], -.3,0, I.coal);
+    });
+    PLACES.slice(0, points).forEach((p, i) => {
+      const grows = () => point(m, about, p, i >= stay);
+      // Those over the mouth are on the lid, and go with it.
+      if (p[1] > 25) about(m, a-5,y+1, up-AJAR, grows); else grows();
+    });
+  });
+}

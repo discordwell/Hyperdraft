@@ -9,6 +9,7 @@ import { gilded } from "./gilded.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
+import { geode } from "./geode.ts";
 import { ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
@@ -29,6 +30,7 @@ const cast: Record<string, Person | Creature> = {
   pebble: animal("stone", I.stone, I.mantle),
   ringstone: animal("stone", I.slateDeep, I.ice),
   tor: animal("stone", I.granite, I.rootsMetal),
+  geode: animal("stone", I.granite, I.lakeIron),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
   delver: person(I.tile, I.peat, I.furPale, "mattock"),
   delver2: person(I.tile, I.peat, I.furPale, "mattock"),
@@ -800,6 +802,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (id === "geode") geode(m, s, about);
   else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
