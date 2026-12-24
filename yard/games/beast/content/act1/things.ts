@@ -117,9 +117,10 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"] },
   // SCP-3092: 4, 7, and it goes in by itself for the first of them that gets through.
   gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
-  // SCP-6409 and one of its pins: 5, 8, and 2 a turn each.
+  // SCP-6409 and one of its pins: 5, 8, and 2 a turn each. A pin breaks at 5: at 4 one Hello, Everybody! took all four of them
+  // at once, for 16 prize money on turn one (2026-12-24).
   king: { name: "SCP-6409", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [move("Roll at You", "club", 5), move("Come Round Again", "club", 8)], winds: ["Roll Right Back", "Strike"], long: true },
-  pin: { name: "Bowling Pin", role: "regular", nerve: 4, push: 1, cls: "euclid", moves: [move("Hop on Your Foot", "club", 2)], winds: ["Rattle", "Clatter"], long: true },
+  pin: { name: "Bowling Pin", role: "regular", nerve: 5, push: 1, cls: "euclid", moves: [move("Hop on Your Foot", "club", 2)], winds: ["Rattle", "Clatter"], long: true },
   // SCP-1779: 4, 6, and 2 more push for each meal.
   lizard: { name: "SCP-1779", role: "regular", nerve: 10, push: 2, cls: "euclid", moves: [move("Bite", "bite", 4), move("Snap, Snap", "bite", 3, 2)], winds: ["Count Its Change", "Go for Your Pocket"], long: true },
   // SCP-7598: 5 a turn, and 3 more for each turn it has waited.

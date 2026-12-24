@@ -79,7 +79,7 @@ describe("SCP-3092, Sorry Gorillas", () => {
 
 describe("SCP-6409, Bowling King", () => {
   it("as it runs in, every pin still loose falls over: out of the fight, in no cell and paid nothing for", () => {
-    const f = foeFight(["pin", { key: "pin", fright: 3 }, "pin", { key: "king", fright: 13 }], ["surprise"], { bars: 20 });
+    const f = foeFight(["pin", { key: "pin", fright: 4 }, "pin", { key: "king", fright: 13 }], ["surprise"], { bars: 20 });
     const g = playIn(f, 0, 3);
     // The pin that breaks with the same card runs in before the ball does.
     expect([inside(g), g.signs.filter((s) => s.kind === "topples").map((s) => "thing" in s.on && f.things.indexOf(s.on.thing))]).toEqual([[1, 3], [0, 2]]);
