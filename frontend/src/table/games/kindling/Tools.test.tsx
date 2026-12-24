@@ -17,15 +17,20 @@ const move = (id: string, kind: string, more: Partial<Move>): Move => ({ id, lab
 let sent: string[], lies: Element | null;
 beforeEach(async () => {
   sent = [];
+  localStorage.clear();
   markIntro('kindling');
   document.elementFromPoint = () => lies;
   const page = {
     id: 'm1', game: 'kindling', level: 'hard', decks: { you: { id: 'orchard', name: 'A' }, foe: { id: 'storm', name: 'B' } }, last: 0, turn: 'you', ask: 'main',
-    steps: [{ n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null }],
+    steps: [{ n: 0, by: null as string | null, kind: 'deal', label: 'The cards are dealt', source: null as string | null, targets: [] as string[], placement: null, board, beats: [], undoes: null }],
     moves: [move('attack', 'attack', { source: 'a1', targets: ['b1'], modes: [0] }), move('end', 'end_turn', {})], undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
+    if (url.endsWith('/move')) {
+      sent.push(JSON.parse(init!.body as string).move);
+      page.last += 1;
+      page.steps = [...page.steps, { ...page.steps[0], n: page.last, by: 'you', kind: 'attack', label: 'Poke', source: 'a1', targets: ['b1'] }];
+    }
     return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
@@ -58,6 +63,23 @@ it.each(['mouse', 'touch'])('held over the enemy, a strike says that it ends the
   await act(async () => { await new Promise((ok) => setTimeout(ok, 20)); });
   expect(sent).toEqual([]);
 });
+
+it('says so at the first three strikes; after that the bell says it alone', async () => {
+  const on = (s: string) => document.querySelector(s)!;
+  for (let strike = 1; strike <= 4; strike++) {
+    await waitFor(() => expect(on('[data-thing=a1]')).toHaveAttribute('data-can', 'use'), { timeout: 8000 });
+    at('pointerdown', on('[data-thing=a1]'), 300, 'mouse');
+    at('pointermove', on('.kin'), 500, 'mouse');
+    await waitFor(() => expect(on('.t-play')).toHaveAttribute('data-holding'));
+    at('pointermove', on('[data-thing=b1]'), 800, 'mouse');
+    await waitFor(() => expect(aims()).toBe('attack'));
+    if (strike <= 3) await waitFor(() => expect(says()).toHaveTextContent('Attacking ends your turn.'), { timeout: 3000 });
+    else await act(async () => { await new Promise((ok) => setTimeout(ok, 1200)); });
+    expect(says().textContent).toBe(strike <= 3 ? 'Attacking ends your turn.' : '');
+    at('pointerup', on('[data-thing=b1]'), 800, 'mouse');
+    await waitFor(() => expect(sent).toHaveLength(strike));
+  }
+}, 60_000);
 
 it('a tap on the lit bell makes the attack that is pointed out: it put it back', async () => {
   const [mine, theirs] = ['[data-thing=a1]', '[data-thing=b1]'].map((s) => document.querySelector(s)!);

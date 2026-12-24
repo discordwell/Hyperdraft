@@ -1,5 +1,6 @@
-"""How far each of the vast ones reaches to either side, from its crown down: two of them face each other, their pictures overlap, and what is
-let go beside the one belongs to the one whose wing is there (`Kin.tsx`). Run it after ``figures.py`` and ``feet.py``; it reads the baked figures
+"""How far each figure reaches to either side, from its crown down: two of the vast face each other, their pictures overlap, and what is let go
+beside the one belongs to the one whose wing is there; and past the head of one that can grow the wall behind it is touched (`Kin.tsx`).
+Run it after ``figures.py`` and ``feet.py``; it reads the baked figures
 and writes ``edge`` into ``figures.json``, from and to in hundredths of the width, for each of ``ROWS`` rows.
 
     python scripts/kindling/edges.py
@@ -13,7 +14,6 @@ from PIL import Image
 
 FIGURES = Path(__file__).resolve().parents[2] / "frontend/src/table/games/kindling/figures"
 ROWS = 16
-VAST = 900  # px, as in feet.py
 
 
 def edge(alpha: Image.Image) -> list[list[int]]:
@@ -31,8 +31,7 @@ def main() -> None:
     known = json.loads(path.read_text())
     for form, of in known.items():
         alpha = Image.open(FIGURES / f"{form}.webp").convert("RGBA").getchannel("A")
-        if alpha.height > VAST:
-            of["edge"] = edge(alpha)
+        of["edge"] = edge(alpha)
     path.write_text(json.dumps(known, separators=(",", ":")).replace('},"', '},\n"') + "\n")
 
 
