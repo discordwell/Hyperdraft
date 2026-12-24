@@ -37,7 +37,7 @@ import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import type { NextTurn } from "./marks.ts";
 import { AS_EVER, keepsHand } from "./marks.ts";
-import { ctxOf } from "./port.ts";
+import { ctxOf, findsNone } from "./port.ts";
 import { dataOfCard, tierOf } from "./side.ts";
 import { trainTuning } from "./tuning.ts";
 import { noHandNext, passesNext } from "./turn.ts";
@@ -197,6 +197,8 @@ export type TurnAhead = {
   /** The working: what each car does, in order, each foe's act, and the cows that climb aboard. */
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
+  /** The foes that have no act for she falls first, and would have found no carriage for their move (port.ts `findsNone`). */
+  readonly misses: readonly number[];
   readonly cows: readonly CowsClimb[];
   /** The cards of the carriages her own cards destroy as the turn ends and in the pass after it: those a foe does are its act's (`FoeWork.loses`), and a fire's in `fire`. */
   readonly loses: readonly number[];
@@ -317,6 +319,7 @@ type Read = {
   readonly won: boolean;
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
+  readonly misses: readonly number[];
   readonly cows: readonly CowsClimb[];
   readonly loses: readonly number[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
@@ -843,6 +846,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     won: es.enc.outcome === "victory",
     cars,
     acts,
+    misses: es.enc.outcome !== "loss" ? [] : now.flatMap(({ uid, justIn }) => (justIn || acts.some((a) => a.foe === uid) || !findsNone(es, s, uid) ? [] : [uid])),
     cows,
     loses: wrecks,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
@@ -1091,6 +1095,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     won: r.won && r.blinded === null && same((x) => x.won),
     cars: r.cars,
     acts: r.acts,
+    misses: r.misses,
     cows: r.cows,
     loses: r.loses,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
@@ -1292,6 +1297,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     won: !falls,
     cars: [],
     acts: [],
+    misses: [],
     cows: [],
     loses: [],
     arrives: [],
