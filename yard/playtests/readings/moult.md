@@ -6,4 +6,4 @@
 - **The Queue asks for an order.** Fell the smallest first, since only smaller ones move up. Its first turn asks nothing: three of its men only step up.
 - **Five fights of Act 1 ask nothing yet:** the Lousy Watchman, the Trap-jaw alone, Trap-jaw and Bombardier, Squire with three Keds, and the Sextons. Snail-hunter and Keds is the one that always asks.
 - **What to change first:** the Queue's first turn, then the Lousy Watchman.
-- How: five readers, each playing one run card by card on the starts of the page before. Nobody met the Hornet or the Dor. The Slater has been made milder since, and somebody small now comes into four rooms of Act 1. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- How: five readers, each playing one run card by card on the starts of the page before. Nobody met the Hornet or the Dor. The live build since 10:03 (5ebccb3950) has a milder Slater and sends somebody small into four rooms of Act 1; nobody has played that one by hand yet. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
