@@ -39,12 +39,14 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // And with each of them that broke one more of its eight slabs comes down (asked for so, 2026-12-24).
   knowYourStation: (f, v) => ({ how: clamp((4 + Number(f.memo?.["broke"] ?? 0)) / 8), marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
   turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
-  monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3) }),
+  // The way of its disc over its window: every second turn it is there and a light goes out, and in the turn before that it sets out (asked for so, 2026-12-24).
+  monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3), down: [clamp(1 - ((first(f, "load")?.in ?? 0) + 1) / 2)] }),
   // Open, or shut.
   oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
   // The shutter that is down is what may not be done.
-  weDontDoThatHere: (f) => ({ marks: ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)) }),
+  // And its slab stands before that (asked for so, 2026-12-24).
+  weDontDoThatHere: (f) => { const marks = ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)); return { marks, down: [marks.indexOf(1) + 1] }; },
   // He stands behind this shutter, or comes to it next, or is elsewhere.
   station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
 };

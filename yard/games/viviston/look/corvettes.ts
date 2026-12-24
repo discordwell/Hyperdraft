@@ -11,7 +11,7 @@ import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, s
 import { paintMassed } from './massed.ts';
 import { HAULS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
-import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
+import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, PULLED, shovedAt, SINKS } from './parting.ts';
 import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
 import { lands, lasts, onWay, placeOf, type Stone, type Trip } from './stone.ts';
 
@@ -258,9 +258,9 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** It comes apart, from where it is in the last picture. */
   function leaves(id: string, hot: boolean, kept = false): Parting | null {
-    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, held = (q.hands?.length ?? 0) > 0, /* its empty frame still stands before that gives too; any other hull of plates or spars hangs there bent */ holds = hot ? 0 : ship(q).made.t === 'panes' ? 0.5 : typeof left === 'string' || isBeaten(left) || left.painted !== undefined || ship(q).stiff === true ? 0 : held ? TEARS.held : TEARS.loose, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, holds, held, bent: holds === 0 ? 0 : buckles(q, ship(q)), open: jaws.get(id) ?? 0, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : (ship(q).glass !== undefined ? BREAKS : ship(q).made.t === 'stone' ? CRACKS : 1.9) + holds, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
+    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), { made } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, held = (q.hands?.length ?? 0) > 0, /* its empty frame still stands before that gives too; any other hull of plates or spars hangs there bent */ holds = hot ? 0 : made.t === 'panes' ? 0.5 : made.t === 'stone' && made.holds !== undefined && held ? /* they haul it off, all of it */ PULLED : typeof left === 'string' || isBeaten(left) || left.painted !== undefined || ship(q).stiff === true ? 0 : held ? TEARS.held : TEARS.loose, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, holds, held, bent: holds === 0 ? 0 : buckles(q, ship(q)), open: jaws.get(id) ?? 0, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : (ship(q).glass !== undefined ? BREAKS : ship(q).made.t === 'stone' ? CRACKS : 1.9) + holds, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
     // What is still in its frames goes first.
-    const { made } = p.s; if (made.t === 'panes') for (const [i, pane] of made.at.entries()) if ((glazed.get(id)?.[i] ?? 1) >= 0.25) parting.push({ ...p, pane, lasts: BURSTS, seed: hash(`${id} ${i}`) }); return p;
+    if (made.t === 'panes') for (const [i, pane] of made.at.entries()) if ((glazed.get(id)?.[i] ?? 1) >= 0.25) parting.push({ ...p, pane, lasts: BURSTS, seed: hash(`${id} ${i}`) }); return p;
   }
   return {
     ...all,

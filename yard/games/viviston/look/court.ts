@@ -44,4 +44,16 @@ export const COURT: Readonly<Record<string, Ship>> = {
     over: 'curfew-over', dark: 'curfew-dark', at: [70.1, 212], body: [1.9, 217, 733.5, 335.4], door: [357.1, 498.5, 22.3, 32.2], by: 'order', lights: [[75, 217, 113.5, 94.2], [547.5, 217.6, 113.5, 94.2]],
     pieces: [{ cut: [44.6, 1.9, 170.5, 182.9], goes: [[6.2, 160]], puts: [0] }, { cut: [521.4, 1.9, 170.5, 182.9], goes: [[-4.3, 160]], puts: [1] }],
   }, 3, { bow: ['curfew-left', 0.6, 215.8, 283, 329] }, STANDS),
+  // The Barrier: a block with three hollows and nothing that moves. A hand that holds it lies in one of them, and three at once haul it off.
+  blockship: court('barrier', [774, 476], { over: null, dark: null, at: [0, 0], body: [1.9, 1.9, 770, 472.4], door: [373.9, 413.5, 25.4, 37.2], by: 'blow', lights: [], pieces: [], holds: [[152, 234], [384, 234], [619, 234]] }, 3.4, { bow: ['barrier-left', 0.6, 0.6, 351, 464] }, STANDS),
+  // The Eclipse: a window as round as the city, and a disc beside it that is just as large. Each turn it goes on over the window, caught or not; when that is shut, a light of the city is out.
+  monitor: court('eclipse', [808, 490], {
+    over: 'eclipse-over', dark: 'eclipse-dark', at: [73.8, 91.8], body: [1.9, 1.9, 437.1, 486.7], door: [207.1, 435.9, 22.3, 31.6], by: 'state', always: true, lights: [[78.7, 96.7, 272.2, 268.5]],
+    pieces: [{ cut: [525.8, 83.7, 280.2, 288.3], goes: [[-451, 3.1]], puts: [0] }],
+  }, 3.5, { bow: ['eclipse-left', 0.6, 220.1, 439, 270] }, { way: STAMPS }),
+  // The Edict: an open hand, a bent one and a fist, each cut into a lit block of its own; the slab stands before the one that is forbidden this turn, caught or not.
+  weDontDoThatHere: court('edict', [791, 642], {
+    over: 'edict-over', dark: 'edict-dark', at: [62, 339.9], body: [1.3, 254.8, 788.7, 384.8], door: [385.4, 594.7, 20.5, 25.7], by: 'state', always: true, lights: [[67.3, 345.2, 152.5, 188.8], [317.5, 345.8, 163.7, 188.1], [581.5, 377.5, 137.9, 156.4]],
+    pieces: [{ cut: [306.9, 2, 178.2, 219.1], goes: [[-252.5, 328], [3.3, 328], [254.4, 328]], puts: [0, 1, 2] }],
+  }, 3.6, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
 };
