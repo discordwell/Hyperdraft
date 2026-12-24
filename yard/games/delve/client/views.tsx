@@ -43,7 +43,6 @@ import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -52,11 +51,10 @@ import type { WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { NO_SLAB } from "./shelves.ts";
 import { OPENED } from "./turns.ts";
-import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
+import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
 import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -75,8 +73,6 @@ import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx
 import { Plank } from "./plank.tsx";
 import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
-import { changes } from "./found.tsx";
-import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
@@ -106,7 +102,6 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
-import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useListed } from "./listed.tsx";
@@ -585,12 +580,6 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
       {props.region === "ending" && <LastCorner />}
     </>
   );
-}
-
-/** The sides of a page whose one board, `wide`, stands in its middle: past her where the middle has no room beside her for it. */
-function pastHer(box: Box, wide: number): CSSProperties {
-  const { from, to } = besideHer(box);
-  return (box.size.w - wide) / 2 >= from ? {} : { paddingLeft: from, paddingRight: box.size.w - to };
 }
 
 type Box = Pick<DesignBox, "size" | "form">;
@@ -1388,19 +1377,13 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   );
 }
 
-/** The size an event's picture is drawn at on its page: the voxel vignettes' own shape, two wide to one high. */
-const EVENT_ART = { w: 312, h: 156 } as const;
-
 /**
- * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
- * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
- * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
- * An event with a place of its own fills the page with it (places.tsx).
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): the place it is
+ * (places.tsx), or the site one digs at (dig.tsx).
  */
 function EventPage(props: Props) {
   const o = pageObs(props.model);
   const legal = pageLegal(props.model);
-  const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
   if (ev.dig !== undefined)
@@ -1412,62 +1395,17 @@ function EventPage(props: Props) {
   const keyOf = keysOn(legal);
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
-  const stop = stopOf(ev.id), place = { act: o.inner.run.act, deep: overBelt(props.box.size, "desk").h - hersIn(props.box).feet.y + 6 };
-  if (stop !== null) {
-    const rest = leftOver(legal, drawn);
-    return (
-      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }} her={{ place }}>
-        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={overBelt(props.box.size, "desk")} free={besideHer(props.box)} form="desk" keyOf={keyOf} on={on}>
-          {rest.length > 0 && (
-            <div style={{ position: "absolute", left: PAD, top: PAD }}>
-              <Leftover legal={rest} />
-            </div>
-          )}
-        </EventPlace>
-      </Page>
-    );
-  }
+  const stop = stopOf(ev.id), rest = leftOver(legal, drawn);
+  if (stop === null) throw new Error(`the event ${ev.id} has no place`);
   return (
-    <Page {...props} region="event" body={pastHer(props.box, 704)} her={{ place }}>
-      <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
-      <div className="col" style={{ ...ON_SLAB, position: "relative", alignItems: "center", gap: 14, padding: "20px 32px 24px", width: "min(704px, 100%)", boxSizing: "border-box" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-          {ev.name}
-        </h2>
-        <div className="row" style={{ justifyContent: "center", gap: 14 }}>
-          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-            <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
-          </span>
-        </div>
-        {ev.chose === null ? (
-          <>
-            {ev.opening !== null && (
-              <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-                <Named text={ev.opening} story />
-              </p>
-            )}
-            <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
-              {ev.choices.map((c) => (
-                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} held={heldBy(o)} />
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line. */}
-            {ev.said !== null && (
-              <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-                <Named text={ev.said} story />
-              </p>
-            )}
-            <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
-            <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
-              Go on
-            </ActionButton>
-          </>
+    <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: overBelt(props.box.size, "desk").h - hersIn(props.box).feet.y + 6 } }}>
+      <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={overBelt(props.box.size, "desk")} free={besideHer(props.box)} form="desk" keyOf={keyOf} on={on}>
+        {rest.length > 0 && (
+          <div style={{ position: "absolute", left: PAD, top: PAD }}>
+            <Leftover legal={rest} />
+          </div>
         )}
-        <Leftover legal={leftOver(legal, drawn)} />
-      </div>
+      </EventPlace>
     </Page>
   );
 }
@@ -1477,28 +1415,6 @@ export function choiceLine(c: EventChoiceView): string {
   if (c.walk) return "Leave it and go on.";
   if (c.bet) return c.price === "nothing" ? `A gamble: ${c.gives}.` : `Pay ${c.price} for a gamble: ${c.gives}.`;
   return `Pay ${c.price}, get ${c.gives}.`;
-}
-
-/**
- * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
- * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
- */
-function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly held: readonly string[] }) {
-  const c = props.c;
-  const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
-  return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
-      <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
-        <span>{c.label}</span>
-        {!c.walk && (
-          <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Named text={line} held={props.held} />
-          </span>
-        )}
-      </span>
-    </ActionButton>
-  );
 }
 
 /**
