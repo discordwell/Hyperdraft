@@ -192,8 +192,10 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const ways = (["whole", "young"] as const).filter((w) => held !== null && offers(held.plays, DROP.way(w)));
   const wayAt = wayRects(stage, u.phone, ways);
   const named = new Set(view?.aims.followers ?? []);
+  // The three a card of no colour may do stand over all that swims there.
+  const [hers, three] = [ink.slice(0, 1), ink.slice(1)];
   return [
-    ...ink,
+    ...hers,
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
@@ -208,6 +210,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
+    ...three,
   ];
 }
 

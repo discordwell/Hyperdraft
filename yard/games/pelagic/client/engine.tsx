@@ -33,13 +33,14 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
+import { asEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { TRIAL } from "./trying.ts";
 import { findsNone, turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -144,6 +145,8 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   switch (k.t) {
     case "order":
       return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
+    case "light":
+      return { ...s, draft: { ...d, light: k.on } };
     case "spendOpen":
       return { ...s, spending: true, draft: { ...d, spend: namedStill(s, spend(true)) } };
     case "spendBack": {
@@ -163,7 +166,8 @@ function packStep(s: PgState, a: Action, key: ActionKey): Stepped<Shape> | { rea
   const { r, step: by } = lookedOn(() => step(played(s.inner), { ...s.inner, run: byHand(s.inner.run) }, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
-  const draft = redraft(carried, r.state);
+  // Her orders outlast the turn; a Dazzle lies on a strike of this one.
+  const draft = redraft(carried === null || a.t !== "endTurn" ? carried : { ...NO_DRAFT, orders: carried.orders }, r.state);
   const loose = [s.inner, r.state].every((x) => x.screen.screen !== "encounter") && keptBy({ t: "pack", action: a }, r.events) === null;
   const now = cameBy(by, { ...(loose ? { undoable: [...(s.undoable ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
   const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
@@ -219,7 +223,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
     }
     if (key.startsWith(END) || s.spending) return { ok: false, reason: REFUSED };
   } else if (k !== null) return { ok: false, reason: REFUSED };
-  const l = legalAction(played(s.inner), s.inner, key);
+  const g = played(s.inner), earlier = asEarlier(key);
+  const l = legalAction(g, s.inner, key) ?? (earlier === null ? null : legalAction(g, s.inner, earlier));
   return l === null ? { ok: false, reason: REFUSED } : packStep(s, l.action, key);
 }
 
@@ -245,6 +250,10 @@ function clientName(o: PgObs, k: ClientKey): string {
   switch (k.t) {
     case "order":
       return `${followerName(o, k.follower)} ${VERB[k.order.kind]}${k.order.guards === undefined ? "" : `${k.order.kind === "g" ? "" : " and guards"} ${strikeSaid(o, k.order.guards)}`}`;
+    case "light": {
+      const on = k.on.filter((x) => o.turn?.lights.lit.includes(x) !== true);
+      return `Halve ${andList((on.length === 0 ? k.on : on).map((x) => strikeSaid(o, x)))}`;
+    }
     case "spendOpen":
       return "End turn";
     case "spendBack":
@@ -331,6 +340,12 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const want = (id: number): OrderChoice => orderOf(target, id);
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
+  // Then where the Dazzles lie, one after another: from where they lie with those orders given.
+  for (const to of target.light ?? []) {
+    const lights = q.draft === null ? undefined : turnKeysOf(q.inner, q)?.lights;
+    const key = lights === undefined ? null : lightKey({ lights }, to, lights.lit.find((x) => target.light?.includes(x) !== true));
+    if (key !== null) take(key);
+  }
   const d = () => q.draft ?? NO_DRAFT;
   // Where those that strike, eat, or guard against one strike do it in another order than it wants, all are taken out and
   // put back, the first of them first: strikers before the guards, whose strike one of them may be the cause of.

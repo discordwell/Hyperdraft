@@ -112,6 +112,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:dazzled": [
     { id: "dazzle-block", q: "Can a Dazzled kin block?", a: "No. It neither blocks nor strikes nor eats this round." },
     { id: "dazzle-hunter", q: "Does Dazzling the hunter stop its strike?", a: "No. The strike still comes, halved.", also: ["What does Dazzle do to the hunter?"] },
+    { id: "dazzle-which", q: "Which of the hunter's strikes does a Dazzle halve?", a: "The one you put it on. Until you do, the one where it saves you the most health behind your guards." },
     { id: "dazzle-odd", q: "How is an odd strike halved?", a: "It is rounded down, in your favour." },
   ],
   // ---- ink

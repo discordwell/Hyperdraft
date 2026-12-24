@@ -264,7 +264,7 @@ function herAt(row: Row, u: Measure, phone: boolean, stage: Rect): number {
   return (Math.max(LINE_W + 8 + life / 2, first - life / 2) - stage.x) / u.k - (u.marenBar.x - u.maren.x);
 }
 
-/** On a phone the plates of the keepsakes reach into her place: she keeps left of them, or, where they fill the page, over the first. */
+/** On a phone the shells of the keepsakes reach into her place: she keeps left of them, or, where they fill the page, over the first. */
 function besideThings(d: ReturnType<typeof thingsAt>, n: number, box: DesignBox, u: Measure, stage: Rect): Point {
   const from = besideLine(box), free = (box.size.w - from - n * (d.w + d.gap) + d.gap) / 2, room = 0.5 * HER_W;
   return { x: (from + (free >= HER_W ? free / 2 : room) - stage.x) / u.k, y: free >= HER_W ? u.maren.y : Math.min(u.maren.y, (d.line - 0.46 * HER_W - stage.y) / u.k) };
@@ -274,10 +274,10 @@ const HER_W = 112;
 
 /** Where `n` keepsakes lie: on a desk in the sand before the one that left them; on a phone, whose sand is low, over it. */
 function thingsAt(box: DesignBox, l: StopLayout, bandTop: number, n: number): { readonly w: number; readonly gap: number; readonly pic: number; readonly line: number } {
-  const phone = box.form === "phone", most = phone ? 280 : isWide(box) ? 390 : 320;
+  const phone = box.form === "phone", most = phone ? 312 : isWide(box) ? 390 : 320;
   const w = Math.min(most, Math.floor((box.size.w - besideLine(box) - 2 * l.pad - (n - 1) * l.gap) / Math.max(1, n)));
   const pic = phone ? 62 : Math.round(Math.min(0.48 * (box.size.h - bandTop), 0.5 * w));
-  return { w, gap: l.gap, pic, line: phone ? bandTop - 116 : Math.min(bandTop + 12 + pic, box.size.h - PLATE_H - 12) };
+  return { w, gap: l.gap, pic, line: phone ? bandTop - 138 : Math.min(bandTop + 12 + pic, box.size.h - PLATE_H - 12) };
 }
-/** How high the plate of a keepsake is, on a desk, that says what it does in four lines. */
-const PLATE_H = 140;
+/** How high the shell of a keepsake is, on a desk, that says what it does in four lines. */
+const PLATE_H = 166;

@@ -1,5 +1,5 @@
 // The two marks (rules 7). Stung N: it takes N as its side's turn starts, and N falls by 1. Dazzled: a kin does nothing and
-// blocks nothing this round; the hunter's next strike is halved, and each more halves one more. The chassis's statuses
+// blocks nothing this round; on the hunter each lies on one of its strikes, which is halved (block.ts `lightsOn`). The chassis's statuses
 // of the same names on a foe are what the screen shows (foes.ts `showMarks`).
 
 import type { EncSim, EnemyUid } from "../../../../../packages/core/src/index.ts";

@@ -127,6 +127,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       [{ hunt: "twice", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
     ],
   },
+  // The Wreckfish stops the first of the two whole, so it lies on the second, until it is put on the first.
+  "dazzle-which": {
+    says: "fact",
+    plays: [
+      [{ hunt: "twice", floor: ["wreckfish^2"], hand: ["bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end([["wreckfish", "g>h"]]), { hurt: 4 + 2 }],
+      [{ hunt: "twice", floor: ["wreckfish^2"], hand: ["bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end([["wreckfish", "g>h"]], ["h"]), { hurt: 4 + 4 }],
+    ],
+  },
   // ---- ink
   "ink-cost": { says: "fact", plays: [[{ hand: ["krill", "nip", "scraps"] }, (w) => w.ink("krill"), { paid: 0, hurt: 0, hand: ["nip", "scraps"], spent: ["krill"] }], [{ hand: ["krill", "nip", "scraps"] }, refused((w) => w.ink("krill").end().ink("nip:g")), {}], [{ hand: ["krill", "nip", "scraps"], deck: ["moray", "settle"] }, (w) => w.ink("krill").end().ink("nip:g", "scraps:g"), { hand: ["moray", "settle"], paid: 0 }]] },
   "ink-source": { says: "yes", plays: [[{ hand: ["source-heat"], kin: ["kin-isopod-3"] }, (w) => w.ink("source-heat"), { dealt: 1, sources: 0 }]] },
