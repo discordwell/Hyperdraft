@@ -878,7 +878,7 @@ export class FightStage {
         const own = this.boss.draws({ hall: round, over: reduced ? null : over, home: rig.slot.final()+this.boss.off(now), y: rig.feetY, height: rig.height, light, alpha: s.alpha, edge, tilt: blow?.tilt ?? 0, still: reduced, wren: actor.busy(now) ? actor.x(now) : samples.get(hero ?? rig)!.x });
         if (own !== null) return { id: rig.who, pose, x: rig.slot.final(), y: rig.feetY, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box: own };
         const { height, down, under = 0, shade } = this.boss.stands(rig.height*(s.far > 0 ? s.size : 1), x-rig.slot.at(now)-this.boss.off(now), unit, now);
-        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow ?? s.legs, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open, edge, shade);
+        const box = this.blow(stamp, this.boss.picture(this.boss.art(rig.art, now)), { height, under }, pose, blow ?? s.legs, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open, edge, shade);
         this.boss.wears(blow ?? s.legs ?? STILL, x-rig.slot.final(), y+down-rise-rig.feetY, unit*Math.max(1, Math.round(height/unit))/tallOf(rig.art), now);
         if (!reduced) this.boss.beside(view, bossAt, rig.feetY, rig.height);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
@@ -934,6 +934,7 @@ export class FightStage {
     if (!reduced) {
       this.boss.fallen(floor, stands, true);
       if (his !== undefined) this.boss.before(view, bossAt, his.feetY, his.height);
+      if (his !== undefined) this.boss.sheds(view, bossAt, his.feetY, his.height);
       if (lively) drawPieces(view, actor, "front");
       contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);
       if (lively) drawPieces(view, actor, "over");

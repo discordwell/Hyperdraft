@@ -7,7 +7,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { SLEEPS, WOKEN_UP } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { burst, corner, part, put, sprite, turned, type Body, type Coming, type Doing, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { BEATEN, burst, corner, part, put, sprite, turned, type Body, type Coming, type Doing, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
 import { SHED_MS, sheds } from "./badger-wakes.ts";
 import { Comer, DIGS_UP, digsUp } from "./boss-comes.ts";
 import { modelOf, plain, tallOf } from "./cast.ts";
@@ -99,7 +99,7 @@ function fallsAt(e: number, art: string, k: number, slept: boolean): Pic {
   if (open > 0) lay(r, behind(`${quarters}:${k}`), x, y);
   // How far a cell is across the hole (-1 to 1), and its near edge there: he is not to be seen under it.
   const across = (a: number) => (a/k-MID-2)/(HALF*open+4), near = (a: number) => { const u = across(a); return Math.abs(u) >= 1 ? 0 : -5.5*open*Math.sqrt(1-u*u)*k; };
-  lay(r, modelOf(e < FALL.gives ? art : plain(art), e < FALL.rears ? "idle" : "felled", pose).stand(false, k), x+dx, y+up, (a, b) => open === 0 || b+up > near(a+dx));
+  lay(r, modelOf(e < FALL.gives ? art : `${plain(art)}${BEATEN}`, e < FALL.rears ? "idle" : "felled", pose).stand(false, k), x+dx, y+up, (a, b) => open === 0 || b+up > near(a+dx));
   if (open > 0) lay(r, rim(`${quarters}:${k}`), x, y);
   // It comes from both ends of the hole and closes over the middle of him.
   if (down > 0) lay(r, mound(String(k)), x, y, (a, b) => (b/k+9)/30 < clamp(1.5*down-.5*(1-Math.abs(across(a))))+(chance(Math.floor(a/(3*k)), Math.floor(b/(3*k)))-.5)*.16*(down < 1 ? 1 : 0));
@@ -131,6 +131,7 @@ export const grave = cached(6, (key): Pic => {
 });
 
 export class Badger extends Comer {
+  protected override readonly bits = [I.slate, I.coal, I.rime];
   protected override readonly falls = FALL.all;
   protected override readonly thrown = [0, FALL.opens] as const;
   private cell = 0;
@@ -172,7 +173,7 @@ export class Badger extends Comer {
   override goesDown(body: Body, t: number) {
     const parts = body.art.split("+");
     this.slept = parts.includes(SLEEPS);
-    super.goesDown({ ...body, art: parts.filter((x) => x !== SLEEPS).join("+") }, t);
+    super.goesDown({ ...body, art: `${parts.filter((x) => x !== SLEEPS).join("+")}${BEATEN}` }, t);
   }
 
   /** The earth takes longer to draw than his fall has for a frame, so it is drawn while he still stands: as large as he is, and as he will lie. */

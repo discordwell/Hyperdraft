@@ -7,20 +7,21 @@ import type { Blow } from "./foes.ts";
 import type { Model } from "./voxels.ts";
 
 type Turn = (m: Model, x: number, y: number, deg: number, build: () => void) => void;
-type Held = Blow & { readonly hit: boolean; readonly down: boolean; readonly lift: boolean };
+type Held = Blow & { /** How far her blows have worn him (0 to 2). */ readonly worn: number; readonly hit: boolean; readonly down: boolean; readonly lift: boolean };
 
 const HIDE = I.slate, DARK = I.coal, PALE = I.rime;
 
 /** His head about the joint of his neck, his nose to her: a white stripe between two black ones. */
-function head(m: Model, open: number, shut: boolean) {
+function head(m: Model, open: number, shut: boolean, torn: boolean) {
   const b = m.add.bind(m), long = 14;
   b(PALE, -long,0,0, long+6,8,10, "hide");
   b(DARK, 4-long,3,-1, long+2,3,1, "hide");
   for (const z of [0,7]) b(DARK, 4-long,8,z, long+2,1,3, "hide");
   b(PALE, 2-long,8,3, long+4,1.6,4, "hide");
   b(I.furDeep, -long-3,2,2, 4,4,6, "hide");
-  for (const z of [-1,8]) b(DARK, 2,8,z, 4,4,3, "hide");
-  b(PALE, 2,11,-1, 4,1.4,3, "hide");
+  // His near ear is torn off him.
+  for (const z of torn ? [8] : [-1,8]) b(DARK, 2,8,z, 4,4,3, "hide");
+  if (!torn) b(PALE, 2,11,-1, 4,1.4,3, "hide");
   if (!shut) b(I.eye, 8-long,4,-2, 2,1.4,1, "glass");
   b(I.mane, 1-long,-2-open,1, long+2,2,8, "hide");
   if (open <= 0) return;
@@ -36,20 +37,30 @@ export function badger(m: Model, s: Held, woken: number, about: Turn) {
     b(DARK, z ? 24 : 26,0,z, 7,leg+4,6, "hide", z ? -3 : 0);
     for (let i = 0; i < 3; i++) b(PALE, z ? 21 : 23,(i%2)*.6,z+i*2.2, 4,1.6,1.5, "steel");
   });
-  about(m, 28,leg, woken*3+s.tilt*.6, () => {
+  // At his last he is down before, his head hanging.
+  const last = s.worn === 2 && !s.down;
+  about(m, 28,leg, woken*3+s.tilt*.6-(last ? 9+woken*2 : 0), () => {
     b(HIDE, 1,leg,0, 31,11,15, "hide");
-    b(HIDE, 3,leg+11,1, 28,5,13, "hide");
-    b(HIDE, 8,leg+16,2, 20,4,11, "hide");
-    b(HIDE, 13,leg+20,3, 11,2,9, "hide", 1);
+    if (s.worn === 0) {
+      b(HIDE, 3,leg+11,1, 28,5,13, "hide");
+      b(HIDE, 8,leg+16,2, 20,4,11, "hide");
+      b(HIDE, 13,leg+20,3, 11,2,9, "hide", 1);
+    } else {
+      // Her blows have a piece out of his back.
+      for (const [x, w] of [[3, 9], [21, 10]] as const) b(HIDE, x,leg+11,1, w,5,13, "hide");
+      b(DARK, 12,leg+11,.6, 9,1.6,13, "hide");
+      b(HIDE, 8,leg+16,2, 4,4,11, "hide");
+      b(HIDE, 21,leg+16,2, 7,4,11, "hide", 1);
+    }
     b(DARK, 1,leg-1,-.6, 30,4,14, "hide");
-    b(PALE, 31,leg+9,5, 6,5,5, "hide");
-    if (woken > 0) for (let i = 0; i < 8; i++) b(i%2 ? I.ash : I.slateLight, 2+i*3.4,leg+16,1, 1.8,3+woken*3*(1-Math.abs(i-2.8)/8),7, "hide", i%2);
+    b(PALE, 31,leg+(last ? 4 : 9),5, 6,5,5, "hide");
+    if (woken > 0) for (let i = 0; i < 8; i++) if (s.worn === 0 || i < 3 || i > 5) b(i%2 ? I.ash : I.slateLight, 2+i*3.4,leg+16,1, 1.8,3+woken*3*(1-Math.abs(i-2.8)/8),7, "hide", i%2);
     for (const z of [10,-2]) about(m, 5,leg+4, (z < 0 ? 24+woken*8 : -4)+(z < 0 ? 1 : .6)*(s.arm+s.stride*.5), () => {
       b(DARK, 1,-1,z, 8,leg+6,6, "hide", z > 0 ? -3 : 0);
       for (let i = 0; i < 3; i++) b(PALE, -6,(i%2)*.8-1,z+.4+i*2.1, 8,2,1.6, "steel");
     });
     const open = Math.max(s.jaw, s.lift ? 3 : 0, woken > 0 ? 1+woken : 0);
-    m.joint(1+s.reach,leg+4+s.rise,2, () => about(m, 0,4, (woken > 0 ? 3+woken*2 : -14)+s.nod, () => head(m, open, s.hit || s.down)));
+    m.joint(1+s.reach,leg+4+s.rise,2, () => about(m, 0,4, (last ? -20 : woken > 0 ? 3+woken*2 : -14)+s.nod, () => head(m, open, s.hit || s.down, s.worn > 0)));
   });
 }
 
@@ -73,7 +84,7 @@ export function asleep(m: Model, about: Turn) {
     b(HIDE, 12,16,3, 16,3.4,9, "hide");
     b(HIDE, 16,19.4,4, 9,1.8,7, "hide", 1);
     b(PALE, 33,5,5, 5,4,4, "hide");
-    m.joint(4,4,-1, () => head(m, 0, true));
+    m.joint(4,4,-1, () => head(m, 0, true, false));
     b(DARK, -8,1.4,-3, 12,3.4,5, "hide");
     for (let i = 0; i < 3; i++) b(PALE, -14,1.4,-3+i*1.8, 7,1.6,1.4, "steel");
   });

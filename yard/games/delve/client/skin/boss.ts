@@ -83,6 +83,13 @@ export type Doing = { readonly move: string; readonly lands: readonly number[]; 
 export const flights = (lands: readonly number[], t: number, first: number, next: number): { readonly t0: number; readonly t1: number }[] =>
   lands.map((t1, i) => ({ t0: i === 0 ? t+(t1-t)*first : lands[i-1]!+(t1-lands[i-1]!)*next, t1 }));
 
+/** How far he is broken with so much of his health left (0 to 1): at two thirds of it, and at one (2026-12-23 the Great Tor, 2026-12-24 the others, as asked). */
+export const brokenAt = (share: number): 0 | 1 | 2 => share <= 1/3 ? 2 : share <= 2/3 ? 1 : 0;
+/** His picture so, whatever he had on him: as her last blow leaves him. */
+export const BEATEN = "+worn-2";
+/** What comes off him as he takes a step of it is in the air so long (ms). */
+const COMES_OFF = 420;
+
 /** He is in his new place after this (ms), as the line makes room. */
 const YIELDS = 380;
 
@@ -98,6 +105,9 @@ export class Boss {
   protected readonly thrown: readonly [number, number] = [0, 0];
   /** How long (ms) his fall takes. */
   protected readonly falls: number = 0;
+  /** What flies off him as her blows wear him down a step, for one whose figure has the two steps (cast.ts `worn`). */
+  protected readonly bits: readonly string[] = [];
+  protected wear: { readonly to: 0 | 1 | 2; readonly t0: number } = { to: 0, t0: -Infinity };
   /** The ore of the fight is in him, and is dug out of him. */
   readonly holdsOre: boolean = false;
 
@@ -118,6 +128,8 @@ export class Boss {
     const fresh = jump || this.who !== k.who;
     if (fresh) this.clear();
     this.who = k.who;
+    const to = brokenAt(k.share);
+    if (fresh || to !== this.wear.to) this.wear = { to, t0: fresh || !playing || to < this.wear.to ? -Infinity : now };
     this.shows(k, now, playing, fresh);
   }
 
@@ -157,10 +169,14 @@ export class Boss {
   }
   /** What of his the page drew beside the stage goes down with him from now on, and is drawn here (../adder.tsx `NeckOf`). */
   hasNeck(): boolean { return false; }
-  moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }
+  moving(now: number): boolean { return onWay(this.aside, now) || (this.bits.length > 0 && now < this.wear.t0+COMES_OFF) || (this.fell !== null && now < this.fell.t0+this.falls); }
 
   /** His picture with what he has on him now. */
   art(art: string, _now: number): string { return art; }
+  /** The same with the wear of the fight on it. */
+  picture(art: string): string { return this.bits.length === 0 || this.wear.to === 0 ? art : `${art}+worn-${this.wear.to}`; }
+  /** What comes off him flies from the upper half of him, away from her. */
+  sheds(v: View, home: number, y: number, height: number) { if (this.bits.length > 0) burst(v, part(v.t, this.wear.t0, this.wear.t0+COMES_OFF), 200+this.wear.to, 18+12*this.wear.to, home+height*.1, y-height*.45, height*.6, height*.3, this.bits); }
   /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, how much of him (0 to 1) is in the ground, and how wide his shadow is, of what his whole picture has. */
   stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number; readonly shade?: number } { return { height, down: 0 }; }
   /** He is drawn now with his body so, `x` and `y` px off his place, `cell` px to a cell of his: for one who has a thing of the page's on him. And where that is now, off its place there and turned so many degrees. */

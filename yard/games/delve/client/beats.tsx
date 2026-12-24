@@ -52,7 +52,7 @@ import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./play
 import { atBunk } from "./bunk.tsx";
 import { swingBeats } from "./dig-times.ts";
 import { THROUGH } from "./skin/struck.ts";
-import { brokenAt } from "./skin/tor.ts";
+import { brokenAt } from "./skin/boss.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -676,11 +676,12 @@ function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
 }
 
-/** A blow of hers breaks the Great Tor open, at two thirds and at one third of its health (skin/tor.ts): heard with the blow. */
+/** A blow of hers breaks one who is of stone, or wears it, at two thirds and at one third of its health (skin/boss.ts `brokenAt`): heard with the blow. */
+const STONY: ReadonlySet<string> = new Set([TOR, MASON, GEODE_ID]);
 function breaksOpen(e: Of<"hit">, at: At): readonly Beat[] {
   if (e.target.unit !== "enemy" || ("level" in at && at.level === "off")) return [];
   const uid = e.target.uid as unknown as number, now = at.view.inner.encounter?.enemies.find((x) => (x.uid as unknown as number) === uid), d = standing(uid, at);
-  if (d?.id !== TOR || now === undefined) return [];
+  if (d === undefined || !STONY.has(d.id) || now === undefined) return [];
   // What the blow takes is folded in after it.
   const most = asShown(uid, at)?.maxHp ?? d.hp, left = now.hp - Math.max(0, e.amount - e.absorbed - (e.taken ?? 0));
   return left > 0 && brokenAt(left / most) > brokenAt(now.hp / most) ? [{ beat: "sound", sound: "course.broke", rate: 1.1 }] : [];

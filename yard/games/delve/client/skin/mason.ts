@@ -8,7 +8,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { MASON_BREAKS, MASON_HAULS, MASON_RINGS, MASON_SPEARS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { GROUND, INK as I } from "../skin.tsx";
-import { Boss, both, burst, clamp, corner, fall, laid, out, part, put, sprite, turned, type Coming, type Doing, type Laid, type Stands, type Thrown } from "./boss.ts";
+import { BEATEN, Boss, both, burst, clamp, corner, fall, laid, out, part, put, sprite, turned, type Coming, type Doing, type Laid, type Stands, type Thrown } from "./boss.ts";
 import { maul, modelOf, plain, tallOf } from "./cast.ts";
 import { OWN_MOVES, STILL, type Blow } from "./foes.ts";
 import { stairOf } from "./land.ts";
@@ -70,11 +70,13 @@ const so = (cells: number): string => cells.toFixed(1);
 const RESTS = .1, UNDER = .1;
 /** Where his fall ends on a stage so wide (px), who is so tall. */
 export const stairsFoot = ({ w, unit }: { readonly w: number; readonly unit: number }, tall: number): number => stairOf(Math.ceil(w/unit)).steps[0]!.x*unit+tall*RESTS;
+/** What he has on him as he falls. */
+const AS_HE_FALLS = `+m0${BEATEN}`;
 /** As his fall leaves him, `k` cells to one of his own: flat on his back with nothing in his hands, and the stones that came down after him before him. */
 const lying = (k: number): readonly Laid[] => {
   const art = "enemy/delve_maren", foot = corner(art, k), h = tallOf(art)*k;
   return [
-    { ...modelOf(`${art}+m0`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-UNDER*h },
+    { ...modelOf(`${art}${AS_HE_FALLS}`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-UNDER*h },
     ...STONES.map(({ x, near }) => ({ ...cut(0).stand(false, Number(so(k*LARGE))), u: x*h, v: 3*k*LARGE-near*h })),
   ];
 };
@@ -107,6 +109,7 @@ type Count = { readonly from: number; readonly to: number; readonly t0: number }
 const none: Count = { from: 0, to: 0, t0: -Infinity };
 
 export class Mason extends Boss {
+  protected override readonly bits = [I.granite, I.iron, I.stone];
   private stones = none;
   /** Where he was drawn last as he falls, and how large, of what he stood. */
   private falling: { readonly x: number; readonly y: number; readonly size: number } | null = null;
@@ -277,7 +280,7 @@ export class Mason extends Boss {
     }
     // While he is on it he is behind whoever stands on the floor.
     if (front !== e >= FALL.foot) return;
-    const flees = part(e, FALL.flees, FALL.landing), falls = part(e, FALL.foot, FALL.floor), empty = "empty", art = `${plain(f.art)}+m0`, h = f.height;
+    const flees = part(e, FALL.flees, FALL.landing), falls = part(e, FALL.foot, FALL.floor), empty = "empty", art = `${plain(f.art)}${AS_HE_FALLS}`, h = f.height;
     this.falling = { x: rest.x, y: rest.y, size: 1 };
     if (e < FALL.landing) {
       const x = f.x+h*.07*out(part(e, 0, FALL.flees)), y = f.y+(up.y-f.y)*flees-h*.3*Math.sin(Math.PI*flees)*(1-flees*.6);

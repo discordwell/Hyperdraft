@@ -6,7 +6,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { GEODE_FILLS, GEODE_SNAPS, GEODE_THROWS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { burst, corner, fall, flights, out, part, put, sprite, turned, type Coming, type Doing, type Stands, type Thrown } from "./boss.ts";
+import { BEATEN, burst, corner, fall, flights, out, part, put, sprite, turned, type Coming, type Doing, type Stands, type Thrown } from "./boss.ts";
 import { Comer, ROLLS, jolts, rollsIn } from "./boss-comes.ts";
 import { plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
@@ -44,6 +44,7 @@ const bowl = cached(12, key => {
 type Flies = { readonly t0: number; readonly t1: number; readonly to: number };
 
 export class Geode extends Comer {
+  protected override readonly bits = [I.granite, I.stone, I.mist];
   private flies: readonly Flies[] = [];
   /** Its lid comes down on her: when, and where she stands. */
   private snaps: { readonly t0: number; readonly x: number } | null = null;
@@ -133,7 +134,7 @@ export class Geode extends Comer {
     const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), foot = corner("enemy/delve_geode", k), px = (x: number, up: number) => ({ x: f.x+(foot.x+x*k)*v.unit, y: f.y-(foot.up+up*k)*v.unit });
     if (e < FALL.off) {
       const u = e/FALL.off;
-      return stands(`enemy/delve_geode+open`, h, "idle", { ...STILL, tilt: 12*out(u)+Math.sin(e/12)*2, jaw: 2*u } satisfies Blow, f.x, f.y, 0, f.y);
+      return stands(`enemy/delve_geode+open${BEATEN}`, h, "idle", { ...STILL, tilt: 12*out(u)+Math.sin(e/12)*2, jaw: 2*u } satisfies Blow, f.x, f.y, 0, f.y);
     }
     const flies = part(e, FALL.off, FALL.lies), rocks = part(e, FALL.lies, FALL.still), tips = 12*(1-out(part(e, FALL.off, FALL.lies)))+Math.sin(rocks*Math.PI*2)*3*(1-rocks);
     const base = px(0, 0);

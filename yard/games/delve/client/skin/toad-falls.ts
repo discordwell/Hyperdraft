@@ -69,6 +69,7 @@ const PUFFS = [I.moss, tone(I.moss, 3), tone(I.moss, -3)] as const, LIVES = 800;
 const DUST = [I.stone, I.granite, I.mist] as const;
 
 export class Toad extends Comer {
+  protected override readonly bits = [I.pine, I.turf, I.moss];
   protected override readonly falls = FALL.all;
   protected override readonly thrown = [0, FALL.full] as const;
   /** How many blocks of gas its sack held as it was felled: none where its own gas has just gone off. */
