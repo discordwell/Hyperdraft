@@ -1314,7 +1314,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it never strikes for more than ${MINERS_PICK.most[0]} in one turn.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],

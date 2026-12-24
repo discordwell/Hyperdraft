@@ -51,6 +51,8 @@ export type FoeCtx = {
   readonly rise: number;
   /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
   readonly drawn: boolean;
+  /** The Rise the dark has given it since, its steps together; 0 where it has not drawn in. */
+  readonly darkRise: number;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named; the walls of `unmet`, by their uids, do not meet its hits. */
