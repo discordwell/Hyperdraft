@@ -594,3 +594,21 @@ test("a closed day's Study opens a look marked closed with nothing to press, and
   expect(await hooks(page, (y) => y.observation())).toEqual(board);
   expect(errors).toEqual([]);
 });
+
+// Regression (a stranger on a phone, 2026-12-24): the shop's list jumped back to its top as BUY was pressed.
+test("the shop's list stays where it was when the first thing bought takes the day", async ({ page }) => {
+  const errors = await open(page, { width: 1024, height: 768 });
+  const morning = frameObs(["screen:office"], (o) => o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence"));
+  await page.evaluate(`window.__yard.loadSave(${JSON.stringify({ ...morning.save, run: { ...morning.save.run, gold: 500 } })})`);
+  await waitIdle(page);
+  await page.keyboard.press("Escape");
+  await openDayOff(page, "fence");
+  const scrolled = await page.locator("[data-region=dayoff-look] .fence-list").evaluate((l) => ((l.scrollTop = 60), l.scrollTop));
+  expect(scrolled).toBe(60);
+  await page.locator("[data-region=dayoff-look] .fence-list [data-pick-up]").last().click();
+  await page.locator("[data-region=picked-up] .btn-big").click();
+  await waitIdle(page);
+  expect((await hooks(page, (y) => y.observation())).screen.view).toBe("fence");
+  expect(await page.locator("[data-region=fence] .fence-list").evaluate((l) => l.scrollTop)).toBe(scrolled);
+  expect(errors).toEqual([]);
+});
