@@ -181,6 +181,16 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "pizza-pays": {
+    says: "no",
+    shows: "One D-Class is left and the dare asks for two. Two more come for the pizza, all three run in behind one door, and the dare on two is won. The cell of three pays 1, for the one who was there before.",
+    plays: [
+      {
+        setup: MOTH([card("Dare", "last_to_leave"), card("Pizza", "leave_the_light_on"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars")]),
+        script: [...plays("Dare", "Pizza", "Hello1", "Hello2", "Bars"), end(), now(WON, dares(`won:${dare.paysPerHead * 2}/Dare`), gold(1 + dare.paysPerHead * 2))],
+      },
+    ],
+  },
   "hold-two": {
     says: "no",
     shows: "Two Hold It Ins hold back Hello, Loud 2. The first one played lands 2, Encore after it lands its own 3, and the second then lands 2, where it would land 7 if it had saved those.",

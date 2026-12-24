@@ -1020,6 +1020,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Does a thing hit harder after ${cardName("not_you")} lets it out?`, `Do I lose my dare if I play ${cardName("not_you")}?`, `Is ${cardName("not_you")} a burst?`],
     },
   ],
+  [c("leave_the_light_on")]: [
+    {
+      id: "pizza-pays",
+      q: `Do I get prize money for whoever comes for ${cardName("leave_the_light_on")}?`,
+      a: "No. But they count for your dares, for every card that counts what is in the cage, and for how many cards you choose from after the fight. The door has to hold them like anybody else.",
+      also: [`Do the ones from ${cardName("leave_the_light_on")} count for a dare?`, `Can I win ${cardName("last_to_leave")} with ${cardName("leave_the_light_on")}?`, `Why does the cage pay 0 after ${cardName("leave_the_light_on")}?`],
+    },
+  ],
   [c("hundred_days")]: [
     {
       id: "hundred-dare",
