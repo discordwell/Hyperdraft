@@ -108,5 +108,7 @@ describe("a card at a glance", () => {
         else tricks++;
       }
     expect([tricks > 100, plains > 5]).toEqual([true, true]);
+    // One that a place counts by halves has its number too, and not a bare name.
+    expect(pointsSaid("+2.5 to the line. A spin.")).toEqual({ n: 2.5, plain: false, rest: "A spin." });
   });
 });

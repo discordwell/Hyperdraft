@@ -43,13 +43,14 @@ type Moment = { readonly obs: SkateObs; readonly step: string | null };
 /** The ways out of a choice with nothing taken. */
 const LEAVES: ReadonlySet<string> = new Set(["skipCard", "leaveRelic", "finishStudy"]);
 const doneAt = ({ obs, step }: Moment) => obs.legal.find((l) => l.key === step)?.action;
+const leaves = (m: Moment): boolean => (m.step !== null && readHub(m.step)?.t === "walk") || LEAVES.has(doneAt(m)?.t ?? "");
 
 /** Told by what she has before the step and after it, so that whatever gives her something says so. */
 function gotBy(engine: Parameters<typeof didBy<Shape>>[0], from: Moment, to: SkateObs): readonly Got[] {
   const { obs, step } = from, action = doneAt(from);
   if (step === null || action === undefined || action.t === "travel") return [];
   const hub = readHub(step), did = didBy(engine, obs, step as ActionKey).did.replace(PRICE, "");
-  if (hub !== null) return [{ says: did, art: hub.t === "take" ? { art: giftArt(hub.id), fixed: false } : null }];
+  if (hub !== null) return hub.t === "take" ? [{ says: did, art: { art: giftArt(hub.id), fixed: false } }] : [];
   if (action.t === "offDuty") return action.what === "rest" ? [{ says: did, art: null }] : [];
   const was = obs.run, now = to.run, had = new Map(was.deck.map((c) => [c.uid, c])), named = (c: (typeof was.deck)[number]): Got => ({ says: cardLabel(c), art: smallCard(c) });
   const came = [
@@ -70,7 +71,7 @@ function useGot(line: WayLine<Shape>["line"], obs: SkateObs): { readonly got: re
   if (way === null || next === undefined || at === null || "turn" in at) return { got: [], none: false };
   const steps = Array.from({ length: next - line.at + 1 }, (_, i) => way.on(line.at + i) as Moment);
   const got = steps.slice(0, -1).flatMap((m, i) => gotBy(store.game.engine as never, m, steps[i + 1]!.obs));
-  return { got, none: got.length === 0 && steps.slice(0, -1).some((m) => LEAVES.has(doneAt(m)?.t ?? "")) };
+  return { got, none: got.length === 0 && steps.slice(0, -1).some(leaves) };
 }
 
 /** The most heads on a strip: a fifth man is one of a crowd. */

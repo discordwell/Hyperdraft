@@ -15,7 +15,8 @@ function wholeFromZero(n: number, what: string): void {
  * takes 4 for each fight he leaves unpaid, never under 30). It never raises a most already under the floor. Health
  * above the new most comes down to it, with its `hp` event (cause "bleeding", a loss that is no hit, credited to `by`
  * where given), so every reader that follows health by its events, the Tier 0 fold among them, reads what the state
- * holds. No event names the cut itself: the module says it in its own words (`emitMech`). Returns what came off the
+ * holds. The event names the cut (`most`); where health
+ * was not above it none does, and the module says it in its own words (`emitMech`). Returns what came off the
  * most, 0 where it stood at the floor.
  */
 export function lowerMostHealth(sim: Sim, n: number, floor = 1, by?: EffectSource): number {
@@ -27,7 +28,7 @@ export function lowerMostHealth(sim: Sim, n: number, floor = 1, by?: EffectSourc
   if (run.hp > to) {
     const delta = to - run.hp;
     run.hp = to;
-    sim.log.emit(by === undefined ? { e: "hp", unit: { unit: "player" }, delta, after: to, cause: "bleeding" } : { e: "hp", unit: { unit: "player" }, delta, after: to, cause: "bleeding", by });
+    sim.log.emit({ e: "hp", unit: { unit: "player" }, delta, after: to, cause: "bleeding", ...(by === undefined ? {} : { by }), most: cut });
   }
   return cut;
 }
