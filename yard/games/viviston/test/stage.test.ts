@@ -590,6 +590,19 @@ test("where her hands rest, a blow has its number on its rib, or in the frame of
   stage.dispose(); rests = false;
 });
 
+// A ship set down takes no time to play, and what plays its hands' answer was only called while something plays: nothing was seen (2026-12-24).
+test("a ship that is set down where a hand gives something for it has that said over it at once", async () => {
+  rests = painted = true;
+  const stage = up(), at = (s: object): Fight => s as unknown as Fight, before = step(K, board({ hand: ["breastbone", "greatArm"], foes: ["bailiff"] }), "grab:a0:f1").state, held = step(K, before, "grab:a1:f1").state, done = step(K, held, "put:f1:2");
+  await lies(stage, held);
+  const says = rules.seats?.(at(done.state), "f1").find((q) => q.rib === 2)?.gives[0]?.says ?? "none";
+  expect(says).toMatch(/^Pull \d+ to \d+$/); expect(written.some((q) => q.s === says)).toBe(false);
+  stage.show({ see: at(done.state), next: at(done.state), played: { n: 1, key: "put:f1:2", events: done.events as readonly Ev[] }, clock: () => null, legal: new Set() });
+  written.length = 0; for (let i = 70; i < 74; i++) frame?.(i * 16);
+  expect(written.some((q) => q.s === says)).toBe(true);
+  stage.dispose(); rests = painted = false;
+});
+
 test("while something is dragged every mark stays where it was when the drag began", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 0; seed < 4; seed++) {
     const stage = up(w, h, phone), s = board({ hand: ["letterbox", "palm:3", "palm:4", "palm"], foes: ["boom", "picket", "monitor"].map((kind, i) => ({ kind, acts: [{ t: "shot", n: 5 + i, rib: (seed + i) % 5 }] })), wounds: { [seed]: 6, [(seed + 2) % 5]: 8 }, crates: 6, on: { a1: "f1" }, turn: 3 });
