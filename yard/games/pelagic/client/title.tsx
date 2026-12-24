@@ -43,10 +43,10 @@ const SCENE = `
 html { background: ${WATER}; }
 body { background: none; }
 [data-maren] { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 700ms ease-out; }
-[data-maren="here"] { opacity: 1; }
-[data-her] { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; }
-/* The living one is under it, and comes in the way it lies. */
-:has([data-maren="here"]) [data-her] { opacity: 0; transition: opacity 400ms 300ms ease-in; }
+[data-maren="comes"], [data-maren="here"] { opacity: 1; }
+[data-her-still] { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; }
+/* The living one is under it, and lies as it does till all of her is here. */
+:has([data-maren="here"]) [data-her-still] { opacity: 0; transition: opacity 250ms 100ms; }
 `;
 /**
  * Regression (a stranger, 2026-12-24): the left half of the first page stood empty for five seconds, at 80 KB a second for
@@ -91,7 +91,7 @@ export function Title(props: ViewProps<Shape>) {
   return (
     <>
       <style>{SCENE + DRESS}</style>
-      <div data-her="" aria-hidden="true" style={{ left: x - REACH.left * tall, top: y - REACH.top * tall, width: (REACH.left + REACH.right) * tall, height: (REACH.top + REACH.bottom) * tall, ...PICTURE }} />
+      <div data-her-still="" aria-hidden="true" style={{ left: x - REACH.left * tall, top: y - REACH.top * tall, width: (REACH.left + REACH.right) * tall, height: (REACH.top + REACH.bottom) * tall, ...PICTURE }} />
       {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
       <div onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
         <Front phone={box.form === "phone"} size={box.size} browser={browser} />
@@ -117,7 +117,9 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
   const store = useStore();
   const view = useViewport();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [scene, setScene] = useState<{ readonly it: Scene; readonly since: number } | null>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
+  /** Since when she moves: till all of her is here she lies as her picture does. */
+  const [since, setSince] = useState<number | null>(null);
 
   useEffect(() => {
     const c = canvas.current!;
@@ -125,8 +127,7 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     let on = true;
     const meet = () => void HER.want().then(() => {
       if (!on) return;
-      made = HER.now().it!.meet(c, still);
-      setScene({ it: made, since: store.clock.now() });
+      setScene((made = HER.now().it!.meet(c, still)));
     }).catch((error: unknown) => console.warn("Maren did not come alive on the title", error));
     // One whose run begins as the script stands pressed for it before: what draws her would come before all that he waits for
     // (84 KB, a second of a slow line).
@@ -142,11 +143,14 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
   const room: Omit<Room, "ratio"> = { w: view.w, h: view.h, x: (box.offset.x + x * box.scale) / view.w, y: (box.offset.y + y * box.scale) / view.h, tall: (tall * box.scale) / view.h };
   const latest = useRef(room);
   latest.current = room;
+  const began = useRef(since);
+  began.current = since;
+  /** How long she has been moving, in seconds. */
+  const lived = () => (still || began.current === null ? 0 : (store.clock.now() - began.current) / 1000);
   const turned = useRef(false);
 
   useEffect(() => {
     if (scene === null || still) return;
-    const { it, since } = scene;
     const { clock } = store;
     let sharp = Math.min(2, devicePixelRatio || 1);
     let drawn = "";
@@ -155,9 +159,9 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     const draw = () => {
       const r = { ...latest.current, ratio: sharp };
       const now = JSON.stringify(r);
-      if (now !== drawn) it.size(r);
+      if (now !== drawn) scene.size(r);
       drawn = now;
-      it.draw((clock.now() - since) / 1000);
+      scene.draw(lived());
     };
     draw();
     clock.loop(() => {
@@ -180,20 +184,19 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
 
   useEffect(() => {
     if (scene === null) return;
-    const { it, since } = scene;
     if (ink === null && !turned.current) return;
     turned.current = true;
-    it.turn(ink, still ? 0 : (store.clock.now() - since) / 1000);
+    scene.turn(ink, lived());
   }, [ink, scene, still, store]);
 
-  useEffect(() => scene?.it.heed(at), [at, scene]);
+  useEffect(() => scene?.heed(at), [at, scene]);
 
   // Held still, she is drawn again only when the page changes, she turns a colour or she looks elsewhere.
   useEffect(() => {
     if (scene === null || !still) return;
-    scene.it.size({ ...latest.current, ratio: Math.min(2, devicePixelRatio || 1) });
-    scene.it.draw(0);
+    scene.size({ ...latest.current, ratio: Math.min(2, devicePixelRatio || 1) });
+    scene.draw(0);
   }, [ink, at, scene, still, view, box]);
 
-  return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body);
+  return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : since === null ? "comes" : "here"} onTransitionEnd={() => setSince((at) => at ?? store.clock.now())} aria-hidden="true" />, document.body);
 }

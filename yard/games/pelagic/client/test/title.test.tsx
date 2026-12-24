@@ -35,7 +35,7 @@ describe("the title", () => {
     const box = { form, size: { w, h }, scale: 1, offset: { x: 0, y: 0 } } as unknown as ViewProps<Shape>["box"];
     const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: browser()() }, createElement(Title, { box } as ViewProps<Shape>)));
     const { text, drawings } = quietMarkup(html);
-    const hers = /<div data-her=""[^>]*url\(&quot;\ue001(\d+)\ue002&quot;\)/.exec(text);
+    const hers = /<div data-her-still=""[^>]*url\(&quot;\ue001(\d+)\ue002&quot;\)/.exec(text);
     expect(drawings[Number(hers?.[1])]).toMatch(/^data:image\/webp;base64,/);
   });
 
