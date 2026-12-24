@@ -28,16 +28,21 @@ const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines
 const orders = (n: number): string => (n === 0 ? "Costs no order." : `Costs ${n} ${n === 1 ? "order" : "orders"}.`);
 const actsOf = (is: (act: number) => boolean): string => { const at = ACTS.flatMap((_, i) => (is(i) ? [i + 1] : [])); return at.length === ACTS.length ? "In every act." : `In act ${at.join(" and ")}.`; };
 
+const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+/** What was counted to be worth more together with this card or part. */
+const goesWith = (id: string): readonly string[] => { const pair = hints.pairs?.[id]; return pair === undefined ? [] : [`Goes well with ${listed([...(pair.cards ?? []).map((c) => WORDS.cards[c]!.name), ...(pair.relics ?? []).map((r) => WORDS.parts[r]!.name)])}. ${pair.line ?? ""}`.trim()]; };
+const pairLinks = (id: string): readonly string[] => [...(hints.pairs?.[id]?.cards ?? []).map(cardId), ...(hints.pairs?.[id]?.relics ?? []).map(partId)];
+
 const cardPage = (id: string): Page => {
   const card = WORDS.cards[id]!;
   const better = run.REFITTED[id];
   const [kind, how] = ROAD.cards[id] ?? [];
   return page({
     id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind !== undefined ? ROAD.trades[kind]! : id === "jammed" ? "In your way" : "Only captains have it",
-    lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
-  });
+    lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...goesWith(id), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
+  }, pairLinks(id));
 };
-const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] });
+const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
 /** What helps against whom: nothing for somebody who is met nowhere. */
 const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefined ? [] : [`What helps: ${hints.helps[id]}`]);
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
@@ -57,7 +62,6 @@ export const SIGNS: readonly { readonly id: string; readonly name: string; reado
   ...Object.entries(LIES).map(([id, [name, says]]) => ({ id, name, says: says("so many") })),
 ].filter((q, i, all) => drawn(q.id) !== "" && all.findIndex((p) => p.id === q.id) === i);
 
-const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 /** A way to win: how it plays, and what it is built on. */
 const wayPage = (w: Way, i: number): Page => page({
   id: `u:way-${i + 1}`, kind: "rule", title: w.name, shelf: "turn", under: "Ways to win",
