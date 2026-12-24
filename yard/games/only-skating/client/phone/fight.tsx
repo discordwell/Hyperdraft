@@ -189,7 +189,7 @@ const NEXT_CLEAR = 14;
  * Where who is next in hangs on a phone, and what it may take there: before the foes' part, beside the place's sign, or under
  * it where what is left there has no room for one of them; and under the rule while that is said whole.
  */
-export function phoneNext(line: LineView, price: Seen | null, box: DesignBox, l: Pick<FightLayout, "hero" | "foes">, fresh: boolean): { readonly room: number; readonly at: CSSProperties } {
+export function phoneNext(line: LineView, price: Seen | null, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage">, fresh: boolean): { readonly room: number; readonly at: CSSProperties } {
   const to = foesPart(box.size.w).from - PHONE.gap, at = { left: to, transform: "translateX(-100%)" }, trick = line.spot.trick;
   if (fresh && trick !== null) return { room: PHONE_NEXT, at: { ...at, top: saidOn(trick, box, l).foot + 2 } };
   const beside = Math.min(PHONE_NEXT, to / unitOf(box) - signEnd(line, price, box) - NEXT_CLEAR);
