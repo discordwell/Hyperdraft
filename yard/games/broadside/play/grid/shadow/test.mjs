@@ -180,6 +180,11 @@ test('in a fight without a captain Jettison adds up to the size of a small foe',
   assert.deepEqual(thrown(end).map((e) => e.took), [2, 4, 6].filter((n) => n < size + 2)); assert.ok(end.events.some((e) => e.t === 'gone' && e.id === `f${f.id}` && e.why === 'destroyed'))
 })
 
+test('to swing into rubble costs her 2 hull, whatever armor she has', () => { // until 24 December 2026 her armor stopped it in every match, and the page said "To swing into it costs her 2 hull"
+  const s = alone({ helm: { by: 1, in: 1 } }), [x, y] = cell(s, 2, 2); s.rubble = [y * W + x]
+  assert.deepEqual([s.lights - press(s, 'end').lights, rules.losses(s, 1)[0].n], [2, 2])
+})
+
 /** A turn in which so many hits come out of her stern (two a card), after the cards that are named: what lies there is put back behind her first. */
 const hits = (s, n, q, at, ...first) => { const [x, y] = cell(s, ...at); Object.assign(q(s), { x, y }, q(s).kind ? { face: s.face, held: 9 } : { still: 9, helm: null, hand: [], deck: [], pile: [] }); s.rubble = []; s.hand = holds(...first, 'jettison', ...Array(n / 2).fill('gun')); return rules.step(press(s, ...first.map((_, i) => `card:1.${i}:me`), ...(n ? [`card:1.${first.length}:off2`] : [])), 'end').state }
 test('No Time to Weld: a small foe that was hit goes on from there in the next turn, and with the + for as long as it is hit', () => {
