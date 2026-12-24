@@ -35,7 +35,7 @@
     "test/voice.test.ts",
     "test/pages.test.ts",
     "test/chart-card.test.ts", "test/city.test.ts", "test/limbs.test.ts", "test/hands.test.ts",
-    "test/lesson.test.ts", "test/appeal.test.ts",
+    "test/lesson.test.ts", "test/appeal.test.ts", "test/cut-once.test.ts",
     "test/dock.test.ts",
     "players/retell.ts"
   ]
