@@ -644,3 +644,12 @@ describe("the site's script", () => {
     expect(hidden.none?.textContent).toBe("Nothing shown: what matches is hidden with its act. Tick the box to show it.");
   });
 });
+
+describe("what had another name until 2026-12-24", () => {
+  it("is found by it in the search, and no page has it", () => {
+    expect(result.checks.find((c) => c.id === "was")).toMatchObject({ ok: true, details: [] });
+    const index = result.files.get("assets/search-index.js")!;
+    for (const now of ["Megaphone: now Star Power", "Gaffer Tape: now Duct Tape", "Spooked: now Jumpy"]) expect(index).toContain(now);
+    expect(pages.filter(([, h]) => /Megaphone|Gaffer|Spooked/.test(shown(h))).map(([path]) => path)).toEqual([]);
+  });
+});
