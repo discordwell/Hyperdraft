@@ -3,6 +3,7 @@
 
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 import { FAMILIES, loadType } from "./typefaces.ts";
 
@@ -186,7 +187,7 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  card: { frame: "game", reads: (f, w, h) => (f.upgraded && w === HELD_UPGRADE.w && h === HELD_UPGRADE.h ? { ...readsAt(w, h), title: "" } : readsAt(w, h)), pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
+  card: { frame: "game", reads: (f, w, h) => (plusesOf(f) !== "" && w === HELD_UPGRADE.w && h === HELD_UPGRADE.h ? { ...readsAt(w, h), title: "" } : readsAt(w, h)), pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
 };
 
 /**
