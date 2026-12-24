@@ -5,7 +5,7 @@
 import type { CardDef, CardFaceView, CardId, Game, Observation } from "../../../packages/core/src/index.ts";
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
-import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms, findTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED } from "../content/keys.ts";
 import { T, terms } from "../wiki/terms.ts";
@@ -200,6 +200,15 @@ export const thingAttr = (page: string | null): Readonly<Record<string, string>>
 export const TO_WIKI = "WIKI";
 
 const COMPILED = compileTerms(terms);
+
+/** The words the first fight teaches: every fight's page explains each at its number, so they are told where a text has no other. */
+const TAUGHT: ReadonlySet<string> = new Set([T.fright, T.push, T.bars, T.cage, T.door, T.loose, T.quiet, T.block, T.prize]);
+
+/** The game's words that `text` uses, a line each: "Chills: Whoever has them takes that much Fright …". Empty where it uses none. */
+export function wordsExplained(text: string): string {
+  const used = termsUsed(COMPILED, text), rare = used.filter((t) => !TAUGHT.has(t.id));
+  return (rare.length > 0 ? rare : used).map((t) => `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}: ${t.short}`).join("\n");
+}
 
 /**
  * The wiki page of one of the game's own things by the words its tooltip opens with (LN496, the owner 2026-12-19:
