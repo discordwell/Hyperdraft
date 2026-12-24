@@ -19,7 +19,7 @@ const PHONE = (() => {
   return b.box;
 })();
 type Sent = readonly [who: string, kind: OrderKind, at?: string];
-const water = new Water({ hunt: "boss-1d", floor: ["sperm-whale", "moray", "rockfish"], health: 53 });
+const water = new Water({ hunt: "boss-1d", floor: ["sperm-whale", "moray", "rockfish"], health: 55 });
 const uid = (key: string): number => Number(water.foe(`kin-${key}-1`));
 function board(...sent: readonly Sent[]) {
   const orders = sent.map(([who, kind, at]) => ({ follower: water.follower(who).id, kind, ...(at === undefined ? {} : { at: uid(at) }) }));
@@ -32,7 +32,7 @@ const left = (b: ReturnType<typeof board>["b"]): readonly (number | undefined)[]
 describe("the Man o' War's four", () => {
   it("are one health in parts, and each shows its own", () => {
     const { b } = board();
-    expect([b.hunter!.hp, b.hunter!.body!.plate.toughness + b.kin.reduce((n, k) => n + k.plate.toughness, 0)]).toEqual([53, 53]);
+    expect([b.hunter!.hp, b.hunter!.body!.plate.toughness + b.kin.reduce((n, k) => n + k.plate.toughness, 0)]).toEqual([55, 55]);
     expect(left(b)).toEqual([undefined, undefined, undefined, undefined]);
   });
 
@@ -44,11 +44,11 @@ describe("the Man o' War's four", () => {
   });
 
   it("one that falls makes the strikes of the rest harder before the turn is ended", () => {
-    const of = (b: ReturnType<typeof board>["b"]): Readonly<Record<string, number>> => Object.fromEntries(b.lanes.map((l) => [String(l.ref), l.amount]));
+    const of = (b: ReturnType<typeof board>["b"]): Readonly<Record<string, readonly number[]>> => Object.fromEntries(b.lanes.map((l) => [String(l.ref), b.lanes.filter((x) => x.ref === l.ref).map((x) => x.amount)]));
     const [was, is] = [of(board().b), of(board(["sperm-whale", "s", "tentacle"], ["moray", "s", "tentacle"], ["rockfish", "s", "tentacle"]).b)];
     const sting = String(uid("tentacle"));
-    expect(is[sting] ?? 0).toBe(0);
-    for (const ref of Object.keys(was).filter((r) => r !== sting)) expect([ref, is[ref]]).toEqual([ref, was[ref]! + 3]);
+    expect(is[sting] ?? []).toEqual([]);
+    for (const ref of Object.keys(was).filter((r) => r !== sting)) expect([ref, is[ref]]).toEqual([ref, was[ref]!.map((n) => n + 3)]);
   });
 
   it.each([["desk", DESK], ["phone", PHONE]] as const)("hang apart from one another on a %s, inside the water", (_, screen) => {

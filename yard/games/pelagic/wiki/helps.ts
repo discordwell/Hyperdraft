@@ -57,6 +57,9 @@ export const HELPS: Readonly<Partial<Record<FightKey, string>>> = {
   "a3-brisinga": "It strikes once more this turn for each follower you send at it. Send only the few that hurt it most, and let all the others guard.",
   "a3-goosebeak": "Don't try to sink it. Live through it: it runs out of breath after turn 7, and then you have won. Each turn that a guard lives through its first strike costs it one more breath, so put your thickest guard there and it leaves two or three turns sooner.",
   "a3-phantom": "Three of its arms strike you, and a fourth comes down for good after the first turn in which you don't ink. So ink from turn 1 on, as long as you can. Its second arm pulls your smallest follower to it, so have another for the third, which stops at any guard.",
+  "boss-3": "Each turn he eats the smallest creature there is, yours or his, and all his strikes are harder by its power. So have a ghost there for him, for it has no power. As he falls he eats all of his pack that still stand, and rises with 10 health more for each. Sink them before you fell him.",
+  "boss-3b": "He eats after your followers do, and what they eat or a Vent burns that turn comes off his share. Four of them that eat leave him nothing. But don't let the whale run out before you can end the fight, for then he frenzies. All that sinks is more of it, his pack too.",
+  "boss-3c": "The two cards he will take lie open all through your turn. 30 damage to him saves the first of them, and 60 both. One that you draw is saved as well. If you can do without them, let them go and keep your guards at home. The more cards your deck has, the later he frenzies.",
 };
 
 /** The same by the hunter's id in the content. */

@@ -138,7 +138,7 @@ const BESIDE = { desk: 144, phone: 64 } as const;
 export function inkedAt(b: Pick<Board, "hunter">, m: Pick<Measure, "hunter" | "k" | "phone">, i: number): Pt {
   const his = hunterSize(b);
   const step = (m.phone ? BESIDE.phone : BESIDE.desk) / m.k;
-  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y - his.h * 0.04 + 8 * i };
+  return { x: m.hunter.x - his.w * 0.98 + (i - 0.5) * step, y: m.hunter.y - his.h * (m.phone ? 0.04 : 0.11) + 8 * i };
 }
 /** His two long arms go out to the cards under his ink, one to the top of each, and hold it there. */
 function holdsUnder(s: Scene, H: Actor, n: number, dt: number): void {
