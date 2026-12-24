@@ -29,7 +29,7 @@ export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KE
 
 const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
 /** Every piece, those a fight's kerb is made of first. */
-export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.book, PIECE.help, PIECE.radio, PIECE.tail];
+export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, PIECE.tail];
 /** What the line is read on in a fight: the face of the iron under its lit edge, darker. */
 const FACE = "linear-gradient(transparent 16%, color-mix(in srgb, var(--game-night) 62%, transparent) 34%, color-mix(in srgb, var(--game-night) 48%, transparent))";
 /** How large the kerb's two pictures lie: a length of it is half a page. */
