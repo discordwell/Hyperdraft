@@ -366,8 +366,8 @@ export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly tu
 /** An act that begins on a picture: the first begins on the introduction. */
 export type ActBegun = 2 | 3;
 
-/** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none. */
-export type InkCard = { readonly card: number; readonly colour?: Colour };
+/** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none; `places`, on the last of them, whose places the ghosts of all take on a full floor. */
+export type InkCard = { readonly card: number; readonly colour?: Colour; readonly places?: readonly number[] };
 
 /**
  * What a view holds before an action: a hand card picked up and waiting for its target (a click on the card, then on
@@ -639,6 +639,8 @@ export const CONTROL = {
   follower: (id: number) => `follower:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
   rise: DROP.rise,
+  /** One of hers whose place a ghost of the ink takes (whose.tsx). */
+  whose: (id: number) => `whose:${id}`,
   spend: (card: number) => `spend:${card}`,
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,

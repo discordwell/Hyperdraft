@@ -51,7 +51,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -65,7 +65,7 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, giveInk, inkOf, waysOf } from "./play.ts";
+import { armsOut, colourAt, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -76,6 +76,7 @@ import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
 import { ROW_SHEET, raisedLook } from "./raised.tsx";
+import { Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -355,7 +356,7 @@ function Hunt(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card);
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
@@ -406,6 +407,9 @@ function Hunt(props: Props) {
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
   const laysRoom = Math.max(purse.lays, fall.lays);
   const sources = sourcesAt(l.sources, purse.sources.length + laysRoom + purse.stones.n, phone ? 16 : 28, phone);
+  /** A ghost out of her ink finds no place free, and she is asked whose it takes. */
+  const asksWhose = t !== null && !spending && card === null && placesAsked(fall, m.local.arms).more > 0;
+  if (live.scene !== null) live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -505,6 +509,7 @@ function Hunt(props: Props) {
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
+      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       <MathToggle rect={l.math} phone={phone} />
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length + laysRoom)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />

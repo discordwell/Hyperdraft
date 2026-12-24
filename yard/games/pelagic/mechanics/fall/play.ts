@@ -498,10 +498,10 @@ function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
 const isDrift = (es: EncSim, { card, colour }: InkAct["cards"][number]): boolean => (colour === undefined ? cloudsOf(es, card).includes("drift") : colour === "drift");
 /** How many of these cards' ghosts find no place free on her floor: she says whose place each takes, as far as there are any. */
 export function placesFor(es: EncSim, s: FallState, cards: InkAct["cards"]): number {
-  const ghosts = cards.filter((c) => isDrift(es, c)).length * cloudTimes(es, s);
-  const free = Math.max(0, floorNow(es, s) - s.followers.length);
-  return Math.min(Math.max(0, ghosts - free), s.followers.length);
+  return lacking(cards.filter((c) => isDrift(es, c)).length * cloudTimes(es, s), floorNow(es, s), s.followers.length);
 }
+/** How many of those who come find no place free on a floor of so many with so many on it, as far as there is one to give each. */
+export const lacking = (come: number, floor: number, stand: number): number => Math.min(Math.max(0, come - Math.max(0, floor - stand)), stand);
 /** How often each card of an ink does what it does. */
 export const cloudTimes = (es: EncSim, s: FallState): number => (floorStatic(es, s, "ink_twice") > 0 ? 2 : 1);
 function actProblem(es: EncSim, s: FallState, a: ActAct): string | null {
