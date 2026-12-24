@@ -235,16 +235,17 @@ const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
  */
 export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
   const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
-  const marks = [{ figure: FIG.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), at: chestOf(f, 1) }))];
+  // From the top of each as far again under the middle of its number.
+  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: chestOf(f, 1) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
 ${blows} [data-fx-sign] { display: none; }
 [data-fx="pop"][data-fx-of="hit"]:not([data-fx-who="${FIG.hero}"]) { --game-pop-floor: ${BLOW.floor * u}px; }
 [data-fx="pop"][data-fx-of="hit"][data-fx-who="${FIG.hero}"] { color: var(--game-rose); }`}</style>
-      {marks.map(({ figure, at }) => {
+      {marks.map(({ figure, at, top }) => {
         const w = roomAt(at, wide);
-        return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top: at.y, height: 0, pointerEvents: "none" }} />;
+        return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top, height: 2 * (at.y - top), pointerEvents: "none" }} />;
       })}
       {l.foes.map((f) => <span key={f.uid} data-zone={handsOf(f.uid)} aria-hidden="true" style={{ position: "absolute", left: f.feet.x - (HANDS.ahead + HANDS.w / 2) * f.height, top: f.feet.y - (HANDS.up + HANDS.h / 2) * f.height, width: HANDS.w * f.height, height: HANDS.h * f.height, pointerEvents: "none" }} />)}
     </>
