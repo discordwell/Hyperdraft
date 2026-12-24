@@ -1,6 +1,6 @@
 // Her relics on the Porter's back (mechanics/beasts/hasp.ts `carries`): each hangs there in its own picture and says what it does when it
 // is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin, as all
-// that are left do when he falls.
+// that are left do when Perkin Loy's shell of him breaks.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
