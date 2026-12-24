@@ -36,8 +36,8 @@ const bar = (phone: boolean): string => `
 
 /**
  * A turn of a lost run shown again ("Show me", packages/shell/src/lookback/show.ts), which the shell says in the lesson's
- * box: what it is called, its longer sentence, and its buttons, for this goes on only when she says so. Nothing is taken
- * back in it.
+ * box: what it is called, its longer sentence, and its buttons, for this goes on only when she says so. MATH's place is
+ * the box's, and nothing is taken back in it.
  */
 export function ShownLook(props: { readonly phone: boolean }) {
   const { phone } = props;
@@ -47,7 +47,7 @@ export function ShownLook(props: { readonly phone: boolean }) {
 [data-region="lesson"] > span:first-child { flex-direction: column; gap: 2px; color: var(--paper); text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
 [data-region="lesson"] b { font-size: ${phone ? 15 : 24}px; line-height: 1.1; }
 [data-region="lesson"] p { max-width: ${phone ? 470 : 860}px; border-radius: ${phone ? 18 : 28}px; font-size: ${phone ? 15 : 24}px; text-align: center; }
-[data-region="fight"] [data-control="undo"] { visibility: hidden; }`}</style>
+:is([data-control="math"], [data-region="fight"] [data-control="undo"]) { visibility: hidden; }`}</style>
   );
 }
 

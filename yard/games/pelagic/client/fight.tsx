@@ -331,7 +331,8 @@ export function Fight(props: Props) {
   const box = useStore().lesson(), shown = box !== null && box.waits === null && box.good === null;
   const said = shown ? null : box;
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
-  const page = <Hunt {...props} />;
+  // Each way of a turn shown again is a hunt of its own: she had died in the one before, and lay there white (2026-12-24).
+  const page = <Hunt key={shown ? props.model.shell.session : 0} {...props} />;
   const kept = useRef(page);
   if (said === null || !hadItsTurn(props.model, said.at)) kept.current = page;
   return (

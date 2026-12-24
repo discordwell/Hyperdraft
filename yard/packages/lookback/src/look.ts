@@ -33,9 +33,9 @@ export function answer<G extends GameShape>(r: Rules<G>, turns: readonly Turn<G>
   return job.t === "play" ? playFrom(r, part.start, job.keys, job.shuffle, job.steps) : lookAt(r, part, job.keys, job.shuffles);
 }
 
-/** What the thinking needs of whoever runs it. `ask`: the jobs worked out, in their order; `of` is how many this `doing` will come to, as far as is known. */
+/** What the thinking needs of whoever runs it. `ask`: the jobs worked out, in their order; `of` is how many this `doing` will come to, as far as is known; `first`: before all that waits. */
 export type Asks = {
-  readonly ask: (doing: string, of: number, jobs: readonly Job[]) => Promise<readonly unknown[]>;
+  readonly ask: (doing: string, of: number, jobs: readonly Job[], first?: boolean) => Promise<readonly unknown[]>;
   readonly tell: (told: Told) => void;
   /** Milliseconds, to see how fast the plays go. */
   readonly now: () => number;
@@ -99,19 +99,27 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });
 
   const began = now();
-  ownTurn(r, startOf(turns[0]!));
-  const steps = now() - began > STEPS.slowMs ? STEPS.few : STEPS.all;
-  const plays = async (doing: string, of: number, jobs: readonly Omit<Extract<Job, { t: "play" }>, "t" | "steps">[]): Promise<readonly Came[]> => (await ask(doing, of, jobs.map((j) => ({ t: "play", steps, ...j })))) as readonly Came[];
+  const plays = async (doing: string, of: number, jobs: readonly Omit<Extract<Job, { t: "play" }>, "t" | "steps">[], first = false): Promise<readonly Came[]> => (await ask(doing, of, jobs.map((j) => ({ t: "play", steps, ...j })), first)) as readonly Came[];
   const shuffles = (n: number, from = 0): readonly number[] => Array.from({ length: n }, (_, k) => from + k);
   const counted = (cs: readonly Came[]): Count => ({ won: wins(cs), of: cs.length });
+
+  // The last turn is not played on from, only looked at: its line is there in a second or two, and stands under every other.
+  const lived = await lastTurn();
+  const under = (decided: number | null): readonly string[] => (decided === turns.length - 1 ? [] : lived);
+  if (lived.length > 0) tell({ lines: lived, end: null });
+
+  const quick = now();
+  ownTurn(r, startOf(turns[0]!));
+  const steps = now() - quick > STEPS.slowMs ? STEPS.few : STEPS.all;
 
   // 1. Which turn. Each place in the fight is played on from by the player alone. The search is not halved but quartered: the
   // workers play three places as fast as one, for of four plays the longest is waited for.
   const again = "Playing it again", n = turns.length;
   const inAll = FROM_START * (4 + (n > 4 ? 2 : 0)) + AS_DONE;
   const before = new Map<number, Count>();
-  const from = async (turn: number, times: number, first = 0): Promise<Count> => {
-    const c = counted(await plays(again, inAll, shuffles(times, first).map((shuffle) => ({ turn, part: 0, keys: [], shuffle }))));
+  // Four more of a place, which settle whether there is anything to look for, go before those that wait.
+  const from = async (turn: number, times: number, more = 0): Promise<Count> => {
+    const c = counted(await plays(again, inAll, shuffles(times, more).map((shuffle) => ({ turn, part: 0, keys: [], shuffle })), more > 0));
     before.set(turn, before.has(turn) ? add(before.get(turn)!, c) : c);
     return before.get(turn)!;
   };
@@ -121,8 +129,8 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   if (share(start) <= 0.5) start = await from(0, FROM_START, FROM_START);
   const costly = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
   const cost = costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)];
-  if (share(start) <= LOST_AT_FIRST) return tell({ lines: [say.began(turns[0]!.n, fight.whole, start), ...cost, ...(await lastTurn(null))], end: "nothing" });
-  tell({ lines: [say.couldWin(turns[0]!.n, fight.whole, start)], end: null });
+  if (share(start) <= LOST_AT_FIRST) return tell({ lines: [say.began(turns[0]!.n, fight.whole, start), ...cost, ...under(null)], end: "nothing" });
+  tell({ lines: [say.couldWin(turns[0]!.n, fight.whole, start), ...lived], end: null });
 
   await ahead;
   let decides = 0;
@@ -158,14 +166,13 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
   }
   const turned = (turn: number): string => say.turned(turns[turn]!.n, before.get(turn)!, turn + 1 < turns.length ? (before.get(turn + 1) ?? null) : null);
-  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...(await lastTurn(decides))], end: "nothing" });
-  tell({ lines: [turned(worst.turn)], end: null });
+  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...under(decides)], end: "nothing" });
+  tell({ lines: [turned(worst.turn), ...under(worst.turn)], end: null });
 
   // 3. That turn with one thing of it changed at a time.
   const found = await changed(worst.turn, worst.part);
-  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...(await lastTurn(worst.turn))], end: "nothing" });
-  tell({ lines: found.lines, end: null, show: found.show });
-  tell({ lines: [...found.lines, ...(await lastTurn(worst.turn))], end: "found", show: found.show });
+  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...under(worst.turn)], end: "nothing" });
+  tell({ lines: [...found.lines, ...under(worst.turn)], end: "found", show: found.show });
 
   async function changed(at: number, partAt: number): Promise<{ readonly lines: readonly string[]; readonly show: Shown } | null> {
     const turn = turns![at]!, part = turn.parts[partAt]!, own = part.taken.map((x) => x.key), trying = `Trying turn ${turn.n} other ways`;
@@ -200,10 +207,9 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     return null;
   }
 
-  /** The line of the last turn, where it was not the one that decided and could have been lived through: "what it lacked, and what in the hand would have given it". */
-  async function lastTurn(decided: number | null): Promise<readonly string[]> {
+  /** The line of the last turn, where it could have been lived through: "what it lacked, and what in the hand would have given it". It is left out where that turn is the one that decided. */
+  async function lastTurn(): Promise<readonly string[]> {
     const at = turns!.length - 1, turn = turns![at]!;
-    if (decided === at) return [];
     const part = turn.parts.length - 1, did = turn.parts[part]!.taken.map((x) => x.key);
     const all = everyChange(r, turn.parts[part]!, part);
     const [own, ...looks] = (await ask("Looking at your last turn", 0, [did, ...all.map((c) => c.keys)].map((keys): Job => ({ t: "look", turn: at, part, keys, shuffles: LAST.looks })))) as readonly Look[];

@@ -32,10 +32,10 @@ export function serve<G extends GameShape>(r: Rules<G>, words: Words<G> = {}, po
           lookBack(r, fight, words, {
             now: () => performance.now(),
             tell: ({ show, ...told }) => port.postMessage({ t: "told", told: { ...told, ...(show === undefined ? {} : { show: r.page?.to(m.fight, show) ?? show }) } }),
-            ask: (doing, of, jobs) => {
+            ask: (doing, of, jobs, first = false) => {
               const asked = jobs.map((job) => ({ id: ids++, job }));
               const all = Promise.all(asked.map(({ id }) => new Promise<unknown>((came) => waits.set(id, came))));
-              port.postMessage({ t: "ask", doing, of, asked });
+              port.postMessage({ t: "ask", doing, of, asked, first });
               return all;
             },
           }).catch(broke);
