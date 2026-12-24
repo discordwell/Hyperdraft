@@ -174,7 +174,6 @@ export const packRules = (g: Game): readonly MechRule[] => [
   rule("deeds", `A fight has deeds beside the win, and each one done pays ${fallTuning(g).deedPays} catch when you win. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(g, d)).join(" ")}`),
 ];
 
-/** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
 /** What only a foe does, or is, by the rule that says it. */
 const OF_FOES: readonly string[] = ["call", "beckon", "gape", "rake", "tail", "swallow", "threads", "shell", "dark"];
 /** Those of them that no foe of the game does now: they are no rule of its, no word and no sign (content/terms.ts, 2026-12-23). */
@@ -189,6 +188,7 @@ export function idleRules(game: Game): ReadonlySet<string> {
   return new Set(OF_FOES.filter((r) => !done.has(r)));
 }
 
+/** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const [first = 0, ...further] = t.through;
   return [
