@@ -268,8 +268,9 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
 /**
  * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
  * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
- * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop: each whole
- * with whoever stands there, clear of an edge the page goes on past, or else their rings, or else the highest of them. Of
+ * her stop were out of the box at 750 by 340). She and every way on stand there whole, clear of an edge the page goes on
+ * past (beside an offer the page opened with her head cut off; played by thumb, 2026-12-24). Where the box can't hold them
+ * all the ways come before her: each whole with whoever stands there, or else their rings, or else the highest of them. Of
  * the places that do so it is the nearest at which the box's edges go through the fewest marks (the lead's look at 932 by
  * 430, 2026-12-24: the page opened with five of them cut through).
  */
@@ -283,13 +284,14 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
   const r = g.stop / 2, most = Math.max(0, size.h - box.h);
   const within = (y: number): number => Math.max(0, Math.min(most, y));
-  const marks = spots(map.stops.map((s) => s.id)), ways = map.stops.filter((s) => open.includes(s.id)).map((s) => ({ y: g.at(s.id).y, half: g.sizeOf(s, true) / 2 }));
-  /** From where to where the page may be scrolled for the ring of every way on to be in the box, `clear` of its edges with whoever stands there too. */
-  const holds = (clear: boolean) => ({
-    low: within(Math.max(0, ...ways.map((w) => w.y + w.half + (clear ? GOES_ON : 0) - box.h))),
-    high: within(Math.min(most, ...ways.map((w) => w.y - (clear ? g.figure.tall + GOES_ON : w.half)))),
+  const marks = spots(map.stops.map((s) => s.id)), ringed = (of: (s: MapFacts["stops"][number]) => boolean) => map.stops.filter(of).map((s) => ({ y: g.at(s.id).y, half: g.sizeOf(s, true) / 2 }));
+  const ways = ringed((s) => open.includes(s.id)), hers = ringed((s) => s.id === map.at || open.includes(s.id));
+  /** From where to where the page may be scrolled for the rings of `rings` to be in the box, `clear` of its edges with whoever stands there too. */
+  const holds = (rings: typeof ways, clear: boolean) => ({
+    low: within(Math.max(0, ...rings.map((w) => w.y + w.half + (clear ? GOES_ON : 0) - box.h))),
+    high: within(Math.min(most, ...rings.map((w) => w.y - (clear ? g.figure.tall + GOES_ON : w.half)))),
   });
-  const clear = holds(true), { low, high } = clear.low <= clear.high ? clear : holds(false);
+  const { low, high } = [holds(hers, true), holds(ways, true)].find((x) => x.low <= x.high) ?? holds(ways, false);
   /** How many marks an edge of the box goes through, more than a hair of their rim, with the page scrolled to `y`: none at an end of the page. */
   const cuts = (y: number): number => marks.filter((p) => [...(y > 0 ? [y] : []), ...(y < most ? [y + box.h] : [])].some((edge) => Math.abs(p.y - edge) < r - 2)).length;
   const want = Math.max(Math.min(low, high), Math.min(high, mid("y") - box.h / 2));

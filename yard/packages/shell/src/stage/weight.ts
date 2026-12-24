@@ -67,6 +67,18 @@ export function hitPause(amount: number, attacker: Weight | null): number {
   return hitStop(amount) * PAUSE_K[attacker ?? "medium"];
 }
 
+/**
+ * How far one that is shaken is pulled to whoever has hold of it, by the time he has it, 0 to 1 (game.ts Beat "attack"
+ * `shakes`): twice to him, the second time the harder, pushed off again after each (under 0), and let go in its own place.
+ */
+export const SHAKEN = [[0, 0], [0.17, 0.75], [0.38, -0.55], [0.58, 1], [0.8, -0.6], [1, 0]] as const satisfies readonly (readonly [at: number, by: number])[];
+/** The same at any moment `u` of it. */
+export function shaken(u: number): number {
+  const i = SHAKEN.findIndex(([at]) => at > u);
+  if (i <= 0) return 0;
+  const [from, a] = SHAKEN[i - 1]!, [to, b] = SHAKEN[i]!, k = (u - from) / (to - from);
+  return a + (b - a) * k * k * (3 - 2 * k);
+}
 /** How much longer a blow built up to its fullest holds at contact (game.ts Beat "hit" `force`). */
 export const FORCE_PAUSE = 110;
 
