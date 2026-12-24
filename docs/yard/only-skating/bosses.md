@@ -392,6 +392,10 @@ on the first step).
 - **On Regular:** 65 in 100 of his health and half the blow.
 - **To make it harder or easier:** `DEEP.blow`. It is felt by every deck, and by one that never rides the least.
   `DEEP.hp` makes him longer, most of all for a deck that lands every turn from the top.
+- **Counted** at twelve real doors on Hard, by the strongest test player: 25 to 29 health and 3.4 turns, about what The
+  Clean Floor costs it there (24 health, 4.4 turns). A smaller blow doesn't make it cheaper for that player: it rides one
+  step deeper. It lost two of the twelve, both by riding on turn 1 with next to no Block; The Clean Floor took none there.
+  A quick player that rides only behind Block won 58 of 68 at 12.6 health in 4.8 turns.
 - **Tried first:** the step she stood on as the turn began for his blow, and the one after it for her landing, so that the
   first ride cost no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
 
