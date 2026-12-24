@@ -105,6 +105,15 @@ export const eachOf = (w: number, n: number): number => w / Math.max(KEYS, n);
 const REACH = { desk: 0.5, phone: 0.42, sets: 0.36 } as const;
 /** The least that is left of the size of a key's words where they have not the room. */
 const LEAST = 0.7;
+/** Whether a line of what is written in `el` runs in under one of these. */
+function runsUnder(el: HTMLElement, blacks: readonly DOMRect[]): boolean {
+  const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let t = texts.nextNode(); t !== null; t = texts.nextNode()) {
+    range.selectNodeContents(t);
+    for (const r of range.getClientRects()) if (r.width > 0 && blacks.some((b) => r.right > b.left && r.left < b.right && r.top + r.height * 0.15 < b.bottom)) return true;
+  }
+  return false;
+}
 /** The words of a key stand under the black keys, whatever they are: too tall or too wide, they are drawn smaller. `under`: what they stay under, in shares of the key; absent, the black key with the price at its own back. */
 function Says(props: { readonly under?: number; readonly style?: CSSProperties | undefined; readonly children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null), { under } = props;
@@ -112,7 +121,8 @@ function Says(props: { readonly under?: number; readonly style?: CSSProperties |
     const el = ref.current, box = el?.parentElement, white = box?.parentElement;
     if (el == null || box == null || white == null) return;
     const price = white.querySelector(".pid-cost"), at = white.getBoundingClientRect(), top = under === undefined ? (price?.getBoundingClientRect().bottom ?? at.top) : at.top + at.height * under;
-    const stands = (): boolean => ((r) => r.top >= top + 2 && el.scrollWidth <= el.clientWidth + 1)(el.getBoundingClientRect());
+    const blacks = [...(white.parentElement?.querySelectorAll(".pid-sharp") ?? [])].map((b) => b.getBoundingClientRect());
+    const stands = (): boolean => !runsUnder(el, blacks) && ((r) => r.top >= top + 2 && el.scrollWidth <= el.clientWidth + 1)(el.getBoundingClientRect());
     el.style.zoom = "1";
     for (let zoom = 0.95; !stands() && zoom >= LEAST; zoom -= 0.05) el.style.zoom = String(zoom);
   });

@@ -106,6 +106,7 @@ const PAPER = `
 .pid-sheet h3 { font-size: 1.3em !important; line-height: 1.1; }
 .pid-sheet [data-wiki-short] { font-weight: 400 !important; }
 .pid-rules [data-wiki-question] { border: none; border-radius: 4px; background: ${INK.ivory}; color: ${INK.lacquer}; font-family: ${MAKER}; }
+.pid-rules [data-wiki-question]:placeholder-shown { text-overflow: ellipsis; }
 .pid-rules [data-wiki-question]::placeholder { color: #6b6152; opacity: 1; }
 .pid-turn { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .55em .8em; margin: 0; font-size: var(--pid-reads); line-height: 1.3; }
 .pid-sheet:has([data-wiki-typed]) .pid-turn { display: none; }
@@ -121,7 +122,7 @@ const word = ({ id, name, short }: (typeof terms.terms)[number], reads: boolean)
 /** A turn in three signs, for whoever has pressed no word yet. */
 const Turn = () => (
   <dl className="pid-turn">
-    {TURN.map(({ glyph, says }) => [<dt key={glyph} style={{ display: "flex" }}><Glyph name={glyph} size={30} /></dt>, <dd key={says} style={{ margin: 0 }}>{says}</dd>])}
+    {TURN.map(({ glyph, says }) => [<dt key={glyph} style={{ display: "flex" }}><Glyph name={glyph} size={30} /></dt>, <dd key={says} style={{ margin: 0, textWrap: "pretty" }}>{says}</dd>])}
   </dl>
 );
 

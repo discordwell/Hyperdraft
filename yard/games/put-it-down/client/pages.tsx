@@ -389,7 +389,7 @@ function trade(p: { readonly at: string; readonly word: string; readonly span: n
     at: p.at, span: p.span, why, first: p.first === true, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
     ...(p.times === undefined ? {} : { lip: <Times n={p.times} size={p.size} /> }),
     ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} size={p.size + 2} /> }),
-    says: <><span className="display" style={{ fontSize: Math.round(p.size * 1.5), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
+    says: <><span className="display" style={{ fontSize: Math.round(p.size * (p.size < 16 ? 1.35 : 1.5)), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
   });
 }
 /** That a trade can be made more than once, and how often. */
