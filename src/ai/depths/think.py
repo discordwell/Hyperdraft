@@ -185,6 +185,8 @@ class Thinker:
             return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
         kept = sorted(self._beam(root, late), key=lambda e: -e[0])
+        if late():
+            kept.insert(0, self._finished(kept[0]))
         ends = kept[:self.effort.ends]
         if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
@@ -290,6 +292,15 @@ class Thinker:
             kept = kept + grown[:self.effort.beam]
             front = [g for g in grown[:self.effort.beam] if g[2].winner is None]
         return kept
+
+    def _finished(self, cut: tuple[float, list[Move], Sea]) -> tuple[float, list[Move], Sea]:
+        """The best line of a beam that ran out of time, gone on with as the quick player would: no turn ends because the clock did."""
+        _, line, at = cut
+        while at.winner is None and len(line) < LONGEST and (move := quick_move(at)).kind != "end":
+            at = at.copy()
+            do(at, move)
+            at, line = answered(at), line + [move]
+        return value(at, self.seat) - FUSS * len(line), line, at
 
     def _rolled(self, root: Sea) -> tuple[list[Move], Sea]:
         """A turn that begins with a few shots, or moves, as they come and goes on like the quick player's. A volley is a poorer place

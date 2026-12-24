@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, NamedTuple, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Decision
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
 from src.ai.pokemon.policy import Policy
@@ -88,6 +88,15 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def down(g: Game) -> list[str]:
+    """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
+    rules take them away after the last answer, but there is no need to wait for that to see them fall."""
+    if g.asked is None:
+        return []
+    touched = {*g.asked.options, *(g.asked.data[1] if g.asked.kind == "counter" else ())}
+    return [m.id for s in g.seats for m in s.mons() if g.left(m) == 0 and touched.isdisjoint((m.id, *m.energy))]
+
+
 def laid(a: C.Ask) -> Optional[dict[str, Any]]:
     """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
     ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
@@ -151,6 +160,7 @@ def printed(card: Card) -> dict[str, Any]:
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
     looks = 8  # three coins fall alike one time in four, and a preview would call it sure
+    tells = True
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
@@ -176,6 +186,20 @@ class Pokemon(TableGame):
     def library(self, game: Game, seat: str) -> list[str]:
         return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
+    @staticmethod
+    def only(g: Game) -> Optional[tuple[str, ...]]:
+        """The one answer there is before the first turn: the only Basic goes forward, and with none left to lay down the match begins.
+        The rules ask all the same, so that the other side does not learn from it what is held."""
+        a = g.asked
+        if a is None or a.kind not in ("opening", "opening_bench"):
+            return None
+        open_moves = C.moves(g)
+        return open_moves[0] if len(open_moves) == 1 else None
+
+    def forced(self, game: Game, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        only = self.only(game)
+        return None if only is None else next(m for m in moves if m.id == "|".join(only))
+
     def quiet(self, action: Action) -> bool:
         """One of several still being picked, or a card nobody is shown: what they are picked for is the news."""
         return action.kind == "part"
@@ -183,7 +207,7 @@ class Pokemon(TableGame):
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the board after the move does not show by itself: coins, blows, Knock Outs, Prize cards, and the cards
         the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
-        me, out = SEATS.index(seat), []
+        me, out, fell = SEATS.index(seat), [], down(before)
         spread = before.asked if theirs_to_spread(before, me) else None
         if spread is not None and action.kind == "pick":
             for mid, n in Counter((*spread.data[1], last := action.id.split("|")[1])).items():
@@ -195,6 +219,8 @@ class Pokemon(TableGame):
                 break  # the draw that begins a turn
             if spread is not None and what == "counters":
                 continue  # told together, with the last of them
+            if what == "ko" and b["on"] in fell:
+                continue  # seen when its last HP went
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
@@ -221,6 +247,7 @@ class Pokemon(TableGame):
             elif what not in TOLD:
                 continue
             out.append(beat)
+        out += [{"kind": "ko", "on": mid, "seat": "you" if after.owner(mid) == me else "foe"} for mid in down(after) if mid not in fell]
         return self._with_strike(before, after, action, out)
 
     def _with_strike(self, before: Game, after: Game, action: Action, beats: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -286,7 +313,7 @@ class Pokemon(TableGame):
                 "phase": "over" if g.over else g.phase, "second_attack": g.again,
                 "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
                 "you": you, "foe": foe,
-                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me else None,
+                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me and self.only(g) is None else None,
                 "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
                 "cards": cards}
 
@@ -306,15 +333,19 @@ class Pokemon(TableGame):
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
                 "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
-                "final": [o for o in a.options if Pokemon._passes_on(g, a.seat, o)]}
+                "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 
     @staticmethod
-    def _passes_on(g: Game, me: int, option: str) -> bool:
-        """Whether the other side moves after this answer, or nobody does: then it cannot be taken back."""
-        after = g.copied()
+    def _lasts(g: Game, me: int, option: str) -> bool:
+        """Whether this answer cannot be taken back: something hidden is shown after it, the other side moves, or nobody does."""
+        after, move = g.copied(), ("pick", option)
         after.quiet = True
-        C.make(after, ("pick", option))
-        return C.mover(after) != me
+        while move is not None:
+            C.make(after, move)
+            if after.shown >> me & 1 or C.mover(after) != me:
+                return True
+            move = Pokemon.only(after)
+        return False
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:
@@ -368,6 +399,8 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if m.id in down(g):
+            cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:
             cards[m.id]["silenced_by"] = silencer(g, m)
         if "confused" in m.status:

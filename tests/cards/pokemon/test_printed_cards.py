@@ -19,7 +19,7 @@ from tests.client import client_source
 
 
 def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
-             prizes=(6, 6)) -> C.Game:
+             prizes=(6, 6), foe_deck=None) -> C.Game:
     """Seat 0 to move. ``mine`` and ``theirs``: each Pokémon as "Name" or ("Name", Energy letters, damage, Tool), the
     Active first. A Stage 1 or 2 lies on its own cards only by name."""
     cards: dict[str, C.Card] = {}
@@ -44,7 +44,7 @@ def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn
                 seat.active = m
             else:
                 seat.bench.append(m)
-        seat.deck = [new(c) for c in deck]
+        seat.deck = [new(c) for c in (deck if side is mine or foe_deck is None else foe_deck)]
     me, foe = g.seats
     me.hand, me.discard, foe.hand = [new(c) for c in hand], [new(c) for c in discard], [new(c) for c in foe_hand]
     me.prizes = [new("Fire Energy") for _ in range(prizes[0])]
@@ -235,6 +235,21 @@ def test_counters_are_asked_for_only_while_they_can_change_the_match():
     assert g.asked is None and len(g.seats[0].prizes) == 4 and g.mover == 1, "nobody is left there to take more"
 
 
+def test_pokemon_that_are_the_same_to_the_last_point_are_one_answer():
+    """A question with one answer is not asked (2026-12-24). Any difference at all makes it two."""
+    def goes_up(other, came=1):
+        g = position([("Raikou", "LL")], [("Charmander", "", 60), "Dreepy", other])
+        near, far = g.seats[1].bench
+        far.came = came
+        attack(g, "Electro Fall")
+        return g.asked is None and g.seats[1].active is near
+
+    assert goes_up("Dreepy")
+    for other in (("Dreepy", "", 10), ("Dreepy", "R"), ("Dreepy", "", 0, "Bravery Charm"), "Charmander"):
+        assert not goes_up(other), other
+    assert not goes_up("Dreepy", came=5)
+
+
 def test_a_search_that_finds_nothing_says_so():
     """Artazon was used, the deck shuffled, and nothing was seen (2026-12-22)."""
     g = position(["Raikou"], ["Raikou"], stadium="Artazon", deck=("Fire Energy", "Miraidon ex") * 4)
@@ -374,6 +389,7 @@ def test_a_wave_veil_keeps_damage_off_the_bench_and_counters_reach_it():
     applin = g.seats[1].bench[1].id
     attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == applin)
     assert g.mon(applin).damage == 0
+    assert [name(g, b["held"]) for b in g.beats if b["do"] == "damage"] == ["Manaphy"]  # who held it off is shown (2026-12-24)
     g = position(["Drakloak", "Dusclops"], ["Dipplin", "Manaphy", "Applin"])
     C.make(g, ("ability", g.seats[0].bench[0].id, g.seats[1].bench[1].id))
     assert [name(g, m.cards[-1]) for m in g.seats[1].bench] == ["Manaphy"]
