@@ -1,0 +1,35 @@
+{
+  "play": [
+    "Three lanes run between the two bases: the forest, the hills and the cave. You win when the other player falls to 0 health with no Bed left, or has 8 oil. The first fall only wakes a player in their Bed, with 20 health again.",
+    "Each turn you draw a card and go out yourself, once: you mine a lane or strike something. Mining brings the materials for your cards, and for the torches, walls and sword anyone can craft.",
+    "Each of your mobs also does one thing a turn, starting the turn after it comes: it strikes down its lane, mines if it is a worker, or steps to the next lane. The hard part is that a mob that has struck or mined does not guard on your opponent's turn. Enemies must strike a guard first, and only what is left goes on into your base, then to you.",
+    "Each side has two turns by day, then two by night. Folk come into lit lanes, monsters into dark ones, and the cave is dark even by day. At night monsters can also come onto any unlit, empty square of the enemy base, and strike from there past all walls and guards.",
+    "The first two turns usually go into workers and mining. Your third and fourth turn are the first night. Most matches end between the fifth and the ninth turn."
+  ],
+  "ways": [
+    { "name": "Break their Bed in the first night", "text": "With Raider, Compleated Dominion or Box of Horrors, put monsters onto dark squares beside the Bed on your third turn. From your next turn on they can strike it. It has only 6 health, and without it their next fall is the end." },
+    { "name": "Fill them with oil", "text": "As the Compleated Dominion, bring [Compleated Steve] or [Phyrexian Crusader] into their base at night. Each damage they do to the player leaves 1 oil. With [Mycosynth Garden], every mob that is destroyed adds 1. You can leave the Bed alone." },
+    { "name": "Keep them from waking", "text": "As the Box of Horrors, put [Sleep-Stealer] into their base at night. While she is there their Bed does not wake them, so one fall is enough. If the base is lit, play [Fog Roll] first, which makes everything dark." },
+    { "name": "Diamonds, then your own strikes", "text": "As the Miner, mine the cave yourself: from the third trip on it gives a diamond each time, or at once after [Find Diamonds]. Put on [Diamond Armor] first. Then strike every turn with a [Diamond Sword], for 6." },
+    { "name": "One guard for three lanes", "text": "As the Builder, play workers first, then an [Iron Golem]. While awake he guards all three lanes, so your other mobs can strike. [Village Reinforcements] and then [Wolf Pack] in the same lane give you a strike for 4 at once." }
+  ],
+  "mistakes": [
+    { "wrong": "Letting the first night come while your base is dark.", "instead": "On your second turn put a [Torch] on the middle forest and middle cave squares and a [Wall] on the front hills square. That leaves no dark, empty square. Only the Builder has no monsters." },
+    { "wrong": "Striking with every mob you have.", "instead": "What has struck guards nothing until your next turn. Keep a mob awake in each lane where they could hurt you." },
+    { "wrong": "Striking only at the player while their Bed stands.", "instead": "The Bed gives them 20 new health and has only 6 itself. Break it first: down open hills, two strikes with an [Iron Sword] do it." },
+    { "wrong": "Leaving the hills open in front of your own Bed.", "instead": "It stands on the back square there. Put a [Wall] before it, or keep a guard in the hills." },
+    { "wrong": "Leaving a monster alone that stands in your base.", "instead": "It can strike you every turn, by day too. Strike it yourself, or with a mob in the lane before it." },
+    { "wrong": "Mining where enemy mobs stand and you have no guard.", "instead": "Until your next turn you stand there, and they can strike you past your walls. Mine another lane." },
+    { "wrong": "Letting night fall on your workers without a torch.", "instead": "Most folk cannot mine in a dark lane. A [Torch] there costs 1 wood." },
+    { "wrong": "Mining the lane in which your worker stands.", "instead": "Each lane can be mined once a turn, so your worker is left with nothing. Go to another lane." },
+    { "wrong": "Going to the cave every turn.", "instead": "It gives no wood and no stone. Mine what the next card you want to play costs." },
+    { "wrong": "Putting valuable buildings on the front squares.", "instead": "Strikes meet those first. Put a [Chest] or a [Beacon] on a back square." }
+  ],
+  "against": [
+    { "deck": "Builder", "text": "Their buildings help them every turn, so attack early. [Iron Golem] cannot guard against mobs that fly, such as [Wither], [Whispering Wraith] or [Ender Dragon]." },
+    { "deck": "Miner", "text": "Hurry: once they wear [Diamond Armor], a mob with 3 attack or less cannot hurt them. They often stand in the cave, where your mobs can strike them past their walls if no guard is awake. [Warden] clears away small mobs as it comes." },
+    { "deck": "Raider", "text": "[Creeper] and [Ravager] break walls and [Spider] climbs over them, so keep guards awake. After a [Creeper Ambush], strike the creeper with your cheapest mob from the lane before it: it deals 6 back." },
+    { "deck": "Compleated Dominion", "text": "At 8 oil you lose even with a Bed. Destroy [Compleated Steve] and [Phyrexian Crusader] at once: one strike of yours with an [Iron Sword] is enough for either. Break [Mycosynth Garden] early: it gives you 1 oil for every mob destroyed, even theirs." },
+    { "deck": "Box of Horrors", "text": "Fight in lit lanes: in the dark nothing can guard against [Shadow Crawler], and [Drag to the Dark] destroys any mob. Keep 1 wood for a new torch, because [Lost Soul] puts out the one in its lane. While [Sleep-Stealer] is in your base your Bed does not wake you, so destroy her first." }
+  ]
+}
