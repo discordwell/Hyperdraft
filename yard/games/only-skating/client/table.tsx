@@ -34,10 +34,11 @@ import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { deedMarks } from "./deeds.ts";
 import { signsPinned } from "./signs.tsx";
-import { lineHitWords } from "../mechanics/line/foes.ts";
+import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { POT } from "../mechanics/line/spots-bosses.ts";
+import type { Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { clearOfNext, nextKept } from "./line.tsx";
@@ -50,7 +51,7 @@ import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
-import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
+import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
@@ -125,8 +126,8 @@ const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190, reach: 62 } as cons
 /** A px of the page as drawn, on a page 900 high. */
 const SEEN = 900 / 934;
 const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : (COLUMN.w * SEEN) / 2))));
-/** Where the line starts on the iron: past the act and its place, on a page that has the room to say them. */
-const LINE_FROM = { act: 176, narrow: 6, under: NARROW } as const;
+/** Where the line starts on the iron of a page as narrow as a tablet's; on a wider one it starts at the page's margin. */
+const LINE_NARROW = 6;
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
@@ -528,7 +529,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
-  const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
+  const lineX = W < NARROW ? LINE_NARROW : marginOf(W, false);
   const heroDrawn = unit * k, stands = Math.round(LINES.stands * u);
   // As wide each as it was drawn, about his own middle; closer than that all of them are narrow, so that they read alike.
   const roomy = bounds.every(({ lo, hi }) => hi - lo >= COLUMN.w * u - 1);
@@ -1077,20 +1078,18 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
 
 // ---- intents ------------------------------------------------------------------------------------------------------------
 
-/**
- * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
- * forecast is of the turn ended now, so a riding line's Ridden is in the first hit that meets it, and none after a bail
- * clears it), or another status it will have by then. One trooper of three read 9 and the others 7 with no word why
- * (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 5).
- */
-export function byThenWords(p: Extract<PartView, { readonly part: "hit" }>): string | null {
+/** What else than riding makes a hit larger by the time it lands, which its number counts already ("counting the 3 Up Late it will have by then"), or null. */
+export function byThenWords(p: Hit): string | null {
   const parts = p.byThen.flatMap((b) => {
-    if (b.on !== "it" || b.stacks <= 0) return [];
+    if (b.on !== "it" || b.stacks <= 0 || String(b.status) === FOE_STATUS.cue) return [];
     const name = (game.statuses ?? []).find((d) => d.id === b.status)?.name ?? String(b.status);
     return [`counting the ${b.stacks} ${name} it will have by then`];
   });
   return parts.length === 0 ? null : parts.join(", ");
 }
+type Hit = Extract<PartView, { readonly part: "hit" }>;
+/** What riding adds to each hit of a cue, where she has a line and the number counts it already. */
+const cueIn = (p: Hit): number => p.byThen.reduce((n, b) => n + (b.on === "it" && String(b.status) === FOE_STATUS.cue ? b.stacks : 0), 0);
 
 /** A hit word's words, the line's or the debt's (a Bailiff's manner: the Carver's and the Scab's are the debt's), or null. */
 function hitWordsOf(flag: string): string | null {
@@ -1101,34 +1100,54 @@ function hitWordsOf(flag: string): string | null {
   }
 }
 
-/** A hit's own words: its damage, and each word on it the line reads ("takes as much of your coin as gets past your Block"). */
-function hitLine(p: Extract<PartView, { readonly part: "hit" }>): string {
-  const base = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
-  const by = byThenWords(p);
-  const dmg = by === null ? base : `${base}, ${by}`;
-  const words = (p.flags ?? []).flatMap((f) => hitWordsOf(f) ?? []);
+/**
+ * A hit's own words: its damage, and each word on it the line reads ("whatever your Block doesn't stop, you also lose in
+ * coin"). `over`: what stands over him (costs.ts `Over`), so the words have the same two numbers: "5 damage, 10 if you
+ * ride". `tricks`: he hits for so much more for each trick she played this turn, and the number counts it.
+ */
+function hitLine(p: Hit, over?: Over, tricks = 0): string {
+  const n = typeof over?.n === "number" ? over.n : null, rides = typeof over?.ride?.n === "number" ? over.ride.n : null, cue = cueIn(p), cues = (p.flags ?? []).includes("cue"), counted = byThenWords(p);
+  const whole = (k: number): string => (p.hits > 1 ? `${k} damage in all` : `${k} damage`);
+  const own = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
+  if (n === 0 && !rides) return "doesn't hit you this turn";
+  const dmg = n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
+    : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
+    : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
+    : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
+    : n !== null && n !== p.perHit * p.hits ? whole(n)
+    : counted === null ? own : `${own}, ${counted}`;
+  const words = [...(tricks > 0 ? [`${tricks} of it for each trick you played this turn`] : []), ...(p.flags ?? []).flatMap((f) => (f === "cue" ? [] : (hitWordsOf(f) ?? [])))];
   return words.length === 0 ? dmg : `${dmg}; ${words.join("; ")}`;
 }
 
+/** The traits that size a hit and have no sign of their own beside it (`growsChip`, `STANDS`): what the blow says of him besides itself, and the rest is on his plate and in the wiki. */
+const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home"]);
 /**
  * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
  * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit
  * that grows by one is said nowhere else: T7 r2 (looker-rules 2, first-timer 2) found the Troopers' Bayonet drop from
  * 7 to 5 as a Trooper fell, and the Cook's cleaver grow, with no word on the page why.
  */
-export function traitWords(e: Pick<EnemyView, "traits">): string {
-  return (e.traits ?? []).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(" ");
+export function traitWords(e: Pick<EnemyView, "traits">, only?: ReadonlySet<string>): string {
+  return (e.traits ?? []).filter((t) => only === undefined || only.has(t.id)).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(" ");
 }
 
-/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
-function chipOf(p: PartView, i: IntentView, traits = "", spare = 0): IntentChip {
+/** Health or Block that comes to nothing as he gets to it: nobody is hurt, or he is gone by then. */
+const givesNothing = (p: PartView): boolean => (p.part === "block" || p.part === "mend" || p.part === "heal") && p.amount === 0;
+/** What his move does, part by part: a part that comes to nothing isn't said beside one that does something, and where nothing does, the move is said once. */
+const partsOf = (i: IntentView): readonly PartView[] => (i.parts.every(givesNothing) ? i.parts.slice(0, 1) : i.parts.filter((p) => !givesNothing(p)));
+
+/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with what sizes it (`SIZES`) after it. */
+function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: Over | undefined, spare: number): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
+  if (givesNothing(p)) return p.part === "block" ? { glyph: "armour", n: null, times: 1, tip: said("gains no Block this turn") } : { glyph: "mend", n: null, times: 1, tip: said("heals nothing, since nobody is hurt") };
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
       // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
       if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
-      return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
+      const traits = traitWords(e, SIZES), tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
+      return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
     }
     case "block":
       return { glyph: "armour", n: p.amount, plus: true, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
@@ -1186,8 +1205,8 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
 };
 const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n === undefined ? null : STANDS[t.id] === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }]));
 
-/** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he hits for at its front. */
-const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}` }])];
+/** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
+const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}`, later: true as const }])];
 
 /** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
 const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
@@ -1205,10 +1224,10 @@ const callsNobody = (p: PartView): boolean => (p.part === "arrives" || p.part ==
 
 /**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
- * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. The facts give the same chips as the
+ * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. `over`: what stands over him, for the words. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
-export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): Intent | null {
+export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">, over?: Over): Intent | null {
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   const ban = banOf(e, enc);
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
@@ -1218,19 +1237,24 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
-  const traits = traitWords(e);
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
-  const first = i.parts.findIndex((p) => p.part === "hit");
-  // What he will do in place of his hit if she rides on now, by the ride's own copy: a man she stops goes for the Pay Wagon.
+  const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
+  // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
-  if (sign !== undefined) return { chips: [...standsChips(e), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, traits, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  if (sign !== undefined) return { chips: [...standsChips(e), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
+  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips: sparesOnce(chips), unread: false };
   const his = waitOf(e, enc);
-  return { chips: sparesOnce([his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => (c.glyph === "spares" ? c : { ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))]), unread: false };
+  return { chips: sparesOnce([his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => (c.glyph === "spares" ? c : HITS.has(c.glyph) ? { ...c, later: true as const, tip: comesNext(c, i.name, his) } : { ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))]), unread: false };
+}
+
+/** What one who waits will hit her for: the number by itself first, then his move where it does more than that. */
+function comesNext(c: IntentChip, name: string, his: ReturnType<typeof waitOf>): string {
+  const says = `${his?.when ?? "Next turn"} ${his === null ? "it" : "he"} hits for ${(c.n ?? 0) * c.times}.`;
+  return c.tip === `${name}: ${c.n} damage.` ? says : `${says} ${c.tip}`;
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */
@@ -1266,9 +1290,9 @@ function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mec
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */
-function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { readonly n: number; readonly says: string; readonly then: string } | null {
+function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { readonly n: number; readonly says: string; readonly when: string; readonly then: string } | null {
   const his = (enc.mech as Partial<FightMech> | undefined)?.debt?.waits.find((w) => w.uid === (e.uid as number));
-  return his === undefined ? null : { n: his.n, says: `Bailiffs take turns. His is turn ${his.turn}.`, then: `On turn ${his.turn}:` };
+  return his === undefined ? null : { n: his.n, says: `Bailiffs take turns. His is turn ${his.turn}.`, when: his.n === 1 ? "Next turn" : `On turn ${his.turn}`, then: `On turn ${his.turn}:` };
 }
 
 /** A just-in foe's chips open with this: what it does now, before the move it shows. */
@@ -1280,18 +1304,21 @@ export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It
 /** The mark a just-in foe's intent opens with: it waits this turn. */
 export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
 
+/** His move in words: the engine's own, or the chips' where riding makes another number of his hit or a part of it comes to nothing. */
+const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p) => chipOf(p, i, {}, over, 0).tip).join(" "));
+
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**
  * A foe's plate. `phone`: a Bailiff's god is said in his Dues chip's words, not as a chip of its own: on a phone each chip
  * is a tap's press area, and a narrow plate of the Last Park's crowd wrapped to three rows, its god's mark nested over its
  * Dues (T7 r5, the verifier's finding 1: Dues gave a finger 26.5 by 4) and its landing's ring standing over its intent.
  */
-export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false): PlateModel {
+export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false, over?: Over): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const intent = intentOf(e, enc);
+  const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
-  const next = e.intent === null || banOf(e, enc) !== undefined ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${e.intent.text}.`;
+  const next = e.intent === null || banOf(e, enc) !== undefined ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
   const traits = traitWords(e);
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
