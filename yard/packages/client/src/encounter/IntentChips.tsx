@@ -58,15 +58,15 @@ const APART = 24;
 /**
  * How a row of chips goes into a stretch `w` wide: what he does now `own` wide, and what follows it (the slot of what
  * stops him, his other move, the turn after) `tail` wide. In one line where that leaves `apart` clear, else with the
- * tail in a line of its own over his chips, and only then smaller. Regression (a reader, 2026-12-24): at Dutch
+ * tail in a line of its own over his chips, and only then smaller. `high`: how wide a second line may be, null for none. Regression (a reader, 2026-12-24): at Dutch
  * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high.
  */
-export function rowFit(own: number, tail: number, gap: number, w: number, apart: number): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
+export function rowFit(own: number, tail: number, gap: number, w: number, apart: number, high: number | null = w): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
   const at = (natural: number) => Math.max(MIN_FIT, Math.min(1, w / Math.max(1, natural)));
   const one = tail > 0 ? own + gap + tail : own;
-  if (tail === 0 || one + apart <= w) return { lines: 1, natural: one, k: at(one) };
   const two = Math.max(own, tail);
-  return { lines: 2, natural: two, k: at(two) };
+  if (tail === 0 || one + apart <= w || high === null || (high < w && high / two < at(one))) return { lines: 1, natural: one, k: at(one) };
+  return { lines: 2, natural: two, k: high < w ? Math.min(1, high / two) : at(two) };
 }
 
 /** The intent an enemy shows now: the one the replay has presented, else the newest observation's. */
@@ -235,26 +235,28 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number; readonly lines: 1 | 2 } | null>(null);
   const own = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null);
-  // Where a second line would stand on the case's file, the row keeps to one.
-  const [low, setLow] = useState<string | null>(null);
+  // Where a second line would stand on the case's file, the row keeps right of it (`from`), or to one line where that
+  // leaves it too little.
+  const [low, setLow] = useState<{ readonly key: string; readonly from: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
     const mine = own.current?.offsetWidth ?? el.offsetWidth, tail = behind.current?.offsetWidth ?? 0;
     // A row at a door is placed by its one line's height (ways.ts).
-    const oneLine = props.door === true || low === key;
-    const { lines, natural, k } = oneLine ? rowFit(mine + (tail > 0 ? GAP * u + tail : 0), 0, 0, slot.w, 0) : rowFit(mine, tail, GAP * u, slot.w, APART * u);
+    const past = low?.key === key ? low.from : null;
+    const { lines, natural, k } = rowFit(mine, tail, GAP * u, slot.w, APART * u, props.door === true ? null : past === null ? slot.w : slot.x + slot.w - past);
     const w = natural * k;
     // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
     const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;
-    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    const left = slot.align === "end" || spills || (lines === 2 && past !== null) ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
     if (fit === null || fit.key !== key || fit.lines !== lines || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
       setFit({ key, left, k, lines });
       return;
     }
-    if (lines === 2) {
+    if (lines === 2 && past === null) {
       const r = el.getBoundingClientRect();
-      if (bandRects().some((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom)) setLow(key);
+      const on = bandRects().filter((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom);
+      if (on.length > 0) setLow({ key, from: Math.max(...on.map((b) => b.right)) + GAP * u });
     }
     // Placed over a big head: beside it instead when the band's panel or a tab stands there.
     if (props.slot.beside !== undefined && aside !== over) {
