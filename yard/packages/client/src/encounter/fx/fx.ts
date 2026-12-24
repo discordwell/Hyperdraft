@@ -460,6 +460,11 @@ export class EncounterFx {
   /** His table as he comes into a case: `away` while he is outside it, `laid` under his walk (styles.ts), null once he stands and all of it lies there. */
   getTable = (): "away" | "laid" | null => (this.lays !== null ? "laid" : wayIn(this.store).get() === "outside" ? "away" : null);
 
+  /** His steps out of the room by the case's way out are heard as he takes them, and on the other side of it. */
+  private goesOut(): void {
+    stageReach(this.store).get()?.leaves().forEach((s, nth) => sound("tread", { inMs: paced(s.ms), less: s.less, nth }));
+  }
+
   /** How the laying of the table goes on: his feet and the case's file are heard with it, and when both he and it are there it is over. */
   private laying(t: number): void {
     const l = this.lays;
@@ -610,6 +615,7 @@ export class EncounterFx {
       }
       if (phase === null && boss?.t0 !== null) this.boss = null;
       this.laying(t);
+      this.goesOut();
       this.bump();
       const closing = this.ending?.closes ?? null;
       if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {

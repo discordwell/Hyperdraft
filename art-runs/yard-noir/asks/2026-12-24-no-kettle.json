@@ -4,6 +4,7 @@
  "why": "No kettle and no teapot in any game of ours, nor anything that is taken for one at a glance: a round lidded pot with a spout, or with a handle over it. What stands there instead belongs to this very place, and somebody there uses it.",
  "who_judges": "For whoever judges a picture, never for the hand. Lay it over the one that was sent: outside the place in `where` nothing may have moved. Then look at it as small as the game shows it and say what the thing is: if anybody says kettle, teapot or coffee pot, it goes back.",
  "done_by_hand": "Not asked for, since the change is made in the standing picture: close.study (the cufflink is a flat round brass one with a small flame cut into its face), dayoff.cobbler (an open tin, no spout), bg.case.day_twenty (a plain gold ball on the dome). Nor person.old_sandhog, whom the game shows nowhere: person.old_miner stands in his place.",
+ "held_back": "Shown nowhere until their new painting is here, and then by themselves (yard/packages/client/art/held.json): close.coffee, close.picket, char.sawyer_2.idle with its body, bust.sawyer_2. The picture sent for them still shows the thing that goes. In all others its place is empty already; on the wagon of person.coffee_wagon stands an open can with two ears until then.",
  "subjects": [
   {
    "key": "dayoff.desk",
@@ -48,8 +49,8 @@
    "key": "person.coffee_wagon",
    "no": 3,
    "name": "The strikers' coffee on the wagon",
-   "what": "On the wagon, in place of the vessel with the tap, stands a tall dented steel milk can, as dairies use them: straight below, narrow at the neck, wide again at the mouth, open, with no lid and no tap. A long-handled ladle hangs by its hook on the rim, the bowl of it outside. The four chipped white enamel tin cups stand and lie on the boards round its foot. The wagon, its two wheels and the coil of rope stay as they are.",
-   "where": "The can stands where the vessel stands, from 30% to 62% of the width, its mouth as high as the top of the vessel now. Nothing is higher than that.",
+   "what": "On the wagon, in place of the steel can with two ears, stands a tall dented steel milk can, as dairies use them: straight below, narrow at the neck, wide again at the mouth, open, with no lid and no tap. A long-handled ladle hangs by its hook on the rim, the bowl of it outside. The three chipped white enamel tin cups stand on the boards round its foot. The wagon, its two wheels and the coil of rope stay as they are.",
+   "where": "The can stands where the other one stands, from 30% to 62% of the width, its mouth a little higher than the rim there now, at 5% of the height.",
    "cut_out": true,
    "hand": "person.coffee_wagon",
    "same_person_as": null,

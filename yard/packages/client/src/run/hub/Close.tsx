@@ -17,11 +17,11 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { SET_WORDS } from "../set-words.ts";
 import { SetWords } from "../SetWords.tsx";
 import { useAnim } from "../parts.tsx";
-import { usePace } from "../../shared/app/pace.ts";
+import { paced, usePace } from "../../shared/app/pace.ts";
 import { sound } from "../../audio/door.ts";
 import { LampUp } from "../../shared/ui/LampUp.tsx";
 import { HealBar } from "../../shared/ui/RunBar.tsx";
-import { HisThings, useHis } from "../../shared/ui/His.tsx";
+import { dayStill, HisThings, useHis } from "../../shared/ui/His.tsx";
 import { healOf } from "../account.ts";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
 import { Fact } from "../parts.tsx";
@@ -32,6 +32,7 @@ import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
+import { PIN_TAKES } from "./Carry.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
 
@@ -40,8 +41,54 @@ type Point = { readonly x: number; readonly y: number };
 /** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
 
-/** The walk home (§1.4): its first step, its last, and the map going up on the office's wall (`Carry.tsx`), in ms at Normal. */
-const WALK = { first: 60, last: 600, on: 660 } as const;
+/** The walk home (§1.4): its first step, as the case's pin sits on the map, its last, and the map going up on the office's wall (`Carry.tsx`), in ms at Normal. */
+const WALK = { first: PIN_TAKES, last: 600, on: 660 } as const;
+
+/** What was found is drawn out of the case's file as that shuts, or up from the lower edge where no file lies: when, from this page's first frame, and for how long, in ms at Normal; and how wide of the file it is as it begins. */
+const DRAWN = { at: 18, ms: 240, wide: 0.3 } as const;
+/** When the shut file sets out for the pin where nothing was found, in ms at Normal: it is shut by then. */
+const SHUT_BY = 98;
+
+/** A box the page is drawn in, with what one px of it is on the screen. */
+const seenAt = (el: HTMLElement) => ({ r: el.getBoundingClientRect(), k: el.getBoundingClientRect().width / el.offsetWidth || 1 });
+
+/** Goes small and round onto the closed case's pin on the map, and gives way to the pin's own picture as it sits; off by the lower edge where the map has none (a run taken up again there). */
+function toPin(el: HTMLElement, after = 0): void {
+  const pin = document.querySelector<HTMLElement>('[data-region="walk"] [data-walk-from]');
+  if (paced(1) === 0 || el.offsetWidth === 0) return;
+  if (pin === null) {
+    el.animate([{ transform: "none" }, { transform: "translate(0, 110vh)" }], { duration: paced(160), delay: paced(after), easing: "cubic-bezier(0.5, 0, 0.9, 0.5)", fill: "both" });
+    return;
+  }
+  const { r, k } = seenAt(el);
+  const to = pin.getBoundingClientRect();
+  const [w, h] = [el.offsetWidth, el.offsetHeight];
+  const round = Math.min(w, h);
+  const how = { duration: paced(PIN_TAKES - after), delay: paced(after), fill: "both" } as const;
+  const shift = `translate(${(to.left + to.width / 2 - r.left - r.width / 2) / k}px, ${(to.top + to.height / 2 - r.top - r.height / 2) / k}px)`;
+  el.animate([{ transformOrigin: "50% 50%", transform: "none", clipPath: "inset(0px 0px round 0px)" }, { transformOrigin: "50% 50%", transform: `${shift} scale(${to.width / k / round})`, clipPath: `inset(${(h - round) / 2}px ${(w - round) / 2}px round ${round / 2}px)` }], { ...how, easing: "cubic-bezier(0.4, 0, 0.3, 1)" });
+  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], how);
+}
+
+/** What was found, between the case's file and the case's pin. `ready`: it stands where it will. `night`: a day off's picture has a light of its own. */
+function useFound(page: { readonly current: HTMLElement | null }, ready: boolean, left: boolean, night: boolean): void {
+  const picture = () => page.current?.querySelector<HTMLElement>("[data-close-picture]") ?? null;
+  useLayoutEffect(() => {
+    const file = document.querySelector<HTMLElement>(".paid[data-over] .open-file");
+    const el = picture();
+    if (!ready || night || el === null || paced(1) === 0) return;
+    const { r, k } = seenAt(el);
+    const out = (f: DOMRect) => {
+      const wide = f.width * DRAWN.wide;
+      return `translate(${(f.left + wide / 2 - r.left - r.width / 2) / k}px, ${(f.top + f.height * 0.42 - r.top - r.height / 2) / k}px) scale(${wide / r.width})`;
+    };
+    el.animate([{ transform: file === null ? "translate(0, 110vh)" : out(file.getBoundingClientRect()) }, { transform: "none" }], { duration: paced(DRAWN.ms), delay: paced(DRAWN.at), easing: "cubic-bezier(0.16, 0.8, 0.3, 1)", fill: "backwards" });
+  }, [ready]);
+  useLayoutEffect(() => {
+    const el = picture();
+    if (left && el !== null) toPin(el);
+  }, [left]);
+}
 
 /**
  * Story lines typed out to `chars` characters (their italics kept; a space between lines counts as one). The rest is
@@ -236,6 +283,8 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
     ro.observe(el);
     return () => ro.disconnect();
   }, [scene]);
+  const page = useRef<HTMLDivElement>(null);
+  useFound(page, (total === 0 && (scene?.leads.length ?? 0) === 0) || cardH > 0, props.left === true, dayOff);
   // Between two acts (rule 186) the close is the act's that ended: its bar is the boss's reward's, not the next act's.
   const before = snap.seam?.phase === "close" ? snap.seam.plan.before : null;
   const obs = before ?? snap.shown;
@@ -285,7 +334,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
         ));
   return (
     <div
-      data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
+      ref={page} data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
       onClick={goesOn(() => (!done ? typing.finish() : goOn()))}
     >
@@ -319,7 +368,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
         </div>
       )}
       {!mute && done && <GoOn />}
-      <HisThings {...(before === null ? {} : { obs: before })} />
+      <HisThings {...(before === null ? { day: dayStill(obs.run.day) } : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>
           <Receipt r={slip} act={act} relics={obs.run.relics} />
@@ -369,6 +418,12 @@ export function Walk(props: { readonly frame: Frame; readonly left?: boolean }) 
   const steps = beat ? 11 : 7;
   const apart = (WALK.last - WALK.first) / (steps - 1);
   useRow(left ? 0 : steps, WALK.first, apart, (nth) => sound("step", { nth }));
+  useRow(left || !snap.journal.some((e) => e.caseName !== null) ? 0 : 1, PIN_TAKES, 0, () => sound("pin"));
+  // A case that tells no scene: its file itself goes to the pin.
+  useLayoutEffect(() => {
+    const file = document.querySelector<HTMLElement>(".paid[data-over] .open-file");
+    if (file !== null) toPin(file, SHUT_BY);
+  }, []);
   const obs = snap.shown;
   if (obs === null) return null;
   const act = obs.run.act as ActNo;
@@ -411,7 +466,7 @@ export function Walk(props: { readonly frame: Frame; readonly left?: boolean }) 
           <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ page: null, title: "The office", line: "" }} />
         </span>
       </div>
-      <HisThings />
+      <HisThings day={dayStill(obs.run.day)} />
     </div>
   );
 }
