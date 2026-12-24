@@ -88,6 +88,8 @@ export type RunMapProps = {
    * open). The shell then draws no road but the course planned, and of a stop its sign alone, where and as the game says.
    */
   readonly drawn?: MapDrawn;
+  /** The way a run took that is over (kept/Kept.tsx): nothing on it is marked on a way that is planned, and nobody stands on it. */
+  readonly walked?: boolean;
   /** Who waits at a stop, by stop id, where the game shows it before the stop is chosen. Absent: its kind's glyph and words. */
   readonly who?: Readonly<Record<string, StopWho>>;
   readonly style?: CSSProperties;
@@ -197,7 +199,7 @@ const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
  * Where the map draws each stop in its box (design px, the centre) and how large, the room under a stop for a mark of the
  * game's, and the key's strip under it all: what a game reads to hang its own marks beside a stop without a copy of these sums (ask A1-map-marks).
  */
-export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; readonly under: number; at(id: string): { readonly x: number; readonly y: number } } {
+export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction" | "walked"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; readonly under: number; at(id: string): { readonly x: number; readonly y: number } } {
   const { w, h } = box;
   const at = mapLayout(map, opts.direction);
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
@@ -206,7 +208,9 @@ export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h
   const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
   const across = opts.direction === "across";
-  const stop = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
+  const tap = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
+  // On a way that is only looked back at a press goes to the stop nearest to it (kept/Kept.tsx): there none lies over the next.
+  const stop = opts.walked === true ? Math.min(tap, ((across ? w : mapH) / rows) * 0.92) : tap;
   // Across, the act's length is short of room: its ends keep half a stop open now (drawn 1.12 of its size) and a line.
   const pad = across ? stop * 0.56 + 2 : stop * 0.75;
   return {
@@ -244,7 +248,7 @@ export function RunMap(props: RunMapProps) {
   const geo = mapGeometry(map, { w, h }, props);
   const { keyH, mapH } = geo;
   const { drawn } = props, stop = drawn?.size ?? geo.stop, px = drawn?.at ?? geo.at;
-  const [course, toggle] = useCourse(map);
+  const [marked, toggle] = useCourse(map), course = props.walked === true ? [] : marked;
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
@@ -290,7 +294,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -457,22 +461,22 @@ function Stop(props: {
   readonly size: number;
   readonly actionKey: ActionKey | undefined;
   readonly here: boolean;
-  readonly hereWord: string;
+  readonly hereWord: string | null;
   /** The word on the stop's upper rim, in place of beside it: a map drawn across has the row before it there. */
   readonly hereOver: boolean;
   readonly planned: boolean;
-  readonly plot: (id: string) => void;
+  readonly plot: ((id: string) => void) | null;
   readonly glyph: string;
   readonly who: StopWho | undefined;
   readonly ink: MapInks;
   readonly drawn: MapDrawn | undefined;
 }) {
-  const s = props.stop;
+  const s = props.stop, { plot } = props;
   const word = props.map.kinds[s.kind] ?? s.kind;
   if (s.lifted !== undefined) return <LiftedStop stop={s} word={word} x={props.x} y={props.y} size={props.size} />;
   const open = props.actionKey !== undefined;
   // A stop ahead may be pressed to plot the course through it; one behind the player is only looked at.
-  const ahead = !open && s.been === undefined && !props.here;
+  const ahead = plot !== null && !open && s.been === undefined && !props.here;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
   // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story; a stop a
   // press marks on the way planned says so, and a marked one that a press takes it off (ask G2-plot-tip).
@@ -518,7 +522,7 @@ function Stop(props: {
   );
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
-  const marker = !props.here ? null : props.hereOver ? (
+  const marker = !props.here || props.hereWord === null ? null : props.hereOver ? (
     <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: "var(--fs-2xs)", lineHeight: 1.25, whiteSpace: "nowrap", pointerEvents: "none" }}>
       {props.hereWord}
     </span>
@@ -539,7 +543,7 @@ function Stop(props: {
   return (
     <>
       {ahead ? (
-        <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={label} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
+        <UiButton onClick={() => plot(s.id)} selected={props.planned} label={label} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
           {glyph}
         </UiButton>
       ) : (
