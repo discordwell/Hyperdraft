@@ -110,8 +110,8 @@ export type Leaves = {
   readonly pressed: string | null;
   /** Its button, once she puts all of it away. */
   readonly leaves: HTMLElement | null;
-  /** `comes`: what the next page still needs; null, nothing. */
-  go(control: string, by: HTMLElement, comes: () => Promise<unknown> | null, what: () => void): void;
+  /** `comes`: what the next page still needs; null, nothing. `early`: she is not there yet. */
+  go(control: string, by: HTMLElement, comes: (early: boolean) => Promise<unknown> | null, what: () => void): void;
 };
 export function useLeaves(there: boolean): Leaves {
   const [leaves, leave] = useState<HTMLElement | null>(null), waits = useRef<(() => void) | null>(null), [pressed, press] = useState<string | null>(null);
@@ -123,7 +123,6 @@ export function useLeaves(there: boolean): Leaves {
   const goes = (by: HTMLElement, what: () => void): void => { if (!there || still() || pictured()) return what(); waits.current = what; leave(by); };
   return { pressed, leaves, go: (control, by, comes, what) => {
     if (pressed !== null) return; press(control);
-    // Before she is there the press goes through at once: the page waits by itself (`needs.ts`), and she has nothing to put away yet. The tutorial is no page of the shell's and waits here.
-    const its = pictured() && control !== "tutorial" ? null : comes(); if (its === null) goes(by, what); else void its.then(() => goes(by, what));
+    const its = comes(pictured()); if (its === null) goes(by, what); else void its.then(() => goes(by, what));
   } };
 }

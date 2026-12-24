@@ -100,7 +100,7 @@ export function Title({ box, model, send }: Props) {
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { pressed, leaves, go } = useLeaves(shown !== null);
-  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => awaits(null), () => send({ kind: "newRun", difficulty, variant: way }));
+  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, (early) => awaits(null, early), () => send({ kind: "newRun", difficulty, variant: way }));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).
   const goesOn = saved || runs !== null, asks = (difficulty: Difficulty | null): void => send({ kind: "local", msg: { m: "sure", difficulty } });
   const press = (difficulty: Difficulty, e: MouseEvent<HTMLElement>): void => {
@@ -128,13 +128,13 @@ export function Title({ box, model, send }: Props) {
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
         <div className="hf-ways">
-          {saved && <Way words={TITLE_WORDS.go} control="continue" steel={steel("rust")} lit={lit === "continue"} taken={pressed === "continue"} {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={(e) => go("continue", e.currentTarget, () => awaits(waits), () => send({ kind: "continue" }))} />}
+          {saved && <Way words={TITLE_WORDS.go} control="continue" steel={steel("rust")} lit={lit === "continue"} taken={pressed === "continue"} {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={(e) => go("continue", e.currentTarget, (early) => awaits(waits, early), () => send({ kind: "continue" }))} />}
           {(["regular", "hard"] as const).map((d) => {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={pressed === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
           <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, lessonComes, () => withFights(begin))} />
-          {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go("lost", e.currentTarget, () => null, () => { send({ kind: "continue" }); send({ kind: "undo" }); })} />}
+          {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go("lost", e.currentTarget, () => null, () => withFights(() => { send({ kind: "continue" }); send({ kind: "undo" }); }))} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}

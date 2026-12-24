@@ -32,7 +32,7 @@ vi.mock("../water.tsx", () => ({ Water: () => null }));
 vi.mock("../greets.tsx", () => ({ Greets: () => null }));
 /** Which way on was pressed, kept from one drawing of the title to the next: without a browser nothing else keeps it. */
 const held: { pressed: string | null } = { pressed: null };
-vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: (): Leaves => ({ pressed: held.pressed, leaves: null, go: (control, _, comes, what) => { if (held.pressed !== null) return; held.pressed = control; const its = comes(); if (its === null) what(); else void its.then(what); } }) }));
+vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: (): Leaves => ({ pressed: held.pressed, leaves: null, go: (control, _, comes, what) => { if (held.pressed !== null) return; held.pressed = control; const its = comes(false); if (its === null) what(); else void its.then(what); } }) }));
 
 /** Whether the pictures of the next page are here; and what lets those come that are on their way. */
 const line = { fast: true, comes: () => {} };

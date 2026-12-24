@@ -19,11 +19,14 @@ vi.mock("../../look/fetched.ts", () => ({
   fetched: (src: string) => { line.asked.push(src); return line.here.has(src) ? Promise.resolve({ src }) : new Promise<void>((done) => line.wait.set(src, [...(line.wait.get(src) ?? []), done])); },
 }));
 vi.mock("../../../../packages/shell/src/art/small.ts", () => ({ hasSmall: () => true, smallComes: () => Promise.resolve({}), smallOf: () => ({}), sizeOf: () => ({ w: 4, h: 4 }) }));
+/** The script of a fight is on its way until it is let through. */
+const script = vi.hoisted(() => { let lets = (): void => undefined; const here = new Promise<void>((done) => { lets = done; }); return { here, comes: () => lets() }; });
+vi.mock("../fights.tsx", async () => { await script.here; return {}; });
 /** A few KB each. */
 const LITTLE = /^(jib|seat)-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
+const { awaits, needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -80,5 +83,11 @@ describe("a page whose pictures are on their way", () => {
   it("is there at once where nothing is wanting", async () => {
     await goes(180_000); const obs = begun(7); for (const src of pictures("run", obs)) comes(src);
     expect(needs("run", obs)).toBeNull();
+  });
+  // Regression (2026-12-24): pressed before the script was here, Continue came to a page without anything on it after five seconds, for as long as the script of the fight was on its way.
+  it("is not gone to from the title before its script is here, however long that takes; the first chart has none to wait for", async () => {
+    const its = awaits(fights(["cutter"]), true); let up = false; expect(its).not.toBeNull(); void its!.then(() => { up = true; });
+    await goes(60_000); expect(up).toBe(false);
+    script.comes(); await its; expect(awaits(null, true)).toBeNull();
   });
 });
