@@ -16,11 +16,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { NoLand } from "./board-sign.tsx";
-import { PartSign, Price, Strip, u } from "./cost.tsx";
+import { PartSign, Price, Strip, WOULD_LINE, u } from "./cost.tsx";
 import type { Left, Priced, SeenPart } from "./costs.ts";
 import { firstPart } from "./costs.ts";
 import { Claim, KIND_NAME, LAND, SKATE_WITH_HER, ULTIMATE, afterLine, claimsOf, tookWords } from "./line.tsx";
 import { whole } from "./sum.tsx";
+import { UNSURE } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
 import type { End } from "./shape.tsx";
 import { ART, FIG } from "./shape.tsx";
@@ -74,12 +75,19 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
       attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
       style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...arrivedStyle(arrived) }}
     >
-      <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone || LOOKS[look].part === 0 ? null : firstPart(props.parts)} mark={aimed || gone || LOOKS[look].part === 0 || then?.trick === false ? undefined : asksOf(e)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} />
+      <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone || LOOKS[look].part === 0 ? null : firstPart(props.parts)} mark={aimed || gone || LOOKS[look].part === 0 || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} />
       {claimsOf(e).map((s, i) => (
         <Claim key={i} says={s} />
       ))}
     </ActionButton>
   );
+}
+/** What stands on the strip of what the landing does here: what it asks of her, or the number the whole fight is about (`SpotMark.most`), by the place's thing: his next blow, after this one. */
+type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean };
+function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undefined {
+  const mark = asksOf(e) ?? (e.trick?.mark?.most === true ? e.trick.mark : undefined), will = then?.mark ?? null;
+  if (mark === undefined) return undefined;
+  return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n };
 }
 /** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, cards off her next hand, a card or a Fix for good. */
 const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined && ASKS.has(e.trick.mark.does) ? e.trick.mark : undefined);
@@ -96,7 +104,7 @@ export function LandComes(props: { readonly then: EndNumbers; readonly at: { rea
   );
 }
 
-export function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: SpotMark | undefined; readonly brings: boolean; readonly goesOn: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
+export function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly brings: boolean; readonly goesOn: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
   const z = LOOKS[props.look], { part: p, mark } = props;
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does to the turn, or to him, that no number says: her turn goes on after it, or what is in him comes out.
@@ -109,8 +117,8 @@ export function LandFace(props: { readonly look: LandLook; readonly cannot: bool
         {props.on}
         {p !== null ? <span style={beside}><PartSign part={p} h={z.part} thing={props.thing} /></span> : mark !== undefined && (
           <span data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
-            <Glyph name={markGlyph(mark)} style={{ width: "1.1em", height: "1.1em" }} />
-            {mark.n}
+            <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />
+            <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>
           </span>
         )}
       </Strip>

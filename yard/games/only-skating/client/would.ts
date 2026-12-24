@@ -40,6 +40,8 @@ export type EndNumbers = {
   readonly goesOn: Maybe<boolean>;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
+  /** The number of what that does, as its mark writes it; null where it has none. */
+  readonly mark: Maybe<string | null>;
   readonly after: Maybe<End["after"]>;
   /** What it takes off her for certain where the rest is hidden (`End.own`). */
   readonly own: N;
@@ -84,7 +86,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -356,4 +358,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, wins: false, goesOn: false, own: 0, trick: false, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

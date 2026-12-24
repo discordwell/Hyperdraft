@@ -311,7 +311,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(p.contact - p.drawn * crest.get(p.uid)!, kerb.y - AT_FEET))));
+  const heads = new Map(foes.map((f) => [f.uid, f.head ?? 1]));
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!, kerb.y - AT_FEET))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + room : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));

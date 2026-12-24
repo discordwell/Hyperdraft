@@ -799,7 +799,7 @@ export type FightLayout = {
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace, /** How much of a desk's top, before the signs at the corner, no foe's intent stands in: who is next in has it. */ kept?: number) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`); `asks`: he asks a debt back, which stands over his signs. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true };
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };

@@ -95,6 +95,16 @@ describe("rule 1 on a toy story", () => {
     expect(r.read && r.found.map((f) => `${f.code} ${f.path} ${f.message}`)).toEqual([expect.stringMatching(/^story\.named-before-introduced bo-brings-ann .*names person bo before any scene of the run introduces it/)]);
   });
 
+  // The Town Clock beside the Pay Wagon (2026-12-24): the Wagon's own fight was read in the runs dealt the Clock too, where nobody has met its Colonel.
+  it("reads a boss's fight in the runs dealt him alone", () => {
+    const of = [scene("sees-bo", { slot: "cutscene", day: 11, boss: "fight-bo", meets: [{ person: "bo", by: "narrator" }] }), scene("fight-bo", { slot: "boss", day: 12, fight: true, names: { people: ["bo"] } }), scene("fight-cy", { slot: "boss", day: 12, fight: true })];
+    const s = fromBible({ ...toy(of), spine: { ...toy(of).spine, bosses: [{ act: 1, boss: "bo", scene: "fight-bo", why: [] }, { act: 1, boss: "cy", scene: "fight-cy", why: [] }] } });
+    const r = ruleById("pieces-read-as-intended").read(s);
+    expect(r.read && r.found).toEqual([]);
+    const fights = sampleRuns(s, 100).map((x) => x.scenes.filter((y) => y.slot === "boss").map((y) => y.key).join());
+    expect([...new Set(fights)].sort()).toEqual(["fight-bo", "fight-cy"]);
+  });
+
   it("passes a person the spine introduces before the pool begins", () => {
     const s = fromBible(toy([scene("open", { slot: "intro", day: 0, meets: [{ person: "bo", by: "narrator" }] }), scene("uses-bo", { names: { people: ["bo"] } })]));
     const r = ruleById("pieces-read-as-intended").read(s);
