@@ -111,6 +111,7 @@ describe('a match in the page', () => {
 
   // A creature held over the draft's table emptied the page: its strength hung on hidden cards, and the drawing did not know that (the critic, 2026-12-24).
   it('what a move would do may trip a drawing: the board stands again at once, and the move can be made without that picture', async () => {
+    first = { ...page([step(0, board())]), id: 'trips' }; // what tripped is remembered for its match
     const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Trips() { const { preview: then } = usePlay(); if (then) throw new Error('trips'); return <Small />; } });
     await sit();
