@@ -153,24 +153,24 @@ function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gi
 
 /** Where a price is laid as a road: in a cell with room for it, and up close, on a desk and on a phone. */
 type RoadAs = "wide" | "close" | "hand";
-/** How tall he stands on the road, and the room he and his words have. */
-const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number }>> = { wide: { col: 104, h: 100 }, close: { col: 124, h: 124 }, hand: { col: 104, h: 62 } };
+/** How tall he stands on the road, the room he and his words have, and how large the signs of it are. */
+const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { wide: { col: 104, h: 100, px: 20 }, close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 62, px: 16 } };
 
 /** A price as a road: him after her in every fight, what she lands, and him gone. */
 function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly as: RoadAs }) {
   const { price: p, as } = props;
-  const { col, h } = ROAD[as], close = as !== "wide";
+  const { col, h, px } = ROAD[as], close = as !== "wide";
   return (
     <span data-price-act={p.act} style={{ display: "grid", gridTemplateColumns: `${col}px minmax(0, 1fr) ${col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", whiteSpace: "nowrap", fontSize: close ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.1 }}>
       <Him says={IN_EVERY} gone={false} h={h} />
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: close ? 8 : 6 }}>
         <LandLabel />
-        <Ways ways={p.ways} god={p.god} deck={props.deck} px={as === "close" ? 22 : 16} lines="under" />
+        <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} lines="under" />
         <RoadOn />
       </span>
       <Him says={THEN_GONE} gone h={h} />
       <span style={{ gridColumn: 1 }}>
-        <Plate bailiff={p.bailiff} px={as === "close" ? 22 : 16} />
+        <Plate bailiff={p.bailiff} px={px} />
       </span>
     </span>
   );
