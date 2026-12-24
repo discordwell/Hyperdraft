@@ -600,8 +600,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hidden-mark",
       q: "Why is there a question mark by my health?",
-      a: "A foe in the dark is going to act, and the page can't see what it will do, so it can't say what health you will have left. With a light standing you get the number.",
-      also: ["Why doesn't it say how much I will lose?", "I lost more health than the page said", "What does the ? next to my health mean?"],
+      a: "A foe in the dark is still going to act this turn. The number before the mark counts every hit you can see, and what stands in the dark may take more. With a light standing you see its move, and the number counts that too.",
+      also: ["What does 70 → 61 ? mean?", "I lost more health than the page said", "What does the ? next to my health mean?", "Can I lose more than the number after the arrow?"],
     },
     {
       id: "move-gone",
