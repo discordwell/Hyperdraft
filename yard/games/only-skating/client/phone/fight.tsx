@@ -40,7 +40,7 @@ import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over, Seen } from "../costs.ts";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landHigh, landLook, landOut, landRoom, landWide, nearest, shortOf } from "../land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SkateMark, holdsOf, landHigh, landLook, landOut, landWide } from "../land.tsx";
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit, unitOf } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
@@ -373,7 +373,7 @@ export function PhoneFight(props: Props) {
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   // Where the words of what lies under the iron stand that is weighed against the foes: LAND's, RIDE ON's and a held card's.
   const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs, would), nearest(l.foes) / l.u, landRoom(l, box.size.w), shortOf([...lands.values()], costs));
+  const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would));
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asking = asksOver(foes.map((e) => e.uid as number).filter((uid) => debtOn(mech, uid) !== null), does, box.size.w);
@@ -467,7 +467,7 @@ export function PhoneFight(props: Props) {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
         if (f === undefined) return null;
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid));
+        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null);
         const owed = debtOn(mech, uid);
         const end = lands.get(uid);
         const dropRect = foeDropRect(f);
@@ -551,7 +551,7 @@ export function PhoneFight(props: Props) {
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, color: "var(--game-bone)" }}>
         <Board form="phone" />
       </div>
-      <Wheel form="phone" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn} then={would?.then.energy}>
+      <Wheel form="phone" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn + (mech?.line.energyOver ?? 0)} then={would?.then.energy}>
         {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", top: `calc(100% + ${u(3)})`, transform: "translateX(-50%)" }}><OnceOff line={mech.line} phone /></span>}
       </Wheel>
       <Pile form="phone" x={PILES.draw} of="draw" n={held.draw} then={would?.then.draw} lit={back.size > 0} onOpen={openPile} />

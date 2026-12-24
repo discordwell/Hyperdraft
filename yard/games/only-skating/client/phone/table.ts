@@ -59,9 +59,9 @@ const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
 /**
- * The least of it each has where all of them have the room: LAND in letters with a price of three figures (land.tsx
- * `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips had LAND's
- * sign alone, which she had not been told yet.
+ * The least of it each has where all of them have the room, in drawn px: LAND in letters with a price of three figures
+ * (land.tsx `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips
+ * had LAND's sign alone, which she had not been told yet; and of four on a page wider than the drawn one, too.
  */
 const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
@@ -272,7 +272,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   /** As far on as what stands over a head is clear of the signs at the page's corner: under them everyone is drawn at half the size. */
   const clear = Math.floor(cornerSizes(W, true).x - OVER_HEAD.half);
   // Two at the two ends of one thing (`hasEnds`) have more of it between them than a column.
-  const ends = hasEnds(place) && n >= 2 && n < CROWDED, narrowest = Math.min(PLATE_HOLDS + apart, (part.to - joint) / Math.max(1, ends ? n + 0.6 : n), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };
+  const ends = hasEnds(place) && n >= 2 && n < CROWDED, narrowest = Math.min(PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, ends && n > 4 ? n + 0.6 : n), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };
   /** Everybody's column with her drawn `u` high, and each with a place of his own at it. */
   const columnsAt = (u: number): ReturnType<typeof columnsOf> => {
     const pins = new Map<number, number>(), sides = all.map((s, i): Beside => {

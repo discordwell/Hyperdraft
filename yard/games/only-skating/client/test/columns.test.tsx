@@ -37,8 +37,8 @@ function* turns(key: (typeof FIGHT_KEYS)[number], owed: number): Generator<{ rea
 
 /** Each of them as he is drawn: where his figure stands, his head, and the sign over it. */
 function drawn(l: FightLayout, o: SkateObs, enc: Enc, W: number) {
-  const { costs, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null }), standing = enc.enemies.filter((e) => e.hp > 0), laid = foesLaid(enc);
-  const { does, rows } = overRows(l, standing.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), W);
+  const { costs, moves, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null }), standing = enc.enemies.filter((e) => e.hp > 0), laid = foesLaid(enc);
+  const { does, rows } = overRows(l, standing.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), W);
   return standing.map((e) => {
     const uid = e.uid as number, f = l.foes.find((x) => x.uid === uid)!, him = f.height * DRAWN_SHARE, sign = does.get(uid)!, x = rows.get(uid)!;
     const top = f.feet.y - FEET_DROP * him - him * crestOf(e.enemy as string) * (laid.find((x) => x.uid === uid)!.head ?? 1);
