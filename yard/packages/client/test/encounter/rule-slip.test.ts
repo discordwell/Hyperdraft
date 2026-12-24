@@ -196,7 +196,7 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
     if (letters === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 353, 82], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
       const [sizes, top] = form === "phone" ? [sizesDown(SLIP.phone, textPx(SLIP.phone, text)), PAYS.tabs * u] : [sizesDown(SLIP.size, textPx(SLIP.size, text)).map((px) => px * u), 1.6 * PAYS.bare * u];
@@ -205,7 +205,10 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
       const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) };
       // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
       const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
-      if (rowsAt(m).some((r) => overlaps(slip, r)) || ways.some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
+      // A room that acts at no place of its own has its sign in the lane: the clock in the Ragman's Vault.
+      const { scene } = m.enc, lane = m.layout.scene;
+      const sign = scene.at === null && scene.intent !== null ? [{ x: lane.x + lane.w / 2 - 20 * u, y: lane.y + lane.h - 30 * u, w: 40 * u, h: 30 * u }] : [];
+      if (rowsAt(m).some((r) => overlaps(slip, r)) || [...ways, ...sign].some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
