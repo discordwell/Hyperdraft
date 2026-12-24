@@ -615,6 +615,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([better(s), s.run.hp]).toEqual([3, 30]);
     },
   },
+  "tray-price": {
+    says: "fact",
+    shows: "In ten Shops every tray costs what the dearer of its two things costs, but one a Shop, which costs half of that. A card only the Shop sells costs a fifth more than another of its rarity.",
+    plays: [],
+    holds: () => {
+      const { cardPrice, relicPrice } = game.content.economy;
+      const cost = (rarity: string): number => (cardPrice as Readonly<Record<string, number>>)[rarity]!;
+      for (let n = 1; n <= 10; n++) {
+        const { screen } = onto("shop", { n });
+        if (screen.screen !== "fence") throw new Error(`no Shop: ${screen.screen}`);
+        const { relics, secondShelf = [], cards } = screen.stock;
+        expect([cards.length, relics.length, secondShelf.length]).toEqual([0, 3, 2]);
+        const beside = (t: { readonly with?: { readonly card: string } }): number => cost(DECK[t.with!.card as keyof typeof DECK]!.rarity);
+        const trays = [
+          ...relics.map((t) => ({ ...t, dearer: Math.max((relicPrice as Readonly<Record<string, number>>)[game.content.relics[t.relic]!.rarity]!, beside(t)) })),
+          ...secondShelf.map((t) => ({ ...t, dearer: Math.max((cost(DECK[t.offer.card]!.rarity) * 12) / 10, beside(t)) })),
+        ];
+        expect(trays.map((t) => t.full ?? t.price)).toEqual(trays.map((t) => t.dearer));
+        expect(trays.filter((t) => t.full !== undefined).map((t) => t.price)).toEqual(trays.filter((t) => t.full !== undefined).map((t) => Math.floor(t.dearer / 2)));
+        expect(trays.filter((t) => t.full !== undefined)).toHaveLength(1);
+      }
+      expect(answer("tray-price")).toContain("Cards cost 10, 15 or 30 by rarity, the Shop's own 20% more, and trophies 30, 50 or 60.");
+    },
+  },
   "removal-price": {
     says: "fact",
     shows: "The first card out costs 15 and the Shop then takes no second. The next visit asks 20, and the one after 25.",
@@ -648,9 +672,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "red-ring": {
     says: "fact",
-    shows: "Each act's map has three Hard fights on every seed read. One won offers two trophies, one to take, and pays 5 to 7 on top of its cells; a plain fight won offers no trophy and pays its cells alone. The ring is the client's test.",
+    shows: "Each act's map has three Hard fights on every seed read. One won offers two trophies, one to take, and pays 5 to 7 on top of its cells; a plain fight won offers no trophy and pays its cells alone. Each one gone past is kept in the run by a flag of its own, which the last fight lets in. The ring is the client's test.",
     plays: [],
     holds: () => {
+      const { kinds, passed = {} } = game.content.map!;
+      const hard = kinds["hard"]!.does;
+      expect(hard.does === "fight" && hard.cases!.filter((c) => passed[c] === undefined)).toEqual([]);
       for (const { act } of ACTS) for (const n of [1, 2, 3, 4, 5]) expect(makeMap(game, { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), act }, act).stops.filter((x) => x.kind === "hard").length, `act ${act}, seed ${n}`).toBe(3);
       const pays = new Set<number>();
       for (let n = 1; n <= 30; n++) {

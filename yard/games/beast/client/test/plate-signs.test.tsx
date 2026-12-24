@@ -155,6 +155,8 @@ describe("a thing's plate", () => {
 describe("a thing's hover", () => {
   it("is ten lines at most with its name and its last line, whatever the thing and whatever it does next, and says what it does from there", () => {
     let seen = 0;
+    // What he asks for, and his slip with it, are his hover's two sentences: his moves are on his page.
+    const untold: readonly string[] = ["SCP-049"];
     for (const d of Object.values(game.content.enemies) as EnemyDef[]) {
       const { thing, enemy } = alone(d);
       // A prop (a door, the terminal) has no nerve and no line.
@@ -167,7 +169,8 @@ describe("a thing's hover", () => {
       const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: enemy });
       // In the turns it opens with, the sign over its head has its move, and the hover goes on from the one after.
       const [now, then] = movesAhead(game, d, enemy.intent!.action, 2);
-      if (!says.includes("After this move")) expect(says, d.name).toContain(now);
+      if (untold.includes(d.name)) expect(says, d.name).not.toMatch(/Next: |After this move|in order/);
+      else if (!says.includes("After this move")) expect(says, d.name).toContain(now);
       else if (then !== undefined) expect(says, d.name).toContain(then);
     }
     expect(seen).toBeGreaterThan(40);
