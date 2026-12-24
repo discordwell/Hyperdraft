@@ -94,7 +94,7 @@ export const swarms = (step: Shot, last: Shot): boolean => step.by === last.by &
 const SWARM: Partial<Record<Happens, number>> = { fire: 0.3, run: 0.75, hurt: 0.25 };
 const FIRST: typeof SWARM = { hurt: 0.4 };
 /** Their answer goes on with your shot, which is on its way already, and one aircraft with the other: nothing waits before it. */
-export const goesOn = (step: Shot, last: Shot): boolean | undefined => (last.kind === 'fire' && /^(let|guard)$/.test(step.kind)) || swarms(step, last) || undefined;
+export const goesOn = (step: Shot, last: Shot): boolean | undefined => (last.kind === 'fire' && /^(let|guard|alone)$/.test(step.kind)) || swarms(step, last) || undefined;
 
 /** A boat that is lost goes down through two depths before anything else begins: from the end of the beat that tells of it on (`FALLS` in scene/stage.ts). */
 const DROWNS = 0.62;
