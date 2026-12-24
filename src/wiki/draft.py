@@ -231,7 +231,7 @@ MANUAL = (
          "what does the skull mean", "the skull"),
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
         ("What are the windows with landscapes?", "Your lands. With the window open a land has mana for you, with the blind down it has been used this turn.",
-         "what are the little windows with landscapes", "what are the windows", "why is the blind down", "the blinds"),
+         "what are the little windows with landscapes", "what are the windows", "why is the blind down", "the blinds", "blue curtains in the windows", "curtain in a window", "the curtains are closed", "blinds down in my windows"),
         ("What do the dice show?", "The blue die is your life, the red one theirs. At nothing a player has lost.",
          "what are the dice", "blue dice with 20", "red dice", "where do i see my life", "how much life do i have"),
     ), "test_the_signs_as_the_wiki_tells_it"),

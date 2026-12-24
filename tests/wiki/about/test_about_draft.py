@@ -715,6 +715,18 @@ def test_what_is_exiled_or_sent_back_has_not_died(name):
         assert s.life[0] == (22 if answer == "Vraska's Contempt" else 20)
 
 
+@plays("draft", "How do I get rid of an enchantment or an artifact?")
+def test_what_takes_an_enchantment_or_an_artifact():
+    anthem, sword = "Glorious Anthem", "Vulshok Morningstar"
+    for answer, colours, at in (("Mortify", "WB", {anthem}), ("Putrefy", "BG", {sword}), ("Into the Roil", "UW", {anthem, sword})):
+        assert aims(Scene(hand=[answer], theirs=[anthem, sword], colours=colours), answer) == at
+    assert Scene(hand=["Into the Roil"], theirs=[anthem], colours="UW").cast("Into the Roil", anthem).zone(anthem) == "hand"
+    for name in (anthem, sword):
+        s = Scene(mine=["Thrashing Brontodon"], theirs=[name], colours="GW", lands=1).use("Thrashing Brontodon", name)
+        assert s.zone(name) == "grave" and s.zone("Thrashing Brontodon") == "grave"
+        assert chosen(Scene(hand=["Meteor Golem"], theirs=[name, BEAR], their_lands=1).cast("Meteor Golem"), name).zone(name) == "grave"
+
+
 @plays("draft", "Do the others take cards so that I do not get them?", "Can I see their deck before we play?")
 def test_the_others_look_only_at_their_own_cards():
     """A drafter is asked about a pack and knows its own cards: there is nothing of yours it could look at."""
