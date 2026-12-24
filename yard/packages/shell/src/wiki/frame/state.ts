@@ -5,8 +5,9 @@
 import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
-import type { Form, Size } from "../../layout/screens.ts";
+import type { Size } from "../../layout/screens.ts";
 import type { LitThing, Stands } from "../lit-thing.ts";
+import type { WikiForm } from "../room.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
 
@@ -79,7 +80,7 @@ export type Frame = {
   readonly page: string | null;
   readonly go: (page: string | null) => void;
   readonly close: () => void;
-  readonly form: Form;
+  readonly form: WikiForm;
   readonly box: Size;
   /** How wide what a page says may stand: the page without the shelf, its two edges and what it leaves free at its right. */
   readonly leaf: number;

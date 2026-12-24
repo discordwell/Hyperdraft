@@ -305,14 +305,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       event: e.nativeEvent,
       card: { x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h },
       blocked: () => latest.current.shell.replayKind === "other",
-      // The finger tells the place of a card that aims at nothing, not the card's own middle: the card stands so far over the
-      // finger that one let go over the tabs would be over the room.
       ...(aimed ? { aims: true, over: (x: number, y: number) => landsAt(inRoom.current, { x, y }) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(r.why, at.at ?? at);
           return "none";
         }
         act(r.key);

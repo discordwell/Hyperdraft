@@ -2340,15 +2340,15 @@ export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid
   return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
 }
 
-/** Where a held card is: its own middle as it is drawn (the shell's `middleOf`), and the drop target under that and where it stands. */
-export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly mid?: { readonly x: number } };
+/** Where a held card is: its own middle across, as it is drawn, and the drop target under that and where it stands. */
+export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly x?: number };
 
 /** Over the very middle of a block, a card two blocks wide lies as much on the blocks before it as on those after: it goes on from there. */
 const LIES_ON = 0.1;
 
 /** Where along the blocks a held card's left end lies, by where its middle is over `block`. */
 function liesAt(h: Held, block: number, width: number): number {
-  const along = h.on == null || h.on.w <= 0 || h.mid === undefined ? 0.5 : Math.min(1, Math.max(0, (h.mid.x - h.on.x) / h.on.w));
+  const along = h.on == null || h.on.w <= 0 || h.x === undefined ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
   return block + along - width / 2 + LIES_ON;
 }
 

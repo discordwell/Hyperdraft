@@ -38,7 +38,7 @@ export const hints: Hints = {
     "You forget that Flame counts in every hit. With 6 Flame, a card that hits three times gains 18 damage and a card that hits once gains 6.",
     "You take one kind of card and leave every other. In our counts such decks almost never won. The ones that won had a few cards of five or six kinds.",
     "You play on without looking at the mark under a foe. Nearly every foe has one rule, and it is written there.",
-    "You sail out of a beacon with a dark lantern. From the second act on, that costs a card of your first hand and gives every foe Flame. Shelter the Lamp keeps a light through any win.",
+    "You sail out of a beacon with a dark lantern. From the second act on, that costs a card of your first hand and gives every foe Flame. With an upgraded Leave a Light On in your hand you win lit on any energy but none.",
     "You beat the first shape of a boss with no Block up. Some bosses come back as something else, and what comes strikes in the same turn.",
     "You take Soot lightly. It can't be played, a shop can't take it out, and it is a dead card in every hand it comes to.",
   ],

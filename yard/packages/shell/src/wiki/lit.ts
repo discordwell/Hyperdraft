@@ -179,6 +179,7 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
+      ...(main.el.closest(`[${ATTR.intentOf}]`) === null || main.to.startsWith("e:") ? {} : { meant: true }),
     };
   });
 }

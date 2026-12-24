@@ -80,7 +80,7 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
     return (
       <section key={act}>
         <h2>
-          {sign !== null && <Pic pic={sign} w={form === "phone" ? 30 : 40} h={form === "phone" ? 30 : 40} className="wk-hs" />}
+          {sign !== null && <Pic pic={sign} w={form !== "desk" ? 30 : 40} h={form !== "desk" ? 30 : 40} className="wk-hs" />}
           {kind?.name ?? "Others"}
           <small>
             {where}
@@ -107,7 +107,7 @@ export function EventsPage() {
   const { w, form, reached } = useFrame();
   const { stops, eventKinds } = w.e;
   const events = w.e.events.filter((v) => !untold(w.at.get(`v:${v.id}`), reached));
-  const size = form === "phone" ? 44 : 64;
+  const size = form !== "desk" ? 44 : 64;
   return (
     <div className="wk-events">
       <Head name={headOf(w, "events")}>
@@ -189,7 +189,7 @@ export function StopPage(props: { readonly id: string; readonly ask: string | nu
   if (s === null) return null;
   const kinds = w.e.eventKinds.filter((k) => k.stop === s.id);
   const word = s.word === undefined ? null : entry(w, "t", s.word);
-  const size = form === "phone" ? 84 : 150;
+  const size = form !== "desk" ? 84 : 150;
   return (
     <div className="wk-one-word">
       <div className="wk-wordtop">

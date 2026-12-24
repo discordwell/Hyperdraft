@@ -1155,9 +1155,9 @@ export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: 
     last = null;
     if (was === null || was.over !== null || was.from !== ZONE.hand) return;
     const h = hand();
-    const { x, y } = was.mid ?? was;
-    if (h !== null && h.w > 0 && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return;
-    say(was.uid, { x: was.x, y: was.y });
+    if (h !== null && h.w > 0 && was.x >= h.x && was.x <= h.x + h.w && was.y >= h.y && was.y <= h.y + h.h) return;
+    const { x, y } = was.at ?? was;
+    say(was.uid, { x, y });
   });
 }
 
@@ -1483,7 +1483,7 @@ export function Fight(props: Props) {
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
-    startDrag({ uid, from, event: e.nativeEvent, card, blocked, middle: true, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
+    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
   };
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);
@@ -1502,7 +1502,8 @@ export function Fight(props: Props) {
     const on = dropKey !== null && s.over !== null;
     if (isPhone(l)) {
       const w = Math.max(on ? cellAt(l.course, 0, turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
-      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: on ? overPlates(l, s.y) : Math.max(0, s.grab.y - s.h) };
+      const finger = s.at?.y ?? s.y, foot = finger - (on ? overPlates(l, finger) : Math.max(0, finger - s.y - s.h / 2));
+      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: s.y - foot };
     }
     if (!on) return null;
     const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);

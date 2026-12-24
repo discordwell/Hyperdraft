@@ -80,6 +80,9 @@ Only `v`, `game.id` and `game.title` have to be there. A section with nothing in
 **A link** in a text is `[[t:block|Block]]`: where it leads, then what is read. Name every card, foe, relic and word in this
 way, on every page but its own. A thing that is renamed later then needs no text changed but the link's.
 
+**Two of one name** are told apart after the name, wherever a list has both: by their acts, else by `beside`, which you write in a
+few words ("on the ferry"), else by a foe's health, else by the first word in which their lines differ.
+
 **A picture** (`pic`, `ground`, `shows`) is an address, whose card or foe the game draws; `glyph:<name>` for a sign; or a key of
 the game's own table of pictures, or a name its dress draws itself (`WikiFrame.Pic`, told how wide and how high; `OwnEntries.drawn` lists those names, so the check of the entries knows them). No picture is named on a card, a foe, a relic or a word: the page has it from the address.
 
@@ -104,7 +107,7 @@ is not said before either. Rules that give away a second life or the end go into
 | `relics`, `events`, `eventKinds`, `stops` | Every choice of an event with what it asks and what it gives |
 | `words`, `wordGroups`, `signs` | `plain` says what a word means in one or two sentences with no other of the game's words in it. `shows` is the card, foe, relic, event or stop whose picture shows best what it means. `short` and `exact` are the rules' own. `first` numbers those a newcomer needs first |
 | `asks` | Small questions in a newcomer's words, about thirty of them, each on the page of what it is about. The search puts their answers first |
-| `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead |
+| `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead. The search finds each by its own words and by the names it links to, so none has to be written a second time as a question |
 | `pages` | Explanations with no other place. One thing has one entry: what an event or a stop tells is no page as well |
 | `moved` | Addresses that lead to another entry, for what still opens the old one: `{ "u:steakhouse": "v:steakhouse" }` |
 
