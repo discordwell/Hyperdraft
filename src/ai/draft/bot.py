@@ -392,10 +392,7 @@ class Comes:
         return got
 
     def brings(self, g: D.Game, u: combat.Unit, ctl: int, death: bool) -> float:
-        h = D.clone(g)
-        h.ask, h.stack, h.pending, h.att, h.blk, h.step, h.passed, h.comes = None, [], [], [], {}, "main2", 0, None
-        h.quiet = -1        # nobody answers
-        h.life = [max(n, 10) for n in h.life]       # what it is worth and not whether it ends the match
+        h = at_rest(g)
         before = value(h, self.seat, self.known)
         if death:
             D.leave_all(h, [u.id], "grave", why="dies")
@@ -407,11 +404,20 @@ class Comes:
             return 0.0
         D.advance(h)
         for _ in range(20):
-            a: Optional[D.Ask] = h.ask
+            a = h.ask
             if a is None or h.turn != g.turn or a.kind == "main" and not h.stack:
                 break
             D.apply(h, PASS if a.kind in ("main", "respond") else ("pick", picked(h, a, self.seat, self.known)[0]))
         return value(h, self.seat, self.known) - before
+
+
+def at_rest(g: D.Game) -> D.Game:
+    """A copy with nothing under way, where nobody answers and nobody is about to lose: what a blow brings, and not whether
+    it ends the match."""
+    h = D.clone(g)
+    h.ask, h.stack, h.pending, h.att, h.blk, h.step, h.passed = None, [], [], [], {}, "main2", 0
+    h.quiet, h.comes, h.life = -1, None, [max(n, 10) for n in h.life]
+    return h
 
 
 def picked(h: D.Game, a: D.Ask, seat: int, known: frozenset) -> tuple[Any, int]:
