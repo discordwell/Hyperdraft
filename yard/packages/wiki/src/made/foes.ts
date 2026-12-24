@@ -48,7 +48,7 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
     const [regular, hard] = (["regular", "hard"] as const).map((d) => [...new Set(healthIn(game, def, d, f))].join(" to ")) as [string, string];
     return { health: { regular, ...(hard === regular ? {} : { hard }) } };
   };
-  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...r }));
+  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...(own.foes?.[foe]?.turns === false ? { regular: { turns: [] } } : r) }));
   return Object.values(c.cases).map((f): FightEntry => {
     const [where, event] = [own.where?.[f.id], own.toldIn?.[f.id]];
     const { rows, or } = event === undefined ? fightRows(game, f.id, read) : { rows: f.enemies.map((e): FightRow => ({ foe: e.enemy, regular: { turns: [] } })) };

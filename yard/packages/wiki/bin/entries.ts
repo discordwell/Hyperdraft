@@ -33,7 +33,7 @@ import type { WikiGame } from "../src/build.ts";
 import { packGame } from "./ask.ts";
 import { wikiFrom } from "./which-game.ts";
 
-type Client = { readonly glyphs?: Readonly<Record<string, { readonly title: string }>>; readonly art: { picture(key: string): string | null; standIn?(key: string): (size: { readonly w: number; readonly h: number }) => string }; readonly engine: { observe(s: unknown): unknown; readonly pack?: { enter?(s: GameState): unknown } }; readonly wiki?: { meant?(o: unknown, foe: number): readonly Meant[] | null } };
+type Client = { readonly glyphs?: Readonly<Record<string, { readonly title: string }>>; readonly art: { picture(key: string): string | null; standIn?(key: string): (size: { readonly w: number; readonly h: number }) => string }; readonly engine: { observe(s: unknown): unknown; counted?(s: unknown): unknown; readonly pack?: { enter?(s: GameState): unknown } }; readonly wiki?: { meant?(o: unknown, foe: number): readonly Meant[] | null } };
 
 type Source = ReturnType<WikiGame["source"]>;
 type SignWords = NonNullable<EntriesFrom["wiki"]["signWords"]>;
@@ -47,7 +47,8 @@ async function clientOf(m: Manifest, unhidden: Reader["unhidden"] = (s) => s): P
   if (meant === undefined) throw new Error(`${m.id}'s client says no signs of its foes (shell game.ts WikiParts.meant)`);
   let last: { readonly of: GameState; readonly obs: unknown } | null = null;
   const signs: Reader["signs"] = (s, foe) => {
-    if (last?.of !== s) last = { of: s, obs: engine.observe(engine.pack?.enter?.(s) ?? s) };
+    // What each play would do from there is asked for by no sign over a foe.
+    if (last?.of !== s) last = { of: s, obs: (engine.counted ?? engine.observe)(engine.pack?.enter?.(s) ?? s) };
     return meant(last.obs, foe);
   };
   // A picture made in code is one where the game's table draws another for a name it does not know, and one and the same

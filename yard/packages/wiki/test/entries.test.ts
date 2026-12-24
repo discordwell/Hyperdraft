@@ -84,6 +84,12 @@ describe("what is wrong with a file", () => {
     ]);
   });
 
+  it("is said of a fight told as an event that is not there, and of a fight that is not there told as one", () => {
+    const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
+    expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
+    expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+  });
+
   it("is said of a renamed card's old name written out by hand, and never where a link or the search has it", () => {
     const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
     expect(stillSaid({ once: { "c:low_wall": "Fence", "e:crab": "Lamp" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);

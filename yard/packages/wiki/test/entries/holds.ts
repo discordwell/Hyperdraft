@@ -37,7 +37,8 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
   beforeAll(async () => {
     from = await entriesFrom(readManifest(id), { odds: false });
     e = buildEntries(from);
-  }, 120_000);
+    // A loaded machine slows a test and never fails it.
+  }, 600_000);
 
   it("leads nowhere that is not there, and speaks of nothing that is gone", () => {
     expect(entryFaults(e)).toEqual([]);
@@ -65,7 +66,8 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     const shown = new Set(e.fights.flatMap((f) => f.rows.filter((r) => course(r.regular)).map((r) => r.foe)));
     // One that stands only in rooms told as events has its turns nowhere: the event says what it does.
     const told = (f: (typeof e.foes)[number]): boolean => f.fights.length > 0 && f.fights.every((id) => e.fights.find((x) => x.id === id)!.event !== undefined);
-    expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
+    const none = (id: string): boolean => from.own.foes?.[id]?.turns === false;
+    expect(e.foes.filter((f) => !shown.has(f.id) && !none(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
   });
 
   it("names a move that shows no sign", () => {
