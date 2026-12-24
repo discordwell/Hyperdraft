@@ -1,5 +1,5 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, or the decks played last, so one press plays. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
 import { DRAFT, playOf, wikiOf } from '../routes';
@@ -93,7 +93,6 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        {game.credit && <small className="t-credit">{game.credit}</small>}
         <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
@@ -120,6 +119,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
+      {game.credit && <small className="t-credit">{game.credit}</small>}
     </main>
   );
 }
@@ -127,8 +127,20 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
 function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
-  const deck = decks.find((d) => d.id === chosen);
-  const row = useRef<HTMLDivElement>(null);
+  const deck = decks.find((d) => d.id === chosen), { DeckStands } = game;
+  const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<Deck | null>(null);
+  /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
+  const shows = (d: Deck | undefined) => (DeckStands && d ? {
+    onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
+    onPointerLeave: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(null),
+  } : {});
+  useEffect(() => {
+    if (!DeckStands) return;
+    const tap = (e: globalThis.PointerEvent) => e.pointerType !== 'mouse' && setShown((was) => (!was && face.current?.contains(e.target as Node) ? deck ?? null : null));
+    window.addEventListener('pointerup', tap);
+    return () => window.removeEventListener('pointerup', tap);
+  }, [DeckStands, deck]);
   useEffect(() => { // on a phone the decks lie in one row that slides: the chosen one is in sight
     const at = row.current?.querySelector<HTMLElement>('[aria-checked=true]');
     if (at) row.current!.scrollLeft = at.offsetLeft - (row.current!.clientWidth - at.offsetWidth) / 2;
@@ -136,12 +148,12 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   return (
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
-        <div className="t-seat-face">{deck && <DeckPicture deck={deck} game={game} width={420} />}</div>
+        <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
         <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
-          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
+          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => { setShown(null); onPick(d.id); }} {...shows(d)}>
             <DeckPicture deck={d} game={game} width={160} />
             {yours && <WonWith game={game.id} deck={d.id} />}
             <span>{d.name}</span>

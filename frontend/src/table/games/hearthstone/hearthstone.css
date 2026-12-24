@@ -289,6 +289,7 @@
 .hs-bed { position: absolute; background: radial-gradient(#ffd98a, #e58f2a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 5% 50%, 50% 95%, 95% 50%, 50% 5%, 5% 50%, 0 50%); opacity: .75; }
 .hs-trough[data-can=spot] .hs-bed { clip-path: var(--kite); animation: hs-goes .7s infinite alternate-reverse; }
 .hs-kiln { border-radius: 0; cursor: pointer; }
+:is(.hs-kiln, .hs-trough) { touch-action: none; } /* the card that asks is drawn on from here: the browser would take the finger for scrolling */
 .hs-kiln[data-place]::after { content: none; }
 .hs-kiln-brick { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }
@@ -506,6 +507,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto 4% 3%; padding: 3px 2px 4px; background: rgb(43 38 48 / .86); border-radius: 3px; }
 @media (max-width: 700px) {
   .hs-screen { zoom: .56; }
+  .t-table[data-game=hearthstone] .t-seat-decks { margin-block: -24px; padding-block: 28px; } /* the light round the chosen one is not cut off where the row ends */
 }
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
 

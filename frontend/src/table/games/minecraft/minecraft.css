@@ -40,7 +40,10 @@
 .mc-body[data-lit] > .mc-plate { z-index: 5; filter: brightness(1.12) drop-shadow(0 0 5px #fff6d8) drop-shadow(0 0 2px #fff6d8); scale: 1.14; }
 .mc-body[data-ghost] > * { pointer-events: none; }
 .mc-body > :is(.t-fate, .t-gathered, .t-chosen) { z-index: 6; }
-.mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
+/* Whoever is held has its numbers with it as soon as the blow costs it something: what a trade costs is said before it is made. */
+.mc-body > .t-fate { translate: var(--away, 0 0); }
+.mc-body:is([data-held=drag], [data-held=click]) .mc-plate:not(:has(.t-then)) { visibility: hidden; }
+.mc .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: 100%; z-index: 7; outline: none; translate: var(--away, 0 0); }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
 .mc-body[data-over] > .t-fate { scale: -1 1; } /* over to them, which is to the right */
@@ -302,6 +305,7 @@
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
+.mc[data-phone] .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: calc(50% - 6px); margin-left: var(--beside); } /* the finger is below, and whom it strikes right behind */
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }
@@ -327,9 +331,14 @@
 .mc:not([data-phone]) .mc-slide[data-crowded] .t-hand-card:not(:last-child, [data-raised], [data-held]) .mc-card-name[data-long] { font-size: 7.8cqw; }
 .mc[data-phone] .mc-hand { --covered: calc(var(--t-card-w) - max(var(--step), min(.93 * var(--t-card-w), (100cqw - var(--t-card-w)) / max(1, var(--cards) - 1)))); }
 .mc-slide[data-sliding] .t-hand-card[data-raised] { z-index: auto !important; transform: translate(var(--x), 0); }
-.mc[data-phone] .mc-slide::before, .mc[data-phone] .mc-slide::after { content: ''; position: absolute; z-index: 20; inset: 0 auto 0 0; width: 22px; background: linear-gradient(90deg, #1d1838, transparent); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.mc[data-phone] .mc-slide::after { inset: 0 0 0 auto; scale: -1 1; }
-.mc[data-phone] .mc-slide[data-before]::before, .mc[data-phone] .mc-slide[data-after]::after { opacity: 1; }
+.mc-more { position: absolute; z-index: 20; left: -3px; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 21px; height: 50px; margin-top: -29px; padding: 0; border: 0; background: var(--stone); color: var(--ink); font: 400 18px/1 Blockhand, monospace; box-shadow: inset 0 3px 0 var(--stone-hi), inset 0 -4px 0 var(--stone-lo), 0 0 0 2px var(--ink) }
+.mc-more::before { content: ''; position: absolute; z-index: -1; inset: -34px -10px -34px 0; } /* a finger is wider than it */
+.mc-more[hidden] { display: none; }
+.mc-more b { font-weight: 400; }
+.mc-more svg { width: 7.2px; height: 12px; }
+.mc-more[data-side=after] { left: auto; right: -3px; }
+.mc-more[data-side=after]::before { inset: -34px 0 -34px -10px; }
+.mc-more[data-side=after] svg { scale: -1 1; }
 .mc[data-phone] .mc-right { display: contents; }
 .mc[data-phone] .t-controls { position: absolute; right: 8px; bottom: calc(var(--foot) - 48px); flex-direction: row; gap: 7px; }
 .mc[data-phone] .t-controls .t-button { width: 80px; min-height: 42px; padding: 0 2px; font-size: 15px; }
@@ -428,7 +437,16 @@
 @media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }
 
 /* ---- the door and the introduction */
-.mc-door { image-rendering: pixelated; opacity: .75; }
+.mc-door { position: relative; overflow: hidden; opacity: .75; }
+.mc-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.mc-door .mc-hills { z-index: 1; }
+.mc-door .mc-cloud { inset: 0 auto auto 0; animation: mc-drifts linear infinite; will-change: transform; }
+@keyframes mc-drifts { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+/* who leads a deck stands there, breathes, and shifts from one foot to the other */
+.t-seat-face .mc-deck .mc-picture:last-child { transform-origin: 50% 97%; animation: mc-breathes 6.8s ease-in-out infinite; }
+.t-seat:nth-of-type(n + 2) .t-seat-face .mc-deck .mc-picture:last-child { animation-delay: -4.3s; }
+@keyframes mc-breathes { 0%, 100% { transform: none; } 14% { transform: scale(1, 1.016); } 28% { transform: rotate(-1.1deg); } 44% { transform: rotate(-1.1deg) scale(1, 1.016); } 58% { transform: none; } 70% { transform: scale(1, 1.016); } 80% { transform: rotate(.8deg); } 92% { transform: rotate(.8deg) scale(1, 1.012); } }
+@media (prefers-reduced-motion: reduce) { .mc-door .mc-cloud { animation: none !important; transform: translateX(var(--at)); } .t-seat-face .mc-deck .mc-picture:last-child { animation: none !important; } }
 .mc-deck { container-type: size; position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#58b3d2, #a6dcd6 62%, #72a54f 62%, #4c8a58); }
 .mc-deck .mc-picture { width: 84%; height: auto; }
 .mc-deck .mc-company { display: none; }

@@ -54,24 +54,22 @@ it('the tap that opened it presses nothing in it; the next one does', () => {
   expect(back).toHaveBeenCalledOnce();
 });
 
-it('a finger that touches one looks at it first, unless the game says that all of it is seen', () => {
+it('a word that a finger touches does what it says; a card, and what is left to chance, is looked at first', () => {
   const press = (name: string) => { fireEvent.pointerDown(screen.getByText(name), { pointerType: 'touch' }); fireEvent.click(screen.getByText(name), { detail: 1, clientX: 90 }); };
-  const make = vi.fn(), ways = [0, 1].map((n) => ({ id: `w${n}`, kind: 'play', label: `Way ${n}`, source: 'tip', targets: [], modes: [n], placement: null, x: null, why_not: null })) as unknown as Move[];
-  const game = { Face: () => null };
+  const make = vi.fn(), way = (n: number, chance: boolean) => ({ id: `w${n}`, kind: 'play', label: `Way ${n}`, source: 'tip', targets: [], modes: [n], placement: null, x: null, why_not: null, chance }) as unknown as Move;
+  const ways = [way(0, false), way(1, false), way(2, true)], game = { Face: () => null };
   shows([], [], { make, game: game as unknown as Play['game'] }, undefined, ways);
   press('Way 1');
-  expect(make).not.toHaveBeenCalled();
+  expect(make.mock.calls).toEqual([[ways[1]]]);
+  press('Way 2');
+  expect(make).toHaveBeenCalledOnce();
   expect(screen.getByText('Tap again')).toBeTruthy();
   cleanup();
-  shows([], [], { make, game: { ...game, atOnce: (_m: Move, _b: unknown, touch: boolean) => touch } as unknown as Play['game'] }, undefined, ways);
-  press('Way 1');
-  expect(make).toHaveBeenCalledWith(ways[1]);
-  cleanup();
-  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // cards too, and with a mouse
+  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // a game that shows all of it says so: cards too, and with a mouse
   const goose = document.querySelector('[data-move=goose]')!;
   fireEvent.pointerDown(goose, { pointerType: 'mouse' });
   fireEvent.click(goose, { detail: 1, clientX: 90 });
-  expect(make).toHaveBeenCalledWith(moves[1]);
+  expect(make).toHaveBeenLastCalledWith(moves[1]);
 });
 
 // "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first (2026-12-24).
@@ -86,4 +84,19 @@ it('says under every card from the first look on what is done with it, and light
   cleanup();
   shows([step('play', 'tip')]); // where the label does not name the card, nothing is made up
   expect(said()).toEqual([]);
+});
+
+// Magic, 2026-12-24 (the critic): Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
+it('stands over the card it is of, where that will lie, while it is still on its way back into the hand', () => {
+  class Flight { currentTime = 0; }
+  vi.stubGlobal('Animation', Flight);
+  const flight = new Flight(), hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), own = { getAnimations: () => [flight], getBoundingClientRect: () => new DOMRect(400, flight.currentTime ? 700 : 300, 100, 100) };
+  hand.dataset.hand = '';
+  Object.assign(card, own);
+  const nowhere = { current: { x: 0, y: 0 } }, none = () => undefined;
+  const play = { game: {}, table: { steps: [], step: null }, board: { cards }, card: none, landed: { current: null }, el: () => card, hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere } as unknown as Play;
+  render(<Here.Provider value={play}><Choice moves={moves} at="thing:tip" /></Here.Provider>);
+  expect(screen.getByRole('dialog').style.top).toBe('648px'); // 700, less what it rises by and the gap
+  expect(flight.currentTime).toBe(0);
+  vi.unstubAllGlobals();
 });
