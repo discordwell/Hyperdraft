@@ -11,7 +11,7 @@ import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
-import { BLOWS } from "./blows.ts";
+import { BLOWS, SEEN } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
 import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
@@ -188,8 +188,6 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 const LYING_MS = 1e4;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
-/** The stage bends him less by a small blow already (director.ts `bentAt`), so what it says is raised by this power: the smallest blow is still seen on one who stands as still as an Attendant. */
-const SEEN = 0.6;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
 const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
 /** How long he takes to stand ready for what he will do next, s. */
