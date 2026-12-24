@@ -523,6 +523,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }
 @keyframes falls-dark { from { opacity: 0; } }
+/* The night comes up under his pad and his deck: they are his, not the room's. */
+.close-scene > .lamp-up { z-index: auto; }
 /* A day off's night: its light sinks at its end, and the office comes out of that dark (Dawn.tsx). */
 .night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
 @keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }
