@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
@@ -359,7 +359,7 @@ export class FightStage {
       if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
-      if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
+      if (b.beat === "own" && (b.move === GOES_UNDER || b.move === DIGS_IN || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
       const act = lastOf(b);
       if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null);

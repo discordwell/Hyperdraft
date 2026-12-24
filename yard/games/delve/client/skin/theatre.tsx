@@ -18,7 +18,6 @@ import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { HIS_HALL } from "./places/hall.ts";
 import { groundBy, groundKey, groundLater, groundSoon } from "./grounds.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
@@ -58,7 +57,7 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
 }
 
 /** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, The King's hall, and her workbench. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king" | "bench";
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "boss" | "bench";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -255,10 +254,10 @@ function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { 
   if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 
-const hall: Painting = (w, h) => placeRoom("hall", w, h, false, undefined, undefined, HIS_HALL);
-/** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
-export function KingsHall() {
-  return <Behind scene="king" place="hall" paints={hall} />;
+/** The room a boss waits in, as his fight has it, with nobody in it (boss-page.tsx). */
+export function BossRoom({ place, hour }: { readonly place: Place; readonly hour: Hour }) {
+  const paints = useMemo((): Painting => (w, h) => placeRoom(place, w, h, false, undefined, undefined, hour), [place, hour]);
+  return <Behind scene="boss" place={place} paints={paints} />;
 }
 
 /** Her workbench, the settings' (bench.ts), with nothing on it that moves. */

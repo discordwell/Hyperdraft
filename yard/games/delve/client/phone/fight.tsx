@@ -89,7 +89,7 @@ export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_
  * One mark of a foe's intent as its row reckons it: its number's digits (0: none), the hits of a blow that lands more
  * than once ("2×": its digits, 0 for one hit), and the letters of its name where Names prints it.
  */
-export type HeadMark = { readonly digits: number; readonly hits: number; readonly name: number };
+export type HeadMark = { readonly digits: number; readonly hits: number; readonly name: number; /** It has a second glyph after its number. */ readonly ends?: true };
 
 /**
  * How a foe's intent is drawn over its head: each mark with a press of its own, or `joined`, all of them on one plate
@@ -115,7 +115,7 @@ export const HEAD_U_LEAST = TEXT_LEAST / HEAD_MARK.px;
 /** The room between two foes' rows. */
 export const HEAD_GAP = 2;
 
-const markInk = (m: HeadMark): number => HEAD_MARK.glyph + (m.digits > 0 ? HEAD_MARK.gap + textW(m.digits, HEAD_MARK.px, "digits") + (m.hits > 0 ? textW(m.hits + 1, HEAD_MARK.hitsPx, "digits") : 0) : 0);
+const markInk = (m: HeadMark): number => HEAD_MARK.glyph + (m.digits > 0 ? HEAD_MARK.gap + textW(m.digits, HEAD_MARK.px, "digits") + (m.hits > 0 ? textW(m.hits + 1, HEAD_MARK.hitsPx, "digits") : 0) : 0) + (m.ends === true ? HEAD_MARK.gap + HEAD_MARK.glyph : 0);
 
 /** A row's width as it is drawn. */
 export function headWidth(marks: readonly HeadMark[], row: HeadRow, form: HeadForm): number {
