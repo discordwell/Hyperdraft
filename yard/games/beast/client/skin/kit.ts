@@ -141,6 +141,12 @@ export function gloss() {
   return { material, flinch, charge };
 }
 
+/** Gives back what a renderer holds on the graphics card, its canvas with it, once it has drawn all it will. */
+export function shut(renderer: THREE.WebGLRenderer): void {
+  renderer.dispose();
+  renderer.forceContextLoss();
+}
+
 /** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
 export type Mood = {
   /** How wide its eyes are open, 1 at rest: frightened over it, sulking under it. The kit's own `eyes` follow it. */
