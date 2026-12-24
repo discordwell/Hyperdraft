@@ -419,7 +419,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
     return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b.is}><Begins of={b} /> </b>)}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
   const { pays } = stop;
-  const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull);
+  const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull, obs.difficulty);
   // Who stands there takes what room it needs, and what they carry has the rest.
   const foes = whoOf(stop.foes);
   const tight = !phone && box.size.w < 1600;

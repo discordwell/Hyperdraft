@@ -1,9 +1,10 @@
 // What the chart says of a stop, and at its head.
 
 import { KINDS } from "../content/foes.ts";
-import { type FoeKind, fullHull } from "../fight/types.ts";
+import { type FoeKind, fullHull, onHard } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { SeenStop } from "../rules/observe.ts";
+import type { Difficulty } from "../rules/types.ts";
 import { ROPES } from "./fight/chains.ts";
 import { BERTH, BERTH_LINE, STOPS } from "./words.ts";
 
@@ -21,7 +22,7 @@ export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; r
 }
 
 /** The hull a kind of ship has before anybody has touched it, where every hull is multiplied by `share`; null where its number is none of plates. */
-export const hullOf = (id: string, share: number): number | null => { const k = KINDS[id]; return k === undefined || k.tally === true ? null : fullHull(k, share); };
+export const hullOf = (id: string, share: number, difficulty: Difficulty): number | null => { const k = KINDS[id]; return k === undefined || k.tally === true ? null : fullHull(difficulty === "hard" ? onHard(k) : k, share); };
 /** What a kind of ship asks for that the first hands do not have, and its own line; null: nothing. */
 export function asksOf(id: string): (NonNullable<FoeKind["asks"]> & { readonly says: string }) | null {
   const k = KINDS[id];
