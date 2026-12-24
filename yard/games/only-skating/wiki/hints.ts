@@ -95,6 +95,7 @@ export const hints: Hints = {
     swarm_mother: "Land on this one before the small ones. It calls more Crawlers as long as it stands.",
     cook: "Land on the pot as soon as your line reaches its heat, or build on until it reaches the next one's too. Tipping a pot also gets you out of a grab. After the last pot have Block ready and finish him fast.",
     prizefighter: "Play Block in the same turn as points, enough for the number over his head. Every turn he stands costs you that number, so bring him down in as few as you can.",
+    brother: "Small landings that keep them level cost you the least. When a great one fells the first, have Block for the other.",
     deep_attendant: "Land on the turn he shows Polish, or play two poor tricks last.",
     mummer: "Land on the turn he shows Your Cue. When he shows Take a Bow he doesn't hit, and that is the turn to ride.",
     seer: "He only has two moves and does them in turns, so you know the hidden one too. After Turn Back comes Foreseen, the harder one, so have more Block for that.",

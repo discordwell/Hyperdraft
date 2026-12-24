@@ -5,6 +5,7 @@
 // - `tipPan`: the discard pile is about to be shuffled into the draw pile, and what is in the pan goes in with it. Core asks
 //   only when there is a discard pile to shuffle, so with none the pan stays as it is.
 // - `takeCinder`: one is taken out by what burns it, throws it away or plays it.
+// - `emptyPan`: a foe has burst, and all of them are gone.
 // - A Cinder in the pan is no card: it becomes one as it leaves, and is gone with the fight as every Cinder is.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
@@ -17,9 +18,10 @@ import { ASH } from "../types.ts";
  * The ash's public events:
  * - `dropped` (n): Cinders fall into the pan. `tipped` (n): the pan is emptied into the pile now being shuffled, told before
  *   its cards are made. `out` (card; n 1): one is taken out of the pan, and what becomes of it is told next. Quiet.
+ * - `gone` (n): the pan's Cinders are gone from the fight, each of them.
  * - `burned` (n the Cinders held): said at the turn's end before the health they cost.
  */
-export type AshEvent = "dropped" | "tipped" | "out" | "burned";
+export type AshEvent = "dropped" | "tipped" | "out" | "gone" | "burned";
 
 export const emitAsh = (es: EncSim, ev: AshEvent, n: number, card?: CardUid): void => emitMech(es, ASH, ev, n, undefined, card === undefined ? undefined : { card });
 
@@ -62,6 +64,15 @@ export function takeCinder(es: EncSim): CardUid {
   const uid = newCinder(es);
   emitAsh(es, "out", 1, uid);
   return uid;
+}
+
+/** The pan's Cinders are gone, with nothing that hears one burn. */
+export function emptyPan(es: EncSim): void {
+  const s = ashIn(es);
+  if (s === null || s.pan <= 0) return;
+  const { pan } = s;
+  s.pan = 0;
+  emitAsh(es, "gone", pan);
 }
 
 export const isCinder = (es: EncSim, uid: CardUid): boolean => es.run.deck[uid]?.card === CINDER;

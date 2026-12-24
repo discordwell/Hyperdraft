@@ -8,15 +8,18 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { readManifest } from "../../../core/node/manifest.ts";
 import { entriesFrom } from "../../bin/entries.ts";
 import type { EntriesFrom } from "../../src/build-entries.ts";
-import { buildEntries } from "../../src/build-entries.ts";
+import { buildEntries, onceIn } from "../../src/build-entries.ts";
 import type { Address, Course, Entries, Turn } from "../../src/entries.ts";
 import { allEntries, entryFaults, isOpen, linksOf } from "../../src/entries.ts";
 import { find, indexOf, shownOf } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
-/** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
-const MOST_PACKED = 96 * 1024;
+/**
+ * The page fetches the file once, behind the title (packages/shell/src/wiki/entries.ts); packed as the site sends it
+ * (packages/shell/node/weigh.ts). Harrow's is the largest: 148 fights and 194 answered questions in 102 KB.
+ */
+const MOST_PACKED = 128 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
@@ -116,6 +119,22 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
       const shown = found === null ? null : shownOf(found);
       return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => h.doc.entry === null || open(h.doc.entry.to))));
     })).toEqual([]);
+  });
+
+  // Regression (2026-12-24): the old names stood in the game's wiki for one search and were never handed to this one.
+  it("finds each renamed thing by its old name, among the first it shows", () => {
+    const index = indexOf(e), once = Object.entries(onceIn(from));
+    expect(once.length).toBeGreaterThanOrEqual(Object.values(from.wiki.own.was ?? {}).reduce((n, of) => n + Object.keys(of).length, 0));
+    expect(once.filter(([to, name]) => {
+      const found = find(index, name!);
+      return found === null || !shownOf(found).groups.some((g) => g.hits.some((h) => h.doc.to === to));
+    })).toEqual([]);
+  });
+
+  // Regression (2026-12-24): "8 health" stood over a thing of the Beast's, which breaks at 8 Fright and has no health.
+  it("calls what a foe loses by the word its own rules have for it", () => {
+    const own = from.game.words;
+    expect(e.say.health ?? "health").toBe(own?.healthLost ?? own?.health ?? "health");
   });
 
   it("is small enough for a slow line", () => {

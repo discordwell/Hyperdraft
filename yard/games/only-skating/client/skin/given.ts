@@ -46,7 +46,8 @@ const THICK = .036, SUNK = .06;
 export function given(her: T.Object3D, gods: readonly TrickMark[]): void {
   const bones = new Map<string, T.Bone>(), skins: T.SkinnedMesh[] = [];
   her.traverse(node => {
-    if (node instanceof T.SkinnedMesh) skins.push(node);
+    // The golden hand that reaches out to her (golden.ts) is in her figure too, on bones that are none of hers.
+    if (node instanceof T.SkinnedMesh && node.skeleton.bones.some(bone => bone.name === 'sleeve-1')) skins.push(node);
     if (node instanceof T.Bone) bones.set(node.name, node);
   });
   const mount = (place: On, god: TrickMark) => {

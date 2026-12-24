@@ -181,7 +181,8 @@ test.describe("a mouse", () => {
     expect(under).toBe("e:wolf");
     await page.waitForTimeout(700);
     await expect(page.locator(".wk-peek")).toContainText("Card two");
-    await page.mouse.move(at.x + 6, at.y + 3, { steps: 2 });
+    // Upwards, for the wolf ends close under the button.
+    await page.mouse.move(at.x + 6, at.y - 6, { steps: 2 });
     await expect(page.locator(".wk-peek")).toContainText("Wolf");
   });
 });

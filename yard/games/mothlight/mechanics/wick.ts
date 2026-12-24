@@ -6,10 +6,11 @@ import type {
 } from "../../../packages/core/src/index.ts";
 import {
   addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
-  loseBlock, loseHp, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, staticsOf, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
+  loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Held, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
+import { beamed, beams, countsAsOne, holds, rules, wouldBeam } from "./beam.ts";
 import { giveFirefly, isFirefly, make } from "./made.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { MONEY } from "../content/economy.ts";
@@ -76,6 +77,8 @@ export type WickView = {
   readonly each: number;
   /** Whom the foes' blows would land on, until your next turn: a foe, "you", or null where nothing turns them. */
   readonly lured: EnemyUid | "you" | null;
+  /** The cards of the hand that are for one foe and, played now, would go to every foe. */
+  readonly beams: readonly number[];
   /** The next hits on you that miss; and how many of each foe's do as the turn ends now, by its uid. */
   readonly misses: number;
   readonly missing: Readonly<Record<number, number>>;
@@ -96,6 +99,8 @@ type Play = {
   habits: number;
   /** Its cost or its words brought the energy to a number that counts as 1. */
   landed: boolean;
+  /** It was paid for while Round She Goes held: what it aims at one foe goes to every foe, both times where it happens twice. */
+  beam: boolean;
   /** Every Third Wave or the run's deal has it happen twice; Twin Stars would; its second time has begun. */
   third: boolean;
   twins: boolean;
@@ -173,7 +178,7 @@ export type Fight = {
   now: Event | null;
 };
 
-const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, burns: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {} });
+const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, beam: false, back: false, burns: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {} });
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -192,9 +197,6 @@ export const lanternOf = (run: { readonly mech?: Readonly<Record<string, Json>> 
 const dataOf = (def: CardDef): CardData | null => (def.type === "junk" ? null : ((def.mech?.[WICK] as unknown as CardData | undefined) ?? null));
 const sideOf = (es: EncSim, card: CardUid): Side => dataOf(defOf(es.game, es.run, card))?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0] ?? {};
 
-/** The numbers of a standing rule, one for each Power or relic that has it. */
-const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === WICK && s.of === of ? [s.n] : []));
-const holds = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
 /** The relic that brings a standing rule, where one does. */
 const relicOf = (es: EncSim, of: Rule): RelicId | undefined => es.run.relics.find((r) => relicDef(es.game.content, r).passives.statics.some((s) => s.mod === "mech" && s.id === WICK && s.of === of));
 /** What a relic does by its rule and not by a trigger, it is seen to do (`MechAbout.relic`). */
@@ -203,7 +205,7 @@ function worked(es: EncSim, of: Rule): void {
   if (relic !== undefined) emitMech(es, WICK, "relic", 1, () => "", { relic });
 }
 /** Rules that hold or do not: a second Power that brings one brings nothing more. */
-const ONCE: ReadonlySet<Rule> = new Set(["third", "asOne"]);
+const ONCE: ReadonlySet<Rule> = new Set(["third", "asOne", "beam"]);
 const holdsOnce = (game: Game, card: CardId): boolean => {
   const def = game.content.cards[card]!;
   if (def.type !== "habit") return false;
@@ -221,7 +223,6 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
   return lights === null ? r : { ...r, lit: Math.min(r.lit + lights, heldRule(game, run, "star") ?? Infinity), last: "lit" };
 }
 
-export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
 /** What the Bullseye Lantern puts on a card's hit now: your Flame, once more. */
 const flameAgain = (es: EncSim): number => (holds(es, "bullseye") && countsAsOne(es) ? es.enc.player.statuses.grit : 0);
 /** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
@@ -392,9 +393,6 @@ function eat(es: EncSim, uid: EnemyUid, { source }: EffectCtx): void {
   const e = enemyByUid(es, uid);
   if (e !== null && e.block > 0) addBlock(es, PLAYER, loseBlock(es, { unit: "enemy", uid }, e.block, PLAYER), source, { unit: "enemy", uid });
 }
-/** Whether this side of the card is for one foe, and whether this one fits it. */
-const aims = (es: EncSim, card: CardUid): boolean => { const face = faceNow(es, card); return face !== null && needsTarget(face); };
-const fits = (es: EncSim, card: CardUid, uid: EnemyUid): boolean => sideOf(es, card).only !== "block" || (enemyByUid(es, uid)?.block ?? 0) > 0;
 /** Whether the turn now starting, or the one `after` it, was paid for: Owe the Ferryman, set for it by any number of them. */
 const owes = (es: EncSim, after = 0): boolean => es.enc.delayed.some((line) => line.turn === es.enc.turn + after && line.effect.some((op) => op.op === "mech" && op.id === WICK && op.ev === "debt"));
 
@@ -431,7 +429,7 @@ function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   emitMech(es, WICK, "twice", 1, () => `${def.name} happens twice.`, { card, ...(lit === undefined ? {} : { relic: lit }) });
   const face = es.run.deck[card]!.tier > 0 && def.type !== "junk" ? def.upgraded : def.type === "junk" ? null : def.base;
   if (face === null) return;
-  const effect = lensed(es.run, def.id, face).effect;
+  const words = lensed(es.run, def.id, face).effect, effect = p.beam ? beamed(words) : words;
   pushEffect(es, def.type === "habit" ? [...effect, own("copy")] : effect, { ...ctx, target: ctx.target === null ? null : standingOr(es, ctx.target) }, null);
 }
 function copyPower(es: EncSim, card: CardUid): void {
@@ -452,7 +450,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   spent: (_es, s) => s.play.spent,
   sips: (_es, s) => s.sips ?? 0,
   sippable: (es, s) => (es.enc.player.statuses.grit >= 2 + (s.sips ?? 0) ? 1 : 0),
-  blocked: (es, _s, ctx) => es.enc.enemies.filter((e) => e.block > 0 && (ctx.source.src !== "card" || !aims(es, ctx.source.card) || canAimAt(es, e.uid))).length,
+  bare: (es, _s, { target }) => (target !== null && (enemyByUid(es, target)?.block ?? 0) <= 0 ? 1 : 0),
   burnt: (_es, s) => s.play.burnt,
   burnedBy3: (es) => Math.floor(es.enc.piles.exhausted.length / 3),
   out: (_es, s) => s.play.out,
@@ -664,7 +662,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   }) as unknown as Fight & Json,
   hub, sees,
   // A guard takes the first card you aim, so that one can go to nobody else.
-  aimable: (es, _s, enemy, card) => canAimAt(es, enemy) && fits(es, card, enemy),
+  aimable: (es, _s, enemy) => canAimAt(es, enemy),
   draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (takesCard(es, s, chassis) ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null, money: MONEY }),
@@ -713,15 +711,12 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
-    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), each: endsRun(es) ? 0 : leftOn(es, 1), lured: s.decoy ? luredThen(es) : null, misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
+    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), each: endsRun(es) ? 0 : leftOn(es, 1), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
     dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;
-    if (need === undefined || met(es, need, card)) return null;
-    // A guard without Block stands before those who have some.
-    const guard = sideOf(es, card).only === "block" && es.enc.enemies.some((e) => e.block > 0) ? es.enc.enemies.find((e) => canAimAt(es, e.uid)) : undefined;
-    return guard === undefined ? need.why : `${enemyDef(es.game.content, guard.enemy).name} stands in front, and has no Block.`;
+    return need === undefined || met(es, need, card) ? null : need.why;
   },
   costLess: (es, s, card, face) => cost(es, s, card, face),
   counter: (es, s, of, ctx) => COUNTS[of as CountOf](es, s, ctx),
@@ -743,8 +738,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   playing(es, s, card, paid, effect) {
     const third = everyCardTwice(es.game) || ((s.plays + 1) % 3 === 0 && holds(es, "third"));
     s.marked = [];
-    s.play = { ...noPlay(), landed: s.play.landed, card, cost: paid, habits: es.enc.piles.habits.length, third, twins: s.twice > 0 };
-    return [...effect, own("again")];
+    s.play = { ...noPlay(), landed: s.play.landed, card, cost: paid, habits: es.enc.piles.habits.length, third, twins: s.twice > 0, beam: beams(es) };
+    const wide = s.play.beam ? beamed(effect) : effect;
+    if (wide !== effect && namesChosen(effect) && es.enc.enemies.length > 1) emitMech(es, WICK, "beam", es.enc.enemies.length, () => "The light goes round.", { card });
+    return [...wide, own("again")];
   },
   playedTo: (es, s, card) => {
     if (defOf(es.game, es.run, card).type === "habit") return null;

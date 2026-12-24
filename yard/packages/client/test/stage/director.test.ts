@@ -43,6 +43,7 @@ describe("the director", () => {
       const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
       const at = scene([1]);
       d.place({ ...at, enemies: [{ ...at.enemies[0]!, height }] }, 0);
+      d.blowAt = 700;
       d.playCard(3, 0);
       d.hit(1, 6, 0, "augie", 700, 200);
       expect(look(d, "augie", 701).pose).toBe(pose);
@@ -58,6 +59,35 @@ describe("the director", () => {
       d.actHits = hits;
       d.actStart(3, 1000);
       expect(d.rigs.get(3)!.approach > 0).toBe(hits > 0);
+    }
+  });
+
+  // Regression (2026-12-24): with motion off the row closed up at once, and Royce's patrolman stood half a second inside the
+  // beaten captain.
+  it("with motion off, nobody stands in one who lies beaten", () => {
+    for (const x of [800, 1200]) {
+      const d = new Director({ ...env, painted: () => true });
+      d.reduced = true;
+      const at = { ...scene([1, 2]), reducedMotion: true }, [boss, man] = at.enemies;
+      d.place({ ...at, enemies: [{ ...boss!, role: "boss", feet: { x: 800, y: 344 } }, { ...man!, feet: { x: 1100, y: 344 } }] }, 0);
+      d.defeat(1, "killed", 1000);
+      d.place({ ...at, enemies: [{ ...man!, feet: { x, y: 344 } }] }, 1016);
+      d.prune(1032);
+      expect(look(d, 2, 1032).x).toBe(x);
+      expect(d.rigs.has(1)).toBe(x !== 800);
+    }
+  });
+
+  // Regression (2026-12-24): Throw the Book asks first which cards go, and he ran up to the man and back meanwhile.
+  it("sends Augie to a man only for a play that strikes him", () => {
+    for (const blow of [null, 700]) {
+      const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
+      d.place(scene([1]), 0);
+      const { x } = look(d, "augie", 0);
+      d.blowAt = blow;
+      d.playCard(3, 0);
+      const far = Math.max(...Array.from({ length: 60 }, (_, i) => look(d, "augie", i * 10).x)) - x;
+      expect(far > 100, String(far)).toBe(blow !== null);
     }
   });
 

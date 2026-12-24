@@ -6,9 +6,8 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { RIDERS } from "../content/riders.ts";
+import { EZRA_PAYS, RIDERS } from "../content/riders.ts";
 import type { StopAhead, WayWords } from "../mechanics/road/stops.ts";
-import { EZRA_PAYS } from "../mechanics/road/stops.ts";
 import { SENTENCE } from "./letters.ts";
 import { MarkSaid, WayTold, billsOf } from "./stop.tsx";
 

@@ -1,5 +1,5 @@
 // Bible part 4 section 5: the 13 Scholar (book) reward cards, in the section's
-// table order. Cross-Reference, Deduce and Eureka are part 1's samples.
+// table order. Cross-Reference and Deduce are part 1's samples.
 //
 // Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the case's progress
@@ -94,11 +94,6 @@ export const scholarCards: readonly CardDef[] = [
     id: cardId("throw_the_book"), name: "Throw the Book at Him", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["book"],
     base: face(1, [{ op: "exhaustFromHand", n: 4 }, damage(6, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
     upgraded: face(1, [{ op: "exhaustFromHand", n: 4 }, damage(8, { times: { base: 1, per: 1, of: exhausted } })]),
-  },
-  {
-    id: cardId("eureka"), name: "Eureka", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "book"],
-    base: { ...face(1, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
-    upgraded: { ...face(0, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
   },
   {
     id: cardId("airtight_case"), name: "Airtight Case", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book"],

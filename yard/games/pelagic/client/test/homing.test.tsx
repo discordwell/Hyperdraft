@@ -34,9 +34,9 @@ function atStop(kind: string): GameState {
 }
 
 /** A run that stands at this Unknown. */
-function atUnknown(piece: string): GameState {
+function atUnknown(piece: string, run = 1): GameState {
   for (let met = 0; met < 5; met++) {
-    const s = cloneState(fresh(game));
+    const s = cloneState(fresh(game, run));
     const map = s.run.map!;
     const first = map.stops[0]!;
     const act = Number(piece[1]);
@@ -85,16 +85,27 @@ describe("what a step between two hunts brought", () => {
   });
 
   it("is both what a way cost in health and what it gave back, which meet in the end", () => {
-    const [lake] = brings(atUnknown("a3-lake"), "mech:fall:way:a3-lake:0");
+    // Mussel Shell heals as it is taken; which keepsake lies in the lake is each run's own.
+    let lake: Brought | null | undefined = null;
+    for (let run = 1; run < 200 && !(lake != null && lake.got > 0); run++) [lake] = brings(atUnknown("a3-lake", run), "mech:fall:way:a3-lake:0");
     expect(lake).toMatchObject({ lost: 8, got: 8, relics: [expect.any(String)] });
   });
 
   it("is the card given away, then the one taken with the offer it lay on", () => {
     const [, given, taken] = brings(atUnknown("a3-warm"), "mech:fall:way:a3-warm:2", "mech:fall:give:7", "mech:fall:take:");
-    // Her sources change with the colours of her deck, and those are on no page.
     expect(given!.gone).toContain(7);
     expect(given!.cards.filter((c) => c.offer !== null)).toEqual([]);
     expect(taken!.cards.filter((c) => c.offer !== null)).toEqual([{ uid: expect.any(Number), offer: { uid: 3000, from: "unknown" } }]);
+  });
+
+  it("is the plain sources that come and go by themselves with a card taken", () => {
+    const [, given, taken] = brings(atUnknown("a3-warm"), "mech:fall:way:a3-warm:2", "mech:fall:give:7", "mech:fall:take:");
+    for (const b of [given!, taken!]) {
+      const { come, go } = b.sources;
+      expect(come.length - go.length).toBe(b.cards.filter((c) => c.offer === null).length - (b.gone.length - (b === given ? 1 : 0)));
+      expect(come.filter((c) => go.includes(c))).toEqual([]);
+    }
+    expect([...given!.sources.come, ...given!.sources.go, ...taken!.sources.come, ...taken!.sources.go].length).toBeGreaterThan(0);
   });
 
   it("is nothing for a turn of a hunt", () => {

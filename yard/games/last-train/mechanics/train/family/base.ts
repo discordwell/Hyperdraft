@@ -107,8 +107,8 @@ export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "h
   tallies: {
     hitCars: {
       reads: (ctx) => above0(ctx.s.run.damage),
-      each: { played: "carriage that did damage in the last pass", coupled: "carriage that dealt damage this pass" },
-      asks: (least) => `if ${least === 1 ? "a carriage has" : `${least} carriages have`} dealt damage this pass`,
+      each: "carriage that just did damage",
+      asks: (least) => `if ${least === 1 ? "a carriage" : `${least} carriages`} just did damage`,
       mean: 1.5,
       grows: SCALE_COUNTS.hits,
     },

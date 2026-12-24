@@ -340,6 +340,14 @@ export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Wou
   return new Map(now === null ? [] : plays.flatMap(({ key, target }): [string, Would][] => ((then) => (then == null ? [] : [[DROP.foe(target!), { now, then }]]))(ahead.read(o!, key))));
 }
 
+/** What a card held that is for nobody of theirs would do, while it is over what takes it for something else (the Wood Chipper); null for one that is for a foe. */
+export function useOnHer(m: Model, uid: number | null): Would | null {
+  const o = m.obs, key = o === null || pageObs(m) !== o || m.shell.replayKind !== null || uid === null ? null : (playsOf(o, uid).find((p) => p.target === null)?.key ?? null);
+  const get = () => (key === null || o === null ? null : (ahead.read(o, key) ?? null));
+  const then = useSyncExternalStore(ahead.subscribe, get, get), now = then === null || o === null ? null : numbersOf(o);
+  return now === null || then === null ? null : { now, then };
+}
+
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
 export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | null {
   const all = ways.map((w) => w?.hp);

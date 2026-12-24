@@ -39,7 +39,8 @@
 // time it is there at once); the page is given the shell's own save of that run as it stood on entering the act, goes on
 // with it by CONTINUE, and from there everything is in step as above, to the end of act N or, with --to-end, of the run.
 // Without --seed, the first seed whose copy gets through the act. --only takes any window size here. A line for every action
-// goes into a file as it is made, and after --minutes (14) the run stops itself and says how to go on from there
+// goes into a file as it is made. A fault is written down and the page takes the run up again after it (six at the most), so
+// that one act says every fault it has. After --minutes (14) the run stops itself and says how to go on from there
 // (--from-action, the number of the action in the run, which may be any: an act can so be played in pieces side by side).
 // --touch: on a phone's page, by a finger alone. --rather: an action whose key begins so is taken whenever it is offered (an
 // ending the player would not choose). --start FILE: from a state laid by hand, `{ state, keys? }`, in place of a seed's run:
@@ -91,6 +92,8 @@ const FLAT = process.argv.includes("--flat");
 const UNTIL = process.argv.includes("--acts") && process.argv.includes("--only") ? Number(process.argv[process.argv.indexOf("--acts") + 1]) : Infinity;
 /** Seeds tried for each difficulty's run. */
 const SEEDS = 40;
+/** How many faults one act played alone goes on past. */
+const FAULTS = 6;
 /** How long the page is given to send its record's last line after the ending. */
 const RECORD_WAIT_MS = 15_000;
 /** The player's name in the record. */
@@ -420,22 +423,37 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
   const file = join(cache, `${name}.txt`);
   const log = lineLog(file);
   console.log(`pnpm full: ${m.id}, act ${from}${until === from ? "" : ` to ${until}`} on ${difficulty} at ${size}${argv.includes("--touch") ? " by touch" : ""}, seed ${w.seed}, actions ${at} to ${to}; a line for each in ${file}`);
-  const save = at === 0 && laid === null ? null : await saveAfter(client, w, at);
+  // A page of other rules than the copy's is a fault in every line, or refuses the save.
+  const built = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as { readonly contentHash: string };
+  if (built.contentHash !== e.contentHash(null)) throw new Error(`the page under ${dist} was built from other rules than these: pnpm client:build --game ${m.id}`);
+  const over = performance.now() + minutes * 60_000, t0 = performance.now();
   const server = await serve(PORT, dist);
-  const browser = await launch();
-  let r: WholeRun;
+  let browser = await launch();
+  const wrong: string[] = [], pages = new Set<string>(), gestures: Record<string, number> = {};
+  let r: WholeRun, n = at;
   try {
-    r = await playRun(browser, server.url, client, pack, newPlayer, { game: m.id, difficulty: difficulty as Difficulty, size, seed: w.seed, plant: null, touch: argv.includes("--touch"), piece: { walk: w, from: at, to, save, log, until: performance.now() + minutes * 60_000 } });
+    // A fault does not end the act: the page takes the run up again after it, so that one act says every fault it has.
+    for (;;) {
+      if (!browser.isConnected()) browser = await launch();
+      const save = n === 0 && laid === null ? null : await saveAfter(client, w, n);
+      r = await playRun(browser, server.url, client, pack, newPlayer, { game: m.id, difficulty: difficulty as Difficulty, size, seed: w.seed, plant: null, touch: argv.includes("--touch"), piece: { walk: w, from: n, to, save, log, until: over } });
+      for (const k of r.pages) pages.add(k);
+      for (const [k, v] of Object.entries(r.gestures)) gestures[k] = (gestures[k] ?? 0) + v;
+      const fault = r.error ?? (r.diverged === null ? null : divergenceText(r.diverged));
+      if (fault !== null) wrong.push(`after action ${r.actions}: ${fault}`);
+      // Where the page has not come one action further than the last time, that action is made by the copy alone.
+      n = fault !== null && r.actions === n ? n + 1 : r.actions;
+      if (fault === null || n >= to || wrong.length >= FAULTS || performance.now() > over) break;
+    }
   } finally {
     await browser.close();
     server.close();
   }
-  const wrong = r.error ?? (r.diverged === null ? null : divergenceText(r.diverged));
-  const how = wrong !== null ? `STOPPED after action ${r.actions}: ${wrong}` : r.actions < to ? `in step to action ${r.actions}, where its ${minutes} minutes were over; --from-action ${r.actions} goes on from there` : r.result === null ? `in step to the end of act ${until}` : `in step to the run's end, ${r.result}`;
-  const said = `pnpm full: ${m.id} act ${from} on ${difficulty} at ${size}, seed ${w.seed}: ${how} (${r.actions - at} actions in ${(r.ms / 1000).toFixed(0)} s, ${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}, pages ${r.pages.join(" ")})`;
+  const how = n < to ? `${wrong.length >= FAULTS ? `given up at action ${n} with its ${FAULTS}th fault` : `to action ${n}, where its ${minutes} minutes were over`}; --from-action ${n} goes on from there` : r.result === null ? `to the end of act ${until}` : `to the run's end, ${r.result}`;
+  const said = `pnpm full: ${m.id} act ${from} on ${difficulty} at ${size}, seed ${w.seed}: ${wrong.length === 0 ? "in step " : `${wrong.length} FAULTS `}${how} (${n - at} actions in ${((performance.now() - t0) / 1000).toFixed(0)} s, ${Object.entries(gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}, pages ${[...pages].join(" ")})${wrong.map((x) => `\n  ${x}`).join("")}`;
   log(said);
   console.log(said);
-  return wrong === null ? 0 : 1;
+  return wrong.length === 0 ? 0 : 1;
 }
 
 async function main(argv: readonly string[]): Promise<number> {

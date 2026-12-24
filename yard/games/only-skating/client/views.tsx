@@ -23,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
-import { Nuts, kerbH } from "./kerb.tsx";
+import { Coins, kerbH } from "./kerb.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
@@ -57,6 +57,7 @@ import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
+import { usePageCovered } from "./over-page.ts";
 import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
@@ -96,10 +97,14 @@ function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
 /** How far from the page's edge its slips begin, in px of the page as drawn. */
 const OFFER_EDGE = 28;
 
-/** The way past the gods' offer, on the tail. */
+/**
+ * The way past the gods' offer, on the tail; gone while something is up over the page, whose own way on is there then.
+ * Regression (Act 4 played on the page, 2026-12-24): it lay over REST of a hammock brought up at any Rest where the gods
+ * offered, so that a rest could not be taken and the press on the tail turned their gift down instead.
+ */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
-  const { walk } = offerParts(props.offer);
-  return walk === null ? null : (
+  const { walk } = offerParts(props.offer), covered = usePageCovered();
+  return walk === null || covered ? null : (
     <Tail>
       <WalkOn k={walk} />
     </Tail>
@@ -421,10 +426,10 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, rotate: "-5deg", ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
-      {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
+      {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`}>
-          <Nuts n={props.coin} f={glyph * 1.3} paid />
+          <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
       {paid !== null && <PlacePays paid={paid} phone={props.phone === true} />}

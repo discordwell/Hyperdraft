@@ -10,6 +10,7 @@ import { cornerOf, holderOf } from "../../../../packages/shell/src/cinema/figure
 import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
 import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
+import { stoneOf } from "../skin/crust.ts";
 import { given } from "../skin/given.ts";
 import { slam, trickFor } from "../skin/plays.ts";
 import { ROLL, type Stance, comesIn, stanceOf, under, worn } from "../skin/tricks.ts";
@@ -205,6 +206,22 @@ describe("Scuff in the body out of her file", () => {
       const cloth = Array.from({ length: hers.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => limb.test(holderOf(hers, i))).map((i) => cornerOf(hers, i, new T.Vector3()));
       for (const piece of skins.filter((s) => s.name === name)) for (let i = 0; i < piece.geometry.getAttribute("position").count; i += 40) if (holderOf(piece, i) !== "body") expect(Math.min(...cloth.map((c) => q.copy(c).distanceTo(cornerOf(piece, i, p)))), name).toBeLessThan(over * unit);
     }
+  });
+
+  // Regression (24 December 2026): the stone asked her cloth how it is drawn when it was drawn itself. A picture's light had been laid on
+  // both by then, so the stone had it twice, and the card drew none of it.
+  it("has the light of a picture once in the stone, though it is laid on her cloth as well", () => {
+    const cloth = new T.MeshStandardMaterial(), stone = stoneOf(cloth), lit = "// lit";
+    for (const surface of [cloth, stone]) {
+      const before = surface.onBeforeCompile.bind(surface);
+      surface.onBeforeCompile = (shader, renderer) => {
+        before(shader, renderer);
+        shader.fragmentShader += lit;
+      };
+    }
+    const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" };
+    stone.onBeforeCompile(shader as never, null as never);
+    expect(shader.fragmentShader.split(lit).length - 1).toBe(1);
   });
 
   // The owner's side, 24 December 2026 (ADDENDUM-424): a cut lengthwise on an arm reads as somebody who has hurt herself.

@@ -37,14 +37,15 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut, headOf } from "../art.tsx";
+import { CUT_OUTS, cutOut, headOf, sceneMiddle } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
 import { lieIn, piled } from "../kerb-line.tsx";
-import { afterLine, offSign } from "../line.tsx";
+import { afterLine } from "../bill-words.ts";
+import { offSign } from "../line.tsx";
 import { NEXT_FOOT, NextIn, nextAt, nextShown, nextWide } from "../next-in.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
@@ -144,7 +145,11 @@ describe("the seams between acts", () => {
     const o = client.views.over(store.getSnapshot().model)!;
     const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
     const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
-    expect(picture?.tag).toMatch(/object-position:50% 0%/);
+    // Where its picture says its middle is (art.tsx `sceneMiddle`): this one has air over their heads, a twentieth of it at most is cut there.
+    const [across, down] = sceneMiddle(picture!.value);
+    expect(picture!.tag).toContain(`object-position:${across * 100}% ${down * 100}%`);
+    expect(down * (1 - 816 / 972)).toBeLessThan(0.05);
+    expect(sceneMiddle("scene/a2-open")).toEqual([0.5, 0]);
   });
 });
 
@@ -163,7 +168,7 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 17: a Sister's hit and her penance were two like bells. One sword is every hit, and one that is more than a hit differs from it.
+  // Rules 17: a Sister's hit and her penance were two like bells. One splash is every hit, and one that is more than a hit differs from it.
   it("draw a hit that does more than hit apart from a plain one", () => {
     const drawn = ["hit", "hit_coin", "cue", "penance", "spares"].map((g) => glyphs[g]!.svg);
     expect(new Set(drawn).size).toBe(drawn.length);
@@ -238,7 +243,7 @@ describe("the words of the line and the turn", () => {
     expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
+    expect(m).toContain(`${ride.after!.takes - 2} from their hits and 2 as they close in.`);
     expect(m).toContain("They close in for 2");
   });
 
