@@ -14,11 +14,15 @@ describe("the Capstan", () => {
     const s = at([9]);
     expect([allowed(s, "grab:a0:f1"), allowed(s, "grab:a0:f2")]).toEqual([false, true]);
   });
-  it("held, its chain hauls nothing in, what is over tears at the ship, and it pulls harder next turn", () => {
+  it("held, its chain hauls nothing in, all that is squeezed on it tears at the ship, and it pulls harder next turn", () => {
     const s = at([9, 5], { on: { a0: "f2", a1: "f2" } }), least = pull(s), after = end(s);
     expect(chain(after).hull).toBe(chain(s).hull);
-    expect(ship(after).hull).toBe(ship(s).hull - (14 - least));
+    expect(ship(after).hull).toBe(ship(s).hull - 14);
     expect(pull(after)).toBe(least + K.foes.get("chain")!.n["more"]!);
+  });
+  it("too weak to catch it, hands still tear at the ship, and a length comes in", () => {
+    const s = at([3], { on: { a0: "f2" } }), after = end(s); expect(pull(s)).toBeGreaterThan(3);
+    expect([ship(after).hull, chain(after).hull]).toEqual([ship(s).hull - 3, chain(s).hull - 1]);
   });
   it("let go, it hauls her in one length and pulls as at first", () => {
     const s = end(at([9, 5], { on: { a0: "f2", a1: "f2" } })), first = pull(at([9]));

@@ -30,8 +30,8 @@ const HELPS: Readonly<Record<string, string>> = {
   usualChannels: "Begin each turn with two acts that can wait, and close your wounds. When it has torn loose, catch it or put a container in front of the bay it rams.",
   clerk: "Leave it until you have hands to spare, for the large ship costs you more. One or two hands catch it.",
   muster: "Finish as many as you can each turn, for every one you break or catch makes the others' blows smaller. A thrown container breaks one.",
-  capstan: "Throw and hit: that hurts it most, so give it your containers. Hold its chain with strong hands, at the latest when one length is left.",
-  chain: "What your hands have beyond its pull tears at the ship. Let go for a turn, and its pull falls back to where it began.",
+  capstan: "Keep your strong hands on its chain: that hurts it most, and while the chain is caught the ship stays off. Throw what you have besides.",
+  chain: "All that your hands squeeze on it tears at the ship, caught or not. Let go for a turn, and its pull falls back to where it began.",
 };
 
 export const hints: Hints = {

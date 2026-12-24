@@ -752,8 +752,9 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([out(), press()]).toEqual([1, true]); s = end(s); expect(out()).toBe(all);
   },
   chain: () => {
-    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } }), most = ask(s).pullOf(s.foes[1]!);
-    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - (13 - most), s.foes[1]!.hull]);
+    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } });
+    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - 13, s.foes[1]!.hull]);
+    const t = board({ hand: ["palm:3"], foes: ["capstan", "chain"], on: { a0: "f2" } }); expect(end(t).foes.map((f) => f.hull)).toEqual([t.foes[0]!.hull - 3, t.foes[1]!.hull - 1]);
     expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c0:f2")]).toEqual([true, false]);
   },
   usualChannels: () => {
