@@ -20,6 +20,7 @@ import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { liesNow } from "./plank.ts";
 import { TIPPED, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
@@ -29,7 +30,7 @@ import { figure } from "./sum.tsx";
 import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
@@ -131,6 +132,13 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
   return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
 }
 
+/** The things of a place that go by a foe's health, by what the page shows of it while a turn plays: the Two Brothers' plank goes over as her landing hits, and not when all of the turn has been shown. */
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined): SpotTrickView["things"] => {
+  if (trick.key !== "a2-plank" || shown === undefined) return {};
+  const lies = liesNow(trick.who, foes, shown);
+  return { plank: lies, plank2: lies };
+};
+
 /** What of a trick says that it is done, or done once more. */
 type Did = Pick<SpotTrickView, "state" | "on" | "things">;
 /**
@@ -150,16 +158,16 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; /** What hangs on their health, as the page shows that now. */ readonly live: SpotTrickView["things"]; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
   const { turn, paid, guard, next } = props;
   const now = props.trick.things;
-  const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
+  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
-  const stood = useRef(new Map<number, Share>());
-  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
-  const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
+  const stood = useRef(new Map<number, Where>());
+  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h, high: f.height / stage.h });
+  const where = (uid: number | null): Where | undefined => (uid === null ? undefined : stood.current.get(uid));
   /** Whom the place's own thing is at, each with one of his own: the second one's is called as the first's, with a 2. */
   const at = trick.who.map(where), places = JSON.stringify(at);
   const things = JSON.stringify(trick.things);
@@ -257,7 +265,7 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, under the Two Brothers' plank, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21, near: { x: 0.56, y: 0.07 } },
@@ -269,6 +277,7 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a2-plank": [{ x: 0.735, y: 0.8 }],
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],

@@ -8,7 +8,7 @@ import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
-import { CLOCK, COLLECTION, GUN, LORD, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
+import { CLOCK, COLLECTION, GUN, LORD, PLANK, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { hitsOn } from "./helpers/proof.ts";
@@ -527,6 +527,66 @@ describe("the Prizefighter", () => {
       expect(land(s).landing.trick, card).toMatchObject({ says: `Then he hits you for ${comes}.`, mark: { n: `${comes}` } });
       expect(90 - landed(s).run.hp, card).toBe(comes);
     }
+  });
+});
+
+describe("the Two Brothers", () => {
+  const [level, each] = [PLANK.level[1], PLANK.each[1]];
+  type Row = { enemies: { uid: number; cast: string | null; traits?: { id: string }[]; intent: { parts: { part: string; perHit?: number; hits?: number }[] } }[] };
+  const seen = (s: GameState) => (observe(game, s).screen as unknown as Row).enemies;
+  /** What stands over each of them, left to right: the blow, or 0 for the one who does nothing. */
+  const shown = (s: GameState) => seen(s).map((e) => e.intent.parts.filter((p) => p.part === "hit").reduce((n, p) => n + p.perHit! * p.hits!, 0));
+  /** Their fight with so much health left to each, a line worth `points` and so much Block. */
+  const at = (left: number, right: number, points = 0, block = 0, difficulty: Difficulty = "hard"): GameState =>
+    edit(game, having(start("a2-plank", difficulty), 0, points), (es) => {
+      [left, right].forEach((hp, i) => void (es.enc.enemies[i]!.hp = hp));
+      es.enc.player.block = block;
+    });
+  const landOn = (s: GameState, i: number) => viewOf(s).lands.find((l) => l.foe === foes(s, "brother")[i]!.uid)!;
+  const landed = (s: GameState, i: number) => endTurn(game, s, `land:${foes(s, "brother")[i]!.uid}`).state;
+
+  it("has whoever has more health left hit her, 1 harder for each so much he has more, the left one while they are level; and the other does nothing", () => {
+    for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const)
+      for (const [left, right] of [[900, 900], [900, 875], [500, 900], [899, 900], [900, 100]] as const) {
+        const s = at(left, right, 0, 0, difficulty), n = PLANK.level[d] + Math.floor(Math.abs(left - right) / PLANK.each[d]);
+        expect(shown(s), `${difficulty} ${left} ${right}`).toEqual(left >= right ? [n, 0] : [0, n]);
+        expect(hitsOn(s), `${difficulty} ${left} ${right}`).toEqual([viewOf(s).closing.next, n].filter((x) => x > 0));
+      }
+  });
+  it("says on LAND, for each of them, the blow that comes back after it, and that is the one that comes", () => {
+    const after = (more: number): number => level + Math.floor(more / each);
+    // Off the heavier one they are level; off the lighter one the gap grows; and with one down the other has all he has more.
+    for (const [left, right, points, on, says] of [
+      [900, 700, 200, 0, `Then he hits you for ${level}.`],
+      [900, 700, 200, 1, `Then his brother hits you for ${after(400)}.`],
+      [900, 700, 300, 0, `Then his brother hits you for ${after(100)}.`],
+      [900, 700, 900, 0, `Then his brother hits you for ${after(700)}.`],
+      // What is left of a landing goes no further than the one it is on.
+      [900, 700, 1100, 0, `Then his brother hits you for ${after(700)}.`],
+    ] as const) {
+      const s = at(left, right, points), n = Number(/(\d+)\.$/.exec(says)![1]);
+      const { trick } = landOn(s, on).landing;
+      expect([trick?.says, trick?.mark], `${left} ${right}, ${points} on ${on}`).toEqual([says, { does: "harder", n: `${n}`, most: true }]);
+      expect(90 - landed(s, on).run.hp, `${left} ${right}, ${points} on ${on}`).toBe(n);
+    }
+  });
+  it("is over when both are down and not with the first of them, however large the landing, and the one that fells the last costs nothing", () => {
+    const one = landed(at(900, 700, 5000), 0);
+    expect([one.run.lastEncounter?.result, foes(one, "brother").map((e) => e.hp)]).toEqual([undefined, [700]]);
+    const s = having(one, 0, 700);
+    expect([landOn(s, 0).landing.endsFight, landOn(s, 0).landing.trick?.mark]).toEqual([true, undefined]);
+    const won = landed(s, 0);
+    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", one.run.hp]);
+  });
+  it("settles who hits as her turn ends: what he loses while he hits her doesn't have his brother hit her too", () => {
+    const s = at(900, 899), [left] = foes(s, "brother");
+    const thorny = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = left!.uid as number));
+    const tipped = edit(game, thorny, (es) => void (es.enc.enemies[0]!.hp = 500));
+    expect(shown(tipped)).toEqual([level, 0]);
+  });
+  it("calls each of them by a name of his own, and the one up in the air says why he does nothing", () => {
+    const s = at(500, 900);
+    expect(seen(s).map((e) => [e.cast, (e.traits ?? []).map((t) => t.id)])).toEqual([["The Left Brother", ["up_in_the_air"]], ["The Right Brother", []]]);
   });
 });
 

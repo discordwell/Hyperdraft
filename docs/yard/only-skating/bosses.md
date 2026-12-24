@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -376,6 +376,38 @@ Counted again as he is, by the careful player before twelve other decks that cam
 lost. Two or three strong decks still pay nothing, since their Block grows as fast as his blow; one with little Block
 paid 38.
 
+## 2c. The Two Brothers (`a2-plank`): built
+> **Whoever has more health left hits you: 12, plus 1 for each 40 he has more.**
+
+Act 2's third boss: a run meets them, the Prizefighter or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`,
+where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
+- **On the stage, before a card:** two strongmen of one size, one in red and one in blue, on the two ends of a plank laid
+  over an oil drum. It stands across the road at the camp, where Suet's pot is in his runs.
+- **The rule:** as her turn ends one of the two hits her: whoever has more health left, for 12, and 1 more for each 40 he
+  has more than his brother. The other does nothing. While they are level it is the left one. Block stops it, and no turn
+  that goes by makes it more. A landing hits the one it is on, and what is left of it goes no further (`stopsAtOne`; her bars show it, and it is said under the pointer):
+  without that a strong deck rode on behind its Block and felled both with one.
+- **The plank tells it.** It goes down at the end of the one with more, and he is on his feet; the other hangs in the air
+  at his end of it and can't get at her. What the one has more than the other is chalked on the drum.
+- **What she sees as she plays:** over the head of the one his number, over the other a sword struck out. LAND has the
+  blow that comes back after it, with who it is, on each of the two, and while she points at one of them the number stands
+  over the head of whoever that landing has hit her.
+- **With one down** all that the other has left is more: the great blow is the one after the first of them falls.
+- **It asks a small deck** to land on the one who is up in number, a little each turn, so that they stay near each other.
+  **It asks a big deck** to have Block for the other's blow in the turn its great landing fells the first.
+- **They are over when both are down.** Nobody has to go first.
+- **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
+- **On Hard:** 1,200 health each. **On Regular:** 780 each, 6 and 1 more for each 50.
+- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 29.7 health
+  in 4.5 turns, 2 of 12 lost, and both of those had Bailiffs beside the two. On Regular 16.1 in 3.9, none lost. Suet took
+  3.6 from the same twelve in 4.2 turns and beat none. Three of them paid nothing to the brothers, since they had 45 Block and more in
+  the turn their great landing came. In two forms before it: 1,800 each and one landing through both cost 11.2, but seven
+  of twelve rode on until one landing felled the two; 1 more for each 30 cost 35.2 and lost 3 of 12.
+
+What it needed of the engine, for the next boss to use: `boss` in a place's row may stand there more than once
+(`bossesHere`, `mechanics/line/spots.ts`: the fight is won when all of them are down), one kind may have a name for each who
+stands there (`NAMES2`, `content/act2.ts`), and a blow a row sizes at none reads "doesn't hit you this turn" (`NO_HIT`).
+
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
 
@@ -659,6 +691,7 @@ every sign that stood and into him, and he never got up: 8 health.
 | The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | how many at once: the last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
+| The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
 | The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
 | Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |

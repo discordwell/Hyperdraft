@@ -437,7 +437,7 @@ export function ZineMap(props: ZineMapProps) {
     const of = map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead";
     return [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of }];
   });
-  if (start !== null && way === null) lights.push({ id: "start", ...start, r: geo.stop / 2, of: "her" });
+  if (start !== null && way === null) lights.push({ id: "start", x: start.x, y: start.y, r: geo.stop / 2, of: "her" });
   /** She stands at the way down or below: what the undercity's people say is said to her now. */
   const down = map.stops.some((x) => (isHole(x) && next.has(x.id)) || (x.id === map.at && (isHole(x) || isBelow(x))));
   const unit = geo.stop / 56;
@@ -463,7 +463,7 @@ export function ZineMap(props: ZineMapProps) {
         <StopLights lights={lights} />
         {start !== null &&
           [...next].map((id) => {
-            const q = geo.at(id), over = start.y + geo.stop * FEET - geo.figure.tall;
+            const q = geo.at(id), over = start.y + geo.stop * FEET - start.tall;
             return (
               <g key={`start>${id}`}>
                 <line x1={start.x} y1={over} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={9.5 * unit} strokeLinecap="round" opacity={0.42} />
@@ -671,20 +671,32 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 /** How far under an act's first stops she stands as its page opens, in stops. */
 const BEFORE_FIRST = 2.2;
 
-/** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
-function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
+/** How far under a stop's middle its own sign ends, and the least she may stand there and still be known, in stops. */
+const SIGN_ENDS = 0.75, LEAST_HER = 0.9;
+/** She as she waits before an act's first stops: her place, and how tall she stands on it. */
+export type Waiting = { readonly x: number; readonly y: number; readonly tall: number };
+
+/**
+ * Where she stands before an act's first stops: under the lowest of them, and on a short page as low as it goes, as tall as
+ * the room under that stop's sign is. Null where that is too little to know her by.
+ * Regression (played by thumb at 844 by 390, 2026-12-24): a phone's Act 2 opened with nobody on its map, so it did not say
+ * where she was.
+ */
+export function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): Waiting | null {
   if (geo.orient !== "across" || first.length === 0) return null;
-  const low = first.reduce((a, b) => (b.y > a.y ? b : a)), y = low.y + geo.stop * BEFORE_FIRST;
-  return y + geo.stop * FEET + GAP > h ? null : { x: low.x, y };
+  const low = first.reduce((a, b) => (b.y > a.y ? b : a));
+  const y = Math.min(low.y + geo.stop * BEFORE_FIRST, h - GAP - geo.stop * FEET);
+  const tall = Math.min(geo.figure.tall, y + geo.stop * FEET - (low.y + geo.stop * SIGN_ENDS));
+  return tall < geo.stop * LEAST_HER ? null : { x: low.x, y, tall };
 }
 
 /** She stands before an act's first stops until she goes to one. A picture, never a control. */
-function AtTheStart(props: { readonly x: number; readonly y: number; readonly geo: ZineGeometry }) {
-  const { x, y, geo } = props;
+function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
+  const { x, y, tall, geo } = props;
   return (
     <span data-region="at-the-start" aria-hidden="true" style={{ position: "absolute", left: x, top: y + geo.stop * FEET, width: 0, height: 0, pointerEvents: "none" }}>
       <ToAndFro>
-        <StopFigure who={{ art: HER }} most={geo.figure} />
+        <StopFigure who={{ art: HER }} most={{ tall, broad: geo.figure.broad }} />
       </ToAndFro>
     </span>
   );

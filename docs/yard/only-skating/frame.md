@@ -334,7 +334,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
     since they are added when the rest is multiplied.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
+    her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
   - A trick a foe has roped off has its picture out in the hand, with the
