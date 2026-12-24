@@ -37,7 +37,7 @@ const TURNED = { open: 1.5, half: 1.05 } as const;
 const AJAR = 0.2;
 /** It breaks: the lines run through it, then a piece goes with every stave that is heard (`hull.court` in client/sound/them.ts), so many of them; and with the last tick the last light is out, and its piece goes too. */
 const END = { cracks: 0.05, first: 0.42, next: 0.22, staves: 8, dark: 3.0, last: 3.12, seen: 2.6 } as const;
-/** Half gone, one line runs down through it, in so many seconds. */
+/** Half gone, one line runs down through it, in so many seconds. The crack runs through the list, through its lines of ships, and as it breaks so do all the others: that stays through every later change of this wall, and so does the one place in the list that is still blank, in her outline (asked for so, 2026-12-24). */
 const SPLITS = 0.7;
 /** The underside of a shutter that stands out of the wall is so high. */
 const UNDER = 12;
