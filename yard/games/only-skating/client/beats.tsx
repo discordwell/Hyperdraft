@@ -1149,6 +1149,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.crumpled:
       // Her line takes it in her place: how much, at her, and the line's own numbers fall with it (slice.tsx `crumpledAt`).
       return e.n > 0 ? [stamp(HERO, "line", e.n)] : [];
+    case LINE_EV.shut:
+      return [stamp(HERO, "shut")];
     case LINE_EV.decayed:
       return [hold(HOLD.line, at.level)];
     case LINE_EV.velvet: {
