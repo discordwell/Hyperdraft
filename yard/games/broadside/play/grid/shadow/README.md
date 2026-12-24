@@ -18,6 +18,8 @@
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn, Barrel Roll, No Time to Weld) | at once |
 | `card:<uid>:off<way>` | Jettison, out of one of her sides: 0 ahead, 1 to starboard, 2 astern, 3 to port. `to: { cells }`, the spaces it can fly through | the hand goes to `gone` at once, with the (+) to the pile, and flies out when the turn ends |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
+| `card:<uid>:gun<bay>`, `card:<uid>:guns0`, `guns3` | Loose Cannon: the loaded gun of that bay is out at once as a ship of the kind `cannon`; with the (+) all of her port side or of her starboard side. `to: { own }`, the bays they leave | at once |
+| `load:s<id>` | such a gun is loaded where it lies, for an order. `to: { id }` | at once |
 | `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
 | `send:<ship id>:<foe id>` | the nearest free place beside that foe, and **from now on it stays with that foe** and goes where it goes | |
@@ -41,6 +43,7 @@
   - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
   - `sent`: she has sent it this turn. It can be sent again, as often as she likes: `cells`, `foes`, `him` and `bays` are told from `from`, where it was as the turn began. Its keys in `legal` have `again: true` then. `on`: the foe it stays with, or null.
   - `stays`: the id of whom it is with again by itself as this turn began, or null: it worked on that one when the last turn ended. A `go` in the events of `his` moves it there (in a short fight in those of `end`). Null as soon as she sends it.
+  - `gun`: of a gun that is out as a ship (Loose Cannon), `{ id, n, waits, load }`: which gun it is, what it brings when it goes off, whether it waits for Fire, and whether it can be loaded now. `load` of the ship is 1 while it is loaded.
   - `guards`: of a Guard Flight, `{ n, who }`: so many hits it still stops this turn, and for whom: `me`, `him` or the id of a ship of its own side, null when it lies beside nobody. Its `foes` are the ships of its own side it can be sent to, with keys as for a foe. Its `work` is `{ to: who, n, how: 'guard' }`; the event has `by`, who struck, and the board has it fire at that one.
   - `idle`: it is out, does nothing this turn as things stand, and could get to somebody it can work on; to send it costs no order. What it could stop of his is in `stops(s)`, by its id; there `guns` are his guns together, `ram` is his bow, and a Grapple that is at her is always one of them, and `by` says who can break it (nobody: an empty list).
   - `next`: where it lies after End turn. `does`: what it will do, in a few words with its number, or `''`. `work`: the same as `{ to, n }`.

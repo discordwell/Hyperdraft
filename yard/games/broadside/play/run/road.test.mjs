@@ -1,5 +1,5 @@
 // node --test run/road.test.mjs, from play/. What whoever sails a run can see, with every toy that brings ROAD (README.md). A few seconds.
-import test from 'node:test'
+import { test } from '../_bench/parts.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
