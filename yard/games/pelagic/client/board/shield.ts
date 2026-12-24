@@ -1,5 +1,5 @@
-// The shield of one that can strike or eat and still guard. While he strikes it hangs by him, lit, for as long as it may be
-// put before a strike of the hunt's; there it stands in his place, and the strike breaks on it. It is taken hold of like one
+// The shield of one that can strike or eat and still guard. While he strikes it hangs by him, white as at home (skin-paint.ts
+// `ready`), for as long as it may be put before a strike of the hunt's; there it is given, stands in his place, and the strike breaks on it. It is taken hold of like one
 // of hers, by itself: he keeps what he does wherever it goes. As the hunt strikes he is there himself.
 
 import { p as C } from "../../skin/palette.ts";
@@ -9,7 +9,7 @@ import type { Measure, Pt } from "./measure.ts";
 import { nearWay } from "./measure.ts";
 import type { Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import { TAKES, dots, shieldOf } from "./skin-paint.ts";
+import { TAKES, dots, ready, shieldOf } from "./skin-paint.ts";
 import type { LaneWay } from "./stand.ts";
 import { guardSpot, placeIn, postOf } from "./stand.ts";
 
@@ -73,7 +73,7 @@ export function stepShields(s: Scene, dt: number): void {
     if (shields.has(id)) continue;
     const a = s.actor(`f${id}`);
     // It comes from him: from where he was let go before a strike he goes back to his own, and it stays.
-    shields.set(id, { v: {}, x: a?.x ?? q.x, y: a?.y ?? q.y, lit: 0 });
+    shields.set(id, { v: {}, x: a === undefined ? q.x : a.x + a.f * a.w * 0.5, y: a === undefined ? q.y : a.y + a.h * 0.24, lit: 0 });
   }
   for (const [id, x] of shields) {
     const held = shield?.id === id ? shield : null;
@@ -97,8 +97,12 @@ export function paintShields(g: G, s: Scene): void {
     const a = s.actor(`f${id}`);
     const held = s.shield?.id === id;
     const by = !held && at.get(id)?.ref === null;
-    if (a !== undefined && !by) dots(g, a, x, 40, s.clock, TAKES, x.lit);
-    const r = r0 * (held ? 1.14 : by ? 0.86 + (s.calm ? 0 : 0.05 * Math.sin(s.clock * 3)) : 1) * (0.5 + 0.5 * x.lit);
+    if (by) {
+      ready(g, x.x, x.y, r0 * 0.8, s.calm ? 0.5 : s.clock, Math.min(1, x.lit));
+      continue;
+    }
+    if (a !== undefined) dots(g, a, x, 40, s.clock, TAKES, x.lit);
+    const r = r0 * (held ? 1.14 : 1) * (0.5 + 0.5 * x.lit);
     g.save();
     g.globalAlpha *= Math.min(1, x.lit);
     g.translate(x.x, x.y);

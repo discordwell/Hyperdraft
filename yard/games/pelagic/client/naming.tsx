@@ -51,7 +51,7 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
   }
   return { ...paleOf(card, card.view.body!, name), from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
 }
-const paleOf = (card: CardHeld, body: NonNullable<CardHeld["view"]["body"]>, name: string): Ghost => ({ id: -1, card: card.view.card, name: called(card.view), art: figureOf("follower", name), plate: plateOf(body.printed, body.now, 0), goes: false, late: false, sleeps: false });
+const paleOf = (card: CardHeld, body: NonNullable<CardHeld["view"]["body"]>, name: string): Ghost => ({ id: -1, card: card.view.card, name: called(card.view), art: figureOf("follower", name), plate: plateOf(body.printed, body.now, 0), goes: false, late: false, fresh: false });
 
 /** The board with the one that waits on it. Over one it may name, the board has it already, with what comes of that. */
 export const withWaiter = (b: Board, waiter: Ghost | null): Board => (waiter === null || b.ghosts.some((g) => !g.late && g.art === waiter.art) ? b : { ...b, ghosts: [waiter, ...b.ghosts] });
