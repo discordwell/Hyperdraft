@@ -381,7 +381,7 @@ describe("the run page's view of the act ahead", () => {
 
   // Regression (2026-12-24, somebody fresh): the "0/3" on his sign said nothing under the pointer, and nobody knew of what.
   it("says of Lord Alabaster before his dome what he asks of a deck first, on his number as on him", () => {
-    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind drops 25 on you unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind hits you for 25 unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
     for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
     const html = renderState(client, ways, [1728, 934]), at = html.indexOf('data-region="at-the-dome"');
     const his = html.slice(at, html.indexOf('data-region="at-the-end"')), tag = tagsWith(his, {}).find((t) => t.includes("data-does="))!;

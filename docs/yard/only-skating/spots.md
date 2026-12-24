@@ -250,7 +250,7 @@ is nothing to read but the cards.
 - **Rows:** 1 without, 3 with. The coin in four of twelve, and it is what he paid for it.
 
 ### 9. Wrights (`a1-rite`, ledges)
-> **The front Wright takes your last trick. Let him stand a turn: it's Fixed.**
+> **The front Wright takes your last trick. Leave him up a turn: it's Fixed.**
 - **On the stage:** the same hall later, the great `wheel` down on the work table with half its spokes out. He puts her
   card between two of them and turns it once, saying something, and the card comes out with a gold edge.
 - **The rule:** all fight. As a turn ends, the front Wright takes the last trick she played that turn; a turn without one
@@ -447,7 +447,7 @@ in the drain says nothing about them:
 | Fight | On the board | On the map |
 |---|---|---|
 | Brother Many | **Fell him and two Handfuls crawl out. Each spoils a spin in every landing.** | the same |
-| Health and Safety | **Each ride makes Bedtime hit 3 harder. Under 12 nothing hurts the Inspector.** | the same |
+| Health and Safety | **Each ride, Bedtime hits 3 harder. A landing under 12 spares the Inspector.** | the same |
 | The Reading Room | **Your third trick each turn scores nothing. The last card in hand is eaten.** | the same |
 
 - **On the stage:** a rusted pipe by a drain mouth plugged with `bones`, which fall out when he comes apart; the foot
@@ -845,7 +845,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **Land exactly three tricks of three kinds: the one you don't hit leaves.**
+> **Land exactly three tricks of three kinds: the one you don't land on leaves.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
   the back of it, with three suns in the sky, one turned for each act. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
@@ -924,7 +924,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 it floods: they're gone, you take 20.**
+> **Your damage fills the ditch. At 500 a flood takes them and hits you for 20.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.

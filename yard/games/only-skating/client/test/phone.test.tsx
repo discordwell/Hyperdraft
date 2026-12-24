@@ -249,7 +249,8 @@ describe("the fight's layout on a phone", () => {
   it("stands the cards to draw and UNDO left of her hand, and the played ones and the tail right of it, at every phone size", () => {
     for (const [w, h] of SIZES) {
       const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground"), at = `${w}x${h}`;
-      expect(PILES.undo * l.u, at).toBeLessThanOrEqual(l.hand.x + 0.5);
+      // With a gap: the first card of a short hand stands beside UNDO, not against it.
+      expect(l.hand.x - PILES.undo * l.u, at).toBeGreaterThanOrEqual(8 * l.u);
       expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(w - (PILES.played + PILE_HALF) * l.u);
       expect(l.endColumn, at).toMatchObject({ x: l.hand.x + l.hand.w, w: w - l.hand.x - l.hand.w });
       expect(l.endColumn.h, at).toBeGreaterThanOrEqual(2 * PRESS);
