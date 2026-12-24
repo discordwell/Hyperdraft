@@ -42,7 +42,8 @@ const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs.run.deck.le
 
 - `full: ["map"]`: it stands in the shell's frame, with a strip of the page in sight round it, and is drawn to
   `fullDrawer(box, phone)` (`src/ui/Drawer.tsx`).
-- `full: { map: (box) => rect }`: the game's own drawing stands alone at that place, the page dimmed round it.
+- `full: { map: (box) => rect }`: the game's own drawing stands alone at that place, the page dimmed round it. `null` in place of
+  the rect is an ordinary drawer there: `(box) => (box.form === "phone" ? rect : null)` takes the page on a phone alone.
 - A map that is a strip needs neither: it is a drawer at the right, and what one chooses between stays in sight beside it.
 
 A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
