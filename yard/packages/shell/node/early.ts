@@ -297,8 +297,8 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 /** A sheet a game's module puts in the document: what the element is called, and where it stands. */
 export type OwnSheet = { readonly id: string; readonly css: string; readonly at: "head" | "body" };
 
-/** What the build puts in the page for it. `sheets`: those of the game's own its pages need besides the skin's. */
-export type EarlyTitle = { readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
+/** What the build puts in the page for it. `sheets`: those of the game's own its pages need besides the skin's. `shows`: the pictures the title itself draws in the largest window of its first form, by their addresses here. */
+export type EarlyTitle = { readonly shows: readonly string[]; readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
 
 /**
  * The game's client read with the module that draws its pages, and the sheets its modules put in the document as they are
@@ -344,19 +344,21 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let css: string;
   let sheets: readonly OwnSheet[];
   let faces: readonly Face[] = [];
+  let shows: readonly string[] = [];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
     faces = await other.facesOf(client);
     if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title`, faces };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
+    shows = [...other.shownOn([other.titleOf(client, NEW_TITLE)], boxesOf((client.forms ?? (["desk"] as const))[0]!, titleFills(client)).slice(-1)).pictures.keys()];
     const { worn, bare } = dressFor(titles, css, all);
     sheets = worn;
     if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
   } catch (e) {
     return { none: e instanceof Error ? e.message : String(e), faces };
   }
-  return { css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
+  return { shows, css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
 }
 
 const FACE_RULE = /@font-face\s*\{[^{}]*\}/g;

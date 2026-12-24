@@ -107,6 +107,7 @@ const drawOf = (store: Store<GameShape>, dress: WikiFrame): Draw => ({
   ...(dress.Eyes === undefined ? {} : { Eyes: dress.Eyes }),
   ...(dress.Placed === undefined ? {} : { Placed: dress.Placed }),
   ...(dress.bare === undefined ? {} : { bare: dress.bare }),
+  ...(dress.right === undefined ? {} : { right: dress.right }),
 });
 
 // ---- the page under it -------------------------------------------------------------------------------------------------

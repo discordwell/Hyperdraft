@@ -445,7 +445,7 @@ describe("the app's script", () => {
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { shows: [], css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {

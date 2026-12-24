@@ -403,6 +403,8 @@ export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
+  /** The step being told goes on from the last of what it paid: the room is that page's till then, and nothing more is told in it. */
+  readonly leaves?: true;
 };
 
 /**
@@ -483,6 +485,8 @@ export type CageTold = {
   /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`; or he `leaves` that door open and walks away. */
   readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands" | "leaves";
   readonly gateAt?: number;
+  /** The act is over (`actEnded`): what he did last in it has been told, and its closing may come over the page (views.tsx `overOf`). */
+  readonly actOver?: true;
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;

@@ -59,7 +59,8 @@ import { oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
-import { goldLands } from "./won.tsx";
+import { goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
+import { gainedOf } from "./slice.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -141,6 +142,8 @@ const HOLD = {
   /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
   bossFalls: 2500,
   bossFallsLeast: 1200,
+  /** One whose fall is over before what the fight pays has flown (`FALLS_SHORT`): so long, and the page turns as that is in (2026-12-24: the stage stood still for the better part of a second first). */
+  bossFallsShort: 2130,
   leaves: 350,
   /** The last foe of any other fight is down (2026-12-23, as asked: "The page turns 1.5 s after the blow; a press skips"): so long from the blow that fells him, `struck` of it gone as his fall is told. He is on the ground, and then the chime. */
   won: 1500,
@@ -459,7 +462,7 @@ const fallsIn = (act: Block<DelveEvent>, foe: number): boolean => act.children.s
 function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, at: At): readonly Beat[] {
   const off = "level" in at && at.level === "off";
   return [...bite].flatMap(([foe, n]): Beat[] => {
-    const hit = { ...lands(foeFigure(foe), n, n), ...(bossOf(foe, at) && fallsIn(act, foe) ? { force: 1 } : {}) };
+    const hit = { ...lands(foeFigure(foe), n, n), ...(bossOf(foe, at) !== null && fallsIn(act, foe) ? { force: 1 } : {}) };
     return off ? [hit] : [{ beat: "own", move: CRACKS_OPEN, who: foeFigure(foe), n, ms: gapesAfter(n) + HOLD.gape }, { ...hit, after: gapesAfter(n) }];
   });
 }
@@ -485,13 +488,18 @@ function answers(act: Block<DelveEvent>, e: Of<"hp">, at: At): readonly Beat[] {
   const there = new Set((at.view.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
   return signsOf(act).flatMap((s): Beat[] => (s.kind === "steps" && there.has(s.foe) ? [{ beat: "own", move: KING_NOTCH, who: foeFigure(s.foe), ms: 0 }] : []));
 }
+/** What the ore she digs takes of The Geode flies off it as her pick lands, as it does where a hit knocks one out (2026-12-24, as asked). */
+function oreTakes(cue: EventCue, at: At): readonly Beat[] {
+  const lost = courseOf(at.before ?? null)?.seam.all === true ? restOfFire(cue).find(isBite) : undefined;
+  return lost === undefined ? [] : [{ ...lands(foeFigure(lost.unit.uid), -lost.delta, -lost.delta), light: true }];
+}
 /** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. What takes the last of it in her Work, the ore dug out of the Geode, has it go down there and then. */
 function bitten(cue: EventCue, at: At): readonly Beat[] {
   const act = cue.within.at(-1), e = cue.event;
   if (!isBite(e)) return [];
   if (act?.block !== "enemyAct") {
     const { list, i } = placeOf(cue), foe = e.unit.uid as unknown as number;
-    return list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at);
+    return [...pastNotch(e, -e.delta, at), ...(list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at))];
   }
   if (act.children.find(isBite) !== e) return [];
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
@@ -823,17 +831,19 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return [beat !== null ? ({ ...beat, n: beat.ms, ms: 0 } as LastBeat) : fall(foe, at), ...lastBlow(cue, foe, at)];
 }
 /** One goes down from where it stands. */
-const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
+const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) !== null ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
   const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && onFoe(x, foe) && x.amount > 0) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
   return by >= 0 && felledBy(list, by, foe) !== null;
 }
-/** Whether a foe of the fight is one of the bosses, who goes down in his own way. */
-function bossOf(foe: number, at: At): boolean {
-  const was = at.before?.inner.screen;
-  return was?.view === "encounter" && was.enemies.some((x) => (x.uid as unknown as number) === foe && BOSS_MOVES[x.enemy] !== undefined);
+/** The content id of a foe of the fight that is one of the bosses, who goes down in his own way; null for any other. */
+function bossOf(foe: number, at: At): string | null {
+  const was = at.before?.inner.screen, it = was?.view === "encounter" ? was.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
+  return it !== undefined && BOSS_MOVES[it.enemy] !== undefined ? it.enemy : null;
 }
+/** The bosses who lie still two seconds after the blow or sooner (each one's `FALL`, skin/). */
+const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID]);
 
 /** Whether the sign at `i` is a part of `foe` breaking out in the Work (`erupts`), before he strikes; `last`: and nothing more of it follows. */
 function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): boolean {
@@ -882,6 +892,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (sign.kind === "beds" || sign.kind === "wakes") return [{ beat: "own", move: sign.kind === "beds" ? DIGS_IN : WOKEN_UP, who: foeFigure(sign.foe), ms: off ? 0 : HOLD[sign.kind] }];
+  // The ore her hit knocks out of it takes its health there and then: the bar falls with the event after.
+  if (sign.kind === "knocks") return [lands(foeFigure(sign.foe), sign.off ?? 0, sign.off ?? 0)];
   if (sign.kind === "empties") return [{ beat: "own", move: GEODE_OPENS, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.gapes }];
   if (sign.kind === "fills") return off ? [] : [{ beat: "own", move: GEODE_FILLS, who: foeFigure(sign.foe), ms: HOLD.fills }];
   if (sign.kind === "chips" || sign.kind === "gilds" || sign.kind === "patched") return goldBeats(sign, stoppedBy(e) !== null, off);
@@ -917,7 +929,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const dig = before(cue)[0];
       // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
-      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...heardBeats(e, at)];
+      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...oreTakes(cue, at), ...heardBeats(e, at)];
     }
     case "walled": {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
@@ -1075,9 +1087,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
       const down = began ? [falls] : [falls, fall(uid, at)];
-      if (!bossOf(uid, at)) return [...down, ...won];
+      const boss = bossOf(uid, at);
+      if (boss === null) return [...down, ...won];
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "over" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, (FALLS_SHORT.has(boss) ? HOLD.bossFallsShort : HOLD.bossFalls) - leave * HOLD.leaves), press: "over" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
@@ -1139,6 +1152,15 @@ function landsAt(cue: EventCue, at: At): Heard["lands"] {
   return "edge";
 }
 
+/** What the hardest blow on Wren takes that follows a cue before anything else is done: a block of her Work fires, or another's rule. */
+function comesNext(cue: Cue<DelveEvent>): number | undefined {
+  if (cue.t !== "block" && cue.t !== "event") return undefined;
+  const { list, i } = cue.t === "event" ? placeOf(cue) : { list: cue.block.children, i: -1 }, evs = list.slice(i + 1).flatMap(flat);
+  const till = cue.t === "event" ? evs.findIndex((x) => isFire(x) || isMech(x, COURSE, "sign")) : -1;
+  const hits = evs.slice(0, till < 0 ? undefined : till).filter(isHeroHit).map((x) => x.amount);
+  return hits.length === 0 ? undefined : Math.max(...hits);
+}
+
 /** The sounds of a cue (blow-sounds.ts), read off what it is in. */
 function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   // The chime of a fight won is heard before its end is told, once he is down (`FIGHT_WON`).
@@ -1151,6 +1173,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
     after: cue.t === "event" && beats.length === 0 ? workBefore(cue, at) : 0,
     walled: last?.e === "hit",
     cracks: cue.t === "block",
+    comes: beats.some((b) => b.beat === "attack" && b.who !== HERO) ? comesNext(cue) : undefined,
     breathes: beats.some((b) => b.beat === "attack" && met.some((f) => foeFigure(f.uid) === b.who && ruledMove(defById(f.enemy)!, f.uid, at) === BREATHES)),
     run: cue.t === "event" ? runAt(cue) : null,
     off: "level" in at && at.level === "off",
@@ -1162,11 +1185,17 @@ export const cues: CueTable<Shape> = {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
     if (night !== null) return night;
     const seen = seenOf(cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
-    return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at)];
+    return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at), ...paidBeats(seen, at)];
   },
   // No panel stands before a step's events: the shell's intro is the only one (the T7 architect, LN34).
   panels: () => [],
 };
+
+/** The pay of a fight won is heard as each piece of it lands (won.tsx `usePay`). */
+function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
+  const from = paysAfter(beats), { before = null, obs } = at;
+  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from));
+}
 
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
 function withinOf(cue: EventCue, at: At): Within {

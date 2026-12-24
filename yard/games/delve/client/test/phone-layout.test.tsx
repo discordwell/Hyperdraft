@@ -26,9 +26,18 @@ import { firstStands } from "../phone/hand.tsx";
 import { frameCell } from "../card.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
 import { nameEms } from "../type.ts";
-import { onMap } from "../frame/herself.tsx";
+import { NARROW, WIDE, WIDEST, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
+import { SIGNS, cardHigh, laidIn, onBlock, smallCard } from "../choice-signs.tsx";
+import { engine } from "../engine.tsx";
+import { besideHer, hersIn, onMap } from "../frame/herself.tsx";
+import { spotsOn } from "../places.tsx";
+import { cardFaceAt } from "../wiki.tsx";
+import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
+import { digLayout, phoneSlab, pressRect, signsRoom } from "../dig.tsx";
+import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, STONE, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -463,23 +472,68 @@ describe("the pages on a phone", () => {
   });
 });
 
-// delve-merge (2026-12-20): the lane's event page (views.tsx `EventPage`, A4 r3) laid out for a phone.
-describe("an event on a phone (delve-merge)", () => {
-  // The longest line a choice says at rest: a gamble's price and both its ways, and why it cannot be taken now.
-  const LONG = "Pay 80 gold for a gamble: 1 in 3 you win 240 gold, 2 in 3 you win nothing. You have 30 gold.";
-  it("stands every event's keeper, name, picture, words and choices inside the box, each choice a finger tall, at every size", () => {
-    // One that is dug has a page of its own (dig.tsx; test/dig-event.test.tsx).
-    for (const s of SIZES)
-      for (const ev of EVENTS.filter((e) => e.dig === undefined))
-        for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
-          const page = phoneEventLayout(past(s), { choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening ?? "", leftover: 1 });
-          keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
-          // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
-          if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);
-          const shown = page.parts.filter((p) => p.name.startsWith("choice ")).length;
-          if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
-          else expect(page.parts.some((p) => p.name === "go on")).toBe(true);
+// As asked, 2026-12-24: a choice's signs stand in one line before its thing, and a card's name is "16 px and whole" on it.
+describe("an event's signs (choice-signs.tsx)", () => {
+  it("fit between two things of a place, each number large and each card's name whole over its picture, 16 px at the least, at every size", () => {
+    const boxes = [...SIZES.map((s) => boxFor(s, "phone")), ...[NARROW, WIDE, { w: WIDEST, h: NARROW.h }].map((s) => boxFor(s))].flatMap((b) => (b.ok ? [b.box] : []));
+    expect(boxes.length).toBe(SIZES.length + 3);
+    const events = EVENTS.filter((e) => e.dig === undefined).flatMap((e) => e.acts.map((act) => ({ id: e.id, act, choices: engine.observe(eventAt(e.id, { act, gold: 300 })).event!.choices })));
+    for (const box of boxes) {
+      const form = box.form ?? "desk", { w } = spotsOn(box.size, besideHer(box), form), pic = form === "phone" ? 22 : 40;
+      for (const { id, act, choices } of events) for (const c of choices.filter((x) => !x.walk)) {
+        const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, SIGNS[form]), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
+        expect(laid.px, where).toBeGreaterThanOrEqual(16);
+        expect(laid.left, where).toBeGreaterThanOrEqual(c.bet ? c.ways.reduce((n, x) => n + x.chances, 0) * (laid.cell + 3) - 3 : 0);
+        // The card she gives may be any she took.
+        const names = its.flatMap((x) => (x.k === "goes" ? CARDS.map((k) => cardFaceAt(k.id, 4)!) : x.k === "card" ? [cardFaceAt(x.card, x.tier)!] : [])).map(titleOf);
+        for (const name of names) {
+          const small = smallCard(name, laid.left, cardHigh(form), SIGNS[form]);
+          expect(small.whole, `${where}: ${name}`).toBe(true);
+          expect(small.px, `${where}: ${name}`).toBeGreaterThanOrEqual(16);
+          expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(pic);
         }
+      }
+    }
+  });
+});
+
+describe("the signs on a block of a site that is dug (dig.tsx)", () => {
+  // As asked, 2026-12-24: at 667 by 331 "no number stands under 12 px".
+  it("stand clear of the slab, her stones and each other, 12 px or more on the screen, at every size and after each swing", () => {
+    const boxes = SIZES.flatMap((s) => { const b = boxFor(s, "phone"); return b.ok ? [b.box] : []; });
+    for (const [key, act] of [["seam", 1], ["well", 1], ["chalk", 2], ["table", 3], ["sky", 3]] as const)
+      for (let s = atDigs(key, act, 1)[0]!, i = 0; i < 6; i++) {
+        const v = digPage(s)!, near = v.blocks.flatMap((b, to) => (b.swing === null ? [] : [to]));
+        for (const box of boxes) {
+          const l = digLayout(box.size, true, v, true);
+          const signs = near.flatMap((to) => {
+            const { signs: c } = v.blocks[to]!, r = pressRect(l, v.w, to, true), stand = onBlock(c ?? { walk: false, bet: false, pays: [], ways: [] }, signsRoom(l, v, to, true), "phone", []);
+            return c === null ? [] : [{ row: Math.floor(to / v.w), px: stand.px, from: r.x + stand.x - stand.wide / 2, to: r.x + stand.x + stand.wide / 2 }];
+          });
+          for (const [k, x] of signs.entries()) {
+            const where = `${key} after ${i} at ${at(box.size)}`;
+            expect(x.px * box.scale, where).toBeGreaterThanOrEqual(12);
+            expect([x.from >= l.slab.x + l.slab.w, x.to <= box.size.w - STONE.phone.w], where).toEqual([true, true]);
+            for (const y of signs.slice(k + 1)) expect(x.row !== y.row || x.to <= y.from, where).toBe(true);
+          }
+        }
+        if (near.length === 0) break;
+        s = digStep(s, v.blocks[near.at(-1)!]!.swing!.payload).state;
+      }
+  });
+
+  // Regression (2026-12-24): with a Lampstone found and one gone on to the next fight, both lay under her plate at 667 by 331, and the way out was off the page.
+  it("leave her plate, what was found and the way out each its own place on the slab, at every size", () => {
+    for (const s of SIZES) {
+      const b = boxFor(s, "phone"), l = b.ok ? digLayout(b.box.size, true, { w: 5, h: 4 }, true) : null;
+      if (!b.ok || l === null) continue;
+      const { plate } = hersIn(b.box), { over, row, out, foot, noise } = phoneSlab(l, plate), down = [over, plate, row, out];
+      for (const [i, r] of down.entries()) {
+        expect(r.y, `${at(s)}: ${i}`).toBeGreaterThanOrEqual(i === 0 ? 0 : down[i - 1]!.y + down[i - 1]!.h);
+        expect(r.x + r.w, `${at(s)}: ${i}`).toBeLessThanOrEqual(l.slab.x + l.slab.w);
+      }
+      expect([out.y + out.h <= foot, foot <= l.room.h, out.h >= TAP, noise >= 48], at(s)).toEqual([true, true, true, true]);
+    }
   });
 });
 

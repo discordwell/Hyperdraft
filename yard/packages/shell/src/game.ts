@@ -359,8 +359,8 @@ export type ShellState = {
   readonly told?: ReadonlySet<string>;
 };
 
-/** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
-export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number };
+/** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. `done`: what the step asks for has been seen done, and its mark is full until the next board opens. */
+export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number; readonly done?: true };
 
 /** Where the lesson on the page is: its step, from 0 (past the last while its `end` stands), and his wrong tries at it. */
 export type CoachedAt = { readonly at: number; readonly wrong: number };
@@ -895,7 +895,13 @@ export type ReplayerDeps<G extends GameShape> = {
 export type FigureId = string;
 
 /** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
-export type Away = { readonly x: number; readonly y: number; readonly left: number };
+export type Away = {
+  readonly x: number;
+  readonly y: number;
+  readonly left: number;
+  /** It has stepped out of its place to strike and comes home to it: only what is marked to go with that does (page.ts `ATTR.stepsWith`). */
+  readonly steps?: true;
+};
 
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
@@ -1234,9 +1240,11 @@ export type StageScene = {
   readonly hidden?: true;
   /**
    * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
-   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   * they were (one in a move of its own, as soon as it is home from it), but for those `alive`, which go on slowly
+   * (breathing) on a stage of the game's own, and those that `end`, which play what they do of their own (cinema/
+   * `Animate`) out at its own speed. Absent: it is played on.
    */
-  readonly quiet?: { readonly alive: readonly FigureId[] };
+  readonly quiet?: { readonly alive: readonly FigureId[]; readonly end?: readonly FigureId[] };
   /**
    * How far the place goes on under the stage's foot, in stage px, on a stage drawn in 3D (cinema/): the same picture
    * from the same place, with more of its ground, for a page that has room where the fight has its hand. Absent: 0.
@@ -2196,8 +2204,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
   event?(e: EventOf<G>): string | null;
   /** The sound a beat plays; null for none. */
   beat?(b: Beat): string | null;
-  /** Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. */
-  at?(obs: ObsOf<G>): BedAt;
+  /**
+   * Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. `model`: the
+   * page's own, for one that still shows what the run has left: an act's closing, over the next act's first page. Absent
+   * where no page asks (the wiki's).
+   */
+  at?(obs: ObsOf<G>, model?: ModelOf<G>): BedAt;
   /**
    * The bed under a page; null for none; a list plays together (the sea, and the music over it). The first is the page's
    * ground: the last page's plays on until it is there, so no page falls silent. The others are its tunes: they leave
@@ -2229,9 +2241,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
   page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
-   * null for nothing over it.
+   * null for nothing over it. `model`: the page's own, as `page` has it.
    */
-  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
@@ -2584,13 +2596,16 @@ export type BoardSeen<G extends GameShape = GameShape> = {
  * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
  * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
- * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
+ * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid). `done`: as the
+ * replay of a right try is told, how long (ms at Normal) after this cue that is seen, and null for a cue that does not show
+ * it: the step's mark fills then, and the next board opens on that, with nothing left to wait for. Absent: at the replay's end.
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
   says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
+  done?(cue: Delivered<EventOf<G>>): number | null;
 };
 
 /**
@@ -2702,6 +2717,8 @@ export type WikiFrame = {
   readonly bare?: readonly string[];
   /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
   readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** How wide a strip its pages leave free at their right, px: where the corner's signs stand in a column there, one under another, and not in a row beside the search. */
+  readonly right?: Readonly<Record<"desk" | "phone", number>>;
   /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
   readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };

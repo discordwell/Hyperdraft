@@ -25,7 +25,7 @@ import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
-import { CLEARS } from "../stage/timing.ts";
+import { CLEARS, speedFactor } from "../stage/timing.ts";
 import { playLesson } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
@@ -157,7 +157,11 @@ type OnBoards = {
   readonly back: "run" | "title";
   /** The replay of the try has come to its cut: the page is told nothing more of this board. */
   readonly cut?: true;
+  /** The cue that shows the thing done has been told (`LessonBoard.done`), and its mark is on its way: the next board opens on that, not on the replay. */
+  readonly fills?: true;
 };
+/** How long (ms at Normal) a step's full mark stands before the next board opens. */
+const MARK_STANDS = 420;
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
@@ -900,8 +904,9 @@ export class Store<G extends GameShape> {
     if (this.board?.cut === true) return;
     if (this.board !== null && this.tried() && d.beats.some((b) => b.beat === "cut")) {
       this.board = { ...this.board, cut: true };
-      return queueMicrotask(() => this.boardsOn());
+      return this.board.fills === true ? undefined : queueMicrotask(() => this.boardsOn());
     }
+    if (this.board?.came === true && this.board.fills !== true && !d.snap) this.marks(this.boards()[this.board.now.at]!.done?.(d) ?? null);
     this.clearing = false;
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) {
@@ -914,7 +919,7 @@ export class Store<G extends GameShape> {
   private onSettle(s: Settled): void {
     const session = this.session;
     if (session === null) return;
-    if (this.tried()) return this.boardsOn();
+    if (this.tried()) return this.board?.fills === true ? undefined : this.boardsOn();
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
     this.changedAt = this.deps.clock.now();
@@ -962,6 +967,7 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    if (this.board?.fills === true) this.boardsOn();
     this.fx.clear();
     this.inertUntil = 0;
     this.emit();
@@ -987,6 +993,7 @@ export class Store<G extends GameShape> {
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
     this.pushedAt = this.deps.clock.now();
+    if (this.board?.fills === true) return this.boardsOn();
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
     else {
@@ -1651,6 +1658,27 @@ export class Store<G extends GameShape> {
     this.asOne(() => this.begin(session, this.game.slice.init(), { board: { now, came: null, back } }));
   }
 
+  /**
+   * What the step asked for is seen done `after` ms from now: its mark fills, stands, and the next board opens. Regression
+   * (played by mouse, 2026-12-24): a board waited till Wren had walked home and its pay was told, and past the last one the
+   * title stood there with no mark ever full.
+   */
+  private marks(after: number | null): void {
+    if (after === null || this.board === null) return;
+    const { clock } = this.deps, { session } = this, pace = speedFactor[this.settings.speed], from = clock.now();
+    this.board = { ...this.board, fills: true };
+    clock.loop(() => {
+      if (this.board === null || this.session !== session) return false;
+      const gone = clock.now() - from;
+      if (gone >= (after + MARK_STANDS) * pace) return this.boardsOn(), false;
+      if (gone >= after * pace && this.board.now.done !== true) {
+        this.board = { ...this.board, now: { ...this.board.now, done: true } };
+        this.emit();
+      }
+      return true;
+    });
+  }
+
   /** After a try: the next board, the same one again where it went wrong, and past the last one where he came from. */
   private boardsOn(): void {
     const l = this.board;
@@ -1659,8 +1687,9 @@ export class Store<G extends GameShape> {
     this.writeDevice();
     // The replay's end, which `begin` calls for, finds the try read already.
     this.board = { now: l.now, came: null, back: l.back };
-    if (l.came === false) this.openBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
-    else if (l.now.at + 1 < l.now.of) this.openBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
+    const { at, of, wrong } = l.now;
+    if (l.came === false) this.openBoard({ at, of, wrong: wrong + 1 }, l.back);
+    else if (at + 1 < of) this.openBoard({ at: at + 1, of, wrong: 0 }, l.back);
     else this.leaveBoards();
   }
 

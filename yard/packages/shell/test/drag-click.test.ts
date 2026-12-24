@@ -90,10 +90,10 @@ describe("a card lifted a little and let go", () => {
   });
 
   // The owner, 2026-12-24 (brief 5.148): held by its foot a card lay over the table and was over nothing, and by its head it was over it at once.
-  it("is over what its own middle is over, wherever it was taken hold of, where a game says so", () => {
+  it("is over what its own middle is over, wherever it was taken hold of", () => {
     for (const by of [570, 720]) for (const [up, over] of [[150, null], [170, "stage"]] as const) {
       const store = new DragStore(), dropped: (string | null)[] = [];
-      startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", { x: 100, y: by }, "mouse") as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, middle: true, over: (_, y) => (y < 480 ? "stage" : null), onDrop: (_, to) => (dropped.push(to), "none"), store });
+      startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", { x: 100, y: by }, "mouse") as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, over: (_, y) => (y < 480 ? "stage" : null), onDrop: (_, to) => (dropped.push(to), "none"), store });
       win.dispatchEvent(Object.assign(pointer("pointermove", { x: 100, y: by - up }, "mouse"), { buttons: 1 }));
       expect(store.get()?.over, `held at ${by}, ${up} up`).toBe(over);
       win.dispatchEvent(pointerAt(600, "pointerup", { x: 100, y: by - up }, "mouse"));
@@ -232,12 +232,12 @@ describe("a card lifted off a board", () => {
 describe("a card taken up by a click", () => {
   const taken = (store: DragStore, onLost: () => void = () => undefined) => carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, onLost, store });
 
-  it("goes with the mouse with no button held, held where it was clicked, until it is laid down", () => {
+  it("goes with the mouse with no button held, from where it was clicked, until it is laid down", () => {
     const store = new DragStore();
     const stop = taken(store);
     expect(store.get()).toMatchObject({ uid: 7, x: 100, y: 600, grab: { x: 20, y: 40 }, carried: true });
     win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
-    expect(store.letGo(7), "what it is played from").toEqual({ x: 380, y: 260, w: 120, h: 170 });
+    expect(store.letGo(7), "what it is played from").toEqual({ x: 340, y: 215, w: 120, h: 170 });
     stop(false);
     expect([store.get(), store.getBack()]).toEqual([null, null]);
     win.dispatchEvent(pointer("pointermove", { x: 500, y: 300 }, "mouse"));
@@ -249,7 +249,7 @@ describe("a card taken up by a click", () => {
     const stop = carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, aims: true, over: (x) => (x > 300 ? "foe" : null), onLost: () => undefined, store });
     expect(store.get()).toMatchObject({ carried: true, aims: true, over: null });
     win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
-    expect(store.get()).toMatchObject({ x: 400, y: 300, over: "foe" });
+    expect(store.get()).toMatchObject({ x: 400, y: 300, grab: { x: 20, y: 40 }, over: "foe" });
     stop(true);
     expect([store.get(), store.getBack()]).toEqual([null, null]);
   });

@@ -703,8 +703,8 @@ export type FoeSign = {
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
     /**
-     * The Geode (2026-12-24): a hit of this card's does the shut stone no harm and knocks `n` ore out of it; this card has the
-     * last ore out, and it falls open; it has shut again, and holds `n`.
+     * The Geode (2026-12-24): a hit of this card's finds the stone shut and knocks `n` ore out of it, which takes `off` of its
+     * health; this card has the last ore out, and it falls open; it has shut again, and holds `n`.
      */
     | "knocks" | "empties" | "fills"
     /**
@@ -726,7 +726,7 @@ export type FoeSign = {
   readonly n?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
-  /** What came off the King's number (`chips`), and what it is with nothing off it (`chips`, `patched`, `gilds`). */
+  /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */
   readonly off?: number;
   readonly whole?: number;
 };

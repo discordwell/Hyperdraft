@@ -177,7 +177,7 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
-  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing". Its turns are then told from its first. With `from` beside it, a turn does bring it, but only as this says: "Only on Hard". */
   readonly when?: string;
   /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
   readonly health?: { readonly regular: string; readonly hard?: string };
@@ -378,6 +378,11 @@ export type Entries = {
   readonly pages: readonly PageEntry[];
   /** Addresses that lead to another entry, each with that entry's: a page of the game's own that an event or a stop tells. Whoever opens the first is shown the second. */
   readonly moved: Readonly<Partial<Record<Address, Address>>>;
+  /**
+   * What players of other games say for what this one calls otherwise, each word with the one it leads to as well: `{ mana: "energy" }`.
+   * Absent, the search has the roguelikes' (monster is foe, armor is block); with none in it, it takes every word for itself.
+   */
+  readonly same?: Readonly<Record<string, string>>;
   readonly asks: readonly Ask[];
   readonly plans: readonly Plan[];
   readonly mistakes: readonly Mistake[];
@@ -423,6 +428,18 @@ export function allEntries(e: Entries): AnyEntry[] {
   return [...as("u", e.pages), ...as("c", e.cards), ...as("d", e.decks), ...as("e", e.foes), ...as("r", e.relics), ...as("s", e.stops), ...as("v", e.events), ...as("t", e.words)] as AnyEntry[];
 }
 
+/** A hint as something to lead to: a way a run can go, or what one gets wrong at first. It is no entry, for it is about others; `to` is its place on the page of the hints. */
+export type HintAt = { readonly to: string; readonly head: string; readonly text: readonly Marked[]; readonly about: readonly Address[]; readonly pic?: Pic };
+
+/** The place of a hint on their page, by its head. */
+export const hintAt = (head: string): string => `/hints?hint=${slugged(head)}`;
+
+/** The hints of a wiki, in the order of their page. */
+export function hintsOf(e: Entries): HintAt[] {
+  const hint = (head: string, text: readonly Marked[], about: readonly Address[], pic?: Pic): HintAt => ({ to: hintAt(head), head, text, about: [...new Set([...about, ...text.flatMap(linksOf)])], ...(pic === undefined ? {} : { pic }) });
+  return [...e.plans.map((p) => hint(p.name, p.text, p.begins ?? [])), ...e.mistakes.map((m) => hint(m.head, [m.text], [], m.pic))];
+}
+
 /** An entry's part of a web address: `slag_ladle` is `slag-ladle`. */
 export const slugged = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -463,6 +480,7 @@ export function entryFaults(e: Entries): string[] {
     paths.set(path, x.to);
     if (x.it.name.trim() === "") out.push(`${x.to}: has no name`);
   }
+  for (const [w, to] of Object.entries(e.same ?? {})) if (![w, to].every((x) => /^[a-z]+$/.test(x))) out.push(`same: "${w}" to "${to}" is not one word for another, both in small letters`);
   const leads = (where: string, tos: readonly string[]): void => { for (const to of tos) if (!at.has(to)) out.push(`${where}: nothing stands at ${to}`); };
   const texts = (where: string, ...xs: readonly (Marked | undefined)[]): void => {
     for (const x of xs) {

@@ -202,6 +202,16 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const button = { matches: () => true, getAttribute: () => null, closest: () => null, disabled: false } as unknown as Element;
     expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
   });
+
+  it("shuts them on a tap on the control they are of, and presses it where it can be pressed", () => {
+    for (const refuses of [true, false]) {
+      const { doc, tips } = page();
+      const el = { isConnected: true, matches: () => true, disabled: refuses, getAttribute: () => null, hasAttribute: () => false, parentElement: null, closest: () => null } as unknown as HTMLElement;
+      tips.show(1, { title: "Ride on", line: "End your turn." }, el, true, el);
+      expect(tap(doc, (sel) => (sel === "[data-tip]" ? el : null)).defaultPrevented).toBe(refuses);
+      expect(open(tips)).toBeNull();
+    }
+  });
 });
 
 describe("a finger's second tap on a card of the hand whose words are open", () => {

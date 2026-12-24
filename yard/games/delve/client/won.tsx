@@ -1,12 +1,12 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
 // their places on the bar"): the gold springs out of the one who fell last (2026-12-24), the health and the ore
 // from their marks on her plate, and they fly to her plate, her purse and her tin a few at a time, and each count goes up as they land. The count said the sum already as the page
-// came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
+// came. Gold and ore come while the fight still stands (`usePay`), and on the page after it only where a press took that page first. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Beat, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -14,6 +14,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { metalInk } from "./bar.tsx";
 import { digBeats } from "./digon.tsx";
+import { BOSS_FALLS, FIGHT_WON } from "./foe-looks.ts";
 import { cameBack, useFilms } from "./lively.ts";
 import { OUT } from "./taken.tsx";
 import type { DelveObs, Gained, Model } from "./shape.tsx";
@@ -25,10 +26,16 @@ import { HERO, VALUE } from "./shape.tsx";
  */
 export const WON = { first: 260, kinds: 110, pieces: 45, ms: 460 } as const;
 /**
+ * What a fight pays comes in while the fight still stands and he who fell last lies there (2026-12-24, as asked: "the first
+ * press is taken as soon as the last blow has landed and the pay has flown"): from the chime on, or so long into a boss's fall,
+ * in the same, and all of it is in `by` after that, before the page turns (beats.tsx `HOLD`).
+ */
+export const PAYS = { kinds: 60, pieces: 40, ms: 440, by: 860, boss: 1500 } as const;
+/**
  * When the page's things come, in the same: each card offered is dealt so much after the one before it, and lies so long
  * after it was dealt; a keepsake as a card; then what stands under them, and the forge.
  */
-export const DEALT = { first: 560, apart: 120, ms: 300, skip: 1080, forge: 1160 } as const;
+export const DEALT = { first: 340, apart: 120, ms: 300, skip: 860, forge: 940 } as const;
 /** When her blow opens the rock behind the last foe (skin/theatre.tsx), in the same: as the page comes, and for a second choice on it. */
 export const BREAKS = { first: DEALT.first - 80, next: 110 } as const;
 /** A second choice on the same page, the card after a hard fight's keepsake, waits only for the page to turn: all of it comes so much sooner. */
@@ -40,6 +47,8 @@ const PARTS = { ms: 220, pieces: 30, by: OUT - 60 } as const;
 /** The most pieces one count comes in. */
 const MOST = 6;
 
+/** Where the one who fell last lies, in his fight (last-fell.tsx) and on the page after it (slabs.tsx `WonPlace`). */
+const FELL = "[data-fell]";
 /** Where a kind goes. */
 type Count = "health" | "gold" | `ore:${number}`;
 type Kind = { readonly to: Count; readonly n: number; /** Its mark on the page. */ readonly mark: string; /** It comes out of the one who fell last where he is seen, in every won fight (2026-12-24, as asked: "The gold comes out of whoever falls last ... one rule for the eye"). */ readonly his?: true };
@@ -68,13 +77,38 @@ function kindsOf(m: Won): readonly Kind[] {
 export type Piece = { readonly to: Count; readonly mark: string; readonly his: boolean; readonly n: number; readonly i: number; readonly of: number; readonly at: number; /** How long it flies. */ readonly ms: number };
 
 /** Every piece that comes in, ms at Normal. */
-const inPieces = (kinds: readonly Kind[]): readonly Piece[] =>
+const inPieces = (kinds: readonly Kind[], t: { readonly kinds: number; readonly pieces: number; readonly ms: number } = WON, first: number = WON.first): readonly Piece[] =>
   kinds.flatMap(({ to, n, mark, his = false }, k) => {
     const of = Math.min(MOST, n);
-    return Array.from({ length: of }, (_, i) => ({ to, mark, his, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces, ms: WON.ms }));
+    return Array.from({ length: of }, (_, i) => ({ to, mark, his, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: first + k * t.kinds + i * t.pieces, ms: t.ms }));
   });
 
-export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m));
+/** What has come in while its fight still stood: the page after it brings only the health. */
+const paid = new WeakSet<Gained>();
+export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m).filter((k) => k.to === "health" || m.gained == null || !paid.has(m.gained)));
+
+/** The ore a metal's count holds dashed until its fight is won. */
+const dugMark = (metal: number): string => `[data-ore="${metal}"] [data-dug]`;
+/** What a fight pays as it is won, `from` ms after the cue that wins it: the gold and the ore the map pays come out of him who fell last, what she dug from where her belt has it dashed. */
+export function payOf(gained: Gained | null, pays: DelveObs["paid"], from: number): readonly Piece[] {
+  if (gained === null) return [];
+  const kinds: Kind[] = [
+    ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: FELL, his: true } as const] : []),
+    ...oreWon(gained, pays ?? null).flatMap((x): Kind[] => [
+      ...(x.n > x.paid ? [{ to: `ore:${x.metal}`, n: x.n - x.paid, mark: dugMark(x.metal) } as const] : []),
+      ...(x.paid > 0 ? [{ to: `ore:${x.metal}`, n: x.paid, mark: FELL, his: true } as const] : []),
+    ]),
+  ];
+  const last = PAYS.ms + (MOST - 1) * PAYS.pieces;
+  return inPieces(kinds, { ...PAYS, kinds: Math.min(PAYS.kinds, (PAYS.by - last) / Math.max(1, kinds.length - 1)) }, from);
+}
+/** How long after a cue's beats begin the pay comes out of him who falls last, ms; null for a cue that wins nothing. */
+export function paysAfter(beats: readonly Beat[]): number | null {
+  const won = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own" && (b.move === FIGHT_WON || b.move === BOSS_FALLS));
+  return won === undefined ? null : won.move === BOSS_FALLS ? PAYS.boss : (won.n ?? 0);
+}
+/** Each piece of it is heard as it lands, a little higher each time, from the step's own replay. */
+export const paySounds = (pieces: readonly Piece[]): readonly Beat[] => pieces.map((p) => ({ beat: "sound", sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, after: p.at + p.ms }));
 
 /** The gold of a tin dug out at the flattened cottage (place-times.ts), once the page after it stands: it comes in as a won fight's. */
 const inTin = (m: Model): number => (m.dug === "tin" ? ((m.shown ?? m.obs)?.event?.gave.reduce((n, g) => (g.k === "gold" ? n + g.n : n), 0) ?? 0) : 0);
@@ -164,8 +198,6 @@ const came = new WeakSet<Gained>();
 type Place = { readonly x: number; readonly y: number; readonly size: number };
 type Air = { readonly host: HTMLElement; readonly all: readonly { readonly p: Piece; readonly from: Place; readonly to: Place; readonly into: Element }[] };
 
-/** Where the one who fell last lies on the page (slabs.tsx `WonPlace`). */
-const FELL = "[data-fell]";
 const glyphIn = (sel: string): Element | null => document.querySelector(`${sel} [data-glyph]`) ?? document.querySelector(sel);
 /** Where what is won goes, to where it is kept (as asked, 2026-12-23: "gold into the purse, ore into the tin"): health to the number on her plate. */
 const placeOf = (to: Count): Element | null => document.querySelector(to === "gold" ? "[data-purse]" : to === "health" ? `[data-value-of="${valueField.hp(HERO)}"]` : "[data-tin-of-ore]");
@@ -204,6 +236,47 @@ function Flies(props: Air["all"][number] & { readonly pace: number; readonly ove
       <Glyph name={glyph} size={from.size} />
     </span>
   );
+}
+
+/** Each of the pieces from its mark on the page to where what it brings is kept, as both are now; one that comes `his` is out of him who fell last. */
+function launch(out: readonly Piece[]): Air | null {
+  const host = document.querySelector<HTMLElement>('[data-region="app"]');
+  if (host === null) return null;
+  const b = host.getBoundingClientRect(), k = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
+  const at = (el: Element): Place => {
+    const r = el.getBoundingClientRect();
+    return { x: (r.left + r.width / 2 - b.left) / k, y: (r.top + r.height / 2 - b.top) / k, size: r.height / k };
+  };
+  const all = out.flatMap((p) => {
+    const mark = (p.his ? glyphIn(FELL) : null) ?? glyphIn(p.mark), into = placeOf(p.to);
+    if (mark === null || into === null) return [];
+    const from = at(mark), to = at(into);
+    return [{ p, from, to: { ...to, size: Math.min(from.size, to.size) }, into }];
+  });
+  return { host, all };
+}
+const flown = (air: Air | null, out: readonly Piece[], pace: number, lands: (p: Piece) => void): ReactNode => {
+  const flying = air?.all.filter((x) => out.includes(x.p)) ?? [];
+  return air === null || flying.length === 0 ? null : createPortal(flying.map((x) => <Flies key={`${x.p.to}${x.p.mark}${x.p.i}`} {...x} pace={pace} over={() => lands(x.p)} />), air.host);
+};
+
+/** What her belt has of the pay of the fight that is being won, in the replay that wins it: `had`, how much of a count has landed; `dug`, how much of it was dashed there; null before it comes and in every other. */
+export type Paying = { readonly had: (to: Count) => number; readonly dug: (metal: number) => number; readonly metals: readonly number[]; readonly air: ReactNode };
+export function usePay(model: Model): Paying | null {
+  const store = useStore(), lively = useFilms(), pace = speedFactor[useSnap().shell.settings.speed], latest = useRef(model);
+  const [on, setOn] = useState<{ readonly of: Gained; readonly all: readonly Piece[]; readonly out: readonly Piece[]; readonly air: Air | null } | null>(null);
+  latest.current = model;
+  useEffect(() => !lively ? undefined : store.replayer.subscribe((d) => {
+    const from = d.snap ? null : paysAfter(d.beats), { gained = null, obs, shown } = latest.current;
+    if (from === null || gained === null || paid.has(gained) || obs?.inner.screen.view !== "reward" || shown?.inner.screen.view !== "encounter") return;
+    const all = payOf(gained, obs.paid ?? null, from), air = launch(all);
+    paid.add(gained);
+    setOn({ of: gained, all, out: air?.all.map((x) => x.p) ?? [], air });
+  }), [store, lively]);
+  const lands = useCallback((p: Piece) => setOn((x) => (x === null ? null : { ...x, out: x.out.filter((y) => y !== p) })), []);
+  if (on === null || on.of !== model.gained || model.shown?.inner.screen.view !== "encounter") return null;
+  const landed = on.all.filter((p) => !on.out.includes(p)), sum = (of: (p: Piece) => boolean): number => landed.reduce((n, p) => (of(p) ? n + p.n : n), 0);
+  return { had: (to) => sum((p) => p.to === to), dug: (metal) => sum((p) => p.mark === dugMark(metal)), metals: [...new Set(landed.flatMap((p) => (p.to.startsWith("ore:") ? [Number(p.to.slice(4))] : [])))], air: flown(on.air, on.out, pace, lands) };
 }
 
 /** The ore a dig on has just broken loose, until it lands in her tin. */
@@ -248,27 +321,15 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
   useLayoutEffect(() => {
     if (out.length === 0) return;
     if (gained !== null) came.add(gained);
-    const host = document.querySelector<HTMLElement>('[data-region="app"]');
-    const b = host?.getBoundingClientRect(), k = host === null || host.offsetWidth === 0 ? 1 : b!.width / host.offsetWidth;
-    const at = (el: Element): Place => {
-      const r = el.getBoundingClientRect();
-      return { x: (r.left + r.width / 2 - b!.left) / k, y: (r.top + r.height / 2 - b!.top) / k, size: r.height / k };
-    };
-    const all = out.flatMap((p) => {
-      const mark = (p.his ? glyphIn(FELL) : null) ?? glyphIn(p.mark), into = placeOf(p.to);
-      if (mark === null || into === null) return [];
-      const from = at(mark), to = at(into);
-      return [{ p, from, to: { ...to, size: Math.min(from.size, to.size) }, into }];
-    });
+    const from = launch(out);
     // A count with no place, or no mark on the page, has come already.
-    setOut(all.map((x) => x.p));
-    if (host !== null) setAir({ host, all });
+    setOut(from?.all.map((x) => x.p) ?? []);
+    if (from !== null) setAir(from);
   }, [had]);
   const dug = useDugOre(model);
-  const flying = air?.all.filter((x) => out.includes(x.p)) ?? [];
   return {
     short: (to) => out.reduce((n, p) => (p.to === to ? n + p.n : n), dug?.to === to ? dug.n : 0),
-    air: air === null || flying.length === 0 ? null : createPortal(flying.map((x) => <Flies key={`${x.p.mark}${x.p.i}`} {...x} pace={pace} over={() => lands(x.p)} />), air.host),
+    air: flown(air, out, pace, lands),
   };
 }
 

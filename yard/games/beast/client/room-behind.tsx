@@ -23,6 +23,7 @@ import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
 import { rodsOf, thingFigure } from "./shape.tsx";
+import { OVER_THE_ROOM } from "./slice.tsx";
 import { tapeScene } from "./rewind.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
@@ -49,11 +50,11 @@ const BLUR = 3, COMES = 600;
  */
 const MELTS = 96;
 
-/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
+/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room, nor on a page of no fight's. */
 export function wonModel(m: Model): Model | null {
   const { won } = m;
   const at = pageObs(m)?.screen;
-  return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
+  return won == null || won.view === null || at === undefined || !OVER_THE_ROOM.has(at.view) || (at.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
 /** Whether this is the first page after a fight just won, its pay still being told; not where he came back to it by UNDO. */

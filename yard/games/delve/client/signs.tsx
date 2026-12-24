@@ -251,7 +251,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The part of its hit that is lost at a notch, struck through (2026-12-24, as asked).
   closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
   // The Geode (2026-12-24, as asked: a hit on the shut stone "shows its harm struck through in rose, as everywhere, and beside
-  // it the ore it knocks out"), and the card that has the last ore out: "she sees WHERE in her row it opens".
+  // it the ore it knocks out"; what that ore takes of its health is counted on its bar), and the card that has the last ore out: "she sees WHERE in her row it opens".
   knocks: { as: "tag", glyph: "ore-out", title: "Knocks ore out", rank: 70, good: true, blow: true },
   empties: { as: "tag", glyph: "stone-open", title: "It opens here", rank: 72, good: true },
   fills: { as: "ground", glyph: "ore", title: "It is full again", rank: 12 },
@@ -369,10 +369,10 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
   gives: (foe) => `Each light ${foe} has is yours again, lit.`,
 };
 /** Of what is said once for all of it (`counted`), where the log has a line for each. */
-const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
+const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number, off: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
   chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
-  knocks: (foe, n) => `Does ${foe} no harm while it is shut, and knocks ${n} ore out of it.`,
+  knocks: (foe, n, off) => `${foe} is shut, so this only knocks ${n} ore out of it. That takes ${n * off} of its health.`,
   closes: (foe, n) => `${foe} closes at a notch: ${n} of it is lost.`,
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
@@ -384,7 +384,7 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
   signs.map((s) => ({
     glyph: lookOf(s).glyph,
     title: lookOf(s).title,
-    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
+    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
     ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 

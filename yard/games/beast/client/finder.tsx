@@ -122,6 +122,8 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
   );
 }
 
+/** Marks the deck's count, whatever it says now: what he gets flies to it (stop-moves.ts `deckCounted`). */
+export const DECK_COUNT = "data-deck-count";
 /** What his deck comes to with what is pointed at. */
 type DeckThen = { readonly from: number; readonly to: string };
 
@@ -144,7 +146,7 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
         {spine(-1, 2, PALETTE.door)}
         <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} style={{ fill: PALETTE.glass, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
-      <span style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
+      <span {...{ [DECK_COUNT]: "" }} style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
         {props.then === undefined ? (
           <>
             <Glyph name="deck" size={(props.px ?? 19) - 1} />

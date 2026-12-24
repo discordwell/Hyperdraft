@@ -20,6 +20,7 @@ import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
@@ -107,6 +108,14 @@ export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
 
 /**
+ * Whether the end he pressed has been paid for: its first blow has landed on him, and the number that said so goes with it
+ * (as asked, 2026-12-24). Regression (filmed that day): "-5 HEALTH" stood on under END TURN for half a second after it had
+ * come off him, through the walk home and into his next hand. A blow that answers a card of his ends no turn.
+ */
+export const endPaid = (m: Pick<Model, "obs" | "shown" | "told">): boolean =>
+  (m.told?.struck?.length ?? 0) > 0 && m.shown !== null && encounterOf(m.shown)?.turn !== encounterOf(m.obs)?.turn;
+
+/**
  * The cage's view as the page shows it: the turn's while a fight waits on the player, else the observation's own
  * (`screen.mech.cage`), so a page between turns (a pending choice, a save, a step being replayed) still draws its cage.
  */
@@ -167,6 +176,17 @@ export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): His
   const uid = him.uid as unknown as number;
   return m.told?.struck?.includes(thingFigure(uid)) === true || standOf(m, uid) !== "loose" ? null : "sunk";
 }
+/**
+ * How high whoever strikes and the Grey Man's dark lie over the cage (1), what stands in it (2) and what hangs on it (up
+ * to 3). His dark always lies over whoever strikes. In his first blow, which is over in a moment, it takes the tags with
+ * it; where it stays for a turn they are lit, for he reads them (as asked, 2026-12-23), and nobody is seen to pass them.
+ */
+export const overCage = (lamps: HisLamps | null): { readonly striker: number; readonly dark: number } => {
+  const stays = lamps === "sunk" || lamps === "out";
+  return { striker: stays ? 1 : 4, dark: lamps === "lays" ? 4 : 1 };
+};
+/** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go (as asked, 2026-12-23). */
+export const signGoes = (m: Pick<Model, "obs" | "shown" | "view" | "told">, figure: FigureId): Readonly<Record<string, string>> => (hisLamps(m) === "out" ? {} : { [ATTR.stepsWith]: figure });
 /** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
 export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
 
@@ -243,7 +263,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const inCage = inTheCage(m, uid);
   if (uid >= COMING_UID) return "coming";
-  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && !carriedOff(m)) || ownKey(m)?.out === false) ? "cage" : "shut";
+  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && !carriedOff(m)) || ownKey(m)?.out === false || inForGood(m) === "still") ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
 
@@ -277,6 +297,12 @@ export function furnaceNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): {
   const he = risen(m), is = he === null ? cagedOf(m).find((c) => c.enemy === RISEN.fire)?.enemy : standing(m).find((e) => (e.uid as unknown as number) === he)?.enemy;
   return is !== RISEN.fire ? null : { of: he };
 }
+
+/**
+ * The seven locks of SCP-2317's chains as the Doorman is shut in with it for good (`inForGood`): they spring open on that
+ * cage's rail while it is `still`, and go with his cell once it is `over` (chained.tsx). Null at any other time.
+ */
+export const sprungNow = (m: Pick<Model, "obs" | "shown" | "view">): "still" | "over" | null => (cagedOf(m).some((c) => c.enemy === RISEN.chains) ? inForGood(m) : null);
 
 /** Whether the gate's fight stands in the yard, where the door of SCP-3125's room is (room-door.ts), and not in that room. */
 const inTheYard = (o: BeastObs): boolean => ["one", "two", "door", "left"].includes(cageOf(o)?.gate?.stage ?? "");
@@ -334,6 +360,19 @@ export const offFilm = (m: Pick<Model, "obs" | "shown" | "view" | "told">): bool
 export const fightWon = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => lastShut(m) !== null || (wonByThisStep(m) && m.told?.won === true);
 /** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
 export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
+
+/**
+ * The Doorman's second form shut in by the step being told (unlocks.ts `HIS_STILL`): it is `still`, with him in the cage
+ * where the door shut on him, until whoever is loose runs or the door of SCP-3125's room is there; then it is `over`, and
+ * his cell is carried off. Null at any other time.
+ */
+export function inForGood(m: Pick<Model, "obs" | "shown" | "view">): "still" | "over" | null {
+  const enc = encounterOf(pageObs(m)), caged = cagedOf(m);
+  if (!caged.some((c) => isRisen(c.enemy) && !(enc?.caged ?? []).some((x) => (x.uid as unknown as number) === c.uid))) return null;
+  const there = standing(m).map((e) => e.uid);
+  const ran = enc!.enemies.some((e) => !staysIn(e.enemy as string) && !there.includes(e.uid) && !caged.some((c) => c.uid === (e.uid as unknown as number)));
+  return ran || stood(m, BOSSES_LATER.enemies.door) !== null ? "over" : "still";
+}
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
@@ -627,7 +666,9 @@ export function cellBox(props: { readonly stands: readonly Stand[]; readonly ene
   // One thing: as before, a little wider than it reaches. A cell of more: round all of them, one cell (`cellGroups`).
   const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
   const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
-  const x = (from + to) / 2;
+  // SCP-1471, carried off as tall as it stood, stands in its cell as in the cage: a bar between its eyes, none over them (2026-12-24).
+  const aside = props.stands.length === 1 && props.enemies[0] !== "" && sizeOf(props.enemies[0]!, props.g).lies?.whole === true ? (1 - CAGE_BODY) / 2 : 0;
+  const x = (from + to) / 2 + aside * w;
   return { x: x - w / 2, y: first.feet.y - h, w, h };
 }
 
@@ -1063,6 +1104,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const l = stand === null || ends === null ? stand : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
+    if (l !== null && inForGood(m) === "over") return { ...l, stood: (lay({ ...m, view: null }, box) as FightLayout).cage };
     const own = ownKey(m);
     if (l !== null && own?.out === false) {
       if (!own.loose) return { ...l, stood: l.cage };
@@ -1326,7 +1368,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    const shutLast = lastShut(m), unseen = offFilm(m) ? cagedOf(m).filter((c) => c.enemy === SCP_1471).map((c) => thingFigure(c.uid)) : [];
+    // The Doorman's own last door is as dark as a boss's, and nobody in the room stirs, but for what he fought by: that goes
+    // with him (SCP-2317 back down, the fire in his furnace out).
+    const ends = [...(it === null ? [] : [it.it.id, it.hand.id]), ...(fire === null ? [] : ["burning"])];
+    const hisLast = inForGood(m) === "still", shutLast = hisLast ? "boss" : lastShut(m);
+    // SCP-1471 is not there while his camera is off (filming.tsx).
+    const unseen = offFilm(m) ? cagedOf(m).filter((c) => c.enemy === SCP_1471).map((c) => thingFigure(c.uid)) : [];
     // He keeps doing it until the page that stands over this picture has come (room-behind.tsx): his act is over a frame
     // before. Regression (filmed 2026-12-23): in that frame his arm fell, and rose again as the page came.
     const won = m.told?.won === true ? wonAct(lastDoor(o), m.obs) : null;
@@ -1337,7 +1384,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(it === null ? {} : { chains: it.chains }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(it === null ? {} : { chains: it.chains }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

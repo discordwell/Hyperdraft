@@ -5,11 +5,14 @@
 // last.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
+import { ENTRIES } from "../src/wiki/entries.ts";
+import { entryPages, forgetPages, setFramed, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -310,5 +313,55 @@ describe("the map's key, direction, plot and a game's own marks (asks G2-map-key
     const mark = tagsWith(html, { "data-under-of": "c" })[0]!;
     expect(mark).toContain(`left:${at.x - g.stop}px`);
     expect(html).toContain("Harder: 3 ore");
+  });
+});
+
+// The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included": a stop that
+// says what it is, a boss at the end of the act, an event a rider or a relic has revealed.
+describe("the way from the map to the wiki", () => {
+  const foe = (id: string, name: string, role: string) => ({ id, name, act: 1, role, health: { regular: "20" }, rule: "", fights: [] });
+  const fight = (id: string, name: string, kind: string, foes: readonly string[], more: object = {}) => ({ id, name, act: 1, kind, rows: foes.map((f) => ({ foe: f, regular: { turns: [] } })), ...more });
+  const E = {
+    ...noEntries({ id: "x", title: "X" }),
+    foes: [foe("clerk", "Clerk", "helper"), foe("mayor", "The Mayor", "boss"), foe("mayor_2", "The Mayor", "boss"), foe("rat", "Rat", "plain"), { ...foe("ghost", "Ghost", "boss"), waits: { unsaid: true, act: 3 } }],
+    fights: [fight("a1_mayor", "Town Hall", "boss", ["clerk", "mayor"]), fight("a1_mayor_2", "Town Hall", "boss", ["mayor_2"]), fight("a1_rats", "Rats", "plain", ["rat", "rat"]), fight("a1_toll", "The Toll", "plain", ["rat"], { event: "toll" }), fight("a3_ghost", "Nobody", "boss", ["ghost"])],
+    events: [{ id: "well", name: "The Dry Well", kind: "unknown" }, { id: "toll", name: "Pay Here", kind: "unknown" }],
+    relics: [{ id: "spade", name: "Old Spade", text: "Digs." }],
+    stops: [{ id: "fight", name: "Fight", line: "A fight." }, { id: "hard-fight", name: "Hard fight", line: "A harder one." }, { id: "unknown", name: "Unknown", line: "You see when you get there." }],
+  } as unknown as Entries;
+  const pages = entryPages(E, { act: 1, met: new Set() });
+  const to = (stop: object, word = "") => stopPage({ kind: "", ...stop }, word, pages);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    forgetPages();
+  });
+
+  it("leads from a stop to what the map says stands there, else to its kind", () => {
+    expect(to({ kind: "fight" }, "Fight")).toBe("s:fight");
+    // The game's id for the kind is another than the entries': its word finds it.
+    expect(to({ kind: "elite" }, "Hard fight")).toBe("s:hard-fight");
+    // Two ways one boss fights have his one name: the fight tells them apart, and whoever leads it is not who stands first.
+    expect(to({ kind: "last", name: "Town Hall", case: "a1_mayor" }, "Boss")).toBe("e:mayor");
+    expect(to({ kind: "last", name: "Town Hall", case: "a1_mayor_2" }, "Boss")).toBe("e:mayor_2");
+    expect(to({ kind: "last", name: "The Mayor" }, "Boss")).toBeNull();
+    // What a rider or a relic has shown of an unknown stop: an event, a fight, a fight that is told as an event.
+    expect(to({ kind: "unknown", name: "The Dry Well" }, "Unknown")).toBe("v:well");
+    expect(to({ kind: "unknown", name: "Rats" }, "Unknown")).toBe("e:rat");
+    expect(to({ kind: "unknown", name: "The Toll" }, "Unknown")).toBe("v:toll");
+    // One that says nothing leads to all that can stand there; and nobody is told of one the wiki says nothing of yet.
+    expect(to({ kind: "unknown" }, "Unknown")).toBe("s:unknown");
+    expect(to({ kind: "last", name: "Nobody", case: "a3_ghost" }, "Boss")).toBeNull();
+  });
+
+  it("has the way on the map's stops and on whatever else says such a name", async () => {
+    vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(E)));
+    setFramed(true);
+    await ENTRIES.want();
+    const map: MapFacts = { ...MAP, stops: [...MAP.stops.slice(0, 2), { id: "c", kind: "elite", been: "passed", name: "The Dry Well" }, { id: "d", kind: "unknown", lifted: { says: "Gone." } }, { id: "boss", kind: "boss", name: "Town Hall", case: "a1_mayor" }], kinds: { ...MAP.kinds, unknown: "Unknown" } };
+    const { store, keys } = opened();
+    const html = render(store, createElement(RunMap, { map, open: { a: keys[0]! }, w: 800, h: 600 }));
+    expect(Object.fromEntries(map.stops.map((s) => [s.id, /data-thing="([^"]*)"/.exec(tagsWith(html, { "data-stop": s.id })[0]!)?.[1]]))).toEqual({ a: "s:fight", b: "s:fight", c: "v:well", d: "s:unknown", boss: "e:mayor" });
+    expect(["Old Spade", "the dry well", "Rats", "The Mayor", "Go on"].map(thingPageNamed)).toEqual(["r:spade", "v:well", "e:rat", null, null]);
   });
 });
