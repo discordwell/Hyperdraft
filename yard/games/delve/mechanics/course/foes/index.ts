@@ -441,7 +441,8 @@ export const FOE_RULES: FoeRules = {
     const a = asked(es, stateOf(s), foe);
     const struck = a === null ? undefined : struckInWork(a.x);
     const own: SizedAttack | null = struck !== undefined && struck.move === a?.x.move ? { amount: struck.amount, times: struck.times, landed: true } : (a?.foe.blow?.(a.x, as) ?? null);
-    const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
+    const words = a?.foe.over?.(a.x) === true && !as.flags.includes("reach") ? [...as.flags.filter((f) => f !== "batter"), "reach"] : as.flags;
+    const flags = a?.foe.past?.(a.x) === true ? words : withBehind(es, words);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
   bleeds: (es, _s, foe, n) => losesOf(es, foe, n),

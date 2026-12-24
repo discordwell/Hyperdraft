@@ -183,6 +183,8 @@ export type Foe = {
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
   /** The blow of its move goes past walls by its own rule now, so no part of it comes from behind her (course/behind.ts). */
   readonly past?: (x: FoeCtx) => boolean;
+  /** The blow of its move goes past every wall by its own rule now, whatever its move says: it carries the word of one that reaches past them. */
+  readonly over?: (x: FoeCtx) => boolean;
   /** The light of hers it is to put out as its turn comes, before its blow: that lands in the light there is then (2026-12-24). */
   readonly snuffs?: (x: FoeCtx) => Built | undefined;
   /** Its turn has come: its question before its move, or in place of it (true). */
