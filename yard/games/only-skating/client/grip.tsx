@@ -9,7 +9,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
-import { UndoPaper, WOULD_LINE, useThing } from "./cost.tsx";
+import { UndoPaper, WOULD_LINE } from "./cost.tsx";
 import { written } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
 import { Num, UNSURE } from "./num.tsx";
