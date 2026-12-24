@@ -19,7 +19,10 @@ from pathlib import Path
 from src.wiki.schema import WikiCard, WikiPayload
 
 STEPS = json.loads((Path(__file__).parent / "steps.json").read_text(encoding="utf-8"))
-"""By game, for each line of `Hints.play`: whether it is about the turn, what is hard or the run, its heading, its cards."""
+"""By game, for each line of `Hints.play`: whether it is one of the numbered steps ("turn") or what is hard, its heading, and what
+stands beside it: cards by name, and signs as they are written in a text (`{sun}`)."""
+QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
+"""What every player asks of every game, with other words for it, and by game the chapter of its manual that answers it, or the question of its manual that is the same."""
 
 _NAMED = re.compile(r"\[([^\[\]]+)\]")
 _SIGN = re.compile(r"(\{[^{}]*\}|\[[^\[\]]*\])")  # `{coin}`, and in Clankers `[blade 3]`
@@ -108,9 +111,11 @@ def _signs(paragraphs: list[str]) -> list[dict]:
                 name, more = name.split(", ", 1)
                 line = f"{more[0].upper()}{more[1:]} {line}".strip()
             if name := name.strip(" ,;."):
-                of = "" if line else of.split(". ")[-1]
-                line = line or of
-                out.append({"sign": sign.strip(), "name": name[0].upper() + name[1:], "line": line[:1].upper() + line[1:]})
+                name, under = name[0].upper() + name[1:], of.split(". ")[-1]
+                if under == "And":  # "And: {signpost}You say where" goes on with what stood before it
+                    under = out[-1]["under"]
+                line = line or (f"{under}: {name[0].lower()}{name[1:]}" if under else name)
+                out.append({"sign": sign.strip(), "name": name, "line": line[0].upper() + line[1:], "under": under or "On the table"})
     return out
 
 
@@ -129,10 +134,19 @@ def _kinds(game: str, line: str) -> list[str]:
     return [first, *rest] if game == "hearthstone" else [first]  # a Beast is a Minion too
 
 
+def _worth(cost: str) -> int | None:
+    """A cost in signs or words as one number, which the list of cards is sorted by: `{2}{W}{R/G}` is 4 and "1 wood, 2 stone" 3."""
+    if cost.isdigit():
+        return None
+    signs = re.findall(r"\{([^{}]+)\}", cost)
+    return sum(int(s) if s.isdigit() else s != "X" for s in signs) if signs else sum(map(int, re.findall(r"\d+", cost)))
+
+
 def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
     own = f"c:{slug(c.face.name)}"
     text = mark(c.rules_text, own)
-    tier = {**({"cost": c.face.cost} if c.face.cost else {}), "text": [{"text": text}] if text else []}
+    worth = _worth(c.face.cost) if c.face.cost else None
+    tier = {**({"cost": c.face.cost} if c.face.cost else {}), **({"worth": worth} if worth is not None else {}), "text": [{"text": text}] if text else []}
     return {
         "id": slug(c.face.name), "name": c.face.name, "kind": c.face.type_line, "tiers": [tier], "does": kinds,
         **({"group": slug(c.group)} if c.group else {}),
@@ -143,10 +157,45 @@ def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
     }
 
 
+def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mark) -> list[dict]:
+    """The small questions: the manual's own, each in its chapter; what everybody asks of every game (`questions.json`); and
+    the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
+    out = [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
+           for s in wiki.manual for i, q in enumerate(s.questions)]
+    said = {p["id"]: p["text"] for p in pages}
+    for id, ask in QUESTIONS["asks"].items():
+        by = QUESTIONS["games"][wiki.game][id]
+        if isinstance(by, str):  # its manual asks that already, in its own words
+            next(a for a in out if a["q"] == by)["also"] = [ask["q"], *ask["also"]]
+            continue
+        page, *lines = by
+        out.append({"id": id, "on": f"u:{page}", "q": ask["q"], "a": " ".join(said[page][i] for i in lines), "also": ask["also"]})
+    if not (hints := wiki.hints):
+        return out
+    stems = lambda text: {w[:5] for w in re.findall(r"[a-z]{4,}", _NAMED.sub("", text).lower())}
+    about = {id: stems(" ".join(text)) for id, text in said.items() if id != "signs"}
+    often = Counter(w for words in about.values() for w in words)
+
+    def nearest(text: str) -> str:
+        """The chapter that shares the most telling words with a text."""
+        return "u:" + max(about, key=lambda id: sum(1 / often[w] for w in stems(text) & about[id]))
+
+    win = f"u:{QUESTIONS['games'][wiki.game]['win'][0]}"
+    for i, way in enumerate(hints.ways):
+        side, _, what = way.name.rpartition(": ")  # "Guards: many small monsters"
+        out.append({"id": f"way-{i + 1}", "on": win, "q": f"A way to win{f' as the {side.lower()}' if side else ''}: {what[0].lower()}{what[1:]}", "a": mark(" ".join(way.lines[:2])),
+                    "also": ["a plan to win a match", "strategy", "plan", *(f"how do I play {n}" for n in way.cards[:1])]})
+    for i, (wrong, instead) in enumerate(map(first_sentence, hints.mistakes)):
+        named = next((cards[n] for n in _NAMED.findall(wrong) if n in cards), None)
+        out.append({"id": f"wrong-{i + 1}", "on": named or nearest(f"{wrong} {instead}"), "q": f"{_NAMED.sub(r'\1', wrong).rstrip('.')}?", "a": mark(instead),
+                    "also": ["mistake", "tip", "hint", "advice", "beginner"]})
+    return out
+
+
 def _shelf(e: dict) -> dict:
     """The picture over the tab of each section: what the section is about, and no picture twice."""
     shown = lambda parts: [to for part in parts for to in part]
-    turn = shown(s.get("shows", []) for s in e["how"].get("turn", []))
+    turn = [p for p in shown(s.get("shows", []) for s in e["how"].get("turn", [])) if not p.startswith("glyph:")]
     ways = shown(p.get("begins", []) for p in e["plans"])
     first = {"how": turn, "cards": ways, "decks": [d["pic"] for d in e["decks"] if "pic" in d],
              "words": [f"glyph:{s['sign']}" for s in e["signs"]], "hints": shown(p.get("begins", []) for p in e["plans"][1:])}
@@ -166,16 +215,16 @@ def entries(wiki: WikiPayload) -> dict:
             if others := [to(n) for n in way.cards if n != name]:
                 goes.setdefault(name, []).append({"head": way.name, "with": others[:5]})
     lines = {d.name: d.line for d in wiki.decks}
-    pages = [s for s in wiki.manual if s.paragraphs or s.questions]
-    steps: dict[str, list[dict]] = {"turn": [], "hard": [], "run": []}
+    pages = [{"id": slug(s.id), "name": s.heading, "text": [mark(p) for p in s.paragraphs]} for s in wiki.manual if s.paragraphs or s.questions]
+    steps: dict[str, list[dict]] = {"turn": [], "hard": []}
     for (part, head, shows), line in zip(STEPS[wiki.game], hints.play if hints else []):
-        steps[part].append({"head": head, "text": mark(line), **({"shows": [to(n) for n in shows]} if shows else {})})
+        steps[part].append({"head": head, "text": mark(line), "shows": [f"glyph:{n}" if n[0] in "{[" else to(n) for n in shows]})
     mistakes = [first_sentence(m) for m in hints.mistakes] if hints else []
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
         "say": {"examples": [*(w.cards[0] for w in (hints.ways[:1] if hints else []) if w.cards), *(g.term for g in wiki.glossary[:1]),
-                             *(q.ask for s in pages[:1] for q in s.questions[:1])]},
+                             *(q.ask for s in wiki.manual[:1] for q in s.questions[:1])]},
         "how": {k: v for k, v in steps.items() if v or k == "turn"},
         "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line)) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
@@ -186,9 +235,7 @@ def entries(wiki: WikiPayload) -> dict:
         "words": [{"id": slug(g.term), "name": g.term, "short": mark(g.sentence, f"t:{slug(g.term)}"),
                    **({"first": i + 1} if i < FIRST else {}), **({"sign": g.icon} if g.icon else {})} for i, g in enumerate(wiki.glossary)],
         "signs": [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)],
-        "pages": [{"id": slug(s.id), "name": s.heading, "text": [mark(p) for p in s.paragraphs]} for s in pages],
-        "asks": [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
-                 for s in pages for i, q in enumerate(s.questions)],
+        "pages": pages, "asks": _asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark),
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
         "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],
@@ -200,7 +247,8 @@ def faults(e: dict) -> list[str]:
     """What stands there twice or leads nowhere. The whole list is `entryFaults`; this is what a change to a game can break."""
     ids = Counter(f"{k}:{x['id']}" for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in e[part])
     lost = {a for a in re.findall(r"\[\[([a-z]:[^|\]]+)\|", json.dumps(e, ensure_ascii=False)) if a not in ids}
-    lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if a not in ids}
+    lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if not a.startswith("glyph:") and a not in ids}
+    lost |= {a["on"] for a in e["asks"] if a["on"] not in ids}
     lost |= {f"c:{c['id']}" for d in e["decks"] for c in d["cards"] if f"c:{c['id']}" not in ids}
     return [*(f"{c['name']}: a number without a name, or a name without one" for c in e["cards"]
               if any(not str(v).strip() for s in c.get("stats", []) for v in s.values())),

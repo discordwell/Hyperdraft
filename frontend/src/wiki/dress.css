@@ -1,0 +1,47 @@
+/*
+ * The card games' dress for the wiki's frame: the frame's own properties out of the colours a game's panels have (`--t-*`),
+ * our card, and the form for a phone held upright. It comes after the frame's sheet and only where the wiki is.
+ */
+.wk {
+  --w-leaf: var(--t-panel); --w-deep: var(--t-ground); --w-raise: color-mix(in srgb, var(--t-panel-ink) 9%, var(--t-panel)); --w-line: color-mix(in srgb, var(--t-panel-ink) 24%, var(--t-panel));
+  --w-ink: var(--t-panel-ink); --w-ink-2: color-mix(in srgb, var(--t-panel-ink) 76%, var(--t-panel));
+  --w-paper: color-mix(in srgb, var(--t-panel) 55%, #fff); --w-paper-ink: var(--t-panel-ink); --w-paper-2: color-mix(in srgb, var(--t-panel-ink) 15%, var(--t-panel));
+  --w-hot: var(--t-accent); --w-hot-ink: var(--t-accent-ink); --w-bad: var(--t-accent); --w-badge: var(--t-accent); --w-badge-ink: var(--t-accent-ink); --w-link: var(--t-accent);
+  --w-veil: var(--t-ground); --w-shade: rgb(0 0 0 / .4); --w-faint: color-mix(in srgb, var(--t-panel-ink) 7%, transparent);
+  --w-head: var(--t-display); --w-head-weight: 700; --w-head-case: none; --w-head-space: 0; --w-body: var(--t-font); --w-body-weight: 400;
+}
+.wk-rail { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
+
+.gw-pic { display: block; }
+.gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
+.gw-art { flex: 1 1 0; min-height: 16%; position: relative; overflow: hidden; }
+.gw-art > * { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.gw-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.gw-plate { flex: none; padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(9 * var(--u)); line-height: 1.24; }
+.gw-card[data-bare] .gw-plate { padding: 5px 7px 6px; }
+.wk-root .gw-plate h5 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font: 700 calc(16.5 * var(--u))/1.12 var(--w-head); }
+.wk-root .gw-card[data-bare] h5 { font-size: 14px; }
+.wk-root .gw-plate p { margin: calc(3 * var(--u)) 0 0; font: inherit; color: inherit; }
+.gw-cost { flex: none; }
+.gw-uses { margin: calc(4 * var(--u)) 0; font-size: 1.1em; }
+.gw-plate [data-wk-to] { font-weight: 700; }
+.wk-root .gw-stats { display: flex; flex-wrap: wrap; gap: 0 calc(10 * var(--u)); }
+
+.gw-sign { display: inline-flex; align-items: center; font-size: 24px; line-height: 1; }
+/* A step's card is as high as its panel, whatever the game's cards are. */
+.wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
+.wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
+
+/* A phone held upright: the rail lies along the foot, and a page is as wide as the phone. `--rail`, `--hole` and the place of the way back are `FOOT` in room.ts. */
+[data-tall] .wk-root { --rail: 66px; }
+[data-tall] .wk-rail { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: var(--rail); flex-direction: row; align-items: center; padding: 0; box-shadow: 0 -1px 0 var(--w-line); }
+[data-tall] .wk-back { flex: none; width: 45px; height: 100%; margin: 0; padding: 4px 0 0 9px; }
+[data-tall] .wk-hole { width: 27px; height: var(--hole) !important; }
+[data-tall] .wk-lab { display: none; }
+[data-tall] .wk-tabs { flex-direction: row; justify-content: space-around; align-items: end; height: 100%; padding: 0 2px 4px; }
+[data-tall] .wk-tab { min-width: 50px; }
+[data-tall] .wk-line { left: 0; }
+[data-tall] .wk-leaf { left: 0; bottom: var(--rail); }
+[data-tall] .wk-root :is(.wk-steps, .wk-firsts, .wk-hards) { grid-template-columns: minmax(0, 1fr); }
+[data-tall] .wk-root .wk-hits { columns: 1; }
+[data-tall] .wk-root .wk-found, [data-tall] .wk-root .wk-found.wk-wide { left: 0; bottom: var(--rail); }

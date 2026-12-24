@@ -39,6 +39,16 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     assert 2 <= len({kind for c in made["cards"] for kind in c["does"]}) <= 14  # they stand as buttons in one row
 
 
+def test_the_hints_are_found_as_questions_and_a_cost_in_signs_has_a_number():
+    made = json.loads(get_entries("mtg").body)
+    asks = {a["q"]: a for a in made["asks"]}
+    assert "mulligan" in asks["How does a match begin?"]["also"] and "draw 7 new ones" in asks["How does a match begin?"]["a"]
+    assert asks["Spending Get Lost on the first small creature?"]["on"] == "c:get-lost"
+    cards = {c["name"]: c["tiers"][0] for c in made["cards"]}
+    assert cards["Shock"]["worth"] == 1 and "worth" not in cards["Mountain"]
+    assert entries._worth("{X}{R/G}{2}") == 3 and entries._worth("1 wood, 2 stone") == 3 and entries._worth("4") is None
+
+
 def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
     made = json.loads(get_entries("cats").body)
     couch = next(p for p in made["plans"] if p["name"] == "Take the couch and keep it")["text"][0]
@@ -49,5 +59,5 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
 
 def test_the_chapter_of_signs_is_a_list_of_signs():
     signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
-    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage"}
-    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "At a creature"}
+    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage", "under": "On the table"}
+    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "At a creature: its health", "under": "At a creature"}

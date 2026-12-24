@@ -39,7 +39,19 @@ frontend/dist
 # checkout still puts them in the context; the run log service alone comes in.
 roguelike/*
 !roguelike/_runlog
-yard
+yard/*
+!yard/packages
+yard/packages/*
+!yard/packages/shell
+yard/packages/shell/*
+!yard/packages/shell/src
+yard/packages/shell/src/*
+!yard/packages/shell/src/wiki
+!yard/packages/shell/src/page.ts
+!yard/packages/shell/src/layout
+!yard/packages/wiki
+yard/packages/wiki/*
+!yard/packages/wiki/src
 docs/yard
 # (kept for a context made from a working tree)
 yard/**/node_modules

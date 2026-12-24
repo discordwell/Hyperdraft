@@ -9,6 +9,7 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    dedupe: ['react', 'react-dom'], // the wiki's frame lies in `yard/`, above this folder, and has no React of its own
   },
   test: {
     environment: 'happy-dom',
