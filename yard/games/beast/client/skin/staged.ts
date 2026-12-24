@@ -857,7 +857,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   },
   // Low in the hall: a long snout out between the bars, and the rope that has it.
   got_your_nose: {
-    kind: "hall", eye: { from: [-1.5, 0.05, 3.3], to: [-0.56, 0.05, 0.5], sees: 26 }, middle: [0.54, 0.58], burst: [0.4, 0.24],
+    kind: "hall", eye: { from: [-1.5, 0.05, 3.3], to: [-0.6, -0.08, 0.5], sees: 21 }, middle: [0.55, 0.54], burst: [0.4, 0.24],
     others: [{ who: "enemy/beast_scp_939", at: [0, 0.2, 0], tall: 1.4, turn: [0.8] }],
     things: [
       { name: "noose", at: [-0.52, -0.15, 0.78], turn: [-0.35, 0.35] },
@@ -872,9 +872,9 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   },
   // A side of the cage that turns about its middle: what stands on the one side of it goes in as what is on the other comes out.
   switcheroo: {
-    kind: "bars", tone: 2, eye: { from: [0, 0.75, 3.2], to: [0, 0.1, 0], sees: 26 }, middle: [0.45, 0.42], floor: 0.5,
-    others: [{ who: "enemy/beast_a2_scp_049", at: [-0.36, 0.02, 0.24], tall: 0.95, turn: [0.6] }, { who: "enemy/beast_a2_scp_3199", at: [0.45, 0.1, -0.2], tall: 1.1, turn: [0.5] }],
+    kind: "bars", tone: 2, eye: { from: [0, 0.38, 3.2], to: [0, 0.02, 0], sees: 26 }, middle: [0.45, 0.4], floor: 0.6,
+    others: [{ who: "enemy/beast_a2_scp_049", at: [-0.36, 0.02, 0.24], tall: 0.95, turn: [0.6] }, { who: "enemy/beast_a2_scp_3199", at: [0.45, 0.06, -0.2], tall: 1.1, turn: [0.5] }],
     things: [{ name: "turn_gate", at: [0, 0.12, 0] }],
-    marks: [["arrow", 0.2, 0.82, 0.24, 3.3], ["arrow", 0.8, 0.3, 0.24]],
+    marks: [["arrow", 0.19, 0.8, 0.24, 3.3], ["arrow", 0.81, 0.32, 0.24]],
   },
 };
