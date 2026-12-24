@@ -9,6 +9,7 @@ import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
 import { metByBlock, stands } from "./bill.ts";
+import type { Left } from "./costs.ts";
 import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
 
@@ -134,3 +135,10 @@ export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number)
 }
 /** What stands over the sum: the number on the splash. */
 export const sumTitle = (e: Pick<End, "after" | "gains" | "own">): string => (e.gains !== undefined ? `You get ${e.gains} back` : e.after === null ? `You take ${e.own ?? 0} or more` : e.after.takes === 0 ? "You take nothing" : `You take ${e.after.takes}`);
+
+/**
+ * What a foe's words say of his bar where RIDE ON has scraped it: LAND's strip under a bar says whose it is, and that end is
+ * across the page. Regression (2026-12-24, somebody new, by thumb): with nothing on the line a bar went from 20 to 15, and he
+ * read it as the 5 that foe would heal.
+ */
+export const barLine = (left: Left | null): string => (left?.rides !== true || (left.leaves >= left.hp && !left.falls) ? "" : left.falls ? " Riding on puts this one out of the fight." : ` Riding on leaves ${left.leaves} of it.`);

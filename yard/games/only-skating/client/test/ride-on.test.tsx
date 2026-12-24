@@ -28,15 +28,15 @@ import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../..
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
-import type { SeenPart } from "../costs.ts";
+import type { Left, SeenPart } from "../costs.ts";
 import { costsOf, isAll, leftsOf } from "../costs.ts";
 import { PartSign } from "../cost.tsx";
 import { COSTS } from "../skin/palette.ts";
 import { endsOn } from "../fight.tsx";
-import { encounterOf, intentOf } from "../table.tsx";
+import { encounterOf, foePlate, intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
-import type { End, Shape } from "../shape.tsx";
+import type { End, Shape, SkateObs } from "../shape.tsx";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -91,6 +91,10 @@ describe("what RIDE ON does to them", () => {
       expect(after).toBeLessThan(hp);
       expect(lefts.get(him.uid as number)).toMatchObject({ leaves: after, falls: after === 0 });
       expect([...lefts.keys()]).toEqual([him.uid]);
+      // A bar has no sign of whose doing it is: his own words say that it is hers who rides on, and nothing of LAND's, which stands under it.
+      const o = observe(game, s) as SkateObs, enc = encounterOf(o)!, words = (left: Left | null): string => foePlate(enc.enemies.find((e) => e.uid === him.uid)!, enc, null, null, o.gods, [], false, undefined, left).tip!;
+      expect(words(lefts.get(him.uid as number)!)).toContain(after === 0 ? "Riding on puts this one out of the fight." : `Health ${hp} of ${him.maxHp}. Riding on leaves ${after} of it.`);
+      expect(words(leftsOf(turn, null, null, foes).get(him.uid as number)!)).not.toContain("Riding on");
     }
   });
 });

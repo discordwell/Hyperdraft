@@ -475,7 +475,7 @@ export function PhoneFight(props: Props) {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
         if (f === undefined) return null;
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid));
+        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null);
         const owed = debtOn(mech, uid), over = asksOver(uid);
         const end = lands.get(uid);
         const dropRect = foeDropRect(f);

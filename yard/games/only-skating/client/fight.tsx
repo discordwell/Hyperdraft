@@ -883,7 +883,7 @@ export function Fight(props: Props) {
       {foes.map((e, nth) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, false, costs.blows.get(uid));
+        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, false, costs.blows.get(uid), lefts.get(uid) ?? null);
         const end = lands.get(uid);
         const dropRect = foeDropRect(f);
         // A card picked up marks every foe it can be played on, and each one's tooltip says the press plays it there

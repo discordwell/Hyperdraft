@@ -177,7 +177,7 @@ function comesOf(e: Pick<EndNumbers, "after" | "gains">, bill: Bill | null, hp: 
  * Regression (2026-12-24, somebody who added up nineteen turns): of three Pressed Men each was marked as fallen, and nobody
  * could tell which two of them one landing fells; and a line of 32 felled a Crawler of 36 with nothing at him to say why.
  */
-export type Left = { readonly hp: number; readonly max: number; readonly leaves: number; /** He is out of the fight with it. */ readonly falls: boolean; /** The health he gets back up with. */ readonly up: number | null; readonly signs: readonly string[]; /** The how manieth of them it reaches, where it is the end she points at. */ readonly nth: number; /** The card looked at makes it so. */ readonly would: boolean };
+export type Left = { readonly hp: number; readonly max: number; readonly leaves: number; /** He is out of the fight with it. */ readonly falls: boolean; /** The health he gets back up with. */ readonly up: number | null; readonly signs: readonly string[]; /** The how manieth of them it reaches, where it is the end she points at. */ readonly nth: number; /** The card looked at makes it so. */ readonly would: boolean; /** It is RIDE ON that does it: his bar has no sign for that, and his words say it (bill-words.ts `barLine`). */ readonly rides?: boolean };
 
 /** What does it to him, as a picture: the place's own thing for what its rule does, the debt for one who came for it and is paid, and for her blow that he goes down. */
 type Hand = TookBy | "blow" | typeof UNSURE | undefined;
@@ -194,7 +194,7 @@ function leftOf(e: End, foe: { readonly uid: number; readonly hp: number; readon
   const others = sure || e.wins || e.foe !== foe.uid ? [] : e.took.filter((x) => x !== t && outOf(x)).map((x) => x.by);
   // What the place does comes after her blow.
   const over = (e.over ?? []).findIndex((x) => x.uid === foe.uid), nth = !sure ? 0 : over < 0 ? (e.over?.length ?? 0) : over;
-  return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls, up, signs: signsOf({ falls, up }, t.by, others, thing), nth, would: false };
+  return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls, up, signs: signsOf({ falls, up }, t.by, others, thing), nth, would: false, rides: e.kind === "ride" };
 }
 
 /** What a card itself does to one of them, as it is played (Stomp lands the line there and then); null where it does nothing to him, or nobody can know. */
@@ -222,7 +222,7 @@ export function leftsOf(turn: LineTurn | null, would: Would | null, asked: strin
     if (would === null) return now === null ? [] : [[f.uid, now]];
     // With no line up, nor by the card, it is the ride that does something to him.
     const rides = landsThen.length > 0 ? null : endWith(would, END.ride), left = rides?.left[f.uid];
-    if (rides !== null && typeof left === "number") return ((falls, by) => [[f.uid, { hp: f.hp, max: f.max, leaves: left, falls, up: null, signs: signsOf({ falls, up: null }, by, [], thing), nth: 0, would: now?.leaves !== left }]])(rides.out[f.uid] === true, rides.by[f.uid]);
+    if (rides !== null && typeof left === "number") return ((falls, by) => [[f.uid, { hp: f.hp, max: f.max, leaves: left, falls, up: null, signs: signsOf({ falls, up: null }, by, [], thing), nth: 0, would: now?.leaves !== left, rides: true }]])(rides.out[f.uid] === true, rides.by[f.uid]);
     const then = endWith(would, `endTurn:land:${f.uid}`);
     if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, signs: [signOf(landsThen.map((x) => (x === UNSURE ? x : x.by[f.uid]))[0], thing)], nth: 0, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];

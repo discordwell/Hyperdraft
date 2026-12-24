@@ -242,7 +242,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Every strip is as wide as the widest of them can be with what stands before its word (`landLook`); where four stand on a phone the price goes without its plaster for the flag. Each foe's bar shows what the landing on him scrapes off, and
   who falls has his scraped to its end with the sign of it on it, and one more beside that for each other foe the same landing takes.
 - While she points at a landing or at RIDE ON the bars speak of that one alone, in the same way. A landing goes over them in the order it comes to them: the
-  number of its blow lies faint on each. Who keeps his red is not touched.
+  number of its blow lies faint on each. Who keeps his red is not touched. With no line to land the bars at rest speak of RIDE ON, and his words say that it is riding on.
 - The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
   who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
