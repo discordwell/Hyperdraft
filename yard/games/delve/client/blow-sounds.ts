@@ -25,6 +25,7 @@ import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
+import { DIGS as BADGER_DIGS, FALL as BADGER_FALL } from "./skin/badger-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
@@ -138,6 +139,20 @@ const TOR_FALLS: readonly Ask[] = [
   ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7 }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7 }),
   ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
 ];
+/**
+ * The Badger's, as skin/badger-falls.ts draws it: the blow that ends him and his snarl as he goes up on his hind legs, the
+ * ground that gives under them, his weight in the bottom of the hole, the earth that comes down on him lump by lump, his
+ * claws in it three times as when he digs in, each lower and fainter, and one lump more when he is still.
+ */
+const BADGER_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.snarl", { after: 60, rate: 0.7, gain: 4 }), ask("course.broke", { after: BADGER_FALL.opens, rate: 0.7, gain: -4 }),
+  ask("course.toppled", { after: BADGER_FALL.lands - 40, rate: 0.7 }), ask("blow.deep", { after: BADGER_FALL.lands, rate: 0.7 }),
+  ...[0, 1, 2, 3].map((n) => ask("course.stood", { after: Math.round(BADGER_FALL.first + (n * (BADGER_FALL.last - BADGER_FALL.first)) / 3), rate: 0.9 - 0.08 * n, gain: -5 - n })),
+  ...BADGER_DIGS.map((after, n) => ask("move.dig", { after, rate: 1.05 - 0.16 * n, gain: -5 - 3 * n })),
+  ask("move.pebble", { after: BADGER_FALL.last + 90, rate: 0.8, gain: -2 }),
+];
+/** The bosses whose fall is heard as their own, by their content ids. */
+const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_badger: BADGER_FALLS };
 
 /** Gold on gold as it flies up to him, each piece a little higher than the last. */
 const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
@@ -252,7 +267,8 @@ function fires(sound: DelveSound, { step, last }: NonNullable<Heard["run"]>): re
 export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
-  if (own?.move === BOSS_FALLS && !h.off && h.foe(own.who) === "delve_tor") return TOR_FALLS;
+  const falls = own?.move === BOSS_FALLS && !h.off ? OWN_FALLS[h.foe(own.who) ?? ""] : undefined;
+  if (falls !== undefined) return falls;
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
