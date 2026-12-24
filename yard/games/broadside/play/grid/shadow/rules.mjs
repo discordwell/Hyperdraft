@@ -7,7 +7,7 @@ import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { most } from './later.mjs'
 import { PARTS_OF, besideFoe, fits, goesOf, guards, homes, hullOf, inTube, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, shipOf, shutBy, sid, stopper, target, wards, ways, worksOn } from './ships.mjs'
-import { also, cone, open as unsealed, sealed, them, turned, veiled, whole } from './duel.mjs'
+import { also, cone, open as unsealed, overs, sealed, them, turned, veiled, whole } from './duel.mjs'
 import { captain } from '../players/captain.mjs' // ./captain.mjs is the dull one
 
 export { goesOf, gripped, turned, veiled, whole }
@@ -336,13 +336,13 @@ function greatOf(s, a, his) {
   return {
     id: his ? 'him' : 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, ...(s.parts.includes('bulkheads') && { most: PARTS.bulkheads.most }) /* the most one turn can cost it */, shields: { bow: 0, port: 0, starboard: 0, stern: 0 }, armor: armorOf(s, a, his ? 'him' : 'me'), then: { at: then.at, face: then.face, cells: B.cells(then).map((c) => [...c]) },
     parts: (s.chair ? s.parts.map((id, bay) => ({ id, bay })) /* all of his: The Other One has what she left lying, and of eight parts his box named six (23 December) */ : stood(s.parts, s.sits) /* the places are hers: read for him they gave him her parts (a player who won act 1, 2026-12-23) */).map((q) => (PARTS[q.id].bay === undefined ? q : { ...q, works: worksOn(s, q.id) })) /* works: the bay it works on, where that is one */, speed: s.speed,
-    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still, grip: to.grip, drawn: draws(a.after).me }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] /* nobody goes on: at the rim there is no next space */ : cellsIn(course(heaved(s, a, his ? 'him' : 'me')).swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
+    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still, grip: to.grip, drawn: draws(a.after).me, ...(s.him && { other: lies(s, a) }) }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] /* nobody goes on: at the rim there is no next space */ : ((l) => (s.captain?.end && rule(s).pulls ? overs(l, B.cells(then)) : l))(cellsIn(course(heaved(s, a, his ? 'him' : 'me')).swept)), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
     bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), ...holds(s, a, c, b, his, ways) })), tube: tubeOf(s, a, his, ways),
     guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
   }
 }
 /** Where he lies after this turn. */
-const lies = (s, a) => ({ x: a.after.him.x + a.dx, y: a.after.him.y + a.dy, face: a.after.him.face, still: a.after.him.still, grip: a.after.him.grip, drawn: draws(a.after).him })
+const lies = (s, a) => ({ x: a.after.him.x + a.dx, y: a.after.him.y + a.dy, face: a.after.him.face, still: a.after.him.still, grip: a.after.him.grip, drawn: draws(a.after).him, other: { x: a.after.x + a.dx, y: a.after.y + a.dy } })
 /** How far a refitted Grapple draws each of them in the turn after this one, before anybody goes: { me: [dx, dy], him }. */
 function draws(after) {
   const none = { me: [0, 0], him: [0, 0] }; if (!after.him || (!(gripped(after.him) && after.ships.some((p) => p.draws)) && !(gripped(after) && after.him.ships.some((p) => p.draws)))) return none

@@ -12,7 +12,7 @@ import { onecable } from './onecable.mjs'
  *  went(s, was, by)       he has made one space (by 0) or a swing (by -1, 1) and lay on the cells `was` before. After every space, not once a turn.
  *  struck(s, side, n)     so much in all has reached that side of him this turn by now, armor counted in: 'port', 'starboard', 'bow', 'stern'.
  *  moved(s)               both have gone, the bays have not opened yet.
- *  pulls(s, at, his)      [dx, dy]: so far the rule moves a great ship that lies at `at` { x, y, face } when a turn ends. his: true or false, he or she; null: a torpedo at `at` { x, y }. For what is told of the
+ *  pulls(s, at, his, was) [dx, dy]: so far the rule moves a great ship that lies at `at` { x, y, face } when a turn ends. was: where it lay as that turn began, and `was.other` where the other one did, if that is known. his: true or false, he or she; null: a torpedo at `at` { x, y }. For what is told of the
  *                         turn after this one and for whoever thinks ahead, from either chair (`s.chair` 1: he is `s` itself). It changes nothing.
  *  tells(s)               what the page is to know of it: plain JSON, `see().him.end`, with the id of the rule.
  *  What a rule keeps lies in `bound` of a great ship, his or hers, plain JSON that is never written into, only put there anew: { go: no more spaces a turn than this, by: [the ways it can swing],
