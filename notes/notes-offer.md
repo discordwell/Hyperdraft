@@ -99,3 +99,13 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 3. Every box of a hunt (not the hunters' own rule, not Dazzle: signs has those): a check prints those over two sentences or 25 words for the saves in ~/play/ends; shorten or say why not. Pictures: ~/play/stranger2/s088, s089, s091. Land in pieces, after the arms and the plus.
 - The check: client/test/boxes.test.tsx (every `data-tip` of the drawn page over all hunts, orders given; `BOXES=<folder>` prints the list for saves; on w1 the saves lie in ~/ends-offer). First list 22:21: followers 3 to 5 sentences, kin 3 to 6, the hunter's strikes read out as "(light; Through)", its life with its growth (signs takes that away), Ink 32 words, Math 27.
 - Form decided: ORDER of what happens. Follower with orders: "Strikes Thread for 2 and takes 1 back. Then its Sting takes 2, and it sinks." Kin: "It blocks Rockfish, takes 2 and lives, then strikes you for 2." + one more sentence at most. Strike: title "Strike 4"; "It goes through Bosun: his toughness, 3, and 1 more come off, and 0 reaches you." Card's own words only for one that waits.
+
+## 20. YOU WIN's price and END TURN's order (00:48, landed 01:10, 28a7b89adf)
+- YOU WIN shows Maren's arm and what the turn still costs, nothing where it is free. END TURN's box has the order of a turn. Mistake: the board line was written before the push had gone through; since then the push gates the line.
+
+## 21. The map from every page (ADDENDUM-231, 01:35, 6b4ca820d2), and the corner (ADDENDUM-234/236)
+- First at the foot of Maren's line with keys of my own; since the shell has the corner (738f0ce38e) it is `views.corner` = `RunCorner` (client/corner.tsx): the shell's DeckButton, MapButton and SettingsButton in our drawing, and our seahorse for RULES (it opens RULES at the word it stirs for, which the shell's RulesButton cannot). `views.full` gives both drawers the whole page. Our own D and M, our own cross and the CSS over the shell's drawer are gone.
+- The open sign is a cross. The map opened over THE GANG takes its place (the shell has one drawer), so the same press then leads to the page and not back to THE GANG.
+- Places: `cornerRoom` in client/frame.ts, one for every page. The hunter lies lower for it by `low` (client/board/measure.ts), a boss more; those that strike at the front are lowered with him, the first most.
+- Cards that may stay home come out of the sign at the top right now, for that is where her cards are.
+- Tests: client/test/corner.test.tsx (each kind of page, desk and phone), client/test/corner.browser.ts (the same by hand in a browser, and the browser's word on a name found twice).

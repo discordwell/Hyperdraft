@@ -374,3 +374,6 @@
 01:24 ADDENDUM-234 (yardkit: the corner top right, deck, map, wiki, menu; views.corner, calls, full) given to offer; its first form dbc619f546 lands at once.
 01:42 LINK 63 6b4ca820d2 named: the map and the gang from every page. Suite of 61: 2,567/1, the one was a test on the old full floor (mended 70610dca61).
 01:58 ADDENDUM-235 players on 8b10f7706, same strong player, Hard, 20 starts: starter alone wins 0, cards by chance 2, cards chosen 9. The deck matters; nothing to change.
+02:08 LINK 64 c5365b9512 named: the Bull Sea Lion, the ink's price. By mouse: his jaws over the card he will take read at once, the card he holds hangs at his mouth. Gloves cost 1.4 health (two strikes a turn, one ink's two ghosts stopped both); three strikes from turn 3, 17.4 now (d9252a71b8), next link.
+02:08 signs (a1fe182a511b6c81e) dropped from the watch: its last command's answer never came back to it (as with fallen); all its work is on pelagic/screen, the sheet of signs stands as RULES' SIGNS drawer.
+02:15 LINK 65 16d02b9511 named (Gloves 17.4). The Man o' War seen in the lane's page (~/play/bosses-new/pics/war-2.jpg): one animal with three hanging parts, each with its strike and health; superb.
