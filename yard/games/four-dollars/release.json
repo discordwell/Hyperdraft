@@ -1,14 +1,14 @@
 {
- "commit": "26423465b2e3f11bb149ff237c38e7d9e8be32bc",
+ "commit": "9178095831a61abe9a2437045e07940116e7d6df",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T08:16:42Z",
+ "moved": "2026-12-24T08:33:10Z",
  "news": {
-  "said": "Five fights get their own rooms",
-  "at": "2026-12-24T08:16:42Z"
+  "said": "The stair up to the El",
+  "at": "2026-12-24T08:33:10Z"
  }
 }
