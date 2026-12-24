@@ -51,3 +51,11 @@ test('the first shot does not stop a Slow Torpedo, a gun\'s no more than a Gunsh
   }
   const s = Object.assign(match(), { aim: 1, still: 2 }), p = slow(s, s, 3, 0); load(s, 'gun', 4); const one = end(s), two = end({ ...one.state, waits: 0 }); assert.equal(left(one.state, p), hull - 1); assert.ok(!one.events.some((e) => e.t === 'hit' && e.to === 'me')); assert.equal(two.events.find((e) => e.t === 'hit' && e.to === 'me')?.n, hits)
 })
+
+test('a Lead Flight hits 1 harder for every other ship of its side that is on the same foe, wherever on him that one lies, hers and his; what he could do next turn counts them too, and a Grapple that hangs there is no ship', () => {
+  const PLACES = [[4, 0], [0, 2], [-4, 0], [1, -2]], fleet = (his, others) => { const s = match([0, 16]), [own, at] = his ? [s.him, s] : [s, s.him], lead = out(s, own, 'lead', at, [0, -2], { on: 'him', keep: [0, -2] }); for (const [card, where] of others) out(s, own, card, at, where, { on: 'him', keep: where, load: 0 }); return { s, lead } }
+  const hits = (his, ...others) => { const { s, lead } = fleet(his, others), { events, tells } = end(s), [e] = events.filter((q) => q.t === 'work' && q.how === 'hit' && q.id === lead); if (!his) assert.equal(tells.ships.find((p) => p.id === lead).work.reduce((n, w) => n + w.n, 0), e.n, 'as it is shown'); return e.n }
+  for (const his of [false, true]) { for (const at of PLACES) assert.equal(hits(his, ['bombers', at]), CARDS.lead.hits + 1, `${his ? 'his' : 'hers'}, at ${at}`); assert.equal(hits(his, ...PLACES.map((at) => ['bombers', at])), CARDS.lead.hits + 4); assert.equal(hits(his, ['bombers', [0, 4]]), CARDS.lead.hits); assert.equal(hits(his, ['claw', [0, 2]]), CARDS.lead.hits) }
+  // three of his that carry nothing lie at her bow, at her stern and at her other side: next turn his Lead Flight does more for each of them
+  const { s } = fleet(true, PLACES.slice(0, 3).map((at) => ['bombers', at])), next = end(s), { most } = next.tells.later, { events } = end(press(next.state, 'his:')), came = events.filter((e) => e.t === 'hit' && e.to === 'me').reduce((n, e) => n + e.dmg, 0); assert.ok(came > 0); assert.ok(most >= came, `told ${most}, came ${came}`)
+})

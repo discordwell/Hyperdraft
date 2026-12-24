@@ -226,7 +226,7 @@ export const PROOFS: Proofs = {
     },
   },
   "lead-counts-idle": {
-    says: "yes", shows: "a Lead Flight at his middle bay alone, and with empty Bombers, a Repair Ship and a Corvette that rests beside it",
+    says: "yes", shows: "a Lead Flight at his middle bay alone, and with empty Bombers, a Repair Ship and a Corvette that rests beside it, and with one of them at his bow",
     run: () => {
       const lead = (...others: readonly (readonly [string, object])[]) => { const s = match(); const p = atHim(s, "lead", MIDDLE); others.forEach(([card, more], i) => atHim(s, card, [i ? 1 : -1, -2], more)); const r = turn(s); expect(r.acts.filter((e) => e.t === "work" && e.how === "hit")).toHaveLength(1); return works(r, p, "hit")[0]!.n; };
       const one = num("lead", "hits");
@@ -235,6 +235,9 @@ export const PROOFS: Proofs = {
       expect(lead(["tender", {}])).toBe(one + 1);
       expect(lead(["corvette", { rests: 1 }])).toBe(one + 1);
       expect(lead(["bombers", { load: 0 }], ["corvette", { rests: 1 }])).toBe(one + 2);
+      const far = match(), p = atHim(far, "lead", MIDDLE);
+      atHim(far, "bombers", [4, 0], { load: 0 });
+      expect(works(turn(far), p, "hit")[0]!.n).toBe(one + 1);
     },
   },
   "guard-before-armor": {

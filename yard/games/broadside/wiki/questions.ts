@@ -162,7 +162,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "drones-places", q: "Do Drones take up two of my five places?", a: "Yes. Each of the two flights takes a place. With only one place free they wait in their bay until there are two.", also: ["do Drones count as one ship or two", "can I launch Drones with four ships out", "why won't my Drones leave the bay"] },
   ],
   "c:lead": [
-    { id: "lead-counts-idle", q: "Does a ship that does no damage count for Lead Flight?", a: `Yes. It counts every other ship of yours there, whether that one hits or not. Empty ${card("bombers")}, a ${card("tender")} or a ship that rests add 1 each.`, also: ["do empty Bombers count for Lead Flight", "does a Repair Ship help Lead Flight", "does a resting ship still add to Lead Flight"] },
+    { id: "lead-counts-idle", q: "Does a ship that does no damage count for Lead Flight?", a: `Yes. It counts every other ship of yours on the same foe, wherever on him that one lies, whether it hits or not. Empty ${card("bombers")}, a ${card("tender")} or a ship that rests add 1 each.`, also: ["do empty Bombers count for Lead Flight", "does a Repair Ship help Lead Flight", "does a resting ship still add to Lead Flight"] },
   ],
   "c:guard": [
     { id: "guard-before-armor", q: "Is my Guard Flight used up by a small hit that armor would have stopped anyway?", a: "Yes. It stops the first hit of the turn before any armor counts, even a hit of 1. You do not choose which hit that is.", also: ["does Guard Flight stop the hit before armor", "can I choose which hit Guard Flight stops", "does a 1 damage hit waste my Guard Flight"] },

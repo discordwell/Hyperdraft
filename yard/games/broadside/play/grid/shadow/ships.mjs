@@ -316,7 +316,7 @@ export function fights(s, i) {
   // hits
   doIt(both(() => mine().flatMap((p) => {
     const K = CARDS[p.card], m = mark(s, p); if (!K.hits || !m || (K.loads && p.load <= 0)) return []
-    const beside = (q) => q !== p && (m.id === 'him' ? partOf(s.him, q.x, q.y) === m.at : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) { p.load--; if (K.away) p.away = 1 }
+    const beside = (q) => q !== p && (m.id === 'him' ? q.card !== 'claw' && partOf(s.him, q.x, q.y) !== null /* wherever at him it lies */ : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) { p.load--; if (K.away) p.away = 1 }
     return [() => {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n, how: 'hit' })
