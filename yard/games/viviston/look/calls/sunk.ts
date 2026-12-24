@@ -12,7 +12,7 @@ const PAID = { wide: 74, high: 32, at: [[656, 349, 0], [735, 349, 4], [662, 316,
 /** The frame of a cubicle of hers, cut out of the sheet with those that are still shut: left, top, width, height there. */
 const FRAME = { picture: 'bays-sperm-closed', cut: [5, 27, 225, 216], wide: 158 } as const;
 /** What drifts about her when she lies as a wreck does: where in the picture, from the middle of the page over her back, how large, how fast it turns. */
-const ADRIFT = [[[0, 30, 130, 100], -560, 250, 0.9, 0.2], [[134, 20, 120, 90], -380, 330, 0.8, -0.16], [[262, 16, 120, 100], 330, 300, 0.95, 0.13], [[400, 18, 125, 90], 520, 230, 0.85, -0.22], [[250, 140, 110, 80], -90, 316, 0.7, 0.1]] as const;
+const ADRIFT = [[[0, 30, 130, 100], -312, 268, 0.9, 0.2], [[134, 20, 120, 90], -142, 322, 0.8, -0.16], [[262, 16, 120, 100], 330, 300, 0.95, 0.13], [[400, 18, 125, 90], 520, 230, 0.85, -0.22], [[250, 140, 110, 80], 88, 316, 0.7, 0.1]] as const;
 const seat = ({ mid: [x, y], unit }: Pick<Lay, 'mid' | 'unit'>): readonly [number, number, number, number, number] => { const k = LIST.k * unit, [l, t, w, h] = LIST.hole; return [x + (l - LIST.w / 2) * k, y + (t - LIST.h / 2) * k, w * k, h * k, 0]; };
 const DESK = { mid: [1112, 206], unit: 1 } as const, PHONE = { mid: [584, 96], unit: 0.44 } as const;
 export const sunk: Call = {
