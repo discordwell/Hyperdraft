@@ -161,7 +161,8 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       draws: quiet({ wind: 640, draw: { reach: -0.08, rear: 0.06 }, hit: { reach: -0.1, rear: 0.07 }, poses: ["rest", "rest"] }),
       dart: point({ wind: 200, wait: 260, go: 40, stop: 160, stay: 0, back: 160, step: 0.5, draw: { reach: -0.1 }, hit: { reach: 0.06 }, poses: ["rest", "dart"], at: 0.55, force: 0.9, flies: "dart" }),
       rolls: rush({ wind: 420, wait: 60, go: 460, stop: 200, stay: 200, back: 800, step: 1.2, draw: { rot: -0.2, about: 1 }, hit: { sy: 0.9, sx: 1.05 }, poses: ["shut", "shut"], rolls: 1, mark: "press", at: 0.6, force: 1 }),
-      shut: quiet({ wind: 300, poses: ["shut", "shut"] }),
+      // From behind the lid: out through the gap, one after another, and the shell only knocks.
+      shut: point({ wind: 260, wait: 120, go: 60, stop: 70, stay: 0, back: 160, step: 0, draw: { sy: 0.97, sx: 1.02 }, hit: { x: 0.02, shake: 0.012 }, poses: ["shut", "shut"], at: 0.5, force: 0.5, flies: "dart", from: [0.62, 0.2] }),
       out: quiet({ wind: 460, poses: ["shut", "rest"], draw: { shake: 0.01 }, hit: { reach: 0.06 } }),
       lunge: rush({ wind: 220, wait: 60, go: 170, stop: 170, step: 1, draw: { rear: 0.22 }, hit: { rear: -0.14, reach: 0.1 }, poses: ["rear", "rest"], mark: "press", at: 0.8, force: 0.9 }),
     },
@@ -225,6 +226,18 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   loy_you: {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
     moves: { follows: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }) },
+  },
+  // Her squire: a long reach with the pole, and in her Shell all of it at once.
+  loy_squire: {
+    ...PLAIN, breath: [3000, 0.012], heavy: 0.7, falls: HUSK,
+    moves: { hook: point({ wind: 260, wait: 100, go: 80, stop: 110, stay: 90, back: 380, draw: { x: -0.1, lean: -0.08 }, hit: { lean: 0.06, reach: 0.06 }, poses: ["rest", "hook"], at: 0.55, force: 0.5 }) },
+  },
+  loy_dressed: {
+    ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
+    moves: {
+      all: rush({ wind: 420, wait: 160, go: 130, stop: 200, stay: 140, back: 520, draw: { x: -0.14, lean: -0.12 }, hit: { lean: 0.22, reach: 0.16 }, poses: ["rest", "blow"], mark: "crush", at: 0.6, force: 0.95 }),
+      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
+    },
   },
   loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
   // Out of it he is a thin old man on the floor.

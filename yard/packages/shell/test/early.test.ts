@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
 import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
@@ -18,6 +18,9 @@ import { NO_PAST, withRun } from "../src/session/past.ts";
 import { memoryStore, readSettings, writeLast, writePast, writeSettings } from "../src/session/save.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { tiny } from "./fixture/game.tsx";
+
+// Who watches the script it starts is tested by itself (lost.test.ts).
+vi.mock("../src/app/lost.ts", () => ({ watchScript: () => {} }));
 
 /** Games whose title draws only in a browser: they open on the waiting page (node/waiting.ts). */
 const IN_A_BROWSER = ["broadside"];
@@ -69,8 +72,8 @@ describe("the title before the script", () => {
     // The page stands in its pictures' small copies, and hands those of its pictures to the script.
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.fromEntries(Object.entries(titles.stills).map(([url, n]) => [url, titles.drawings[n]]))).toEqual(Object.fromEntries(pictures.map((name, i) => [`./assets/${i}.webp`, stills[name]])));
-    // It asks the network for nothing: the script's own files are on the same line.
-    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
+    // It asks the network for nothing: the script's own files are on the same line, and a face may lie in the page itself.
+    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")(?:\ue001|data:)|#)|<link\b|@import/);
   });
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
@@ -307,6 +310,11 @@ describe("the page it is written into", () => {
     expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
+  });
+
+  it("starts the script of a page without a title too, and watches it", async () => {
+    const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js">\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {
