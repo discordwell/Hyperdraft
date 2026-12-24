@@ -164,28 +164,27 @@ describe("a way out", () => {
 });
 
 // Regression (asks T7-tenant-moth, T7-room-lines, T7-cell-nine-line, T5-room-story; the lookers and the first-timer,
-// T7 r2 to r5, T5 r3): a room's lines named what its fight does not hold. The Tenant was "this man" over one Hall Moth,
-// the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
-// "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
-// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is. Act 1's
-// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "the third chair" is the Third
-// Chair's, not an Office Chair's.
+// T7 r2 to r5, T5 r3): a room's lines named what its fight does not hold. The Tenant was "this man" over one D-Class,
+// the Coat Rack a coat rack over an Researcher, the Gym "something doing push-ups" over rats and a guard, One Wish
+// "something very old" over one Fox Shield, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
+// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is.
 describe("a room's lines", () => {
   const WORD: Readonly<Record<Foe, RegExp>> = {
-    moth: /\bmoths?\b/i,
-    chair: /\b(?<!three |third )chairs?\b/i,
+    moth: /\bprisoners?\b/i,
+    chair: /\bdoctors?\b/i,
     guard: /\bguards?\b/i,
-    hands: /\bhands\b/i,
-    rats: /\b(rats?|swarm)\b/i,
+    hands: /\bshields?\b/i,
+    rats: /\bsomething red\b/i,
     eyes: /\beyes\b/i,
     monitor: /\bmonitor\b/i,
     grey: /\bGrey Man\b(?!'s)/,
-    third_chair: /\bthird chair\b/i,
-    shoes: /\bshoes?\b/i,
-    tapper: /\b(inside|in) the wall\b|\btapp(ing|ed)\b/i,
-    gold: /\bgold\b/i,
+    third_chair: /\bbattering ram\b/i,
+    captain: /\bofficer\b/i,
+    shoes: /\bonly my camera\b/i,
+    tapper: /\bblack statue\b/i,
+    gold: /\bman at a desk\b/i,
     twin: /\bsame thing\b/i,
-    old_wing: /\b(old wing|arms)\b/i,
+    old_wing: /\bclicking\b/i,
     scp_173: /\bSCP-173\b/,
     scp_096: /\bSCP-096\b/,
     scp_1048: /\bSCP-1048\b/,
@@ -390,12 +389,23 @@ describe("the last boss", () => {
     const credits = (story.strings ?? []).filter((s) => s.path.startsWith("credits/entries/"));
     for (const c of credits) {
       const page = c.path.slice("credits/entries/".length);
-      const named = page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
+      // SCP-2521's entry goes by its signs, for it comes for whoever writes its number down.
+      const named = page === "scp-2521" ? `"●●\\|●●●●●\\|●●\\|●"` : page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
       expect([c.path, new RegExp(`^${named} by .+, from the SCP Wiki, page ${page}, licensed under CC BY-SA 3\\.0\\. `).test(c.text), c.story]).toEqual([c.path, true, false]);
     }
     for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-939", "scp-2006", "scp-1471", "scp-3199", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     // A4 r3, the act-three author (LN709): Act 3's three elites, and SCP-3125 under There Is No Antimemetics Division too.
     for (const page of ["scp-079", "scp-035", "scp-682", "scp-2317", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);
+  });
+
+  // 2026-12-24: soldiers and famous numbers took the places of the ordinary creatures, each with its line, and a number that leaves takes its line along.
+  it("credits every number a thing of the pack goes by, no other but the Shop's and the furnace's, and says so in the wiki's licence file", () => {
+    const entries = (story.strings ?? []).filter((s) => s.path.startsWith("credits/"));
+    const credited = entries.flatMap((s) => /^credits\/entries\/(scp-\d+)$/.exec(s.path)?.[1] ?? []);
+    const things = Object.values(game.content.enemies).flatMap((e) => (e.name.startsWith("●") ? ["scp-2521"] : /^SCP-\d+/.exec(e.name)?.[0].toLowerCase() ?? []));
+    expect([...new Set([...things, "scp-261", "scp-457"])].sort()).toEqual([...credited].sort());
+    const file = readFileSync(new URL("../wiki/LICENCE.md", import.meta.url), "utf8").replace(/\s+/g, " ");
+    expect(entries.filter((s) => !file.includes(`- ${s.text}`)).map((s) => s.path)).toEqual([]);
   });
 });

@@ -314,14 +314,14 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-/** The game without the foes its wiki says no fight sends (own.ts `foe`), and the cards nothing gives (`gone`). */
+/** The game without the foes its wiki says no fight sends (own.ts `foe`), and without the cards nothing gives: those that left it (core `Content.notOffered`) and those its wiki names (own.ts `gone`). Only a run begun before holds one. */
 function metGame(game: Game, own: WikiOwn): Game {
-  const { foe, gone } = own;
-  if (foe === undefined && gone === undefined) return game;
-  const { enemies, cards } = game.content;
-  return { ...game, content: { ...game.content,
-    ...(foe === undefined ? {} : { enemies: Object.fromEntries(Object.entries(enemies).filter(([id]) => foe(id) !== null)) }),
-    ...(gone === undefined ? {} : { cards: Object.fromEntries(Object.entries(cards).filter(([id]) => !gone.includes(id))) }),
+  const { content } = game, { foe } = own, gone = new Set<string>([...(content.notOffered ?? []), ...(own.gone ?? [])]);
+  if (foe === undefined && gone.size === 0) return game;
+  return { ...game, content: {
+    ...content,
+    ...(foe === undefined ? {} : { enemies: Object.fromEntries(Object.entries(content.enemies).filter(([id]) => foe(id) !== null)) }),
+    ...(gone.size === 0 ? {} : { cards: Object.fromEntries(Object.entries(content.cards).filter(([id]) => !gone.has(id))) }),
   } };
 }
 

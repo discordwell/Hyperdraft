@@ -562,7 +562,7 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     for (const t of parts.things) {
       const w = offerWords(t.what, heal);
       const b = new RegExp(`<button[^>]*data-control="choose-${t.what}"[^>]*>`).exec(markup)?.[0] ?? "";
-      expect(b, t.what).toContain(`data-action-key="${t.k}"`);
+      expect(b, t.what).toContain(`${t.what === "rest" ? "data-goods" : "data-action-key"}="${t.k}"`);
       expect(html2text(/data-tip="([^"]*)"/.exec(b)?.[1] ?? ""), t.what).toBe(w.tip.title);
     }
     expect(markup).toMatch(new RegExp(`\\+<span data-value-of="rest-heal">${heal}<`));
@@ -667,7 +667,7 @@ describe("a room a tip has named", () => {
   it("wears its name on the map, on both plans, and no room he was not told of does", () => {
     const stop = (id: string, kind: string, row: number, col: number, more: object = {}) => ({ id, kind, row, col, ...more });
     const real = page("board").run.map!;
-    const stops = [stop("a", "fight", 0, 1, { been: "taken", name: "Hall Moths" }), stop("b", "fight", 1, 0), stop("c", "fight", 1, 2, { name: "The Meeting" }), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2)];
+    const stops = [stop("a", "fight", 0, 1, { been: "taken", name: "D-Class" }), stop("b", "fight", 1, 0), stop("c", "fight", 1, 2, { name: "The Meeting" }), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2)];
     const map = { ...real, at: "a", stops, paths: [["a", "b"], ["a", "c"], ["b", "h"], ["c", "d"]], scenes: [] } as unknown as MapFacts;
     const open = { b: "travel:b" as ActionKey, c: "travel:c" as ActionKey };
     for (const plan of [PAGE_PLAN, phonePlanGeometry(12, { x: 0, y: 0, w: 690, h: 220 })].map((geometry) => createElement(SitePlan, { map, open, geometry, act: 1, game }))) {
@@ -744,10 +744,10 @@ describe("the storeroom and the machine", () => {
   it("stands every tray, every card on Ruth's page and the bunk in what a first press takes up (the shell's `useTaken`)", () => {
     for (const [page, acts] of [["fence", ["buyCard", "buyRelic"]], ["study", ["upgrade"]], ["choice", ["offDuty"]]] as const) {
       const markup = renderPage(PAGES.get(page)!), keys = obsOf(PAGES.get(page)!).legal.filter((l) => (acts as readonly string[]).includes(l.action.t) && !(l.action.t === "offDuty" && l.action.what !== "rest")).map((l) => l.key as string);
-      const drawn = keys.filter((k) => markup.includes(`data-action-key="${k}"`));
+      const drawn = keys.filter((k) => markup.includes(`data-goods="${k}"`));
       expect(drawn.length, page).toBeGreaterThan(0);
       // No other control stands between the place and the button in it.
-      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-action-key="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
+      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-goods="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
       expect(markup, `${page}: nothing is taken up as it opens`).not.toContain("data-taken-up");
     }
   });
@@ -890,7 +890,7 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
   // the mechanic's (ask T7-days-job).
   it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
-    expect(plain.title).toBe("Hall Moth and Office Chair");
+    expect(plain.title).toBe("D-Class and Researcher");
     expect(plain.line).toBe("Locked up 4 days. You chalk one on its door for each row of the plan you climb: they are your record of how long it has been in.");
     // Regression (a fresh player on Hard, 2026-12-22, shot 0050): a new cell's 0 said how days are chalked, and not what for.
     for (const t of [plain, hundred, cellTip({ ...BLOCK[0]!, days: 0 }), LOCKED_UP]) expect(t.line).toMatch(/your record/);
@@ -1027,7 +1027,7 @@ describe("the pages between fights", () => {
         }
       expect(told).toBeGreaterThan(5);
       expect(markup).not.toMatch(/data-tip="Buy /);
-      if (gold > 0) expect(markup).toMatch(/aria-label="Buy [^"]* for \d+/);
+      if (gold > 0) expect(markup).toMatch(/aria-label="[^"]*, for \d+/);
     }
     expect(wordsExplained("Give every loose thing 2 Chills. Loud 1.")).toMatch(/^Chills: .+\nLoud: .+$/);
     expect(wordsExplained("Put up 6 bars. Quiet."), "with none but the first fight's words, those").toMatch(/^Bars: .+\nQuiet: .+$/);
@@ -1112,7 +1112,7 @@ describe("the pages between fights", () => {
     for (const [i, t] of trays.entries()) {
       const at = drawn[i]!;
       expect(t.k, trayName(t)).not.toBeNull();
-      expect(at.match(/data-action-key="buy[^"]*"/g), trayName(t)).toEqual([`data-action-key="${t.k as string}"`]);
+      expect(at.match(/data-(?:action-key|goods)="buy[^"]*"/g), trayName(t)).toEqual([`data-goods="${t.k as string}"`]);
       expect([...at.matchAll(/data-tag=""/g)].length, trayName(t)).toBe(1);
       expect(at, trayName(t)).toContain(`<span>${t.price}</span>`);
       for (const x of t.things) expect(at, thingName(x)).toContain(x.on === "card" ? `data-card="${html(faceOf(x.card, x.uid, o).title)}` : `data-trophy-of="${x.relic}"`);
@@ -1468,7 +1468,7 @@ describe("the pages between fights", () => {
     // Won: Act 1's close as the bible writes it, line by line.
     const close = story.scenes.find((x) => x.key === "a1-close")!;
     expect(endingLines(true).map((l) => l.text)).toEqual(close.lines!.map((l) => l.text));
-    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "The Thing from the Bottom", "The Beast"]);
+    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "SCP-2662", "The Beast"]);
   });
 });
 

@@ -2,7 +2,7 @@
 // play cards and you don't want to put people in the pen." Loud and Quiet each do one job a player can say in a
 // sentence, and a card held shows, before the play, what its noise will do now: each thing it sends into the cage is
 // marked on its line (cage.tsx `ThingLine`, "Runs into your cage"), and the play does just that (turn.tsx `previewsOf`).
-// Held over the whole pack, at either face, with every hall moth one point from its nerve, so that any noise at all
+// Held over the whole pack, at either face, with every D-Class one point from its nerve, so that any noise at all
 // shows. This round changes no card's upgrade (LN732 to LN735 are the tuning stages').
 
 import { createElement } from "react";

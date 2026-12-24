@@ -5,7 +5,8 @@
 //
 // Held here: on real fights in each act, under every keepsake and a deck of each road, the number the page draws before
 // End Turn is her health when her next turn starts wherever every foe that acts shows its move. Where a foe in the dark acts
-// it is the most she can have, and the page draws no number.
+// it is what is certain (2026-12-24): never less than she has then, and exactly what she has with every hidden move taken
+// away. The page draws it with the dark's sign behind it.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -75,6 +76,13 @@ function nextTurnHp(s: GameState, payload: string): number | null {
   return n.run.hp;
 }
 
+/** The same fight with every move the dark hides lost, so that only what she can see happens. */
+function onlySeen(s: GameState, o: Observation): GameState {
+  if (s.screen.screen !== "encounter") return s;
+  const hidden = new Set((o.screen as EncounterView).enemies.flatMap((e) => (e.intentHidden === true ? [e.uid] : [])));
+  return { ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: s.screen.enc.enemies.map((e) => (hidden.has(e.uid) && e.intent !== null ? { ...e, intent: { ...e.intent, hesitate: true } } : e)) } } };
+}
+
 /** The foes in the dark that act after the row's Work, as the page counts them. */
 const darkAfter = (o: Observation, turn: NonNullable<ReturnType<typeof turnOf>>): number => darkActing((o.screen as EncounterView).enemies, turn.after);
 
@@ -118,6 +126,8 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
           if (darkAfter(o, turn) > 0) {
             dark++;
             if (h.next < real) wrong.push(`${where}: a foe in the dark acts, and the tag's most (${h.next}) is below her health then (${real})`);
+            const seen = nextTurnHp(onlySeen(s, o), payload);
+            if (seen !== null && h.next !== seen) wrong.push(`${where}: what she can see leaves her ${seen}, and the tag calls ${h.next} certain`);
             continue;
           }
           shown++;
@@ -164,20 +174,33 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     expect(page).toContain(html("The foes' hits take 1."));
   });
 
-  // Regression (a stranger, 2026-12-23): "→≤69 I read as lose 1; a foe in the dark took 11."
-  it("draws no number where a foe in the dark acts, only the dark's sign, and says what is known", () => {
-    const s = firstFight(2734, "regular");
-    const o = s.inner.screen.screen === "encounter" ? observe(game, s.inner) : null;
-    const hidden = (o?.screen as EncounterView).enemies.filter((e) => e.intentHidden === true && !e.justIn).length;
-    expect(hidden, "the first fight has a foe in the dark").toBeGreaterThan(0);
-    const page = render(s);
-    const tag = new RegExp(`<span[^>]*aria-label="${NEXT_TITLE}\\. ([^"]*)"[^>]*>(.*?data-after-dark="${HERO}".*?)</svg>`, "s").exec(page)!;
-    expect(tag[2]!.replace(/<[^>]*>/g, "")).toBe("→");
-    expect(page).not.toContain(`data-value-of="${VALUE.afterHp(HERO)}"`);
-    expect(tag[1]).toBe(html(nextLine(turnOf(game, s.inner, s.row)!.after.hero, false, hidden)));
-    const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
-    expect([nextLine(h, false), nextLine(h, false, 1), nextLine(h, false, 2)]).toEqual(["The foes' hits take 8.", "The foes' hits take 8. More if the one in the dark hits you.", "The foes' hits take 8. More if the 2 in the dark hit you."]);
-    expect(nextLine({ ...h, struck: 0, hits: 0, next: 60 }, false, 1)).toBe("The one in the dark may hit you.");
+  // Regressions (two strangers): "→≤69 I read as lose 1; a foe in the dark took 11" (2026-12-23), and "70 → ?" that "says
+  // nothing at all" (2026-12-24). As asked: the number that is certain, and right behind it the sign over the head of who stands in the dark.
+  it("draws what is certain and then the dark's own sign where a foe in the dark acts, never the sign alone", () => {
+    const wolves = foeFight([{ key: "wolf" }, { key: "wolf" }], ["wall"], { meadow: true, len: 4 });
+    // Something certain to go, and nothing: "70 → 64 ?" and "70 → 70 ?".
+    for (const [s, harm] of [[{ inner: wolves.s, row: [] }, true], [firstFight(2734, "regular"), false]] as const) {
+      const hidden = (observe(game, s.inner).screen as EncounterView).enemies.filter((e) => e.intentHidden === true && !e.justIn);
+      expect(hidden.length, "a foe in the dark").toBeGreaterThan(0);
+      const page = render(s), from = page.indexOf(`data-value-of="${HERO}.hp"`), plate = page.slice(from, page.indexOf(`data-value-of="${HERO}.maxHp"`, from));
+      const { hero } = turnOf(game, s.inner, s.row)!.after;
+      expect(hero.next < hero.was).toBe(harm);
+      const [number, dark] = plate.split(`data-after-dark="${HERO}"`) as [string, string];
+      expect(number.replace(/<[^>]*>/g, "").replace(/^[^>]*>/, "").replace(/<[^>]*$/, "")).toBe(`${hero.was}→${hero.next}`);
+      const picture = (at: string): string => /<svg[^]*?<\/svg>/.exec(at)![0].replace(/ (?:width|height|style)="[^"]*"/g, "");
+      expect(picture(dark)).toBe(picture(page.split(`data-intent-of="${foeFigure(hidden[0]!.uid as unknown as number)}"`)[1]!));
+      // What is certain to go is in the colour of harm, as with no foe in the dark.
+      expect(plate).toContain(`data-next-health="${harm ? "harm" : "whole"}"`);
+      expect(page).toContain(`aria-label="${NEXT_TITLE}: ${hero.next} health or less. ${html(nextLine(hero, false, hidden.length))}"`);
+    }
+  });
+
+  it("says at least how much goes, and that the dark may add to it", () => {
+    const h = { was: 60, hp: 60, block: 0, snapped: 0, struck: 9, hits: 9, next: 51, kept: 0 }, none = { ...h, struck: 0, hits: 0, next: 60 };
+    expect([nextLine(h, false), nextLine(h, false, 1), nextLine(h, false, 2)]).toEqual(["The foes' hits take 9.", ...Array(2).fill("At least 9. What stands in the dark may add to it.")]);
+    // What a snap takes in the Work is as certain.
+    expect(nextLine({ ...h, hp: 54, snapped: 1, next: 45 }, false, 1)).toBe("At least 15. What stands in the dark may add to it.");
+    expect([nextLine(none, false, 1), nextLine({ ...none, hits: 4 }, false, 1)]).toEqual(["No hit you can see comes at you. What stands in the dark may hit you.", "No hit you can see gets through to you. What stands in the dark may hit you."]);
   });
 
   // Regression (a stranger, 2026-12-24): "I lost 19. The small '→ 51' had said so; I trusted my own sum." As asked: "as large as

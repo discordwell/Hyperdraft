@@ -24,6 +24,8 @@ const GAINED = 34;
 
 /** It comes down, stands, and goes, ms at Normal (2026-12-23, as asked: "Down in 100 ms, stands 800"). */
 export const NUMBER_MS = { down: 100, stands: 800, goes: 120 } as const;
+/** As the next blow's number comes down beside it, one steps back: so much of its size, and no smaller than the smallest. Two of one size side by side read as one number, "-144-240" (seen on film, 2026-12-24). */
+const BACK = { to: 0.7, ms: 90 } as const;
 
 /** How tall the digits of `n` stand where Wren stands `wren` tall, in design px. */
 export function digitsTall(of: NumberOf, n: number, wren: number): number {
@@ -92,7 +94,8 @@ const Blocks = memo(function Blocks(props: { readonly of: NumberOf; readonly n: 
 /** It comes down on the wound from over it, gives a little as it lands, stands, and goes. */
 function Draw(props: NumberDrawn) {
   const { down, goes } = NUMBER_MS, f = Math.min(1, props.age / down), lands = props.age < down ? 0 : Math.max(0, 1 - (props.age - down) / 90), out = Math.min(1, Math.max(0, props.left / goes));
-  const drop = (1 - f * f) * props.h, wide = 1 + 0.7 * (1 - f) + 0.1 * lands, high = 1 + 0.7 * (1 - f) - 0.16 * lands;
+  const digits = props.h / (1 + (EDGE.top + EDGE.under) / 5), least = Math.min(1, Math.max(BACK.to, LEAST / digits)), back = 1 - (1 - least) * Math.min(1, (props.next ?? 0) / BACK.ms);
+  const drop = (1 - f * f) * props.h, wide = (1 + 0.7 * (1 - f) + 0.1 * lands) * back, high = (1 + 0.7 * (1 - f) - 0.16 * lands) * back;
   return (
     <div style={{ width: "100%", height: "100%", ...(props.still ? {} : { opacity: out, transformOrigin: "50% 100%", transform: `translateY(${-drop * 0.6}px) scale(${wide}, ${high})` }) }}>
       <Blocks of={props.of} n={props.n} />

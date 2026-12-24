@@ -20,7 +20,7 @@ import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { HERO, ZONE, isMade } from "./shape.tsx";
+import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -42,11 +42,11 @@ const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | 
 };
 
 /**
- * What the dare's words say of a dare judged. One lost as its room clears is told `owed`, and in the run's last fight
- * `last` (mechanics/dare `settle`). Regression (the coordinator's walk of One to One, 2026-12-23): those two were not
- * told here, so two lost dares were heard, and their chips stood open until the page was gone.
+ * What the dare's words say of a dare judged. One lost as its room clears is told `owed` (mechanics/dare `settle`).
+ * Regression (the coordinator's walk of One to One, 2026-12-23): that was not told here, so two lost dares were heard,
+ * and their chips stood open until the page was gone.
  */
-const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "won", lost: "lost", owed: "lost", last: "lost" };
+const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "won", lost: "lost", owed: "lost" };
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
@@ -87,6 +87,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { lamps, lampsAt, ...was } = told;
     return toldAfter(was, d);
   }
+  if (told?.threw !== undefined && told.threw.gone !== true && e.e === "turnStarted") return toldAfter({ ...told, threw: { ...told.threw, gone: true } }, d);
   if (told?.wipes !== undefined && e.e === "turnStarted") {
     const { wipes, ...was } = told;
     return toldAfter(was, d);
@@ -134,6 +135,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
   if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
   if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
+  if (sign?.kind === "throws") return { ...was, strikes: thingFigure(sign.foe), threw: { foe: sign.foe } };
   if (sign?.kind === "chainOff") {
     const { heaves: _, ...rest } = was;
     return { ...rest, loosened: (was.loosened ?? 0) + 1 };
@@ -157,7 +159,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** The cards he was cut for, as a cue tells of a Clerk's stamp on them: two Clerks' cuts for one card are one number. */
+/** The cards he was cut for, as a cue tells of Law's Left Hand's stamp on them: two Left Hands' cuts for one card are one number. */
 export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
   const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
   if (sign === null || sign.kind !== "cuts" || !("cards" in sign.on)) return cuts;

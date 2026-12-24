@@ -28,9 +28,12 @@ export function atTheDoor(): BeastState {
 /** SCP-3125's part caught, the turn that shuts it in still to end. */
 export const caughtPart = (): BeastState => caught(press(atTheDoor(), "endTurn:enter"));
 
+/** Every spider still loose is in the cage, behind so many bars. */
+export const spidersIn = (s: BeastState, bars: number): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) if (x.enemy === BOSSES_LATER.enemies.spider) putIn(es, c, x.uid); c.bars = bars; }, game) as BeastState;
+
 /** The script's seventh turn, with every spider in a cage that will not hold them. */
 export function cageBursts(from: BeastState): BeastState {
   let s = from;
   for (let turn = 1; turn < 8; turn++) s = press(s, "endTurn:press");
-  return edit(s, (es, c) => { for (const x of es.enc.enemies) if (x.enemy === BOSSES_LATER.enemies.spider) putIn(es, c, x.uid); c.bars = 0; }, game) as BeastState;
+  return spidersIn(s, 0);
 }

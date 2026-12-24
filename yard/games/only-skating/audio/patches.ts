@@ -253,13 +253,6 @@ export const PATCHES = {
     band(s, { at: 0.05, dur: 2.3, freq: [[0.05, 618], [0.55, 806], [1.75, 822], [2.35, 590]], q: 16, loud: [[0.05, 0], [0.6, 0.6], [1.6, 0.45], [2.35, 0]] });
     iron(s, 2.3, [310, 512, 870], 0.12, 0.06);
   }, 2),
-  // A shutter let down over a window, and its bar across it.
-  "city.shutter": fx(620, -24, (s0) => {
-    const s = room(dark(s0, 1900), { long: 0.9, wet: 0.6, bright: 1300, near: 0.04 });
-    knock(s, 0, 540, 0.9, 0.03, 1);
-    knock(s, 0.045, 820, 0.5, 0.02, 1.2);
-    iron(s, 0.3, [430, 690, 1130], 0.16, 0.35);
-  }, 2),
   // The road over her head knocked by something that goes by, and the lamp swinging on its hook.
   "city.lamp": fx(2600, -23, (s0) => {
     const s = room(dark(s0, 2300), { long: 1.1, wet: 0.45, bright: 1500, near: 0.02 });

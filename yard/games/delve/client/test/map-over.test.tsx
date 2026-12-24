@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MapView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -13,6 +14,10 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
+import { forgetPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { game } from "../../content/index.ts";
+import { stops } from "../../wiki/events.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { mapOver } from "../map-over.tsx";
@@ -74,6 +79,34 @@ describe("the act's map over a page", () => {
     expect(without).not.toContain(FRAME.opening);
   });
 
+  // Regression (played by mouse, 2026-12-24): opened in a fight, it had all of that fight's foes lying felled, and said "Done."
+  // of a boss who stood beside it; and on the run's last page every room of it was bare.
+  it("shows the fight she stands in, or fell in, as not won, and every one before it as won", () => {
+    const starts = Object.entries(engine.starts!).filter(([id]) => !id.startsWith("lesson-")).map(([id, start]) => ({ id, s: start(1) }));
+    const seen = { fight: 0, boss: 0, won: 0, lost: 0 };
+    for (const { id, s } of [...saves, ...starts]) {
+      const { screen, run } = s.inner, at = run.map?.stops.find((x) => x.id === run.map!.at);
+      if (at === undefined || (screen.screen !== "encounter" && screen.screen !== "over")) continue;
+      for (const b of BOXES) {
+        const store = opened(s);
+        store.openDrawer(DRAWER.map);
+        const { model } = store.getSnapshot(), { dug } = mapOver(model, b)!.rock, here = dug.find((x) => x.row === at.row)!;
+        const page = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model, send: store.send, box: b } as ViewProps<Shape>);
+        const says = new RegExp(`<span[^>]*data-stop="${at.id}"[^>]*aria-label="([^"]*)"`).exec(page)![1]!, king = /aria-label="The King\. ([^"]*)"/.exec(page)?.[1];
+        const won = screen.screen === "over" && screen.result === "won", standing = screen.screen === "encounter" ? screen.enc.enemies.map((e) => e.enemy as string) : null;
+        if (standing !== null) expect(here.stood, id).toEqual(standing);
+        if (standing !== null) expect(here.felled ?? [], id).toHaveLength(Object.keys((screen as { enc: { mech?: { course?: { felled?: object } } } }).enc.mech?.course?.felled ?? {}).length);
+        expect((here.stood ?? []).length > 0, id).toBe(!won);
+        expect(says.includes("Done."), `${id}: ${says}`).toBe(won && at.kind === LAST_STOP);
+        if (king !== undefined) expect(king === "Done.", `${id}: ${king}`).toBe(won);
+        for (const x of dug) if (x !== here && x.case !== undefined) expect([x.stood, x.felled!.length > 0], `${id}, row ${x.row}`).toEqual([undefined, true]);
+        if (won) expect(here.felled!.length, id).toBeGreaterThan(0);
+        seen[won ? "won" : standing === null ? "lost" : at.kind === LAST_STOP ? "boss" : "fight"]++;
+      }
+    }
+    expect(Object.values(seen).every((n) => n > 0), JSON.stringify(seen)).toBe(true);
+  });
+
   // The shell stands the offered cards small beside a map that covers them (its ui/Offered.tsx); at 1440 by 900 this one lies on the first pair.
   it("says it keeps the offered cards in sight where it does: beside a won fight's, and beside the first morning's in a window wide enough", () => {
     const keeps = (id: string, b: DesignBox): boolean => client.views.keepsOffers!(opened(saves.find((f) => f.id === id)!.s).getSnapshot().model, b);
@@ -90,6 +123,25 @@ describe("the act's map over a page", () => {
       store.openDrawer(DRAWER.map);
       const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>);
       for (const stop of store.obs()!.ahead!.map.stops) expect(over, `${stop.id}, ${b.form}`).toContain(`data-stop="${stop.id}"`);
+    }
+  });
+
+  // The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included".
+  it("leads from every stop to who waits there, else to what such a stop is", async () => {
+    const { s } = saves.find((f) => f.id === FRAME.opening)!;
+    await entriesRead({ stops, foes: Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] })) as never });
+    try {
+      for (const b of BOXES) {
+        const store = opened(s);
+        store.openDrawer(DRAWER.map);
+        const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>), { map, heads } = store.obs()!.ahead!;
+        const named = (stop: string) => new RegExp(`<[^>]*data-stop="${stop}"[^>]*>`).exec(over)?.[0].match(/data-thing="([^"]*)"/)?.[1];
+        expect(Object.keys(heads!).length, b.form).toBeGreaterThan(1);
+        const ofKind = (kind: string) => `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`;
+        for (const { id, kind } of map.stops) expect(named(id), `${kind} ${id}, ${b.form}`).toBe(heads![id] === undefined ? ofKind(kind) : `e:${heads![id]!.foe}`);
+      }
+    } finally {
+      forgetPages();
     }
   });
 

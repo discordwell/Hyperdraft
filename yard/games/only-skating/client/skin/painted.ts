@@ -18,9 +18,9 @@ export async function fetchPainted(url: string): Promise<void> {
   await Promise.race([comes, new Promise((done) => setTimeout(done, WAITS))]);
 }
 
-/** Stands a painting in a set, `w` by `h` about `at`: lit as it was painted, and dimmed with a figure it is a part of (`light`). `where` moves what is seen at a place of it: GLSL on `p`, from 0 to 1 across and up. */
-export function pane(on: T.Object3D, url: string, w: number, h: number, at: Pt, clock: Clock, where = ''): Sheet {
-  const s = sheet(on, w, h, at, clock, false, `vec2 p=st; ${where} vec4 l=texture2D(picture,p); c=l.rgb*light; a=l.a;`), m = s.material;
+/** Stands a painting in a set, `w` by `h` about `at`: lit as it was painted, and dimmed with a figure it is a part of (`light`). `where` moves what is seen at a place of it: GLSL on `p`, from 0 to 1 across and up; `seen`: how much of it is seen at `st`, the same places unmoved. */
+export function pane(on: T.Object3D, url: string, w: number, h: number, at: Pt, clock: Clock, where = '', seen = '1.'): Sheet {
+  const s = sheet(on, w, h, at, clock, false, `vec2 p=st; ${where} vec4 l=texture2D(picture,p); c=l.rgb*light; a=l.a*(${seen});`), m = s.material;
   m.fragmentShader = `uniform sampler2D picture; uniform float light; ${m.fragmentShader}`;
   m.uniforms['picture'] = painted(url); m.uniforms['light'] = { value: 1 };
   return s;

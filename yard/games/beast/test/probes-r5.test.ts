@@ -17,7 +17,6 @@ import { KINDS, KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { corneredStacks } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cageNarrate, cageObserve } from "../mechanics/cage/words.ts";
-import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { cageIn, edit, fightOf, fixture, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
@@ -36,7 +35,7 @@ function typedEnd(s: GameState, typed: string): GameState | "refused" {
 /** The cage's lines in the text game for a fight of the fixture, as it stands. */
 const cageLines = (s: GameState): readonly string[] => cageNarrate(cageObserve(read(s), cageIn(s)), { ...CHASSIS_WORDS, ...fixture.words });
 
-/** A fight of the pack's cold open (three hall moths), the deck these kinds in order, at full health. */
+/** A fight of the pack's cold open (three D-Class), the deck these kinds in order, at full health. */
 const packFight = (deck: readonly KindKey[]): GameState =>
   encounterState(pack, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 
@@ -68,14 +67,15 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // F2 (model-c [124], model-d run1 line 145, first-timer-a F1): a dare lost as the room clears is owed at the next
   // fight, so in the run's last fight it is never paid: "owes a forfeit: 7" on the last screen, and the dare card's
   // bars and Loud were free.
-  it("F2: a dare lost as the run's last fight clears costs its forfeit", () => {
+  // Till 2026-12-24 its forfeit was paid there and then. Once the run is won nothing costs anything any more.
+  it("F2: a dare lost as the run's last fight clears costs nothing, then or later", () => {
     const start = D.edit(D.fight("last"), (es) => void es.enc.enemies.splice(1));
     const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.BIG_BARS]), 1), [D.LAST_TO_LEAVE], "press");
     const plain = D.turn(D.herd(D.withHand(start, [D.BIG_BARS, D.DUCK]), 1), [D.BIG_BARS], "press");
     expect(dared.state.screen.screen, "the scaffold's boss is the run's last fight").toBe("over");
     expect(plain.state.screen.screen).toBe("over");
     expect(D.owedIn(dared.state).owed, "nothing is left owed when no fight follows").toEqual([]);
-    expect(dared.state.run.hp, "the forfeit is paid").toBe(plain.state.run.hp - DARE_TUNING.forfeit);
+    expect(dared.state.run.hp, "no forfeit is paid").toBe(plain.state.run.hp);
   });
 
   // F3 (model-a run1 lines 89 and 97): The Bullhorn says "Your first loud card each turn is Loud 3 more", but the turn's
@@ -156,7 +156,7 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   });
 
   // F9 (model-d run2 line 96): a thing that got out is Cornered by a share of its shown hit, rounded down, so a hit of 1
-  // carries 0 stacks: the status falls off ("Rat Swarm 2's Cornered ends.") while the thing is still Cornered.
+  // carries 0 stacks: the status falls off ("SCP-610 2's Cornered ends.") while the thing is still Cornered.
   it("F9: a thing that got out keeps a Cornered stack whatever its next hit", () => {
     const room = fakeRoom([{ nerve: 8, push: 4, hit: 1 }]);
     const th = room.port.things()[0]!;
@@ -165,9 +165,9 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     expect(corneredStacks({ ...th, hit: 0 }, 1, room.ctx)).toBeGreaterThan(0);
   });
 
-  // F10 (model-a run1 line 19; model-b [2:96], model-d run1 line 12): the narration tells one event twice ("Hall Moth 2
-  // loses its next move. / Hall Moth 2 takes the prize, and loses its next move.") and tells a burst's fall to half the
-  // nerve as healing ("Hall Moth 2 mends 4, to 4.").
+  // F10 (model-a run1 line 19; model-b [2:96], model-d run1 line 12): the narration tells one event twice ("D-Class 2
+  // loses its next move. / D-Class 2 takes the prize, and loses its next move.") and tells a burst's fall to half the
+  // nerve as healing ("D-Class 2 mends 4, to 4.").
   it("F10: a prize's lost move is told once a thing", () => {
     const h0 = packFight(["house", "duck", "duck", "duck", "duck"]);
     const houseUid = Object.values(h0.run.deck).find((x) => x.card === kindId("house"))!.uid;

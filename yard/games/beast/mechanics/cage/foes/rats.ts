@@ -1,4 +1,4 @@
-// The Rat Swarm (2026-12-22): every card he plays swells it until his next turn, wherever it stands, so he asks how few
+// SCP-610 (2026-12-22): every card he plays swells it until his next turn, wherever it stands, so he asks how few
 // cards will do: a scare today and the bars tomorrow, or all of it at once against a bigger heap. It had swelled in the
 // cage alone, and he shut it in last and had nothing to choose.
 

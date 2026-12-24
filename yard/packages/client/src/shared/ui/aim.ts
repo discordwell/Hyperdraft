@@ -50,6 +50,8 @@ const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-
 const SPENDS = '[data-action-key], [data-look-key], [data-control="again"], [data-control="witness"]';
 /** The pictures: each is a page, and a press anywhere on it goes on. */
 const PICTURES = "[data-region=prologue], [data-region=cutscene]";
+/** UNDO: at one place on every page. */
+const UNDO = '[data-control="undo"]';
 /** What names the page an element shows: another value, another page. */
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
@@ -94,6 +96,8 @@ export class Aim {
   /** Where his last press was, and whether the pointer has left there since. */
   private last: Point | null = null;
   private left = false;
+  /** Whether that press was on UNDO: the next one there is meant, though each brings another page under it. */
+  private undoes = false;
   /** Where his hand is, and whose: a finger is nowhere between two touches. */
   private here: Hand | null = null;
   /** Where it was as this page came, until it has moved from there. */
@@ -207,8 +211,10 @@ export class Aim {
   /** A press at `at` on `target`: whether it goes there. */
   press(target: EventTarget | null, at: number, p: Point, finger = false): boolean {
     const el = pressedOf(target);
+    const undo = target instanceof Element && target.closest(UNDO) !== null;
     this.kept = el !== null && this.meant(el, at, p) ? el : null;
-    if (el === null && this.again(at, p)) return false;
+    // Regression (somebody who tried to break UNDO, 2026-12-24): of six quick clicks on it one took a step back, the rest went for doubled.
+    if (el === null && !(undo && this.undoes) && this.again(at, p)) return false;
     const goes = el === null || this.kept !== null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);
@@ -216,6 +222,7 @@ export class Aim {
       this.quick.pressed(at, false);
       if (el !== null) this.rests = null;
       this.went(p, finger);
+      this.undoes = undo;
       this.keepLights(at);
       if (this.kept !== null) this.lit.get(this.kept)?.finish();
     } else {
@@ -231,6 +238,7 @@ export class Aim {
     if (this.rests !== null && !near(this.rests, p)) this.rests = null;
     this.last = p;
     this.left = false;
+    this.undoes = false;
   }
 
   /** A click at `at` on `target`, its press asked before: whether it goes there, or a page came up between the two. A choice takes only a press that came down on it. */

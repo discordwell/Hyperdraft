@@ -44,6 +44,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -675,11 +676,11 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
-  // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
-  // Any other room's is the map's, which says what each sign is and answers what the red ring means.
-  // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one. A finger's hold on
-  // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
-  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
+  // Its wiki page (`data-thing`, shell-things'): who the plan says waits there, else what such a room is (the shell's
+  // `useStopPage`). An Unknown's is the page of all that can stand at one. The act's last stop: the page of who waits there
+  // (`page`, its boss's), where the wiki holds one. A finger's hold on the stop opens its words, whose WIKI opens that page
+  // (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
+  const own = useStopPage(who === null ? s : { ...s, name: who }, word), thing = props.page ?? own;
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   const tip = useSaid(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line });
   const read = useRead();
@@ -703,7 +704,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     border: `${edge}px solid ${props.state === "shut" ? INK.faded : INK.print}`,
     boxShadow: props.planned ? `0 0 0 ${Math.round(3 * u)}px ${INK.chalk}` : undefined,
   };
-  const attrs: Record<string, string> = { "data-thing": thing, "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { ...(thing === null ? {} : { "data-thing": thing }), "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const size = Math.max(14, Math.round(Math.min(b.w, b.h) * 0.72));
   const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px), props.foot - b.y - b.h);
   const sign = <Glyph name={props.glyph} size={size} title={word} />;
@@ -879,7 +880,7 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
   return { perRow, shown: n <= room ? n : room - 1 };
 }
 
-/** A thing's name by its content id ("Hall Moth"), as the game the run is on names it. */
+/** A thing's name by its content id ("D-Class"), as the game the run is on names it. */
 const thingName = (id: string, g: Game): string => (g.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**

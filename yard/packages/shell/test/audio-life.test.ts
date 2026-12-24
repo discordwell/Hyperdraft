@@ -44,6 +44,8 @@ function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE)
   return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements[world.files.indexOf(src)] as El | undefined };
 }
 
+afterEach(() => void vi.useRealTimers());
+
 describe("the shell's sound on a phone", () => {
   it("plays as the page's media where the browser names an audio session, and changes nothing where it names none", () => {
     const nav = { audioSession: { type: "auto" } };
@@ -106,30 +108,29 @@ describe("the shell's sound on a phone", () => {
 
   // Regression (a first visit, filmed 2026-12-23): the first fight stood silent for 4.5 s while its bed came.
   it("fetches the file a page names once its own bed has enough to play through and its pictures are in, and plays that one", async () => {
+    vi.useFakeTimers();
     let pictures = () => {};
     class Line extends RecordingWorld {
-      enough = () => {};
       titleIn = false;
       calm = () => (this.titleIn ? new Promise<void>((ok) => (pictures = ok)) : ((this.titleIn = true), Promise.resolve()));
       override element(files: readonly string[]): HTMLMediaElement | null {
-        return Object.assign(super.element(files)!, { readyState: 1, addEventListener: (_: string, fn: () => void) => (this.enough = fn) });
+        return Object.assign(super.element(files)!, { readyState: 1 });
       }
     }
-    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
+    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, early: false, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
     const p = page(world, own);
     p.press();
     await flush();
     expect(p.world.files, "nothing on the title").toEqual(["fight.webm"]);
     p.store.openNewRun();
-    await flush();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(p.world.files, "its own file still comes").toEqual(["fight.webm"]);
     Object.assign(world.elements[0]!, { readyState: 4 });
-    world.enough();
-    await flush();
-    expect(p.world.files, "the page's pictures still come").toEqual(["fight.webm"]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(p.el("hard.webm")!.src, "the page's pictures still come").toBe("");
     pictures();
     await flush();
-    expect(p.world.files).toEqual(["fight.webm", "hard.webm"]);
+    expect(p.el("hard.webm")!.src).toBe("hard.webm");
     expect(p.el("hard.webm")!.paused).toBe(true);
     expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
     p.store.newRun("regular");
@@ -318,7 +319,6 @@ describe("a track and the page's pictures", () => {
 // Far sounds (2026-12-23, as asked of Delve!: "Every 8 to 15 s one far sound"): one now and then that nobody asks for, on
 // a page that is shown and heard, and never into a replay or over another sound.
 describe("a game's far sounds", () => {
-  afterEach(() => vi.useRealTimers());
   const FAR: GameAudio<TinyShape> = { ...TABLE, sounds: { strike: tone("effects"), owl: tone("effects") }, far: { every: [8000, 15000], sound: (page) => (page === "fight" ? { sound: "owl" } : null) } };
   /** A fight that nobody touches, its sound unlocked, and how many owls were heard since the last asking. */
   async function fight() {

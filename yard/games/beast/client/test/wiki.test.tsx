@@ -6,16 +6,19 @@
 import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -32,6 +35,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
+import { stops } from "../../wiki/events.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import { bagTip } from "../bag.tsx";
@@ -165,6 +169,13 @@ describe("the ask box, asked in a player's own words", () => {
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
 
+  it("calls a control of the page what the page calls it, where an answer sends a player to one", () => {
+    const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
+    expect(answer("why-lost")).toContain(`Press ${ASKS} `);
+    expect(cornerKey(/or (\w),/.exec(answer("see-deck"))![1]!)).toBe("deck");
+    for (const id of ["try-again", "leave-a-fight"]) expect(answer(id)).toContain("UNDO");
+  });
+
   // Regression (2026-12-21): the first was refused by the site's ask and answered with Monster in the Vents by the page;
   // of thirty such questions the page's own search opened with the right page for three.
   it("opens with the page that answers each, the genre's words and a monster's among them", () => {
@@ -188,14 +199,14 @@ describe("the ask box, asked in a player's own words", () => {
       ["t:hold-the-door", "Can I pay health to shut the door?"],
       ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
       ["u:cage.win", "How do I win a fight?"],
-      ["e:beast_moth", "What does the moth do?"],
+      ["e:beast_moth", "What does the prisoner do?"],
       ["e:beast_guard", "What does the guard do?"],
       ["e:beast_scp_173", "How do I beat SCP 173?", "what is 173"],
       ["e:beast_grey", "How much health does the grey man have?"],
     ] as const)
       for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
     // A thing is answered with what it does. Regression (2026-12-22): "Nerve 8." was all of it.
-    for (const [q, id] of [["What does the moth do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
+    for (const [q, id] of [["What does the prisoner do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
     expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });
@@ -310,8 +321,8 @@ describe("the signs the answers name, as the pages draw them", () => {
 
   it("next-move: a hit's fist has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
-      expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
-      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
+      expect(signOver(markup, "e3"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
@@ -322,7 +333,8 @@ describe("the signs the answers name, as the pages draw them", () => {
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
     drawnOn(s).forEach(([on, markup], i) => {
-      for (const e of ["e1", "e2"]) {
+      // The Fox Captain, behind a D-Class who shoves on turn one.
+      for (const e of ["e2"]) {
         const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
         expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);
         expect(now.n, `${on}, ${e}`).toBe(then.n);
@@ -336,7 +348,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    // The Office Chair, third among the crates, hides as they come in.
+    // The Researcher, third among the crates, hides as they come in.
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"))))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]])))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
@@ -374,7 +386,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the health its hits take if the cage bursts", () => {
-    // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
+    // A moth pushing 8 on no bars: held, 16 health; burst, its Shove for 6.
     for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
       const under = (payload: string): string => {
         const from = markup.slice(markup.indexOf(`data-end-under="${payload}"`));
@@ -401,15 +413,22 @@ describe("the signs the answers name, as the pages draw them", () => {
 describe("the popouts that open the run's own pages", () => {
   const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
 
-  it("opens the map's page from a room's sign, and Rest's, the Shop's and the boss's own from theirs", () => {
-    expect(held.has("t:map")).toBe(true);
-    const boss = bossThing(game, lastCaseOf(game, engine.observe(between() as BeastState)));
+  afterEach(forgetPages);
+
+  // Regression (as asked, 2026-12-24): a Fight, a Hard fight, an Unknown and the Lockers all led to the page of the map.
+  it("opens from a room's sign who the plan says waits there, else what such a room is, and never what an Unknown holds", async () => {
+    const s = between(), o = engine.observe(s as BeastState), boss = bossThing(game, lastCaseOf(game, o));
     expect(boss).not.toBeNull();
-    const own: Readonly<Record<string, string>> = { rest: "t:rest", shop: "t:shop", [LAST_STOP]: boss! };
-    for (const [on, markup] of drawnOn(between())) {
-      const stops = [...markup.matchAll(/<[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => [m[1]!, /data-thing="([^"]*)"/.exec(m[0])?.[1]] as const);
-      expect(new Set(stops.map(([kind]) => kind)).size, on).toBeGreaterThan(5);
-      for (const [kind, to] of stops) expect(to, `${kind} on ${on}`).toBe(own[kind] ?? "t:map");
+    const foes = Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] }));
+    await entriesRead({ stops, foes: foes as never });
+    const hard = new Map(o.run.map!.stops.flatMap((x) => (x.kind === "hard" ? [[x.id, foes.find((f) => f.name === x.name)!.id]] : [])));
+    expect(hard.size).toBeGreaterThan(0);
+    const ofKind = (kind: string) => (kind === UNKNOWN_STOP ? "s:unknown" : `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`);
+    expect(["fight", UNKNOWN_STOP, "stores", "rest", "shop"].map(ofKind)).toEqual(["s:fight", "s:unknown", "s:lockers", "s:rest", "s:shop"]);
+    for (const [on, markup] of drawnOn(s)) {
+      const signs = [...markup.matchAll(/<[^>]*data-stop="([^"]+)"[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => ({ id: m[1]!, kind: m[2]!, to: /data-thing="([^"]*)"/.exec(m[0])?.[1] }));
+      expect(new Set(signs.map((x) => x.kind)).size, on).toBeGreaterThan(5);
+      for (const { id, kind, to } of signs) expect(to, `${kind} on ${on}`).toBe(kind === LAST_STOP ? boss : kind === "hard" ? `e:${hard.get(id)}` : ofKind(kind));
     }
   });
 

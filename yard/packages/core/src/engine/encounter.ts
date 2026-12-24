@@ -28,9 +28,10 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { closesAfterBlows } from "./enemy-turn.ts";
 import { startPlayerTurn } from "./turn.ts";
+import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
-import { playCost, willMiss } from "./drunk.ts";
+import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
@@ -180,7 +181,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
 
   log.open("encounterStart", def.name);
   // Rule 95: the opening line, if any, is said first.
-  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
+  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening, ...(enc.player.energy === 0 ? {} : { energy: enc.player.energy }), ...(enc.player.drunk === 0 ? {} : { drunk: enc.player.drunk }) });
   const dealt = def.enemies.flatMap((slot, i) => (slot.dealt === true ? [i] : []));
   const places = shuffled(run.seed, rngKeys.places(key), dealt);
   def.enemies.forEach((at, seat) => {
@@ -348,6 +349,11 @@ export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.gam
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  if (!opensFirst(es, uid, target, how)) playNow(es, uid, target, how);
+}
+
+/** `playCard` past the page a card opens before it is played (pick.ts). */
+export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   if (twice) {
     const { nextPlayTwice: _twice, ...rest } = es.enc.turnState;
@@ -356,7 +362,7 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
-  const again = landsTwice(es, uid) && ctx.misses !== true;
+  const again = landsTwice(es, uid) && !hitsNobody(ctx);
   const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
   // The case waited for a blow that whoever was held still by this card no longer has.
@@ -432,7 +438,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
-  return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+  const sweeps = misses ? missSweeps(es) : 0;
+  return { face, cost, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
 }
 
 /**
@@ -589,28 +596,31 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   if (heir === null) giveBack(es, uid);
   else handOn(es, uid, heir);
   if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
+  const left = how === "fled" || how === "taken";
+  const was: FallenFoe = { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid), left };
   if (how === "killed" && !staysDown(es, gone!)) {
-    es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
-    return;
+    es.log.emit({ e: "defeated", enemy: uid, how, ...layDown(es, gone!) });
+    // Whoever lies has left the row as surely as whoever stays down: what he held, or stood in, is no longer his.
+    return runFoeGone(es, was);
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" || how === "taken" ? { left: true as const } : {}) });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
-  runFoeGone(es, { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid) });
+  runFoeGone(es, was);
 }
 
 /**
  * A fallen enemy stands on the board again (delve's Mender, 2026-12-22), the same one: its uid and its name, with `hp`
  * health (all of its own where none is said), no Block and no status, in front of the first foe standing that was behind
  * it when it fell. It takes no part in the enemy turn it gets up in and shows its intent with the others at that turn's
- * end, or with `acts` it makes the move it was about to; its moves run on from where they were. It still counts among the
- * defeated, once for each fall.
+ * end, or with `acts` it makes the move it was about to, and one only just in still sits that turn out; its moves run on
+ * from where they were. It still counts among the defeated, once for each fall.
  */
 export function raiseFallen(es: EncSim, fallen: FallenFoe, how: { readonly hp?: number; readonly acts?: true } = {}): void {
   const { was, behind } = fallen;
   if (enemyByUid(es, was.uid) !== null) throw new Error(`enemy ${was.uid} is on the board`);
   const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
   const at = place === -1 ? es.enc.enemies.length : place;
-  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: false, exposedFresh: false };
+  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: how.acts === true && was.justIn, exposedFresh: false };
   es.enc.enemies.splice(at, 0, up);
   es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, name: enemyDef(es.game.content, up.enemy).name, hp: up.hp, cast: up.cast, from: null, at });
   if (up.intent !== null) es.log.emit({ e: "intent", actor: up.uid, action: up.intent.action, hesitate: up.intent.hesitate });
@@ -693,6 +703,7 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
  */
 export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid {
   const added = newEnemy(es, enemy, arrival);
+  es.game.rules.goals.renew(es);
   // 2026-12-19 (LN466, the owner: "Artifact that makes everything cracked doesn't fire on new entrants"): a relic that
   // gives every enemy something as the encounter starts gives it to each later arrival here, now, in the middle of
   // whatever brought it in (a wave, a summon, a module's arrival), so the enemy turn's rule 53 sees it.

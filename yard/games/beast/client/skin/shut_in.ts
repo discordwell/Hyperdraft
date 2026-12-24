@@ -1,58 +1,12 @@
-import type { Pt } from "../lines.ts";
-import { box, ellipse, flat, n, poly, stroke } from "../lines.ts";
+import { box, ellipse, flat, n, stroke } from "../lines.ts";
 
-// Act 1's close with The Grey Man in the cage (2026-12-22). The painting (`panel.act1_close`, 1672 by 941) was made when
-// the first boss was the Counting Man, a pale giant in ink-blue, and no picture can be painted now. So only what shows
-// between the bars is drawn again: the cell behind them, and him. The bars, the rails, the tag, the camera and Ruth
-// stay the painting's own. All of it is in the painting's own measure, so it sits right wherever the picture is cut.
-// Regression (a first-time player, 2026-12-22): the run's boss was The Grey Man, and the wrong one sat in the cage.
+// The Grey Man in the hand of the story's paintings (2026-12-22), for the pages with no 3D.
 
-/** The painting's own inks inside the cage, read off it. */
+/** The paintings' own inks, read off them. */
 const INK = "#04332e";
-const WALL = { back: "#2d6858", side: "#38715f", far: "#3c7562" };
-const TILE = "#25777a", TILE_SHADE = "#1f6c6b", GROUT = "#176668", SKIRT = "#366c72";
-const BAR = "#325c5e", BAR_LINE = "#0a3b37";
-const FLOOR = "#668b9d", FLOOR_BACK = "#4d7388", SHADE = "#355c70";
 const SUIT = "#8b989f", SUIT_SHADE = "#6d7a83", LAPEL = "#a5b1b6", TROUSERS = "#7c8991", TROUSERS_SHADE = "#626f78";
 const SHIRT = "#eef0e8", TIE = "#2c3b45", SHOE = "#27343d", HAIR = "#46535b";
 const FACE = "#d5dcd8", FACE_LIGHT = "#eef1ec", FACE_SHADE = "#aab6b8", SMUDGE = "#7f8f96";
-
-/**
- * The openings between the bars where the giant showed, each along the middle of its bars' ink line: above the middle
- * rail and under it, round the tag, its string and the top of Ruth's book.
- */
-const OPENINGS: readonly (readonly Pt[])[] = [
-  [[235, 474], [244, 467], [244, 497], [235, 497]],
-  [[234.5, 517.5], [244, 517.5], [244, 602], [238, 600], [234.5, 580]],
-  [[259.5, 404], [284, 404], [284, 484.5], [280, 485.5], [277, 489], [277, 497], [259.5, 497]],
-  [[259.5, 517.5], [284, 518], [284.5, 713], [260, 710]],
-  [[306, 330], [363.5, 332], [363.5, 497], [317, 497], [315, 490], [311, 485.5], [306, 484]],
-  [[313.5, 517.5], [364, 517], [364.5, 717.5], [341, 717.5], [337.5, 713], [337, 710], [333, 707], [330, 704.5], [320, 707.5], [307, 711], [306.5, 595], [328, 595], [330.5, 593], [329.5, 537], [315.5, 523], [313, 522.5]],
-  [[380, 333], [426, 335], [426, 496], [380, 496.5]],
-  [[380, 517], [426, 516.5], [427, 715], [381, 717]],
-  [[442, 336], [458, 337], [487.5, 334.5], [487.5, 495.5], [442, 496]],
-  [[442.5, 516], [488, 515], [488.5, 711.5], [443, 713.5]],
-  [[502.5, 331.5], [543, 327.5], [543, 495], [503, 495.5]],
-  [[503.5, 515], [543, 514], [544, 708.5], [504, 710]],
-  [[558, 326], [591, 323.5], [591, 495], [559, 495]],
-  [[558.5, 514], [591, 514], [592, 705], [559.5, 707]],
-];
-
-/** The fifth bar, which the giant's cap hid above the middle rail: the painting's own bar from higher up, laid over it. */
-const HIDDEN_BAR = { x: 543, y: 412, w: 15.5, h: 83.5, from: 76 } as const;
-
-/** The cell behind the bars: tiles under green gloss paint, the side wall past its corner, the cage's own back bars. */
-function cellBehind(): string {
-  const corner = 496, foot = 681;
-  let out = flat(box(226, 322, corner - 226, 60), WALL.back) + flat(box(226, 377, corner - 226, 278), TILE) + flat(box(271, 377, 8, 278), TILE_SHADE) + flat(box(226, 654, corner - 226, 28), SKIRT);
-  for (const y of [377, 406, 436, 467, 534, 564, 594, 624, 654]) out += stroke(`M244 ${y}H${corner}`, GROUT, 1.6);
-  for (const x of [349, 392, 470]) out += stroke(`M${x} 377V654`, GROUT, 1.6);
-  out += flat(box(corner, 322, 52, 370), WALL.side) + flat(box(544, 322, 50, 370), WALL.far) + stroke(`M${corner} 322V${foot}`, BAR_LINE, 2);
-  out += flat(poly([[226, foot], [corner, foot], [594, 690], [594, 720], [226, 720]]), FLOOR) + flat(poly([[226, foot], [corner, foot], [594, 690], [594, 695], [corner, 690], [226, 691]]), FLOOR_BACK);
-  out += stroke(`M226 ${foot}H${corner}L594 690`, INK, 2.2);
-  for (const [x, w, to] of [[278, 12, 680], [322, 13, 680], [409, 13, 680], [439, 13, 680], [479.5, 10, 680], [516, 12, 683], [553, 13, 687]] as const) out += flat(box(x, 318, w, to - 318), BAR) + stroke(`M${x} 318V${to}M${x + w} 318V${to}`, BAR_LINE, 2.4);
-  return out;
-}
 
 /**
  * The Grey Man (grey_man.ts) in the paintings' hand, his feet at 0,0 and 275 tall: a thin man in a grey suit, a hand in
@@ -87,17 +41,3 @@ export function greyMan(pen = 1): string {
 
 /** Him by himself, his feet in the middle of the box, 284 high. */
 export const GREY_MAN_DRAWN = { box: "-80 -280 160 284", body: greyMan() } as const;
-
-/** Where he stands on the cell's floor, in the painting's measure. */
-const AT = { x: 464, y: 692 } as const;
-
-/** The painting with The Grey Man in its cage. */
-export function greyManShutIn(painting: string, { w, h }: { readonly w: number; readonly h: number }): string {
-  const { x, y, w: across, h: down, from } = HIDDEN_BAR;
-  return (
-    `<defs><clipPath id="between-bars"><path d="${OPENINGS.map(poly).join("")}"/></clipPath><clipPath id="hidden-bar"><path d="${box(x, y, across, down)}"/></clipPath></defs>` +
-    `<image id="painting" href="${painting}" width="${w}" height="${h}"/>` +
-    `<g clip-path="url(#between-bars)">${cellBehind()}${flat(ellipse(AT.x + 6, AT.y + 2, 58, 8), SHADE)}<g data-who="boss-1" transform="translate(${AT.x} ${AT.y})">${greyMan()}</g></g>` +
-    `<g clip-path="url(#hidden-bar)"><use href="#painting" y="${from}"/></g>`
-  );
-}

@@ -452,18 +452,19 @@ describe("what a game draws in the wiki itself", () => {
 
   // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
   // of it" counted the other foe alone.
-  it("shows what a foe picks its moves from once, in its row where that has room and else under the table, and counts it", () => {
+  it("shows in a foe's row what it picks its moves from, however few turns the others tell, and counts it where every other's turn is told", () => {
     const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
     const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
-    const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
-    const table = (bear: readonly unknown[]) => {
-      const wolf = { foe: "wolf", regular: { turns: [], then } };
-      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: bear } }, wolf] }];
-      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
-      return { told: m.split("as the luck falls").length - 1, under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
+    const wolf = { foe: "wolf", regular: { turns: [], then: { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] } } };
+    const table = (...rows: readonly unknown[]) => {
+      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights: [{ id: "den", name: "The Den", act: 1, kind: "plain", rows }] } as unknown as Entries, "e:wolf");
+      return { rows: m.split('class="wk-trow').slice(1).map((r) => r.split('class="wk-tsum')[0]!.includes("as the luck falls")), under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
     };
-    expect(table([hits(7), hits(6), hits(5)])).toEqual({ told: 1, under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
-    expect(table([hits(7), hits(6)])).toEqual({ told: 1, under: true, sum: ["17 to 19", "16 to 18"] });
+    const bear = (...turns: readonly number[]) => ({ foe: "bear", regular: { turns: turns.map(hits) } });
+    expect(table(bear(7, 6, 5), wolf)).toEqual({ rows: [true, false], under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
+    expect(table(bear(7, 6), wolf)).toEqual({ rows: [true, false], under: false, sum: ["17 to 19", "16 to 18"] });
+    expect(table(wolf, wolf, { ...wolf, from: 2 })).toMatchObject({ rows: [true, true, true], under: false });
+    expect(table(wolf)).toMatchObject({ rows: [], under: true });
   });
 
   // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.

@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, relicText, seed, step, topTier } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/text.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { cardWords } from "../../../packages/lint/src/card-words.ts";
@@ -32,6 +33,7 @@ import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
 import { FOES, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { SAYS_LOUD } from "../client/reads.ts";
 import { terms } from "../wiki/terms.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
@@ -79,7 +81,9 @@ function num(k: KindKey, tier: number, word: string): number {
 
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
-  encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
+  encore: [undefined, " Loud 3, or the highest Loud printed on a card you played this turn."],
+  // As asked, 2026-12-24: what it has saved up, none on the shelf and in the deck.
+  hold_it_in: [" Loud 0 so far.", " Loud 0 so far."],
 };
 
 describe("a card's words, read from its operations", () => {
@@ -90,9 +94,8 @@ describe("a card's words, read from its operations", () => {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        // Encore's better face says "as loud as your loudest card", the one place a Loud is a word and no number; "aimed
-        // at" is said of the thing, and the bare word is the cage's.
-        expect(text.replace("as loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at)|dared|loud)\b/);
+        // "Aimed at" is said of the thing, and the bare word is the cage's.
+        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at)|dared|loud)\b/);
         expect([k, tier, text.endsWith(LOUD_BY[k]?.[tier] ?? ` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }
@@ -142,7 +145,7 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Jumpy twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba (?:loose )?thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
@@ -219,10 +222,11 @@ describe("a card's words, read from its operations", () => {
   // Regression (2026-12-21): seven faces ran past their box in a full hand. And (the coordinator, 2026-12-22): Thumbnail
   // Face, Speaker Stack and Triple Dog Dare had no picture in the hand, for "the words give way, not the picture". Drawn
   // at 1728 by 934, where the hand's words are 14 px, a face of 130 letters or fewer keeps its picture under a name of one
-  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words.
+  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words. A face leaves the sentence of its
+  // Loud to its horn (client/reads.ts `SAYS_LOUD`).
   it("no card says more than leaves its picture in the hand", () => {
     const faces = Object.values(pack.content.cards).flatMap((c) =>
-      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
+      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).replace(SAYS_LOUD, "").length })),
     );
     expect(faces.filter((x) => x.letters > 108)).toEqual([]);
   });
@@ -241,7 +245,7 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
   const under = (k: KindKey, held: readonly string[]): string => cardTextAt({ game: pack, combat: null, voice: "you", relics: held.map((t) => `${PREFIX}${t}`) } as never, pack.content.cards[kindId(k)]!, 0);
   it("says each number a held trophy sets, and the printed number with none held", () => {
     const cases: readonly [KindKey, string, string, string][] = [
-      ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
+      ["cool_down", "confetti", "Spend all your Hype", "Spend half your Hype"],
       ["unboxing", "second_camera", "+3 for each Hype. Loud 1.", "+6 for each Hype. Loud 2."],
       ["turn_it_up", "second_camera", "Draw a card for every 4 Hype.", "Draw a card for every 2 Hype."],
       ["jump_scare", "bullhorn", "Loud 3.", "Loud 4."],
@@ -339,7 +343,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
 
   it("cage.short says how a burst rounds an odd nerve, as the burst rounds it", () => {
     const text = CAGE_RULES.find((r) => r.id === "cage.short")!.text;
-    // A Rat Swarm of nerve 19 gets out at 9 (burst-odd).
+    // A SCP-610 of nerve 19 gets out at 9 (burst-odd).
     const got = burstFright(19, CAGE_TUNING);
     const exact = (19 * CAGE_TUNING.burstBps) / 10000;
     expect(got).not.toBe(exact);
@@ -364,10 +368,10 @@ describe("the narration's lines and the end-turn control's names", () => {
   });
 
   it("with the things' names each line says who", () => {
-    expect(cageLine("ran", 7, ["Hall Moth 1"])).toBe("Hall Moth 1 runs into the cage.");
-    expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Night Guard 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Night Guard 3.");
-    expect(cageLine("burst", 2, ["Hall Moth 1", "Chair 2"])).toBe("The cage bursts, and Hall Moth 1 and Chair 2 get out.");
-    expect(cageLine("cut", 2, ["Night Guard 2"])).toBe("Night Guard 2 cuts 2 bars off the cage.");
+    expect(cageLine("ran", 7, ["D-Class 1"])).toBe("D-Class 1 runs into the cage.");
+    expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Site Security 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Site Security 3.");
+    expect(cageLine("burst", 2, ["D-Class 1", "Chair 2"])).toBe("The cage bursts, and D-Class 1 and Chair 2 get out.");
+    expect(cageLine("cut", 2, ["Site Security 2"])).toBe("Site Security 2 cuts 2 bars off the cage.");
     expect(cageLine("locked", 100, ["The Counting Man"])).toBe("The Counting Man is shut in a cell of its own for one hundred days.");
   });
 
@@ -426,6 +430,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     things: () => things,
     loseNerve: () => 0,
     useUpCard: () => {},
+    askPick: () => {},
     remake: () => false,
     biggestOn: () => 0,
     restoreNerve: () => {},
@@ -468,6 +473,9 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     take: () => {},
     give: () => {},
     letOut: () => [],
+    playedOut: () => [],
+    purse: () => 0,
+    pay: () => {},
     layEgg: () => undefined,
   };
 }
@@ -483,15 +491,15 @@ function cageWith(o: Partial<CageState>): CageState {
 }
 
 describe("what a player sees of the cage, read through the rules (T3-cage-screen, T4-cage-marks)", () => {
-  // Section 9's fixture, as the owner met it: one hall moth (nerve 8, push 4) in the cage, 3 past its nerve.
+  // Section 9's fixture, as the owner met it: one D-Class (nerve 8, push 4) in the cage, 3 past its nerve.
   const moth = thing({ uid: 1, left: 0 });
-  const names = new Map([[1, "Hall Moth 1"]]);
+  const names = new Map([[1, "D-Class 1"]]);
 
   it("the owner's moth with 8 bars: push 7 against 8, the door shuts on one", () => {
     const s = cageWith({ bars: 8, inCage: [1], panic: { "1": 3 } });
     const v = cageView([moth], names, s, board([moth]), ctx(), new Set());
     expect([v.bars, v.push, v.door]).toEqual([8, 7, { heads: 1, short: 0, press: "shut", hold: null, holdOff: null, takes: 8 }]);
-    expect(v.things[0]).toMatchObject({ name: "Hall Moth 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
+    expect(v.things[0]).toMatchObject({ name: "D-Class 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
     expect(doorName("press", v.door)).toBe("End turn: shut the door on one");
   });
 
@@ -518,7 +526,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const hider = thing({ uid: 2, enemy: "beast_chair", hides: true, left: 8 });
     const all = [thing({ uid: 1, left: 6 }), hider];
     const s = cageWith({ spooked: [1], prized: [1] });
-    const v = cageView(all, new Map([[1, "Hall Moth 1"], [2, "Office Chair 2"]]), s, board(all), ctx(), new Set());
+    const v = cageView(all, new Map([[1, "D-Class 1"], [2, "Researcher 2"]]), s, board(all), ctx(), new Set());
     expect(v.things.map((x) => x.marks.map((m) => m.name))).toEqual([["Jumpy", "Prize"], ["Hiding"]]);
     expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud lands on it twice, until a door shuts on it.");
     // A3 r1 (B7): Jumpy stacks, and its chip carries its number.
@@ -559,14 +567,14 @@ describe("the text game's lines for the view", () => {
     bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, spareKey: null, fight: [], turn: [], padlock: false, chalk: 0,
     picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, pays: { at: 0, rungs: [], shut: [] }, things: [], ...o,
   });
-  const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
+  const moth = { uid: 1, name: "D-Class 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
 
   it("the cage, what the end of the turn does, and each thing", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
-      "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
+      "Cage: D-Class 1, pushing 7 against 4 bars: 3 short.",
       "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you.",
-      "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
+      "  D-Class 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
     // 2026-12-24: a burst gives no Fright, so one that flew in with little keeps that.
     const flewIn = { ...moth, uid: 2, name: "Hall Moth 2", fright: 2, panic: 0 };
@@ -588,15 +596,37 @@ describe("the text game's lines for the view", () => {
       "  Loud this turn: 0, the numbers on the cards you played, added up.",
       "  This fight: a shut door takes only the bars it needs.",
       "  This turn: every Loud number counts twice.",
-      "  Last One In would run Hall Moth 1 into the cage.",
+      "  Last One In would run D-Class 1 into the cage.",
       "  Shut in this fight: 3, in two cells.",
-      "  Hall Moth 1 (class Safe): Fright 5 of 8; loose; in the cage it would push 4. It got out once. Jumpy: every Loud number lands on it twice.",
+      "  D-Class 1 (class Safe): Fright 5 of 8; loose; in the cage it would push 4. It got out once. Jumpy: every Loud number lands on it twice.",
     ]);
   });
 
   it("The Stick of Chalk's Fright waiting for his next card is said while it waits (T5 r6)", () => {
     expect(cageNarrate(view({ chalk: 3 }) as never, CHASSIS_WORDS)).toContain("  The Stick of Chalk: your next card also gives every loose thing 3 Fright.");
     expect(cageNarrate(view({}) as never, CHASSIS_WORDS).some((l) => l.includes("Chalk"))).toBe(false);
+  });
+
+  // Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3, by which a command names them, and
+  // the cage's lines Little Bear 1 and 2.
+  it("numbers those of one name as the text game's own list does, in every room", () => {
+    let offset = 0;
+    for (const { id } of Object.values(pack.content.cases)) {
+      const s = encounterState(pack, { caseId: id, difficulty: "regular", soured: false, deck: Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+      const o = observe(pack, s), text = renderObservation(o);
+      if (o.screen.view !== "encounter") throw new Error(`${id} is no fight`);
+      const list = text.slice(text.indexOf("Enemies:"));
+      const listed = [...list.matchAll(/^ {2}([^:\n]+): /gm)].map((m) => m[1]!);
+      const caged = [...text.matchAll(/^ {2}(\S.*?) \(class (?:Safe|Euclid|Keter)\): Fright /gm)].map((m) => m[1]!);
+      expect([id, caged.length]).toEqual([id, o.screen.enemies.length]);
+      expect([id, caged.filter((x) => !listed.includes(x))]).toEqual([id, []]);
+      const seen = new Map<string, number>();
+      for (const e of o.screen.enemies) {
+        seen.set(e.name, (seen.get(e.name) ?? 0) + 1);
+        if (seen.get(e.name)! > 1 && e.uid !== seen.get(e.name)) offset++;
+      }
+    }
+    expect(offset).toBeGreaterThan(0);
   });
 
   // T5 r7, looker-first-timer F1: a door takes every bar, and the forecast said only "the door shuts on one".
@@ -616,7 +646,7 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the pack with a deck of these kinds in this order: three Hall Moths, or the room named. */
+/** A fight of the pack with a deck of these kinds in this order: three D-Class, or the room named. */
 function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
   return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
@@ -659,7 +689,7 @@ describe("on the probe pack, through the engine", () => {
     for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
     expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
     if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
-    expect(screen.mechLines?.[0]).toMatch(/^Cage: Lab Specimen \d, pushing \d+ against 0 bars: \d+ short\.$/);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: Maz Hatter \d, pushing \d+ against 0 bars: \d+ short\.$/);
   });
 
   it("the cage's events reach the log in its own words, each a sentence and never a code", () => {
@@ -681,7 +711,7 @@ describe("on the probe pack, through the engine", () => {
     expect(told.map((t) => t.ev)).toContain("ran");
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
-    expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+    expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^D-Class( \d)? runs into the cage\.$/);
   });
 
   // Regression (the fresh player, 2026-12-22): as below, for every event the rules can send and not only those a card's play
@@ -694,8 +724,8 @@ describe("on the probe pack, through the engine", () => {
     const names = [...new Set([...CAGE_EVENTS, ...sent])];
     expect(names).toContain("aims:again");
     expect(names.length).toBeGreaterThan(CAGE_EVENTS.length + 50);
-    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["Hall Moth"]) === null))).toEqual([]);
-    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["Hall Moth"]), ev).not.toMatch(/[a-z]:[a-z]/i);
+    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["D-Class"]) === null))).toEqual([]);
+    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["D-Class"]), ev).not.toMatch(/[a-z]:[a-z]/i);
   });
 
   // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."
@@ -727,7 +757,7 @@ describe("one word for what fills on a thing", () => {
       words: stringsIn(pack.words),
       rules: Object.values(pack.rules.mechanics ?? {}).flatMap((m) => ((m as Mechanic).rules ?? []).map((r) => r.text)),
       foes: Object.keys(FOES).flatMap((k) => [...ruleOf(k), saysOf(k, false) ?? "", saysOf(k, true) ?? ""]),
-      lines: CAGE_EVENTS.flatMap((ev) => [0, 1, 3].flatMap((n) => [[], ["Hall Moth 1"], ["Hall Moth 1", "Hall Moth 2"]].map((names) => cageLine(ev, n, names) ?? ""))),
+      lines: CAGE_EVENTS.flatMap((ev) => [0, 1, 3].flatMap((n) => [[], ["D-Class 1"], ["D-Class 1", "D-Class 2"]].map((names) => cageLine(ev, n, names) ?? ""))),
       counts: cageCounts().map((c) => c.says),
       marks: [...stringsIn(MARKS), ...stringsIn(IDLE_SAID), REFUSED.runNone()],
       wiki: [...terms.terms.flatMap((x) => [x.name, x.short, ...stringsIn(x.page)]), ...Object.values(QUESTIONS).flat().flatMap((x) => [x.q, x.a])],

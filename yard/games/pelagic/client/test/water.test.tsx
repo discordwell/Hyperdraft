@@ -20,6 +20,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { strikesOn } from "../../mechanics/fall/block.ts";
+import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -34,15 +35,15 @@ import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, giveSeat, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, openPlaces, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
-import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
+import type { Model, Msg, OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
-import { inkKey } from "../play.ts";
+import { colourInk, givePlace, giveInk, inkKey, inkOf, inkSoFar, placesAsked } from "../play.ts";
 import { isHunter, layoutFor } from "../table.tsx";
-import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, idleInk, orderOf, putAt, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -241,8 +242,9 @@ describe("a fish let go", () => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
         for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["g", "g"]] as const) {
-          // One that may strike or eat and still guard keeps what it does as a guard is put to it.
-          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
+          // One that may strike or eat and still guard keeps what it does as a guard is put to it; and doing both, the letter of the one again leaves the other, as W leaves the guard.
+          const has = orderOf(t.draft, f.id), alone: OrderChoice | null = has.kind === "g" || has.guards === undefined ? null : kind === "g" ? { kind: has.kind } : has.kind === kind || kind === "w" ? { kind: "g", guards: has.guards } : null;
+          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined) || (alone !== null && sameOrder(c.order, alone))));
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
           else {
@@ -250,18 +252,19 @@ describe("a fish let go", () => {
             given++;
           }
         }
-        // G again and again meets every strike it may guard.
+        // G again and again meets every strike it may guard, and of one that does something besides, once round, no strike.
         const guards = t.choices[f.id]!.filter((c) => c.order.kind === "g" && c.key !== null).map((c) => c.key as string);
+        if (guards.length === 0) return;
         const seen = new Set<string>();
         let q = s;
-        for (let n = 0; n < guards.length; n++) {
+        for (let n = 0; n <= guards.length; n++) {
           const key = (press("g", { ...modelOf(q), local: { ...m.local, pick: f.id } }) as unknown as { key: string }).key;
           seen.add(key);
           const r = engine.step(q, key as never);
           if (r.ok) q = r.state;
         }
-        const strikeOf = (key: string): string => key.split(">")[1]!;
-        expect([...seen].map(strikeOf).sort()).toEqual(guards.map(strikeOf).sort());
+        const strikesOf = (keys: Iterable<string>): string[] => [...new Set([...keys].flatMap((key) => key.split(">").slice(1)))].sort();
+        expect(strikesOf(seen)).toEqual(strikesOf(guards));
       });
     }
     expect(given).toBeGreaterThan(40);
@@ -269,10 +272,11 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, eats nothing, or there is nothing to eat; and never where it may act", () => {
-    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
+  it("is told why: it is new, tired, eats nothing, or there is nothing to eat; and never where it may act", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word. A tired one still did (2026-12-24), or was told of food it could not have eaten.
     const met = new Map<string, number>();
-    for (const s of turns.filter((_, i) => i % 5 === 0)) {
+    // A tired one is rare in them: every turn that has one is asked.
+    for (const s of turns.filter((s, i) => i % 5 === 0 || mechOf(engine.observe(s))!.fall.followers.some((f) => f.tapped))) {
       const { b, u } = at(modelOf(s));
       const t = engine.observe(s).turn!;
       const scene = new Scene(b, u, new Map());
@@ -284,17 +288,18 @@ describe("a fish held where it may not act", () => {
           expect(why, `${f.name} ${where}`).toBe(want);
           if (want !== null) met.set(want, (met.get(want) ?? 0) + 1);
         };
-        no(say({ x: u.zone.cx, y: u.zone.cy }), f.fresh ? "new" : null, "over the attack");
+        const idle = f.fresh ? "new" : f.tapped ? "tired" : null;
+        no(say({ x: u.zone.cx, y: u.zone.cy }), idle, "over the attack");
         const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" });
-        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
+        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : (idle ?? (feeds ? null : "empty")), "over the seabed");
         no(say(u.wait), null, "behind Maren");
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
-          no(say(p), null, "before a strike");
+          if (!f.tapped) no(say(p), null, "before a strike");
         }
       }
     }
-    for (const why of ["never", "new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["never", "new", "tired", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {
@@ -351,6 +356,35 @@ describe("a fish held where it may not act", () => {
     await new Promise((done) => setTimeout(done, 400));
     expect(live.said()?.text).toBe("It is new: it can rise from your next turn");
     live.drop(true);
+    live.leave();
+  });
+
+  it("says it over the hand of one that has no Rise, of a tired one before a strike, and for a key as for a hand", () => {
+    // Regression (2026-12-24, by mouse): a Rockfish dragged down into the hand swam back without a word, and so did a tired one led before a strike; no letter that was refused said why.
+    const w = new Water({ hunt: "a1-first-stragglers", floor: ["moray", "rockfish"], food: 3 });
+    w.follower("moray").tapped = true;
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const { b, u } = at(m);
+    const t = engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }).turn!;
+    live.show(b, u, (fish, o) => (t.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, o)), (_, place) => place);
+    live.scene!.settle();
+    const [moray, rockfish] = [w.follower("moray").id, w.follower("rockfish").id];
+    const way = [...live.scene!.lanes.values()][0]!.way.way;
+    const hand = { x: u.food.x - 80, y: u.H + 70 };
+    const tired = "It is tired this turn";
+    for (const [id, to, why] of [[rockfish, hand, REFUSED.stays], [moray, hand, tired], [moray, along(way, way.len * 0.4), REFUSED.tired], [moray, { x: u.zone.cx, y: u.zone.cy }, REFUSED.tired]] as const) {
+      live.take(id, null, { touch: false, stuck: false });
+      live.carry(to);
+      expect(live.drop()?.order).toEqual({ kind: "w" });
+      expect(live.said()?.text).toBe(why);
+    }
+    for (const [id, key, why] of [[rockfish, "r", REFUSED.stays], [moray, "r", tired], [moray, "a", REFUSED.tired], [moray, "e", REFUSED.tired], [moray, "g", REFUSED.tired], [rockfish, "a", undefined]] as const) {
+      live.hush();
+      const sent: Input<Msg>[] = [];
+      fightKeys!({ key, ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, { ...m, local: { ...m.local, pick: id } }, (x) => void sent.push(x));
+      expect(live.said()?.text, `${key} for ${id}`).toBe(why);
+      expect(sent.length > 0, `${key} for ${id}`).toBe(why === undefined);
+    }
     live.leave();
   });
 
@@ -882,6 +916,82 @@ describe("where everyone stands", () => {
       expect(put.size).toBe(6);
       for (const f of b.fish) expect(put.get(f.id)!.x + (fishSize(f).w * fishScale(f) * put.get(f.id)!.s) / 2, `${f.name} on a ${form}`).toBeLessThan(cards);
     }
+  });
+});
+
+describe("a follower let go on an empty place", () => {
+  // Regression (played, 2026-12-24): let go on the left place of the second row, a Sperm Whale and a Vampire Squid stood on
+  // the right one; the player then took hold of the empty place, and the guard was never sent.
+  it("is seen there before, and stands there with all it brings where they were seen", () => {
+    const w = new Water({ hunt: "a1-gannets", floor: ["rockfish"], hand: ["krill", "krill"] });
+    w.cast("krill");
+    const now = () => modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const m = now();
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play")!.key;
+    const card = Number(/^play:(\d+)/.exec(key)![1]);
+    const { u } = at(m);
+    const b = boardOf(m, { t: "key", key })!;
+    for (const place of openPlaces(new Map(), b.fish)) {
+      const spots = new Map();
+      placesOfSix(spots, b.fish);
+      giveSeat(spots, { card, place });
+      const shown = ghostsAt(b, spots, u);
+      expect(shown.size, "the krill and its fry").toBe(2);
+      const own = b.ghosts.find((g) => g.card === card)!;
+      expect(shown.get(own.id)).toEqual(berth(place, u));
+      const was = w.state;
+      w.cast("krill");
+      const six = placesOfSix(spots, boardOf(now(), null)!.fish);
+      w.state = was;
+      for (const [id, p] of shown) expect(berth(six.get(id), u), `${id} at ${place}`).toEqual(p);
+      // The place was that card's alone.
+      expect(placesOfSix(spots, b.fish).size).toBe(b.fish.length);
+    }
+  });
+});
+
+describe("an ink that is still being told", () => {
+  const inking = (given: Given) => {
+    const w = new Water(given);
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const fall = mechOf(m.obs)!.fall;
+    return { w, m, fall, t: (m.obs as PgObs).turn! };
+  };
+  // Regression (played, 2026-12-24): of Cuttlefish+ in all three arms "nothing on the board tells what a colour will do. Only
+  // when the third arm is filled does it all come at once, and with it the cards are gone."
+  it("shows what is chosen so far with the colour pointed at, and which colour would do nothing", () => {
+    const { m, fall, t } = inking({ hunt: "a2-seal", hand: ["cuttlefish+"], fight: { inks: 2 } });
+    const open = giveInk(fall, fall.hand[0]!, [], null);
+    expect([open.length, inkSoFar(fall, open)]).toEqual([3, null]);
+    const one = colourInk(fall, open, 0, "heat");
+    expect(inkOf(fall, one)).toBeNull();
+    const seen = boardOf(m, { t: "key", key: inkSoFar(fall, one)!, soFar: true })!;
+    expect(seen.kin.map((k) => k.dies)).toEqual(seen.kin.map(() => "now"));
+    expect(seen.kin.length).toBeGreaterThan(0);
+    // With the small ones gone and the hunter asleep there is nothing for a light to stop.
+    const idle = (arms: typeof open, i: number) => COLOURS.filter((c) => idleInk(t, inkSoFar(fall, colourInk(fall, arms, i, c))!));
+    expect([idle(open, 0), idle(one, 1)]).toEqual([[], ["glow"]]);
+    // The last choice is the ink itself.
+    const last = colourInk(fall, colourInk(fall, one, 1, "drift"), 2, "heat");
+    expect(boardOf(m, { t: "key", key: inkSoFar(fall, last)!, soFar: true })!.kin.map((k) => k.dies)).toEqual(boardOf(m, { t: "key", key: inkOf(fall, last)! })!.kin.map((k) => k.dies));
+  });
+
+  // Regression (played, 2026-12-24): Vampire Squid doubled two Drift on a full floor, and "all six get a ring and nothing else:
+  // not that ghosts are coming, not how many of mine must sink".
+  it("shows each place given with its ghost and who sinks for it, before every ghost has one", () => {
+    const { w, m, fall } = inking({ hunt: "a2-seal", floor: ["krill", "rockfish", "grouper", "vampire-squid", "krill", "moray"], hand: ["source-drift", "source-drift"], fight: { inks: 1 } });
+    let arms = fall.hand.reduce<ReturnType<typeof giveInk>>((all, h) => giveInk(fall, h, all, null), []);
+    expect(placesAsked(fall, arms).more).toBe(4);
+    const of = (name: string) => w.follower(name).id;
+    for (const [i, id] of [of("rockfish"), of("grouper"), of("moray")].entries()) {
+      arms = givePlace(arms, id);
+      expect(inkOf(fall, arms)).toBeNull();
+      const b = boardOf(m, { t: "key", key: inkSoFar(fall, arms)!, soFar: true })!;
+      expect(b.fish.filter((f) => f.dies === "now").length).toBe(i + 1);
+      expect([b.ghosts.length, placesAsked(fall, arms).more]).toEqual([i + 1, 3 - i]);
+    }
+    expect(placesAsked(fall, givePlace(arms, of("moray"))).more, "pressed again, it is taken back").toBe(2);
+    expect(inkOf(fall, givePlace(arms, of("vampire-squid")))).not.toBeNull();
   });
 });
 

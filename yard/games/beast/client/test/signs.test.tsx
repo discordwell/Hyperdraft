@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -21,6 +21,7 @@ import { act, cageIn, edit, frighten, putIn, read } from "../../test/helpers/cag
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
+import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
@@ -34,12 +35,13 @@ import { faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } f
 import { boothNumbers, palesIn, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
-import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, thingFigure } from "../shape.tsx";
+import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, rodsOf, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
 import type { CardNumber } from "../table.tsx";
 import { sceneOf } from "../table.tsx";
+import { behindOf } from "./rods-behind.ts";
 
 function storeOf(f: FoeFight, clock = new ManualClock()): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
@@ -100,7 +102,7 @@ const tagged = (markup: string, attr: string): readonly { readonly v: string; re
   });
 const drawn = (markup: string, attr: string) => tagged(markup, attr).map(({ v, then }) => ({ v, then }));
 
-describe("a Lab Specimen's hand", () => {
+describe("a Maz Hatter's hand", () => {
   const near = { key: "specimen", fright: 8 };
   const f = foeFight([near, near, near, "specimen"], ["hello"], { bars: 14 });
   const hands = (g: FoeFight, held: number | null = null) => drawn(page(g, held), "data-hand-up").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
@@ -133,7 +135,7 @@ describe("what another thing keeps out", () => {
   });
 });
 
-describe("the Thing in the White Room's day", () => {
+describe("D-9341's day", () => {
   it("stands over it: tomorrow from the card held on, then his next card", () => {
     const f = foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars: 20 });
     expect(drawn(page(f), "data-due")).toEqual([]);
@@ -145,7 +147,7 @@ describe("the Thing in the White Room's day", () => {
     expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
   });
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("stands over the last Kennel Dog of a pack too, on %s", (_, w, h) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("stands over the last Foxhound of a pack too, on %s", (_, w, h) => {
     const near = { key: "kennel_dog", fright: 19 } as const;
     const f = foeFight([near, near], ["hello"], { bars: 40 });
     const due = (g: FoeFight, held: number | null = null) => tagged(page(g, held, w, h), "data-due-of").map((x) => [g.things.indexOf(Number(x.v)), x.then, / data-due="([a-z]+)"/.exec(x.tag)![1]]);
@@ -159,7 +161,7 @@ describe("the Thing in the White Room's day", () => {
     const f = foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars: 20 });
     const g = playIn(f, 0, 0);
     expect(frightLine(lineOf(g, 0))).toContain("More Fright now is lost.");
-    expect(page(f)).toContain("It breaks at 12 Fright. Fright past that is lost.");
+    expect(page(f)).toContain("He breaks at 12 Fright. Fright past that is lost.");
     expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At 12 Fright he breaks and runs into your cage. Each point past that adds one to his push.");
   });
 });
@@ -233,13 +235,32 @@ describe("the sign that a dare can't be won", () => {
     expect([signed(last), why(last)]).toEqual([[3], "It bets on shutting the door on three. What is left to shut in counts as two."]);
   });
 
+  // Regression (2026-12-24): a phone drew it nowhere, so a dare that was lost as it was played said nothing there.
+  it("stands on a phone's tab too, on the same cards", () => {
+    const on = (f: FoeFight, w: number, h: number) => tagged(page(f, null, w, h), "data-dare-no-win").map((x) => Number(x.v));
+    for (const [w, h] of [[844, 390], [667, 331]] as const) {
+      expect(on(foeFight(["moth", "moth"], ["bet_cant", "bet_i_can", "dont_flinch"]), w, h)).toEqual([3]);
+      expect(on(foeFight(["moth"], ["plus_one", "bet_cant"]), w, h)).toEqual([]);
+    }
+  });
+
+  it("stands on a dare he has taken from the moment it is out of reach, with the same sentence, on the desk and on a phone", () => {
+    const f = foeFight(["moth"], ["last_to_leave", "duck"]), taken = playIn(f, 0);
+    const chip = (g: FoeFight, w: number, h: number) => tagged(page(g, null, w, h), "data-dare").map(({ tag }) => [/ data-tip="([^"]*)"/.exec(tag)?.[1]?.replace("&#x27;", "'"), / data-tip-line="([^"]*)"/.exec(tag)?.[1]]);
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      expect(chip(taken, w, h)).toEqual([["This dare can't be won", "It bets on shutting the door on two. Only one thing is left to shut in."]]);
+      expect(tagged(page(taken, null, w, h), "data-dare-no-win").map((x) => x.v)).toEqual(["2"]);
+      expect(chip(playIn(foeFight(["moth", "moth"], ["last_to_leave", "duck"]), 0), w, h)[0]![0]).toBe("Dare: the next door shuts on two or more");
+    }
+  });
+
   it("stands on none while more are to come", () => {
     const calls = Object.values(pack.content.enemies).find((d) => d.pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.ev === "call")))!;
     expect(signed(foeFight([keyOf(calls.id)], ["bet_cant"]))).toEqual([]);
   });
 });
 
-describe("the Quiet Thing's hush", () => {
+describe("●●|●●●●●|●●|●'s hush", () => {
   const eats = (markup: string) => tagged(markup, "data-hushed").map(({ v, tag }) => ({ side: v, n: / data-eats="(\d+)"/.exec(tag)?.[1] ?? null }));
 
   it("stands on its side of the bars, and says what it would eat of the card held, whoever that is aimed at", () => {
@@ -256,7 +277,7 @@ describe("the Quiet Thing's hush", () => {
   });
 });
 
-describe("the Thing from the Bottom in the way", () => {
+describe("SCP-2662 in the way", () => {
   it("bends the aim to it, and the card lands there; an aim at it goes straight", () => {
     const f = foeFight(["runner", "monitor", "clerk"], ["surprise"], { bars: 12 });
     const plays = turnOf(f.game, f.s)!.previews;
@@ -362,7 +383,7 @@ describe("SCP-3125's room on the page", () => {
 // stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
 describe("the sign over a thing while a card is held", () => {
   // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
-  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];
+  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "prize", "selfie"];
   const chips = (e: EnemyView, lost: ReturnType<typeof lostBy>) => intentOf(e, false, pack, [], lost)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
 
   /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
@@ -511,6 +532,15 @@ describe("SCP-106 behind a card", () => {
     expect(on(playIn(moved, 1, 0))).toEqual({});
   });
 
+  // Regression (his run filmed, 2026-12-24): of a new hand the rot and his fingers stood in the empty place, and the card flew in between them.
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("comes with the card, and is not in its place before it, on %s", (_, w, h) => {
+    const store = storeOf(f);
+    const flies = vi.spyOn(store.fx, "flying").mockImplementation((uid) => uid === at(0)[0]);
+    expect(marks(drawnOf(store, w, h))).toEqual({ "rot-next": at(1) });
+    flies.mockRestore();
+    expect(marks(drawnOf(store, w, h))).toEqual({ "rot-here": at(0), "fingers-here": at(0), "rot-next": at(1) });
+  });
+
   it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("END TURN names the card he takes, and he has it in his chest until he runs in, on %s", (_, w, h) => {
     const under = (g: FoeFight) => tagged(page(g, null, w, h), "data-sinks-under").map((x) => x.v);
     const chest = (g: FoeFight) => tagged(page(g, null, w, h), "data-sunk-card").map((x) => Number(x.v));
@@ -614,7 +644,7 @@ describe("SCP-049's slip", () => {
   });
 });
 
-describe("what the Clerk cuts for", () => {
+describe("what Law's Left Hand cuts for", () => {
   /** The cards with his stamp, by their place in the hand as it was given, each with its number: before he cuts, or as he does (`data-was-cut`). */
   const stamped = (g: FoeFight, markup: string, as: "data-cut" | "data-was-cut" = "data-cut") => [...markup.matchAll(new RegExp(` data-card-uid="(\\d+)"|${as}="(\\d+)"`, "g"))].reduce<{ readonly at: number; readonly out: (readonly [number, number])[] }>((a, x) => (x[1] !== undefined ? { ...a, at: g.hand.findIndex((u) => String(u) === x[1]) } : { ...a, out: [...a.out, [a.at, Number(x[2])] as const] }), { at: -1, out: [] }).out;
   const f = foeFight(["clerk", "kennel_dog"], ["surprise", "hello", "duck", "put_up_bars"], { bars: 8, hard: true });
@@ -623,7 +653,7 @@ describe("what the Clerk cuts for", () => {
     for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(stamped(f, page(f, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
     expect(stamped(f, page(f, 2))).toEqual([[0, 2], [1, 2], [3, 2]]);
     expect(stamped(f, page(playIn(f, 2)))).toEqual([[0, 2], [1, 2], [3, 2]]);
-    // Two Clerks: one stamp, both cuts, and one cut with the other in the cage.
+    // Two Left Hands: one stamp, both cuts, and one cut with the other in the cage.
     const two = foeFight(["clerk", "clerk"], ["put_up_bars"], { bars: 8, hard: true });
     expect(stamped(two, page(two))).toEqual([[0, 4]]);
     const one = foeFight([{ key: "clerk", in: true }, "clerk"], ["put_up_bars"], { bars: 8, hard: true });
@@ -648,7 +678,7 @@ describe("what the Clerk cuts for", () => {
   });
 
   // The coordinator, 2026-12-22: "the tickets go pale as he goes in".
-  it("goes pale, at 0, with every Clerk in the cage, and as the card held would put the last of them there", () => {
+  it("goes pale, at 0, with every Law's Left Hand in the cage, and as the card held would put the last of them there", () => {
     for (const [w, h] of [[1728, 934], [844, 390]] as const) {
       const near = foeFight([{ key: "clerk", fright: 8 }, "kennel_dog"], ["surprise", "duck", "duck"], { bars: 30, hard: true });
       expect(stamped(near, page(near, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2]]);
@@ -662,9 +692,9 @@ describe("what the Clerk cuts for", () => {
   });
 });
 
-// Regression (a fresh player, 2026-12-22): Act 2, the room with two Clerks. The last of them was in the cage, bars enough were
+// Regression (a fresh player, 2026-12-22): Act 2, the room with two Left Hands. The last of them was in the cage, bars enough were
 // up and two cards were left: each said 2, END TURN showed the shut door and no hit, and 4 health went.
-describe("END TURN, the slips and the turn's end say one number for a Clerk", () => {
+describe("END TURN, the slips and the turn's end say one number for Law's Left Hand", () => {
   const CLERK = "beast_a2_clerk";
   const rooms = Object.values(pack.content.cases).filter((c) => JSON.stringify(c).includes(CLERK)).map((c) => c.id);
   const deck = pack.content.starterDeck.map((card) => ({ card, upgraded: false }));
@@ -710,7 +740,7 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
   });
 });
 
-describe("what a Typewriter types", () => {
+describe("what a Sound Man types", () => {
   const f = foeFight(["typewriter", { key: "specimen", fright: 2 }, { key: "specimen", in: true }], ["hello", "surprise", "duck"], { bars: 14 });
   const lands = (markup: string) => tagged(markup, "data-typed-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), Number(/ data-typed-n="(\d+)"/.exec(tag)![1])]);
   /** The card with the key on it: the last card drawn before it. */
@@ -730,7 +760,7 @@ describe("what a Typewriter types", () => {
     expect([keyOn(page(g)), lands(page(g))]).toEqual([0, lands(held)]);
     // Held after it, a quieter card leaves the key where it is.
     expect(keyOn(page(g, 1))).toBe(0);
-    // A louder one takes it, over no thing yet, though on the Typewriter itself it would leave none to type.
+    // A louder one takes it, over no thing yet, though on the Sound Man itself it would leave none to type.
     const loud = playIn(foeFight([{ key: "typewriter", fright: 2 }, "specimen"], ["hello", "jump_scare"], { bars: 14 }), 0);
     expect(tagged(page(loud, 1), "data-typed").map((x) => x.v)).toEqual(["3"]);
   });
@@ -740,13 +770,13 @@ describe("what a Typewriter types", () => {
     const shown = lands(page(g));
     const night = press(g);
     expect(night.signs.filter((s) => s.kind === "types")).toMatchObject([{ n: 2 }]);
-    // The Typewriter itself is still loose the next day, with that much more on it.
+    // The Sound Man itself is still loose the next day, with that much more on it.
     const own = shown.find(([i]) => i === 0)![1]!;
     expect(lineOf(night.after, 0).fright - lineOf(g, 0).fright).toBe(own);
   });
 });
 
-describe("a Floodlight Moth's push from outside", () => {
+describe("a Angle Grinder's push from outside", () => {
   it("stands against the bars while it counts, and fainter where the card held would make it count", () => {
     const f = foeFight(["big_moth", { key: "specimen", in: true }], ["duck"], { bars: 14 });
     const { push } = lineOf(f, 0);
@@ -759,7 +789,7 @@ describe("a Floodlight Moth's push from outside", () => {
   });
 });
 
-describe("the most one card gives the Thing up the Flagpole", () => {
+describe("the most one card gives SCP-076-2", () => {
   it("is over it while a card held would reach it", () => {
     const f = foeFight(["pole"], ["jump_scare", "duck"], { bars: 14 });
     expect(drawn(page(f, 0), "data-cap")).toEqual([{ v: "6", then: true }]);
@@ -768,7 +798,7 @@ describe("the most one card gives the Thing up the Flagpole", () => {
   });
 });
 
-describe("Office Security's net", () => {
+describe("Red Right Hand's net", () => {
   it("hangs by the guard with his cards in it until he runs in", () => {
     const f = foeFight(["security", "clerk"], ["surprise", "hello", "duck", "encore", "jump_scare", "put_up_bars"], { bars: 14 });
     const held = lineOf(f, 0).foe!.holds!;
@@ -853,7 +883,7 @@ describe("SCP-914's booths", () => {
   });
 });
 
-describe("the Kennel Dog's barking and the Lab Rat's night", () => {
+describe("the Foxhound's barking and the Forget-Me-Not's night", () => {
   it("the barking stands on each thing that hears the card held, all the dogs' together, and on none for a quiet card", () => {
     const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "clerk"], ["encore", "duck"], { bars: 20, hard: true });
     const barks = (held: number | null) => tagged(page(f, held), "data-barks-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), / data-barks-n="(\d+)"/.exec(tag)![1]] as const).sort(([a], [b]) => a - b);
@@ -862,7 +892,7 @@ describe("the Kennel Dog's barking and the Lab Rat's night", () => {
     expect([1, 2].map((i) => lineOf(then, i).fright - was[i]!.fright)).toEqual([3 + 4, 3 + 4]);
   });
 
-  it("a loose Lab Rat says how much Fright it forgets as his turn ends, and none for one the card held runs in", () => {
+  it("a loose Forget-Me-Not says how much Fright it forgets as his turn ends, and none for one the card held runs in", () => {
     const f = foeFight([{ key: "lab_rat", fright: 6 }, "lab_rat"], ["hello", ["found_you", 0]], { bars: 20 });
     const forgets = (held: number | null, g = f) => drawn(page(g, held), "data-forgets");
     expect([forgets(null), forgets(0)]).toEqual([[{ v: "6", then: false }], [{ v: "10", then: true }, { v: "4", then: true }]]);
@@ -873,7 +903,7 @@ describe("the Kennel Dog's barking and the Lab Rat's night", () => {
   });
 });
 
-describe("a wish of the Thing in Gold", () => {
+describe("a wish of SCP-738", () => {
   const f = foeFight(["gold", "monitor"], ["surprise", "duck"], { bars: 14, hard: true });
   const wishes = (markup: string) => [...markup.matchAll(/data-card-uid="(\d+)"|(data-comes-back)=|data-harder="(\d+)"/g)].reduce<{ readonly card: number; readonly out: (readonly [number, string])[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, [a.card, x[2] === undefined ? `+${x[3]}` : "back"] as const] }), { card: -1, out: [] }).out;
   const uid = (g: FoeFight, i: number) => g.hand[i]! as unknown as number;
@@ -894,7 +924,7 @@ describe("a wish of the Thing in Gold", () => {
   });
 });
 
-describe("what rolls off an Office Chair", () => {
+describe("what rolls off an Researcher", () => {
   it("goes by an arrow to the next in the row, with what the play then rolls on to it, and its plate does not say so again", () => {
     // Hello, Everybody! reaches them all, so it says so held over none of them yet.
     const f = foeFight([{ key: "chair", fright: 6 }, "monitor", "clerk"], ["hello", "duck"], { bars: 14 });
@@ -907,7 +937,7 @@ describe("what rolls off an Office Chair", () => {
   });
 });
 
-describe("the Night Guard at the cage's door (2026-12-23)", () => {
+describe("the Site Security at the cage's door (2026-12-23)", () => {
   const ran = { key: "clerk", fright: 9 } as const;
   it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("has his hand on it while he is loose, and says before the card is let go that it shuts, or how many bars short it is and who walks out, on %s", (_, wide, high) => {
     const at = (bars: number, held: number | null): string => page(foeFight([ran, "guard"], ["hello", "duck"], { bars }), held, wide, high);
@@ -927,7 +957,7 @@ describe("the Night Guard at the cage's door (2026-12-23)", () => {
   });
 });
 
-describe("a Hall Moth in the gap of the cage's door (2026-12-23)", () => {
+describe("a D-Class in the gap of the cage's door (2026-12-23)", () => {
   it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says it slips out for as long as the bars are short, with the card held that would leave them short, and not with the one that puts up enough, on %s", (_, wide, high) => {
     const at = (f: FoeFight, held: number | null = null) => drawn(page(f, held, wide, high), "data-out-at-gate");
     const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["put_up_bars", "duck"], { bars: 6, room: MOTH_SLIPS });
@@ -967,7 +997,7 @@ describe("SCP-1048 in the cage with a bear of its loose (2026-12-23)", () => {
 });
 
 describe("the end of the turn, by Act 1's own rules", () => {
-  it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
+  it("SCP-650's steps lead into the cage until a Loud card is held or played", () => {
     const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
     expect(drawn(page(f), "data-walks-in")).toEqual([{ v: "10", then: false }]);
     expect(drawn(page(f, 1), "data-walks-in")).toEqual([{ v: "10", then: false }]);
@@ -999,7 +1029,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
   });
 
   // 2026-12-23: only a small mark on the line of the one in the cage had said it.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("each loose Storm Drain Arm has hold of whom it takes back out, from the card held on, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("each loose Field Medic has hold of whom it takes back out, from the card held on, on %s", (_, wide, high) => {
     const at = (f: FoeFight, held: number | null = null) => tagged(page(f, held, wide, high), "data-pulls").map(({ v, then, tag }) => ({ on: Number(v), by: Number(/ data-pulls-by="(\d+)"/.exec(tag)![1]), then }));
     const f = foeFight(["storm_arm", { key: "moth", fright: 7 }, { key: "chair", in: true }], ["hello", "duck"], { bars: 40 });
     const [arm, moth, chair] = f.things;
@@ -1010,7 +1040,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
   });
 
   // 2026-12-23: only a word on his sign said which cell he would burn.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the Masked Man's flame stands on the cell his next move burns open, from the card that shuts it on, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the Fire Eater's flame stands on the cell his next move burns open, from the card that shuts it on, on %s", (_, wide, high) => {
     const at = (f: FoeFight, held: number | null = null) => tagged(page(f, held, wide, high), "data-cell-burns").map((x) => x.then);
     const f = foeFight(["masked", { key: "specimen", in: true }, "kennel_dog"], ["slam", "duck"], { bars: 20 });
     // The cell this turn's end shuts is the open cage still, so there it is drawn as what is to come.
@@ -1042,7 +1072,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
   });
 
   // 2026-12-22: a phone's plate said 12 with 18 up, and nothing said why.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the bars that are too new for SCP-4975 are pale, and the plate counts the old ones once it is in, on %s", (_, wide, high) => {
     const at = (g: FoeFight, held: number | null = null): string => page(g, held, wide, high);
     const plate = (markup: string): string => /data-value-of="bars"[^>]*>(\d+)</.exec(markup)?.[1] ?? "none";
     const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars: 6 });
@@ -1055,14 +1085,14 @@ describe("the end of the turn, by Act 1's own rules", () => {
     const h = playIn(g, 1, 0);
     expect([drawn(at(h), "data-too-new"), plate(at(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
     // In its room they are pale in the cage from the turn they go up, the Thing loose or not (2026-12-23).
-    const pale = (g: FoeFight): number => at(g).split("data-pale-rod").length - 1;
+    const pale = (g: FoeFight): number => at(g).split("data-pale-rod").length - 1 + behindOf(rodsOf(viewOf(g))).pale;
     expect([pale(f), pale(g), pale(h)]).toEqual([0, 6, 6]);
     // Through the beat of a door that has shut on it, the plate counts every bar left.
     expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
   });
 
   // 2026-12-23: held over it, a scare showed what it would push and not that no bar put up after it would hold it.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("a card held that sends the Thing in the Old Wing in says how short the old bars are and that it gets out, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("a card held that sends SCP-4975 in says how short the old bars are and that it gets out, on %s", (_, wide, high) => {
     const at = (bars: number, held: number | null): string => page(foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars }), held, wide, high);
     const signs = (markup: string) => [drawn(markup, "data-short-then"), drawn(markup, "data-gets-out").length];
     expect(signs(at(6, null))).toEqual([[], 0]);
@@ -1091,7 +1121,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(viewOf(playIn(f, hello)).things.filter((x) => x.inCage).map((x) => x.uid)).toEqual([bear!.uid]);
   });
 
-  it("the Third Chair's ram stands at his side with what his Block leaves, where a door would shut without it", () => {
+  it("the Fox Breacher's ram stands at his side with what his Block leaves, where a door would shut without it", () => {
     const rams = (markup: string) => tagged(markup, "data-rams").map(({ v, then, tag }) => ({ n: v, left: / data-rams-left="(\d+)"/.exec(tag)![1], then }));
     const f = foeFight(["third_chair", { key: "moth", fright: 6 }], ["hello", "duck"], { bars: 10, hard: true });
     expect([rams(page(f)), rams(page(f, 1)), rams(page(f, 0))]).toEqual([[], [], [{ n: "8", left: "8", then: true }]]);
@@ -1123,57 +1153,28 @@ describe("the Extra Dog on the stage", () => {
   });
 });
 
-describe("Left Shoes in the air", () => {
-  /** Whether each heap is drawn off the floor. */
-  const up = (f: FoeFight): readonly boolean[] => {
+describe("SCP-966 in the picture", () => {
+  /** Whether each of them is drawn as the camera loses it (skin/numbers1.ts). */
+  const gone = (f: FoeFight): readonly boolean[] => {
     const store = storeOf(f);
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const figures = sceneOf(store.getSnapshot().model, b.box)!.figures;
-    return f.things.map((uid) => unstanced(figures.find((x) => x.id === thingFigure(uid))!.art)[0].endsWith("_up"));
+    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!.art.split("+").includes("unseen"));
   };
-  const f = foeFight(["shoes", "shoes", "monitor"], ["encore", "encore", ["surprise", 1]], { bars: 3 });
-
-  it("are off the floor at rest while his next card misses them, each heap on its own beat", () => {
-    expect([f, playIn(f, 0), playIn(playIn(f, 0), 1)].map(up)).toEqual([[false, true, false], [true, false, false], [false, true, false]]);
-    expect([0, 1, 2].map((i) => lineOf(f, i).foe?.misses === true)).toEqual(up(f));
+  const f = foeFight(["shoes", "shoes", "monitor"], ["duck", "duck", "duck"]);
+  it("is out of it while his next card misses it, each on its own beat", () => {
+    expect([f, playIn(f, 0), playIn(playIn(f, 0), 1)].map(gone)).toEqual([[false, true, false], [true, false, false], [false, true, false]]);
+    expect([0, 1, 2].map((i) => lineOf(f, i).foe?.misses === true)).toEqual(gone(f));
   });
-
-  it("say that the card held misses them, over the heap, at a desk and on a phone, and it does", () => {
-    const missed = (g: FoeFight, held: number | null, w?: number, h?: number) => drawn(page(g, held, w, h), "data-misses").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
-    expect(missed(f, null)).toEqual([]);
-    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
-      expect(missed(f, 0, w, h), `${w}`).toEqual([{ v: 1, then: true }]);
-      expect(missed(playIn(f, 0), 1, w, h), `${w}`).toEqual([{ v: 0, then: true }]);
-    }
-    const g = playIn(f, 0);
-    expect(lineOf(g, 1).fright).toBe(lineOf(f, 1).fright);
-    expect(lineOf(g, 0).fright).toBeGreaterThan(lineOf(f, 0).fright);
-  });
-
-  it("leap off the floor and hang there, drawn up at once on a stage held still", () => {
-    const air = CAST_AIR["enemy/beast_shoes"]!;
-    // How far its foot is off the floor, which is what the stage is told its shadow leaves too.
-    const rise = (key: string, ...times: number[]) => {
-      const { root, animate } = makeCast(key);
-      const at = root.children[0]!.position.y;
-      return times.map((t) => {
-        const told = (animate(t, 0, 0) ?? [0, 0])[1];
-        expect(root.children[0]!.position.y - at).toBeCloseTo(told, 6);
-        return told;
-      });
-    };
-    expect(rise("enemy/beast_shoes", 0, 5)).toEqual([0, 0]);
-    expect(rise("enemy/beast_shoes_up", 0)).toEqual([air]);
-    const [first, half, hung] = rise("enemy/beast_shoes_up", 5, 5.05, 6);
-    expect(first).toBe(0);
-    expect(half).toBeGreaterThan(0.1);
-    expect(Math.abs(hung! - air)).toBeLessThan(0.05);
+  it("is drawn by a line in seven then, and whole while a card finds it", () => {
+    const share = (key: string): number => { const { root, animate } = makeCast(key); for (const t of [5, 5.4, 6]) animate(t, 0, 0); return root.userData["gone"] as number; };
+    expect([share("enemy/beast_shoes"), share("enemy/beast_shoes+unseen")].map((x) => x > 0.7)).toEqual([false, true]);
   });
 });
 
-// Regression (the sweep over the scripted frames, 2026-12-22): a card the Thing in Gold hands back was said to leave the
-// hand, and the Thing in the Wall to leave a cage it was not in.
+// Regression (the sweep over the scripted frames, 2026-12-22): a card SCP-738 hands back was said to leave the
+// hand, and SCP-650 to leave a cage it was not in.
 describe("what the page says its controls do is what their steps do, under the things' own rules", () => {
   /** Each claim on the page, by what it is of, with the step's word against it where there is one. */
   const claims = (f: FoeFight, w?: number, h?: number) =>
@@ -1187,13 +1188,21 @@ describe("what the page says its controls do is what their steps do, under the t
     });
   const said = (f: FoeFight, of: string, w?: number, h?: number) => [...new Set(claims(f, w, h).filter((c) => c.of.startsWith(of)).map((c) => `${c.what}${c.against === null ? "" : `, but ${JSON.stringify(c.against)}`}`))];
 
-  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("the card the Thing in Gold hands back stays in the hand, and leaves it the second time, on %s", (_, w, h) => {
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("the card SCP-738 hands back stays in the hand, and leaves it the second time, on %s", (_, w, h) => {
     const f = foeFight(["gold"], ["duck", "duck"]);
     expect(said(f, "card:", w, h)).toEqual(["stays"]);
     expect(said(playIn(f, 0), "card:", w, h)).toEqual(["leaves"]);
   });
 
-  it("the Thing in the Wall is loose before and after a burst it walked into, and leaves for its cell where the door shuts", () => {
+  // Regression (the sweep, 2026-12-24): Got Your Nose! was said to leave the hand, and it comes back where its thing runs in.
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("Got Your Nose! stays where each it can go to brings it back, and leaves on the others where one does not, on %s", (_, w, h) => {
+    const near = { key: "monitor", fright: pack.content.enemies[thingId("monitor")]!.hp - 5 } as const;
+    expect(said(foeFight([near], ["got_your_nose"]), "card:", w, h)).toEqual(["stays"]);
+    const f = foeFight([near, "monitor"], ["got_your_nose"]);
+    expect(claims(f, w, h).filter((c) => c.of.startsWith("card:")).map((c) => [c.what, c.key.endsWith(`:e${f.things[1]}`), c.against])).toEqual([["leaves", true, null]]);
+  });
+
+  it("SCP-650 is loose before and after a burst it walked into, and leaves for its cell where the door shuts", () => {
     const ends = (f: FoeFight) => claims(f).filter((c) => c.of.startsWith("thing:")).map((c) => [c.key, c.what, c.against]);
     expect(ends(foeFight(["tapper"], ["duck"]))).toEqual([["endTurn:press", "stays", null], ["endTurn:hold", "leaves", null]]);
     expect(ends(foeFight(["tapper"], ["duck"], { bars: 20 }))).toEqual([["endTurn:press", "leaves", null]]);
@@ -1201,31 +1210,31 @@ describe("what the page says its controls do is what their steps do, under the t
 });
 
 describe("what the cage asks, before anybody is in it (2026-12-23)", () => {
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the places of the rods a Fence Walker's wall still needs stand empty from the first turn, and what is asked is pale until it is in, on %s", (_, wide, high) => {
-    const at = (f: FoeFight, held: number | null = null) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the places of the rods a SCP-3008-2's wall still needs stand empty from the first turn, and what is asked is pale until it is in, on %s", (_, wide, high) => {
+    const at = (f: FoeFight, held: number | null = null, more = 0) => {
       const markup = page(f, held, wide, high);
       const [chip] = tagged(markup, "data-asked");
-      return { empty: markup.split("data-empty-rod").length - 1, asked: chip?.v ?? null, loose: chip?.tag.includes("data-loose") ?? null, met: / data-met="(\w+)"/.exec(chip?.tag ?? "")?.[1] ?? null };
+      return { empty: markup.split("data-empty-rod").length - 1 + behindOf({ ...rodsOf(viewOf(f)), more }).empty, asked: chip?.v ?? null, loose: chip?.tag.includes("data-loose") ?? null, met: / data-met="(\w+)"/.exec(chip?.tag ?? "")?.[1] ?? null };
     };
     const f = foeFight(["fence_walker", "monitor"], ["put_up_bars", "duck"]);
     const g = playIn(f, 0);
-    expect([at(f), at(f, 0).empty, at(g)]).toEqual([{ empty: 12, asked: "wall-12", loose: true, met: null }, 6, { empty: 6, asked: "wall-12", loose: true, met: null }]);
+    expect([at(f), at(f, 0, 6).empty, at(g)]).toEqual([{ empty: 12, asked: "wall-12", loose: true, met: null }, 6, { empty: 6, asked: "wall-12", loose: true, met: null }]);
     const inside = (bars: number) => at(foeFight([{ key: "fence_walker", in: true }, "monitor"], ["duck"], { bars }));
     expect([inside(8), inside(12)]).toEqual([{ empty: 4, asked: "wall-12", loose: false, met: "false" }, { empty: 0, asked: "wall-12", loose: false, met: "true" }]);
-    // A Shutter Crawler asks for few to spare: that is no picture of rods.
+    // A Mole Rat asks for few to spare: that is no picture of rods.
     expect(at(foeFight(["crawler", "monitor"], ["duck"], { bars: 6 }))).toEqual({ empty: 0, asked: "spare-4", loose: true, met: null });
     expect(at(foeFight(["monitor"], ["duck"]))).toEqual({ empty: 0, asked: null, loose: null, met: null });
   });
 
   // As asked, 2026-12-23: a card one cannot play now is pale in the hand, and nothing else says it.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the cards that only put bars up go pale once somebody is in the cage beside a Gatehouse Guard, and while a card is held that sends one in, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the cards that only put bars up go pale once somebody is in the cage beside a Hammer Down, and while a card is held that sends one in, on %s", (_, wide, high) => {
     const pale = (f: FoeFight, held: number | null = null): number => page(f, held, wide, high).split("data-pale=").length - 1;
     const f = foeFight(["gate_guard", { key: "moth", fright: 7 }], ["put_up_bars", "put_up_bars", "hello", "duck"], { bars: 20 });
     expect([pale(f), pale(f, 3), pale(f, 2), pale(playIn(f, 2))]).toEqual([0, 0, 2, 2]);
     expect(pale(foeFight([{ key: "monitor", in: true }, "monitor"], ["put_up_bars", "duck"], { bars: 20 }))).toBe(0);
   });
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the other cards he aims go pale while one is held over a thing beside the Head of the Table, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the other cards he aims go pale while one is held over a thing beside Dr. Gears, on %s", (_, wide, high) => {
     const f = foeFight(["head", "monitor"], ["surprise", "surprise", "found_you", "duck"]);
     const held = (over: number | null): number => {
       const store = storeOf(f);

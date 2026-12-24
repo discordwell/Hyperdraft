@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { comesSaid, endingOf, energyAfter, laysBack } from "../fight.tsx";
+import { comesSaid, endingOf, energyAfter } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -178,16 +178,10 @@ it("keeps saying on End turn what a card let go of leaves, while it is seen to l
   expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
 });
 
-// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run.
-it("ends no turn by a press on words that count a card still in hand: the card is laid back, and End turn says what is", () => {
+// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run. The shell's `TurnEnds` lays the card back where this says that the words count one.
+it("knows whether the words on End turn count a card still in hand", () => {
   const state = room(["fold", "fold", "salt"]), obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], enc = encounterOf(obs)!;
-  const press = (goes: string[]) => {
-    const did: string[] = [], says = endingOf(m, enc, goes);
-    laysBack(says, () => did.push("laid back"))({ preventDefault: () => did.push("no press"), stopPropagation: () => did.push("no turn ended") } as never);
-    return did;
-  };
-  expect(press(["play:1"])).toEqual(["no press", "no turn ended", "laid back"]);
-  expect(press([])).toEqual([]);
+  expect([endingOf(m, enc, ["play:1"]).would, endingOf(m, enc, []).would]).toEqual([true, false]);
 });
 
 // A judge of the films, 2026-12-24: a held card did not say what it leaves of the energy.

@@ -19,14 +19,16 @@ export const nextMusic = (): void => queueMicrotask(() => hand?.again());
 const noMusic = (): void => queueMicrotask(() => hand?.end(0));
 let climb: "under" | "up" | null = null;
 /**
- * Where a lost run's page is that climbs out of her dig (climb.tsx): "under" the grass, "up", or gone (null). 2026-12-23, as
+ * Where a run's last page is that climbs out of her dig (climb.tsx): "under" the grass, "up", or gone (null). 2026-12-23, as
  * asked: "The climb is heard: her steps on the ladders …, with the wind of the meadow coming as the grass comes. Nothing sad
- * on top." So its music begins once she is up, and the loss has no sound of its own there.
+ * on top." So its music begins once she is up, and the loss has no sound of its own there; the win (`won`) has its own then.
  */
-export function climbs(at: typeof climb): void {
+export function climbs(at: typeof climb, won = false): void {
   const was = climb;
   climb = at;
-  if (was === "under" && at !== "under") nextMusic();
+  if (was !== "under" || at === "under") return;
+  if (won) hand?.play({ sound: "run.won" });
+  nextMusic();
 }
 export const climbing = (): typeof climb => climb;
 /** The music of the page after a fight. */

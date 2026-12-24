@@ -6,7 +6,7 @@
 
 import type { CardDef, CardFace, CardUid, EncSim, Json, Op, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOf, createCard, gainPlace, toDiscard, toExhausted, topTier } from "../../../../packages/core/src/index.ts";
-import type { CageRun, MadeCard, Remade } from "../types.ts";
+import type { CageRun, MadeCard, PoolCardEv, Remade } from "../types.ts";
 import { CAGE } from "../types.ts";
 
 const blockOf = (run: Pick<RunState, "mech">): CageRun | undefined => run.mech?.[CAGE] as unknown as CageRun | undefined;
@@ -21,9 +21,13 @@ const halfOf = (n: number, times: number): number => {
   return left;
 };
 
+/** The words whose number is not halved: a price, which would then be a gift, and the three cards of a page that says three. */
+const WHOLE: ReadonlySet<string> = new Set<PoolCardEv>(["pickDraw", "pickNew", "pickNewBetter"]);
+
 function madeOp(op: Op, { halved = 0, louder = 0 }: MadeCard): Op {
   if (op.op === "mech") {
     if (typeof op.n !== "number") return op;
+    if (op.id === CAGE && WHOLE.has(op.ev)) return op;
     return { ...op, n: halfOf(op.n, halved) + (op.id === CAGE && op.ev === "loud" ? louder : 0) };
   }
   if (halved === 0) return op;
@@ -38,7 +42,7 @@ export const madeFace = (face: CardFace, made: MadeCard | undefined): CardFace =
 /** And the whole card with both its faces so, for the words that read a card by its tier. */
 export const madeCard = (def: CardDef, made: MadeCard | undefined): CardDef => (made === undefined || def.type === "junk" ? def : { ...def, base: madeFace(def.base, made), upgraded: madeFace(def.upgraded, made) } as CardDef);
 
-/** A thing makes something else of a card of his (types.ts `CagePort.remake`). */
+/** A thing, or a card of his own, makes something else of a card of his (types.ts `CagePort.remake`). */
 export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean {
   const card = es.run.deck[uid];
   const block = blockOf(es.run);
@@ -58,6 +62,8 @@ export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean
     if (card.tier >= topTier(es.game)) return false;
     es.run.deck[uid] = { ...card, tier: card.tier + 1 };
     now(uid, { ...was, was: was.was ?? card.tier });
+  } else if (to === "louder") {
+    now(uid, { ...was, louder: (was.louder ?? 0) + n });
   } else if (to === "half") {
     now(uid, { ...was, halved: (was.halved ?? 0) + 1, ...(was.louder === undefined ? {} : { louder: Math.ceil(was.louder / 2) }) });
   } else {

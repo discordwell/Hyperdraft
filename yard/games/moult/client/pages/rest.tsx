@@ -11,6 +11,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { Paraph } from "./choice.tsx";
 import { Slip } from "./entry.tsx";
+import { grown, grownOnPhone } from "./grown.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, keyOf, pageObs } from "./page.tsx";
@@ -65,7 +66,7 @@ export const REST_CSS = `
 .m-doing > .m-slip.m-slip { left: ${u(-20)}; top: ${u(-8)}; width: calc(100% + ${u(32)}); height: calc(100% + ${u(16)}); transition: opacity .1s; }
 .m-doing:not(:disabled):hover > .m-slip, .m-doing:focus-visible > .m-slip { opacity: 1; }
 .m-doing.m-doing:focus-visible { outline: none; box-shadow: none; } .m-doing.m-doing:is(:active, [data-down]):not(:disabled) { translate: none; filter: none; } .m-doing:is(:active, [data-down], :focus-visible) > .m-slip path { stroke-width: 2.8; }
-.m-doing-says { display: flex; flex-direction: column; align-items: flex-start; font-family: var(--font-body); font-weight: 500; font-size: max(15px, ${u(27)}); line-height: 1.2; }
+.m-doing-says { display: flex; flex-direction: column; align-items: flex-start; font-family: var(--font-body); font-weight: 500; font-size: ${grown(`max(15px, ${u(27)})`)}; line-height: 1.2; }
 .m-doing-says > b { font-family: var(--font-display); font-weight: 600; font-size: max(20px, ${u(46)}); line-height: 1.1; margin-bottom: ${u(14)}; text-decoration: underline ${fillet.gold} 2.4px; text-underline-offset: .18em; }
 .m-doing:hover:not(:disabled) b { text-decoration-thickness: 4px; } [data-shut] > .m-doing-says > b { text-decoration: none; }
 .m-doing-says > em { display: flex; align-items: center; gap: ${u(14)}; margin: ${u(2)} 0 ${u(8)}; font-family: var(--font-display); font-style: normal; font-weight: 700; font-size: max(30px, ${u(76)}); line-height: 1; color: ${INK.verdigris}; } .m-doing-says > em svg { width: .8em; height: .8em; }
@@ -73,5 +74,5 @@ export const REST_CSS = `
 ${P} .m-doings { left: 16px; top: 62px; width: 230px; gap: 14px; }
 ${P} .m-doing.m-doing.m-doing { grid-template-columns: 20px 1fr; column-gap: 9px; padding: 4px 0; min-height: 48px; } ${P} .m-doing > .m-paraph { width: 20px; height: 22px; margin-top: 1px; }
 ${P} .m-doing > .m-slip.m-slip { left: -8px; top: -3px; width: calc(100% + 12px); height: calc(100% + 6px); }
-${P} .m-doing-says { font-size: 16px; } ${P} .m-doing-says > b { font-size: 22px; margin-bottom: 7px; } ${P} .m-doing-says > em { font-size: 34px; gap: 8px; }
+${P} .m-doing-says { font-size: ${grownOnPhone("16px")}; } ${P} .m-doing-says > b { font-size: 22px; margin-bottom: 7px; } ${P} .m-doing-says > em { font-size: 34px; gap: 8px; }
 `;

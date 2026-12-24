@@ -325,8 +325,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, foeHeight(shapes, i, (isHeavy(shapes, i) ? slot : common) * FOE_SPREAD, holds), plateW))];
   const inner = rimW - slide - 2;
   const apart = waitingApart(told, inner, (k - foes.length) * slot);
+  // Two who wait leave room over the taller one for both their chips, and the line over each (2026-12-24: a thin one had none).
+  const theirs = told === TOLD_LINED && !names ? [0, 1].reduce((sum, i) => sum + TOLD_CHIP_H + (shapes.lined?.[i] === true ? TOLD_LINE_H : 0), 0) : 0;
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
-    const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
+    const height = Math.round(Math.min(foeH * 0.7, ground - 4 - theirs, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
     const p = place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
     return p;
   });

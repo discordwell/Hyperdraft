@@ -6,7 +6,7 @@
 // bars to spare). Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
-// moth's nerve and push are 8 and 4, a lab specimen's 9 and 3 with 1 more for each other in the cage (cage/foes/specimen.ts),
+// moth's nerve and push are 8 and 4, a Maz Hatter's 9 and 3 with 1 more for each other in the cage (cage/foes/specimen.ts),
 // the Grey Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
 // for each dare open, and it pays 5 prize money for each thing it bets on, or 15 for bars to spare (mechanics/dare/tuning.ts). The dare cards:
 // Last to Leave puts up bars and bets on two; I Bet I Can frightens every loose thing, is Loud 4 and bets on three;
@@ -25,20 +25,22 @@ const card = (label: string, key: KindKey, upgraded = false): DeckEntry => ({ la
 
 /** Last to Leave's bars at its base face (A3 r1: the dares' numbers are P-dares'). */
 const LTL = ((KINDS.last_to_leave as Kind).base.ops.find((o) => "cage" in o && o.cage === "bars") as { readonly n: number }).n;
-/** Two Lab Specimens in the cage after Jump Scare and Found You!: each pushes 3 and its panic, 6 and 2 more for the second card's Loud, and 4. */
+/** Two Maz Hatters in the cage after Jump Scare and Found You!: each pushes 3 and its panic, 6 and 2 more for the second card's Loud, and 4. */
 const TWO_PUSH = 3 + 8 + 3 + 4;
 /** The held door's price on two under Last to Leave's bars. */
 const HELD_TWO = (TWO_PUSH - LTL) * CAGE_TUNING.doorPrice;
 
 const base = { difficulty: "regular", hp: 70, gold: 0, relics: [], flags: [], picks: [] } as const;
 
-/** Four Lab Specimens (Act 2's lab), which run in one at a time: a door on two leaves two loose. (Three Hall Moths until 2026-12-22, when all of them came to fly in behind the first.) */
+/** Four Maz Hatters (Act 2's lab), which run in one at a time: a door on two leaves two loose. (Three D-Class until 2026-12-22, when all of them came to fly in behind the first.) */
 const LAB = { ...base, act: 2, case: pieceCaseId({ key: "a2_lab" }), enemies: { S1: 1, S2: 2, S3: 3, S4: 4 } } as const;
-/** Three Hall Moths, which fly in together, so a door on what is in the cage takes them all. */
+/** Three D-Class, who run in together, so a door on what is in the cage takes them all. */
 const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 } } as const;
-/** Drain Hands and the Hall Moth they hold (*The Mirror*): the hands running in bring the moth, and a door on both clears the room. */
-const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { H: 1, M: 2 } } as const;
-/** One Hall Moth (*The Tenant*): a door on it clears the room. */
+/** A D-Class and Site Security (*The Room With No Door*): the guard running in brings the prisoner, and a door on both clears the room. (The Mirror's shield and prisoner until 2026-12-24.) */
+const TWO_THERE = { ...base, case: pieceCaseId({ key: "fire_door" }), enemies: { M: 1, H: 2 } } as const;
+/** A Fox Shield and Site Security (*The Mirror*): once both are in, a door clears the room. */
+const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { F: 1, G: 2 } } as const;
+/** One D-Class (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
 /** Act 1's boss: the Grey Man. */
 const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1 } } as const;
@@ -343,7 +345,7 @@ const DARE_CLEARS_MET: ModuleExample = {
   id: "dare-clears-met",
   title: "The door that clears the room on two wins a dare on two: paid 10, and nothing owed",
   teaches: [],
-  setup: { ...MIRROR, deck: TWO_OF_THREE, shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
+  setup: { ...TWO_THERE, deck: TWO_OF_THREE, shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
     { act: { do: "play", card: "Jump", target: "H" } },
@@ -391,13 +393,13 @@ const DARE_OWED_LANDS: ModuleExample = {
   setup: {
     ...TENANT,
     mech: { dare: { owed: [7] } },
-    deck: [card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
-    shuffles: [["Found", "Steel", "BarsA", "BarsB", "BarsC"]],
+    deck: [card("Found", "found_you"), card("Bars", "put_up_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
+    shuffles: [["Found", "Bars", "BarsA", "BarsB", "BarsC"]],
   },
   script: [
     { expect: [{ check: "hp", is: 63 }, { check: "observed", id: "dare", at: "due", is: [] }] },
     { act: { do: "play", card: "Found", target: "M" } },
-    { act: { do: "play", card: "Steel", target: null } },
+    { act: { do: "play", card: "Bars", target: null } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 70 }] },
   ],
@@ -412,13 +414,13 @@ const DARE_SLAM_CLEARS: ModuleExample = {
   teaches: [],
   setup: {
     ...MIRROR,
-    deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Selfie", "selfie"), card("Slam", "slam"), card("Bars", "put_up_bars")],
-    shuffles: [["LtL", "Bet", "Selfie", "Slam", "Bars"]],
+    deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Found", "found_you"), card("Slam", "slam"), card("Bars", "put_up_bars")],
+    shuffles: [["LtL", "Bet", "Found", "Slam", "Bars"]],
   },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
     { act: { do: "play", card: "Bet", target: null } },
-    { act: { do: "play", card: "Selfie", target: "H" } },
+    { act: { do: "play", card: "Found", target: "G" } },
     { act: { do: "play", card: "Slam", target: null } },
     {
       expect: [
@@ -432,17 +434,17 @@ const DARE_SLAM_CLEARS: ModuleExample = {
   ],
 };
 
-// dare.cleared, in the run's last fight: a dare lost as the boss's room clears lands at once, and never takes his last
-// health. The run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with
-// the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
-// while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
-// hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
-// turn 1, Put Up Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8
-// to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it loses Last to Leave's dare on
-// two. Its forfeit of 7 finds the Beast at 2 and takes 1.
+// dare.cleared, in the run's last fight: a dare not met as the boss's room clears falls away, and costs nothing. The
+// run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with the Grey
+// Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight while the pack
+// had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the hand at every
+// second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on turn 1, Put Up
+// Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8 to 2. Turn 2
+// frightens him to 11, Last One In runs him in, the door shuts on one, and Last to Leave's dare on two falls away: he
+// has the 2 he had.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
-  title: "A dare lost as the run's last room clears lands at once, and never takes your last health: a forfeit of 7 at 2 health leaves 1",
+  title: "A dare still open as the run's last room clears falls away: he has 2 health, and keeps both",
   teaches: [],
   setup: {
     ...BOSS,
@@ -486,16 +488,16 @@ const DARE_LAST_FIGHT: ModuleExample = {
       expect: [
         { check: "hp", is: 2 },
         { check: "observed", id: "cage", at: "door.press", is: "shut" },
-        { check: "observed", id: "dare", at: "open.0.end", is: "lost" },
-        { check: "observed", id: "dare", at: "lands", is: "now" },
+        { check: "observed", id: "dare", at: "open.0.end", is: null },
+        { check: "observed", id: "dare", at: "lands", is: "never" },
       ],
     },
     { act: { do: "endTurn", payload: "press" } },
     {
       expect: [
         { check: "ended", result: "victory" },
-        { check: "events", id: "dare", are: ["last:7/LtL", "forfeit:7"] },
-        { check: "hp", is: 1 },
+        { check: "events", id: "dare", are: [] },
+        { check: "hp", is: 2 },
         { check: "carried", id: "dare", at: "owed", is: [] },
       ],
     },
@@ -510,8 +512,8 @@ const BET_OPEN = { bet: 3, forfeit: 10, pays: 15, now: "open", end: null } as co
 // the second is at 10 beside the first's 7, and the third at 13 beside both; nothing refuses the third. One door judges
 // all three: on two, with 2 bars to spare, it wins the dare on two and Double Dare's on bars to spare (2026-12-22), and
 // loses the one on three, whose stepped forfeit of 10 lands. A3 r1:
-// in *Overtime*, on its Clerk (nerve 12) and its Lab Rat, whom I Bet I Can's spread and Double Dare's Loud leave loose;
-// a second Clerk comes in after them, so the fight goes on and the forfeit lands.
+// in *Overtime*, on its Law's Left Hand (nerve 12) and its Forget-Me-Not, whom I Bet I Can's spread and Double Dare's Loud leave loose;
+// a second Law's Left Hand comes in after them, so the fight goes on and the forfeit lands.
 const DARE_THREE: ModuleExample = {
   id: "dare-three",
   title: "Three dares in a turn: forfeits of 7, then 10 beside it, then 13 beside both; the door on two wins two and loses the one on three for 10",
