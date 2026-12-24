@@ -4,4 +4,4 @@
 export { Theatre } from './theatre.tsx';
 export { CoverPicture } from './cover.tsx';
 export { drawn, fetchSet } from './sets.ts';
-export { fetchBody } from './figures.ts';
+export { fetchBody, fetchFirstCopy } from './figures.ts';
