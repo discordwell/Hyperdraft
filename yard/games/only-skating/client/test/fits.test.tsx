@@ -13,6 +13,8 @@ import { SET } from "../shape.tsx";
 import { LINES, layoutOf } from "../table.tsx";
 import { CART, cartOf } from "../cart.tsx";
 import { cornerSizes } from "../margins.ts";
+import { tailW } from "../way-on.tsx";
+import { WHEELS_BROAD } from "../wheels-stands.tsx";
 
 const PAGES = [[1728, 934], [1440, 800], [1366, 768], [1024, 768], [844, 390], [712, 300]] as const;
 /** The pages a fight is laid out on, with so many against her. */
@@ -98,6 +100,18 @@ describe("cards to pick from", () => {
       expect(c.end <= corner.x || c.top >= corner.foot, at).toBe(true);
       // A card on them is read as it stands: nothing larger is drawn beside them any more.
       expect(CART.col * c.s, at).toBeGreaterThan(125);
+    }
+  });
+
+  it("leave Wheels and her whole cart room between the shop's cards and the tail, over the kerb and under what is above her", () => {
+    // Regression (2026-12-24): the tail covered her cart.
+    for (const [w, h] of [[1728, 934], [1633, 900], [1440, 800], [1366, 768], [1024, 768], [2400, 1300]] as const) {
+      const box = { size: { w, h }, form: "desk" } as unknown as Parameters<typeof cartOf>[0], c = cartOf(box), { tall, x } = c.wheels, at = `${w}x${h}`;
+      const wide = c.cards === CART.cards, cards = wide ? c.cards : 3, over = c.top + (CART.parts + (wide ? 0 : CART.shelf)) * c.s;
+      expect(tall, at).toBeGreaterThan(150);
+      expect(x, at).toBeGreaterThanOrEqual(c.x(cards - 1) + CART.col * c.s);
+      expect(x + tall * WHEELS_BROAD.all, at).toBeLessThanOrEqual(w - tailW(box));
+      expect(c.foot - tall, at).toBeGreaterThanOrEqual(over - 20 * c.s);
     }
   });
 });

@@ -134,6 +134,9 @@ ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 
  */
 const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
 const drawers = `
+/* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
+[data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
+[data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 ${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
 ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
 [data-form="phone"] ${SHEET_OF} > .row:first-child { margin: 0 -12px; padding-block: 0; }
@@ -149,8 +152,6 @@ ${SET} fieldset button { min-height: 38px; min-width: 0; padding: 2px 13px; font
 ${SET} fieldset button:nth-of-type(even) { rotate: .4deg; }
 ${SET} fieldset button[data-selected="true"] { background: #171b25; color: #f1ebd8; box-shadow: none; outline: none; }
 ${SET} fieldset button:focus-visible { outline: 3px solid #171b25; outline-offset: 2px; }
-/* More of a list is below: a strip of paper with the arrow on it. */
-[data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 `;
 
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
@@ -217,7 +218,7 @@ const kerb = `
 ${ON} { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: var(--tail) 0 0 / 100% 100% no-repeat; clip-path: polygon(2.1% 0, 100% 0, 100% 100%, .4% 100%); color: var(--game-bone); font-family: var(--font-display); letter-spacing: 0; opacity: 1; }
 ${ON}:focus-visible { outline: none; filter: brightness(1.35); }
 /* What her coin does not reach stands on the tail as it is: the tape over it says so (way-on.tsx). */
-${ON}:disabled { opacity: 1 !important; border: none; cursor: default; }
+${ON}:disabled { opacity: 1 !important; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); cursor: default; }
 ${OVER} { pointer-events: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: none; transition: transform .12s ease-out; }
 [data-form="phone"] ${OVER} { min-height: 44px; }
 @media (hover: hover) { ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }

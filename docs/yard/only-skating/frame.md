@@ -359,9 +359,9 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
   her board, and the tail's word turns to TAKE IT. That takes it, and so does a second press. Another press chooses another; Escape, or a press beside, none.
 - **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
   (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
-- **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of cards. A price is
+- **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of five cards, and Wheels whole beside them. A price is
   painted nuts under its thing (`Nuts` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
-  fight could offer come first, whole, and the parts after them.
+  fight could offer come first, whole, and the parts last.
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
   the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
