@@ -67,6 +67,8 @@ export function handReads(l: Pick<FightLayout, "hand" | "card">, blocks: number)
   const one = handFull(handSlots(l, Array<number>(Math.max(1, blocks)).fill(1))[0]!);
   return readsAt(one.w, one.h);
 }
+/** How many blocks the whole hand of a turn takes, the cards already laid too: they are in the pack's hand until the Work. */
+export const handBlocks = (hand: readonly { readonly uid: unknown }[], widths: Readonly<Record<number, number>>): number => hand.reduce((n, c) => n + (widths[c.uid as number] ?? 1), 0);
 /** What it widens by at a time, and the most it is wide, against its own width. */
 const WIDENS = { by: 2, most: 2 } as const;
 
@@ -317,7 +319,7 @@ export function keptHand(anew: () => void): KeptHand {
 }
 
 /** The hand's cards in their row, and the ground at their feet. `aim`: the card picked up. */
-export function HandRow(props: { readonly l: FightLayout; readonly ground: Ground; readonly o: Observation; readonly items: readonly HandItem[]; readonly aim: number | null; readonly onDown: ((uid: number, e: PointerEvent<HTMLElement>, card: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
+export function HandRow(props: { readonly l: FightLayout; readonly ground: Ground; readonly o: Observation; readonly items: readonly HandItem[]; /** Of the whole hand (`handBlocks`). */ readonly blocks: number; readonly aim: number | null; readonly onDown: ((uid: number, e: PointerEvent<HTMLElement>, card: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
   const { l, items } = props;
   const uids = items.map((c) => c.uid), takes = items.map((c) => c.takes);
   const held = useDragged();
@@ -343,8 +345,9 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const under = drags ? null : placeOf(kept.on);
   // The one picked up stays up while the pointer goes to its block.
   const up = drags ? null : (under ?? placeOf(focused) ?? placeOf(props.aim));
-  // By the most blocks it has had this turn, so that no letter of it changes its size while cards are laid (as asked, 2026-12-24).
-  const dealt = useRef({ turn: -1, blocks: 0 }), turn = encounterOf(props.o)?.turn ?? 0, blocks = takes.reduce((a, n) => a + n, 0);
+  // By the whole hand, so that no letter of it changes its size while cards are laid (as asked, 2026-12-24); and by the most
+  // it had this turn, since the Work spends it card by card.
+  const dealt = useRef({ turn: -1, blocks: 0 }), turn = encounterOf(props.o)?.turn ?? 0, { blocks } = props;
   if (dealt.current.turn !== turn) dealt.current = { turn, blocks };
   else dealt.current.blocks = Math.max(dealt.current.blocks, blocks);
   const reads = useMemo(() => handReads(l, dealt.current.blocks), [l.hand.w, l.card.w, l.card.h, dealt.current.blocks]);

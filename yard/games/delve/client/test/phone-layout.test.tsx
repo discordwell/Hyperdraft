@@ -22,6 +22,7 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
+import { firstStands } from "../phone/hand.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
 import { cutBy } from "../listed.tsx";
 import { nameEms } from "../type.ts";
@@ -313,6 +314,19 @@ describe("the hand on a phone", () => {
         expect(tabs.first, `${at(s)} from ${hand[0]}`).toBeGreaterThanOrEqual(TAB_FIRST.least);
       }
     }
+  });
+
+  // Regression (seen by finger at 844 by 390, 2026-12-24): the foot of the g of "Light" lay on the card's lower edge, where a
+  // word with a number beside it stood whole.
+  it("has the first word of every card whole over the edge of its tab, with a number beside it or none", () => {
+    const firsts = ["Light", "Dig 2", ...new Set(SAID.map((c) => c.first))].filter((x) => x !== "");
+    expect(firsts.filter((x) => !/\d/.test(x)).length).toBeGreaterThan(1);
+    for (const first of firsts)
+      for (const high of [TAB_FIRST.least, TAB_FIRST.most]) {
+        const { px, foot } = firstStands(first, 90, high), line = 0.14 * px * (/\d/.test(first) ? 1.3 : 1);
+        // The lowest letter of the typeface hangs 0.213 of its size under the line.
+        expect(foot + line - 0.213 * px, `${first} in ${high}`).toBeGreaterThanOrEqual(2);
+      }
   });
 
   it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {

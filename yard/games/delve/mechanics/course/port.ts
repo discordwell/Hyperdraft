@@ -120,7 +120,10 @@ export function watchingWork<T>(w: WorkWatch, run: () => T): T {
 
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
-  const foesAsk = foesInWork(es, () => courseState(es));
+  const asks = foesInWork(es, () => courseState(es));
+  /** The foe a watched hit is made on, as it stood before it: the card that splits a Risen Stone is stopped by one who has fallen (2026-12-24: it read "Hit 0"). */
+  let struck: ReturnType<typeof enemyByUid> = null;
+  const foesAsk: typeof asks = watch === null ? asks : { ...asks, lets: (foe, hit) => ((struck = enemyByUid(es, foe as EnemyUid)), asks.lets(foe, hit)) };
   /** What a hit of `n` is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its hit dealt past the foe, not its own size). */
   const onFoe = (n: number, e: NonNullable<ReturnType<typeof enemyByUid>>): number => computeHit(n, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return {
@@ -168,7 +171,7 @@ export function coursePort(es: EncSim): WorkPort {
     counts: (card, count, n) => watch?.counts(card, count, n),
     ...(watch === null ? {} : { lifts: watch.lifts }),
     stopped: (card, foe, n) => {
-      const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
+      const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
     },
     stone: (foe) => hesitate(es, foe as EnemyUid),
