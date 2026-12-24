@@ -12,6 +12,7 @@ export const CARDS = {
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
+  hauler: { cost: 1, ship: 1, at: 'once', go: 4, hull: 2, hauls: 1 }, // it leaves its bay at once, goes to one thing and takes it along as far again. 1: a thing of hers, or a block of rubble. 2: a torpedo or a mine of theirs as well, and that is hers then (ships.mjs, things)
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
@@ -53,7 +54,7 @@ up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hit
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
-up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
+up('hauler', { hauls: 2 }); up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs

@@ -1,5 +1,6 @@
 // Where a ship that is out could be sent, a short list with a reason each. All keys of a turn are far too many: five ships with sixty places each.
 // G: the rules as game.mjs gives them. The rules have a list of their own (`worth` in ../shadow/rules.mjs), made of `see` and `legal`: right for a page, a hundred times too slow for a search. This one asks for more: whom she comes down on next turn, and where they mean to go.
+import { haulings, loads } from './hauls.mjs'
 
 const near = (a, b, x, y) => Math.abs(a - x) + Math.abs(b - y)
 
@@ -52,6 +53,7 @@ export function sendings(G, s, p, see, T = {}) {
     }
     if ((K.works && !empty) || K.takes || K.shoves) for (const q of G.ships(s, 0)) if (near(q.x, q.y, p.x, p.y) <= K.go + 1) add(`s${q.id}`, 'at his ship')
   }
+  if (K.hauls) { out.push(...haulings(G, s, p, see).map(({ key, why }) => ({ key: `${id}:${key}`, why }))); for (const [x, y] of loads(G, s)) if (near(x, y, p.x, p.y) > K.go + 1) by(x, y, 'toward what it takes along', 99) }
   if (K.guards) for (const q of s.ships) if (q !== p && !G.shipOf(q.card).guards && q.card !== 'claw') add(`s${q.id}`, 'guards it') // she herself is the space beside her, below
   for (const { cells } of see.lines) { let best = null, far = 99; for (const [x, y] of cells) { const d = near(x, y, p.x, p.y); if (d < far && to.has(y * W + x)) { far = d; best = [x, y] } } if (best) place(...best, 'in the line') }
   for (const t of see.torps) if (K.clears) { if (near(t.x, t.y, p.x, p.y) <= K.go + 1) add(`s${t.id}`, 'takes it out') } else { const [dx, dy] = G.B.dirs[t.face]; for (const i of [1, 2]) if (place(t.x + dx * i, t.y + dy * i, 'in its way')) break }

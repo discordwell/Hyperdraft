@@ -120,8 +120,8 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
   all.push(weigh(start)); const engines = M.helms(root).filter((k) => /^(ring|tugs)/.test(k)) // the two parts that move the whole ship: one more order beside the wheel
   let front = [start, ...engines.map((k) => add(start, [k])), ...strikes(M, root).map((q) => q.keys.length && add(start, q.keys))].filter(Boolean)
-  for (const p of M.ships(root, 1)) {
-    const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of sendings(M, root, p, see, T)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
+  for (const p of M.ships(root, 1).toSorted((a, b) => !!M.shipOf(a.card).hauls - !!M.shipOf(b.card).hauls) /* what a Hauler takes along can go beside it first */) {
+    const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of p.card.startsWith('hauler') ? sendings(M, q.mid, q.mid.ships.find((r) => r.id === p.id) ?? p, see, T) /* it takes along what lies there by then */ : sendings(M, root, p, see, T)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
     front = next.sort((a, b) => b.b - a.b).slice(0, how.ships)
   }
   for (const set of new Set([...front.slice(0, how.sets), start])) {

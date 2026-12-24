@@ -133,7 +133,7 @@ const LEVEL = () => 0
 const climb = (s) => rule(s).climbs?.(s) ?? LEVEL
 /** Every place it can be sent to: cell number to how far. Flights go over everything, the others only where a way is free, through each other. Into rubble and out of it is two spaces. */
 export function ways(s, p, g = grid(s)) {
-  if (p.held || p.card === 'claw') return new Map()
+  if (p.held || p.card === 'claw' || p.tied || hauled(s, p)) return new Map()
   const K = CARDS[p.card], to = new Map(p.on === null || p.on === 'here' || p.gone ? [] : [[p.y * W + p.x, 0]]), { go } = p, rough = (n) => (s.rubble.length && s.rubble.includes(n) ? 1 : 0) // whoever is with a foe can be told to stay where it is
   const from = p.y * W + p.x, out = rough(from)
   if (K.fly) { const climbs = climb(s); for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n) + climbs(p.x, p.y, x, y); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
@@ -198,7 +198,7 @@ function steals(s, p, f) {
 const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
 export function homes(s, p, to) {
-  const K = CARDS[p.card]; if (K.stays) return []
+  const K = CARDS[p.card]; if (K.stays || p.tied || hauled(s, p)) return []
   return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) + (inRubble(s, p.x, p.y) ? 1 : 0) + climb(s)(p.x, p.y, x, y) <= p.go : to.has(y * W + x)) }))
 }
 /** Beside which part of the great ship h the place x, y lies: a bay 0 to 5, 'bow', 'stern', or null. */
@@ -219,20 +219,70 @@ export function aboard(s, p, b = null, free = 0) {
 /** Ship p is where it was as the turn began, and whoever of the other side went after it as well: so she can send it as often as she likes, and it goes no further for that. Gives what takes this back, or null. */
 function recall(s, p) {
   if (!p.back || p.back.by) return null
-  const taken = (r, { x, y }) => [...s.ships, ...(s.him?.ships ?? []), ...s.torps.filter((t) => t.kind !== 'mine')].some((q) => q !== r && q.x === x && q.y === y) || s.foes.some((f) => away(f, x, y) === 0)
-  const all = [p, ...(s.him?.ships ?? []).filter((r) => r.back?.by === p.id && !taken(r, r.back))], now = all.map((r) => ({ ...r })), away1 = taken(p, p.back)
-  for (const r of all) { const { by, ...was } = r.back; if (by && (r.x !== was.x || r.y !== was.y)) them(s, () => say({ t: 'go', id: sid(r), at: [was.x, was.y] })); Object.assign(r, was, { back: null }) }
+  const { tow } = p.back, load = tow && thing(s, tow.id), along = load ? [p, load.q] : []
+  const taken = (r, { x, y }) => [...s.ships, ...(s.him?.ships ?? []), ...s.torps.filter((t) => t.kind !== 'mine')].some((q) => q !== r && !along.includes(q) && q.x === x && q.y === y) || s.foes.some((f) => away(f, x, y) === 0)
+  const all = [p, ...(s.him?.ships ?? []).filter((r) => r.back?.by === p.id && !taken(r, r.back))], away1 = taken(p, p.back)
+  const his = load ? tow.his.flatMap((was) => { const r = s.him.ships.find((q) => q.id === was.id); return r && !taken(r, was) ? [[r, was]] : [] }) : [], moved = [...all, ...(load?.q ? [load.q] : []), ...his.map(([r]) => r)], now = moved.map((r) => ({ ...r })), { rubble, wrecks } = s
+  if (load) { // what it took along goes back with it, and whoever of the other side went after that
+    if (load.q) Object.assign(load.q, tow.was); else shifts(s, load.n, tow.was); if (load.q?.kind !== 'mine' && taken(load.q, tow.was)) p.tied = load.q ? load.id : lump(s, tow.was)
+    for (const [r, was] of his) { if (r.x !== was.x || r.y !== was.y) them(s, () => say({ t: 'go', id: sid(r), at: [was.x, was.y] })); Object.assign(r, was) }
+  }
+  for (const r of all) { const { by, tow: _, ...was } = r.back; if (by && (r.x !== was.x || r.y !== was.y)) them(s, () => say({ t: 'go', id: sid(r), at: [was.x, was.y] })); Object.assign(r, was, { back: null }) }
   p.gone = away1 // somebody else of hers was sent to where it lay: from there it goes, and there it cannot stay
-  return () => all.forEach((r, i) => Object.assign(r, now[i]))
+  return () => { moved.forEach((r, i) => Object.assign(r, now[i])); Object.assign(s, { rubble, wrecks }); if (p.tied) p.tied = 0 }
 }
 /** The state in which it is told where ship p can be sent: the same one, unless p has gone somewhere this turn. */
 export function recalled(s, p) { if (!p.back || p.back.by) return s; const c = clone(s); recall(c, c.ships.find((q) => q.id === p.id)); return c }
 const placeOf = (p) => ({ x: p.x, y: p.y, face: p.face, on: p.on, at: p.at ?? null, keep: p.keep, boarded: p.boarded, left: p.left ?? null, ward: p.ward ?? null, over: p.over ?? null })
 /** to: 'c<x>,<y>' in places on the board itself, a foe 'f7', a torpedo 's9', or a bay 'b3'. For nothing, and as often as she likes. */
 export function send(s, id, to, how) {
-  const p = s.ships.find((q) => sid(q) === id); if (!p || s.over) return false
-  const seen = [p.x, p.y], undo = recall(s, p); if (sends(s, p, to, how, seen)) { escorts(s, p); return true }
+  const p = s.ships.find((q) => sid(q) === id); if (!p || s.over || hauled(s, p)) return false
+  const seen = [p.x, p.y], tow = p.back?.tow, had = tow && thing(s, tow.id), undo = recall(s, p), with1 = CARDS[p.card].hauls && how?.[0] === 'c', same = had && to === (had.q ? had.id : lump(s, tow.was))
+  if (with1 ? tows(s, p, to, how, seen, same ? had : null) : !p.tied && sends(s, p, to, how, seen)) { if (had && !same) { hauls(s, p, had, tow.was, true); if (had.q) escorts(s, had.q) } escorts(s, p); return true }
   undo?.(); return false
+}
+
+// ---------------------------------------------------------------- what a Hauler takes along
+/** A block of rubble is meant by the place it lies at on the board itself: 'r12,-3'. */
+const lump = (s, { x, y }) => `r${x + s.ox},${y + s.oy}`
+/** The thing an id means, where it lies now: { id, x, y, q: the ship, torpedo or mine, n: or the cell of the block }, or undefined. */
+function thing(s, id) {
+  if (id[0] === 'r') { const [x, y] = id.slice(1).split(',').map((v, i) => v - [s.ox, s.oy][i]); return s.rubble.includes(y * W + x) ? { id, x, y, n: y * W + x } : undefined }
+  const q = [...s.torps, ...s.ships].find((r) => sid(r) === id); return q && { id, x: q.x, y: q.y, q }
+}
+const shifts = (s, n, { x, y }) => { const to = (c) => (c === n ? y * W + x : c); s.rubble = s.rubble.map(to); if (s.wrecks) s.wrecks = s.wrecks.map((w) => ({ ...w, n: to(w.n) })) }
+/** One sees it go along with Hauler p, or back alone (back): from where t lay to where it lies. piece: as what, for it may be hers now; a block of rubble has none. */
+const hauls = (s, p, { q, x, y }, to, back) => say({ t: 'haul', id: sid(p), ...(back && { back: 1 }), ...(q && { piece: s.ships.includes(q) ? shipOf(q) : smallOf(q) }), from: [x, y], at: [to.x, to.y] })
+/** The Hauler that has taken ship q along this turn: until the next one it is where that one has set it down. */
+export const hauled = (s, q) => s.ships.find((r) => r.back?.tow?.id === sid(q))
+/** What Hauler p has taken along this turn: { home: its id where it lay before, id, x, y: where it lies now }, or null. */
+export function towed(s, p) { const { tow } = p.back ?? {}, t = tow && thing(s, tow.id); return t ? { ...t, home: t.q ? t.id : lump(s, tow.was) } : null }
+/** What Hauler p can get beside from where it was as the turn began: [{ id, x, y, q, n, why: it cannot go along, or null }]. No Grapple, and no block that somebody lies in. (Until it was counted it had to lie beside the thing already: then only 4 to 12 of 100 turns had anything worth taking anywhere, 24 December 2026.) */
+export function things(s, p) {
+  const { hauls } = CARDS[p.card]; if (!hauls || p.held || p.rests || hauled(s, p)) return []
+  const empty = (n) => ![...s.ships, ...(s.him?.ships ?? [])].some((q) => q.y * W + q.x === n), all = [...s.torps.filter((q) => q.mine || hauls > 1), ...s.ships.filter((q) => q !== p && q.card !== 'claw')].map((q) => ({ id: sid(q), x: q.x, y: q.y, q })), to = ways(s, { ...p, tied: 0 })
+  for (const n of s.rubble) { const x = n % W, y = (n - x) / W; if (empty(n)) all.push({ id: lump(s, { x, y }), x, y, n }) }
+  return all.filter((t) => (!p.tied || p.tied === t.id) && (next1(p, t.x, t.y) || B.dirs.some(([dx, dy]) => to.has((t.y + dy) * W + t.x + dx)))).map((t) => ({ ...t, why: t.q?.held ? 'It is held' : s.ships.some((r) => r !== p && r.back?.tow?.id === t.id) ? 'Another Hauler has it' : null }))
+}
+/** Where Hauler p can set t down, as far from where t lies now as it goes itself, and where it lies then: beside it, right behind on the way they came where nothing speaks against that place. Cell number of t to cell number of p. */
+export function tracks(s, p, t) {
+  const ship = s.ships.includes(t.q), c = { ...s, torps: s.torps.filter((q) => q !== t.q), ships: s.ships.filter((q) => q !== t.q && q !== p), rubble: t.q ? s.rubble : s.rubble.filter((n) => n !== t.n) }, g = grid(c), from = t.y * W + t.x, to = ways(c, { ...p, tied: 0, on: null, gone: false, x: t.x, y: t.y }, g), out = new Map(), bad = against(c, p, () => false); if (room(g[from])) to.set(from, 0)
+  for (const n of to.keys()) {
+    const x = n % W, y = (n - x) / W; if (n === from || (!ship && (g[n] || c.torps.some((q) => q.x === x && q.y === y)))) continue
+    let far = 999, at = -1; for (const [dx, dy] of B.dirs) { const k = (y + dy) * W + x + dx, d = IN(x + dx, y + dy) && to.has(k) ? to.get(k) + bad(x + dx, y + dy) : 999; if (d < far) { far = d; at = k } } if (at >= 0) out.set(n, at)
+  }
+  return out
+}
+/** Hauler p takes what `id` means along and sets it down at `to`. A ship works on whoever it is set down at, and stays with that one. What was theirs is hers now, and a torpedo of theirs is turned round. had: the same thing, where it lies on the board, taken along anew. */
+function tows(s, p, id, to, seen, had) {
+  const t = things(s, p).find((q) => q.id === id), [x, y] = to.slice(1).split(',').map((v, i) => v - [s.ox, s.oy][i]), at = t && !t.why ? tracks(s, p, t).get(y * W + x) : undefined; if (at === undefined) return false
+  const { q } = t, ship = s.ships.includes(q), end = { x, y }, tow = { id: q ? id : lump(s, end), was: q ? { ...q } : { x: t.x, y: t.y }, his: ship && s.him ? s.him.ships.filter((r) => r.on === q.id).map((r) => ({ ...r })) : [] }
+  if (!q) shifts(s, t.n, end); else Object.assign(q, end)
+  if (q && !ship && !q.mine) { q.mine = 1; if (q.kind === 'torpedo') q.face = (q.face + 2) % 4 }
+  goes(s, p, [at % W, Math.floor(at / W)], null, seen); Object.assign(p, { over: null /* it goes two ways, and round every mine */, sent: 1, stays: null, prey: null, pull: 0, tied: 0, face: facing(x - p.x, y - p.y), back: { ...p.back, tow } })
+  hauls(s, p, had ?? t, end)
+  if (ship) { const K = CARDS[q.card], { on } = q, as = { ...q, on: null }, m = (K.hits || K.shoves || K.boards || q.gun) && (s.him ? mark(s, as) : target(s, as)); Object.assign(q, { sent: 1, stays: null, prey: null, ward: null, over: null }); stands(s, q, m ? m.f ?? m.q ?? m : null); if (q.on !== on) q.boarded = 0; them(s, () => chase(s, q, t.x, t.y)); escorts(s, q) }
+  return true
 }
 /** Whom a key means by 'f7', 'him' with a part of him, or 's9', and where it can be worked on from: { f, good }, or null. */
 function whom(s, p, to, how) {

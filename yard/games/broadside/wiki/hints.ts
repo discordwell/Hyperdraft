@@ -37,10 +37,11 @@ export const hints: Hints = {
         "A Repair Ship close by makes them whole again when the turn ends.",
         "In and Out is hard for it, because his Bombers break any of them in one hit, and so are Long Fuse and The Other One.", // plans: In and Out 9.3 (2.0), Long Fuse 6.0 (2.4), The Other One 7.8 (5.5). rules: Bombers bring 4, no ship of hers has more
       ] },
-    { name: "Many torpedoes", cards: ["torpedo", "slow", "spread"], relics: ["magazine"], // rules. COUNTS 23 Dec 11:08: they hit from near. pairs
+    { name: "Many torpedoes", cards: ["torpedo", "slow", "spread", "hauler"], relics: ["magazine"], // rules. COUNTS 23 Dec 11:08: they hit from near. pairs
       lines: [
         "Get near him first, and then send several so that they reach him in the same turn, out of the bays and out of the bow.",
         "With a Magazine each of them hits harder and turns once more to meet him.",
+        "A torpedo that would go past him is not lost: a Hauler takes it along and sets it down close to his side.", // rules. COUNTS 24 Dec: Hauler
         "The Salvo and Closing In are hard for it, and Close Escort and In and Out are easy.", // plans: The Salvo 6.0 (3.5), Closing In 6.2 (4.9), Close Escort 1.6 (2.9), In and Out 0.7 (4.2)
       ] },
     { name: "Guns and ships", cards: ["gun", "loose", "close", "burglar", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts

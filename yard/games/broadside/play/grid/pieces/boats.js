@@ -13,6 +13,7 @@ import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
 import * as claw from './claw.js'
 import { rob } from './thief.js'
+import { made as armed } from './hauler.js'
 import { hullOf, NAMES } from './models.js'
 import { INK } from './palette.js'
 
@@ -32,11 +33,11 @@ const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots
 /** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
 export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
-  const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
+  const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own === 'hauler' ? 'haulerHull' : own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
   if (own === 'boardingBoat' || own === 'boarder') { p.arms = body(it.ours || it.his ? 'clamps' : 'foeClamps', it); p.arms.visible = false; p.sway.add(p.arms) }
   Object.assign(p, { kind, own, it, side, load: 1, boat: true, square, k: it.big ? 1 : it.burns ? 56 / 27 : Math.min(size, CELL / Math.max(it.long, it.wide)), seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'
-  p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; if (own === 'claw') claw.made(p); all.add(p); return put(p)
+  p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; if (own === 'claw') claw.made(p); if (own === 'hauler') armed(p, (name) => body(name, it)); all.add(p); return put(p)
 }
 export function pose(p, o = {}) { if (o.sunk === false) p.out = null, p.waits = p.slow = false, p.over = p.burst = p.under = p.force = false, p.claw && claw.rests(p); Object.assign(p.at0, o); return put(p) }
 /** It is called to the next thing before it is there: it ends where it was going, and falls in from where it is. (Before 2026-12-23 it began again where the last thing had begun: his torpedo came, was back at its start, and came once more.) */
@@ -45,6 +46,8 @@ export function leave(p) { const a = p.act; if (!a || a.pass) return; const { x,
 export const mood = (p, o) => Object.assign(p, o)
 /** It runs dry on this place and lies there from now on: it is no ship any more but a block of rubble that was one (ridges.js) */
 export function dries(p, pt) { sound('dries', p); if (p.it.swarm && p.parent) { p.hull.fly(clock + p.seed, p.run, p.load, p.low ?? 0); ridges.dry(pt, { kind: p.kind, mine: p.side === 'you' }, p.hull.where.map(([X, Y, Z, h]) => { const w = at(p, X, Y, Z); return [w.x, w.y, w.z, h - p.rotation.y] })) } drop(p) }
+/** It has taken hold of something: a spark there, and one hears it */
+export const grabs = (p, x, z) => { prick(V(x, 12, z), p.it.light, 1.6); sound('bites', p) }
 /** What of theirs stands in the scene for all of them: whoever shows one while the rest is put away needs it. */
 export const stays = () => [light]
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent(); p.traverse((m) => m.isMesh && m.material.dispose()) }
@@ -95,7 +98,7 @@ const DO = {
   board(p, { at: whom } = {}) { const a = { ...p.at0 }, big = there().find((g) => Math.hypot(g.at0.x - whom[0], g.at0.z - whom[1]) < 1), [u, v] = big ? local(big, a.x, a.z) : [], w0 = big?.localToWorld(V(u, 0, Math.sign(v) * 34)), end = big ? [w0.x, w0.z] : whom, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1; sound(big?.kind === 'her' ? 'board' : 'crack', p); if (big && p.arms) return { holds: true, len: 1, end: {}, f: (t) => { const k = p.burns = bump(t); put(p, { run: 0.8 * k, roll: 0.05 * k * Math.sin(t * 46) }) } } // its arms have the frame already (grips): it pushes, and burns at the lid
     return { len: 1.1, end: {}, f: (t) => { const e = quick(t / 0.3) * (1 - smooth(0.8, 1.1, t)), k = 0.3 * e; put(p, { x: a.x + dx * k, z: a.z + dz * k, turn: a.turn + wrap(Math.atan2(dz, dx) - a.turn) * e, run: e })
     for (let i = -1; i <= 1; i++) { const go = smooth(0.12 + 0.06 * i, 0.32 + 0.06 * i, t) * (1 - smooth(0.85, 1, t)); if (go < 0.02) continue; const from = at(p, p.it.long * 0.4, 1, i * 5), to = V(end[0] - dx / d * 6 - dz / d * 13 * i, 16, end[1] - dz / d * 6 + dx / d * 13 * i), w = from.clone().lerp(to, go); light.streak(from, w, 2.2 * size, p.it.light.drive, 1, 0.6); if (go > 0.9) light.glow(to, (9 + 4 * Math.sin(clock * 43 + i * 2)) * size, INK.fire, 1) } } } },
-  rob: (p, o) => rob(p, o, { put, sound, grips: ([x, z]) => { prick(V(x, 12, z), p.it.light, 1.6); sound('bites', p) } }),
+  rob: (p, o) => rob(p, o, { put, sound, grips: ([x, z]) => grabs(p, x, z) }),
   /** it runs into a great ship, and that is what it is for */
   strike(p, { at: end } = {}) { const a = { ...p.at0 }, T1 = 0.36, h = Math.hypot(end[0] - a.x, end[1] - a.z) > 4 ? wrap(Math.atan2(end[1] - a.z, end[0] - a.x) - a.turn) : 0; sound('torpedo', p, 0, 1); return { len: 1.3, end: { x: end[0], z: end[1], sunk: true }, f: (t) => { const q = clamp(t / T1), e = q * (0.45 + 0.55 * q); /* it does not stop before it strikes */ put(p, { x: lerp(a.x, end[0], e), z: lerp(a.z, end[1], e), turn: a.turn + h * smooth(0, 0.6, q), run: 1, hide: q >= 1 }); if (q >= 1 && !p.burst) { p.burst = true; prick(V(end[0], 14, end[1]), p.it.light, 1.5) } } } },
   /** it was hit and stays: it is pushed away from whoever did it, and its lights fail for a moment */
@@ -300,7 +303,7 @@ const TEARS = 0.22
 function ruins(p, dt) {
   const k = p.ruin = clamp((p.ruin ?? 0) + (p.doomed && !p.over ? dt : -dt) / (calm ? 0.01 : TEARS)), e = smooth(0, 1, k), { it } = p; if (it.swarm) { p.hull.ruin = e; return } if (!k && !p.broken) return
   if (!p.broken) { p.broken = new T.Group(); for (const { g, at } of parted(p.own, it)) { g.mid = at.clone(); p.broken.add(g) } p.sway.add(p.broken) }
-  p.broken.visible = k > 0; for (const m of p.hull.children) if (m !== p.hull.through) m.visible = !k; if (!k) return
+  p.broken.visible = k > 0; for (const m of p.hull.children) if (m !== p.hull.through) m.visible = !k; if (!p.claw) for (const m of p.talons ?? []) m.visible = !k; if (!k) return
   p.broken.children.forEach((g, j) => { const r = (n) => rnd(j * 7 + 3, n + p.kind.length) - 0.5, far = j < 2 ? (j ? -1 : 1) * it.long * 0.13 : 0, m = g.mid; g.position.set(m.x * (1 + 0.12 * e) + (far + r(1) * 3) * e, m.y + r(2) * 3 * e, m.z * (1 + 0.25 * e) + (j < 2 ? (j ? -1 : 1) * it.wide * 0.12 : r(3) * 5) * e); g.rotation.set(r(4) * 0.8 * e, (j < 2 ? (j ? 1 : -1) * 0.2 : r(5) * 0.8) * e, r(6) * 0.4 * e); g.dress({ uDark: 0.55 }) })
 }
 /** its engines and lamps, and what light falls on it */
