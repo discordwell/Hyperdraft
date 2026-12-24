@@ -28,8 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
-  /** Its next hit is one that finds her (loy.ts `knows`). */
-  sure?: true;
+  /** The first hit of its move has come, the one that finds her (loy.ts `knows`). What a move comes to is read ahead without anybody being about to act, so it is the first that is kept and not that there is one to come. */
+  found?: boolean;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
 };
