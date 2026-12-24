@@ -38,8 +38,8 @@ import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
 import { a, dressOf, entityMatchers, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, foeKind, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips, upgradeShows } from "./faces.ts";
 
-/** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
-export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string };
+/** t title, k kind, u path from the root, x the snippet shown, m more words to match, f the only words it is found by (an old name: what looks for the new one finds the thing itself). */
+export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string; readonly f?: string };
 
 export type Pages = { readonly files: Map<string, string>; readonly search: SearchEntry[] };
 
@@ -1218,7 +1218,9 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   FOLDS_FROM = model.foldsFrom;
   const files = new Map<string, string>();
-  const search: SearchEntry[] = [];
+  const search: SearchEntry[] = [], { was = {} } = model.own;
+  /** A thing of the search and, where it was called something else before, that name beside it (own.ts `Was`). */
+  const finds = (e: SearchEntry, old: string | undefined): void => void search.push(e, ...(old === undefined ? [] : [{ t: `${old}: now ${e.t}`, k: e.k, u: e.u, x: e.x, f: old }]));
   const add = (path: string, html: string) => {
     if (files.has(path)) throw new Error(`two pages at ${path}`);
     files.set(path, withSprite(html, model.art.glyphs, model.shades));
@@ -1249,12 +1251,12 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   }
   for (const c of model.cards) {
     add(cardPath(c), cardPage(model, c, extra.plan));
-    search.push({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` });
+    finds({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` }, was.cards?.[c.def.id]);
   }
   add("relics/index.html", relicsIndex(model));
   for (const r of model.relics) {
     add(relicPath(r), relicPage(model, r, extra.plan));
-    search.push({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text });
+    finds({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text }, was.relics?.[r.def.id]);
   }
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
@@ -1262,7 +1264,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
     if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: model.own.foe?.(e.def.id)?.line ?? e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
-  for (const t of model.terms) if (!heldTerm(model, t)) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });
+  for (const t of model.terms) if (!heldTerm(model, t)) finds({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short }, was.terms?.[t.id]);
   add("rules/index.html", rulesIndex(model));
   for (const s of model.book.sections) {
     add(sectionPath(model.book, s.id), rulesSectionPage(model, s.id));

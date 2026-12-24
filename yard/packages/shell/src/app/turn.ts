@@ -28,6 +28,7 @@
 import { flushSync } from "react-dom";
 import { letGo } from "../art/coming.ts";
 import type { GameClient, GameShape, Speed, Views } from "../game.ts";
+import { pageName } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
@@ -43,10 +44,9 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
-  const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
-  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
+  const l = shell.boards ?? null;
+  return { page: pageName(l === null ? route : { ...route, part: `lesson-${l.at}-${l.wrong}` }), over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */

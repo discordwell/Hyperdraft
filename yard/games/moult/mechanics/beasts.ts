@@ -17,6 +17,7 @@ import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table }
 import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
+import type { CountOf } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, arrives, attacks, cannotSmell, findsHer, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
@@ -38,9 +39,9 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in.
    */
-  readonly late?: { readonly from: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
+  readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -391,7 +392,7 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
   if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
-  const intent = a.e.intent, own = intent?.hesitate === true && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
+  const intent = a.e.intent, own = intent?.hesitate === true && a.s.busy.includes(a.e.uid) && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
   // One that eats in the turn of a blow of its own is called off its meal to that blow, and to no other (hand players, 2026-12-24).
   if (own !== undefined) return [{ id: SMELLS, name: smells.name, says: `If you moult this turn, it stops eating and makes its move after all: ${own.name}, ${a.hits(own.id).all} damage.` }];
   const { n, times } = a.hits("lunge");
@@ -476,9 +477,14 @@ export function withBeasts(moult: Mechanic): Mechanic {
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
+    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. A Young Earwig gains none.` }],
     init(es, run) {
-      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
+      const { late } = roomOf(es);
+      if (late !== undefined && !isLate(es)) {
+        if (late.soon === undefined) es.enc.waves = [];
+        // The slots a wave brings, fixed before its sign shows.
+        else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
+      }
       const porter = takenAtTheDoor(es), foes = opensEither(es);
       if (porter !== null) foes[porter.uid] = { ...(foes[porter.uid] ?? fresh(es, porter)), in: true };
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
@@ -589,6 +595,12 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const e = foeAt(es, hit.foe);
       if (e !== null) { const a = seen(es, s, e); ask(a, (rule, r) => void (n = rule.bears?.(a, r, n) ?? n)); n = downTo(a, n); }
       return n;
+    },
+    // The number is the sign's own: the blow over its head that the card names is the blow it deals.
+    counter: (es, s, of, ctx) => {
+      if (of !== ("aimNext" satisfies CountOf)) return m.counter!(es, s, of, ctx);
+      const e = ctx.target === null || es.enc.player.block > 0 ? null : foeAt(es, ctx.target);
+      return e === null ? 0 : (marks(seen(es, s, e)).find((t) => t.id === "next")?.n ?? 0);
     },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,

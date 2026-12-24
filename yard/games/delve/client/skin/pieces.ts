@@ -190,7 +190,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
 }
 
 /** How far over the floor a thing's grip is when it stands by itself. */
-const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, board: 9, barrow: 10, gap: 7, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
+const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, steps: 9, barrow: 10, gap: 7, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
 const standing = (item: Item) => (FOOT[item.kind] ?? 4)*(item.size ?? 1);
 
 function wall(v: View, r: Running, p: Of<"wall">, since: number) {
@@ -226,6 +226,7 @@ function cairn(v: View, r: Running, p: Of<"cairn">, since: number) {
 }
 
 function face(v: View, r: Running, actor: Actor) {
+  if (actor.ground.holds !== undefined) return;
   const hit = r.contacts[0]!, since = v.t-hit, up = both(clamp((v.t-r.began)/110)), down = sunk(v, r);
   const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k]));
   const jolt = since >= 0 && since < 150 ? (Math.floor(since/28)%2 ? -1 : 1)*(1-since/150)*1.6 : 0;
