@@ -50,7 +50,7 @@ Where the two designs agreed, this spec keeps the shared idea without comment. W
 | # | Topic | Pick | Why |
 |---|---|---|---|
 | 1 | Encounter layout | Claude's: the case band across the top, a full-width stage, then the window column, the hand and the spend clip along the bottom | It gives the illustrated stage 1440 by 424 pixels, where Codex's is 1056 by 322 with 144 px figures. The case reads left to right where packet A's mock puts it, and the spend sits beside the button that commits it. |
-| 2 | Spending a card | Claude's clip: a staged card leaves the hand row and sits in a clip slot | What you will spend is one place you see at once. Grafted from Codex: every card's spend band is a one-press SPEND control, so spending never needs a drag. |
+| 2 | Spending a card | Claude's clip: a staged card leaves the hand row and sits in a clip slot | What you will spend is one place you see at once. Two presses do it, one that lifts the card and one that spends it, so spending never needs a drag and no single press spends a card. |
 | 3 | Previews | Claude's: run `step` on `publicSample` and cut at the first reveal | The sample holds no seed, forced roll, draw order or hidden intent, so no filter bug can leak one. Codex runs the real state and filters the log. |
 | 4 | Undo | Claude's: undo a play that revealed nothing | The core is pure and its rolls are keyed by what they decide, so an undo shows nothing a preview did not. Misdrops on a tablet are a likely failure. Codex has no undo. |
 | 5 | Input during a replay | Claude's live controls during the player's own `play` replay. Codex's skip-only presses during every other replay | A play changes only cards the player is looking at. An end-of-turn replay redraws the hand, so a press there must never land on a new control. |
@@ -472,7 +472,7 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 |Deal 9 damage.          |   `text`, verbatim
 |                PAIRED  |   a tab, only when paired
 |========================|
-| [boot]          SPEND  |   the spend band: glyphs; "SPEND" shows on hover and focus
+| [boot]          SPEND  |   the spend band: glyphs
 +------------------------+
 ```
 
@@ -555,7 +555,7 @@ AIM numbers each legal enemy's plate from 1, left to right, and lights it. Press
 
 ### 6.3 Spending
 
-1. Stage a card in any of three ways: press its spend band, press SPEND above the selected card, or drag it to the clip or the case band. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
+1. A press anywhere on a card, its spend band too, lifts it and spends nothing. Stage a lifted card in any of three ways: press SPEND beside it, press the clip (a card lifted by its spend band lights the slot it would go into), or press its key. Or drag it, lifted or not, to the clip or the case band. The card snaps into the next free slot with a paper-clip sound and a 4 degree tilt.
 2. Press a card in the clip to return it to its place in the hand. Drag it from the clip to the stage to play it instead, which unstages it first.
 3. A full clip refuses another card, and the card returns with "2 of 2 spends used."
 4. When some legal `endTurn` holds the window's front card (Ahead of the Story), that window row grows a spend band too.
@@ -1451,7 +1451,7 @@ interface YardHooks {
 - [ ] The forecast's HAND row reads Jab, Jab, Duck to the discard pile.
 
 **S3 `encounter-aim`**, 1440 by 900. S1 with the first Jab selected and the pointer on the Ragpicker.
-- [ ] PLAY and SPEND stand on the selected Jab.
+- [ ] PLAY and SPEND stand beside the selected Jab.
 - [ ] The Ragpicker's HP bar shows a cut of 6, from 14 to 8.
 - [ ] A solid ring at the Ragpicker's feet and a dashed line from the Jab to him.
 

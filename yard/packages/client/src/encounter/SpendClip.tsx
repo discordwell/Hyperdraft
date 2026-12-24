@@ -230,16 +230,25 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
   );
 }
 
+/** The lifted card that a press on the clip spends; null with none lifted, or one that cannot be spent. */
+function useToSpend(): CardUid | null {
+  const store = useStore();
+  const { selected, staging } = useSnap();
+  return selected !== null && store.spendable().has(selected) && !staging.spend.includes(selected) ? (selected as CardUid) : null;
+}
+
 /**
  * An open slot: a dashed outline with the spend glyph. Pressed (or Enter on it) with a spendable card selected, it
- * stages that card, so the slots are reachable by keyboard as by mouse. A slot this card would close (Under the
- * Table) is cracked; one it would open is dotted with a plus.
+ * stages that card, so the slots are reachable by keyboard as by mouse. The next one to fill is lit once a card is lifted
+ * by its symbols, or by the lesson that spends it: the press that spends it is there. A slot this card would close (Under
+ * the Table) is cracked; one it would open is dotted with a plus.
  */
 function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  const selected = snap.selected;
-  const can = selected !== null && store.spendable().has(selected) && !snap.staging.spend.includes(selected);
+  const selected = useToSpend();
+  const can = selected !== null;
+  const lit = can && !props.opens && props.i === snap.staging.spend.length && (dragOf(store).bySymbols === selected || guideMarks(snap)?.spend.includes(selected) === true);
   const base = words("spend");
   const w: TipWords = props.closes
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
@@ -255,10 +264,11 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
       className="enc-clip-slot"
       data-slot={props.i}
       data-cracked={props.closes ? "true" : undefined}
+      data-lit={lit ? "true" : undefined}
       data-preview={props.closes || props.opens ? "true" : undefined}
       aria-label={`${w.title}. ${w.line}`}
       onClick={() => {
-        if (can && selected !== null) store.stage(selected as CardUid);
+        if (selected !== null) store.stage(selected);
       }}
       style={at(r, { zIndex: 2, borderStyle: props.opens ? "dotted" : "dashed", ...({ "--cut": "var(--panel)" } as object) })}
     >
@@ -300,6 +310,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  const toSpend = useToSpend();
   const { m, plan: f, after, reduced } = props;
   const { enc, layout } = m;
   const u = layout.u;
@@ -372,7 +383,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   );
   return (
     <>
-      <div data-region="clip" className="enc-file" style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
+      {/* A press beside its slots is meant for them. */}
+      <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.map((r, i) => {
         const uid = staged[i];
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={dragging?.uid === uid} reduced={reduced} />;

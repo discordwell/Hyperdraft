@@ -159,10 +159,10 @@ export const HUB_CSS = `
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
-.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
-/* The kind of lead, under its tag's symbols and inside the tag's own box. */
-.pin-tag[data-kind="true"] { padding-bottom: 17px; }
-.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
+.pin-marks { display: flex; gap: 2px; align-items: center; }
+/* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */
+.pin-job { margin-top: 1px; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* A pin's tag takes the press as its pin does, and each of its marks says itself under the pointer or a held finger (LN496). */
 .pin-tag .by-day { margin: 1px; }
 /* A lead's last day: its leaf lit (run/style.ts) and the tag's corner curled, a page about to come off (W8). */

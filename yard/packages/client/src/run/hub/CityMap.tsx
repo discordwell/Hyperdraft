@@ -78,18 +78,20 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
   // A walk-in is a case like any other and says nothing, here as on its card.
   const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job.name;
   return (
-    <span className="pin-tag" data-pin-tag={l.lead} data-kind={job === null ? undefined : "true"}>
+    <span className="pin-tag" data-pin-tag={l.lead}>
+      <span className="pin-marks">
+        {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
+        <OpenDays lead={l} day={props.day} focusable={false} />
+        {l.tip === true && <TipMark size={14} />}
+        {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
+        {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
+        {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
+        {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
+        {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
+        {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
+        {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
+      </span>
       {job !== null && <span className="pin-job">{job}</span>}
-      {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-      <OpenDays lead={l} day={props.day} focusable={false} />
-      {l.tip === true && <TipMark size={14} />}
-      {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
-      {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
-      {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
-      {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
-      {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
-      {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
-      {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
     </span>
   );
 }

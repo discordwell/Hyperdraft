@@ -99,6 +99,20 @@ describe("the phone's encounter", () => {
     });
   });
 
+  // Regression (a picture of ten cards on a phone, 2026-12-24): the tabs had a name and symbols and no card's picture.
+  it("shows as much of each card's picture over its name as the screen has height for, alike on every tab", () => {
+    each((f, l, c) => {
+      const over = l.handCards.map((r) => r.h - PHONE_ENC.row);
+      if (c.hand === 0 || new Set(l.handCards.map((r) => r.y)).size > 1) return;
+      expect(new Set(over).size).toBe(1);
+      const at = `at ${f.size.w}x${f.size.h}`;
+      if (f.size.h >= 390) expect(over[0], at).toBeGreaterThanOrEqual(24);
+      else expect(over[0], at).toBeGreaterThanOrEqual(0);
+      // The slots and END TURN stay a tap tall, on the foot.
+      expect(l.clip.h, at).toBe(PHONE_ENC.row);
+    });
+  });
+
   it("gives the figures room: the detective at least 90 px tall, standing on the plates", () => {
     each((f, l) => {
       // A hand too big for one row of presses takes a second, and the figures give up its height.

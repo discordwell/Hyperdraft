@@ -4,7 +4,7 @@
 // in its tooltip (the owner, 2026-12-04, BRIEF 5.4: "I don't want to read a
 // bunch of language if I don't have to"). When some legal end of turn spends
 // the front card (Ahead of the Story), the front face carries the spend glyph
-// (§6.3 item 4); staged, it stands dashed in the spend slots' colour. The list takes the column's height between the
+// (§6.3 item 4), which lifts it as a press on a card's symbols does; staged, it stands dashed in the spend slots' colour. The list takes the column's height between the
 // burst and the piles and shows the chips that fit there, front first, then "+N" for the rest, which opens the whole
 // window (tidy, 2026-12-06: ten cards wrapped to a third row under the pile counters; stacking scries make big windows
 // likelier).
@@ -19,6 +19,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
+import { liftToSpend } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 
 function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonly i: number; readonly reduced: boolean }) {
@@ -28,12 +29,14 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const f = m.faceOf(uid);
   const staged = snap.staging.spend.includes(uid as CardUid);
   const canSpend = i === 0 && store.spendable().has(uid) && !staged;
+  const lifted = snap.selected === uid;
+  const lift = (): void => liftToSpend(store, uid as CardUid);
   const name = f === null ? "A card" : cardName(f);
-  // On a phone the chip is a tap's size, and the front card's chip spends it when tapped (its words on a hold): a spend
+  // On a phone the chip is a tap's size, and the front card's chip is lifted when tapped (its words on a hold): a spend
   // glyph inside a column 56 px wide could not be a tap's size beside the card (DESIGN 1.1 sizes; unit hermark-phone).
   const phone = m.layout.phone === true;
   const spends = phone && canSpend;
-  const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : spends ? " Tap it to spend it from here." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
+  const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : spends ? " You can spend it from here: tap it, then a slot." : canSpend ? " You can spend it from here: press its spend glyph, then a slot." : ""}`;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   const tip = useTip(f === null ? { title: name, line, page: "t:window" } : { ...cardWords(f), line }, { reduced: props.reduced, ...(spends ? { acts: true } : {}) });
   const pad = useTapPad(true);
@@ -45,16 +48,17 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
       data-window-index={i}
       data-staged={staged ? "true" : undefined}
       role={spends ? "button" : "img"}
-      aria-label={spends ? `Spend ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
-      {...(spends ? { "data-spend": uid, onClick: () => store.stage(uid as CardUid) } : {})}
-      style={{ ...pad.style, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1 }}
+      aria-pressed={spends ? lifted : undefined}
+      aria-label={spends ? `Lift ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
+      {...(spends ? { "data-spend": uid, onClick: lift } : {})}
+      style={{ ...pad.style, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
         {f?.cost ?? "✕"}
       </span>
       <Symbols symbols={f?.symbols ?? []} size={Math.max(12, 16 * u)} />
       {canSpend && !spends && (
-        <button type="button" data-spend={uid} aria-label={`Spend ${name} from the window`} onClick={() => store.stage(uid as CardUid)} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
+        <button type="button" data-spend={uid} aria-pressed={lifted} aria-label={`Lift ${name} from the window`} onClick={lift} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
           <Sym name="spend" size={Math.max(12, 16 * u)} />
         </button>
       )}

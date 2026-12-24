@@ -11,14 +11,13 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { LeavePiece } from "./LeavePiece.tsx";
 import type { Listed } from "./CardRoom.tsx";
-import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
+import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
-import { CountPips, RunScreen, STUDY_K, faceScaleAt, useRoom } from "./parts.tsx";
+import { CountPips, RunScreen, useRoom } from "./parts.tsx";
 
 type Work = Exclude<NonNullable<StudyView["does"]>, "leavePiece">;
 
@@ -69,13 +68,12 @@ function DeckWork(props: { readonly frame: Frame }) {
   if (obs === null || s === null) return null;
   const act = obs.run.act;
   const phone = props.frame.form === "phone";
-  const faceK = phone ? faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) : LIST_K;
-  const floor = phone ? phoneTextFloor(faceK) : undefined;
+  const { k: faceK, floor } = listFace(phone);
   const done = keyOf(obs, "finishStudy");
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
     <RunScreen region="study" room={room}>
-      <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
+      <div className="col list-page" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head" data-paid-work={does}>
           <h1 style={{ margin: 0 }}>
             <CountPips sym={words.sym} on={s.left} of={s.left} tip={{ title: words.head(s.left, s.held === true), line: `Press a card to see it large. A second press: ${words.does}.` }} data={{ left: s.left }} />
@@ -96,7 +94,7 @@ function DeckWork(props: { readonly frame: Frame }) {
               </div>
             ))}
           </div>
-          <ScrollMore list={grid} name="study" />
+          {!phone && <ScrollMore list={grid} name="study" />}
         </CardRoom>
       </div>
       {phone && picked !== undefined && <PickedUp actionKey={picked.key!} label={picked.title} press={words.does} now={picked.now} up={picked.up} act={act} frame={props.frame} />}
