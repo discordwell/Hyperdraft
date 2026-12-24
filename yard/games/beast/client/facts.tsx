@@ -35,6 +35,7 @@ import type { FightKey } from "../content/keys.ts";
 import { BAG, COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
+import type { Housed } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
@@ -517,7 +518,7 @@ function fightOut(s: S, turns = 30): S {
 // ---- runs and fights ---------------------------------------------------------------------------------------------------
 
 /** A new run's setup for a moment: its seed, Regular unless asked, under the variant the page plays, a deck in place of the starter. */
-type Setup = { readonly variant: string | null; readonly seed: number; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly KindKey[] };
+type Setup = { readonly variant: string | null; readonly seed: number; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly KindKey[]; /** Who moved out of the fight before (You Won a House!). */ readonly housed?: readonly Housed[] };
 
 /**
  * A new run put into one of the pack's fights, its first turn, as the run layer enters it: core's `newRun` (the engine's
@@ -533,6 +534,7 @@ function enter(c: CaseDef, setup: Setup): S {
     ...(setup.deck === undefined ? {} : { deck: setup.deck.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) }),
   });
   if (s.run.map !== undefined) delete s.run.map.scenes;
+  if (setup.housed !== undefined) s.run.mech = { ...s.run.mech, [CAGE]: { cells: [], ...(s.run.mech?.[CAGE] as object | undefined), housed: setup.housed } as never };
   if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== c.id) startEncounter({ game: played(s), state: s, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== c.id || s.screen.enc.outcome !== null) throw new Missed(`${c.id} does not open`);
   return s;
@@ -1282,6 +1284,25 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       throw new Missed(`${name} has nothing to do`);
     });
+
+  // The two large ones (2026-12-24): Group Photo once two doors have shut and somebody is loose still, You Won a House! in a
+  // first hand, and the fight after it: who moved out stands in the row, and of the better card one is in the cage already.
+  const [photo, house] = [KINDS["group_photo"].name, KINDS["house"].name];
+  moment(photo, () => {
+    const deck: KindKey[] = [...STARTER, "group_photo", "surprise", "surprise", "put_up_bars"];
+    for (let n = 1; n < 200; n++) {
+      let s = enter(fight("third_chair"), { variant, seed: n, deck });
+      for (let t = 0; t < 6 && inFight(s); t++) {
+        // Where nobody has the door in his hand: they are in the cage once it is down, and push.
+        const inHand = handOf(s).find((h) => h.name === photo)?.uid, then = engine.observe(s).turn?.previews[`play:${inHand}`];
+        if ((then?.returns?.length ?? 0) > 1 && then!.push > 0 && (cageIn(s)?.pays.shut.length ?? 0) > 1 && cageIn(s)!.things.some((x) => !x.inCage)) return push("card-group-photo", s);
+        s = turnBy(s);
+      }
+    }
+    throw new Missed(`${photo} has nobody to bring back`);
+  });
+  moment(house, () => push("card-house", enterHolding(fight("third_chair"), { variant, deck: [...STARTER, "house"] }, [house])));
+  moment(`the fight after ${house}`, () => push("moved-in", enter(fight("chairs"), { variant, seed: RUN_SEED, housed: [{ enemy: "beast_captain" }, { enemy: "beast_hands", caged: true }] })));
 
   // His block between fights with a cell of a hundred days (synthesis 5): The Tenant run in and shut by A Hundred Days,
   // the room cleared, its card taken, and the plan with his block on it.

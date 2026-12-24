@@ -105,6 +105,16 @@ describe("Group Photo, before it is let go", () => {
     expect(tags(held, "data-rung").filter((x) => x[1])).toEqual([["3", true]]);
   });
 
+  // Site Security shuts the door once the card is done: on all of them at once, or, short of bars, all of them walk out.
+  it.each([[0, "walk straight out", "data-shuts-short"], [90, "It gets three of them shut in at once.", "data-shuts-now"]] as const)("says what Site Security then does with them, with %i bars up", (bars, says, sign) => {
+    const g = shut(["eyes", "monitor", "monitor", "guard"], [[0], [1, 2]]), f = { ...g, s: edit(g.s, (_es, c) => void (c.bars = bars), g.game) }, uid = uidOf(f, "group_photo"), key = `play:${uid}`, pv = pvOf(f, key);
+    expect([pv.returns, playNow(viewOf(f), null, pv)]).toEqual([f.things.slice(0, 3), expect.stringContaining(says)]);
+    const now = viewOf({ ...f, s: after(f.s, key) });
+    expect([pv.push, pv.pays.at, pv.pays.shut.slice(2)]).toEqual([now.push, 0, now.pays.shut]);
+    expect([now.things.length, now.pays.shut]).toEqual(bars === 0 ? [4, []] : [1, [9]]);
+    for (const [form] of FORMS) expect(tags(page(f.s, form, { uid, over: DROP.stage }), sign)).toHaveLength(1);
+  });
+
   it("of a cell a boss stays in, says what is left of its price", () => {
     const f = shut([{ key: "scp_939" }, "eyes", "monitor", "monitor"], [[2], [0, 1]]), uid = uidOf(f, "group_photo"), pv = pvOf(f, `play:${uid}`);
     expect([pv.returns, viewOf(f).pays.shut, pv.pays.shut]).toEqual([[f.things[2], f.things[1]], [1, 4], [0, 1]]);
