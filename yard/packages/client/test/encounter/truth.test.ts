@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { actionId, enemyId, parseSpendPayload, step } from "@yard/core";
+import { actionId, enemyId, observe, parseSpendPayload, spendAction, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -336,6 +336,22 @@ function cageBehindTheDefeat(): GameState {
   });
 }
 
+/** Captain Royce with his drawer, the keys and his testimony done: this much health, and so many symbols on him. */
+function royceTakesAny(hp: number, laid: number): GameState {
+  const s = edit(start(noir, { case: "captain_royce", deck: ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "jab", "duck", "jab"], hp: 70 }), (c) => {
+    const e = c.screen.screen === "encounter" ? c.screen.enc : null;
+    if (e === null) throw new Error("not an encounter");
+    for (const st of e.progress.beats.flatMap((b) => b.steps)) if (st.key !== "defeat_captain_royce") Object.assign(st, { filled: true, placed: 3 });
+    const he = e.enemies.find((x) => x.enemy === "captain_royce")!;
+    he.hp = hp;
+    e.enemies = [he];
+  });
+  // A turn goes by, and with it his step has opened.
+  const r = step(noir, s, spendAction([]));
+  if (!r.ok) throw new Error("refused");
+  return edit(r.state, (c) => { if (c.screen.screen === "encounter") c.screen.enc.progress.beats.flatMap((b) => b.steps).find((x) => x.key === "defeat_captain_royce")!.placed = laid; });
+}
+
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
   for (const ref of REFERENCES) {
     it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the heart tag's HP, and the symbols drawn held and lost are the ones held and lost`, async () => {
@@ -345,6 +361,29 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
 
   it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
     await holdsAtEverySpend("the cage behind the Defeat", wayOut, cageBehindTheDefeat());
+  });
+
+  // docs/yard/four-dollars/fights.md, rule 4: what a spend leaves to go is what it leaves, and it closes the case where it says 0.
+  it("Captain Royce with every other step full: the same, and the number over him is what each spend leaves to go", async () => {
+    const state = royceTakesAny(48, 6);
+    await holdsAtEverySpend("any symbol on Royce", noir, state);
+    const store = shown(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const left = (markup: string, attr: string): number | null => { const m = new RegExp(`${attr}="(\\d+)"`).exec(markup); return m === null ? null : Number(m[1]); };
+    const said: (number | null)[] = [];
+    for (const l of endTurns(store.getSnapshot().obs!)) {
+      if (l.action.t !== "endTurn") continue;
+      const { spend, optionalFirst } = parseSpendPayload(l.action.payload)!;
+      store.setStaging(spend, optionalFirst);
+      const markup = render(store, frameAt(1440, 900));
+      expect(left(markup, "data-laid-sign")).toBe(2);
+      const r = step(noir, state, l.action);
+      if (!r.ok) throw new Error("refused");
+      const after = r.state.screen.screen === "encounter" ? observe(noir, r.state).screen : null;
+      const toGo = after?.view === "encounter" ? after.enemies.find((e) => e.enemy === "captain_royce")!.lays!.toGo : 0;
+      expect(left(markup, "data-laid-sign-then") ?? 2, l.key).toBe(toGo);
+      said.push(toGo);
+    }
+    expect([...new Set(said)].sort()).toEqual([0, 1, 2]);
   });
 
   it("draws held and lost symbols somewhere among those states' spends", () => {

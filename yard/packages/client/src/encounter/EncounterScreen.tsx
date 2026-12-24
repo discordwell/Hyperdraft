@@ -36,6 +36,7 @@ import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
 import { FaceUp, laidBy, stillLaid } from "./FaceUp.tsx";
+import { useForesight } from "./foresee.ts";
 import { OnHim } from "./OnHim.tsx";
 import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
@@ -58,7 +59,8 @@ import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, sentOff, shownPlays, statusGhosts } from "./targeting.ts";
+import type { LaidThen } from "./laid.ts";
+import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, putOn, sentOff, shownPlays, statusGhosts } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -118,6 +120,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
+  useForesight(settled);
   // A raised card's places are pressed: the one under the mouse shows beforehand what the press will do.
   const raised = snap.aiming === null ? snap.selected : null;
   useEffect(() => {
@@ -140,6 +143,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     return () => tips.hush(null);
   }, [snap.busy]);
   const cuts = hpCuts(settled ? session : null, shownOptions);
+  const laidThen: LaidThen = { landing: shown?.plan.landing ?? null, cuts, put: putOn(settled ? session : null, shownOptions) };
   // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
   // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
   const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];
@@ -170,7 +174,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. Where cards are paid with money
           (Big Sal's telling) it stands in the star over the block there, and the purse, which would lie on a step, stays away. */}
       <HisInFight u={m.layout.u} purse={(m.enc.paysGold === true && m.layout.phone !== true) ||(m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead") ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={shown?.plan ?? null} laidThen={laidThen} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead") ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />
@@ -186,7 +190,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <SceneChips m={m} plan={shown} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
-      <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={moves} reduced={reducedMotion} />
+      <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={moves} laidThen={laidThen} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={shown} falls={falls} held={brings} reduced={reducedMotion} />
       </Leaves>

@@ -1,17 +1,17 @@
 // Symbols taken off the case by hand, for The Murder Weapon (ops/takeSymbols.ts, ops/putSymbolsBack.ts). Unit: case track.
 
 import type { EncSim, StepKey } from "@yard/core";
-import { computeHit, evalAmount, hitFactors, hitOn, openSteps, progressSteps, statusTableOf, statusesOf, stepSize } from "@yard/core";
+import { computeHit, evalAmount, hitFactors, hitOn, onHimself, openSteps, progressSteps, statusTableOf, statusesOf, stepSize } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
 import { settle } from "./steps.ts";
 
 /** The word of a card that takes symbols off the case, one at a time (core `Mechanic.handChoice`). */
 export const TEAR = "tear";
 
-/** The open steps, each named once for each symbol that can be taken off it: not what is paid on a payroll, which has bought somebody off. */
+/** The open steps, each named once for each symbol that can be taken off it: not what is paid on a payroll, which has bought somebody off, nor what lies on a man himself, which is his health gone already. */
 export function torable(es: EncSim): readonly StepKey[] {
   return openSteps(es.enc.progress)
-    .filter((s) => symbolGoalOf(s.def) !== null && s.def.payroll === undefined)
+    .filter((s) => symbolGoalOf(s.def) !== null && onHimself(s.def) === null && s.def.payroll === undefined)
     .flatMap((s) => Array.from({ length: s.placed }, () => s.key));
 }
 

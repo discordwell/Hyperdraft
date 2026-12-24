@@ -93,6 +93,8 @@ export type StageProbe = {
   /** Stage time now. */
   readonly t: number;
   readonly lamp: Who | null;
+  /** Augie's face as he rests, on the canvas. */
+  readonly face: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   readonly figures: readonly {
     readonly who: Who;
     /** A fighter, a bystander, or a waiting figure (rule 184). */
@@ -766,6 +768,7 @@ export class StageApp {
     return {
       t,
       lamp: d.lampHolder(),
+      face: this.face(),
       figures: [...d.rigs.values()].map((r) => {
         const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true, level, scale: (this.scene?.width ?? 1440) / 1440 });
         const view = this.views.get(r.who);
@@ -844,6 +847,13 @@ export class StageApp {
   /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
   chest(who: "augie" | number): Chest | null {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
+  }
+
+  /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. */
+  face(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
+    const r = this.driver.director.rigs.get("augie");
+    const top = this.destroyed || r === undefined ? null : (this.views.get("augie")?.headIn(r, r.rest) ?? null);
+    return r === undefined || top === null ? null : { x: r.slot.final() + top.x - 0.12 * r.height, y: r.feetY - top.up, w: 0.24 * r.height, h: 0.2 * r.height };
   }
 
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */

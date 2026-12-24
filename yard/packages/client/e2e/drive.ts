@@ -20,6 +20,13 @@ export async function byFinger(page: Page): Promise<void> {
   fingers.set(page, await finger(page, "chromium"));
 }
 
+/** The finger that works this page, or undefined where a mouse does. */
+export const fingerOf = (page: Page): Finger | undefined => fingers.get(page);
+
+/** The pages whose next action is pressed twice, one press right after the other (fidget.ts): its control's own press, and none before it. */
+const twices = new WeakSet<Page>();
+export const twice = (page: Page, on: boolean): void => void (on ? twices.add(page) : twices.delete(page));
+
 const once = (page: Page, what: Locator, position?: Point): Promise<void> => (fingers.has(page) ? what.tap(position === undefined ? {} : { position }) : what.click(position === undefined ? {} : { position }));
 
 /**
@@ -69,7 +76,12 @@ async function pressKey(page: Page, key: string): Promise<void> {
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
   // What has just come up takes no press yet (client shared/ui/aim.ts).
   await waitIdle(page);
+  if (!twices.delete(page)) return press(page, enabled);
+  const box = await enabled.boundingBox();
   await press(page, enabled);
+  if (box === null) return;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await (fingers.has(page) ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
 }
 
 async function visible(page: Page, css: string): Promise<boolean> {
@@ -187,7 +199,11 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       }
       if (sp.optionalFirst) await press(page, page.locator("[data-control=optional-first]"));
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
-      if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
+      if (await visible(page, `${sel(key)}[data-arms]`)) {
+        await pressKey(page, key);
+        // Pressed twice at once it has gone already.
+        if (!(await visible(page, sel(key)))) return;
+      }
       await pressKey(page, key);
       return;
     }

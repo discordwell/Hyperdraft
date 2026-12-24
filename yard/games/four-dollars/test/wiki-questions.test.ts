@@ -649,7 +649,7 @@ const RULES: Proofs = {
       ...(["regular", "hard"] as const).flatMap((difficulty): Play[] => {
         const hard = difficulty === "hard";
         return [
-          { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 242 : 220 })] },
+          { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 264 : 240 })] },
           { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "1 Mack and 1 Mugger come in" : null })] },
           { setup: { difficulty, seed: 6, start: { at: "morning", day: 2 } }, script: [check({ check: "lead", lead: leadId("a1_8_sorkin_writes_everything_down"), lastDay: hard ? 4 : 5 }, { check: "deck", size: hard ? 11 : 10 })] },
           { setup: wine([...solved, ...jabs(3)], { difficulty, hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[difficulty] })] },

@@ -43,6 +43,8 @@ export const RULE_THINGS: Readonly<Record<string, string>> = {
   cart: `<path d="M1.6 7.2h16.2v6.4H1.6Z"/><path d="M17.8 12.4 22.6 9" ${LINE} stroke-width="2.2"/><path fill-rule="evenodd" d="M9.6 11a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2Zm0 2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/><path d="M9.6 13v7.2M6 16.6h7.2" ${LINE} stroke-width="1.5"/>`,
   house: `<path d="M12 1.6 22.4 10h-2.8v12H4.4V10H1.6Z"/><path d="M10 14.6h4v7.4h-4Z" fill="var(--cut)"/><path d="M7.6 11.6h.1M16.4 11.6h.1" ${CUT(2.4)}/>`,
   pole: `<path d="M8 4.8h8v14.4H8Z"/><path d="M6.6 2.2h10.8v2.2H6.6ZM6.6 19.6h10.8v2.2H6.6Z"/><path d="m8 10.2 8-4M8 14.6l8-4M8 18.8l8-4" ${CUT(1.7)}/>`,
+  // The Ragman's, open: his interest grows in it.
+  ledger: `<path d="M12 5.2C9.4 3.4 5.8 3 1.6 3.6v14.8c4.2-.6 7.8-.2 10.4 1.8 2.6-2 6.2-2.4 10.4-1.8V3.6C18.2 3 14.6 3.4 12 5.2Z"/><path d="M12 6.4v12.4M4.6 7.6c1.6-.1 3-.0 4.4.6M4.6 11.2c1.6-.1 3-.0 4.4.6M4.6 14.8c1.6-.1 3-.0 4.4.6M19.4 7.6c-1.6-.1-3-.0-4.4.6M19.4 11.2c-1.6-.1-3-.0-4.4.6" ${CUT(1.4)}/>`,
   // The auctioneer's hammer over its block.
   gavel: `<g transform="rotate(-45 9.2 8.4)"><path d="M3.6 4.8h11.2V12H3.6Z"/><path d="M1 3.2h3.4v10.4H1ZM14 3.2h3.4v10.4H14Z"/><path d="M5 3.6v9.6M13.4 3.6v9.6" ${CUT(1.2)}/></g><path d="M12.6 11.8 21.4 20.6" ${LINE} stroke-width="3.4"/><path d="M1.4 19.6h11v3.2h-11Z"/>`,
   // The hat they all swing at. (A hat by itself was read as a disguise.)

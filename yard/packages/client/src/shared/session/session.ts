@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, supposeHidden, turnsOnUnseen, waitingPattern, wastedSpend, waysHidden, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -860,9 +860,15 @@ export class Session {
       const legal = legalAction(this.game, this.state, key);
       if (legal === null) return null;
       const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
-      if (first === null || !first.reveals) return first?.plan ?? null;
-      // With each kind of card nobody has seen on top once: two shuffles alike may only be likely. Regression (2026-12-24):
-      // The Whole Story+ said the case would close, for both had dealt it four symbols, and it went on.
+      if (first === null) return null;
+      for (let hidden = 1; hidden < waysHidden(this.game, this.state); hidden++) {
+        const other = this.planOn(null, legal.action, spend, optionalFirst, sent, hidden)?.plan ?? null;
+        if (other === null || !samePlan(first.plan, other)) return null;
+      }
+      if (!first.reveals) return first.plan;
+      // Regression (2026-12-24): The Whole Story+ said the case would close, for the cards two samples drew it showed four symbols, and it went on.
+      if (turnsOnUnseen(this.game, this.state, legal.action)) return null;
+      // What else a card drawn may do is tried with each kind of them on top once.
       for (let way = 0; way < waysUnseen(this.state); way++) {
         const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
         if (other === null || !samePlan(first.plan, other)) return null;
@@ -871,14 +877,19 @@ export class Session {
     });
   }
 
-  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. */
-  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. `hidden`: how the moves nobody sees lie (core `supposeHidden`). */
+  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo, hidden = 0): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
     const sample = publicSample(this.game, this.state, PREVIEW_SEED);
+    supposeHidden(this.game, sample, hidden);
     if (way !== null) redrawOtherwise(sample, way);
     const r = andThrown(this.game, step(this.game, sample, action));
     if (!r.ok || r.state.run.hp <= 0) return null;
-    const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
-    if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
+    const events = [...eventsOf(r.events)].map((x) => x.e);
+    // Regression (2026-12-24): Captain Toomey's favor ends the fight and pays nothing, and on the eve of a boss's day his
+    // fight begins at once: with the favor in hand the page said how the first turn against him would end.
+    const over = events.findIndex((e) => e.e === "encounterEnded");
+    const reveals = (over < 0 ? events : events.slice(0, over)).some((e) => revealOf(e) !== null);
+    if (over >= 0 || r.state.screen.screen !== "encounter") return { plan: "over", reveals };
     if (r.state.screen.enc.pending !== null && spend.length > 0) return null;
     // A slot that closes with it gives its card back, the newest first (store.ts `reconcileStaging`).
     for (let n = spend.length; n >= 0; n--) {

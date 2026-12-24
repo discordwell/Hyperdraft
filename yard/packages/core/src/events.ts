@@ -107,8 +107,11 @@ export type GameEvent =
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly taken?: undefined; readonly up?: undefined }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly taken?: undefined; readonly up?: undefined }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "fled"; readonly caged?: undefined; readonly taken: true; readonly up?: undefined }
-  /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
+  /**
+   * Beaten, and he will get up on turn `up` as things stand (engine/down.ts): he lies where he fell till then. `own`: the
+   * turn he gets up on by himself, where somebody here has him up sooner (`DownState.up`).
+   */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number; readonly own?: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
   /** A part of his move that had to get through your Block (ops.ts `isThroughBlock`) did not; `card` is the name of the one it would have put in your deck, if any. */
@@ -164,9 +167,10 @@ export type GameEvent =
   // Turn structure
   /**
    * The case track as it starts (rule 141's starting progress included), so a client can draw it; the step Augie
-   * stands at; and rule 175's opening line, said before your first turn.
+   * stands at; rule 175's opening line, said before your first turn; and the energy and the Drunk he walks in with where
+   * the deal gives him any (content `DealRules` goldForEnergy, drunkAtLeast), absent where he has none.
    */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null }
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null; readonly energy?: number; readonly drunk?: number }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
