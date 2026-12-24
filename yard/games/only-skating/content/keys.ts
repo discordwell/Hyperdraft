@@ -314,6 +314,11 @@ export const FOES = {
   inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
+  // Old No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
+  no_spin: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_grind: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_hands: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_flip: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },

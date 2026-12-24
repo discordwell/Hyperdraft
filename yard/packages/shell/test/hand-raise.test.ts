@@ -12,7 +12,7 @@ import { KeptRow } from "../src/ui/hand/use-row.ts";
 const LAY = { h: 218, w: 167, whole: 150 };
 const HANDS = [1277, 1052].flatMap((room) => [1, 2, 5, 8, 9, 10, 12].map((n) => ({ room, n, spots: layHand(n, room, LAY) })));
 const within = (room: number) => ({ left: 0, right: room });
-const none = { y: null, by: 0 };
+const none = { line: null, by: 0 };
 const holds = (r: { readonly x: number; readonly w: number }, x: number): boolean => x >= r.x && x < r.x + r.w;
 
 describe("a raised card", () => {
@@ -27,6 +27,15 @@ describe("a raised card", () => {
         expect(rect.x <= s.x && rect.x + rect.w >= s.x + s.inSight, says).toBe(true);
         expect(by[at], says).toBe(0);
       }
+  });
+
+  // Ten cards side by side with their words leave a raised one little more width than they have: it was no higher than they were.
+  it("is larger than its card both ways where the row leaves it little width", () => {
+    const spots = layHand(10, 1213, { h: 197, w: 160, whole: 110 });
+    expect(spots[0]!.narrow).toBe(false);
+    const { rect } = raise(spots, 4, RAISED, within(1213));
+    expect(rect.w / spots[4]!.w).toBeGreaterThan(1.19);
+    expect(rect.h / spots[4]!.h).toBeCloseTo(rect.w / spots[4]!.w, 5);
   });
 
   it("stands higher when it is up", () => {
@@ -56,6 +65,21 @@ describe("a raised card", () => {
   });
 });
 
+describe("a hand whose cards lie on a swell", () => {
+  const flat = layHand(9, 1277, LAY);
+  const swell = flat.map((s, i) => ({ ...s, y: [5, 0, 7, 2, 9, 3, 8, 1, 6][i]! }));
+
+  // Regression (2026-12-23, a game whose hand floats): each card was a line of its own, and none went aside for another.
+  it("is one line: each goes aside, and answers, as in a level row, and a raised card stands on its own card's foot", () => {
+    const [a, b] = [raise(flat, 3, RAISED, within(1277)), raise(swell, 3, RAISED, within(1277))];
+    expect(b.by).toEqual(a.by);
+    expect(b.by[4]).toBeGreaterThan(0);
+    expect(b.rect.y + b.rect.h).toBe(swell[3]!.y + swell[3]!.h);
+    expect(answering(swell, none, null)).toEqual(answering(flat, none, null));
+    expect(answering(swell, { line: { y: 9, h: LAY.h }, by: 20 }, null)).toEqual(answering(flat, { line: { y: 0, h: LAY.h }, by: 20 }, null));
+  });
+});
+
 describe("what stands over a row", () => {
   const row: Rect = { x: 100, y: 660, w: 900, h: 218 };
   it("ends at the lowest foot of what is over the hand, and at the page's top", () => {
@@ -81,7 +105,7 @@ describe("what answers the pointer", () => {
   it("goes with the line the pointer is in, and only with that", () => {
     const one = layHand(6, 700, LAY);
     const spots = [...one, ...one.map((s) => ({ ...s, y: 230 }))];
-    const [rest, off] = [answering(spots, none, null), answering(spots, { y: 230, by: -30 }, null)];
+    const [rest, off] = [answering(spots, none, null), answering(spots, { line: { y: 230, h: LAY.h }, by: -30 }, null)];
     expect(off.slice(0, 6)).toEqual(rest.slice(0, 6));
     expect(off.slice(6).map((h) => h.x)).toEqual(rest.slice(6).map((h) => h.x + 30));
   });
@@ -110,7 +134,7 @@ describe("a pointer that goes along the hand", () => {
       const uid = kept.on ?? up, at = uid === null ? -1 : uids.indexOf(uid);
       const raised = at < 0 ? null : raise(kept.now.spots, at, RAISED, within(room), { lift: uid === up ? 12 : 0, pointer: kept.x ?? undefined });
       const over = uid === up;
-      return { raised, at, over, hits: answering(kept.now.spots, { y: kept.line, by: kept.now.off ?? 0 }, over && raised !== null ? { at, raised } : null) };
+      return { raised, at, over, hits: answering(kept.now.spots, { line: kept.line, by: kept.now.off ?? 0 }, over && raised !== null ? { at, raised } : null) };
     };
     const to = (x: number): number | null => {
       const { raised, at, over, hits } = drawn();

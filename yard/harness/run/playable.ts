@@ -14,6 +14,8 @@
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
 //   sound   when asked (`sound`), one line of advice: how loud the game is, the longest hole in its music, and the pages that
 //           change in one frame, from a while of play in real time (harness/film/check.ts)
+//   hand    when asked (`hand`), a few lines of advice: what is covered, cut, too small or jumps where a pointer goes along
+//           a hand of cards and the lists of them (harness/cmd/hand.ts)
 //
 // The first three run side by side, then the others, once there is a build. A game with no client yet is read
 // by its rules alone. One with rules of its own is walked through its client's engine (loops/own-walk.ts), and its pages,
@@ -77,7 +79,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-export type PartName = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound";
+export type PartName = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -90,6 +92,8 @@ export type PlayableInput = {
   readonly cards?: boolean;
   /** Whether the build says how it sounds and turns its pages (the part `sound`). */
   readonly sound?: boolean;
+  /** Whether the hand and the lists of cards are gone along with a pointer (the part `hand`). */
+  readonly hand?: boolean;
   /** The parts to ask, where not all of them. */
   readonly parts?: readonly PartName[];
   /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
@@ -263,6 +267,14 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return { findings: [], said: null, advice: [{ code: "film.check", path: m.client!, message: t.code === 0 ? lastLines(t, 1) : `how it sounds was not measured: ${whyOf(t, 1)}` }] };
   };
 
+  /** How the hand and the lists of cards behave under a pointer (harness/cmd/hand.ts), in one window: `yard hand` looks at three. */
+  const manners = async (): Promise<PartOut> => {
+    const t = await run("hand", node, ["harness/bin/yard.ts", "hand", "--game", m.id, "--window", "1728x934", "--cards", "5,10"], limitMs);
+    const [first = "", ...lines] = t.out.split("\n").filter((l) => l.trim() !== "");
+    if (t.hung || t.code !== 0 || !first.startsWith("hand ")) return { ...nothing(), advice: [{ code: "hand.unread", path: m.client!, message: `how its hand of cards behaves was not looked at: ${t.hung ? "it took too long" : whyOf(t, 1)}` }] };
+    return { ...nothing(first), advice: lines.map((l) => l.trim()).filter((l) => !/^(?:pictures:|nothing is )/.test(l)).slice(0, MOST_SAID).map((l) => ({ code: "hand", path: "hand", message: l })) };
+  };
+
   const touch = async (cards: readonly string[] = []): Promise<PartOut> => {
     rmSync(outFile("touch"), { force: true });
     const only = cards.flatMap((c) => ["--card", c]);
@@ -354,8 +366,10 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
       i.drawing?.();
-      const [drew, ran, used, heard] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch()), i.sound === true ? early("sound", sound()) : null]);
+      const plays = asks("run") ? early("run", browser()) : null;
+      const [drew, ran, used, heard, felt] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), plays, own || i.cards !== true ? null : early("touch", touch()), i.sound === true ? early("sound", sound()) : null, /* After the run, so that no more browsers stand open at once than before. */ i.hand === true ? Promise.resolve(plays).then(() => early("hand", manners())) : null]);
       if (heard !== null) outs.push({ name: "sound", out: heard });
+      if (felt !== null) outs.push({ name: "hand", out: felt });
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
@@ -384,6 +398,8 @@ export async function playable(i: PlayableInput): Promise<Playable> {
   }
 }
 
+/** The most lines the hand's manners are said in: `yard hand` says them all, with pictures. */
+const MOST_SAID = 6;
 /** The most findings of one part asked again: a pack that throws everywhere is as unplayable at five as at fifty. */
 const MOST_ASKED = 5;
 

@@ -107,6 +107,14 @@ a laid build: `SHIP=<build>/yard node --test playtests/acts/slow-ahead/*.test.mj
 new build says so in its place, and the others stand.
 What was read from a build stands beside the tool on one page named by its commit.
 
+One captain alone: `door.mjs` begins his matches again from his door, with the
+deck, parts, hull and dice that whole runs came to him with (`doors/`, one line
+a match), on whatever build is being tuned. Half a minute for 36 matches:
+
+```
+node playtests/acts/slow-ahead/door.mjs play <build> playtests/acts/slow-ahead/doors/other-1a08ca6d0.jsonl
+```
+
 ## Pairs: a list for a game's builders
 
 `packages/sim/bin/pairs.ts` tries every two things a run can own together, on a build, and lists the pairs that do together

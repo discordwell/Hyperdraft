@@ -107,7 +107,7 @@ export function Rest({ card, width, live }: { readonly card: HandCard; readonly 
           ))
         )}
       </span>
-      <span ref={name} data-spine-name="" className="display ph-name">
+      <span ref={name} data-spine-name="" className="display ph-name" data-wide={width >= 78 ? "" : undefined}>
         {broken ? words.map(halved).join(" ") : words.length > 2 ? onTwo(words) : title}
       </span>
     </span>

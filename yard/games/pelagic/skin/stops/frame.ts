@@ -10,8 +10,3 @@ export const frame = { w: 1960, h: 1000, left: 290, right: 1670, top: 100, foot:
 export const den = { w: 1630, ground: { 1: '#214b3f', 2: '#261b45', 3: '#6c5f7d' } } as const
 /** Where the things that lie in a place lie, as a part of its picture's height (`h`; less than 1000 on a phone, index.ts). */
 export const crest = (h: number) => h < 1000 ? .4 : .62
-/** The same where a hard hunt was won: lower, since who was beaten lies over them, on a bank further back (`bank`), and not behind. */
-export const nearer = (h: number) => h < 1000 ? .47 : .68
-export const bank = (h: number) => h < 1000 ? .27 : .425
-/** On a phone, where the cards of an ordinary hunt stand between Maren and the one she beat: how far in from its edge each stands (of 700 high), and their bank. */
-export const besides = { edge: 205, bank: .5 } as const

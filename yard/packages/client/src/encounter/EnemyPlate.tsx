@@ -13,6 +13,7 @@
 // lantern, the Mack's razor) shows that portrait, so the picture says what the
 // name means and no line has to.
 
+import type { ReactNode } from "react";
 import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
@@ -38,7 +39,7 @@ import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
 import { Along, along } from "./Along.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
+import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -46,6 +47,8 @@ import type { ScreenPlan } from "./plan.ts";
 type PlatesProps = {
   readonly m: EncounterModel;
   readonly aim: Aim;
+  /** A card that goes for somebody is held out: whoever it cannot reach refuses it. */
+  readonly held: boolean;
   readonly cut: ReadonlyMap<number, number>;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
@@ -153,6 +156,12 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   );
 }
 
+/** The face by somebody's health, which says who is meant wherever it stands: beside who comes in, the fist, a step. */
+function Whose(props: { readonly name: string; readonly reduced: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: `Wherever this face stands, it means ${props.name}.` }, { reduced: props.reduced });
+  return <span {...tip} data-whose={props.name} style={{ display: "inline-flex", flex: "none" }}>{props.children}</span>;
+}
+
 /** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
 const HP_LEAST = 84;
 
@@ -201,6 +210,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const press = () => (raised !== null ? store.press(raised) : inspect());
   const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
   const foe = m.enc.enemies.find((x) => x.uid === uid);
+  const lock = lockOf(foe?.traits ?? []);
   const face =
     person !== null ? (
       <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
@@ -211,7 +221,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     ) : null;
   const badges = (
     <>
-      {face}
+      {face !== null && <Whose name={cast ?? name} reduced={props.reduced}>{face}</Whose>}
       <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
     </>
   );
@@ -222,7 +232,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -234,6 +244,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
           </span>
         )}
         {!tight && badges}
+        {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>
