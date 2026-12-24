@@ -1,5 +1,5 @@
 // An end is pulled down as far as the hand goes. The first form of this fight let it down one rung a turn: in half of all first floors the most natural
-// first move did nothing, and cost the turn (the owner's agent, 12-24).
+// first move did nothing, and cost the turn (a trial, 12-24).
 
 import { expect, it } from "vitest";
 import { game } from "../content/index.ts";

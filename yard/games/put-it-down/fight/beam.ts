@@ -503,7 +503,7 @@ export const lowest = (f: Fight, e: End): number => (f.tied === e ? f.h[e] : Mat
 const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.uid, w.place, w.side, w.want])]);
 /**
  * The one thing that throws people: a hand pulls that end down as far as it likes, the other hangs where a turn begins, and all that comes of it. Whoever hangs
- * from the other is pulled on. Whether anybody moved: a pull that moves nobody is none, and the end hangs there until one pulls on (the owner's agent, 12-24:
+ * from the other is pulled on. Whether anybody moved: a pull that moves nobody is none, and the end hangs there until one pulls on (a trial, 12-24:
  * the most natural first move of the game did nothing, and cost the turn).
  */
 export function pull(f: Fight, low: End, to: number, log: Log): boolean {
