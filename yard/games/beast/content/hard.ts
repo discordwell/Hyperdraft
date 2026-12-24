@@ -33,7 +33,14 @@ const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, bo
 const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
   a2_overtime: 6, a2_lab: 6, a3_fence: 8,
+  // Eight of them peck in one turn, each that much harder.
+  a2_boss_3199: 2,
 };
+/** The rooms where a thing's push grows on Hard by its own number and not its act's: SCP-3199's halves three times, and what Hard adds with it. */
+const OWN_PUSH: Readonly<Record<string, number>> = { a2_boss_3199: 8 };
+
+/** What Hard adds to a push in a room with a number of its own, for its case's data. */
+export const hardPushOf = (p: { readonly key: string }): Pick<CaseData, "push"> => (OWN_PUSH[p.key] === undefined ? {} : { push: OWN_PUSH[p.key]! });
 
 /** A room's harder blow on Hard, for its case's data; none in a room one hand long. */
 export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind: string; readonly oneHand?: unknown }): Pick<CaseData, "blow"> {
@@ -47,11 +54,12 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
  * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
  * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
- * the Vents, who took 52 health from the strongest with half again and a guard at its door.
+ * the Vents, who took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three times, and
+ * has 240 with core's tenth.
  */
 const HARD_NERVE = {
-  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25 },
-  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
+  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
+  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
 } as const;
 
 /** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */

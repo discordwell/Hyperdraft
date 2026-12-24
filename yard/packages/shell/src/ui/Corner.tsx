@@ -17,7 +17,7 @@ import { wiki } from "../wiki/store.ts";
 import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { OwnButton } from "./RunBar.tsx";
-import { RulesButton, SettingsButton } from "./RunBar.tsx";
+import { OPENS_ONLY, RulesButton, SettingsButton } from "./RunBar.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { UndoHere } from "./UndoButton.tsx";
@@ -41,7 +41,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
     <button
       type="button"
       {...tip}
-      data-tip-through=""
+      {...OPENS_ONLY}
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
       {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
@@ -197,6 +197,7 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
       ref={el}
       data-region="corner"
       data-at-once=""
+      {...(overWiki ? { "data-over-wiki": "" } : {})}
       inert={props.inert || (under && !overWiki)}
       style={{ position: "absolute", top: 0, right: 0, zIndex: overWiki ? Z.corner : under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}
       onClickCapture={(e) => {

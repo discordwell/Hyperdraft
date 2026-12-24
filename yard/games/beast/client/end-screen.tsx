@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
+import { LOUD_FS } from "./letters.ts";
 import type { Model } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -61,8 +62,8 @@ export function NextMark(props: { readonly size: number }) {
     </svg>
   );
 }
-export const NEXT_BUTTON: CSSProperties = { ...ON_PICTURE, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, minHeight: 52, padding: "0 18px 0 24px", border: "1.5px solid rgb(255 255 255 / 0.5)", fontSize: "var(--fs-lg)" };
-export const NEXT_PHONE: CSSProperties = { ...ON_PICTURE, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, border: "1.5px solid rgb(255 255 255 / 0.5)", flex: 1 };
+export const NEXT_BUTTON: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, minHeight: 52, padding: "0 18px 0 24px", fontSize: LOUD_FS.lg };
+export const NEXT_PHONE: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: 1 };
 
 /** How far his picture takes the window up from its left edge, in its px: past his thumb. 0 with no fight behind the page. */
 export function besideHim(won: Model | null, box: DesignBox, window: Rect): number {
