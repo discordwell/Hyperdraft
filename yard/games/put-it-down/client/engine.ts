@@ -18,6 +18,11 @@ import { KINDS } from "../fight/foes.ts";
 
 const run = game.rules;
 
+/** What a key of a page gives: a card into the deck, or out of it (`out`), a thing for the lid, rungs that are whole again. */
+export type Flown = { readonly t: "card" | "out"; readonly id: string; readonly level: number } | { readonly t: "thing"; readonly id: string } | { readonly t: "rungs"; readonly n: number };
+/** It goes from the key that was pressed (its act) to where it is kept (parts.tsx `Flights`). */
+export type Flies = { readonly from: string; readonly what: readonly Flown[] };
+
 /** What moves while a step plays: the run bar's numbers, and the fight as the board shows it. */
 export type View = {
   readonly health: number; readonly healthMax: number; readonly gold: number; readonly moment: Shown | null;
@@ -25,11 +30,16 @@ export type View = {
   readonly climbs?: string;
   /** While a hand is dealt: how many keys it will have, so that those that lie there already keep their place. */
   readonly deals?: number;
+  /** What is on its way to the bar. */
+  readonly flies?: Flies;
+  /** With whom the fight was that this page comes after: their group, as long as what it left is offered. */
+  readonly sent?: string;
 };
 export type PageEvent =
   | Exclude<RunEvent<Mine>, { readonly e: "fight" }>
   | { readonly e: "moment"; readonly shown: Shown }
   | { readonly e: "climbs"; readonly to: string }
+  | { readonly e: "flies"; readonly flies: Flies }
   /** The landing they have come to, the hand still empty. */
   | { readonly e: "opens"; readonly shown: Shown; readonly deals: number }
   /** One key goes: out of the hand, or from the pile into it. `shown`: the fight with that done. */
@@ -101,9 +111,19 @@ function withKeys(was: Fight | null, now: Fight | null, turned: boolean, log: re
   return [...goes, ...moments, ...(was === null && now !== null ? [{ e: "opens", deals: now.hand.length, shown: seen(waits(now)) } as const] : []), ...comes];
 }
 
+/** What an act of a page gives, from its key; nothing for one of the map or of a fight, whose page shows it itself. */
+function flown(a: Act<Mine>, log: readonly PageEvent[]): Flies | null {
+  if (a.do === "go" || a.do === "fight") return null;
+  const what = log.flatMap((e): Flown[] => (e.e === "card" ? [{ t: e.what === "removed" ? "out" : "card", id: e.id, level: e.level }] : e.e === "artifact" ? [{ t: "thing", id: e.id }] : e.e === "health" && e.n > 0 ? [{ t: "rungs", n: e.n }] : []));
+  return what.length === 0 ? null : { from: a.key, what };
+}
+
+/** The group of the fight that has just been won, while its offer waits: the last one the run has shown. */
+const sentHome = (s: RunState<Mine>): string | undefined => ((ask) => (ask !== undefined && "from" in ask && (ask.from === "fight" || ask.from === "hard") ? s.shown.groups.at(-1) : undefined))(s.asks[0]);
+
 function present(s: RunState<Mine>): View {
-  const f = fightIn(s), moment = f === null ? null : { fight: door.see(f) as Fight, ev: null, ms: 0 };
-  return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
+  const f = fightIn(s), moment = f === null ? null : { fight: door.see(f) as Fight, ev: null, ms: 0 }, sent = sentHome(s);
+  return { ...(sent === undefined ? {} : { sent }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
 export const cardName = (id: string, level: number): string => `${words.name(id)}${level > 0 ? ", tuned" : ""}`;
@@ -179,10 +199,11 @@ export const engine: Engine<Shape> = {
     if (action === undefined || !r.ok) return { ok: false, reason: r.ok ? `no ${key} here` : r.why };
     const log = r.events.map((e): PageEvent => (e.e === "fight" ? { e: "moment", shown: e.event as Shown } : e));
     const keys = withKeys(fightIn(s), fightIn(r.state), action.do === "fight" && (action.fight as FightAct).kind === "end", log);
-    return { ok: true, state: r.state, action, log: [...(action.do === "go" ? [{ e: "climbs", to: action.stop } as const] : []), ...keys, { e: "now", view: present(r.state), reveals: r.reveals }] };
+    const flies = flown(action, log);
+    return { ok: true, state: r.state, action, log: [...(action.do === "go" ? [{ e: "climbs", to: action.stop } as const] : []), ...keys, ...(flies === null ? [] : [{ e: "flies", flies } as const]), { e: "now", view: present(r.state), reveals: r.reveals }] };
   },
   present,
-  fold: (v, e) => (e.e === "now" ? e.view : e.e === "climbs" ? { ...v, climbs: e.to } : e.e === "moment" || e.e === "opens" || e.e === "key" ? { ...v, health: door.health(e.shown.fight).you, moment: e.shown, deals: e.e === "moment" ? undefined : e.deals } : v) as View,
+  fold: (v, e) => (e.e === "now" ? e.view : e.e === "climbs" ? { ...v, climbs: e.to } : e.e === "flies" ? { ...v, flies: e.flies } : e.e === "moment" || e.e === "opens" || e.e === "key" ? { ...v, health: door.health(e.shown.fight).you, moment: e.shown, deals: e.e === "moment" ? undefined : e.deals } : v) as View,
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : "the page's numbers are not the run's"),
   shown: (log) => log,
   name(o, key) {

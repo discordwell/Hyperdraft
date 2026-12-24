@@ -20,6 +20,19 @@ import { Front, type Item, press } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
+/**
+ * After START the look goes up the front of the house: the street and the piano's front sink out of the page, and the house of the map comes down
+ * from above it. By the names the shell gives a page that turns (packages/shell/src/app/turn.ts), four times as long as it gives a plain one; with
+ * the motion setting off there is no turn at all.
+ */
+const UP = `
+@keyframes pid-sinks { to { transform: translateY(100%) } }
+@keyframes pid-from-above { from { translate: 0 -100% } to { translate: 0 0 } }
+html[data-turn-from="newRun"][data-turn-to="run"]::view-transition-old(root) { animation: pid-sinks calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; mix-blend-mode: normal; }
+html[data-turn-from="newRun"][data-turn-to="run"] [data-region="app"] { animation: pid-from-above calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; }
+`;
+if (typeof document !== "undefined" && document.getElementById("pid-turns") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-turns", textContent: UP }));
+
 export function TitlePage({ box: { size } }: Props) {
   const store = useStore();
   const snap = useSnap();

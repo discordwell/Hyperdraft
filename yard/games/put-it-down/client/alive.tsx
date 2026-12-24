@@ -9,8 +9,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
-/** How a piece moves: leaves and cages turn about a point, washing blows, somebody breathes from his feet up, somebody speaks out, clouds go by, the piano is borne; hair streams, a hand plays or beckons, a basket turns on its rope, a bird flies, a ship sails, a fork rings, a sparrow pecks. */
-type How = "leaves" | "hangs" | "blows" | "breathes" | "scolds" | "clouds" | "borne" | "streams" | "plays" | "beckons" | "turns" | "flies" | "sails" | "rings" | "pecks";
+/** How a piece moves: leaves and cages turn about a point, washing blows, somebody breathes from his feet up, somebody speaks out, clouds go by, the piano is borne; hair streams, a hand plays or beckons, a basket turns on its rope, a bird flies, a ship sails, a fork rings, a sparrow pecks; two who carry shift their grip, and what they carry dips and comes up. */
+type How = "heaves" | "leaves" | "hangs" | "blows" | "breathes" | "scolds" | "clouds" | "borne" | "streams" | "plays" | "beckons" | "turns" | "flies" | "sails" | "rings" | "pecks";
 type Box = readonly [number, number, number, number];
 /**
  * `box`: x, y, w, h of the piece. `from`: the point it moves about. `ms`: half of its way. `by`: how far, in shares of its kind's own way.
@@ -32,6 +32,8 @@ type Place = {
   readonly steam?: readonly Box[];
   /** Where gulls are seen: x, y, w, h; they go behind its edges. */
   readonly sky?: readonly [number, number, number, number];
+  /** A gull goes by before all of it, near enough to be seen at once: how large, from its beak to its tail. */
+  readonly gull?: number;
   /** Water, as a few flat pieces of it. */
   readonly water?: readonly (readonly [number, number, number, number])[];
 };
@@ -47,14 +49,14 @@ const cut = (how: How, ms: number, by: number, from: readonly [number, number], 
 /** Every place that has a life, by its picture's key. */
 export const PLACES: Readonly<Record<string, Place>> = {
   "bg/title": {
-    h: 574, sky: [0, 0, 498, 96], water: [[70, 122, 420, 34], [250, 170, 190, 40], [0, 160, 60, 20]],
+    h: 574, gull: 84, sky: [0, 0, 498, 96], water: [[70, 122, 420, 34], [250, 170, 190, 40], [0, 160, 60, 20]],
     pieces: [
       { how: "clouds", box: [0, 0, 498, 100], ms: 16000 },
-      { how: "borne", box: [440, 170, 980, 372], from: [930, 330], ms: 1900 },
-      { how: "breathes", box: [520, 262, 262, 270], from: [660, 520], ms: 1300 }, { how: "breathes", box: [1130, 306, 262, 216], from: [1270, 510], ms: 1450 },
+      // The two and the piano are one piece, from the soles of their shoes up: they give at the knees with it.
+      cut("heaves", 940, 1, [930, 522], "466,300 520,262 556,236 566,208 612,186 720,180 1000,180 1346,180 1378,214 1406,296 1406,330 1398,376 1414,410 1408,434 1392,446 1394,512 1380,522 540,526 528,500 550,470 560,440 500,436 490,410 488,360 468,336"),
       { how: "scolds", box: [1022, 104, 156, 82], from: [1120, 186], ms: 420 }, { how: "breathes", box: [1184, 74, 140, 112], from: [1255, 186], ms: 1700 },
       leaves(505, 48, 126, 104, 2100), leaves(1364, 70, 100, 84, 2500), leaves(1502, 338, 116, 118, 1900),
-      { how: "blows", box: [838, 50, 246, 96], from: [960, 52], ms: 1700 }, { how: "hangs", box: [762, 40, 66, 92], from: [795, 42], ms: 1500 },
+      { how: "blows", box: [838, 50, 246, 96], from: [960, 52], ms: 1300, by: 1.9 }, { how: "hangs", box: [762, 40, 66, 92], from: [795, 42], ms: 1150, by: 1.7 },
     ],
   },
   "bg/start": {
@@ -218,6 +220,9 @@ export const PLACES: Readonly<Record<string, Place>> = {
 };
 
 const STYLE = `
+@keyframes pid-heaves { 0%, 34%, 78%, 100% { transform: none; animation-timing-function: ease-in-out } 9% { transform: scaleY(.974) rotate(.2deg); animation-timing-function: ease-in-out } 14% { transform: scaleY(.978) rotate(.16deg); animation-timing-function: cubic-bezier(.3, 0, .3, 1) } 21% { transform: scaleY(1.008) rotate(-.16deg); animation-timing-function: ease-in-out } 27% { transform: scaleY(.996); animation-timing-function: ease-in-out } 56% { transform: scaleY(.9965); animation-timing-function: ease-in-out } }
+@keyframes pid-crosses { from { transform: translate(var(--from), 0) } 46%, 100% { transform: translate(var(--to), var(--rise)) } }
+@keyframes pid-beats { 0% { transform: scaleY(1) } 14% { transform: scaleY(-.55) } 28% { transform: scaleY(.95) } 42% { transform: scaleY(-.5) } 56%, 88% { transform: scaleY(.62) rotate(-4deg) } 100% { transform: scaleY(1) } }
 @keyframes pid-leaves { from { transform: rotate(calc(-1.5deg * var(--by))) skewX(calc(-.8deg * var(--by))) } to { transform: rotate(calc(1.7deg * var(--by))) skewX(calc(1deg * var(--by))) } }
 @keyframes pid-hangs { from { transform: rotate(calc(-2.4deg * var(--by))) } to { transform: rotate(calc(2.4deg * var(--by))) } }
 @keyframes pid-blows { from { transform: skewX(calc(-2.2deg * var(--by))) scaleY(calc(1 - .005 * var(--by))) } to { transform: skewX(calc(3deg * var(--by))) scaleY(calc(1 + .012 * var(--by))) } }
@@ -242,7 +247,7 @@ const STYLE = `
 @keyframes pid-flap { from { d: path("M0 5Q6 -3 12 5Q18 -3 24 5") } to { d: path("M0 0Q6 1 12 5Q18 1 24 0") } }
 `;
 /** Those that have a beat of their own, and how many times as long as `ms` it is; the others go to and fro. */
-const BEATS: Partial<Record<How, number>> = { scolds: 9, plays: 7, rings: 5, pecks: 6 };
+const BEATS: Partial<Record<How, number>> = { heaves: 6, scolds: 9, plays: 7, rings: 5, pecks: 6 };
 const line = (how: How, ms: number): string => ((n) => (n === undefined ? `pid-${how} ${ms}ms ease-in-out infinite alternate` : `pid-${how} ${ms * n}ms linear infinite`))(BEATS[how]);
 /** An outline's inside, soft at its edge, as a mask for its box. */
 const CUT = ([x, y, w, h]: Box, outlines: readonly string[], within?: number): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${within === undefined ? `<feGaussianBlur stdDeviation="2.4"/>` : `<feMorphology operator="erode" radius="${within}"/><feGaussianBlur stdDeviation="0.5"/>`}</filter><g filter="url(#s)">${outlines.map((o) => `<polygon points="${o}"/>`).join("")}</g></svg>`)}") 0 0 / 100% 100% no-repeat`;
@@ -261,7 +266,7 @@ export const Alive = memo(function Alive(props: { readonly picture: string; read
     <div aria-hidden="true" data-alive="" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", ...props.style }}>
       <style>{STYLE}</style>
       {place.pieces.map(({ how, box: b, from = [b[0] + b[2] / 2, b[1]], ms, round, by = 1, cut: outlines }, i) => {
-        const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, animation: line(how, ms), animationDelay: `${-(i * 1370) % 9000}ms`, ["--by" as string]: by };
+        const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, animation: line(how, ms), animationDelay: how === "heaves" ? "350ms" : `${-(i * 1370) % 9000}ms`, ["--by" as string]: by };
         if (outlines !== undefined) return <div key={i} data-moves={how} style={{ ...box(b), ...painted, WebkitMask: CUT(b, outlines, place.within), mask: CUT(b, outlines, place.within) }} />;
         return <div key={i} data-moves={how} style={{ ...box(b), overflow: "hidden", WebkitMask: SOFT(round === true), mask: SOFT(round === true), maskComposite: "intersect" }}><div style={{ position: "absolute", inset: 0, ...painted }} /></div>;
       })}
@@ -288,6 +293,16 @@ export const Alive = memo(function Alive(props: { readonly picture: string; read
           </span>
         ))}</div>
       ))(place.sky)}
+      {place.gull !== undefined && ((wide) => (
+        <span data-gull="" style={{ position: "absolute", left: 0, top: "30%", animation: "pid-crosses 10s linear .3s infinite backwards", ["--from" as string]: `${-wide - 10}px`, ["--to" as string]: `${w + 10}px`, ["--rise" as string]: `${-h * 0.2}px` }}>
+          <svg width={wide} viewBox="0 -18 62 60" style={{ display: "block", overflow: "visible" }}>
+            <g style={{ transformOrigin: "26px 20px", animation: "pid-beats 1.9s ease-in-out infinite" }}><path d="M34 20Q30 4 8 -12Q16 8 20 21Z" fill={INK.dust} /><path d="M8 -12Q12 -4 15 2L21 -3Q15 -8 8 -12Z" fill={INK.lacquer} /></g>
+            <path d="M0 25Q8 18 24 18Q38 16 46 15Q52 13 54 17L61 20L53 21Q44 28 28 28Q14 29 0 25Z" fill={INK.ivory} stroke={INK.shade} strokeWidth={0.8} />
+            <path d="M54 17.4L61 20L54 20.6Z" fill={INK.ochre} /><circle cx={51.5} cy={17.4} r={1} fill={INK.lacquer} />
+            <g style={{ transformOrigin: "30px 21px", animation: "pid-beats 1.9s ease-in-out infinite" }}><path d="M40 21Q34 0 12 -16Q18 8 23 22Z" fill={INK.ivory} stroke={INK.shade} strokeWidth={0.8} /><path d="M12 -16Q15 -9 17.5 -3L25 -6Q19 -12 12 -16Z" fill={INK.lacquer} /></g>
+          </svg>
+        </span>
+      ))(place.gull * k)}
     </div>
   );
 });

@@ -7,7 +7,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive } from "./alive.tsx";
 import { phoneCut } from "./phone.ts";
 import { INK, MAKER } from "./skin.tsx";
@@ -30,11 +30,13 @@ export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly co
   id: p.control, says: <>{p.picked !== undefined && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
   button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} id={p.setting === undefined ? undefined : idOf(p.setting)} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
 });
+type Acts = { readonly at: string; /** What it does, for whoever points at it: its name and a sentence or two. */ readonly tells: TipWords; readonly why?: string | undefined; readonly control?: string; readonly moveOn?: string };
+function Act({ p, on, held }: { readonly p: Acts; readonly on: On; readonly held: ReactNode }) {
+  const tip = useTip(p.tells);
+  return <ActionButton actionKey={p.at} reason={p.why} tip={p.why === undefined ? tip : undefined} control={p.control} moveOn={p.moveOn} attrs={{ "data-at": p.at }} {...on}>{held}</ActionButton>;
+}
 /** A key that is an act of the run. One that can't be done now lies pressed down; `why` says why. */
-export const act = (p: Omit<Worded, "id" | "button"> & { readonly at: string; readonly why?: string | undefined; readonly control?: string; readonly moveOn?: string }): Item => ({
-  ...p, id: p.at,
-  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.why} control={p.control} moveOn={p.moveOn} {...on}>{held}</ActionButton>,
-});
+export const act = (p: Omit<Worded, "id" | "button"> & Acts): Item => ({ ...p, id: p.at, button: (on, held) => <Act key={p.at} p={p} on={on} held={held} /> });
 
 const FACE = `linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%)`;
 const CSS = `
@@ -70,15 +72,17 @@ button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 .pid-found .pid-stands > span > :last-child { width: 236px !important; }
 `;
 
-/** How deep the keys are, in shares of the page: as they lie on the first page, where a thing is found, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them, with all there is to set on them. */
-const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43, settings: 0.36 } as const;
+/** How deep the keys are, in shares of the page: as they lie on the first page, where a thing is found, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them, with the keys a won fight leaves (the landing is seen over them), with all there is to set on them. */
+const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43, won: 0.43, settings: 0.36 } as const;
 /** How high the board is, on a desk. */
-const BOARDS = { plain: 0.19, found: 0.19, end: 0.16, trades: 0.17, cards: 0.19, settings: 0.36 } as const satisfies Record<keyof typeof DEEP, number>;
+const BOARDS = { plain: 0.19, found: 0.19, end: 0.185, trades: 0.17, cards: 0.19, won: 0.125, settings: 0.36 } as const satisfies Record<keyof typeof DEEP, number>;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
+/** The board over the keys of a won fight on a phone: as high as UNDO on it. */
+const WON_BOARD = 50;
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? phoneCut(h, keys === "settings" ? "plain" : keys) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * BOARDS[keys]) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? (keys === "won" ? { ...phoneCut(h, "cards"), board: WON_BOARD } : phoneCut(h, keys === "settings" ? "plain" : keys)) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * BOARDS[keys]) });
 /** How large the picture over the board is; it goes a little under the board's edge. */
 export const pictureOf = ({ w, h }: Size, phone: boolean, bar: number, keys?: keyof typeof DEEP): Size => ((cut) => ({ w, h: h - bar - cut.keys - cut.board + 8 }))(cutOf(h, phone, keys));
 /** Where on the page a place of a picture is seen that fills `box` as a cover does: `x` in px of the picture, which is `of` large. */
@@ -95,7 +99,7 @@ export const eachOf = (w: number, n: number): number => w / Math.max(KEYS, n);
 export const STANDS = 32, STANDS_PHONE = 14;
 
 export function Front(props: {
-  readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
+  readonly size: Size; readonly picture: string; /** What is seen in the picture's place, up to the page's top: the landing they have not left yet. The board comes up before it. */ readonly scene?: ReactNode; readonly title: string; readonly says?: ReactNode;
   /** How much of the page's top the bar takes: the picture begins under it, so that its middle is the middle of what is seen. */
   readonly bar?: number;
   /** From left to right; null is a key with nothing on it. What is left of the keyboard lies at both sides. */
@@ -116,10 +120,10 @@ export function Front(props: {
   const { keys: deep, board } = cutOf(h, phone, props.keys);
   const spans = items.map((x) => x?.span ?? 1);
   const wide = spans.reduce((a, b) => a + b, 0);
-  const cards = props.keys === "cards";
+  const cards = props.keys === "cards" || props.keys === "won";
   const keys = Math.max(!phone ? KEYS : cards || props.keys === "trades" ? 9 : 7, wide);
   const each = w / keys;
-  const rises = props.keys === "cards" ? Math.round(deep * (phone ? 0.06 : RISES)) : 0;
+  const rises = cards ? Math.round(deep * (phone ? 0.06 : RISES)) : 0;
   const front = Math.round(deep * FRONT) + 6;
   const type = props.keys === "settings" ? smallOf(each) : Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
   let at = Math.floor((keys - wide) / 2);
@@ -127,21 +131,21 @@ export function Front(props: {
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
-  const name = phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * 0.086));
+  const name = phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
   const seen = pictureOf(props.size, phone, bar, props.keys), found = phone && props.keys === "found";
   return (
     <>
       <style>{CSS}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: seen.h }}><Art artKey={props.picture} w={w} h={seen.h} /><Alive picture={props.picture} w={w} h={seen.h} /></div>
+      {props.scene ?? <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: seen.h }}><Art artKey={props.picture} w={w} h={seen.h} /><Alive picture={props.picture} w={w} h={seen.h} /></div>}
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}) }}>
+      <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}) }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
         {props.plates}
       </div>
-      {props.stands !== undefined && <div className={found ? "pid-found" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: phone ? "center" : "flex-end", gap: phone ? 14 : 36, ...(phone ? {} : { paddingRight: STANDS }), ...(found ? { justifyContent: "flex-end", paddingRight: STANDS_PHONE } : {}), ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
-      {props.corner !== undefined && <div style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
-      <div data-region={props.region} className={phone ? "pid-phone" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
+      {props.stands !== undefined && <div className={found ? "pid-found" : props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: phone ? "center" : "flex-end", gap: phone ? 14 : 36, ...(phone ? {} : { paddingRight: STANDS }), ...(found ? { justifyContent: "flex-end", paddingRight: STANDS_PHONE } : {}), ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
+      {props.corner !== undefined && <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
+      <div data-region={props.region} className={[phone ? "pid-phone" : "", props.scene === undefined ? "" : "pid-bed-rises"].join(" ")} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
         {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}
         {laid.map(({ item, from, span }) => {
           if (item === null) return null;

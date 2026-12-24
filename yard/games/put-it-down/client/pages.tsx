@@ -13,27 +13,33 @@ import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
-import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, floorOf, onFloor } from "../content/says.ts";
+import { BOARD, KEYS, RESTS, TELLS, cameDown, oftener, onFloor } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
+import { GROUPS, KINDS } from "../fight/foes.ts";
+import { landingOf } from "../fight/landings.ts";
+import { Skateboard, Things } from "../fight/lid.tsx";
+import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
+import { Alive } from "./alive.tsx";
+import { figureOf, whole } from "./art.tsx";
 import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
 import { type Item, STANDS, STANDS_PHONE, act, cutOf, pictureOf, press, seenAt } from "./front.tsx";
 import { CLIMBS_MS, phoneHigh, plan } from "./house.ts";
 import { Key } from "./key.tsx";
+import { IDLE, afterOf, gladAt, grandAt } from "./moving.ts";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
-import { PHONE_BAR } from "./phone.ts";
-import { BAR_H, Bar, Behind, Copies, Minutes, Page, Pile, Price, Standing, cardKey, faceOf, floorNow, key, uidOf, useLeft } from "./parts.tsx";
+import { PHONE_BAR, phoneFight } from "./phone.ts";
+import { BAR_H, Bar, Behind, Copies, Flights, Minutes, Page, Pile, Price, Standing, Undo, cardKey, faceOf, floorNow, key, uidOf, useLastFight, useLeft, useMorning, usePace } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -98,14 +104,14 @@ export function MapPage(props: Props) {
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
       <Names map={map} p={plan(map, w, phoneHigh(map), true)} phone />
       <Bar {...props} />
-      <UndoButton style={{ position: "absolute", left: 10, bottom: 6, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
+      <Undo style={{ position: "absolute", left: 10, bottom: 6, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
     </div>
   );
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", top: BAR_H, left: 0 }}>{house(h - BAR_H)}</div>
       <Bar {...props} />
-      <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />
+      <Undo style={{ position: "absolute", right: 20, bottom: 20 }} />
     </div>
   );
 }
@@ -119,6 +125,91 @@ export const MapDrawer = (props: Props) => {
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
+
+/** Where somebody looks on from: his feet, in px of the landing's picture (1920 wide), which way he looks, and between which two lines he is seen: those of his door. */
+type Home = { readonly x: number; readonly y: number; readonly to: 1 | -1; readonly door?: readonly [number, number] };
+/** Who was sent home has not gone far: one looks out of his door, the others back from the stairs. By the picture of the landing; on one that is not told here they stand at its two sides. */
+const HOMES: Readonly<Record<string, readonly Home[]>> = {
+  "bg/fight": [{ x: 212, y: 738, to: 1, door: [122, 259] }, { x: 1704, y: 694, to: -1 }, { x: 1790, y: 800, to: -1 }, { x: 1622, y: 628, to: -1 }],
+};
+const ASIDE: readonly Home[] = [{ x: 96, y: 752, to: 1 }, { x: 1832, y: 752, to: -1 }, { x: 1712, y: 738, to: -1 }, { x: 206, y: 738, to: 1 }];
+/** On a phone the bar lies over the landing, and there is no room above a door: they look over the lid from behind it, between what the bar says at its left and at its right. In shares of the page's width, and how much of each is seen over the lid. */
+const OVER = [0.47, 0.56, 0.65] as const, OVER_LID = 66;
+/** How a landing is painted (../fight/board.tsx `Landing`): where its floor begins, and how wide it is for its height. */
+const PAINTED = { from: 0.7, wide: 16 / 9 } as const;
+/** How much floor is seen between them and the board. */
+const SEAT = 12;
+const LANDED_CSS = `
+@keyframes pid-landed { from { translate: 0 0 } to { translate: 0 var(--pid-up) } }
+@keyframes pid-bed { from { translate: 0 var(--pid-bed) } to { translate: 0 0 } }
+@keyframes pid-looks-over { from { translate: 0 var(--pid-low) } 78% { translate: 0 -5px } to { translate: 0 0 } }
+@keyframes pid-peeks { from { translate: var(--pid-out) 0; opacity: 0 } 30% { opacity: 1 } 78% { translate: calc(var(--pid-out) * -.12) 0 } to { translate: 0 0; opacity: 1 } }`;
+
+/**
+ * The landing where the fight was, after it: the two sit against the piano as the fight left them, and whoever was sent home looks out of his
+ * door or back from the stairs. It begins just as the fight's page ended, and goes up as the keys come up under it.
+ */
+function Landed(props: { readonly model: Model; readonly size: Size; readonly gained: string | null; readonly high: number }) {
+  const { model: { obs: o, view }, size: { w, h } } = props, phone = useForm() === "phone", pace = usePace(1), seen = useLastFight(o?.chart.at);
+  if (o === null) return null;
+  const cut = cutOf(h, phone, "won"), top = h - cut.keys - cut.board, on = phone ? phoneFight({ w, h }) : null, k = on?.fit.k ?? 1;
+  // The board of the fight's page (fight.tsx), so that nothing jumps.
+  const bed = on?.bed ?? h - 288, l = layIn(on?.rect ?? { x: 16, y: BAR_H + 12, w: w - 32, h: h - 286 - BAR_H - 24 });
+  const up = top - SEAT * k - l.floor * k, wide = w / k, tall = wide / PAINTED.wide, long = l.x[1] - l.x[0], foot = l.floor - PAINTED.from * tall;
+  const picture = landingOf({ floor: floorNow(o), kind: o.chart.stops.find((s) => s.id === o.chart.at)?.kind }, (x) => whole(x.replaceAll("/", ".")) !== null);
+  const group = view?.sent, met = [...(seen?.who.values() ?? [])];
+  const who = (met.length > 0 ? met : (GROUPS[group ?? ""]?.foes ?? [])).filter((id) => KINDS[id]?.way !== "lift").slice(0, 4);
+  const homes = HOMES[picture] ?? ASIDE, lid = o.artifacts.map((a) => a.id).filter((id) => id !== props.gained), lies = l.floor - LEG - THICK;
+  const url = whole(picture.replaceAll("/", ".")), moves = (name: string, ms: number, after: number): string | undefined => (pace === 0 ? undefined : `${name} ${ms * pace}ms cubic-bezier(.35, .05, .2, 1) ${after * pace}ms both`);
+  return (
+    <div data-landed="" className={pace === 0 ? undefined : IDLE.on} style={{ position: "absolute", left: 0, top: 0, width: w, height: top + 8, overflow: "hidden" }}>
+      <style>{`${LANDED_CSS} .pid-bed-rises { --pid-bed: ${bed - top}px; animation: ${moves("pid-bed", 620, 160) ?? "none"} }`}</style>
+      <div style={{ position: "absolute", left: 0, top: 0, width: wide, height: h / k, transformOrigin: "0 0", transform: `scale(${k})` }}>
+        <div style={{ position: "absolute", inset: 0, ["--pid-up" as string]: `${up / k}px`, translate: `0 ${up / k}px`, animation: moves("pid-landed", 620, 160) }}>
+          <div aria-hidden="true">
+            {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: foot, width: wide, height: tall, maxWidth: "none" }} />}
+            <Alive picture={picture} w={wide} h={tall} style={{ top: foot }} />
+            {phone && who.slice(0, OVER.length).map((id, i) => {
+              const p = figureOf(id, "stands"), x = (w * OVER[i]!) / k;
+              if (p === null) return null;
+              const mid = p.mid ?? p.w / 2;
+              return (
+                <div key={i} data-home={id} style={{ position: "absolute", left: x - 200, top: lies - 400, width: 400, height: 404, overflow: "hidden" }}>
+                  <div style={{ position: "absolute", left: 200 - mid, top: 400 - OVER_LID, width: p.w, height: p.h, ["--pid-low" as string]: `${OVER_LID}px`, animation: moves("pid-looks-over", 420, 520 + 210 * i) }}>
+                    <div className={IDLE.body} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", animationDelay: `${-0.7 * i}s, ${-3.1 * i}s` }}><img src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%" }} /></div>
+                  </div>
+                </div>
+              );
+            })}
+            {!phone && who.map((id, i) => {
+              const p = figureOf(id, "stands.waits", "empty", "stands"), at = homes[i];
+              if (p === null || at === undefined) return null;
+              const s = wide / 1920, x = at.x * s, mid = p.mid ?? p.w / 2, [from, to] = at.door ?? [at.x - 400, at.x + 400];
+              return (
+                <div key={i} data-home={id} style={{ position: "absolute", left: from * s, top: foot, width: (to - from) * s, height: at.y * s + 8, overflow: at.door === undefined ? undefined : "hidden" }}>
+                  <div style={{ position: "absolute", left: x - from * s - (at.to === 1 ? mid : p.w - mid), bottom: 8, width: p.w, height: p.h, ["--pid-out" as string]: `${-at.to * 92}px`, animation: moves("pid-peeks", 520, 520 + 210 * i) }}>
+                    <span style={{ position: "absolute", left: p.w * 0.04, bottom: -5, width: p.w * 0.92, height: 11, borderRadius: "50%", background: INK.lacquer, opacity: 0.24 }} />
+                    <div className={IDLE.body} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", animationDelay: `${-0.7 * i}s, ${-3.1 * i}s` }}><img src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", transform: at.to === 1 ? undefined : "scaleX(-1)" }} /></div>
+                  </div>
+                </div>
+              );
+            })}
+            <div style={{ position: "absolute", left: l.x[0] - 60, top: l.floor - 20, width: long + 120, height: 26, borderRadius: "50%", background: INK.shade, opacity: 0.62, filter: "blur(5px)", mixBlendMode: "multiply" }} />
+            <svg width={long} height={THICK + 60} viewBox={`0 0 ${long} ${THICK + 60}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${long / 2}px ${THICK}px`, transform: grandAt(l, [0, 0]) }}>
+              {LEGS.map((t) => <image key={t} href={whole("grand.leg") ?? ""} x={long * t - 16} y={THICK + LEG - 43} width={32} height={43} />)}
+              <image href={whole("grand") ?? ""} x={0} y={THICK - (long * 169) / 1656} width={long} height={(long * 169) / 1656} />
+              {/* What was just put on it stands in its middle, with its paper: the rest makes room. */}
+              <Things lid={lid} long={props.gained === null || phone ? long : long * 0.42} leans={0} k={0} falls={false} />
+              {lid.includes("skate") && <Skateboard at={1} long={long} />}
+            </svg>
+            {([0, 1] as const).map((e) => ((it) => (it === undefined ? null : <div key={e} style={{ position: "absolute", left: 0, top: 0, width: it.p.w, height: it.p.h, transformOrigin: "50% 100%", transform: gladAt(l, e, 0, it) }}><img className={IDLE.mover} src={it.p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>))(afterOf(e).find((x) => x.way === "rests")))}
+          </div>
+          {props.gained !== null && !phone && <div style={{ position: "absolute", left: l.x[0], width: long - 12, bottom: h / k - lies - 10, display: "flex", justifyContent: "flex-end" }}><Standing id={props.gained} h={props.high} over={54} /></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** The picture where something is offered, and how far to the right its people reach: to the raised hand of the man on the stairs, and the wave of it. */
 const OFFER = { w: 1920, h: 640 }, HAND = 1062;
@@ -139,20 +230,25 @@ export function OfferPage(props: Props) {
   const { cards, artifacts, gained, gold } = page;
   const { size } = props.box, phone = useForm() === "phone";
   const high = (keys: "found" | "cards", n: number): number => standsHigh(size, keys, n, phone, besideHand(size, keys, phone));
-  if (cards === null)
+  if (cards === null) {
+    // One thing has a key of its own beside LEAVE IT, and is pressed itself as well.
+    const one = artifacts?.length === 1 ? artifacts[0] : undefined;
     return (
       <Page
         {...props} at="reward" picture="bg/offer" title={BOARD.find} keys="found" region="options"
-        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} />)}
-        items={[act({ at: "decline", says: KEYS.leave, moveOn: "leave" })]}
+        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} {...(one === undefined ? {} : { takes: () => props.send({ kind: "act", key: key(`artifact:${id}`) }) })} />)}
+        items={[...(one === undefined ? [] : [act({ at: `artifact:${one}`, says: KEYS.take, tells: { title: words.name(one), line: `${words.artifactWords(one)} ${TELLS.take}` }, first: true })]), act({ at: "decline", says: KEYS.leave, tells: { title: KEYS.leave, line: TELLS.leave }, moveOn: "leave" })]}
       />
     );
+  }
+  const won = props.model.view?.sent !== undefined;
   return (
     <Page
-      {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys="cards" region="options"
+      {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys={won ? "won" : "cards"} region="options"
+      {...(won ? { scene: <Landed model={props.model} size={size} gained={gained} high={Math.min(140, Math.round(size.h * 0.155))} /> } : {})}
       says={gold > 0 ? <Minutes n={gold} plus /> : undefined}
-      {...(gained === null ? {} : { stands: <Standing id={gained} h={high("cards", 1)} /> })}
-      items={((all: readonly Item[], none: Item) => (phone ? [...all, none] : [null, null, ...spread(all), none, null]))(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" })), act({ at: "pass", says: KEYS.none, moveOn: "leave" }))}
+      {...(gained === null || (won && !phone) ? {} : { stands: <Standing id={gained} h={high("cards", 1)} /> })}
+      items={((all: readonly Item[], none: Item) => (phone ? [...all, none] : [null, null, ...spread(all), none, null]))(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" })), act({ at: "pass", says: KEYS.none, tells: { title: KEYS.none, line: TELLS.none }, moveOn: "leave" }))}
     />
   );
 }
@@ -168,7 +264,7 @@ function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly
 }
 
 /** What is left of the morning, where it is spent. */
-const Left = (props: { readonly m: Model }) => <Minutes n={props.m.obs?.gold ?? 0} left size={useForm() === "phone" ? 17 : 24} />;
+const Left = (props: { readonly m: Model }) => <Minutes n={useMorning(props.m.view?.gold ?? props.m.obs?.gold ?? 0)} left size={useForm() === "phone" ? 17 : 24} />;
 const shutBy = (verb: string | null): string | undefined => (verb === null ? undefined : (SHUT[verb] ?? "You can't do it now."));
 
 export function ShopPage(props: Props) {
@@ -184,8 +280,8 @@ export function ShopPage(props: Props) {
       items={[
         ...(phone ? [] : [null]),
         ...cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `buy:${c.id}`, uid: 2000 + i, zone: "shop", gone: c.gone, shut: late(c.open), says: <Price n={c.price} sale={c.sale} late={!c.open} /> })),
-        page.removal === null ? null : act({ at: "remove", control: TAKE_OUT.open, says: KEYS.out, lip: <Price n={page.removal.price} />, why: page.removal.open ? undefined : shutBy(page.removal.price > (props.model.obs?.gold ?? 0) ? "pay" : "remove") }),
-        act({ at: "leave", says: KEYS.on, moveOn: "leave" }),
+        page.removal === null ? null : act({ at: "remove", control: TAKE_OUT.open, says: KEYS.out, tells: { title: KEYS.out, line: TELLS.out }, lip: <Price n={page.removal.price} />, why: page.removal.open ? undefined : shutBy(page.removal.price > (props.model.obs?.gold ?? 0) ? "pay" : "remove") }),
+        act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave" }),
         ...(phone ? [] : [null]),
       ]}
     />
@@ -216,6 +312,7 @@ export function PickPage(props: Props) {
         {...(phone ? {} : { list: { sizes: LISTED, tabLeast: 0, tab: () => null } })}
         draw={({ face }, at) => <Copies n={at.n ?? 1}><Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} /></Copies>}
       />
+      <Flights {...props} />
     </>
   );
 }
@@ -251,13 +348,19 @@ const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.m
 });
 
 /** A trade on one wide key: what it takes on a black key at its back, what it is called, and what it gives. One that can't be made lies pressed down and says why. */
-function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; readonly shut: string | null; readonly first?: boolean; readonly size: number }): Item {
+function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; /** What it gives, in the verbs of the run. */ readonly does: Uses; /** How often it can still be made, where that is more than once. */ readonly times?: number; readonly shut: string | null; readonly first?: boolean; readonly size: number }): Item {
   const why = shutBy(p.shut);
   return act({
-    at: p.at, span: p.span, why, first: p.first === true,
+    at: p.at, span: p.span, why, first: p.first === true, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
+    ...(p.times === undefined ? {} : { lip: <Times n={p.times} size={p.size} /> }),
     ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} size={p.size + 2} /> }),
     says: <><span className="display" style={{ fontSize: Math.round(p.size * 1.5), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
   });
+}
+/** That a trade can be made more than once, and how often. */
+function Times(props: { readonly n: number; readonly size: number }) {
+  const tip = useTip(oftener(props.n), { acts: true });
+  return <span {...tip} data-times={props.n} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size, lineHeight: 1, color: INK.lacquer }}><Glyph name="round" size={props.size + 4} />{`×${props.n}`}</span>;
 }
 /** How large a trade is said: as the page is high. */
 const saidAt = (h: number): number => (h < 500 ? (h < 350 ? 13 : 14) : Math.min(24, Math.round(h * 0.0265)));
@@ -271,9 +374,12 @@ export function RestPage(props: Props) {
     const does = book.rest?.find((r) => r.id === x.id)?.does ?? [];
     // What the last few minutes put right is what there is to put right, and no more.
     const gives = does.flatMap((u) => (u.v === "pay" ? [] : u.v === "heal" && x.mends > 0 ? [{ ...u, n: x.mends }] : [u]));
-    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, shut: x.shut, first: x === best });
+    // As often as the morning has time for it, and as there is something left to mend.
+    const [takes, mends] = [does.find((u) => u.v === "pay")?.["n"], does.find((u) => u.v === "heal")?.["n"]], o = props.model.obs;
+    const times = o === null || takes === undefined || !x.open ? 0 : Math.min(Math.floor((o.gold ?? 0) / Number(takes)), mends === undefined ? Infinity : Math.ceil((o.healthMax - o.health) / Number(mends)));
+    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, does: gives, ...(times > 1 ? { times } : {}), shut: x.shut, first: x === best });
   });
-  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, moveOn: "leave", first: best === undefined })])} />;
+  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: best === undefined })])} />;
 }
 
 export function EventPage(props: Props) {
@@ -284,16 +390,29 @@ export function EventPage(props: Props) {
   return (
     <Page
       {...props} at="event" picture={`stop/${page.id}`} title={words.name(page.id)} says={story.says} keys="trades" region="choices"
-      items={(phone ? (all: readonly Item[]) => all : spread)([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, size, pays: c.pays, gives: <Side of={c.gives} size={size} />, shut: c.shut })), act({ at: "leave", says: KEYS.walk, moveOn: "leave" })])}
+      items={(phone ? (all: readonly Item[]) => all : spread)([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, size, pays: c.pays, gives: <Side of={c.gives} size={size} />, does: c.gives, shut: c.shut })), act({ at: "leave", says: KEYS.walk, tells: { title: KEYS.walk, line: TELLS.walk }, moveOn: "leave" })])}
     />
   );
 }
 
 /** Between two acts, once the Book has more than one. */
-export const SeamPage = (props: Props) => <Page {...props} at="seam" picture="bg/seam" title={WAY.seam} items={[act({ at: "on", says: KEYS.on, moveOn: "leave", first: true })]} />;
+export const SeamPage = (props: Props) => <Page {...props} at="seam" picture="bg/seam" title={WAY.seam} items={[act({ at: "on", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: true })]} />;
 
 // ---------------------------------------------------------------------------
 // The end, and what a drawer holds.
+
+/** Who has it now, and in a line of its own which end came down under how much. */
+function Beaten(props: { readonly phone: boolean; readonly at: string | null }) {
+  const name = useStore().ended()?.by?.name, it = useLastFight(props.at);
+  const line = cameDown(it?.down == null || it.weighed === null ? null : { end: it.down, weight: it.weighed.heavy[it.down], held: it.weighed.held[it.down] });
+  const tip = useTip({ title: name ?? "", line });
+  return (
+    <>
+      {name !== undefined && <><span aria-hidden="true">·</span><span {...tip} data-region="beat-by">{name}</span></>}
+      <span data-region="came-down" style={{ flexBasis: "100%", fontSize: props.phone ? 14 : 20, lineHeight: 1.2 }}>{line}</span>
+    </>
+  );
+}
 
 /** Where it stays, or how far up it is. The one gold key goes up again. */
 export function EndPage(props: Props) {
@@ -307,7 +426,7 @@ export function EndPage(props: Props) {
   return (
     <Page
       {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
-      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{onFloor(floor)}{store.ended()?.by != null && <span aria-hidden="true">·</span>}<BeatBy size={phone ? 22 : 32} style={{ fontFamily: "inherit", fontSize: phone ? 17 : 28, letterSpacing: "normal", textTransform: "none" }} /><EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} /></span>}
+      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: phone ? 19 : 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },
         { id: "choose-run", span: 2, says: null, button: (on) => <ChooseButton key="choose-run" send={send} className={`${on.className} pid-plain`} style={on.style} /> },

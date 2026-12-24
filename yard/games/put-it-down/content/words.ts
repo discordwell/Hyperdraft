@@ -28,7 +28,7 @@ export const VERBS = {
   hand: bends("cards", (n) => `Draw ${n} more ${n === 1 ? "key" : "keys"} each turn`, 16),
   his: bends("his", (n) => `He has ${n} more strength each turn`, 16),
   hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
-  tied: bends("straps", (n) => `Both hold ${n} more, every turn`, 18),
+  tied: bends("straps", (n) => `Both can hold ${n} more ${n === 1 ? "weight" : "weights"}, every turn`, 18),
   calm: bends("bowl", (n) => `If a turn ends level, both have ${n} more strength in the next`, 9),
   slips: verb<{ readonly n: number; readonly tunes: number }>({ rule: (r, p) => void (r["cake"] = p.n), words: (p) => `At a slope of ${p.n} it slides off and is gone. Where nobody is home on floor 12 you can hand it in, and tune ${keys(p.tunes)}`, worth: (p) => p.tunes * 3 }),
   rides: bends("skate", (n) => `It lies at one end. Whoever slides away from there rides it to the other end, and that counts ${n} places more`, 4),
@@ -48,8 +48,8 @@ export const NAMES: Readonly<Record<string, string>> = {
 export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", recital: "She Used to Play", rules: "House Rules", hours: "Quiet Hours", running: "No Running", noon: "Not Before Noon", moving: "Also Moving", shore: "Shore Leave", party: "It Would Look So Nice Here", meeting: "The House Meeting", night: "Night Shift", lift: "The Lift" };
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
-  fight: { name: "Somebody", says: "Wants it put down." }, hard: { name: "The whole floor", says: "All of one mind. One of them has something for you to take up afterwards." }, shop: { name: "An open door", says: "Somebody who wants company. What is on the table takes as long as you sit there." },
-  rest: { name: "Nobody home", says: "The one place to put it down and mean nothing by it." }, unknown: { name: "Unknown", says: "Somebody is there. You see who when you come to it." }, find: { name: "A thing to take up", says: "Since you are going up anyway." }, boss: { name: "The lift", says: "It is broken. It opens all the same." },
+  fight: { name: "Somebody", says: "A fight: people who want it put down." }, hard: { name: "The whole floor", says: "A harder fight: people who are all of one mind." }, shop: { name: "An open door", says: "Keys and a thing for the piano. Each takes some minutes of the morning." },
+  rest: { name: "Nobody home", says: "You can mend broken rungs or tune a key here, for minutes of the morning." }, unknown: { name: "Unknown", says: "Mostly somebody with an offer, sometimes a fight. You see who when you come to it." }, find: { name: "A thing to take up", says: "One thing to stand on the piano. It helps you in every fight from then on." }, boss: { name: "The lift", says: "The last fight of the way up. It opens, and people come out of it." },
 } as const;
 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */

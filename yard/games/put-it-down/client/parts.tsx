@@ -1,9 +1,10 @@
 // What the pages share: a card's and a thing's face, the run bar, the page on the piano's front (front.tsx), and what stands or lies on it.
 
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ComponentProps, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -15,18 +16,19 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
-import { LIP, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
+import { LIP, UNDO, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
-import type { Ev } from "../fight/beam.ts";
+import { ENDS, type End, type Ev, isThing } from "../fight/beam.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { PRESS } from "../fight/times.ts";
 import { Grand } from "./building.tsx";
-import type { Shape } from "./engine.ts";
+import type { Flies, Flown, Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
 import { Front, type Item, cutOf } from "./front.tsx";
 import { Key } from "./key.tsx";
 import { PHONE_BAR } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
+import { CLOCK_MS, FLIES_MS } from "./sound.ts";
 
 export type Props = ViewProps<Shape>;
 export const BAR_H = 36;
@@ -79,10 +81,118 @@ export function useWhole(health: number, ev: Ev | null): number {
   return ev?.t === "weigh" ? Math.max(seen, health) : health;
 }
 
+/** How long a thing of the page moves by the page's own clock, at the player's speed; nothing with motion off. */
+export const usePace = (ms: number): number => (({ settings }) => (levelOf(settings.motion) === "off" ? 0 : ms * speedFactor[settings.speed]))(useSnap().shell);
+
+/** What the clock showed last, and in which run: a page may go while it runs, and the next one goes on from there. */
+const told: { run: unknown; left: number } = { run: null, left: MORNING };
+/** What is left of the morning as the clock shows it: it runs to the new time, and does not jump. */
+export function useMorning(left: number): number {
+  const run = useStore().currentSession(), ms = usePace(CLOCK_MS);
+  const [seen, setSeen] = useState(() => (ms > 0 && told.run === run ? told.left : left));
+  useEffect(() => {
+    const from = ms > 0 && told.run === run ? told.left : left;
+    told.run = run;
+    if (from === left) return void setSeen((told.left = left));
+    let next = 0, begun: number | null = null;
+    const step = (t: number): void => {
+      const u = Math.min(1, (t - (begun ??= t)) / ms);
+      setSeen((told.left = Math.round(from + (left - from) * u * (2 - u))));
+      if (u < 1) next = requestAnimationFrame(step);
+    };
+    next = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(next);
+  }, [left, run, ms]);
+  return seen;
+}
+
+/** What the page has seen of the last fight and the run no longer knows when it is over: who was in it, and which end came down under how much weight. */
+export type Seen = { readonly run: unknown; readonly at: string; readonly who: ReadonlyMap<string, string>; readonly weighed: Extract<Ev, { t: "weigh" }> | null; readonly down: End | null };
+let lastFight: Seen | null = null;
+/** That fight, if it was in this run and on the stop the two stand at. */
+export const useLastFight = (at: string | null | undefined): Seen | null => ((run) => (lastFight !== null && lastFight.run === run && lastFight.at === at ? lastFight : null))(useStore().currentSession());
+function useWatch({ model: { obs, view } }: Pick<Props, "model">): void {
+  const run = useStore().currentSession(), at = obs?.chart.at, moment = view?.moment;
+  useEffect(() => {
+    if (moment == null || at == null || moment.fight.lesson) return;
+    const old = lastFight?.run === run && lastFight.at === at ? lastFight : null, { ev, fight } = moment;
+    lastFight = {
+      run, at, who: new Map([...(old?.who ?? []), ...fight.who.filter((w) => !isThing(w)).map((w) => [w.uid, w.id] as const)]),
+      weighed: ev?.t === "weigh" ? ev : (old?.weighed ?? null), down: fight.down,
+    };
+  }, [run, at, moment]);
+}
+
+/** Where what is taken goes to in the bar. */
+const LANDS: Readonly<Record<Flown["t"], string>> = { card: '[data-control="deck"]', out: "", thing: "[data-lands]", rungs: '[data-value-of="health"]' };
+/** Where it comes from on the page: the thing itself, else the key that was pressed. */
+const COMES = (from: string, x: Flown): string => ((at) => [...(x.t === "thing" ? [`${at} [data-art="relic/${x.id}"]`] : x.t === "rungs" ? [`${at} [data-sign="heal"]`] : []), "[data-take-out-side] [data-card-uid]", at].join("|"))(`[data-at="${from}"]`);
+type Place = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+const FLOWN = { card: { w: 176, h: 236 }, rungs: { w: 74, h: 40 } } as const;
+
+let flew: { readonly obs: unknown; readonly flies: Flies } | null = null;
+/** What is on its way, or has landed while the page it was taken on still stands: it lies where it landed until the run is shown as it is now. */
+function useFlown({ model: { obs, view } }: Pick<Props, "model">): Flies | undefined {
+  const now = view?.flies;
+  useLayoutEffect(() => { flew = now !== undefined ? { obs, flies: now } : flew?.obs === obs ? flew : null; }, [obs, now]);
+  return now ?? (flew !== null && flew.obs === obs ? flew.flies : undefined);
+}
+
+/** What was taken, on its way from where it lay to where it is kept: the bar, the deck's sign; what comes out of the deck falls off the page. Its own place is empty from then on. */
+export function Flights(props: Props) {
+  const flies = useFlown(props), ms = usePace(FLIES_MS), root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current, page = el?.parentElement;
+    if (el == null || page == null || flies === undefined || ms === 0) return;
+    const on = page.getBoundingClientRect(), by = on.width / page.offsetWidth || 1;
+    const at = (x: Element): Place => ((r) => ({ x: (r.x + r.width / 2 - on.x) / by, y: (r.y + r.height / 2 - on.y) / by, w: r.width / by, h: r.height / by }))(x.getBoundingClientRect());
+    const hidden: Animation[] = [];
+    flies.what.forEach((x, i) => {
+      const it = el.children[i] as HTMLElement | undefined;
+      const src = COMES(flies.from, x).split("|").map((q) => page.querySelector<HTMLElement>(q)).find((e) => e !== null), to = LANDS[x.t] === "" ? null : page.querySelector<HTMLElement>(LANDS[x.t]);
+      if (it === undefined || src == null) return;
+      const a = at(src), own = { w: it.offsetWidth, h: it.offsetHeight }, b = to === null ? { x: a.x + 60, y: page.offsetHeight + own.h, w: own.w, h: own.h } : at(to);
+      // A key that only says what it gives stays; the thing itself is gone from there.
+      if (src.closest('[data-region="choices"]') === null || x.t === "thing") hidden.push(src.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: ms, fill: "both" }));
+      const s0 = Math.min(1.15, Math.max(0.5, Math.min(a.w / own.w, a.h / own.h))), s1 = to === null ? 0.9 : Math.max(0.1, Math.min(1, (b.h * (x.t === "thing" ? 0.86 : 1.1)) / own.h));
+      const pose = (u: number): Keyframe => {
+        const v = u * u * (3 - 2 * u), size = s0 * (u < 0.18 ? 1 + 0.5 * u : 1.09) * (1 - v ** 1.6) + s1 * v ** 1.6;
+        const x1 = a.x + (b.x - a.x) * v, y1 = to === null ? a.y + (b.y - a.y) * u * u : Math.max((own.h * size) / 2 + 2, a.y + (b.y - a.y) * v - 46 * 4 * u * (1 - u));
+        return { offset: u, opacity: x.t === "thing" || to === null || u < 0.9 ? 1 : 7 * (1 - u), transform: `translate(${x1 - own.w / 2}px, ${y1 - own.h / 2}px) scale(${size}) rotate(${to === null ? 22 * u : 7 * Math.sin(u * Math.PI)}deg)` };
+      };
+      it.animate(Array.from({ length: 11 }, (_, n) => pose(n / 10)), { duration: ms, fill: "both", delay: i * 30 });
+      // Where it lands answers.
+      to?.animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], { duration: 260, delay: ms - 30, easing: "ease-out" });
+    });
+    return () => hidden.forEach((a) => a.cancel());
+  }, [flies, ms]);
+  if (flies === undefined || ms === 0) return null;
+  return (
+    <div ref={root} aria-hidden="true" data-flies="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 30, overflow: "hidden" }}>
+      {flies.what.map((x, i) => (
+        <div key={i} style={{ position: "absolute", left: 0, top: 0, opacity: 0, filter: "drop-shadow(0 6px 8px rgb(0 0 0 / .45))" }}>
+          {x.t === "thing" ? <div style={{ width: 120, height: 120 }}><Art artKey={`relic/${x.id}`} w={120} h={120} fit="contain" /></div>
+            : x.t === "rungs" ? <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: FLOWN.rungs.w, height: FLOWN.rungs.h, fontSize: 28, borderRadius: 8, background: INK.ivory, color: INK.lacquer }}><Glyph name="health" size={28} />+{x.n}</span>
+            : <Key face={faceOf(x.id, x.level, -1)} w={FLOWN.card.w} h={FLOWN.card.h} zone="peek" />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** UNDO, which says why there is nothing to take back where there is not. */
+export function Undo(props: { readonly style: CSSProperties }) {
+  const none = useSnap().shell.undoDepth === 0, kept = useStore().nothingToUndo() === "kept";
+  const tip = useTip({ title: UNDO.title, line: kept ? UNDO.kept : UNDO.none });
+  // What can't be pressed takes no pointer: what stands round it does.
+  return none ? <span {...tip} data-why="undo" style={{ display: "inline-flex", ...(props.style.position === undefined ? {} : { position: props.style.position, left: props.style.left, right: props.style.right, top: props.style.top, bottom: props.style.bottom }) }}><span style={{ display: "inline-flex", pointerEvents: "none" }}><UndoButton style={{ ...props.style, position: undefined, left: undefined, right: undefined, top: undefined, bottom: undefined }} /></span></span> : <UndoButton style={props.style} />;
+}
+
 /** `clear`: on a phone it lies over the painted landing, whose people come up before it. */
 export function Bar(props: Props & { readonly clear?: boolean }) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
-  const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null);
+  const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null), left = useMorning(v?.gold ?? MORNING), flies = useFlown(props);
+  useWatch(props);
   if (o === null || v === null) return null;
   const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
@@ -92,10 +202,12 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
       left={
         <>
           <BarItem glyph="health" n={`${whole}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
-          <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
+          <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} /></span>
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
           <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }${phone ? ' [data-region="run-bar"] button { background: transparent; }' : ""}`}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
+          {/* Room for what is on its way. */}
+          {flies?.what.some((x) => x.t === "thing") === true && <span data-lands="" aria-hidden="true" style={{ width: 28, height: 28, flex: "none" }} />}
         </>
       }
       right={
@@ -116,9 +228,10 @@ export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | 
   const stood = useLeft().find((x) => bare !== true && model.obs !== null && x.floor === floorNow(model.obs));
   return (
     <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
-      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: phone ? PHONE_BAR : BAR_H, corner: <UndoButton style={phone ? { width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 } : { width: 64, height: 56, fontSize: 16 }} /> })} />
+      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: phone ? PHONE_BAR : BAR_H, corner: <Undo style={phone ? { width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 } : { width: 64, height: 56, fontSize: 16 }} /> })} />
       {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: phone ? 10 : 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: phone ? 6 : 10 }}><Grand w={phone ? 70 : 150} /><span style={{ maxWidth: phone ? 130 : 190, marginBottom: phone ? 4 : 14, padding: phone ? "2px 7px" : "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: phone ? 12 : 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
-      {bare !== true && <Bar {...props} />}
+      {bare !== true && <Bar {...props} {...(props.scene === undefined ? {} : { clear: phone })} />}
+      {bare !== true && <Flights {...props} />}
     </div>
   );
 }
@@ -138,7 +251,7 @@ export const Price = (props: { readonly n: number; readonly sale?: boolean; read
 export const cardKey = (p: { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: string; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean }): Item => ({
   id: p.at, span: 2, gone: p.gone === true, down: p.shut !== undefined,
   card: ({ w, h }, front) => <Key face={faceOf(p.id, p.level, p.uid)} w={w} h={h} zone={p.zone} playable={p.shut === undefined} front={{ h: front, says: p.says }} tips />,
-  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.shut} {...on}>{held}</ActionButton>,
+  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.shut} attrs={{ "data-at": p.at }} {...on}>{held}</ActionButton>,
 });
 
 /** Whose end a thing weighs on, by what it says of itself. */
@@ -151,14 +264,14 @@ const Does = (props: { readonly text: string; readonly size: number }) => (
 );
 
 /** Something that stands on the piano, along the upper edge of its board, with a paper beside it that says what it is. `at`: what taking it up sends; absent, it is up there already. */
-export function Standing(props: { readonly id: string; readonly h: number; readonly at?: string; readonly shut?: string | undefined; readonly says?: ReactNode; readonly gone?: boolean }) {
+export function Standing(props: { readonly id: string; readonly h: number; readonly at?: string; readonly shut?: string | undefined; readonly says?: ReactNode; readonly gone?: boolean; /** A key beside it takes it too, and is the act's own: a press on the thing sends the same. */ readonly takes?: () => void; /** How far its paper hangs over where it stands, for what else lies there. */ readonly over?: number }) {
   const thing = thingOf(props.id), phone = useForm() === "phone";
   const large = props.h > 240;
   const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
-      <span style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : 18, padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+      <span style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : (props.over ?? 18), padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
         <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase", ...(phone ? { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } : {}) }}>{thing.name}{phone && props.says}</span>
         <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
         {!phone && props.says}
@@ -168,7 +281,8 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   // What was taken leaves its place empty, and nothing beside it moves.
   if (props.gone === true) return <span aria-hidden="true" style={{ visibility: "hidden" }}>{held}</span>;
   if (props.at === undefined) return <span className="pid-stands" data-held={thing.picture}>{held}</span>;
-  return <span data-offer={thing.picture} style={{ display: "flex" }}><ActionButton actionKey={props.at} reason={props.shut} tip={props.shut === undefined ? tip : undefined} className="pid-stands">{held}</ActionButton></span>;
+  if (props.takes !== undefined) return <span data-offer={thing.picture} data-at={props.at} style={{ display: "flex" }}><button type="button" {...tip} data-control="take-thing" className="pid-stands" onClick={props.takes}>{held}</button></span>;
+  return <span data-offer={thing.picture} data-at={props.at} style={{ display: "flex" }}><ActionButton actionKey={props.at} reason={props.shut} tip={props.shut === undefined ? tip : undefined} className="pid-stands">{held}</ActionButton></span>;
 }
 
 /** Of a list: one key for all that are like it, and how many they are on its front edge. */

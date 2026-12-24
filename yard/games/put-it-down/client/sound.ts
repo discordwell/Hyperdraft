@@ -14,6 +14,11 @@ import type { PageEvent, Shape } from "./engine.ts";
 import { FIGHT, uidOf } from "./engine.ts";
 import { CLIMBS_MS } from "./house.ts";
 
+/** What is taken flies so long to where it is kept, and is heard as it lands; then the clock in the bar runs to the new time. In ms at Normal. */
+export const FLIES_MS = 350, CLOCK_MS = 500;
+/** A key that was tuned stays where it is until its note has come right. */
+const TUNED_MS = 380;
+
 const semis = (n: number): number => 2 ** (n / 12);
 
 // ---- what the sounds are made of ------------------------------------------------------------------------------------
@@ -272,9 +277,15 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   if (e.e === "card") {
     const note = noteOf(e.id, e.level);
     // Tuned: the sour note comes right.
-    return said(e.what === "upgraded" ? [{ ...noteOf(e.id, 0), gain: -3 }, { ...note, after: 520 }] : e.what === "added" ? [{ ...note, gain: -4 }] : [{ sound: "stuck" }]);
+    if (e.what === "upgraded") return [...(level === "off" ? [] : [{ beat: "hold", ms: TUNED_MS } as const]), ...said([{ ...noteOf(e.id, 0), gain: -3 }, { ...note, after: TUNED_MS - 60 }])];
+    return said(e.what === "added" ? [{ ...note, gain: -4 }] : [{ sound: "stuck" }]);
   }
-  if (e.e === "artifact") return said([{ sound: "crate.on" }]);
+  // One that comes with a won fight is there with its page; every other is heard as it lands on the bar (`flies`).
+  if (e.e === "artifact") return before !== null && "at" in before.page && before.page.at === "fight" ? said([{ sound: "crate.on" }]) : [];
+  if (e.e === "flies") {
+    const lands = e.flies.what.map((x): SoundAsk => (x.t === "thing" ? { sound: "crate.on", gain: 2 } : x.t === "rungs" ? { sound: "note.5", rate: semis(3), gain: -6 } : x.t === "out" ? { sound: "crate.on", rate: 0.7, gain: -6 } : { sound: "crate.on", rate: 1.7, gain: -2 }));
+    return level === "off" ? said(lands) : [{ beat: "hold", ms: FLIES_MS }, ...said(lands.map((a) => ({ ...a, after: FLIES_MS - 20 })))];
+  }
   // They climb to the next stop, the page turns to it, and the hand is run down the keys: each comes with its own note, and goes with the felt.
   if (e.e === "climbs") return level === "off" ? [] : [{ beat: "hold", ms: CLIMBS_MS }, ...said(steps(5, 30, 96, 2))];
   if (e.e === "opens") return [{ beat: "cut" }];
@@ -284,7 +295,11 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   }
   // A cue without a beat would begin with the last moment of the fight and wipe it off the board: these wait till it is over.
   const after: Beat = { beat: "hold", ms: 0 };
-  if (e.e === "now") return [after];
+  // And the clock in the bar runs on, ticking, by as much as the stop took.
+  if (e.e === "now") {
+    const gone = level === "off" || before === null || !("at" in before.page && before.page.at !== "fight" || "ask" in before.page) ? 0 : (before.gold ?? 0) - e.view.gold;
+    return [after, ...said(Array.from({ length: gone > 0 ? Math.min(6, 2 + Math.floor(gone / 8)) : 0 }, (_, i, all = Math.min(6, 2 + Math.floor(gone / 8))) => ({ sound: "felt", after: Math.round((i * CLOCK_MS) / all), rate: 1.6, gain: 3 })))];
+  }
   if (e.e === "end") return [after, ...(e.won ? said([{ sound: "won" }]) : [])];
   if (e.e !== "moment") return [];
   const { shown } = e, { ev } = shown;
