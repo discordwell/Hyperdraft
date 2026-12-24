@@ -5,30 +5,28 @@ import { skeletalLimb } from './bones.ts';
 import { changes } from './changes.ts';
 import { bought, huntsman, privateer } from './front.ts';
 import { boot, hand, join, limb } from './limbs.ts';
-import { critic, mummer, seer } from './masks.ts';
+import { critic, seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
 import { bent, blend, treads, type Does, type Move, type Steps } from './poses.ts';
 import { board, pipe } from './props.ts';
 import { shrine } from './shrine.ts';
-import { heap } from './teeming.ts';
 
 const cloth = {
   provost:P.velvet, marshal:P.velvet, sister:P.silk, wright:P.stone, bought:P.slate,
-  privateer:P.blue, huntsman:P.fern, mummer:P.ochre, critic:P.tyre, seer:P.dusk,
+  privateer:P.blue, huntsman:P.fern, critic:P.tyre, seer:P.dusk,
 };
 type Person = keyof typeof cloth;
-type Party = Person | 'shrine_walker' | 'crawler' | 'swarm_mother';
+type Party = Person | 'shrine_walker';
 export function isParty(name:string): name is Party {
-  return Object.hasOwn(cloth,name) || name==='shrine_walker' || name==='crawler' || name==='swarm_mother';
+  return Object.hasOwn(cloth,name) || name==='shrine_walker';
 }
 
 export function partyRig(key:string, id:Party, rank:number, step:Step) {
   const root=new T.Group(), base=group(root);
   root.name=key;
-  const {joints,pose}=id==='shrine_walker' ? shrine(base,rank)
-    : id==='crawler' || id==='swarm_mother' ? heap(base,rank,id==='swarm_mother') : person(base,id,rank);
+  const {joints,pose}=id==='shrine_walker' ? shrine(base,rank) : person(base,id,rank);
   const animate=(t:number,a:number,h:number)=>pose('idle',t,a,h);
   animate(0,0,0);
   weather(base);
@@ -65,9 +63,6 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
       const x=-1-19*k+17*h,y=54+14*k-7*h;
       return [[x-24*Math.sin(angle),y+24*Math.cos(angle),angle],[x,y,angle]];
     }
-    case 'mummer':
-      return [[-23-27*k+14*h,52+7*k+7*h,.47+1.27*k-.31*h],
-        [17-17*k-22*k*(1-k)+12*h,46+14*k+4*h,-2.96+1.86*k-.55*h]];
     case 'critic':
       return [[-24-26*k+20*h,52+6*k+4*h,.22+1.3*k-.7*h],[17-6*k+12*h,56+5*k+16*h,-.12+.05*breath-.3*k-.8*h]];
     case 'seer':
@@ -79,7 +74,7 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
 const drawn:Partial<Record<Person,Stance>>={
   marshal:[[-2,74,-1.2],[2,52,.4]], provost:[[-2,72,-1.2],[2,52,.4]],
   sister:[[-3,76,-.78],[-8,52,.3]], wright:[[-2,78,-.7],[-10,60,.4]],
-  bought:[[2,56,-1.9],[34,86,-.5]], mummer:[[0,80,-.72],[-10,54,-2.2]],
+  bought:[[2,56,-1.9],[34,86,-.5]],
   critic:[[2,64,1.2],[-12,62,.3]], seer:[[2,76,-.6],[-14,56,.2]],
 };
 
@@ -91,7 +86,7 @@ const does:Readonly<Record<Does['what'],Stance>>={
 const KICKS:Pt=[12,13,-.66];
 
 function person(base:T.Group,id:Person,rank:number) {
-  const nun=id==='sister', priest=id==='wright', skater=id==='bought', dancer=id==='mummer',
+  const nun=id==='sister', priest=id==='wright', skater=id==='bought',
     thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
   const fit=Math.sin(rank*2.41);
   const pistol=chief||id==='provost';
@@ -107,11 +102,10 @@ function person(base:T.Group,id:Person,rank:number) {
     case 'huntsman': huntsman(coat,head,weapon); break;
     case 'privateer': privateer(coat,head,weapon,other,fit); break;
     case 'bought': bought(coat,head); break;
-    case 'mummer': mummer(coat,head,weapon,other,fit); break;
     case 'critic': critic(coat,head,weapon,other); break;
     case 'seer': seer(coat,head,weapon); break;
   }
-  coat.scale.x=(dancer||skater?.84:1)*(1+.07*fit);
+  coat.scale.x=(skater?.84:1)*(1+.07*fit);
   const cape=coat.getObjectByName('mantle'), string=coat.getObjectByName('string');
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
@@ -130,8 +124,8 @@ function person(base:T.Group,id:Person,rank:number) {
   if(cape) joints.push(cape);
   if(deck) joints.push(deck);
   const sides=both.map(s=>{
-    const r=thin?3.23:dancer?3.52:skater?3.98:4.58;
-    const dye=dancer&&s>0?P.blue:cloth[id];
+    const r=thin?3.23:skater?3.98:4.58;
+    const dye=cloth[id];
     function part(arm:boolean, lower:boolean) {
       if(nun) {
         const g=harness(base,arm,lower);
@@ -150,9 +144,9 @@ function person(base:T.Group,id:Person,rank:number) {
       gauntlet(fist); fist.scale.setScalar(.79);
       sabaton(shoe); shoe.scale.setScalar(.74);
     } else {
-      hand(fist,priest?P.brass:skater?P.skin:thin||dancer?P.linen:P.boot,skater||thin&&s>0,priest?1.55:thin||dancer?.91:1.15);
-      boot(shoe,skater,priest,false,skater);
-      shoe.scale.set(thin||dancer?.72:.91,1,thin?.76:.9);
+      hand(fist,priest?P.brass:skater?P.skin:thin?P.linen:P.boot,skater||thin&&s>0,priest?1.55:thin?.91:1.15);
+      boot(shoe,skater,priest,skater);
+      shoe.scale.set(thin?.72:.91,1,thin?.76:.9);
     }
     joints.push(leg,shin,sleeve,fore,fist,shoe);
     shoe.name='shoe'+s;
@@ -165,13 +159,13 @@ function person(base:T.Group,id:Person,rank:number) {
     const down=move==='defeat', k=move==='recover'?.22:bent(a);
     const act=steps?.does, acts=(what:Does['what'])=>act?.what===what ? act.by : 0;
     const aims=acts('aims'), whistles=acts('whistles'), orders=acts('orders'), kicks=act?.kicks??0;
-    const breath=Math.sin(t*(dancer?3.25:1.96)+fit);
+    const breath=Math.sin(t*1.96+fit);
     const hover=skater?Math.sin(t*2.4)*2.3:0;
-    const hips=thin?57:hunter?54:skater?60:chief?53:dancer?45:49;
-    const bank=down?(priest?.55:.88):(priest?.18:dancer?.2:skater?.13:.04)+.34*k-(nun||priest?.36:.53)*h
+    const hips=thin?57:hunter?54:skater?60:chief?53:49;
+    const bank=down?(priest?.55:.88):(priest?.18:skater?.13:.04)+.34*k-(nun||priest?.36:.53)*h
       -.05*aims-.13*aims*kicks+whistles*(.46*kicks-.17)-.06*orders;
     const yaw=thin?-.26:priest?-.35:hunter?-.33:-.48;
-    const recoil=nun||priest?2:dancer?5:10;
+    const recoil=nun||priest?2:10;
     const pelvis=down?(priest?34:29):hips-7*k-6*h+.47*breath+hover;
     body.position.set(down?-1:-12*k+recoil*h+3*aims*kicks-6*whistles*kicks,pelvis,0);
     body.rotation.set(.06,yaw+.12*fit,bank,'ZXY');
@@ -183,7 +177,7 @@ function person(base:T.Group,id:Person,rank:number) {
       cape.scale.y=down?.78:1-.18*h;
     }
     if(string) string.rotation.z=-bank+.19*breath;
-    head.scale.setScalar((thin?.85:skater||dancer?.91:.83)*(1-.048*fit));
+    head.scale.setScalar((thin?.85:skater?.91:.83)*(1-.048*fit));
     head.position.set(0,down?30:thin?42:38,priest?6:3);
     head.rotation.set((down?.64:.065)+.038*breath-.24*h,-.15+fit*.21+1.25*orders-.5*aims,-bank*.57+.087*fit);
     if(deck) {
@@ -211,7 +205,7 @@ function person(base:T.Group,id:Person,rank:number) {
     for(const jaw of jaws) { const open=-jaw.scale.x*.42*(steps?.opens??0); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
-      const width=thin?8:dancer?16:skater?13:11;
+      const width=thin?8:skater?13:11;
       const lift=skater?(down?11:18+hover+7*k+9*h+s*(4-5*k)):0;
       const ankle:Pt=[s*(width+6*k)-(skater?10*k-6*h:0),(nun?5.106:4.1)+lift,-s*3];
       const lifts=steps && !deck ? treads(steps,s,ankle) : null;

@@ -37,6 +37,7 @@ import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Bill } from "./bill.ts";
 import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
@@ -162,6 +163,10 @@ export type End = {
   readonly rides?: { readonly more: string; readonly energy: number | null };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
+  /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
+  readonly bill: Bill;
+  /** Health she has more by the end of it, where it mends her more than it takes. */
+  readonly gains?: number;
 };
 
 /**
@@ -728,7 +733,8 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // slice.tsx     `slice: Slice<Shape>`, `cancel`
 // table.tsx     `sceneOf: SceneOf` (the phone's layout on a phone box), `layoutOf: LayoutOf`, `intentOf` (the intent chips
 //               facts.tsx holds) and the fight's plates
-// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter), `LandMark` (a foe's landing), `SkateMark`, `Sticker`
+// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter)
+// land.tsx      `LandMark` (a foe's landing), `SkateMark`; tail.tsx `RideOn`; cost.tsx what a turn costs her, drawn; does.tsx what a foe will do
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
@@ -770,14 +776,16 @@ export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Where a fight's parts stand in the design box (table.tsx `layoutOf`). Pure: the same box and foes give the same layout. */
 export type FightLayout = {
+  /** One px of the page a fight was drawn on, on this one (unit.ts). */
+  readonly u: number;
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
   /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
-  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before a phone's signs at the page's corner or before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true }; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;

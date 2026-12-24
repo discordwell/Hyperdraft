@@ -1,11 +1,10 @@
 import { Box3, Group, type Object3D } from 'three';
-import { makeTitle, type Cast, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
+import type { Cast, Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
-import { LEAVES } from './below/names.ts';
-import { PAID_GOES, byItself, goes, onLegs, wayOf } from './goes.ts';
+import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
@@ -21,7 +20,8 @@ import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
-import { bodied, hasBody } from './figures.ts';
+import { bodied, comes } from './figures.ts';
+import { outlineOf } from './outline.ts';
 
 export { step, type Step };
 
@@ -43,8 +43,7 @@ function fightCast(key: string, mode: Step, rank: number) {
   if (!heroGodsOf(key)) {
     const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
     const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
-    const body: Omit<Cast, 'root'> = key.includes('bailiff') ? { ...whole, ...leaving(whole, root) } : whole;
-    return { ...body, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, body.animate) : {}) };
+    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, whole.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -57,27 +56,6 @@ function fightCast(key: string, mode: Step, rank: number) {
     golden.show(five, at, time);
   };
   return { ...rig, root, plays, ...skating(rig, scale, front), ward: HER_BOARD };
-}
-
-/** How a Bailiff who is paid goes, and how he rocks over each foot. */
-const GOES = { ...PAID_GOES, up: .022, rock: .035 };
-
-/** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
-function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
-  let gone = false;
-  return {
-    plays: (name) => name === LEAVES || (rig.plays?.(name) ?? false),
-    animate(time, attack, hit, act, told) {
-      gone ||= act?.name === LEAVES;
-      if (!gone) return rig.animate(time, attack, hit, act, told);
-      rig.animate(time, 0, 0, null);
-      const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
-      const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
-      root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
-      root.position.x += (Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far;
-      root.position.y += swing*GOES.up;
-    },
-  };
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -201,8 +179,10 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
+      const waits = comes(key);
+      if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
       const stands = bodied(key, drawn);
-      if (stands === null) return { ...drawn(), stale: () => hasBody(key) };
+      if (stands === null) return drawn();
       buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
       return stands;
     },
@@ -225,4 +205,3 @@ function cinema(mode: Step): Cinema & { step: Step } {
 export const vigil = cinema(step);
 export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);
-export const Broadcast = makeTitle({ ...vigil, makeCast: key => makeCast(key, 0, step) });
