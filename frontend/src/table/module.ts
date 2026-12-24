@@ -119,8 +119,6 @@ export interface Laying {
   as?: ReadonlyMap<string, string>;
   /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
   ids?: readonly string[];
-  /** Laid with a mouse, the last that is due makes them all: Undo takes them back. */
-  atOnce?: boolean;
 }
 
 export interface GameModule<B extends Board = Board> {
