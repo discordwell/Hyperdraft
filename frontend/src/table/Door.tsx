@@ -7,9 +7,8 @@ import { isOldGame } from '../shelf/openMatch';
 import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { Intro } from './Intro';
 import { dealLesson } from './lesson-steps';
-import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt, markIntro } from './memory';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
@@ -68,9 +67,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     }
   };
   const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id));
-  const [pages, setPages] = useState(false);
   const { lesson, learn: begin = lesson && (() => dealLesson(game.id, lesson)) } = game;
-  const learn = () => (begin ? open('lesson', begin) : setPages(true));
+  const learn = begin && (() => open('lesson', begin));
   const play = (level: Level, guest?: Who) => {
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
@@ -121,7 +119,6 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
-      {pages && <div className="t-overlay"><Intro game={game} end="Done" onClose={() => { markIntro(game.id); setPages(false); }} /></div>}
     </main>
   );
 }
