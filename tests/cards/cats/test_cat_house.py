@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.cat_house import bets
 from src.ai.cat_house.bets import bet
 from src.ai.cat_house.judge import Judge, features
 from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
@@ -503,6 +504,46 @@ def test_a_bet_counts_every_cat_that_may_come_and_no_more():
     assert found["lost"] is None and found["won"]["you"]["points"] == [3, 3, 6] and found["won"]["foe"]["points"] == [0, 3, 6]
     t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: the deck is out of it
     assert len(bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["rivals"]) == 3
+
+
+def test_a_lead_promises_what_their_likely_best_answer_leaves():
+    """Four of the six leads a player won brought less than had stood over the cat: the middle of all they might answer
+    with. Whatever is hidden is dealt again here, and they answer as well as they can."""
+    as_good = better = deals = 0
+    for seed in range(40):
+        rng, names = random.Random(seed), list(DECKS.values())
+        a, b = rng.choice(names), rng.choice(names)
+        h = E.deal(((a.head, a.cats), (b.head, b.cats)), seed)
+        while h.round < 4 + seed % 6:
+            E.play(h, rng.choice(E.legal(h)))
+        while h.phase != E.LEAD:
+            E.play(h, rng.choice(E.legal(h)))
+        me, lead = h.leader, rng.choice(E.legal(h))
+        found, was = bet(h, me, lead >> 2, lead & 3), bets._worth(h, me)
+        told = tuple(found["answered"][who][what] for who in ("you", "foe") for what in ("points", "better"))
+        for _ in range(12):
+            deal = h.copy()
+            E.redeal(deal, me, rng)
+            E.play(deal, lead)
+            comes = []
+            for answer in E.legal(deal):
+                then = deal.copy()
+                E.play(then, answer)
+                comes.append(bets.swing(tuple(x - y for x, y in zip(bets.ends(then, me)[0], was))))
+            deals, as_good, better = deals + 1, as_good + (min(comes) <= bets.swing(told)), better + (min(comes) < bets.swing(told))
+    assert as_good / deals > bets.LIKELY - 0.05, "they mostly hold an answer as good as that"
+    assert better / deals < bets.LIKELY + 0.05, "and mostly none that is better"
+
+
+def test_a_lead_is_sure_of_what_is_seen():
+    t = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit"))
+    t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: it is their best answer, with no guess in it
+    found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["answered"]
+    ends = []
+    for key in ("toby", "sleek:9", "fluffy:2"):
+        then = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit")).trick("brigadier", "bowl", key)
+        ends.append((then.scores[0] - then.scores[1], *then.scores))
+    assert (found["you"]["points"], found["foe"]["points"]) == min(ends)[1:]
 
 
 def test_the_other_side_hears_of_its_own_couch():
