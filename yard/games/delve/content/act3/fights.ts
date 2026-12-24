@@ -134,7 +134,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // two at once meets it whole (2026-12-22: all three stood from the start, and 9 rows of 18 felled them in one Work).
   // 2026-12-22 (the first turn): the first bites on turn one and the one behind it growls. All three bites were 48 on
   // Hard with nothing laid.
-  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] } }, then: ["hound"], by: 2 },
+  // On Hard a fourth comes last, there on turn three, or as the others are down before, and bites from turn four (2026-12-24, as
+  // asked): four bites over her blocks, so walls and Guard for one block are not enough.
+  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] } }, then: ["hound"], by: 2, hardThen: ["hound"] },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
   // the Horn-blower.
   // On Hard the second rank is there on turn three, or as the first is down before, and acts from turn four (2026-12-24, as
