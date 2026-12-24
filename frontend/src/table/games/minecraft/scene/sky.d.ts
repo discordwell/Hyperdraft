@@ -7,4 +7,8 @@ export interface Sky {
 export const SKY: Record<'morning' | 'day' | 'dusk' | 'night' | 'blood' | 'fog' | 'fognight', Sky>;
 /** Banks of fog: slabs of pale squares, a row of them at each height given. */
 export function paintFog(cv: HTMLCanvasElement, w: number, h: number, px: number, rows: number[]): void;
+/** One cloud by itself, as wide as it says. */
+export function paintCloud(cv: HTMLCanvasElement, w: number, seed: number, s: Sky, px: number): void;
+/** The far country by itself, for a sky whose clouds drift behind it. */
+export function paintRidges(cv: HTMLCanvasElement, w: number, h: number, s: Sky, o: { px: number; horizon: number; far?: number }): void;
 export function paintSky(cv: HTMLCanvasElement, w: number, h: number, s: Sky, o: { px: number; horizon: number; at: [number, number]; r: number; far?: number; clouds: number[][] }): void;

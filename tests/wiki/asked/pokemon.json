@@ -74,7 +74,7 @@
  "How do I switch my Pokémon?": ["how do i switch my pokemon", "two arrows button", "how do i swap the pokemon in front", "how do i swap the front one with one from the side"],
  "How do I use Technical Machine: Evolution?": ["when does technical machine go away", "can i use tm evolution on first turn"],
  "How do I use an Ability?": ["red ability button does nothing", "what is the ability button"],
- "How do I wake my Pokémon?": ["how do i wake up my pokemon", "what if my active is asleep"],
+ "How do I wake my Pokémon?": ["how do i wake up my pokemon", "what if my active is asleep", "my active is asleep what now"],
  "How do I win faster?": ["how do i win faster"],
  "How do I win?": ["how do i win", "how do you win this", "how many prizes do i need to win"],
  "How does a match begin?": ["who goes first"],
@@ -86,7 +86,7 @@
  "How many cards does Iono give?": ["what does my opponent draw after iono with 2 prizes"],
  "How many cards may I hold?": ["how many cards can i hold"],
  "How many copies of a card are in a deck?": ["how many copies of a card are in a deck"],
- "How much Energy can I attach with Baxcalibur?": ["baxcalibur how much water per turn"],
+ "How much Energy can I attach with Baxcalibur?": ["baxcalibur how much water per turn", "how many energy can i attach with baxcalibur"],
  "How much damage does Do the Wave do with a full Bench?": ["do the wave how much with full bench"],
  "How much damage does Dragapult ex do?": ["dragapult without fire energy"],
  "How much damage does Drifloon do?": ["drifloon how much damage"],
@@ -223,5 +223,5 @@
  "Why does their attack do more than mine?": ["why does his attack do more than mine"],
  "Why is the number on an attack not the printed one?": ["attack says 40 but it did 80 damage to me"],
  "Will the computer pull a weak Pokémon off my Bench?": ["will the computer pull my weak one off the bench"],
- "ex": ["what does ex mean"]
+ "ex": ["what does ex mean", "what does the ex mean"]
 }

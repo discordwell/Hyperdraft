@@ -63,6 +63,7 @@ class Ability:
     shared: bool = False  # once a turn for the seat, however many have it
     entry: Optional[Callable] = None  # (g, me, mon id): when it comes from the hand to evolve
     chance: bool = False
+    takes: Optional[Callable] = None  # (g, me) -> the card of the hand that it attaches
 
 
 @dataclass(frozen=True, eq=False)
@@ -182,7 +183,7 @@ class Ask:
     idle: bool = False  # ``stop`` is allowed and never better than an option
     source: str = ""  # the card, attack or Ability that asks
     secret: bool = False  # the other seat is not told what is chosen
-    comes_to: Optional[tuple[int, int]] = None  # damage the attack that asks would do now, and at the most: the page shows it in place of ``prompt``
+    comes_to: Optional[tuple[int, int]] = None  # damage the attack that asks would do now, and at the most
 
 
 class Game:
