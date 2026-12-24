@@ -49,7 +49,7 @@ import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
-import type { BeastObs, BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
+import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
@@ -242,12 +242,6 @@ export function planOf(o: Observation, g: Game = gameAt(o)): MapFacts | null {
   PLAN_GAME.set(plan, g);
   return plan;
 }
-
-/** Whether there is a plan to open over a page: over every page of a run, its first one too, and not over the lesson's fight, which belongs to none. */
-export const planStands = (o: BeastObs): boolean => o.run.map !== undefined || o.mapAhead !== undefined;
-
-/** The plan as it opens over a page (the map's drawer), or null where there is none to open. */
-export const planOver = (o: BeastObs | null): MapFacts | null => (o === null ? null : planOf(o.mapAhead === undefined ? o : { ...o, run: { ...o.run, map: o.mapAhead } }));
 
 /**
  * The run layer's state (game.ts `Views.layer`): the plan as the page shows it, the stops he has stood on (oldest first),

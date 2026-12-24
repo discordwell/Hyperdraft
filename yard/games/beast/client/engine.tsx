@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, dealtAct, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, makeMap, mapView, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, dealtAct, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -235,17 +235,6 @@ export function goesOn(state: GameState): GameState | null {
 /** Each act's last fight as this run was dealt it (core run/deal.ts), in the acts' order: a map says from the first act on how the Doorman comes. */
 const bossesDealt = (g: Game, run: GameState["run"]): BeastObs["bosses"] => g.content.acts.map((a) => dealtAct(a, run).boss.fallback);
 
-/** The plan a run's first page opens, by its run: no plan is made before its first gift is taken, so it is drawn here as it then will be. */
-const plansAhead = new WeakMap<GameState["run"], Pick<BeastObs, "mapAhead">>();
-function mapAheadOf(g: Game, { run, screen }: GameState): Pick<BeastObs, "mapAhead"> {
-  if (run.map !== undefined || screen.screen === "encounter" || screen.screen === "over") return {};
-  const had = plansAhead.get(run);
-  if (had !== undefined) return had;
-  const map = mapView(g, { ...run, map: makeMap(g, run) }), made = map === null ? {} : { mapAhead: map };
-  plansAhead.set(run, made);
-  return made;
-}
-
 /** The page's observation of a state; `ahead` as `turnFrom` takes it. */
 function observed(state: BeastState, ahead = true): BeastObs {
   const g = played(state);
@@ -253,7 +242,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, ...mapAheadOf(g, state), bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }
