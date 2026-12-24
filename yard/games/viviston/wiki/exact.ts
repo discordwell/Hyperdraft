@@ -163,7 +163,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, uncommon.
   bigLoudOne: {
-    as: "You name the ship when it throws. It grows then, and on its way no hand is on it. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
+    as: "You name the ship when it throws, and on its way no hand is on it. Every other throw of that turn makes it larger, before it or after it, of any hand and by the words of a part too. A hit is no throw. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
     own: "Its whole number on each of them, also if the ship you named is gone. Nothing is left of it.",
     metal: "If it lives.",
   },
@@ -240,8 +240,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // One place of their own.
   paperweight: {
-    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. When it is broken, thrown or let go of, it goes among the spent as the turn ends, and has its full number when it is drawn again. It never pays.",
-    metal: "For this fight, and each time once more.",
+    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand she draws next turn, that much larger. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
+    metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
     as: "Each time by its whole grip, and each a hurt of its own. For catching it is its grip once.",

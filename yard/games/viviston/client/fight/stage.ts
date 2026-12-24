@@ -147,6 +147,8 @@ export type Fx =
   | { readonly k: "part"; readonly x: number; readonly y: number; readonly hand: string | null; readonly of: { readonly id: string; readonly x: number; readonly y: number }; readonly text: string; readonly from: number; readonly life: number }
   /** What a blunt blow takes, on its way into her blood. */
   | { readonly k: "returns"; readonly x: number; readonly y: number; readonly to: Spot; readonly n: number; readonly from: number; readonly life: number }
+  /** A hand that was thrown, on its way back into her with its new number. */
+  | { readonly k: "home"; readonly x: number; readonly y: number; readonly to: Spot; readonly n: number; readonly from: number; readonly life: number }
   | { readonly k: "pours"; readonly x: number; readonly y: number; readonly to: Spot; readonly text: string; readonly px: number; readonly from: number; readonly life: number }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; /** The kind of ship they come from. */ readonly of?: string | undefined; /** They come from all along this, to both sides of the place, and fly off mostly the way it goes. */ readonly line?: Spot | undefined; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
@@ -219,6 +221,8 @@ const LONGEST = 2.5;
 /** Seconds the board stands still as a ship breaks. */
 const HALT = 0.09;
 /** What comes back out of a broken ship: seconds until it sets out, in which all of it leaves, and each drop is on its way. */
+/** Seconds a hand that was thrown needs from the ship back into her. */
+const HOMES = 0.85;
 const REPAYS = { waits: 0.22, runs: 0.75, flies: 0.8 } as const;
 /** And so many ways the picture is thrown as she is driven down. */
 const SHAKES = 7;
@@ -2093,6 +2097,8 @@ export class Stage {
   private tolls(): Spot { return { x: this.phone ? 30 : 66 * this.z, y: this.h - (this.phone ? 78 : 130 * this.z) - 44 * this.z }; }
   /** What a blunt blow takes falls from there straight into her blood, in one gush, and is there in so many seconds (asked for so, 2026-12-23). */
   pours(rib: number, n: number, takes: number, many: boolean): void { const { x, y } = this.dents(rib); this.add({ k: "pours", x, y, to: this.tolls(), text: /* the sum of many is told once, at the drop */ many ? "" : `${n}`, px: pxOf(n), from: this.now, life: Math.max(0.24, many ? 0 : takes) }); }
+  /** A hand that was thrown comes back from the ship it hit: it flies into her, and the number on it is the one it has the next time (asked for so, 2026-12-24). */
+  comesHome(id: string, n: number): void { const { x, y } = this.at()(id), bays = [0, 1, 2, 3, 4].map((r) => this.rib(r)), to = bays.toSorted((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]!; this.fx.push({ k: "home", x, y, to: { x: to.x, y: to.y }, n, from: this.now, life: HOMES }); }
   private toll: { readonly n: number; readonly fx: Fx } | null = null;
   /** What a ship once took from her comes back as it breaks: it runs out of it and into her blood, a drop for each, and only what is there is counted (asked for so, 2026-12-24). */
   returns(n: number): void { const { owed } = this; this.owed = null; if (owed === null || this.now - owed.at > 0.6 || this.o.calm || n <= 0) return; const { x, y } = owed; this.fx.push({ k: "returns", x, y, to: this.tolls(), n, from: this.now, life: REPAYS.waits + REPAYS.runs + REPAYS.flies }); }
@@ -2343,9 +2349,9 @@ export class Stage {
     this.gazes(); this.shines();
     this.plates([...this.signs.keys()].filter((k) => k.endsWith(" next") && this.rest !== null && !rules.next(v)?.free.has(k.slice(0, -5))).length);
     this.word(t, v);
-    this.effects(t, this.fx.filter((e) => e.k !== "dust" && e.k !== "say" && e.k !== "part" && e.k !== "pours" && e.k !== "returns"));
+    this.effects(t, this.fx.filter((e) => e.k !== "dust" && e.k !== "say" && e.k !== "part" && e.k !== "pours" && e.k !== "returns" && e.k !== "home"));
     // When all is over what was done to a ship goes out with everything else that is written.
-    this.effects(t, this.fx.filter((e) => e.k === "say" || e.k === "part" || e.k === "pours" || e.k === "returns"), this.hushed ? this.legible : 1);
+    this.effects(t, this.fx.filter((e) => e.k === "say" || e.k === "part" || e.k === "pours" || e.k === "returns" || e.k === "home"), this.hushed ? this.legible : 1);
     this.past.draw(t, this.now, this.h);
     if (this.cold) this.warm(t);
     g.restore(); t.restore();
@@ -3389,6 +3395,11 @@ export class Stage {
         const at = (u: number): Spot => (this.o.calm ? e : { x: e.x + (e.to.x - e.x) * u, y: e.y + (e.to.y - e.y) * u * u - 46 * z * 4 * u * (1 - u) * (1 - u) }), head = at(q);
         for (let i = 0; i < 14 && !this.o.calm; i++) { const u = q - 0.02 * i, p = at(Math.max(0, u)), s = Math.max(1, (1 - i / 14) * 0.3 * e.px) * z; if (u <= 0) break; t.globalAlpha = faint * 0.85 * (1 - i / 14); t.fillStyle = "#b3162c"; t.beginPath(); t.arc(p.x, p.y, s, 0, 7); t.fill(); }
         if (e.text !== "") { t.globalAlpha = faint; write(t, e.text, head.x, head.y, (e.px + (38 - e.px) * q) * z, "#ff7a68"); }
+      }
+      else if (e.k === "home") {
+        // It comes off the hull, turns over and falls into her; whoever is spared the way sees it where it goes in.
+        const u = this.o.calm ? 1 : ease(q), way = e.to.x < e.x ? -1 : 1, by = { x: (e.x + e.to.x) / 2 + way * 90 * z, y: Math.min(e.y, e.to.y) + 0.2 * Math.abs(e.to.y - e.y) }, x = (1 - u) ** 2 * e.x + 2 * u * (1 - u) * by.x + u * u * e.to.x, y = (1 - u) ** 2 * e.y + 2 * u * (1 - u) * by.y + u * u * e.to.y;
+        t.globalAlpha = faint * Math.min(1, (1 - q) * 6); t.save(); t.translate(x, y); t.rotate(way * (this.o.calm ? 0 : 7 * (1 - u))); this.shell(t, 96 * z, false); t.restore(); write(t, `${e.n}`, x, y, 38 * z, C.good);
       }
       else if (e.k === "returns") {
         // Left of her and past the head of the wall, so that nobody loses it out of sight.

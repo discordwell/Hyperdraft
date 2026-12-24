@@ -188,21 +188,31 @@ export const bilgePump = part({
 // ---------------------------------------------------------------------------
 // With one place of their own.
 
+/** What it weighs when it is drawn: `fell`: how often it was thrown or broke in this fight; `iron`: what it took from the ships it broke. */
+const weighs = (a: Hand | Card, n: { readonly x: number; readonly more: number }): number => n.x + n.more * Number(a.ever["fell"] ?? 0) + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
-  id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 15, more: 7 },
-  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back when it is drawn again.",
+  id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
+  // It counts by its own throws (asked for so, 2026-12-24): the first is one container's, the third is three.
+  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. Each time it is thrown, it comes back {more} larger.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
     drawn: (c, a, n) => {
-      // `fell`: how often it was thrown or broke in this fight.
-      const x = c.asThing(a, n.x + (has(a, "paperweight", "metal") ? n.more * Number(a.ever["fell"] ?? 0) : 0));
+      c.ever(a, "soon", 0);
+      const x = c.asThing(a, weighs(a, n));
       if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
+    goesHome: (c, card, n, broke, back) => {
+      const iron = has(card, "paperweight", "metal") ? broke : 0;
+      c.ever(card, "soon", 1);
+      if (iron > 0) c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + iron);
+      if (back) c.grow(back, n.more + iron);
+      return weighs(card, n);
+    },
   },
-  own: { name: "Hung Outside", n: { x: 18 }, text: "While it is held, it takes no place." },
-  metal: { name: "Gathers Iron", text: "Each time it breaks or is thrown, it comes back {more} larger." },
+  own: { name: "Hung Outside", text: "While it is held, it takes no place." },
+  metal: { name: "Gathers Iron", text: "And larger by the wreck of each ship it breaks." },
 });
 
 export const politeCough = part({

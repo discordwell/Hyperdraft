@@ -8,7 +8,7 @@ import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import type { Rank } from "../rules/types.ts";
-import { allowed, ask, board as laid, K, press, stowKey, type Board } from "./board.ts";
+import { allowed, ask, board as laid, events, K, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
 type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: readonly Shot[] };
@@ -158,33 +158,44 @@ describe("The Bilge Pump", () => {
   });
 });
 
-describe("Paperweight", () => {
+describe("Hull Iron", () => {
   const lies = (s: State) => s.things.find((x) => x.card?.card === "paperweight");
-  // It is a thing before the foes come, so the foe is f2.
-  const stone = Number(PARTS["paperweight"]?.n["x"]);
-  const more = Number(PARTS["paperweight"]?.n["more"]);
-  it("lies there as a thing that any hand can hold and throw at once, and comes round again", () => {
-    const s = board({ hand: ["paperweight:0", "palm"], foes: [{}] });
-    const id = lies(s)?.id;
-    const thrown = press(s, `grab:a1:${id}`, `throw:${id}:f2`);
-    expect(hull(thrown, "f2")).toBe(100 - stone);
-    expect(lies(press(thrown, "end"))?.n).toBe(stone);
+  // It is a thing before the ships come, so the first of them is f2.
+  const { x: first, more } = PARTS["paperweight"]?.n as { x: number; more: number };
+  /** Whichever hand is empty grabs it and throws it, and the turn ends. */
+  const round = (s: State, to = "f2"): State => press(s, `grab:${s.arms.find((a) => a.on === null && !a.acted)?.id}:${lies(s)?.id}`, `throw:${lies(s)?.id}:${to}`, "end");
+  it("lies there as a missile that any hand can grab and throw at once, and is larger each time it was thrown", () => {
+    const s = board({ hand: ["paperweight:0", "palm", "palm"], foes: [{}] }), once = round(s), twice = round(once);
+    expect([hull(once, "f2"), lies(once)?.n]).toEqual([100 - first, first + more]);
+    expect([hull(twice, "f2"), lies(twice)?.n]).toEqual([100 - first - (first + more), first + 2 * more]);
   });
-  it("takes a place, held or not", () => {
+  it("thrown, it is the next hand she draws, however many lie in the deck", () => {
+    const palms = Array.from({ length: 9 }, () => "palm");
+    expect(lies(round(board({ hand: ["paperweight:0", "palm"], deck: palms, foes: [{}] })))?.n).toBe(first + more);
+    expect(lies(press(board({ hand: ["paperweight:0", "palm"], deck: palms, foes: [{}] }), "end"))).toBeUndefined();
+  });
+  it("tells the page with what number it comes back, and is no larger for being let go", () => {
+    const s = board({ hand: ["paperweight:0", "palm", "palm"], foes: [{}] }), id = lies(s)?.id, held = press(s, `grab:a1:${id}`);
+    expect(events(held, `throw:${id}:f2`)).toContainEqual({ t: "home", id, n: first + more });
+    expect(lies(press(held, "drop:a1", "end"))?.n).toBe(first);
+  });
+  it("thrown by a Stoop it lands late, and is larger all the same; back in the hand of a Long Lance it is larger at once", () => {
+    const s = board({ hand: ["paperweight:0", "bigLoudOne", "palm"], foes: [{}] });
+    expect([hull(round(s), "f2"), lies(round(s))?.n]).toEqual([100 - first, first + more]);
+    const t = board({ hand: ["paperweight:0", "longNose+own"], foes: [{}] }), id = lies(t)?.id;
+    expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more - 1);
+  });
+  it("takes a place, held or not; Hung Outside: none while it is held", () => {
     const s = board({ hand: ["paperweight", "palm"], foes: [{}] });
     const places = (way: string): number => { const t = board({ hand: [`paperweight${way}`, "palm"], foes: [{}] }); return ask(press(t, `grab:a1:${lies(t)?.id}`)).taken(); };
     expect(ask(s).taken()).toBe(2);
     expect(places("")).toBe(2);
     expect(places("+own")).toBe(1);
   });
-  it("Heavier: so much more each time it was thrown or broke, and not when it was only let go", () => {
-    const s = board({ hand: ["paperweight+metal:0", "palm", "palm"], foes: [{}] });
-    const id = lies(s)?.id;
-    expect(lies(press(s, "end"))?.n).toBe(stone);
-    const again = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`, "end");
-    expect(lies(again)?.n).toBe(stone + more);
-    const by = again.arms.find((a) => a.on === null)?.id;
-    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(stone + 2 * more);
+  it("Gathers Iron: larger by the wreck of a ship it breaks, too", () => {
+    const s = round(board({ hand: ["paperweight+metal:0", "palm"], foes: [{ hull: 5 }, {}] }));
+    expect(lies(s)?.n).toBe(first + more + 6);
+    expect(s.things.some((x) => x.kind === "wreck")).toBe(true);
   });
 });
 

@@ -1127,7 +1127,7 @@ export class Fight implements C {
   memo(of: Hand | SeenThing | SeenFoe, key: string, value: number | string): void {
     (of as { memo: Memo }).memo = { ...of.memo, [key]: value };
   }
-  ever(a: Hand, key: string, value: number | string): void {
+  ever(a: Hand | Card, key: string, value: number | string): void {
     (a as Arm).ever = { ...a.ever, [key]: value };
   }
 
@@ -1179,11 +1179,13 @@ export class Fight implements C {
     n = Math.max(0, Math.floor(n));
     s.now.threw++;
     const kind = x ? x.kind : live ? "foe" : hand ? "hand" : "wound";
-    const was = x ? { ...x } : null;
+    const was = x ? { ...x } : null, were = this.wrecks();
+    if (x) this.fell(x);
     const { going } = this;
     this.going = id;
     const done = (t: Omit<Throw, "act" | "id" | "n" | "kind" | "was">): void => {
       this.going = going;
+      if (x) this.goesHome(x, were);
       if (x && s.things.includes(x) && !this.isHeld(id) && x.left !== null) this.adrifts(x);
       this.thrown(hs, { act, id, n, kind, was, ...t });
     };
@@ -1267,7 +1269,6 @@ export class Fight implements C {
       if (back || (there && left > 0)) {
         x.n = whole ? x.n + gathered : Math.min(way.some((w) => w.took) ? left : x.n, left);
       } else if (s.things.includes(x)) {
-        this.fell(x);
         this.vanish(x);
         spentAt = left === 0 ? (way.at(-1)?.to ?? at) : null;
       }
@@ -1299,6 +1300,15 @@ export class Fight implements C {
     this.memo(f, "thrown", 0);
     return x;
   }
+  /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each. */
+  private goesHome(x: Thing, were: ReadonlyMap<string, number>): void {
+    const { card } = x, d = card && this.def(card), back = this.s.things.includes(x) && this.isHeld(x.id) ? x : null;
+    if (!card || d?.on.goesHome === undefined || (back === null && !this.s.later.includes(card))) return;
+    const n = d.on.goesHome(this, card, d.n, [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0), back);
+    if (back === null) this.ev.push({ t: "home", id: x.id, n });
+  }
+  /** The ships there are, and the number of the wreck that each would leave. */
+  private wrecks(): ReadonlyMap<string, number> { return new Map(this.s.foes.map((f) => [f.id, this.kind(f).wreck])); }
   /** A hand that is a thing was thrown, or broke. */
   private fell(x: Thing): void {
     if (x.card === null) return;
@@ -1309,6 +1319,7 @@ export class Fight implements C {
     for (const a of hs) if (this.inPlay(a)) for (const d of this.defs(a)) this.call(d, "threw", a, null, t);
     for (const b of this.s.arms.slice()) if (!hs.includes(b) && this.inPlay(b)) for (const d of this.defs(b)) this.call(d, "otherThrew", b, null, t);
     if (hs[0]) this.crewCall("threw", hs[0], t);
+    for (const x of this.s.things.slice()) if (x.words && x.land !== null && x.id !== t.id) this.call(this.def(x.words), "alsoThrown", x as unknown as Hand, null, t);
     for (const f of this.s.foes.slice()) if (f.id === t.id || t.hit.includes(f.id)) this.foeCall(f, "threw", t);
   }
 
@@ -2088,10 +2099,11 @@ export class Fight implements C {
         x.left = RULES.drift;
         continue;
       }
-      const { n } = x;
+      const { n } = x, were = this.wrecks();
       this.ev.push({ t: "land", id: x.id, rib: typeof land === "number" ? land : null, to: g?.id ?? null, n });
       if (words && this.call(words, "lands", x as unknown as Hand, null, g) === true) {
         this.remove(x);
+        this.goesHome(x, were);
         continue;
       }
       if (!g) {
@@ -2109,6 +2121,7 @@ export class Fight implements C {
         x.left = RULES.drift;
       } else this.vanish(x);
       this.hurt(g, Math.min(n, g.hull) * this.wide(g), x.id);
+      this.goesHome(x, were);
       if (left > 0) this.adrifts(x);
       else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0, hands: 0 });
     }
@@ -2303,7 +2316,8 @@ export class Fight implements C {
       if (a.out > 0) a.out--;
     }
     for (const x of s.things.slice()) if (x.card !== null && !x.stands && !this.isHeld(x.id)) this.vanish(x);
-    s.gone.push(...s.later);
+    s.gone.push(...s.later.filter((q) => q.ever["soon"] !== 1));
+    s.deck.push(...s.later.filter((q) => q.ever["soon"] === 1));
     s.later = NONE;
   }
 

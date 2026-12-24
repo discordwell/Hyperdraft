@@ -89,7 +89,7 @@ export type Thing = {
   air: number;
   /** A part whose words it carries: that part's `aloft`, `lands` and `flung` are asked of it. */
   words: { readonly card: string; readonly way: Face } | null;
-  /** The hand it is; `ever.fell`: how often it was thrown or broke. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
+  /** The hand it is; `ever.fell`: how often it was thrown or broke; `ever.soon` 1: it is the next to be drawn. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
@@ -436,6 +436,10 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   lying?(c: C, card: Card, n: N, m: Stir, where: "deck" | "gone"): boolean | void;
 
   // --- of a thing that carries this part's words (`c.words`) ---
+  /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `broke`: what the ships it broke leave, added up. Answers the number it comes back with. */
+  goesHome?(c: C, card: Card, n: N, broke: number, back: SeenThing | null): number;
+  /** Something else is thrown while it is in the air. */
+  alsoThrown?(c: C, x: SeenThing, n: N, t: Throw): void;
   /** The turn ends and it is still in the air. */
   aloft?(c: C, x: SeenThing, n: N): void;
   /** It comes down on `f` (or on a rib). true: that is all. */
@@ -729,7 +733,7 @@ export interface C {
   /** Remembered until it is spent. */
   memo(of: Hand | SeenThing | SeenFoe, key: string, value: number | string): void;
   /** Remembered for the fight. */
-  ever(a: Hand, key: string, value: number | string): void;
+  ever(a: Hand | Card, key: string, value: number | string): void;
 
   // --- verbs: things ---
   /** Something new. `in`: it is in that hand; else it stands at `rib` if `stands`, else it drifts. */
