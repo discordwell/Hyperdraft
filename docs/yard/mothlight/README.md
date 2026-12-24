@@ -24,6 +24,7 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
 | The bodies: Pip and the foes | `client/skin/pip.ts`; `client/skin/foes.ts` names each foe's body, `client/skin/foes/` builds them out of `kit.ts` (the first fifteen are in `first.ts`), `client/skin/tells.ts` says what of the fight a body is told, so that its rule shows on it and Pip's health on Pip (well, worn under two thirds, hurt under a third), and `client/skin/heirs.ts` who can still come, so that their bodies are built while you think |
+| How the lanterns and finds of an offer come up out of the sea, and what is heard of it | `client/rising.ts` (when), `client/skin/wares.ts` (seen), `client/audio/comes.ts` (heard) |
 | How large the words stand, as the player has it (TEXT in the settings) | `client/skin/grows.ts`: a sheet of the game's own is given to the page through `grows(...)`, a size in a style through the shell's `asText` |
 | The foes drawn flat, for a screen without WebGL | `client/sprites.ts`, `client/skin/drawings/` |
 | The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `dusk.ts` keeps a foe dark until the lantern reaches it, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
