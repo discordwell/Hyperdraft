@@ -29,8 +29,18 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 /** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
 const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
+/** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
+
 describe("the title before the script", () => {
-  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
+  // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
+  it("asks the network for nothing where its pictures and letters are written out in it", () => {
+    for (const asks of ['<img src="./a.webp">', "url(./a.woff2)", 'url("https://a.b/c.woff2")', "url(&quot;./a.webp&quot;)", '<link rel="preload">', '@import "a.css"']) expect(asks, asks).toMatch(ASKS);
+    for (const none of ['<img src="data:image/webp;base64,UklG">', 'src: url("data:font/woff2;base64,d09G") format("woff2")', "url(data:font/woff2;base64,d09G)", "url(&quot;\ue0014\ue002&quot;)", 'url("\ue0014\ue002")', "fill:url(#ink)"]) expect(none, none).not.toMatch(ASKS);
+  });
+
+  // A whole client is loaded, and drawn some hundreds of times: 5 to 20 s with the machine to itself, and over a minute beside other work.
+  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", { timeout: 240_000 }, async (id) => {
     const m = readManifest(id);
     const { client, other, sheets } = await clientForEarly(m);
     // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
@@ -70,7 +80,7 @@ describe("the title before the script", () => {
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.fromEntries(Object.entries(titles.stills).map(([url, n]) => [url, titles.drawings[n]]))).toEqual(Object.fromEntries(pictures.map((name, i) => [`./assets/${i}.webp`, stills[name]])));
     // It asks the network for nothing: the script's own files are on the same line.
-    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
+    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(ASKS);
   });
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
