@@ -13,6 +13,8 @@ type Step = { readonly at?: number, readonly x?: number, readonly y?: number, re
 /** A way a piece goes, over and over: there and back again with `back`, or `once` and it stays there. `from`: how far into it the picture opens, in ms. */
 export type Way = { readonly ms: number, readonly steps: readonly Step[], readonly about?: At, readonly from?: number, readonly ease?: string, readonly once?: true, readonly back?: true }
 export type Box = readonly [x: number, y: number, w: number, h: number]
+/** What a piece does once, from `at` ms on, as she takes a way (unknowns/deeds.ts), and it stays as it ends. */
+export type Deed = { readonly at?: number, readonly ms: number, readonly steps: readonly Step[], readonly ease?: string, readonly about?: At }
 export type Piece = {
   readonly art: string
   /** What of the picture it takes; absent, all of it. */
@@ -23,6 +25,8 @@ export type Piece = {
   readonly only?: true
   /** The pieces it is made of, laid together under a name (`data-part`) by which the page moves them all about a point. */
   readonly of?: { readonly part: string, readonly about: At, readonly pieces: readonly Piece[] }
+  /** What it does by the way she takes; `unseen`: it is there from its deed on. */
+  readonly deeds?: Readonly<Record<string, Deed>>, readonly unseen?: true
   readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined, readonly light?: Light | undefined, readonly dozes?: boolean | undefined }
 }
 /** A thing drawn in its own units and put in the picture, that a page may take out of it by its name (`data-own`) and put back. */
@@ -34,6 +38,10 @@ export const moves = (art: string, box: Box | undefined, ...ways: readonly Way[]
 export const together = (pieces: readonly Piece[], ...ways: readonly Way[]): readonly Piece[] => pieces.map(p => ({ ...p, ways: [...ways,...p.ways ?? []] }))
 /** Pieces the page itself moves, all together, about a point of the picture: `part` is their name on it. */
 export const part = (part: string, about: At, pieces: readonly Piece[]): Piece => ({ art: flat(pieces), of: { part, about, pieces } })
+/** Pieces that all do one thing together as she takes a way. */
+export const does = (pieces: readonly Piece[], deeds: Readonly<Record<string, Deed>>): Piece => ({ ...part('',[0,0],pieces), deeds })
+/** Pieces nobody sees till the way that `deeds` names is taken. */
+export const comes = (pieces: readonly Piece[], deeds: Readonly<Record<string, Deed>>): Piece => ({ ...does(pieces,deeds), only: true, unseen: true })
 /** A drawing in its own units put at `x`, `y`, `k` times its size and turned: `art` in its place, a point of it, and what a part of it takes of the picture. */
 export function put(x: number, y: number, k: number, angle = 0) {
   const a = angle*Math.PI/180, to = (u: number, v: number): At => [Math.round(x+k*(u*Math.cos(a)-v*Math.sin(a))),Math.round(y+k*(u*Math.sin(a)+v*Math.cos(a)))]
@@ -143,12 +151,19 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
       }).join('') + '</div>'
   }
   const lay = (some: readonly (Piece | Own)[]): string => some.map(piece => 'own' in piece ? `<div data-own="${piece.own}" style="${layer}transform:${css(putAt(piece))};transform-origin:0 0">${lay(piece.pieces)}</div>` : laid(piece)).join('')
-  const laid = ({ art, box = [0,0,w,h] as Box, ways = [], one, of }: Piece): string => {
-    let html = of ? `<div data-part="${of.part}" style="${layer}transform-origin:${of.about[0]}px ${of.about[1]}px">${lay(of.pieces)}</div>` : ((one && figure(one)) ?? picture(art,box))
+  const laid = ({ art, box = [0,0,w,h] as Box, ways = [], one, of, deeds, unseen }: Piece): string => {
+    let html = of ? `<div${of.part ? ` data-part="${of.part}"` : ''} style="${layer}transform-origin:${of.about[0]}px ${of.about[1]}px">${lay(of.pieces)}</div>` : ((one && figure(one)) ?? picture(art,box))
     for (const { ms, steps, about = [0,0], from = 0, ease = 'linear', once, back } of [...ways].reverse()) {
       const own = `${name}-${n++}`
       rules += rule(own,steps.map(step),i => steps[i]!.at ?? i/(steps.length-1))
       html = `<div style="${layer}transform-origin:${about[0]}px ${about[1]}px;${goes(own,ms,from,`${ease} ${once ? '' : 'infinite'}${back ? ' alternate' : ''}`)}">${html}</div>`
+    }
+    if (deeds) {
+      // The page says which way she took on the picture's own element (`data-deed`), and how fast it is told.
+      const own = `${name}-${n++}`, time = (ms: number) => `calc(${ms}ms*var(--deed,1))`
+      for (const [way,{ at = 0, ms, steps, ease = 'ease-in-out', about = [0,0] }] of Object.entries(deeds))
+        rules += rule(`${own}-${way}`,steps.map(step),i => steps[i]!.at ?? i/(steps.length-1)) + `[data-deed="${way}"] .${own}{transform-origin:${about[0]}px ${about[1]}px;animation:${own}-${way} ${time(ms)} ${ease} ${time(at)} both}`
+      html = `<div class="${own}" style="${layer}${unseen ? 'opacity:0;' : ''}">${html}</div>`
     }
     return html
   }

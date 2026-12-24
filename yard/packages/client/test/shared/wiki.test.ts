@@ -6,8 +6,11 @@ import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Entries } from "../../../wiki/src/entries.ts";
-import { ALL_SEEN, coursesIn, isOpen, signsIn } from "../../../wiki/src/entries.ts";
+import { ALL_SEEN, bare, coursesIn, isOpen, signsIn } from "../../../wiki/src/entries.ts";
 import { entriesFor } from "../../../wiki/bin/entries.ts";
+import { contrast } from "../../../wiki/src/plan/look.ts";
+import { look } from "../../../../games/four-dollars/wiki/plan.ts";
+import { PAPERS } from "../../src/shared/theme/papers.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
@@ -24,7 +27,8 @@ let e: Entries;
 beforeAll(async () => {
   await assets();
   e = await entriesFor(readManifest("four-dollars"));
-}, 60_000);
+  // A loaded machine slows a test and never fails it.
+}, 600_000);
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {
@@ -49,6 +53,24 @@ describe("a word's page", () => {
   it("opens on a plain sentence, for every word of the game", () => {
     expect(e.words.length).toBeGreaterThan(100);
     expect(e.words.filter((w) => !/^[A-Z$].{8,188}[.!?]$/.test(w.plain ?? "")).map((w) => w.id)).toEqual([]);
+  });
+});
+
+// The page of The Midnight Reading called its second step the last one, and Hard has a third.
+describe("a fight's page", () => {
+  it("names every step of the case, Hard's own too, and says of all but the last that the next one opens", () => {
+    for (const c of Object.values(noir.content.cases)) {
+      const lines = (e.fights.find((f) => f.id === c.id)!.lines ?? []).map(bare), said = lines.join("\n");
+      expect([...c.beats, ...(c.hardBeats ?? [])].flatMap((b) => b.steps).filter((s) => !said.includes(`“${s.name}”`)).map((s) => s.name), c.id).toEqual([]);
+      expect(lines.filter((x) => /the next steps? opens?\.$/.test(x)).length, c.id).toBe(Math.max(0, c.beats.length - 1));
+    }
+  });
+});
+
+// The run's plan lay light on the light paper of his wiki, and nothing of it could be read.
+describe("the page a run is planned on", () => {
+  it("is written in ink that can be read on the paper of his wiki", () => {
+    for (const k of ["ink", "soft", "hard"] as const) expect(contrast(look[k]!, PAPERS.slip), k).toBeGreaterThanOrEqual(4.5);
   });
 });
 

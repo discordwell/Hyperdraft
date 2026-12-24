@@ -96,7 +96,8 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: l.kerb.y, width: props.box.size.w, height: l.kerb.iron + l.kerb.stone }}>
       <KerbStone iron={l.kerb.iron} stone={l.kerb.stone} fight={{ joints: l.kerb.joints, u: k }} />
-      <div data-goes="all-out" style={{ position: "absolute", right: u(at.end.right), top: u(at.end.y), height: u(at.end.h), display: "flex", alignItems: "center", gap: u(at.end.gap) }}>
+      {/* Over a foe's part of the page, which reaches down past his feet: pointed at, what stands there is what answers. */}
+      <div data-goes="all-out" style={{ position: "absolute", zIndex: "var(--z-live)", right: u(at.end.right), top: u(at.end.y), height: u(at.end.h), display: "flex", alignItems: "center", gap: u(at.end.gap) }}>
         <Gods gods={o.gods} phone={phone} />
         {props.signs}
         <PartsRow o={o} pops={m.pops ?? []} px={at.end.part * k} wide={Math.max(60, props.box.size.w - (at.taken + says) * k)} />
@@ -144,7 +145,7 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
   const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px` };
   return (
     <span {...(aimed === true ? { "data-aimed": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
-      <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, statuses: [], block: 0, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
+      <Plate {...rest} u={u} tall plate={p.instead === undefined ? { ...p, statuses: [], block: 0, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
 }

@@ -111,7 +111,9 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     tags.sort((a, b) => Number(lit.things[b.i]!.kind === "foe") - Number(lit.things[a.i]!.kind === "foe"));
     const drawn = (b: Box): Flat => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const tagged = new Set(tags.map((t) => t.i)), reads = (i: number): readonly Flat[] => (lit.things[i]!.reads ?? []).map((r) => partOf(drawn(at[i]!), r));
-    const keep = order.flatMap((i) => (tagged.has(i) ? (at[i]!.signs ?? []).map(drawn) : lit.things[i]!.kind !== "thing" ? [drawn(at[i]!)] : [...(at[i]!.signs ?? []).map(drawn), ...reads(i)]));
+    // A card is read wherever it lies: a phone's ticket of it, 62 px high, is no "card" by its shape, and a foe's name lay on it.
+    const whole = (i: number): boolean => lit.things[i]!.kind !== "thing" || lit.things[i]!.face !== undefined;
+    const keep = order.flatMap((i) => (!tagged.has(i) && whole(i) ? [drawn(at[i]!)] : [...(at[i]!.signs ?? []).map(drawn), ...(tagged.has(i) ? [] : reads(i))]));
     const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), reads: reads(i), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
     namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
       const { el } = tags[n]!, { of } = names[n]!;
@@ -119,11 +121,12 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
       el.style.top = `${p.y - of.y}px`;
     });
   });
+  // What is small is lit as by a lamp; what is as high as the page has corners of its own, with something in them.
   const holes = order.map((i) => {
-    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
+    const b = at[i]!, { kind } = lit.things[i]!, crisp = kind === "card" || kind === "sign", whole = kind === "thing" && b.h > 0.7 * box.h;
     // A small figure, one on a phone, would lie wholly in its hole's soft edge.
-    const m = crisp ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
-    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
+    const m = crisp || whole ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
+    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp || whole ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);
   return (

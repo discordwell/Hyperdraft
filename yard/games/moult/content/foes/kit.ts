@@ -26,6 +26,8 @@ export const allGrow = (n: number): Op => ({ op: "applyStatus", status: "grit", 
 export const cracks = (n: number): Op => ({ op: "applyStatus", status: "exposed", stacks: n, target: { sel: "player" } });
 export const numbs = (n: number): Op => ({ op: "applyStatus", status: "shaken", stacks: n, target: { sel: "player" } });
 export const leaks = (n: number): Op => ({ op: "applyStatus", status: "bleeding", stacks: n, target: { sel: "player" } });
+/** What no foe of weight falls before (mechanics/beasts/king.ts `strikesFirst`). */
+export const TURN = "Not before its turn";
 /** A wind-up: it shows what the move behind it will hit for. */
 export const winds = (): Op => does("winds");
 export { does };
@@ -128,7 +130,7 @@ export const DEEP = 7;
  * "sexton@buries", a move no order names: already at it. `soon`: the first so many of those who come do so before that stop, too: by 2026-12-24
  * four rooms of the wood's first half had left nine decks of ten with all their health.
  */
-export function late(room: CaseDef, from: number, { comes = [], soon, after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly soon?: number; readonly after?: 1 | 2; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
+export function late(room: CaseDef, from: number, { comes = [], soon, after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly soon?: number; readonly after?: 1 | 2 | 3; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
   const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
     if (foe === "") return [];
     const { enemy, at } = placed(foe);

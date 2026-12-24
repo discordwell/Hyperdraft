@@ -16,12 +16,13 @@ test.beforeAll(async () => {
 test.use({ viewport: { width: 750, height: 340 } });
 
 type Win = { Lit: typeof import("./lit-page.ts") };
-async function read(page: Page, up: boolean | "map"): Promise<readonly Read[]> {
+async function read(page: Page, up: boolean | "map" | "sign"): Promise<readonly Read[]> {
   await page.setContent("<!doctype html><title>A phone's fight</title>");
   await page.addScriptTag({ content: `${code}\nwindow.Lit = Lit;` });
   return page.evaluate((up) => {
     const { Lit } = window as unknown as Win;
     if (up === "map") Lit.putUpMap();
+    else if (up === "sign") Lit.putUpSign();
     else Lit.putUp(up);
     return Lit.read();
   }, up);
@@ -42,10 +43,31 @@ test("a name that its plate says is read as said, for the figure too", async ({ 
   for (const t of (await read(page, false)).filter((t) => t.to === "e:model")) expect(t.wears).not.toContain("Model");
 });
 
+// Regression (2026-12-24): the sign wore its foe's plate as well, "+3 35/35", and the page as a list gave it the health for its count.
+test("a sign on a foe's plate wears its own number, and the foe all that its plate says", async ({ page }) => {
+  const lit = await read(page, "sign"), wears = (to: string): readonly string[] => lit.filter((t) => t.to === to).map((t) => t.wears);
+  expect(wears("t:strength")).toEqual(["+3"]);
+  expect(wears("e:model").join(" ")).toContain("35/35");
+});
+
 // Regression (2026-12-24): a ticket holds the face of its card undrawn, for its explanation to read, and every card a phone
 // flies by itself is marked so; either kept the whole hand dark.
 test("a phone's hand has its cards, the undrawn face and the mark of flying or not", async ({ page }) => {
   expect((await read(page, false)).filter((t) => t.to.startsWith("c:")).map((t) => t.to).sort()).toEqual(["c:brace", "c:graze"]);
+});
+
+// Regression (2026-12-24, one game's lead): the page was read once, as the wiki opened over it, and what came to it later stayed
+// dark: under the wiki it is inert and takes no hit, and the wiki lies over it.
+for (const k of [0.86, 0.09]) test(`under the wiki it is read as before, drawn at ${k} of its size, and takes no press after`, async ({ page }) => {
+  const before = await read(page, false);
+  const after = await page.evaluate((k) => {
+    const { Lit } = window as unknown as Win;
+    Lit.stepBack(k);
+    return { read: Lit.read(), inert: Lit.inert() };
+  }, k);
+  // Two foes as large as each other may change places in the list.
+  const each = (all: readonly Read[]): readonly string[] => all.map((t) => JSON.stringify(t)).sort();
+  expect([each(after.read), after.inert]).toEqual([each(before), true]);
 });
 
 test("two stops of one kind that stand close on a map are two, each with its own marks", async ({ page }) => {

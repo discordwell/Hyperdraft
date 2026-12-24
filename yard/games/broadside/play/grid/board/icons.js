@@ -24,11 +24,15 @@ export const ICONS = {
   // what a turn brings
   coming: { name: 'Hull, next turn', says: 'What is on its way already takes so much from her hull next turn, if nothing is done about it.' },
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },
+  torn: { name: 'Lost', says: 'As things stand, this one of hers is gone when the turn is over.' },
+  push: { name: 'Pushes', says: 'So many spaces it pushes him.' },
+  board: { name: 'Boards', says: 'So many of the turns it takes to board him and take what is there.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
   blocked: { name: 'Way blocked', says: 'Somebody lies right before this bay. What is in it stays there until the way is free.' },
   shut: { name: 'Held shut', says: 'A small ship of his lies at this bay. Nothing goes in and nothing comes out.' },
+  sealed: { name: 'Sealed', says: 'Nothing leaves her bays this turn. This goes out when the next turn ends.' },
   load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
@@ -45,6 +49,7 @@ export const ICONS = {
   ices: { name: 'Ice', says: 'Plates of ice he pushes in between the two great ships when this turn ends. None comes where a great ship has gone.' },
   arm: { name: 'Arm', says: 'As he goes, an arm crushes small ships of hers and takes 2 hull of her, once a turn. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
   winds: { name: 'Draws the cable in', says: 'Whenever a turn ends, the cable draws both ships one space nearer to each other, until they lie side by side.' },
+  alone: { name: 'Alone', says: 'None of his ships is out: at so much hull he breaks.' },
   halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
   half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
   charge: { name: 'Runs', says: 'When these turns are over his back runs down the marked spaces and rams the first great ship there, his own front too. Her bow takes it best.' },
@@ -54,9 +59,9 @@ export const ICONS = {
   mend: { name: 'Mends', says: 'Her hull gets so much back.' },
   refit: { name: 'Refit', says: 'One card is made better, for the rest of the run.' },
   strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
-  build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.' },
+  build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.', old: 1 }, // old: only in a run that was begun when a card could be lost for good, and in no list of signs (until 23 December 2026)
   jammed: { name: 'Jammed', says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
-  lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.' },
+  lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.', old: 1 },
   tailed: { name: 'Followed', says: 'The next fight begins with one more of them, already behind her.' },
   unseen: { name: 'Not seen yet', says: 'What it is one sees when one is there.' },
   left: { name: 'Stays there', says: 'It is not taken, and she goes on without it.' },
@@ -68,6 +73,8 @@ export const ICONS = {
   plain: { name: 'Plain', says: 'The most common cards.' },
   uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
   rare: { name: 'Rare', says: 'The rarest cards.' },
+  scrap: { name: 'Thrown out', says: 'Cards of the hand that fly out as scrap when the turn ends.' },
+  seam: { name: 'Stays open', says: 'What was hit there is not whole again yet. So much is still missing.' },
   won: { name: 'Fights won', says: 'So many fights of this run lie behind her.' },
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
   map: { name: 'Map', says: 'Where she has been, and where she can still go.' },
@@ -105,7 +112,7 @@ export const told = (id, { n = null, turns = null, says = '', more = '', name = 
 export const word = (text) => Object.keys(WORDS).filter((id) => WORDS[id].word /* Load has none: it was found in every text, and stood under every box */).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
-export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
+export const saysOf = (all) => all.map(({ id, says, harm }) => `<p class="does${harm ? ' harm' : ''}">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
 /** What the box says of these signs. */
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean))

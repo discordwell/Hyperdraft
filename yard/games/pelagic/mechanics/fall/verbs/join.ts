@@ -1,6 +1,7 @@
 // On to the floor and off it. Joining, from anywhere and in any way, always happens the same way: the body stands, it does
-// what it does as it joins, others hear it, and then a full floor makes room (rules 4): a ghost or a fry as it came goes
-// first, else the smallest, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
+// what it does as it joins, others hear it, and then a full floor makes room (rules 4): the one whose place she gave it
+// goes, or, for one that comes by itself, a ghost or a fry as it came, else the smallest, which may be the newcomer. Who
+// would go, the screen reads off the play run ahead (ahead.ts).
 //
 // A verb changes the floor at once and then says what happened: what answers does so after it, in the queue's order.
 
@@ -11,13 +12,14 @@ import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../ty
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
-import { foeCause, foeGrows, kinRoom, ruleCause } from "../foes.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, lentTo, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, toughnessOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
+import { foeCause, foeGrows, kinRoom, partLoses, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
 import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
+import { isPart } from "../parts.ts";
 import type { Named } from "../queue.ts";
-import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
+import { ENDED, SAME, bearerId, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { lies, moveCard } from "./card.ts";
 import { drop, grow } from "./food.ts";
@@ -44,7 +46,7 @@ export type JoinOpts = {
   readonly growth?: number;
   /** Aboard this follower: a guest, which takes no place. */
   readonly host?: number;
-  /** Whose place it takes where the floor is full. */
+  /** Whose place she gave it on a full floor. */
   readonly place?: number;
   readonly until?: number;
   /** What she named as she let the card go, for its own joining lines. */
@@ -64,6 +66,14 @@ function newBody(id: number, key: string, tier: number, card: number | null, pow
     id, card, key, tier, joined: 0, power, toughness, growth: 0, damage: 0, pump: { power: 0, toughness: 0 }, isNew: true, tapped: false, quick: false, stood: 0, stung: 0, young: null,
     guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null,
   };
+}
+
+type Size = { readonly power: number; readonly toughness: number };
+/** The body a card would have on her floor, were it to join now with this one: its own words and those of all that stand are in it. */
+export function bodyToJoin(es: EncSim, s: FallState, key: string, tier: number, body: Size): Size {
+  const f = newBody(s.nextId, key, tier, null, body.power, body.toughness);
+  const then = { ...s, followers: [...s.followers, f] };
+  return { power: powerOf(es, then, f), toughness: toughnessOf(es, then, f) };
 }
 
 const without = <T>(xs: T[], x: T): boolean => {
@@ -227,8 +237,9 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
 }
 const byHunter = (es: EncSim, cause: Cause): boolean => cause.by === "foe" && cause.id === (theHunter(es) as number | null);
 
-/** The guest that sinks in its host's place. */
-const wardOf = (es: EncSim, s: FallState, f: Follower): Follower | undefined => f.guests.find((g) => ownStatic(es, s, g, "ward") > 0);
+/** The guest that sinks in this one's place: its own; else one that does so for all her followers, which a body with no card, a fry or a ghost, is not worth to it. */
+const wardOf = (es: EncSim, s: FallState, f: Follower): Follower | undefined =>
+  [...f.guests, ...(f.card === null || !s.followers.includes(f) ? [] : lentTo(es, s, f))].find((g) => ownStatic(es, s, g, "ward") > 0);
 
 function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" | "hand"): void {
   const full = floorStatic(es, s, "fullfood");
@@ -492,20 +503,19 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
  * ghost or a fry that has not grown, before any card of hers; else the smallest. Of two the same a fry goes, and of those the
  * last to join. Null while there is room.
  */
-export function whoMakesRoom(es: EncSim, s: FallState, place: number | null = null): Follower | null {
+export function whoMakesRoom(es: EncSim, s: FallState, place: string | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return s.followers.find((f) => f.id === place) ?? firstToGo(es, s);
+  return s.followers.find((f) => bearerId(s, f) === place) ?? leastFirst(es, s)[0]!;
 }
 type Goer = { readonly f: Follower; readonly small: boolean; readonly size: number };
 /** A ghost or a fry as it came: it is no card of hers, and nothing was spent on it. */
 const asItCame = (f: Follower): boolean => (f.key === "ghost" || f.key === "fry") && f.growth === 0 && f.guests.length === 0;
-/** Whether one that has just joined goes before another. */
-const goesBefore = (a: Goer, b: Goer): boolean =>
-  a.small !== b.small ? a.small : a.size !== b.size ? a.size < b.size : a.f.key === "fry" || b.f.key !== "fry";
-function firstToGo(es: EncSim, s: FallState): Follower | null {
-  const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f): Goer => ({ f, small: asItCame(f), size: sizeOf(es, s, f) }));
-  return by.reduce<Goer | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
-}
+/** Hers in the order they would make room: the first goes where nobody is asked. */
+export const leastFirst = (es: EncSim, s: FallState): readonly Follower[] =>
+  s.followers
+    .map((f): Goer => ({ f, small: asItCame(f), size: sizeOf(es, s, f) }))
+    .sort((a, b) => Number(b.small) - Number(a.small) || a.size - b.size || Number(b.f.key === "fry") - Number(a.f.key === "fry") || b.f.joined - a.f.joined)
+    .map((g) => g.f);
 
 // ---- guests, copies and kin that change sides ---------------------------------------------------------------------------
 
@@ -565,7 +575,7 @@ const kinBody = (es: EncSim, s: FallState, e: EnemyState): { readonly power: num
 export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause): Follower | null {
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
-  defeatEnemies(es, [e.uid], "taken");
+  taken(es, s, e, cause);
   return join(es, s, { key: e.enemy, ...body }, { cause, growth });
 }
 
@@ -577,8 +587,14 @@ export function swallow(es: EncSim, s: FallState, f: Follower, e: EnemyState): n
   const power = kinPower(es, s, e);
   s.flags[`${SWALLOWED}${f.id} ${e.enemy}`] = foeRead(s, e.uid).growth;
   tell(es, s, FALL_EV.swallows, power, { who: { f: f.id }, foe: { e: e.uid as number }, cause: causeOf(f) });
-  defeatEnemies(es, [e.uid], "taken");
+  taken(es, s, e, causeOf(f));
   return power;
+}
+/** A kin is off the board, and has not sunk. Of a part of the hunter what health it had is off all the hunter has. */
+function taken(es: EncSim, s: FallState, e: EnemyState, cause: Cause): void {
+  const part = isPart(s, e) ? e.hp : 0;
+  defeatEnemies(es, [e.uid], "taken");
+  partLoses(es, s, part, cause);
 }
 /** The kin it has inside, with the body each came with and what it had grown. */
 export function swallowed(es: EncSim, s: FallState, f: Follower): readonly { readonly enemy: EnemyId; readonly power: number; readonly toughness: number; readonly growth: number }[] {

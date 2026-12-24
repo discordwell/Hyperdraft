@@ -95,6 +95,8 @@ const boardSize = (cells: number, u: number): { readonly w: number; readonly h: 
 
 /** How long before he stands there he is heard: as long as it takes him to say who he is. */
 const VOICE_MS = 700;
+/** So many wagons are heard to stand as they are cast, in shares of his coming from the middle of it. */
+const CASTS = { n: 5, from: 0.05, each: 0.055 } as const;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
 
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */
@@ -159,7 +161,18 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
     const at = setTimeout(() => {
       heard.current = true;
       sounds(voiceOf(String(boss.enemy), { dip: 6 }));
+      // Her first bet is set down as she draws level (rail/pot.ts).
+      if (by.how === "boat") sounds({ sound: "scrip.in", after: pressed ? 0 : VOICE_MS, gain: -2 });
     }, pressed ? 0 : Math.max(0, by.beside - VOICE_MS));
+    return () => clearTimeout(at);
+  }, [pressed]);
+  // What casts a train as it comes is heard at it, wagon by wagon (rail/copies.ts), unless a press has it all there.
+  useEffect(() => {
+    if (by === null || by.how !== "casts" || pressed) return;
+    const at = setTimeout(() => {
+      sounds({ sound: "fire.catch", rate: 0.75, gain: -3 });
+      for (let i = 0; i < CASTS.n; i++) sounds({ sound: "train.couple", after: Math.round((CASTS.from + CASTS.each * i) * by.beside), rate: 0.8 + 0.05 * i, gain: -6 });
+    }, 0.5 * by.beside);
     return () => clearTimeout(at);
   }, [pressed]);
   useEffect(() => {
