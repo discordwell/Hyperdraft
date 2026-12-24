@@ -21,6 +21,8 @@ export const MORNING = 300;
 export const TURN_MINUTES = 3;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
 const WEDDING = 7, TABLE = 12;
+/** The keys one would know this game by: whoever plays for the first time has them among the first three offered (asked for on 12-24). */
+export const MEETS = ["bestseat"];
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
 const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
 /** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
