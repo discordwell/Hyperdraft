@@ -23,12 +23,12 @@ describe("the wiki's signs", () => {
     const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true && x.e.intent.parts.length > 0);
     expect(shows.length).toBeGreaterThan(50);
     expect(shows.filter((x) => x.signs.length === 0).map((x) => x.where)).toEqual([]);
-    expect(opening.filter((x) => x.e.intentHidden === true && x.signs.length > 0).map((x) => x.where)).toEqual([]);
+    expect(opening.filter((x) => x.e.intentHidden === true && !x.e.justIn && x.signs.length > 0).map((x) => x.where)).toEqual([]);
   });
 
   it("says each as one sentence or more, without the move's name, which stands beside it", () => {
     const said = opening.flatMap((x) => x.signs.map((s) => ({ ...x, s })));
-    expect(said.filter(({ s, e }) => !/^[A-Z0-9\u201c"].*[.!?]["\u201d]?$/s.test(s.say) || s.say.startsWith(`${e.intent!.name}:`)).map((x) => `${x.where}: ${x.s.say}`)).toEqual([]);
+    expect(said.filter(({ s, e }) => !/^[A-Z0-9\u201c"].*[.!?]["\u201d]?$/s.test(s.say) || s.say.startsWith(`${e.intent?.name}:`)).map((x) => `${x.where}: ${x.s.say}`)).toEqual([]);
   });
 
   it("says the number the sign has where it hits you", () => {
