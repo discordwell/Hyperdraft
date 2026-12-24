@@ -1,7 +1,7 @@
 /** A break-in: one door at its full size, both purses, one question. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
-import type { Beat, Move } from '../../types';
+import type { Move } from '../../types';
 import { Blow, Burst } from './Blow';
 import { Back, By, personOf, whoIs } from './Face';
 import { Suspects, Takes } from './Suspects';
@@ -11,7 +11,7 @@ import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { Doorway } from './Stretch';
-import { SAYS, sayWay, span, spanOf, isThrough } from './words';
+import { SAYS, fallsOf, sayWay, span, spanOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 import { Uses } from './Uses';
@@ -105,8 +105,6 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const did = [...table.beats].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
   const actor = did?.by_crew as string | undefined, pace = useRef({ did, k: 1 });
   if (did && pace.current.did !== did) pace.current = { did, k: part(table.beatMs, 'blow') };
-  const wrecks = (b: Beat) => run.door !== null && (b.card === run.door || !!b.targets?.includes(run.door)) && /^wreck$/.test(String(b.kind ?? b.what));
-  const falls = !did || did.kind !== 'break' ? undefined : table.beats.some(wrecks) ? 'down' : table.coming?.beats?.some(wrecks) ? 'loose' : undefined;
   const act = actor ? whoIs(board.cards[actor]?.art ?? '') ?? 'lock' : undefined; // how this one gets past a door (`Blow`)
   const passing = isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
@@ -139,7 +137,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   return (
     <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
-        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls }}>
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
         </Doorway>

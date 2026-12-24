@@ -333,3 +333,9 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
  *  next one. `walksThrough`: who goes through it shut. */
 export const isThrough = (beats: readonly Beat[], door: string | null, walksThrough: (crew: string) => boolean): boolean =>
   door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_crew as string))));
+
+/** How the door they stand at goes when the blow that breaks it wrecks it: its halves are loose from then on, and `down` with the beat that says so.
+ *  `all` are the step's beats as the rules tell them. */
+export const fallsOf = (beats: readonly Beat[], all: readonly Beat[] | undefined, door: string | null): 'loose' | 'down' | undefined => (
+  door === null || !beats.some((b) => b.kind === 'break' && b.card === door) || !all?.some((b) => b.what === 'wreck' && b.card === door) ? undefined
+    : beats.some((b) => b.kind === 'wreck' && b.targets?.includes(door)) ? 'down' : 'loose');
