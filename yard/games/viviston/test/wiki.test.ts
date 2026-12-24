@@ -811,6 +811,12 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(left(["palm:9"], ["boom"], { a0: "f1" }), "alone").toEqual([hull - 9]);
     expect(left(["palm:9", "palm:99"], ["boom", "boom"], { a0: "f1", a1: "f2" }), "the other breaks").toEqual([hull - 9]);
   },
+  // The rest of what is said of it is played in appeal.test.ts.
+  appeal: () => {
+    const t = board({ hand: ["palm"], foes: ["appeal", "picket"], crates: 1, on: { a0: "c0" }, city: 5 }), [hull, other] = t.foes.map((f) => f.hull);
+    expect(press(t, "throw:c0:f1").foes.map((f) => f.hull)).toEqual([hull, other]);
+    expect(end(t).foes.map((f) => f.hull)).toEqual([hull, other! - 5]);
+  },
   everythingInItsPlace: () => {
     // Grip enough to stay on, too little to catch.
     const windows = ["f2", "f3", "f4", "f5"], lights = numberOf("everythingInItsPlace", "lit"), palm = `palm:${(KINDS["station"]?.pull ?? 0) - 1}`, row = board({ hand: windows.map(() => palm), deck: DECK, foes: ["everythingInItsPlace", ...windows.map(() => "station")] });
