@@ -7,7 +7,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { CardFace, GameShape } from "../../../../packages/shell/src/game.ts";
+import { Card as ShellCard } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { faceSizes } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { Card, Still } from "../card.tsx";
@@ -15,6 +17,8 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { cardFace, upgradesOf } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
 const stills = vi.hoisted(() => ({ made: null as string | null, tell: new Set<() => void>() }));
@@ -50,4 +54,15 @@ it("keeps a picture by itself to its box, whose one row and column are the box's
   const box = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Still, { card: card.card, w: 64, h: 52, sign: null })));
   expect(box).toContain('src="blob:own"');
   expect(/<span class="still"[^>]* style="([^"]*)"/.exec(box)?.[1]).toContain("grid-template:100% / 100%;place-items:center;width:64px;height:52px");
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): what a finger held on a card says of its upgrades said its name
+// on each again, in letters of 7 px beside the pluses.
+it("says its pluses alone on the upgrades a finger held on a card opens, under its name in large", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  const face = cardFace(kindId("featherplug"))!, ups = upgradesOf(face, null)!, [size] = faceSizes(true, undefined);
+  const drawn = (of: CardFace, w: number, h: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ShellCard, { face: of, w, h })));
+  const name = (page: string): string => page.slice(page.indexOf("data-card-name"), page.indexOf("card-window")).replace(/^[^>]*>/, "").replace(/<[^>]*>/g, "").replace(/<.*$/, "");
+  expect(ups.map((u) => name(drawn(u, size.w, size.h)))).toEqual(["+", "++", "+++"]);
+  expect(name(drawn(ups[0]!, 151, 211))).toBe(`${face.title}+`);
 });
