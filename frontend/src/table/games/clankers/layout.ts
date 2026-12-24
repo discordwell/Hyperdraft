@@ -476,7 +476,7 @@ export function grownFor(hall: Hall, card: Card, spot: Spot): number {
 /** Where one of the two in a blow is at the contact, down to its feet, and how much larger than at home. */
 export interface Meets { x: number; y: number; grown: number }
 /** Who strikes and who stands in its way, at the contact. `shoots`: it does not go there, but out of the crowd it does, to be seen. */
-export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, Spot>, cores: Record<Who, { x: number; y: number }>, source: string, target: string, shoots: boolean): Map<string, Meets> {
+export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, Spot>, cores: Record<Who, { x: number; y: number }>, source: string, target: string, shoots: boolean, among = 0): Map<string, Meets> {
   const out = new Map<string, Meets>(), from = places.get(source), to = places.get(target), card = board.cards[source];
   if (!from || !card) return out;
   const way = board.you.robots.includes(source) ? -1 : 1, grown = grownFor(hall, card, from), wide = sizeOf(card, from).w * grown, high = sizeOf(card, from).h * grown;
@@ -491,7 +491,9 @@ export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, S
     out.set(source, grown > 1.12 ? { x: Math.max(wide / 2, Math.min(hall.w - wide / 2, x)), y: from.y + Math.max(0, Math.min(hall.phone ? 24 : 90, (low - from.y) * 0.8)), grown } : { x: from.x, y: from.y, grown });
   } else {
     const core = cores[target === board.you.core ? 'you' : 'foe'];
-    out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32), y: core.y + high * 0.12, grown });
+    // Those who strike together come round the sign from above and below, each a little farther out.
+    const ring = (among + 1) >> 1, u = hall.phone ? 0.46 : 1;
+    out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32 + ring * 30 * u), y: core.y + high * 0.12 + (among % 2 ? -1 : 1) * ring * 62 * u, grown });
   }
   return out;
 }
