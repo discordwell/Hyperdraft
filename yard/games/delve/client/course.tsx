@@ -59,6 +59,7 @@ import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx"
 import { SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
+import { enamel } from "./enamel.ts";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -942,7 +943,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
 function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; readonly field: string }) {
   const phone = useForm() === "phone";
   return (
-    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px", minHeight: 16, fontSize: phone ? 14 : READ, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", borderRadius: 4, pointerEvents: "none" }}>
+    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px", minHeight: 16, fontSize: phone ? 14 : READ, lineHeight: 1, ...enamel("iron"), pointerEvents: "none" }}>
       {props.glyph !== null && <Glyph name={props.glyph} size={12} />}
       <span data-value-of={props.field}>{props.n}</span>
     </span>
@@ -1032,6 +1033,8 @@ export const WORK_LOOK: CSSProperties = {
   justifyContent: "center",
 };
 
+/** How high Work stands at the least for the rivets it is held by: lower, they lay by its letters. */
+const BOLTED = 56;
 /** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
 const WORK_EM = 3.16;
 /**
@@ -1062,7 +1065,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
       <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} />
       <Glyph name="work" size={face.glyph} />
       WORK

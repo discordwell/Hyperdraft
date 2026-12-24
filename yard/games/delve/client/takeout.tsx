@@ -23,6 +23,7 @@ import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { SmallCard } from "./views.tsx";
+import { enamel } from "./enamel.ts";
 
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
@@ -135,7 +136,7 @@ export function Alike(props: { readonly n: number; readonly hangs?: "under" | "o
   const tag: CSSProperties = { left: "50%", transform: "translateX(-50%)", boxSizing: "border-box", height: ALIKE_H - 1 };
   const at: CSSProperties = props.hangs === "under" ? { ...tag, top: "calc(100% - 1px)", padding: "3px 9px 1px", borderRadius: "0 0 9px 9px" } : props.hangs === "over" ? { ...tag, bottom: "calc(100% - 1px)", padding: "1px 9px 3px", borderRadius: "9px 9px 0 0" } : { right: -5, bottom: "44%", padding: "1px 7px", borderRadius: 999 };
   return (
-    <span {...(props.hangs === undefined ? {} : tip)} className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, ...(props.hangs === undefined ? { pointerEvents: "none" } : {}) }}>
+    <span {...(props.hangs === undefined ? {} : tip)} className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, ...enamel("iron"), fontSize: "var(--fs-sm)", lineHeight: 1.2, ...(props.hangs === undefined ? { pointerEvents: "none" } : {}) }}>
       ×{props.n}
     </span>
   );

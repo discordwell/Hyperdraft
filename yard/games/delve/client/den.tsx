@@ -22,6 +22,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
+import { enamel } from "./enamel.ts";
 
 /** How wide his health is with the heart before it and his sleep after it, of three figures. */
 export const HEALTH_W = 72;
@@ -192,7 +193,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
           </span>
         )}
         {does !== null && (
-          <span aria-hidden="true" data-den-does={does} className="display" style={{ position: "absolute", right: 2, bottom: phone ? -5 : 2, padding: "1px 4px", borderRadius: 4, fontSize: phone ? 13 : 16, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", background: does === "wakes" ? "var(--hot)" : "var(--game-ink-coal)", color: "var(--paper)" }}>
+          <span aria-hidden="true" data-den-does={does} className="display" style={{ position: "absolute", right: 2, bottom: phone ? -5 : 2, padding: "1px 4px", fontSize: phone ? 13 : 16, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", ...enamel(does === "wakes" ? "hot" : "iron") }}>
             {DOES[does]}
           </span>
         )}

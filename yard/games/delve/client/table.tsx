@@ -346,7 +346,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // no room past Work, and there it stands right under it.
   const pileX = right - PILE_W, level = pastWork + UNDO_W <= right, past = level && pastWork + UNDO_W + 12 <= pileX, high = marks + fullCell;
   const work: Rect = level ? { x: workX, y: foot - fullCell + Math.min(Math.round((fullCell - 64) / 2), past ? Infinity : fullCell - 64 - PILE_H - 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
-  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 10, w: UNDO_W, h: 44 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
   // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
   // there, in a row under Work, or over it where UNDO is under it.
   const third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;

@@ -22,6 +22,7 @@ import type { HillPlaces } from "../hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
 import type { RoomState } from "../skin/hillmap.ts";
 import { phoneMapGeometry } from "./pages.tsx";
+import { enamel } from "../enamel.ts";
 
 type Stop = MapFacts["stops"][number];
 
@@ -73,7 +74,7 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
   // Who waits in a hard room has no room beside its sign here, so the sign is his head; the boss stands in his hall, over his.
   const glyph = props.who === undefined || s.kind === LAST_STOP ? <Glyph name={kind} size={Math.round(props.size * 0.62)} title={props.who === undefined ? props.word : `${props.who.name}, ${props.word}`} /> : <StopHead who={props.who} glyph={kind} label={`${props.who.name}, ${props.word}`} size={props.size - 6} />;
   const badge = pay !== undefined ? (
-    <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
+    <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, display: "grid", placeItems: "center", boxSizing: "border-box", ...enamel("iron") }}>
       <Glyph name={pay.glyph} size={12} />
     </span>
   ) : null;
