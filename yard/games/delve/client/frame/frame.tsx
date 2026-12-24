@@ -4,7 +4,7 @@
 // herself.tsx.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { Size } from "../../../../packages/shell/src/game.ts";
@@ -25,13 +25,14 @@ import { Cells } from "../painted.tsx";
 import { PHONE_CSS } from "../phone/css.ts";
 import { ListedRows, listedKey, type Listed } from "../phone/hand.tsx";
 import { useSpent } from "../raise.tsx";
-import type { DelveObs, FrameProps, PaidNow } from "../shape.tsx";
+import type { DelveObs, FrameProps, Model, PaidNow } from "../shape.tsx";
 import { CONTROL, DRAWER, VALUE, keepsakeArt } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
+import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { Stones } from "./corner.tsx";
@@ -275,14 +276,25 @@ function Pack(props: { readonly n: number; readonly w: number; readonly h: numbe
 /** How wide the pack is with `n` cards in it. */
 const packWidth = (n: number, phone: boolean): number => Math.min(phone ? 70 : 104, (phone ? 54 : 76) + n * (phone ? 0.7 : 1.1));
 
+/** Her keepsakes as they hang: one she has just taken hangs there from when it lands (taken.tsx), before the page has turned. Regression (filmed, 2026-12-24): it flew to the belt, was gone for 400 ms, and came with the next page. */
+function useHung(model: Model, o: DelveObs | null) {
+  const took = model.took?.relic ?? null, pace = usePace(), [landed, setLanded] = useState<string | null>(null);
+  useEffect(() => {
+    if (took === null) return setLanded(null);
+    const id = setTimeout(() => setLanded(took), TAKE.ms * pace);
+    return () => clearTimeout(id);
+  }, [took]);
+  return ((took !== null && landed === took ? model.obs : null) ?? o)?.inner.run.relics ?? [];
+}
+
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
 export function Frame({ model, send, size, here = false, depthTo = size.h }: FrameProps): ReactNode {
-  const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs;
+  const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
   const run = o.inner.run, fight = o.inner.screen.view === "encounter", tall = BELT[form], stands = phone ? tall + LIP.phone : tall + 9, n = run.deck.length, packW = packWidth(n, phone);
   const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
-  const hangs: Hangs[] = [...run.relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id), kit: true }))];
+  const hangs: Hangs[] = [...relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id), kit: true }))];
   // No box of its own: a page's things stand between its parts. The shell hides a strip on top while its first lesson stands there; this is none.
   return (
     <div data-region="run-bar" style={{ display: "contents", visibility: "visible" }}>
