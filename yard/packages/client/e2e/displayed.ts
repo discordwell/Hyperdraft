@@ -9,6 +9,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Observation } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import { HIDDEN_CHIP, intentChips } from "../src/encounter/chips.ts";
 import type { Chip } from "../src/encounter/chips.ts";
 
@@ -19,7 +20,8 @@ export type Shown = {
   readonly encounter?: {
     readonly hand: readonly number[];
     readonly enemies: readonly { readonly uid: number; readonly hp: number; readonly block: number }[];
-    readonly energy: number;
+    /** Null where it is not drawn: no card costs any and nothing in the room is bought with it. */
+    readonly energy: number | null;
     readonly drunk: number;
     readonly block: number;
     /** The heart tag's number with nothing staged (the health ending the turn takes), or null when it is not drawn. */
@@ -102,7 +104,7 @@ function readPage(page: Page): Promise<Shown> {
         enemies: all("[data-enemy-uid]")
           .filter((e) => e.querySelector("[data-enemy-hp]") !== null)
           .map((e) => ({ uid: num(e, "data-enemy-uid"), hp: num(e.querySelector("[data-enemy-hp]"), "data-enemy-hp"), block: e.querySelector("[data-enemy-block]") === null ? 0 : num(e.querySelector("[data-enemy-block]"), "data-enemy-block") })),
-        energy: num(document.querySelector("[data-energy]"), "data-energy"),
+        energy: document.querySelector("[data-energy]") === null ? null : num(document.querySelector("[data-energy]"), "data-energy"),
         // The Drunk chip stands on Augie's row only while he has drunk.
         drunk: document.querySelector("[data-drunk]") === null ? 0 : num(document.querySelector("[data-drunk]"), "data-drunk"),
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
@@ -161,7 +163,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           hand: s.hand.map((h) => h.uid),
           // Those who are not yours to hit show no health.
           enemies: s.enemies.filter((e) => e.untouchable !== true).map((e) => ({ uid: e.uid, hp: e.hp, block: e.block })),
-          energy: s.energy,
+          energy: s.playsFree === true && (s.mech?.["case"] as CaseView | undefined)?.sale?.pays !== "energy" ? null : s.energy,
           drunk: s.drunk,
           block: s.block,
           heart: s.incoming.total === 0 && s.incoming.early === undefined && s.incoming.lost <= 0 && s.incoming.unknown.length === 0 ? null : Math.max(0, s.incoming.lost),

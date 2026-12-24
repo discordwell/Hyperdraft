@@ -222,6 +222,8 @@ export type Snapshot = {
   readonly room: string | null;
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
+  /** Augie tells the run's hook over its first case (`noirStory.opening`): the run began with no black page that told it. */
+  readonly hook: boolean;
   /**
    * The seam between two acts while it plays (rule 186), or null: the boss's close, the closing cutscene, the heal, the
    * act card, the opening cutscene, then the next act's day 1.
@@ -432,6 +434,8 @@ export class Store {
   private reading: string | null = null;
   private page = 0;
   private prologue: Prologue | null = null;
+  /** The run's hook is still to be told, or is being told, in its first case (`Snapshot.hook`). */
+  private hook = false;
   private seam: Seam | null = null;
   private cutscene: Cutscene | null = null;
   private ask: DayOffAsk | null = null;
@@ -515,9 +519,10 @@ export class Store {
     const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
     const presented = this.session === null ? null : this.timeline.view();
     const shown = this.shownObs ?? obs;
+    // Rule 186: the seam stands for the cold open until its pin is followed (no fight shows before it).
+    const screen = this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.seam !== null ? "board" : this.presentedScreen) : this.appScreen;
     return {
-      // Rule 186: the seam stands for the cold open until its pin is followed (no fight shows before it).
-      screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.seam !== null ? "board" : this.presentedScreen) : this.appScreen,
+      screen,
       obs,
       shown,
       view: presented,
@@ -577,6 +582,7 @@ export class Store {
       toldPlace: this.session?.toldPlace() ?? null,
       room: this.session?.room() ?? null,
       prologue: this.prologue,
+      hook: this.hook && screen === "encounter",
       seam: this.seam,
       cutscene: this.cutscene,
       ask: this.ask,
@@ -697,6 +703,7 @@ export class Store {
   // -------------------------------------------------------------------------
   // Starting and leaving
 
+  /** `straight`: from the end of the last run, into the first case at once. */
   private begin(session: Session, beats: boolean, straight = false, start: Start | null = null): void {
     this.noneComing();
     this.nameStart(start);
@@ -719,6 +726,8 @@ export class Store {
     this.hub = { at: "office" };
     this.page = 0;
     this.prologue = null;
+    // A run that a witness opens before its first case (June Lacey's), gone on with there, has it still to come.
+    this.hook = straight || (session.mode === "run" && !beats && session.obs().screen.view !== "encounter" && session.journal.every((e) => e.caseName === null));
     this.seam = null;
     // A session opened on a finished run (a save, a frame) shows its account; the ending plays on `ending` (K7).
     this.cutscene = null;
@@ -728,7 +737,7 @@ export class Store {
     this.beatPanel = null;
     this.morning = null;
     this.wakesHere = false;
-    // The next run from the end of the last has no opening again: the case's name and the hand.
+    // The next run from the end of the last has no opening again: the hand is dealt, and Augie tells the hook over it.
     if (beats && straight) this.goesIn();
     else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
@@ -798,9 +807,20 @@ export class Store {
     this.emit();
   }
 
-  /** The run's first case is before him: its name stands over it a moment, and the hand is dealt. */
+  /** The first press in the case where the run's hook is told folds it away for good. */
+  foldHook(): void {
+    if (!this.snap.hook) return;
+    this.hook = false;
+    this.emit();
+  }
+
+  /**
+   * The run's first case is before him: its name stands over it a moment, and the hand is dealt. Where the hook is told
+   * over the case it has the name's place and moment: on a phone the two, the odd rule and the numbers had no room beside
+   * one another (2026-12-24). The name is on the receipt, on the map and in the notebook.
+   */
   private goesIn(): void {
-    this.nameTheCase();
+    if (!this.hook) this.nameTheCase();
     this.dealFirst();
   }
 
@@ -1303,6 +1323,7 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    if (this.snap.hook) this.hook = false;
     const place = this.place();
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
