@@ -137,6 +137,11 @@ export const useThing = (name: string): string => {
   return url === null ? "none" : `url("${url}")`;
 };
 
+/** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
+export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode }) {
+  return <span data-undo="" style={{ ...props.style, ["--paper-of" as string]: useThing("paper"), ["--sign" as string]: u(props.sign) }}>{props.children}</span>;
+}
+
 const CUT = "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)";
 const TORN = "polygon(0 3%,.7% 0,99.6% 1.5%,98.9% 9%,99.7% 17%,99% 27%,99.8% 38%,99.1% 47%,100% 58%,99.2% 70%,99.8% 82%,99% 90%,99.5% 98%,.4% 100%)";
 /** A strip of paper `h` px high: what is read or pressed. `end`: what stands on the ink at its left. */
