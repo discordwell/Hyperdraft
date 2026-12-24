@@ -2,7 +2,7 @@
    --water is where the sea begins there (`measure` in scene/layout.ts). A phone and a low window keep the page of the frame. */
 @media (min-width: 701px) and (min-height: 560px) {
   .t-table[data-game=depths] .t-door {
-    --u: calc(100dvh / 934); --water: clamp(150px, 22.5dvh, 260px); --panel: max(218px, min(calc(312 * var(--u)), 21vw)); --name: min(calc(168 * var(--u)), 15vw);
+    --u: min(100dvh / 934, 100vw / 1180); --water: clamp(150px, 22.5dvh, 260px); --panel: max(218px, min(calc(312 * var(--u)), 21vw)); --name: min(calc(168 * var(--u)), 15vw);
     display: block; max-width: none; min-height: 100%; padding: 0; overflow: clip;
   }
   .t-table[data-game=depths] .t-door-nav { position: absolute; z-index: 2; left: 48px; top: calc(20 * var(--u)); }
@@ -22,4 +22,10 @@
   .t-table[data-game=depths] .t-seat-deck { aspect-ratio: 1.22; border-radius: 3px; }
 
   .t-table[data-game=depths] .t-door-foot { position: absolute; left: 0; right: 0; bottom: calc(38 * var(--u)); margin: 0; padding: 0 48px; background: none; }
+}
+/* Upright and narrow: the sentence has the width to itself, and the panels begin under it. */
+@media (min-width: 701px) and (max-width: 999px) and (min-height: 560px) {
+  .t-table[data-game=depths] .t-door-head > p { max-width: calc(100vw - 96px); }
+  .t-table[data-game=depths] .t-seat { top: calc(var(--water) + .4 * var(--name) + 86px); width: max(218px, 30vw); }
+  .t-table[data-game=depths] .t-door-head > .t-door-record { top: 76px; }
 }

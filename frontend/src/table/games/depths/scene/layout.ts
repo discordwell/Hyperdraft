@@ -325,7 +325,7 @@ function openWater(sea: Sea, thin: number, near: { x: number; y: number }, long:
 
 /** Both Flagships in the open water of the door, about as large as each other: mine low, theirs under the light, and it goes by (`dp-goes-by`). */
 export function bothIn(sea: Sea, mine: number, theirs: number): { mine: Spot; theirs: Spot } {
-  for (let long = Math.min(sea.w * 0.36, 640); ; long *= 0.94) {
+  for (let long = Math.min(sea.w * 0.36, 900); ; long *= 0.94) {
     const a = openWater(sea, mine, { x: sea.w * 0.4, y: sea.h * 0.8 }, long);
     const b = openWater({ ...sea, taken: [...sea.taken, { ...a, x: a.x - a.w / 2, y: a.y - a.h / 2 }] }, theirs, { x: sea.w * 0.64, y: sea.water }, long, 0.14);
     if (b.w > a.w * 0.8 || long < 120) return { mine: a, theirs: b };
