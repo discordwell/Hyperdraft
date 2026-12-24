@@ -1,6 +1,6 @@
 // W, the wiki's key: it opens the wiki as its sign does, and on what the pointer is on, that thing's page. Held down it is
-// only a look: let go, and the page is back as it was. The shell's pages take it in glance.ts, Harrow's in
-// packages/client/src/shared/wiki/keys.ts: it takes nothing of either's stores.
+// only a look: let go, and the page is back as it was. The shell's pages take it in glance.ts, a client
+// of its own (packages/client) in its own: it takes nothing of either's stores.
 //
 // The owner's Mac, 2026-12-24: "W held down is only a glance"; "point at it and its short answer stands beside it, press it
 // (with the book open, or W while pointing) and its page opens over the map."
