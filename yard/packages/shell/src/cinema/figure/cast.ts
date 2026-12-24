@@ -30,7 +30,7 @@ import { piecesOf } from "./pieces.ts";
 import type { Among, Copy, Copying, Does } from "./copies.ts";
 import { AMONG, copier } from "./copies.ts";
 import type { IdlesBy, Turns } from "./idles.ts";
-import { TURNS, idler } from "./idles.ts";
+import { TURNS, idler, manners } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { showing } from "./shows.ts";
@@ -501,7 +501,7 @@ export function stand(figure: Figure, as: Stands): Cast {
    * by. `does`: he stands free for it, or is struck as he stands so; he goes, or goes down, and lets it go; it is the blow he sets out in, from there; or he has struck, and is out of it at once.
    */
   let waits: { readonly at: number; readonly far: number; readonly blow: Blow | null } = { at: 0, far: 0, blow: null };
-  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles);
+  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles), minds = manners();
   function readies(next: string | undefined, time: number, does: Does): void {
     const asked = next === undefined ? null : blowOf(null, next), blow = asked?.waits === undefined ? null : asked, last = waits.far === 0 ? blow : waits.blow;
     const most = time === 0 ? 1 : Math.max(0, time - waits.at) / READIES_S, to = does === "stands" && blow !== null && blow === last ? 1 : 0;
@@ -617,7 +617,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       now = swing && swing.at > 0.5 ? blow : null;
       if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
       const bent = !steps && !swing && hit > 0;
       readies(told?.ready, time, felled ? "goes" : bent ? "stands" : does);
       const stood = { blow: waits.blow, far: soft(waits.far) };
@@ -683,7 +683,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       } else if (body && (bent || (felled && waits.far > 0))) body.takes(far, stood);
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
       opens?.(felled ? soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left : 0);
-      makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && waits.far === 0 }));
+      makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && (waits.far === 0 || waits.blow?.waits?.face === undefined) }));
       behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       pictures?.follows();
