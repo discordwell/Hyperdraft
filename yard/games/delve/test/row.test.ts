@@ -122,7 +122,7 @@ describe("how the turn search grows a row (X4 ask 2)", () => {
   });
 
   // LN100 (2026-12-11, the maintainer): the turn search grows a row by insertion, so a card that changes the cards to its
-  // right (a Cairn, Read the Grain, Swing Through) is not pruned before the cards it lifts are laid.
+  // right (a Cairn, Staircase, Once More) is not pruned before the cards it lifts are laid.
   it("LN100: the search grows by laying one more card on any free block, before, between or after the cards laid, every row legal", () => {
     const v = viewOf(FREE4, 3, [inHand(1, "pick"), inHand(2, "mattock"), inHand(3, "chisel")]);
     const next = grownInto(v, [{ uid: 3, at: 1 }]);

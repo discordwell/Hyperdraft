@@ -669,15 +669,19 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
-  const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
-  const place = placeIn(enc);
-  const here = foesLaid(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place, kept);
+  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
+  const l = layoutAt(box, foes, place, kept);
+  return foes === here ? l : { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+}
+/** Who a fight's layout is made of, on a box of either form: its place and everyone who has a place in it, `here` those of them who are still in the fight. */
+export function laidIn(enc: EncounterView): { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly here: readonly LaidFoe[] } {
+  const place = placeIn(enc), here = foesLaid(enc);
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return { place, foes: here, here };
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
-  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place, kept);
-  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+  return { place, foes: [...came, ...here.filter((e) => e.uid > came.length)], here };
 }
+export const layoutAt: LayoutOf = (box, ...at) => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, ...at);
 
 /** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
 function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {

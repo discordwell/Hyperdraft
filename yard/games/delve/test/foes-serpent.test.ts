@@ -27,7 +27,7 @@ describe("Lake Serpent", () => {
     const t = asShown(f);
     expect([taken(t), health(t)]).toEqual([[40, 40, 40], 120]);
     expect(caps(t)).toEqual([2, 3, 4].map((i) => ["cap", f.uids[i], 40]));
-    expect(t.said[0]).toBe("Hammer takes 40 from Lake Serpent and no more. The coil ends there.");
+    expect(t.said[0]).toBe("Hammer+ takes 40 from Lake Serpent and no more. The coil ends there.");
   });
 
   it("has six coils, of 30 and of 40 on Hard", () => {

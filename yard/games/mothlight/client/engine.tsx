@@ -97,7 +97,7 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 /**
- * What an action is called, on its own control and by Undo ("Back to turn 3: before Play Cocoon"): what a board asks for it
+ * What an action is called, on its own control and by Undo ("Back to turn 3: before you played Cocoon"): what a board asks for it
  * stands on the board, and what End turn brings on its sign.
  */
 function named(obs: MothObs, key: string): string {

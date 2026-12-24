@@ -206,14 +206,14 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
     expect(m.ending).toBe("a4-free");
     expect(overPictures(m)[0]!.picture).toBe("scene/a4-free");
     expect(scripted.some((x) => x.id === "ending-down" && x.tags.includes(`${ENDING_TAG}:a4-down`))).toBe(true);
-    // The won page under the last picture names the ending; under a picture it draws its place alone, its words not
-    // counted under the panel (the ending's word budget).
+    // The won page comes up after the last picture; under a picture it is its place alone, its words not counted under the
+    // panel (the ending's word budget).
     const lastPage = scripted.find((x) => x.id === `ending-secret-${free.length + 1}`)!;
     for (const box of [desk(), phoneBox(844, 390)]) {
-      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-ending="a4-free"');
+      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-control="to-title"');
       const under = pageOf(f.save as GameState, box, f.tags);
       expect(under, box.form).not.toContain('data-control="to-title"');
-      expect(under, box.form).not.toContain('data-ending="a4-free"');
+      expect(under, box.form).toContain('data-region="ending-page"');
     }
   });
 

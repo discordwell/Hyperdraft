@@ -260,6 +260,24 @@ describe("a tooltip and a press, and a replay", () => {
   });
   const press = () => tips.pressed({ pointerType: "mouse", clientX: x, clientY: 10 });
 
+  // Regression (tried on the page, 2026-12-24): a card of a look at the draw pile (ui/Sort.tsx) dragged by the mouse had its words opened over the panel's line on the way.
+  it("opens nothing over a card the mouse has lifted, and again once it is let go and the mouse moves", () => {
+    tips.hover(anchor("Ollie"));
+    move();
+    press();
+    move();
+    tips.lifted(1);
+    for (let n = 0; n < 3; n++) {
+      move();
+      wait();
+      expect(open()).toBeNull();
+    }
+    press();
+    move();
+    wait();
+    expect(open()).toBe("Ollie");
+  });
+
   it("closes the open tooltip on a press and opens it again only once the mouse moves", () => {
     const work = anchor("Work");
     tips.hover(work);
@@ -424,5 +442,11 @@ describe("a held explanation taller than its window", () => {
   it("has more under its foot until it is scrolled to its end, and none where all of it shows", () => {
     const at = (scrollTop: number, scrollHeight = 537) => moreUnder({ scrollHeight, scrollTop, clientHeight: 370 });
     expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
+  });
+
+  // Regression (Delve! on a phone, 2026-12-24): a bare block's one sentence lay under the fade, 80 px of 74 with nothing below.
+  it("has none where only a marked word's reach for a finger is past its foot, and some where a line is", () => {
+    const at = (scrollHeight: number) => moreUnder({ scrollHeight, scrollTop: 0, clientHeight: 74 });
+    expect([at(80), at(74 + 17)]).toEqual([false, true]);
   });
 });

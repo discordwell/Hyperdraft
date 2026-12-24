@@ -76,7 +76,7 @@ const foeAt = (r: Read, uid: number) => {
   return at;
 };
 
-type Asker = Pick<BillPart, "name" | "art" | "god" | "fixed">;
+type Asker = Pick<BillPart, "name" | "art" | "god" | "fixed" | "foe">;
 
 function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker): void {
   switch (e.e) {
@@ -189,9 +189,14 @@ function lineInFight(state: GameState): LineState | null {
 
 /** The one blessing that takes health of her, each time she lands (mechanics/debt/blessings.ts). */
 const BLEEDS = "bloodIn" satisfies BlessingId;
-/** The part, the card or the blessing of hers a loss comes of, by its name and its picture, a blessing by its god; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
+/** The one of them, the part, the card or the blessing of hers a loss comes of, by its name and its picture, a blessing by its god; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
   if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, god: blessingDef(BLEEDS).god };
+  // His price, where she couldn't pay it in coin (mechanics/line/foes.ts `charges`).
+  if (by.src === "enemy") {
+    const him = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.uid === by.enemy) : undefined;
+    return him === undefined ? { foe: true } : { name: g.content.enemies[him.enemy]?.name ?? "He", foe: true };
+  }
   if (by.src === "relic") {
     const name = g.content.relics[by.relic]?.name;
     return name === undefined ? {} : { name, art: ART.part(by.relic) };
@@ -371,4 +376,19 @@ export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
   if (view === undefined) return null;
   const ups = upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
   return ups.map((f, i) => fixedFrom(ups[i - 1] ?? face, f));
+}
+
+/** A card by its id as no fight prints it, for the wiki's pages (game.ts `WikiParts.cardFace`). Null for an id the pack lacks. */
+export function printedFace(id: string): CardFace | null {
+  const def = game.content.cards[id as keyof typeof game.content.cards];
+  if (def === undefined) return null;
+  const costAt = (tier: number): number | null => {
+    if (def.type === "junk") return null;
+    const side = tier > 0 ? def.upgraded : def.base;
+    return side.keywords.includes("unplayable") ? null : side.cost;
+  };
+  const at = (tier: number) => ({ cost: costAt(tier), text: cardTextAt({ game, combat: null }, def, tier) });
+  const from = at(0);
+  const upgrade = def.type === "junk" || topTier(game) === 0 ? null : { from, to: at(1) };
+  return faceOf({ card: def.id, name: def.name, type: def.type, rarity: def.rarity, ...from, symbols: [], upgraded: false, tier: 0, tierMark: tierMark(game, def, 0), upgrade }, 0);
 }

@@ -81,11 +81,11 @@ describe("F3: Temper's idle line names what it lacks, not an empty right", () =>
     expect(workLines(s, `${inHand(s, "temper")[0]}@3`).some((l) => /^Temper on block 4: .*nothing/.test(l))).toBe(true);
   });
 
-  it("F3: Temper with Swing Through and Drive Home to its right says no Pick, Mattock, Sledge or Chisel is there, not that nothing is", () => {
+  it("F3: Temper with Once More and Drive Home to its right says no Pick, Mattock, Sledgehammer or Chisel is there, not that nothing is", () => {
     const s = fightOf("tor", ["temper", "swing", "drive", ...BRACES]);
     const lines = workLines(s, `${inHand(s, "temper")[0]}@0,${inHand(s, "swing")[0]}@1,${inHand(s, "drive")[0]}@2`);
     expect(lines.filter((l) => l.startsWith("Temper on block 1: nothing is to its right"))).toEqual([]);
-    expect(lines.some((l) => /^Temper on block 1:.*(Pick|Mattock|Sledge|Chisel)/.test(l))).toBe(true);
+    expect(lines.some((l) => /^Temper on block 1:.*(Pick|Mattock|Sledgehammer|Chisel)/.test(l))).toBe(true);
   });
 });
 

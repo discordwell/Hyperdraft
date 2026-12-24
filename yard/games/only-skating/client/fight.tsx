@@ -23,6 +23,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, Intent, CardFace, Deal, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
+import { asksToRead } from "../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
@@ -58,7 +59,7 @@ export { RAISED } from "./hand-moves.tsx";
 import { handCard, useHandKeys } from "./hand-keys.ts";
 import { Chipper, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, noLanding } from "./board-sign.tsx";
-import { costsOf, leftsOf } from "./costs.ts";
+import { costsOf, leftsOf, struckBy } from "./costs.ts";
 import { OverHim, overWide, rowsApart } from "./does.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
 import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook } from "./land.tsx";
@@ -68,7 +69,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
-import { OwesMark, PartPops } from "./pops.tsx";
+import { OwesMark, PartPops, popsAt } from "./pops.tsx";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
@@ -87,14 +88,14 @@ import { KIND_NAME, NextIn, asksFirst, landingAt, landings, nextAt, offSign, out
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
-import { CarriedSays, TakesRing, cardMatters, landingMatters, marksOf, styleLies } from "./takes.tsx";
+import { CarriedSays, TakesRing, cardMatters, landingMatters, marksOf, sizeOver, styleLies } from "./takes.tsx";
 import { scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, Owes, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { costWith, doesNothing, endThen, landsWith, ridden, useWould } from "./would.ts";
+import { costWith, doesNothing, endThen, landsWith, ridden, useOnEach, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -624,15 +625,18 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
  * played on). What each end costs her stands as costs.ts has it, and what it does to them on their bars (`lefts`); `lost`
  * and `stops`: whose turn riding takes (`stopsOf`). `theirs`: their turn plays out, and none of it is to be had.
  */
-export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null }) {
+export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; readonly each?: ReadonlyMap<string, Would> }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
   const costs = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf(trick?.sign.marks ?? []));
+  const them = enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })), { lost, stops } = stopsOf(at.theirs ? null : turn, costs.blows);
   return {
     asked,
     costs,
-    lefts: leftsOf(at.theirs ? null : turn, would, asked, enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }))),
-    ...stopsOf(at.theirs ? null : turn, costs.blows),
+    lefts: leftsOf(at.theirs ? null : turn, would, asked, them, at.each),
+    // Whoever the card looked at puts down does nothing any more either.
+    lost: would === null ? lost : new Set([...lost, ...them.filter((f) => struckBy(would, f)?.falls === true).map((f) => f.uid)]),
+    stops,
     thing: trick === null ? null : (rowOf(trick.key)?.thing ?? null),
   };
 }
@@ -666,10 +670,12 @@ export function Fight(props: Props) {
   // The card she looks at: the one carried, the one under the pointer, or the one picked up.
   const looksAt = dragged ?? on.looked ?? m.aim;
   // Over the Wood Chipper nothing of it is played.
-  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, dragged === null ? (overFoe === null ? null : DROP.foe(overFoe)) : over);
+  /** Whom the card held is over: a drag over him, or the pointer on him with one picked up. */
+  const onWhom = dragged !== null ? over : overFoe === null ? null : DROP.foe(overFoe);
+  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, onWhom), onEach = useOnEach(m, dragged ?? m.aim);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
-  const deal = useStore().deal();
+  const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
   const o = pageObs(m);
   const enc = encounterOf(o);
   const trick = mechOf(o)?.line.spot.trick ?? null;
@@ -696,7 +702,7 @@ export function Fight(props: Props) {
   const skate = skateEnd(o.turn);
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
   const aim = m.aim;
-  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe });
+  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
   const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
@@ -709,7 +715,7 @@ export function Fight(props: Props) {
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
   // What is held, and where it goes from each place: the places that take it are marked, and the one it is over shines.
   const heldTo: HeldTo = (target) => (lineHeld ? lineGoes(lands, target) : heldUid === null ? null : cardGoes(heldFor, feedOf(m.legal, heldUid) !== null, target));
-  const mark = marksOf(heldTo, lineHeld || dragged !== null ? over : asksStage ? DROP.stage : overFoe === null ? null : DROP.foe(overFoe), (place) => (lineHeld ? landingMatters(landingAt(lands, place)!) : would !== null && cardMatters(would.now, would.then)));
+  const mark = marksOf(heldTo, lineHeld ? over : dragged === null && asksStage ? DROP.stage : onWhom, (place) => (lineHeld ? landingMatters(landingAt(lands, place)!) : cardMatters(onEach.get(place) ?? would)));
   // A card held that plays with no foe can go anywhere on the stage, and the stage says so while it is held.
   const stageLit = playAt(heldFor, DROP.stage) !== null;
   const onHer = mark(DROP.stage);
@@ -787,7 +793,8 @@ export function Fight(props: Props) {
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
-  const fresh = mech !== null && nothingDone(enc, mech.line, held);
+  // Her lesson may ask for it to be read with a line up.
+  const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   const nextIn = nextAt(box.size.w, l.foes, mech?.line ?? null, fresh && trick !== null ? saidOn(trick, box, l).end : undefined);
   const styles = inPlayRect(l, box, false, trick === null ? 0 : fresh ? saidOn(trick, box, l).foot : signFoot(box));
   const words = saidUnder(styles, held.inPlay.length, saidRect(l, box).h);
@@ -873,7 +880,7 @@ export function Fight(props: Props) {
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
+      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, l.stage.y)} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
@@ -1002,13 +1009,14 @@ export function Fight(props: Props) {
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : shows(h).drawn;
         }}
+        sizeAt={sizeOver(onEach)}
         draw={(face, w, h) => {
           const p = lies.row.spots[0];
           const own = p === undefined ? { w, h } : { w: laidW(p), h: SLOT_MOST.h };
           return (
             <Carried w={w} h={h} own={own}>
               <HandFace face={face} w={own.w} h={own.h} kindWord={false} upright counts={mech?.line.worn[String(inTheAir())]} />
-              {dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={onHer?.strong === true} phone={false} />}
+              {dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={(mark(over ?? "") ?? onHer)?.strong === true} phone={false} large={(drags.get()?.w ?? w) / w} />}
             </Carried>
           );
         }}

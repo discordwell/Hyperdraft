@@ -12,6 +12,7 @@ import type { KeptPlan, PastVideo } from "../shape.tsx";
 import type { Listed } from "./parts.tsx";
 import { listedWords } from "./parts.tsx";
 import { TAP } from "./rect.tsx";
+import type { PlanGeometry } from "../plan-lies.ts";
 
 /** Words in the order first met, each with how many times: "Fight ×5, Shop, Rest". */
 export function tally(words: readonly string[]): string {
@@ -56,12 +57,12 @@ export function pastPlanRows(plan: KeptPlan, result: PastVideo["result"], last: 
 export const PLAN_READ = "What became of each room.";
 
 /** A past plan on a phone: the desk's picture (history.tsx `PastPlan`), its rooms taking no press; a tap lists them all. */
-export function PhonePastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly w: number; readonly h: number; readonly game?: Game; readonly title: string }) {
+export function PhonePastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly geometry: PlanGeometry; readonly game?: Game; readonly title: string }) {
   const tip = useTip(listedWords({ title: props.title, line: PLAN_READ }, pastPlanRows(props.plan, props.result, props.last), `plan-${props.plan.act}`), { acts: false });
   return (
-    <div {...tip} role="img" aria-label={props.title} data-past-plan-read={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
+    <div {...tip} role="img" aria-label={props.title} data-past-plan-read={props.plan.act} style={{ position: "relative", width: props.geometry.paper.w, height: props.geometry.paper.h, flex: "none" }}>
       <div style={{ pointerEvents: "none" }}>
-        <PastPlan plan={props.plan} result={props.result} last={props.last} w={props.w} h={props.h} {...(props.game === undefined ? {} : { game: props.game })} />
+        <PastPlan whole plan={props.plan} result={props.result} last={props.last} geometry={props.geometry} {...(props.game === undefined ? {} : { game: props.game })} />
       </div>
     </div>
   );

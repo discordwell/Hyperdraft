@@ -337,7 +337,7 @@ function subjectCard(has: Sym | "drink"): string {
  */
 /** Words that make a sentence of a flag's meaning: forms of be and have, and the common verbs a meaning says. */
 const VERBS: ReadonlySet<string> = new Set(
-  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
+  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit shut shuts gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
 );
 
 /**

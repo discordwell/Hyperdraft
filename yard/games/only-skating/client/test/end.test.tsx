@@ -6,8 +6,9 @@ import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { bestOf, heldWords, leftOf, runSaid } from "../counted.ts";
-import { markBurns, leftWords } from "../end.tsx";
+import { leftWords } from "../end.tsx";
 import { engine } from "../engine.tsx";
+import { markBurns } from "../over.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
 const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
@@ -73,7 +74,7 @@ describe("what beat her", () => {
   });
 });
 
-describe("the picture a won run keeps", () => {
+describe("the last picture of a won run", () => {
   it("has the gods' mark burning over the plain ending until he has seen the other, whatever else this browser kept", () => {
     expect(markBurns("a4-down", ["hard", "down"])).toBe(true);
     expect(markBurns("a4-down", ["hard", "free"])).toBe(false);
