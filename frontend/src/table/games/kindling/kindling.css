@@ -183,6 +183,7 @@
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
 .kin-being:is([data-can=spot], [data-held]) .kin-cut, .kin-spot[data-glows] .kin-cut { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }
+.kin-spot:not([data-front]) .kin-being[data-can=spot] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(5 * var(--u)) #ffe48a) drop-shadow(0 0 calc(12 * var(--u)) #ffd257); } /* so small and pale a one stood hardly out from those that are not meant */
 .kin-being[data-aimed] .kin-cut, .kin-spot[data-glows=on] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
 .kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; }
 .kin-being[data-asleep] .kin-cut { filter: brightness(.72) saturate(.7); }
@@ -217,7 +218,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
 .kin-will[data-way=up] { color: #2f6b3c; }
-.kin-will[data-last] { font-size: calc(var(--s) * .62); background: #221c32; color: #fbf1d9; }
+.kin-will[data-last] { font-size: calc(var(--s) * .5); padding: .14em .16em; background: #221c32; color: #fbf1d9; }
+.kin-will svg { display: block; width: 1em; height: 1em; }
 .kin-will[data-went] { animation: t-goes-in .2s ease-in both; }
 .kin-at[data-came] .kin-num > b { animation: t-counts .22s; }
 .kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }

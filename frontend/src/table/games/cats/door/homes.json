@@ -1,0 +1,8 @@
+{
+  "Couch Empire": {"head": "karen", "couch": ["mittens", "crumpet", "duchess"], "back": ["whiskers"], "shelf": ["burglar"], "sun": ["primadonna", "bartholomew"], "bowl": ["snuggles"]},
+  "Naptime Tyrants": {"head": "reginald", "couch": ["doctor", "toby"], "back": ["knives"], "shelf": ["whiskers"], "sun": ["tabitha", "loafington", "pomf"], "bowl": ["biscuit"]},
+  "Snack Rush": {"head": "mayhem3", "couch": ["kevin", "delilah"], "back": ["eclipse"], "shelf": ["mayhem"], "sun": ["pomf"], "bowl": ["cinnamon", "dinners", "snuggles"]},
+  "Shadow Cats": {"head": "gary", "couch": ["shadowloaf", "twin", "eclipse"], "back": ["burglar"], "shelf": ["pancake"], "sun": ["phantom"], "bowl": ["dinners", "whispertoes"]},
+  "Greg's Diary": {"head": "greg", "couch": ["pillow", "garyjunior"], "back": ["inkblot"], "shelf": ["tufts"], "sun": ["loafington", "knives"], "bowl": ["cinnamon", "kevin"]},
+  "Naptime Denial": {"head": "zoomies", "couch": ["stranger", "eclipse", "landlord"], "back": ["mayhem"], "shelf": ["hairball"], "sun": ["earl"], "bowl": ["dinners", "kevin"]}
+}
