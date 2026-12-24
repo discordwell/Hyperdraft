@@ -7,7 +7,7 @@
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { fullHull, NEVER } from "./types.ts";
+import { fullHull, GUARDED } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -347,7 +347,7 @@ export class Fight implements C {
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pull !== undefined) p = d.on.pull(this, a, d.n, p, f);
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
     const k = this.kind(f);
-    if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, 10 * NEVER);
+    if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
   }
   caught(f: SeenFoe): boolean {

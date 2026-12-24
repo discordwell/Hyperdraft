@@ -1433,7 +1433,7 @@ test("where one hand can hold another or take over from it, both places are lit 
 
 test("a hand that can grab a bare rib takes it anywhere in its column, over her back or on her belly", async () => {
   // A player (2026-12-22) let go of Thick Skin over a rib twice: "There is nothing to hold here."
-  const s = board({ hand: ["thickSkin", "palm"], foes: ["cutter"], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
+  const s = board({ hand: ["thickSkin", "palm"], foes: [{ kind: "cutter", /* it can only grab a bay that something is aimed at */ acts: [0, 1, 2, 4].map((rib) => ({ t: "shot", n: 5, rib })) }], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
   await lies(stage, s);
   for (const r of [0, 1, 2, 4]) for (const at of [seen.frontOf(r), seen.rib(r), { x: seen.rib(r).x + 20, y: (seen.frontOf(r).y + seen.rib(r).y) / 2 }]) {
     done = [];

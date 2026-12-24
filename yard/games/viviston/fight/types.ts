@@ -148,6 +148,8 @@ export type Foe = {
 /** `was`: its largest since it opened. `by`: who made it, a foe's id or a hand's. */
 /** From here on a pull is no number, but says that no grip catches that ship. */
 export const NEVER = 90;
+/** The pull of a ship that another one guards (`guards`): out of reach of any grip there is, for as long as that lasts. */
+export const GUARDED = 10 * NEVER;
 
 export type Wound = { n: number; was: number; by: string | null; /** The kind of ship that opened it: what it bleeds is that one's doing, also once it is broken. */ of?: string };
 
