@@ -312,17 +312,26 @@ const ORDERS2: Orders = {
   // His bite isn't the turn the other one hits hardest on.
   "a2-gravy": [BIB_FIRST],
   "a2-trench": [BIB_FIRST],
-  // Turn and turn about, from the second turn: one lashes out while the other passes it on. So everywhere two or three of
-  // them have a hard move each: on Hard two at once would be 40 to 70 in a turn, more than a middling deck of this act can answer.
+  // Turn and turn about, from the second turn: one lashes out while the other passes it on.
   "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
+};
+/**
+ * The same on Hard, where every move after a man's first is a hard one (level.ts `later`). Of whole runs' fights 16 in 37 were
+ * over in two or three turns (2026-12-24), so the hardest move of a room is made on her second turn, by as many of them as
+ * come to 50 together with nobody felled: more than that a middling deck of this act can't answer, though it sees it come.
+ */
+const HARD_ORDERS2: Orders = {
+  // He bites while the other still has his light one to make (40 and 9, 40 and 8).
+  "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
+  "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
+  // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
-  "a2-fees": [[], does("privateer", "Impound")],
-  "a2-seal": [[], does("front_trooper", "Snatch the Bag")],
-  "a2-bigger": [[], [], does("front_trooper", "Snatch the Bag")],
   "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
+  // Both at once, 44, and then not again while his Fee counts twice (mechanics/line/spots2.ts).
+  "a2-bigger": [[], does("front_trooper", "Snatch the Bag", "Bayonet", "Snatch the Bag", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Bayonet", "Snatch the Bag", "Snatch the Bag")],
 };
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2);
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2);
 }
