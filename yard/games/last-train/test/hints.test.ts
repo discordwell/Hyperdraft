@@ -44,6 +44,7 @@ function movesOf(f: FoeRow, start: number): readonly (readonly Move[])[] {
 }
 const all = (ms: readonly Move[]): readonly Does[] => ms.flatMap((m) => m.does);
 const dealt = (ms: readonly Move[]): number => all(ms).reduce((n, d) => n + ("hit" in d ? d.hit * (d.times ?? 1) : 0), 0);
+const inAll = (f: FoeRow): number => movesOf(f, 0).map(dealt).reduce((a, n) => a + n);
 const word = (ev: string) => (d: Does): boolean => "train" in d && d.train === ev;
 const onCar = (car: string) => (d: Does): boolean => "hit" in d && d.car === `car:${car}`;
 /** The turns on which any foe of a kind does this. */
@@ -98,7 +99,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   "cow_tipper: he tips two turns after climbing on": (r) => movesOf(r.cow_tipper, 0).every((m, i) => !all(m).some(word("board:middle")) || i + 2 >= TURNS.length || all(movesOf(r.cow_tipper, 0)[i + 2]!).some(word("tip"))),
   "notice_imp: he bills, and climbs on once": (r) => r.notice_imp.cycle.some((m) => m.does.some(word("bill"))) && !r.notice_imp.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board"))),
   "gandy_dancer: every third turn each makes both stronger": (r) => r.gandy_dancer.cycle.length === 3 && r.gandy_dancer.cycle.filter((m) => m.does.some((d) => "everyFoe" in d)).length === 1,
-  "rodeo_clown: they stand in the way, and the rider does the damage": (r) => r.rodeo_clown.data.inWay === true && r.bronc_rider.data.inWay !== true && Math.min(...movesOf(r.bronc_rider, 0).map(dealt)) > 2 * Math.max(...movesOf(r.rodeo_clown, 0).map(dealt)),
+  "rodeo_clown: they stand in the way, and the rider does the damage": (r) => r.rodeo_clown.data.inWay === true && r.bronc_rider.data.inWay !== true && inAll(r.bronc_rider) > 2 * starts("rodeo_clown").length * inAll(r.rodeo_clown),
   "ramrod: he hits both ends at once, and calls a Fence Rider every third turn": (r) => when("ramrod", onCar("front")).join() === when("ramrod", onCar("rear")).join() && when("ramrod", word("call")).join() === "3,6" && r.ramrod.data.calls!.hp < r.fence_rider.hp,
   "milk_train: very hard every third turn, light between": (r) => Math.min(dealt(movesOf(r.milk_train, 0)[2]!), dealt(movesOf(r.milk_train, 0)[5]!)) > 3 * dealt(movesOf(r.milk_train, 0)[1]!),
   "hook_car: it takes the back carriage every other turn, and has little health": (r) => when("hook_car", word("hook:rear")).join() === "1,3,5,7" && r.hook_car.hp < r.hangman.hp / 2,
