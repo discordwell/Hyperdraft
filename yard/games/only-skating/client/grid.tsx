@@ -437,7 +437,7 @@ export function ZineMap(props: ZineMapProps) {
         {start !== null &&
           [...next].map((id) => {
             const q = geo.at(id);
-            return <line key={`start>${id}`} data-start-road={id} x1={start.x} y1={start.y} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />;
+            return <line key={`start>${id}`} data-start-road={id} x1={start.x} y1={start.y + geo.stop * FEET - geo.figure.tall} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={5.5 * unit} strokeDasharray={`${0.1 * unit} ${9.5 * unit}`} strokeLinecap="round" />;
           })}
         {map.paths.map(([a, b]) => {
           const p = geo.at(a);
@@ -636,7 +636,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 }
 
 /** How far under an act's first stops she stands as its page opens, in stops. */
-const BEFORE_FIRST = 1.75;
+const BEFORE_FIRST = 1.95;
 
 /** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
 function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
