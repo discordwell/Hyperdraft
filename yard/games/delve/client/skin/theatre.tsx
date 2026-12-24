@@ -183,6 +183,8 @@ export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly hi
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  /** The rock as it was open for the choice before this one: it stands so until her blow opens it anew. */
+  const before = useRef<Rock | null>(null);
   latest.current = props;
   const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
@@ -201,7 +203,8 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
+      const open = !p.lively || scene.open(performance.now());
+      behind(paint(null), open || before.current === null ? p.won : { ...p.won, rock: before.current }, p.room, open || before.current !== null);
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
     const { lively, won: { breaks } } = latest.current;
@@ -225,11 +228,14 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
       stage.current = null;
     };
   }, [home, face, hole, wide, rows, form]);
-  const offered = useRef(props.offers), { out, breaks } = props.won;
+  const offered = useRef(props.offers), { out, breaks, rock: cut } = props.won, stood = useRef(cut);
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
-    offered.current = props.offers;
+    if (props.offers !== offered.current && props.lively && breaks !== null) {
+      before.current = stood.current;
+      s?.scene.breaks(performance.now(), breaks.next);
+    }
+    [offered.current, stood.current] = [props.offers, cut];
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);

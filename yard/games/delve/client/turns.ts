@@ -26,6 +26,8 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   if (OVER.test(from) || OVER.test(to)) return undefined;
   // Regression (a run filmed, 2026-12-23): a list opened over its page and shut in one frame, two thirds of the page at once.
   if (isOpened(from) !== isOpened(to) && from.replace(`:${OPENED}`, "") === to.replace(`:${OPENED}`, "")) return { ms: TURN_MS.over };
+  // A second choice stands in the same room: she and the rock stay, and her blow opens it on the next (skin/theatre.tsx `WonRoom`; as asked, 2026-12-24).
+  if (from.startsWith("reward") && to.startsWith("reward")) return { ms: 0 };
   if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
   if (HOME.has(from) && to !== "ending") return { ms: 480 };
   if (from === "run" || walksOn(from, to)) return { ms: TURN_IN };
