@@ -53,6 +53,11 @@ describe('where a lesson stands', () => {
     const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
     expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
   });
+  it('says a line that speaks of another card only while that can be played too', () => {
+    const told: Lesson = { ...LESSON, steps: [{ say: 'Save the bell and end your turn.', do: { kind: 'end_turn' }, beside: { kind: 'play', card: 'Bell' } }] };
+    expect(follow(told, [deal], [RING, END])).toMatchObject({ say: 'Save the bell and end your turn.', moves: [END] });
+    expect(follow(told, [deal], [{ ...RING, why_not: 'Not now' }, END]).say).toBe('Not this turn.');
+  });
   // SCP waits for the first lie: whoever breaks in and finds a monster has done what it says, though it goes on saying it.
   it('waits for what comes of a move, and does not end meanwhile', () => {
     const waits: Lesson = { ...LESSON, steps: [{ say: 'Break in again.', do: { kind: 'run', came: 'lie' }, else: [{ say: 'Break the door.', do: { kind: 'break' } }] }, LESSON.steps[1]] };
@@ -179,6 +184,13 @@ describe('the door', () => {
     await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
     expect(opened()).toEqual([{ game: 'small', level: 'regular', seed: 31 }]);
     expect([lastPicked('small'), leftMatches().small.id]).toEqual([mine, 'm9']);
+  });
+
+  it('deals the tutorial with decks of its own, if it names two', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, decks: ['c', 'a'] } } as typeof small);
+    at('/draft/small');
+    await press('Tutorial');
+    await waitFor(() => expect(opened()).toEqual([{ game: 'small', level: 'regular', seed: 31, deck: 'c', foe_deck: 'a' }]));
   });
 
   it('begins a tutorial where the moves made before it have led', async () => { // Clankers' began at the opening hand, which was kept already (2026-12-23)

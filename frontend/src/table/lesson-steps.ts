@@ -35,6 +35,8 @@ export interface Told {
   do: Act;
   /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
   if?: Readonly<Partial<Record<string, string | number | boolean>>>;
+  /** Said only while this can be done too, though it is not what the line asks for: a spell that is worth keeping. */
+  beside?: Act;
 }
 export interface LessonStep extends Told {
   /** What does as well, though nothing points to it. */
@@ -116,7 +118,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };
   const { board } = shown[shown.length - 1], open = moves.filter(can);
-  const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board))
+  const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board) && (!t.beside || open.some((m) => meets(t.beside!, m, [board]))))
     .map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of

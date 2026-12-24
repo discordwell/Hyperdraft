@@ -105,7 +105,8 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
     """What the lesson says at step ``at`` on this board, and the moves it means by it: none when it says ``later``."""
     want = lesson["steps"][at]
     return next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
-                 if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
+                 if true(one, board) and ("beside" not in one or any(meets(one["beside"], m, [board]) for m in open_moves))
+                 and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
 
 
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0]) -> Optional[str]:
