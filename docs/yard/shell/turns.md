@@ -46,9 +46,10 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
 - Until it is seen nothing on it moves, plays or sounds, and no press does anything. `data-waits` stands on `<html>` meanwhile.
 - **The title before the script fills his button.** A press there waits longest: for the script, and then for the page it leads to.
   The button is pale, a first piece of it bright, and it grows bright from left to right as the files come
-  (`src/ui/press-fill.ts`), whatever the game draws it as, and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line stays. The pale
-  part lets 40 hundredths of the ground behind it through. Where that is black and the button's words are dark, give the button's
-  parent a paler one: `div:has(> [data-press-fills]) { background: … }`.
+  (`src/ui/press-fill.ts`), whatever the game draws it as. The other buttons go to half their strength, so that it is the lit one
+  of its row, and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line
+  stays. The pale part lets 40 hundredths of the ground behind it through. Where that is black and the button's words are dark,
+  give the button's parent a paler one: `div:has(> [data-press-fills]) { background: … }`.
 - That title is no picture. It stays as it is over the page that comes, in a `<body>` of its own after the page's, until that page
   is whole; then it gives way as any page does. So a rule that begins with `body` or `html` reaches both, one that asks what stands
   on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well. A title that
