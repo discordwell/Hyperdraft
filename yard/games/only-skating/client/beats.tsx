@@ -34,7 +34,7 @@
 
 import type { Game, GameEvent, HowDone, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import { cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { READ_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../packages/shell/src/stage/beats.ts";
@@ -56,7 +56,7 @@ import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
-import { comesBy, fallsFor, risesFor } from "./bodies.ts";
+import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -369,6 +369,14 @@ function fellLast(uid: number, cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
   const hit = list.slice(0, i).findLast((x) => !isBlock(x) && isFoeHit(x) && x.target.uid === uid);
   return hit !== undefined && !isBlock(hit) && felled(uid, { ...cue, event: hit }, at, 0).some((b) => b.beat === "pace" && b.rate === SLOWS);
+}
+
+/** How one that flees goes, where it does not run off the edge: a paid Bailiff walks, and one that came out of the ground goes back into it (2026-12-23: a Crawler whose hole caved in ran off backwards, through the one beside it). */
+function outBy(e: Of<"defeated">, cue: EventCue, at: At): { readonly by?: OwnMove } {
+  if (e.how !== "fled") return {};
+  if (paidOff(e.enemy as number, placeOf(cue).list)) return { by: { pose: LEAVES, ms: PAID.ms, waits: PAID.waits, behind: true } };
+  const own = at.level === "off" ? null : fleesBy(foeAt(at, FIG.foe(e.enemy)) ?? "");
+  return own === null ? {} : { by: { ...own, dark: true } };
 }
 
 /** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
@@ -1090,7 +1098,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...(e.how === "fled" && paidOff(e.enemy as number, placeOf(cue).list) ? { by: { pose: LEAVES, ms: PAID.ms, waits: PAID.waits, behind: true } } : {}) }, ...(e.how === "fled" ? trickStands(cue, at) : [])];
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? trickStands(cue, at) : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":

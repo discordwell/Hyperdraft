@@ -193,7 +193,7 @@ describe("the bodies out of files", () => {
   });
 
   it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
-    const { falls, goes, comes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
+    const { falls, goes, comes, flees } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
     const stood = (swells?: number): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES, ...(swells === undefined ? {} : { swells }) }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
     // On the way home from the bite that calls, and for a moment there, its head is up and its mouth open; from any other it goes on all its feet.
     const [calls, bites] = ["order", "bite"].map((by) => {
@@ -213,6 +213,12 @@ describe("the bodies out of files", () => {
     expect(out[0]!.size).toBeLessThan(0.6);
     expect(out[1]!.crown).toBeGreaterThan(out[2]!.crown);
     expect([out[2]!.z, out[2]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
+    // And the way it came it goes, down in it at the last.
+    expect(cast.plays!(flees.pose)).toBe("goes");
+    const goesIn = [0, 0.5, 1].map((of) => (cast.animate(7, 0, 0, { name: flees.pose, at: of } as never, told), settle(cast.root), { z: cast.root.position.z, y: cast.root.position.y, size: cast.root.scale.x }));
+    expect([goesIn[0]!.z, goesIn[0]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
+    expect(goesIn[2]!.z).toBeLessThan(-0.5);
+    expect(goesIn[2]!.y).toBeLessThan(goesIn[0]!.y - 0.2);
     // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
     const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
       one!.animate(0, 0, 0, null, told);
@@ -318,6 +324,35 @@ describe("the bodies out of files", () => {
     expect(tuft()).toBeLessThan(0.25);
     for (const ms of [0, 100, 200, 300, 480, 2000]) cast.animate(2 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
     expect(topOfHim()).toBeLessThan(0.6);
+  });
+
+  // Regression (2026-12-23): in his kick he laid both boards through his own neck and hood, as the Bailiff does his pole past his; and all the way home from her his cloak's front stood up before him, black inside.
+  it("keeps the Mummer's boards out of his hood in every blow of his, and his cloak down before him as he goes home", async () => {
+    const { falls, goes, strikes } = BODIES.mummer, figure = await read("mummer"), told = { struck: null, walked: null };
+    const stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+    /** Twenty points from a joint to the end its file gives it. */
+    const along = (cast: Cast, name: string): readonly Vector3[] => {
+      const bone = cast.root.getObjectByName(name)!, tip = new Vector3(...(bone.userData as { tip: [number, number, number] }).tip), rest = figure.scene.getObjectByName(name)!.getWorldQuaternion(new Quaternion()).invert();
+      const from = bone.getWorldPosition(new Vector3()), to = bone.localToWorld(tip.applyQuaternion(rest));
+      return Array.from({ length: 20 }, (_, i) => from.clone().lerp(to, i / 19));
+    };
+    for (const using of Object.keys(strikes)) {
+      const cast = stood();
+      for (let at = 0; at <= 1.001; at += 0.1) {
+        cast.animate(1, 0, 0, null, { ...told, swing: { at, left: 1, by: "blow", with: using, held: 0, went: 0, gone: 0 } });
+        settle(cast.root);
+        const hood = along(cast, "crown");
+        for (const board of ["weapon", "second"]) expect(Math.min(...along(cast, board).flatMap((p) => hood.map((h) => h.distanceTo(p)))), `${using} ${at.toFixed(1)} ${board}`).toBeGreaterThan(0.05);
+      }
+    }
+    const cast = stood();
+    for (let ms = 0; ms <= 450; ms += 10) {
+      cast.root.position.x = (2.3 * ms) / 450;
+      cast.animate(1 + ms / 1000, 0, 0, null, { ...told, steps: { at: (ms / 450) * 4, of: 4, way: 1 } });
+      settle(cast.root);
+      const down = ["skirt1", "skirt-1"].map((name) => along(cast, name)).map((strip) => strip[0]!.y - strip.at(-1)!.y);
+      expect(Math.max(...down), `home ${ms}`).toBeGreaterThan(0.16);
+    }
   });
 
   it("has one Mummer at a time do her trick after her, back as he stood soon after, and none of it once he is struck or where nothing moves", async () => {

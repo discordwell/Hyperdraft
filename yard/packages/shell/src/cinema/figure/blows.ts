@@ -224,6 +224,13 @@ export const BLOWS = {
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
     ends: "foot", frees: true,
   },
+  /** The same with both hands on what he carries, held up before him out of the way of his leg: a thing too broad to lie on a shoulder. */
+  boot: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 46 }, trunk: { bent: 4, turned: -6 }, head: { faces: 24, down: 4 }, front: foot(0.04, 8, 0.13), back: foot(-0.07), hand: hand(14, 0.72), holds: 66, other: hand(-20, 0.7) },
+    lands: { hips: { ahead: 0.1, down: 0.04, faces: 30 }, trunk: { bent: -13, turned: 6 }, head: { faces: 18, down: 10 }, front: foot(0.5, -54, 0.27), back: foot(0), hand: hand(34, 0.82), holds: 82, other: hand(0, 0.8) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, holds: 4 },
+    ends: "foot", jaws: { drawn: 0, lands: 34 },
+  },
   /** The same by one too heavy to lean back from it: low, all of him upright over the leg he stands on. */
   stomp: {
     drawn: { hips: { ahead: -0.04, down: 0.03, faces: 48 }, trunk: { bent: 6, turned: -10 }, head: { faces: 26, down: 6 }, front: foot(0.06, 8, 0.15), back: foot(-0.08), hand: hand(-30, 0.95), holds: -10, other: hand(-50, 0.85, 0.06) },

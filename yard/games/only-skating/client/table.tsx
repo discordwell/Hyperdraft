@@ -81,6 +81,8 @@ export const SLOT_MOST = { w: 172, h: 200 } as const;
 export const HAND_TALLEST = 222;
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
+/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
+const ASKS_ROOM = 20;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
@@ -327,8 +329,29 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
-/** How far a foe in a crowd steps after his health: all the way, three men stood before the Pay Wagon's wheels and the Bailiff behind it on them. */
-const FOLLOWS = 0.7;
+/** How far foes step after their healths, and, where more than four stand, how much of the narrower of two may come before the other by it. */
+const FOLLOWS = 0.7, BEFORE = 0.4;
+/** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
+const ROUNDED = 2;
+/**
+ * Where foes standing at `row` stand once they have stepped towards `mids`, all by one share of their way: none comes
+ * before another by it, or in a crowd by more than `BEFORE` of the narrower's drawing (`left` and `right` of his feet), and
+ * none leaves a page `w` wide. Pure.
+ */
+function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], w: number): number[] {
+  let share: number = FOLLOWS;
+  /** No more of the way than takes `now` by `by` down to `least`. */
+  const no = (now: number, by: number, least: number): void => {
+    if (by > 0) share = Math.min(share, Math.max(0, (now - least) / by));
+  };
+  row.forEach((x, i) => {
+    no(w - x - right[i]!, mids[i]! - x, 0);
+    if (i === 0) return;
+    const before = i - 1, gap = x - row[before]!, narrower = Math.min(left[i]! + right[i]!, left[before]! + right[before]!);
+    no(gap, gap - (mids[i]! - mids[before]!), right[before]! + left[i]! + (row.length > 4 ? -BEFORE * narrower : ROUNDED));
+  });
+  return row.map((x, i) => x + (mids[i]! - x) * share);
+}
 
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
 const PERCH_AT = { w: 1440, h: 900 } as const;
@@ -337,7 +360,7 @@ const PERCH_AT = { w: 1440, h: 900 } as const;
  * A fight's geometry at a window size: the stage, its contacts and plates' row, the one share every figure is drawn at,
  * each foe's room and reach, and the rooms shared out on the floor (`lefts0`). Pure.
  */
-function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
+function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart" | "asks">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
   const set: SetLevels = SET[place];
   const { w: W, h: H } = size;
   const bandTop = H - BAND_H;
@@ -387,7 +410,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
+  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM - (foes[i]!.asks === true ? ASKS_ROOM : 0)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
   const k = Math.min(fitsH, fitsPerched(), Math.max(least, Math.min(1, fitsW)));
@@ -448,10 +471,10 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
-  // foe on the floor steps most of the way after his own (`FOLLOWS`).
+  // foe on the floor steps after his own (`stepped`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
-  const feetX = rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : x + (mids[i]! - x) * FOLLOWS));
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), reach, widths.map((wide, i) => wide - reach[i]!), W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;

@@ -37,7 +37,7 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
     for (const row of [FOES.slice(0, 3), FOES, FOES.map((f, i) => ({ ...f, enemy: ["trooper", "trooper", "trooper", "pay_wagon", "bailiff_spin"][i]! }))])
       for (const f of layoutOf(box, row, "holy-ground").foes) {
         const r = healthRect(f.plate, f.feet.x);
-        expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid} of ${row.length}`).toBeLessThanOrEqual(row.length > 3 ? 32 : 1);
+        expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid} of ${row.length}`).toBeLessThanOrEqual(row.length > 4 ? 36 : 1);
         expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
         expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
       }
