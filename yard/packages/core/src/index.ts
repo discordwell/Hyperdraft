@@ -106,7 +106,7 @@ export * from "./parts.ts";
 export * from "./stage.ts";
 export * from "./plan.ts";
 export * from "./waste.ts";
-export { takesBack } from "./takes-back.ts";
+export { reveals, takesBack } from "./takes-back.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";

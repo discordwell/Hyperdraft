@@ -10,7 +10,7 @@ import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
 import { unread } from "../session/found.ts";
-import type { Committed, Session } from "../session/session.ts";
+import type { Committed, Session, Stands } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -178,6 +178,8 @@ export type Snapshot = {
   readonly undoDepth: number;
   /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
   readonly undoTakes: string | null;
+  /** Why his last step stands where nothing goes back, or null. */
+  readonly stands: Stands | null;
   /** He can open the way back as a list (REGULAR), and it is open. */
   readonly wayThere: boolean;
   readonly wayOpen: boolean;
@@ -545,6 +547,7 @@ export class Store {
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,
+      stands: this.session?.stands() ?? null,
       wayThere: this.session?.wayThere() ?? false,
       wayOpen: this.wayOpen,
       turnBegun: this.session?.turnBegun() ?? false,

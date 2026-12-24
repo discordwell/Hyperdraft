@@ -98,7 +98,7 @@ export function OnOffer(props: { readonly offered: readonly Offered[]; readonly 
   return (
     <div className="on-offer" data-region="on-offer" role="group" aria-label="What you are choosing from" style={{ width: lay.w, gap: lay.gap, ...props.style }}>
       {rest.length < offered.length && (
-        <div className="on-offer-cards" style={{ ...row(lay.cols, `${lay.card.w}px`), ...(lay.card.k === null ? {} : { ["--face-k" as string]: lay.card.k }) }}>
+        <div className="on-offer-cards" data-wordless={lay.card.words ? undefined : "true"} style={{ ...row(lay.cols, `${lay.card.w}px`), ...(lay.card.k === null ? {} : { ["--face-k" as string]: lay.card.k }) }}>
           {offered.map((o, i) => o.is === "card" && (
             <Thing key={i} o={o}>
               {i % lay.cols === 0 && <Clip className="on-offer-clip" />}

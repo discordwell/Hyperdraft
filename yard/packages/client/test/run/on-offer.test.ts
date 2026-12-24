@@ -85,7 +85,7 @@ describe("what he is choosing from, beside the open map", () => {
       if (offered.length === 0) continue;
       for (const frame of frames) {
         const { w, h } = frame.size, phone = frame.form === "phone", his = hisPlaces(frame.size, frame.form), said = `${name}, ${w}x${h}`;
-        const high = h - his.head - (phone ? 12 : 34);
+        const high = h - his.head - (phone ? 12 : 90);
         const lay = offerLay(offered, phone, { w, h: high });
         const at = mapSheet(frame, { w: his.tabs, h: his.head }, lay.w);
         expect(at.x, said).toBeGreaterThanOrEqual(8);

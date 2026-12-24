@@ -203,7 +203,9 @@ export const HUB_CSS = `
 @keyframes map-comes { from { opacity: 0; translate: 0 -18px; } }
 @keyframes map-goes { to { opacity: 0; translate: 0 -18px; } }
 /* What he is choosing from, clipped to the map's right edge (OnOffer.tsx). */
-.on-offer { position: absolute; display: flex; flex-direction: column; }
+.on-offer { position: absolute; isolation: isolate; display: flex; flex-direction: column; }
+/* Its own ground: the page under it holds the same things, larger, and would show through between them. */
+.on-offer::before { content: ""; position: absolute; z-index: -1; inset: -7px -10px -8px -14px; background: var(--ink); }
 .on-offer-cards, .on-offer-rest { display: grid; align-items: start; }
 .on-offer-it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: inherit; text-transform: none; letter-spacing: normal; }
 .on-offer-it:is(:hover, :focus-visible) { outline: 3px solid var(--spot); outline-offset: 2px; }
@@ -221,6 +223,8 @@ export const HUB_CSS = `
 .on-offer-slip[data-brief="true"] b { font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer .price { padding: 0 4px; font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer-it { gap: 1px; }
+/* A card without its words says its kind by the colour of its name. */
+.on-offer-cards[data-wordless="true"] .enc-type-tag { display: none; }
 [data-form="phone"] .on-offer-slip { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; font-size: 12px; line-height: 1.2; }
 [data-form="phone"] .on-offer-mark { width: 36px; height: 36px; }
 [data-form="phone"] .on-offer-slip[data-brief="true"] { grid-template-columns: minmax(0, 1fr); padding: 3px; }

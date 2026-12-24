@@ -67,8 +67,8 @@ export type OfferLay = {
 };
 
 const FACE = { w: 152, h: 212 } as const;
-const DESK = { gap: 12, foot: 30, brief: 92, k: 1.2, words: 0.88 } as const;
-const PHONE = { gap: 6, foot: 20, brief: 56, w: 244, card: { w: 119, h: 160 } } as const;
+const DESK = { gap: 12, foot: 30, brief: 88, k: 1.2, words: 0.88 } as const;
+const PHONE = { gap: 6, foot: 20, brief: 72, w: 244, card: { w: 119, h: 160 } } as const;
 
 /** The largest that all of it can stand in a column `h` high, its words whole while they can be read; the map gives up what it takes (`mapSheet`). */
 export function offerLay(offered: readonly Offered[], phone: boolean, page: { readonly w: number; readonly h: number }): OfferLay {
@@ -79,7 +79,7 @@ export function offerLay(offered: readonly Offered[], phone: boolean, page: { re
     return { w: phone ? PHONE.w : cols === 1 ? 250 : 420, cols: 1, gap, card: { ...FACE, k: null, words: false }, rest: { cols, words: !phone || cols === 1 } };
   }
   const under = foot * (offered.some((o) => "asked" in o) ? 1 : 0);
-  const restCols = Math.min(3, Math.max(1, rest));
+  const restCols = Math.min(4, Math.max(1, rest));
   const h = page.h - Math.ceil(rest / restCols) * (rest === 0 ? 0 : brief + gap);
   const high = (cols: number) => h / Math.ceil(cards / cols) - gap - under;
   if (phone) {

@@ -46,7 +46,8 @@ export function MapOver() {
   const closing = snap.seam !== null && (snap.seam.phase === "close" || snap.seam.phase === "closing" || snap.seam.phase === "heal");
   const signs = signsOf(snap, frame.form === "phone").length;
   const phone = frame.form === "phone";
-  const top = his.head + (phone ? 6 : 10), high = frame.size.h - top - (phone ? 6 : 24);
+  // The page's foot stays free on a desk: UNDO, and the way on without any of it.
+  const top = his.head + (phone ? 6 : 10), high = frame.size.h - top - (phone ? 6 : 80);
   // A shop only looked at is his page as well, before the day is spent on it.
   const page = snap.ask === "fence" ? session.lookDayOff("fence") : snap.shown;
   const offered = page === null || snap.seam !== null || snap.cutscene !== null ? [] : onOffer(page, wordsOf(store.game));

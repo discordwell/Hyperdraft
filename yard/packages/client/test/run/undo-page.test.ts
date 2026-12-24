@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
+import type { ActNo, BoardView, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fxOf } from "../../src/encounter/fx/fx.ts";
@@ -15,6 +15,7 @@ import { pageKey } from "../../src/shared/app/page-keys.ts";
 import type { Snapshot } from "../../src/shared/app/store.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { STANDS } from "../../src/shared/session/lines.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { Undo, undoThere } from "../../src/shared/ui/Undo.tsx";
@@ -93,6 +94,58 @@ describe("UNDO between two cases", () => {
     store.undo();
     expect(now()).toEqual(before);
     expect(store.undo()).toBe(false);
+  });
+
+  // Regression (a player, 2026-12-24): after a page opened again the day off and the first thing bought went back in two presses.
+  it.each(["regular", "hard"] as const)("does so in a page opened again too, on %s", { timeout: 60_000 }, (difficulty) => {
+    let shops = 0;
+    for (let n = 1; n < 40 && shops === 0; n++) {
+      const storage = memoryStore();
+      const s = Session.newRun(noir, { seed: n, difficulty }, { mode: "run", store: storage, profile: NEW_CLIENT_PROFILE });
+      const r = rand(n);
+      const shop = () => s.obs().legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence") && s.lookDayOff("fence")!.legal.some((l) => l.action.t === "buyCard");
+      for (let i = 0; i < 600 && s.obs().screen.view !== "over" && !shop(); i++) {
+        const { legal } = s.obs();
+        s.act(legal[Math.floor(r.next() * legal.length)]!.key);
+      };
+      if (!shop()) continue;
+      shops++;
+      const { store, clock } = testStore(noir, storage);
+      store.load(s);
+      store.askDayOff("fence");
+      const before = store.getSnapshot().obs;
+      clock.advance(1000);
+      expect(store.takeDayOff(s.lookDayOff("fence")!.legal.find((l) => l.action.t === "buyCard")!.key)).toBeNull();
+      clock.advance(1000);
+      const l = readSave(storage, noir);
+      if (l.kind !== "ok") throw new Error("no save");
+      const again = Session.resume(noir, l.envelope, storage);
+      again.recall();
+      expect(again.undoDepth()).toBe(s.undoDepth());
+      expect(again.undo()).not.toBe(false);
+      expect(again.obs()).toEqual(before);
+    }
+    expect(shops).toBe(1);
+  });
+
+  // The lead, 2026-12-24: "a pale UNDO that says it in one sentence when pointed at".
+  it("stands pale on Hard where a choice stands, and says why", () => {
+    const visit = (difficulty: Difficulty) => {
+      const c = noir.content.callers!.list.find((x) => x.id === "friday_money")!;
+      const called = noir.content.callers!.list.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, way: "", act: x.act, day: 0 }));
+      const t = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(c.act, c.on?.day ?? noir.content.callers!.days[0]!, difficulty), called }, screen: { screen: "board" } } as unknown as GameState);
+      const undo = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(Undo, { frame: frameAt(1728, 934) })));
+      expect(undo()).toBe("");
+      t.clock.advance(1000);
+      const { screen } = t.store.getSnapshot().obs!;
+      expect(t.store.press((screen as BoardView).caller!.ways.find((w) => w.label === "Give it back to a family that paid it")!.key!)).toBeNull();
+      t.clock.advance(1000);
+      return undo();
+    };
+    expect(visit("regular")).not.toContain("aria-disabled");
+    const pale = visit("hard");
+    expect(pale).toContain('aria-disabled="true"');
+    expect(pale).toContain(STANDS.stop);
   });
 
   it("brings the boss's reward back from the next act, and from the pictures before it", () => {
