@@ -24,6 +24,7 @@ import {
   addEnemy,
   arrivalOrigin,
   cardDef,
+  cardId,
   cardLabel,
   changeStacks,
   createCard,
@@ -66,6 +67,7 @@ import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainTell } from "./tells.ts";
+import { hitsFirst } from "./works-now.ts";
 
 /** A card's kind as the train reads it: its train data's key, "cinder" for the Cinder, its id for any other junk. */
 export function kindOf(def: CardDef): { readonly key: string; readonly cinder: boolean } {
@@ -252,6 +254,7 @@ export function portOf(es: EncSim): TrainPort {
       const at = then.kind === "cycle" ? then.order.indexOf(e.intent.action) : -1;
       return at < 0 ? null : at;
     },
+    hits: (w) => hitsFirst(es, w),
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
         const def = defOf(es.game, es.run, h.uid);
@@ -306,7 +309,6 @@ export function portOf(es: EncSim): TrainPort {
         if (hired?.[String(uid)] !== undefined) hired[String(copy)] = hired[String(uid)]!;
       }
     },
-    hire: () => newCard(cardDef(es.game.content, card(HIRED)), 0),
     // An upgrade puts a new instance in the deck: copies of a fight share the old one.
     better: (uid) => {
       const c = es.run.deck[uid as CardUid];
@@ -316,6 +318,14 @@ export function portOf(es: EncSim): TrainPort {
       const life = es.run.deck[uid as CardUid]?.lifetime;
       return (life === "run" || life === "act") && !isBoxcar(uid);
     },
+    newCard: (key) => {
+      const def = cardDef(es.game.content, cardId(key));
+      if (es.enc.piles.hand.length < es.game.content.economy.handCap) return newInHand(def, 0);
+      const uid = createCard(es.run, def.id, 0, "encounter", gainPlace(es.state));
+      toExhausted(es, uid);
+      return uid;
+    },
+    hire: () => newCard(cardDef(es.game.content, card(HIRED)), 0),
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
     heal: (n) => {
@@ -343,6 +353,7 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    guard: (foe, n) => addBlock(es, enemy(foe), n),
     pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     blow: (foe) => {
       if (trainIn(es)?.unseen?.includes(foe) === true) return null;
@@ -365,6 +376,10 @@ export function portOf(es: EncSim): TrainPort {
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
     mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
+    goesOnFrom: (foe, place) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (e !== null) e.cursor.taken = enemyDef(es.game.content, e.enemy).pattern.opener.length + place;
+    },
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
     emit: (ev, n, about) => {
       const a = aboutOf(about);

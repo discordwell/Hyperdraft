@@ -39,9 +39,12 @@ import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
 import { changesGame } from "./foe-words/bets.ts";
+import { comesBack } from "./foe-words/beside.ts";
+import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
+import { heatHere, noteHeat } from "./heat-here.ts";
 import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, movesHeld, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
@@ -132,10 +135,13 @@ function asTheyWere(es: EncSim, s: TrainState): void {
   }
 }
 
+/** The run as it goes on from a fight, which keeps that Heat was something to it. */
+const withHeat = (es: EncSim, s: TrainState | null, r: TrainRun): TrainRun => (s === null || r.heat === true || !heatHere(es, s) ? r : { ...r, heat: true });
+
 /** A fight closes: its upgrades end with it. One won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). Then the road's part (mechanics/road/fights.ts). */
 function closes(es: EncSim, s: TrainState | null, before: TrainRun): TrainRun {
   // What rode over from the last fight has ridden.
-  const { carried: _rode, ...r } = before;
+  const { carried: _rode, ...r } = withHeat(es, s, before);
   if (s !== null) asTheyWere(es, s);
   if (s === null || es.enc.outcome !== "victory") return fightCloses(es, s, r, trainRunClose(es, s, r));
   // The cards made for the fight alone (a Cinder laid, a copy) have left the deck, and take their carriages with them.
@@ -191,6 +197,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     rideOver(es, s, r, boxcars);
     onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
     fightStarts(es, s, r);
+    noteHeat(es, s);
     return s;
   },
   run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), settle: settleRoad },
@@ -199,7 +206,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
   economy: roadNumber,
   earned: (sim, r, n) => tabTakes(sim, r ?? trainRunInit(sim.game, sim.state.run), n),
   hooks: {
-    turnStart: (es, s) => turnStarts(ctxOf(es, s)),
+    turnStart: (es, s) => {
+      noteHeat(es, s);
+      turnStarts(ctxOf(es, s));
+    },
     afterDraw: (es, s) => handDrawn(ctxOf(es, s), berthsIn(es, s)),
     foesDone: (es, s) => movesHeld(ctxOf(es, s)),
     turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], lever: "end" }),
@@ -227,9 +237,12 @@ const typed: Mechanic<TrainState, TrainRun> = {
   foes: {
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
     acts: (es, s, foe) => {
+      // As it drops back it makes no move, and what it is to do again is the next it makes.
+      if (comesBack(ctxOf(es, s), foe)) return true;
       beginsMove(ctxOf(es, s), foe);
       return burst(ctxOf(es, s), foe);
     },
+    attack: (es, s, foe, as) => encoreAttack(ctxOf(es, s), foe, as),
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;
@@ -327,7 +340,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   relicText: (game, relic, run) => relicWords(game, relic, run),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s), heatHere(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

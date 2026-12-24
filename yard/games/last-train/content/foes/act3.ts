@@ -159,10 +159,11 @@ export const ACT3_FOES = {
   },
   // Another way he fights: at dinner on the last carriage of his dining train, on the track beside hers. Only her carriages on
   // the places beside him can hit him, and his dinner hits for each of those places (mechanics/train/foe-words/beside.ts). So
-  // she comes up for his other two moves and falls back for the first, and what hits belongs at the front.
+  // she comes up for his other two moves and falls back for the first, and what hits belongs at the front. At half his health
+  // he drops back along the whole of hers in place of a move: a long train has its day, and his next dinner is three turns off.
   devil_table: {
-    name: "The Devil Himself", role: "boss", hp: 1000, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
-    cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
+    name: "The Devil Himself", role: "boss", hp: 1100, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
+    cycle: [move("Dinner Is Served", null, [word("serve", 20)], 3), move("I'll Have That One", "hook", [onCar(50, "car:beside")], 3), move("Spill the Gravy", "club", [hit(40)], 3)],
   },
   // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
   // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps

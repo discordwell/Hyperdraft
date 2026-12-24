@@ -10,6 +10,8 @@ import { besideNow, reachesFoes } from "./foe-words/beside.ts";
 import { isCopied } from "./foe-words/copies.ts";
 import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
+import type { Show } from "./foe-words/bottles.ts";
+import { showsOn } from "./foe-words/bottles.ts";
 import { holderOf } from "./foes.ts";
 import { blowOf } from "./hire.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
@@ -47,7 +49,7 @@ export type FlatcarView = {
   readonly plays?: readonly { readonly uid: number; readonly name: string; readonly key: string; readonly tier: number }[];
   /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
   readonly far?: true;
-  /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
+  /** The damage this carriage dealt in the last whole pass (its words in the text game). */
   readonly last: number;
 };
 
@@ -57,6 +59,8 @@ export type FlatcarView = {
  */
 export type TrainView = {
   readonly heat: number;
+  /** Something in the run makes Heat or uses it, or has (heat-here.ts): until then its number stands nowhere. */
+  readonly heats: boolean;
   readonly drag: number;
   readonly free: number;
   readonly flatcars: readonly FlatcarView[];
@@ -75,6 +79,8 @@ export type TrainView = {
   readonly seesTwo: boolean;
   /** The bets that stand (`FoeData.bets`): what each foe bets and on what, how much of it there is, and what she bets next either way. */
   readonly bets: readonly Bet[];
+  /** The shows on (`FoeData.bottles`): how many times each foe does its act this turn, and the bottles of its left to drink. */
+  readonly shows: readonly Show[];
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
   readonly thrown: { readonly foe: number; readonly up: boolean } | null;
   /** How her next turn starts as the train stands, the cards laid coupled: with a hand, and with how many passes. */
@@ -122,9 +128,9 @@ function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCa
 /**
  * What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid
  * as text. `goneFor`: the carriages the foes are going for. `ctx`: the fight, for what holds on the train and what each
- * carriage does by it.
+ * carriage does by it. `heats`: whether Heat is anything to the run.
  */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = [], seesTwo = false, ctx: TrainCtx | null = null): Json {
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = [], seesTwo = false, ctx: TrainCtx | null = null, heats = s.heat > 0): Json {
   const data = dataOf(game);
   const drag = dragged(s);
   // The loaded carriages as the acts read them (run.ts `coupledFlatcars`), for each one's words where it stands.
@@ -175,6 +181,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   }
   const view: TrainView = {
     heat: s.heat,
+    heats,
     drag: s.drag,
     free: flatcars.filter((x) => x.card === null && x.laid === null).length,
     flatcars,
@@ -188,6 +195,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     named: goneFor,
     seesTwo,
     bets: ctx === null ? [] : betsOn(ctx),
+    shows: ctx === null ? [] : showsOn(ctx),
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
     starts: ctx === null ? { hand: true, passes: 1 } : nextTurn(ctx),
     again: { ...s.again },
@@ -214,7 +222,8 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
-  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
+  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : b.turns === 0 ? " At two thirds of her health she bets on Block, so this is her last bet on damage." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
+  for (const x of v.shows) lines.push(`  The show: he does this turn's act ${x.times === 1 ? "once" : times(x.times)}. Bottles left: ${x.left}.`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (!v.starts.hand) lines.push("  You draw no hand next turn.");
   if (v.starts.passes !== 1) lines.push(`  Your train makes ${v.starts.passes === 0 ? "no pass" : `${numberWord(v.starts.passes)} passes`} as your next turn starts.`);

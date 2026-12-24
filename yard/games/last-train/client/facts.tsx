@@ -27,7 +27,7 @@ import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { neverActs, strikesFirst } from "./ahead.tsx";
+import { asItFalls } from "./ahead.tsx";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
 import { BET_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
@@ -75,6 +75,7 @@ export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, ui
   const town = townWork(turn, uid);
   const act = turn?.acts.find((a) => a.foe === uid) ?? null;
   if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
+  if (act?.comesBack !== undefined) return [{ glyph: "beside", n: act.comesBack, times: 1 }];
   const bet = act?.bet ?? bets.find((b) => b.foe === uid);
   return asItLands(parts, act).flatMap((p) => {
     if (bet?.waits === true && isBet(p)) return [{ glyph: BET_SIGNS[bet.on], n: bet.n, times: 1 }];
@@ -142,19 +143,19 @@ export const facts: FactsTable<Shape> = {
   },
   reach: [ZONE.hand],
   // Daisy and each foe as the observation holds them: statuses, and each intent's parts as the chips the fight draws,
-  // or unread in the smoke; none over a foe that falls before it can act.
+  // or unread in the smoke; as they would land over a foe that falls before it can act.
   figures: (o) => {
     const sc = o.inner.screen;
     if (sc.view !== "encounter") return [];
     const end = o.fight?.end ?? null;
     const aboard = new Set((o.fight?.train.flatcars ?? []).flatMap((f) => (f.laid ?? f.card)?.uid ?? []));
-    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid, o.fight?.train.bets), end, uid, aboard), end, uid);
+    const signs = (uid: number, parts: readonly PartView[]) => asItFalls(movedOff(heldChips(parts, end, uid, o.fight?.train.bets), end, uid, aboard), end, uid);
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => ({
         figure: FIG.foe(x.uid as number),
         statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null || neverActs(end, x.uid as number) ? null : { unread: false, chips: signs(x.uid as number, x.intent.parts) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: signs(x.uid as number, (o.fight?.struck?.[String(x.uid)] ?? x.intent).parts) },
       })),
     ];
   },

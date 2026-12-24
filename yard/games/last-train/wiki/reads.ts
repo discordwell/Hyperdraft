@@ -68,7 +68,7 @@ export const T = {
   middle: "middle-carriage",
   beside: "carriage-ahead",
   newest: "coupled-last",
-  hardest: "hit-hardest",
+  hardest: "hits-hardest",
   blocker: "most-block",
   backCar: "carriage-short",
   model: "model",
@@ -316,6 +316,8 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   copies: reads(T.train),
   serve: { reads: [T.train, T.highball] },
   bet: reads(T.highball),
+  cure: reads(T.block),
+  drinks: makes(T.strength),
 };
 
 function saysOf(a: Act): Says {

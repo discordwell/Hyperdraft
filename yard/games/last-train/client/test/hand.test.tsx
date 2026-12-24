@@ -53,7 +53,7 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, coming: {}, fewerCinders: 0, aim: null, foes: {} } };
 }
 
 function present(s: LtState): LtView {
@@ -368,7 +368,7 @@ describe("the signs on a card in the hand", () => {
     expect(gives("cowlossus")).toBe("(hit 1) / +");
     expect(gives("barn_dance")).toBe("fire, + / (cows 1)");
     expect(gives("cut_loose")).toBe("hand 1, (energy 1) / for 1, hand 1, +");
-    const names: Readonly<Record<string, RegExp>> = { passes: /passes/, "no-hand": /draw no hand/, hire: /joins your train/, hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded?/i, "play-line": /Play lines?/, move: /move/, change: /change places/, label: /next fight/ };
+    const names: Readonly<Record<string, RegExp>> = { passes: /activates \w+ times/, "no-hand": /draw no hand/, hire: /joins your train/, hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded?/i, "play-line": /Play lines?/, move: /move/, change: /change places/, label: /next fight/ };
     const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/, "4": /\b(?:4|four)\b/, "6": /\b(?:6|six)\b/ };
     const faults = playable.flatMap((d) =>
       [0, 1].flatMap((tier) =>

@@ -62,8 +62,8 @@ const ENEMIES = Object.keys(game.content.enemies);
 const CARDS = game.content.cards as Readonly<Record<string, { readonly name: string; readonly mech?: Readonly<Record<string, unknown>> }>>;
 /** The junk cards, which the train carries on a bare flatcar. */
 const JUNK: readonly string[] = ["cinder", "ear_tag", "boxcar"];
-/** The cards the train carries as a car (every card but the junk ones, and a hired foe's: it stands on the bare flatcar itself, hired.ts). */
-const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && !JUNK.includes(k) && k !== HIRED);
+/** The cards the train carries as a car (every card but the junk ones, a hired foe's, which stands on the bare flatcar itself, hired.ts, and a bottle, which is never coupled). */
+const CAR_KINDS = Object.keys(CARDS).filter((k) => { const data = CARDS[k]!.mech?.[TRAIN] as CardData | undefined; return data !== undefined && data.bottle !== true && !JUNK.includes(k) && k !== HIRED; });
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {

@@ -5,8 +5,8 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { CardId, CaseId, Game, GameState, RelicId, Sim } from "@yard/core";
-import { flatten } from "./kit-record.ts";
+import type { CaseId, Game, GameState, RelicId, Sim } from "@yard/core";
+import { cardNamed, flatten } from "./kit-record.ts";
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** What is given: relics by id, cards into the deck (a "+" after one that is better by a tier), and what goes on a list a module keeps for the run, as { train: { riders: ["mabel"] } }. */
@@ -162,9 +162,9 @@ function given(game: Game, state: GameState, g: Given, had: boolean): GameState 
   }
   const like = Object.values(its.run.deck)[0]!;
   for (const c of g.cards ?? []) {
-    const card = c.replace(/\++$/, "") as CardId;
+    const { card, tier } = cardNamed(game, c);
     if (!Object.hasOwn(game.content.cards, card)) throw new Error(`${g.id}: this build has no card ${card}`);
-    core.createCard(its.run, card, c.length - card.length, like.lifetime, "given" as Parameters<typeof core.createCard>[4]);
+    core.createCard(its.run, card, tier ?? game.content.tuning.starterTier ?? 0, like.lifetime, "given" as Parameters<typeof core.createCard>[4]);
   }
   const mech = (its.run as { readonly mech?: Mech }).mech;
   for (const [m, k, v] of lists(g)) {

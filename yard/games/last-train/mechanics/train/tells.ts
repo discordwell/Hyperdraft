@@ -1,7 +1,7 @@
 // The log's line for each of the train's public events (the module's `tell`), by its `ev`.
 
 import type { MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { cinders, numberWord } from "./say.ts";
+import { cinders, numberWord, times } from "./say.ts";
 
 /** A carriage's number from an event's `about.block` (core's place, from 0), or null. */
 const flatcarOf = (ev: MechEvent): number | null => (ev.about?.block === undefined ? null : ev.about.block + 1);
@@ -47,8 +47,11 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `casts`: a foe casts copies of so many carriages (`n`), and then `cast` for each of them, which is the screen's mark.
  *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
  * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
+ *   `comesBack`: all of them, at half its health and in place of its move.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
+ * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
+ *   now), and by him (`n` how many).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
@@ -145,9 +148,14 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   gives: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} adds ${ev.n} damage to its next hit.`,
   melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
   beside: (ev) => `Your front ${ev.n === 1 ? "carriage is" : `${ev.n} carriages are`} beside him now.`,
+  comesBack: () => "He doesn't attack. His train drops back along the whole of yours, and every carriage is beside him.",
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
-  newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,
+  // Told after a bet she has just paid too, so it says of no bet that it is off.
+  newGame: (ev) => `She changes the game, and bets ${ev.n} on your Block instead.`,
+  handsOut: (_ev, _w, card) => `Doctor Sulfur puts ${card ?? "a bottle"} in your hand.`,
+  encore: (ev) => `Doctor Sulfur does this turn's act ${times(ev.n)}.`,
+  swigs: (ev) => `Doctor Sulfur drinks ${ev.n === 1 ? "the bottle" : `the ${ev.n} bottles`} you left.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

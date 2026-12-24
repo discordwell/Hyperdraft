@@ -78,8 +78,8 @@ describe("a run an earlier build saved", () => {
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));
   });
 
-  // 2026-12-24: Milk It, Moove Over, Go Down Swinging, Twice Cooked, All Change!, Déjà Moo, Look, No Hooves and You're Hired
-  // took the places of these in the offers. Whoever holds one keeps it.
+  // 2026-12-24: Milk It, Moove Over and Go Down Swinging took the places of the first three in the offers, Twice Cooked and All
+  // Change! those of the next two, Déjà Moo, Look, No Hooves and You're Hired those of the others. Whoever holds one keeps it.
   it.each(["axle_grease", "switchback", "insurance_job", "kindling", "loading_dock", "rattle_the_rails", "round_trip", "gravy_train"] as const)("opens with a card in the hand that no run is offered any more, and the card is played: %s", (key) => {
     const o = openEnvelope<Shape>(left("fight", (s) => {
       if (s.inner.screen.screen !== "encounter") throw new Error("the save stands in no fight");

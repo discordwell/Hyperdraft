@@ -272,16 +272,16 @@ describe("the turn the page shows", () => {
       const e = o.inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
       const { tip, after } = enemyPlate(e, null, false, [], o.fight!.end);
       const els = page(storeOf(s));
-      return { tip, after: after?.hp, skulls: els.flatMap((x) => (["falls", "then-falls"].includes(x.attrs["data-chip-glyph"] ?? "") ? [x.attrs["data-chip-glyph"]] : x.attrs["data-falls"] === undefined ? [] : ["felled"])) };
+      return { tip, after: after?.hp, skulls: els.filter((x) => x.attrs["data-falls"] !== undefined).length, struck: els.some((x) => x.attrs["data-chip-misses"] !== undefined) };
     };
     s = press(s, keysOf(s).find((k) => k.startsWith("play:"))!);
-    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: [] });
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0, struck: false });
     s = press(s, "endTurn:");
-    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: ["then-falls"] });
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 1, struck: false });
     // A card laid hits it as the turn ends, before the train is there.
     s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
-    const { tip, after, skulls } = said();
-    expect([after! < throws!.hp, skulls]).toEqual([true, ["then-falls"]]);
+    const { tip, after, skulls, struck } = said();
+    expect([after! < throws!.hp, skulls, struck]).toEqual([true, 1, false]);
     // Regression (a fight played whole): with Highball under the pointer its plate said 2 and the sign over it 42, the number of a plain end.
     const { fight, inner } = client.engine.observe(s);
     if (inner.screen.view !== "encounter") throw new Error("no fight");

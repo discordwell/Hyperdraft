@@ -97,10 +97,10 @@ const CHASSIS_COMMON = 50;
 /** The Cinder's kind in a `HandCard` and in the port's `card` (port.ts), and the card one taken out of the copy's ash pan is: below every one of the copy's hand. */
 const CINDER_KEY = "cinder";
 const PAN_CINDER = -1_000_000;
-/** The cards the copy's own hired foes become (language.ts `hire`): this one and down. */
-const FIRST_HIRED = -2_000_000;
 /** A carriage that starts the next fight coupled: the energy it won't cost there, and the pass it does before another would. */
 const RIDES = 3;
+/** The cards the copy's own hired foes become (language.ts `hire`): this one and down. */
+const FIRST_HIRED = -2_000_000;
 
 /**
  * The hand's play a turn, read from the fight's cards that are not on the train (and not junk): a play's damage and Block
@@ -230,6 +230,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       const now = real.shown(uid);
       return now === null ? null : now + Math.max(0, at.turns - 1);
     },
+    hits: () => ({}),
     hand: () => at.hand,
     room: () => Infinity,
     energy: () => leaf.energy + at.ran.energy,
@@ -278,6 +279,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     shuffles: real.shuffles,
     cinders: none,
     copies: none,
+    newCard: () => null,
     gainEnergy: (n) => {
       at.ran.energy += n;
     },
@@ -311,6 +313,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     emptyPan: () => void (at.pan = 0),
     strength: none,
+    guard: none,
     rattle: none,
     flag: (uid, n) => {
       const x = hp.get(uid);
@@ -351,6 +354,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       if (ev === "held") at.ran.hpLost += n * burn;
     },
     foeHit: () => 0,
+    goesOnFrom: () => {},
     // A foe that joins has its hits on average for its blow: what its move is as it falls, nobody knows here.
     hire: () => FIRST_HIRED - at.hired++,
     blow: (uid) => Math.round(leaf.blows[uid] ?? 0),

@@ -16,6 +16,7 @@ import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
 import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
+import { drunk, isBottle } from "./foe-words/bottles.ts";
 import { settleFoes } from "./foes.ts";
 import { isLastPlayed, playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
@@ -76,6 +77,7 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
   doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  if (isBottle(ctx, card)) drunk(ctx, card);
   settleFoes(ctx);
   isLastPlayed(ctx, card);
   hear(ctx, "played", { card }, nth, newChain("hand"));

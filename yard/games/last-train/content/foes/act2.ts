@@ -56,7 +56,7 @@ export const ACT2_FOES = {
     name: "Bailiff", role: "regular", hp: 54, data: { at: "alongside" },
     cycle: [move("Pass the Bag", "reach", [hit(12), word("rob", 2)], 1), move("Strong Arm", "fist", [hit(15)], 1)],
   },
-  // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
+  // It sets a carriage alight, the one that hits hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
     name: "Slag Ladle", role: "regular", hp: 60, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(8)]), move("Splash", "flame", [hit(15)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(10)])],

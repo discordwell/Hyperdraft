@@ -31,7 +31,8 @@ export type NextTurn = { readonly hand: boolean; readonly passes: number };
  * - `hires`: the foes that fall by it and join the train, with what each will deal there and the carriage it takes.
  * - `again`: the foes it has do again what they show, and on how many turns: the one it is held over too.
  * - `goes`: the cards of the hand that would couple, each on its carriage, empty now or one of those that leave. What comes
- *   from a pile is not named: nobody has seen which card it is. `better`: those of `carriages` that would be upgraded.
+ *   from a pile is not named: nobody has seen which card it is.
+ * - `better`: those of `carriages` that would be upgraded.
  * - `next`: how her next turn will start, where the card changes that; null where it does not.
  */
 export type Marks = { readonly carriages: readonly number[]; readonly foes: readonly number[]; readonly places: readonly number[]; readonly goes: readonly Lay[]; readonly better: readonly number[]; readonly hires: readonly Hires[]; readonly again: readonly { readonly foe: number; readonly turns: number }[]; readonly next: NextTurn | null };
@@ -142,8 +143,8 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
     whistle(ctx, { lays: [], lever: "end" });
   }
   delete ctx.sees;
-  const after = nextTurn(ctx);
   const grown = s.fight.tuned.filter((uid) => cards.has(uid) && !tuned.includes(uid));
+  const after = nextTurn(ctx);
   const inOrder = (ns: Iterable<number>): number[] => [...ns].sort((a, b) => a - b);
   return {
     carriages: inOrder(Object.keys(stood).filter((f) => stood[f] !== card && cards.has(stood[f]!)).map(Number)),
@@ -168,7 +169,7 @@ const inAll = (all: readonly Marks[]): Marks => {
 
 /**
  * A coupled carriage held over another place is about whom the foes go for once it stands there, itself too. A foe goes for a
- * place, or for the carriage that has hit hardest, or was coupled last: his own word says which (foe-words/cars.ts).
+ * place, or for the carriage that hits hardest, or was coupled last: his own word says which (foe-words/cars.ts).
  */
 function marksMoved(es: EncSim, ctx: TrainCtx, card: number, flatcar: number): Marks {
   if (moveProblem(ctx, { card, flatcar }, () => "") !== null) return NO_MARKS;

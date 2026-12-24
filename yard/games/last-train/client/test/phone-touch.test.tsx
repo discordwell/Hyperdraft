@@ -111,13 +111,15 @@ describe("a card the ground takes as well, dragged off the hand on the desk", ()
           if (lays.length === 0 || !playsOf(model.legal, uid).some((p) => p.target === null)) continue;
           for (const [kx, ky] of [[0.5, 0.04], [0.5, 0.5], [0.5, 0.96], [0.04, 0.3], [0.96, 0.3], [0.96, 0.04]] as const) {
             const hangs = { x: w * (0.5 - kx), y: h * (0.5 - ky) }, table = stageDrop(l);
-            const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays, ground: true, hangs }, on, () => "")]);
+            const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays, ground: true }, on, () => "")]);
             /** What a card is over that is taken there, with the mouse at this point (drag.ts `startDrag`). */
-            const over = (x: number, y: number): string | null => { const held = heldAt({ x: x + hangs.x, y: y + hangs.y, grab: { x: w / 2, y: h / 2 }, w, h }); return spotUnder(spots, l.hand, table, middleOf(held).x, middleOf(held).y); };
+            const over = (x: number, y: number): string | null => { const held = heldAt({ x: x + hangs.x, y: y + hangs.y, grab: { x: w / 2, y: h / 2 }, w, h }); return spotUnder(spots, l.hand, table, middleOf(held).x, middleOf(held).y, null, undefined, { x, y }); };
             for (const c of l.cars.filter((x) => lays.some((y) => y.flatcar === x.flatcar)))
               for (const [dx, dy] of [[0.5, 0.5], [0.5, 0.97], [0.06, 0.9], [0.94, 0.9], [0.5, 0.05]] as const) {
                 const r = carDrop(l, c.flatcar, true), where = over(r.x + r.w * dx, r.y + r.h * dy);
-                expect(l.cars.map((x) => DROP.flatcar(x.flatcar)), `${id}, ${size.w}, card ${uid} taken at ${kx}, ${ky}, the mouse at ${dx}, ${dy} of carriage ${c.flatcar}`).toContain(where);
+                // With its middle over the hand it goes home and costs nothing, as everywhere (the owner, 2026-12-24).
+                const home = r.y + r.h * dy + hangs.y >= l.hand.y;
+                expect([...l.cars.map((x) => DROP.flatcar(x.flatcar)), ...(home ? [null] : [])], `${id}, ${size.w}, card ${uid} taken at ${kx}, ${ky}, the mouse at ${dx}, ${dy} of carriage ${c.flatcar}`).toContain(where);
                 tried++;
               }
             // Its middle on the ground over the hand, and the mouse clear of the train.

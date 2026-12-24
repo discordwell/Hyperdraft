@@ -18,7 +18,7 @@
 // stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, MovesToCome, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -178,6 +178,10 @@ export type FightObs = {
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
+  /** Each foe's moves after the one it shows, in their order; a foe whose order only words can tell has none. */
+  readonly coming: Readonly<Record<string, MovesToCome>>;
+  /** The move of each foe that falls before it can act if the turn is only ended, as it would land: the pack's own view of it has no number left. Absent with none. */
+  readonly struck?: Readonly<Record<string, IntentView>>;
 };
 
 export type LtObs = {
@@ -244,6 +248,8 @@ export type LtView = {
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
+  /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
+  readonly drops?: true;
   /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
   readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
@@ -529,6 +535,8 @@ export const ZONE = {
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
   lay: (flatcar: number): string => `lay:${flatcar}`,
+  /** What a foe who puts cards in your hand holds out (Doctor Sulfur's bottle): they come from there. */
+  foe: (uid: number): string => `foe:${uid}`,
 } as const;
 
 /** Drop targets (`data-drop`): a play with no target, a foe, a flatcar. */
@@ -585,11 +593,11 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
+  "falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

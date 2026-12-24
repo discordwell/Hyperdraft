@@ -12,7 +12,8 @@ import type { ActionCardDef, CardFace, JunkCardDef } from "../../../../packages/
 import type { Act, ActKind, ActOf, ByTier, CardData } from "../types.ts";
 import { TRAIN, flatActs, heldBy } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { BOXCAR, CARDS, CARD_KEYS, CINDER, card } from "../../content/keys.ts";
+import { BOTTLES, BOTTLE_KEYS, BOXCAR, CARDS, CARD_KEYS, CINDER, bottle, card } from "../../content/keys.ts";
+import type { BottleKey } from "../../content/keys.ts";
 
 /** A card as the content writes it: its name and rarity ("special": no run is offered it any more, and whoever holds one keeps it), its cost at each tier, and its train data (types.ts `CardData`) but for its key, which is the row's. */
 export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare" | "special"; readonly cost: ByTier<number> };
@@ -130,5 +131,12 @@ export const BOXCAR_DEF: JunkCardDef = {
   leaves: "encounter",
 };
 
-/** Every card the pack deals, then the two no deck holds: the Cinder and the boxcar. */
-export const CARD_DEFS: readonly (ActionCardDef | JunkCardDef)[] = [...CARD_KEYS.map(cardDefOf), CINDER_DEF, BOXCAR_DEF];
+/** The card definition of a bottle: free, the same at both tiers, never offered (`special`), and with nothing on its Couple side. */
+function bottleDefOf(key: BottleKey): ActionCardDef {
+  const { name, paint, played } = BOTTLES[key];
+  const def = cardOf(key, { name, paint, played, rarity: "common", cost: [0, 0], coupled: [[], []] });
+  return { ...def, id: bottle(key), rarity: "special", mech: { [TRAIN]: { ...(def.mech![TRAIN] as object), bottle: true } } };
+}
+
+/** Every card the pack deals, then those no deck holds: the Cinder, the boxcar and the bottles. */
+export const CARD_DEFS: readonly (ActionCardDef | JunkCardDef)[] = [...CARD_KEYS.map(cardDefOf), CINDER_DEF, BOXCAR_DEF, ...BOTTLE_KEYS.map(bottleDefOf)];

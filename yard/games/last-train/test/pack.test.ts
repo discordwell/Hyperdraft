@@ -19,7 +19,7 @@ import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FLAGGED, RATTLED, STRENGTH } from "../content/foes.ts";
 import type { CardKey } from "../content/keys.ts";
-import { BOXCAR, BUILDS, CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
+import { BOTTLE_KEYS, BOXCAR, BUILDS, CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, bottle, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
@@ -109,7 +109,7 @@ describe("the probe pack", () => {
 
   it("deals every card of its builds, the Cinder and the boxcar, no card in two builds, starts from five Headbutts and five Braces, and gives Hard the Ear Tag", () => {
     expect(Object.values(BUILDS).reduce((n, rows) => n + Object.keys(rows).length, 0)).toBe(CARD_KEYS.length);
-    expect(Object.keys(c.cards).sort()).toEqual([...CARD_KEYS.map(card), CINDER, BOXCAR, EAR_TAG.id].sort());
+    expect(Object.keys(c.cards).sort()).toEqual([...CARD_KEYS.map(card), CINDER, BOXCAR, ...BOTTLE_KEYS.map(bottle), EAR_TAG.id].sort());
     for (const d of CARD_DEFS) expect(c.cards[d.id]).toBe(d);
     expect(c.starterDeck).toEqual(STARTER.map(card));
     expect([STARTER.filter((k) => k === "headbutt").length, STARTER.filter((k) => k === "brace").length, STARTER.length]).toEqual([5, 5, 10]);

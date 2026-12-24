@@ -2,7 +2,7 @@
 // rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
 // on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
 // The furnace's pot comes off its pins, and its own wagon runs onto it. The steamboat's boilers go, and she runs aground.
-// The Copy Works casts itself on its own roof.
+// The Copy Works casts itself on its own roof. Doctor Sulfur is thrown off his wagon, and it falls over behind him.
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
@@ -15,7 +15,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { standsOf } from "../../content/keys.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
-import { RAMS_MS } from "../blow.ts";
+import { POPS_MS, RAMS_MS } from "../blow.ts";
 import { DRAW, INK } from "../skin.tsx";
 import { HOT, IRON, inked } from "./iron.ts";
 import { goesBy } from "./land.ts";
@@ -71,7 +71,7 @@ type Part = {
   /** The land takes it: from when, and by when it goes as fast as the land. */
   readonly left?: readonly [from: number, by: number];
 };
-type Burst = { readonly on: string; readonly at: Place; readonly t: number; readonly ms: number; readonly r: number };
+type Burst = { readonly on: string; readonly at: Place; readonly t: number; readonly ms: number; readonly r: number; /** What bursts out, white where it does not say. */ readonly ink?: string };
 type Way = {
   readonly art: string;
   readonly pose: string;
@@ -384,6 +384,48 @@ const COPY_WORKS: Way = {
 };
 
 /**
+ * Doctor Sulfur's Medicine Show: the blow throws him off his own stage, once round in the air; his six bottles go off one
+ * after another while he is up there, each tipping the wagon a little further back; he comes down on the road sitting, and
+ * it falls over on its back and throws its great bottle down behind it. The land takes him first, and then his wagon.
+ */
+const SHOW_BOTTLES = [
+  [297, 262, 325, 260, 330, 278, 352, 295, 352, 318, 335, 332, 308, 332, 298, 312, 306, 285, 296, 272],
+  [384, 298, 410, 302, 408, 318, 402, 335, 404, 352, 390, 368, 365, 362, 350, 345, 354, 326, 372, 318],
+  [460, 302, 486, 312, 480, 326, 472, 338, 474, 358, 455, 371, 434, 366, 420, 345, 428, 325, 446, 320],
+  [487, 338, 516, 338, 518, 352, 526, 375, 524, 394, 518, 399, 478, 394, 468, 385, 474, 362, 488, 352],
+  [538, 342, 568, 345, 568, 360, 576, 385, 570, 407, 528, 401, 520, 385, 528, 365, 540, 357],
+  [588, 350, 620, 353, 618, 368, 626, 395, 618, 415, 580, 409, 570, 398, 576, 372, 590, 364],
+] as const;
+const BOTTLES_AT = [[325, 305], [380, 338], [448, 342], [497, 372], [548, 378], [598, 386]] as const;
+const SHOW: Way = {
+  art: "enemy/medicine_show",
+  pose: "hit",
+  shape: 1.175,
+  lies: 1900,
+  parts: [
+    {
+      name: "wagon",
+      about: [0.82, 0.985],
+      turn: [[0, 0], [130, 6, "out"], [260, 0, "in"], [320, 5, "out"], [380, 3, "in"], [440, 8, "out"], [500, 5, "in"], [560, 11, "out"], [620, 8, "in"], [680, 14, "out"], [740, 11, "in"], [800, 17, "out"], [860, 15, "in"], [960, 21, "out"], [1080, 22], [1480, 69, "in"], [1550, 63, "out"], [1620, 69, "in"]],
+      left: [1450, 1850],
+      mended: [
+        { shape: px(737, 627, 290, 252, 625, 330, 620, 425, 295, 380), ink: [0.583, 0.727] },
+        { shape: px(737, 627, 216, 296, 236, 300, 226, 445, 205, 452), ink: [0.293, 0.65] },
+      ],
+    },
+    ...SHOW_BOTTLES.map((cut, i): Part => ({ name: `bottle${i}`, on: "wagon", cut: px(737, 627, ...cut), about: [BOTTLES_AT[i]![0] / 737, BOTTLES_AT[i]![1] / 627], y: [[0, 0], [POPS_MS[i]! - 110, 0], [POPS_MS[i]!, -0.05, "out"]], turn: [[0, 0], [POPS_MS[i]!, i % 2 === 0 ? -30 : 24]], until: POPS_MS[i]! })),
+    { name: "flask", on: "wagon", cut: px(737, 627, 478, -8, 566, 26, 548, 58, 551, 78, 532, 88, 519, 122, 546, 160, 550, 198, 532, 232, 506, 251, 480, 241, 430, 224, 352, 213, 346, 186, 360, 142, 398, 108, 446, 96, 462, 58, 454, 44, 466, 30, 480, 30), about: [0.607, 0.265], x: [[1150, 0], [1600, 0.33, "in"]], y: [[1150, 0], [1600, -0.03]], turn: [[1150, 0], [1600, 50]], until: 1600 },
+    { name: "doctor", cut: px(737, 627, -8, 330, -8, 262, 85, 260, 88, 232, 114, 212, 160, 205, 206, 233, 205, 264, 212, 288, 212, 308, 230, 322, 227, 345, 212, 352, 208, 400, 204, 446, 110, 439, 60, 433, 20, 427, -8, 398), about: [0.155, 0.54], x: [[0, 0], [900, -0.1], [1000, -0.115]], y: [[0, 0], [360, -0.33, "out"], [900, 0.258, "in"], [980, 0.215, "out"], [1060, 0.258, "in"]], turn: [[0, 0], [900, -368], [980, -352, "out"], [1060, -360, "in"]], left: [900, 1150] },
+  ],
+  bursts: [
+    ...POPS_MS.map((t, i): Burst => ({ on: `bottle${i}`, at: [BOTTLES_AT[i]![0] / 737, BOTTLES_AT[i]![1] / 627], t, ms: 300, r: 0.055, ink: i % 2 === 0 ? DRAW.lamp : DRAW.moon })),
+    { on: "flask", at: [0.607, 0.265], t: 1600, ms: 520, r: 0.17, ink: DRAW.lamp },
+  ],
+  hiss: { on: "wagon", at: [0.93, 0.24], t: 1500, ms: 900, r: 0.026 },
+  jolts: [1480],
+};
+
+/**
  * The Devil at his table: his train has gone on without him (diner.ts), so nothing pulls his carriage any more. It falls
  * back past every carriage of hers, him standing in it, and grows small on the line behind.
  */
@@ -481,7 +523,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [SHOW.art]: SHOW, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);
@@ -880,7 +922,7 @@ export class Falls {
       const d = i === 8 ? 0 : (0.62 + 0.5 * seed(i + 31)) * r * (0.35 + 0.65 * grown) * (0.55 + 0.45 * thin);
       return [Math.cos(a) * d, Math.sin(a) * d * 0.8 - 0.55 * r * v, (i === 8 ? 0.95 : 0.5 + 0.22 * seed(i + 63)) * r * grown * thin];
     });
-    this.pen.at(at.x, at.y).puff(rounds.filter(([, , size]) => size > 0.13 * r), DRAW.white, 0.006 * unit);
+    this.pen.at(at.x, at.y).puff(rounds.filter(([, , size]) => size > 0.13 * r), b.ink ?? DRAW.white, 0.006 * unit);
   }
 
   /** Small puffs out of what burst, one after another, each left where it came out. */

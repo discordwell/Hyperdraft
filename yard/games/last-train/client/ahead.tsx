@@ -32,6 +32,8 @@ import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
+import type { WorkKind } from "../mechanics/train/works-now.ts";
+import { WORK_KINDS } from "../mechanics/train/works-now.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
@@ -235,21 +237,24 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
 export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
-/** Whether a foe never acts this turn: it falls first. */
-export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
-
 /**
- * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, behind the arrow of
- * what is to come. Regression (a player's run, 2026-12-23): "11, 1 and a skull" was read as 1 lost, where 11 came: the
- * skull stood right of the Strength's 1 as if it were its sign. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
- * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
- * The house her train runs into has it too. Regression (a player's look, 2026-12-24): with that alone left, ending the
- * turn won the fight, and nothing on the page said so.
+ * The move of a foe that falls this turn: struck out and gray where it falls before it can act, for none of it comes, and as
+ * it stands where it acts first, for all of it does. The skull on its body says that it falls (fight.tsx `FallsMark`), and is
+ * the same for both. The house her train runs into is one that acts first.
+ * 2026-12-24, asked for: "its blow is what should change: struck out, gone gray. Then nobody needs to compare skulls". Regressions
+ * (three players' runs, 2026-12-23 and 24): one that fell first had no move over it and the other a second skull behind an
+ * arrow, which read as the same skull; and before that she took 3 from a foe with a skull she held for dead.
  */
-export function strikesFirst<C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] {
-  const falls = a?.foes[String(uid)]?.falls;
-  if (falls !== "after" && falls !== "leaves") return chips;
-  return [...chips, { glyph: "then-falls", n: null, times: 1, tip: falls === "leaves" ? "You run into it, and then it is gone." : goesBroke(a, uid) ? "She can't pay, and she falls." : burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }];
+export function asItFalls<C extends Omit<IntentChip, "tip"> & { readonly tip?: string }>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly C[] {
+  const falls = a?.foes[String(uid)]?.falls ?? null;
+  if (falls === null) return chips;
+  const says =
+    falls === "before" ? "It falls before it can act."
+    : falls === "leaves" ? "You run into it, and then it is gone."
+    : goesBroke(a, uid) ? "She can't pay, and she falls."
+    : burstsIn(a, uid) ? "It bursts, and then it falls."
+    : "It does this first, and then your train fells it.";
+  return chips.map((c) => ({ ...c, ...(falls === "before" ? { misses: true as const } : {}), ...(c.tip === undefined ? {} : { tip: `${c.tip}\n${says}` }) }));
 }
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
@@ -279,8 +284,11 @@ export const countWords = (n: number, sure: boolean): string => (sure ? String(n
 
 // ---- one carriage's work ---------------------------------------------------------------------------------------------
 
-/** One thing a carriage does this turn, as a chip: its glyph and what it says beside it. */
-export type WorkChip = { readonly glyph: string; readonly text: string };
+/**
+ * One kind of thing a carriage does, as a chip: its glyph, its number the next time it works, and the number it has as the
+ * next turn starts where that is another (`then`). Null for one it does nothing of by then.
+ */
+export type WorkChip = { readonly glyph: string; readonly text: string | null; readonly then: string | null };
 
 /** Numbers as a person adds them: "12", "12 ×2", "12+6". */
 export function sumWords(ns: readonly number[]): string {
@@ -295,28 +303,26 @@ export function sumWords(ns: readonly number[]): string {
  */
 const made = (ns: readonly number[]): string => (ns.length <= 3 ? ns.map((n) => `+${n}`).join(" ") : `+${ns.reduce((a, b) => a + b, 0)}`);
 
-/** The damage a carriage deals: its hits as a person adds them; where they go to several foes, what they come to (its words say to whom). */
-const dealt = (deals: CarWork["deals"]): string => (new Set(deals.map((d) => d.foe)).size > 1 ? String(deals.reduce((a, d) => a + d.n, 0)) : sumWords(deals.map((d) => d.n)));
+const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "heat", block: "guard", draw: "draw", energy: "energy" };
 
-/** Everything one card's carriage does this turn, as chips, in the order a card lists them. */
-export function workOf(cars: readonly CarWork[], card: number): readonly WorkChip[] {
-  const mine = cars.filter((w) => w.card === card);
-  const of = (f: (w: CarWork) => number): number[] => mine.map(f).filter((n) => n > 0);
-  const deals = mine.flatMap((w) => w.deals);
-  const heat = of((w) => w.heat);
-  const block = of((w) => w.block);
-  const draws = of((w) => w.draws);
-  const energy = of((w) => w.energy);
-  return [
-    ...(deals.length === 0 ? [] : [{ glyph: "hit", text: dealt(deals) }]),
-    ...(heat.length === 0 ? [] : [{ glyph: "heat", text: made(heat) }]),
-    ...(block.length === 0 ? [] : [{ glyph: "guard", text: made(block) }]),
-    ...(draws.length === 0 ? [] : [{ glyph: "draw", text: made(draws) }]),
-    ...(energy.length === 0 ? [] : [{ glyph: "energy", text: made(energy) }]),
-  ];
+/**
+ * One carriage's own numbers, as chips, in the order a card lists them: what it does the next time it works, as the train
+ * stands (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'.
+ * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
+ * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
+ * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.
+ */
+export function workOf(turn: TurnAhead, card: number): readonly WorkChip[] {
+  const work = turn.works[String(card)];
+  if (work === undefined) return [];
+  const say = (kind: WorkKind, ns: readonly number[] | undefined): string | null => (ns === undefined ? null : kind === "hit" ? sumWords(ns) : ns.every((n) => n === 0) ? "0" : made(ns));
+  return WORK_KINDS.flatMap((kind) => {
+    const [text, then] = [say(kind, work.now[kind]), say(kind, work.then?.[kind])];
+    return text === null && then === null ? [] : [{ glyph: WORK_GLYPHS[kind], text, then }];
+  });
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As the foes act", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -340,16 +346,17 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
   return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
-/** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
-export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean }) {
+/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
+export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
   if (props.chips.length === 0) return null;
-  const cx = props.over.x + props.over.w / 2;
+  const cx = props.over.x + props.over.w / 2 - (props.beside === true ? 2 : 0);
   return (
-    <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
+    <span data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
       {props.chips.map((c) => (
-        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
+        <span key={c.glyph} data-work-kind={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
-          <span>{c.text}</span>
+          {c.text !== null && <span data-now="">{c.text}</span>}
+          {c.then !== null && <span data-then="" style={{ color: "transparent", WebkitTextStroke: "1px var(--on-plate)", letterSpacing: "0.06em", fontSize: 17, ...(c.text === null ? {} : { marginLeft: 8 }) }}>{c.then}</span>}
         </span>
       ))}
     </span>

@@ -45,9 +45,9 @@ function didBy(f: Fight, key: string): Marks {
   const was = trainIn(f.s, f.game);
   const stood = new Map(Object.entries(was.cars).map(([n, uid]) => [uid, Number(n)]));
   const [cards, foes, places]: number[][] = [[], [], []];
-  const [hires, again]: [Hires[], { foe: number; turns: number }[]] = [[], []];
   const goes = new Map<number, number>();
   const better: number[] = [];
+  const [hires, again]: [Hires[], { foe: number; turns: number }[]] = [[], []];
   let lost = false;
   const walk = (events: readonly Ev[]): void => {
     for (const e of events) {

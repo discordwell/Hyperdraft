@@ -31,7 +31,7 @@ function obsOf(s: LtState): LtObs {
     const ctx = ctxOf(es, s.inner.screen.enc.mech![TRAIN] as unknown as TrainState);
     const train = sc.mech!["train"] as unknown as TrainView;
     lays = train.flatcars.flatMap((f) => (f.laid === null ? [] : [{ card: f.laid.uid, flatcar: f.flatcar }]));
-    fight = { train, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy, highballCost: highballCost(ctx), end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} };
+    fight = { train, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy, highballCost: highballCost(ctx), end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, coming: {}, fewerCinders: 0, aim: null, foes: {} };
   }
   return { inner, lays, seam: s.seam, fight, legal: [] };
 }

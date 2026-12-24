@@ -108,6 +108,7 @@ export function memoryStore(): KeyValueStore & { readonly data: Map<string, stri
 
 const SPEEDS: readonly Settings["speed"][] = ["normal", "fast", "instant"];
 const MOTIONS: readonly Settings["motion"][] = ["system", "reduced", "full", "lively"];
+const TEXTS: readonly Settings["text"][] = ["normal", "large", "largest"];
 
 /** A stored volume: a number from 0 to 1, else the default's. */
 const volumeOf = (v: unknown, d: number): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : d);
@@ -121,6 +122,7 @@ export function parseSettings(raw: unknown): Settings {
     speed: SPEEDS.find((v) => v === s.speed) ?? d.speed,
     motion: MOTIONS.find((v) => v === s.motion) ?? d.motion,
     labels: typeof s.labels === "boolean" ? s.labels : d.labels,
+    text: TEXTS.find((v) => v === s.text) ?? d.text,
     record: typeof s.record === "boolean" ? s.record : d.record,
     skin: typeof s.skin === "string" ? s.skin : d.skin,
     sound: typeof s.sound === "boolean" ? s.sound : d.sound,
