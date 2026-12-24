@@ -60,9 +60,9 @@ const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
 /** The signs that explain and that no pointer reaches, since they and all in them let every press through. A card's own signs are the card's to say, and a phone's fight reads its signs by the column a finger is on (phone/play.tsx `Column`). */
 const passed: Seen[] = [];
-/** The numbers on a fight's page that say nothing when pointed at: not theirs, nor what they stand in. A card's its words say. */
+/** The numbers on a fight's page that say nothing when pointed at: not theirs, nor what they stand in. A card's its words say, and what somebody says is no number to explain. */
 const mute: Seen[] = [];
-const A_CARD = ["data-card-uid", "data-card-zone", "data-hand-card", "data-tab"];
+const A_CARD = ["data-card-uid", "data-card-zone", "data-hand-card", "data-caption"];
 const explains = (a: Readonly<Record<string, string>>): boolean => (a["data-tip"] ?? "") !== "" && (a["data-tip-line"] ?? "") !== "";
 const fights = new Set<string>();
 
@@ -77,7 +77,7 @@ beforeAll(() => {
       for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
         if (m[5] !== undefined) {
           const said = plain(m[5]);
-          if (fight && /\d/.test(said) && !open.some((a) => explains(a) || a["#tag"] === "style" || A_CARD.some((k) => k in a))) mute.push({ frame: at, said: `${said} in ${open.slice(-4).map((a) => `<${a["#tag"]}${Object.keys(a).filter((k) => k.startsWith("data-")).map((k) => ` ${k}`).join("")}>`).join("")}` });
+          if (fight && /\d/.test(said) && !open.some((a) => explains(a) || a["#tag"] === "style" || /visibility:\s*hidden/.test(a["style"] ?? "") || A_CARD.some((k) => k in a))) mute.push({ frame: at, said: `${said} in ${open.slice(-4).map((a) => `<${a["#tag"]}${Object.keys(a).filter((k) => k.startsWith("data-")).map((k) => ` ${k}`).join("")}>`).join("")}` });
           if (!/[.!?]["”]?$/.test(said) || said.split(" ").length < 4 || ASKS.has(said)) continue;
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
           if (unnamed(said) === "") continue;

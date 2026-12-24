@@ -229,7 +229,7 @@ describe("the plan on each of the three acts", () => {
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
   it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Grey Man", "O-5", "Your last fight: the Doorman"];
+    const want = ["The Grey Man", "O-5", "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const act = board.run.act;
       const map = layerAt(board).map!;

@@ -1419,13 +1419,16 @@ export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay:
  */
 export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean, ends: readonly Pick<EndOffer, "payload">[]): boolean => !theirs && !hand.some((h) => h.playable) && ends.every((o) => o.payload === "press");
 
+/** What the count of the free cards says; on a phone END TURN's own hold says it, where its press has nothing else to say. */
+export const FREE_TIP: TipWords = { title: "Every card is free", line: "You can play your whole hand, every turn." };
+
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
  * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
  */
 export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
-  const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  const tip = useTip(FREE_TIP);
   const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).

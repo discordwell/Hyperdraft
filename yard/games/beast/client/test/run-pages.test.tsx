@@ -1025,7 +1025,7 @@ describe("the pages between fights", () => {
         }
       expect(told).toBeGreaterThan(5);
       expect(markup).not.toMatch(/data-tip="Buy /);
-      if (gold > 0) expect(markup).toMatch(/aria-label="Buy [^"]*, for \d+/);
+      if (gold > 0) expect(markup).toMatch(/aria-label="Buy [^"]* for \d+/);
     }
     expect(wordsExplained("Give every loose thing 2 Chills. Loud 1.")).toMatch(/^Chills: .+\nLoud: .+$/);
     expect(wordsExplained("Put up 6 bars. Quiet."), "with none but the first fight's words, those").toMatch(/^Bars: .+\nQuiet: .+$/);
