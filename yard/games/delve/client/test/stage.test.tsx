@@ -438,17 +438,17 @@ describe("The Geode's fight", () => {
 
   // 2026-12-24, as asked: "what is left in it flies at you", and then its lid.
   it.each([["with ore left in it", 3, [GEODE_THROWS, GEODE_SNAPS, GEODE_FILLS], [3, 1]], ["dug empty", 0, [GEODE_SNAPS, GEODE_FILLS], [1]]] as const)("has The Geode %s strike with what it has, each ore gone from it as it flies, and fill again", (_, ore, moves, strikes) => {
-    const f = foeFight([{ key: "geode" }], [null, null, null, null, null], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = ore), (es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp)) }), it = foeFigure(f.foes[0]!), held: number[] = [];
+    const f = foeFight([{ key: "geode" }], [null, null, null, null, null], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = ore), (es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp)) }), it = foeFigure(f.foes[0]!), held: string[] = [];
     const { seen } = played({ inner: f.s, row: [] }, (stage) => {
-      const { director, time } = stage.driver, n = /\+ore-(\d+)/.exec(stage.boss.art(director.rigs.get(it)!.art, time.now()))?.[1];
-      if (n !== undefined && held.at(-1) !== Number(n)) held.push(Number(n));
+      const { director, time } = stage.driver, now = stage.boss.art(director.rigs.get(it)!.art, time.now()).split("+")[1]!;
+      if (held.at(-1) !== now) held.push(now);
     });
     const beats = seen.flatMap((c) => c.beats);
     expect(beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("geode-") ? [b.move] : []))).toEqual(moves);
     expect(beats.flatMap((b) => (b.beat === "attack" && b.who === it ? [b.hits] : []))).toEqual(strikes);
     expect(beats.filter((b) => b.beat === "hit" && b.who === HERO)).toHaveLength(ore + 1);
-    // Down to none as they fly (open, it shows none), and up again one by one.
-    expect(held).toEqual(ore === 0 ? [1, 2, 3] : [3, 2, 1, 0, 1, 2, 3]);
+    // Down to none as they fly, shut once it is down on her, and up again one by one, none of them pale: no row takes them yet.
+    expect(held).toEqual([...(ore === 0 ? ["open"] : ["ore-3-3", "ore-2-2", "ore-1-1", "ore-0-0"]), "shut", "ore-1-1", "ore-2-2", "ore-3-3"]);
   });
   // The ore is in the stone, and there is none at her row's end.
   it("has Wren dig at the stone itself", () => {

@@ -67,6 +67,8 @@ export class Geode extends Boss {
   }
   /** What has flown is no longer in it, and what grows comes up one after another. */
   override art(art: string, now: number): string {
+    // Come down on her, its lid is down until its new ore has it up again.
+    if (this.snaps !== null && now >= this.snaps.t0 && this.grew < this.snaps.t0) return `${plain(art)}+shut`;
     const held = /\+ore-(\d+)-(\d+)$/.exec(art);
     if (held === null) return art;
     const gone = this.flies.filter(f => now >= f.t0).length, grown = Math.floor((now-this.grew)/GROWS)+1;

@@ -119,7 +119,8 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
 /** The ore in the seam as the page stands, and how much of that the row as laid will dig or knock out. */
 export function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { readonly left: number; readonly goes: number; readonly open: boolean } {
   const began = courseOf(o)?.seam.ore ?? 0, left = courseNow(m)?.seam.ore ?? 0, turn = o.turn, open = left === 0 && (began === 0 || foesDid(m).some((s) => s.kind === "empties"));
-  if (turn === null) return { left, goes: 0, open };
+  // Shut again, it holds what it grew, and the row that took the last is done.
+  if (turn === null || foesDid(m).some((s) => s.kind === "fills")) return { left, goes: 0, open };
   return { left, goes: Math.max(0, oreOut(turn) - (began - left)), open };
 }
 /** The ore the row as laid takes out of the seam, dug and knocked out. */

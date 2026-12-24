@@ -296,10 +296,10 @@ export class Foes {
     return a?.way?.home === undefined || a.over === undefined || (t-a.began)/(a.over-a.began) >= a.way.home ? null : a.way.x < 0 ? 1 : -1;
   }
 
-  /** A blow on somebody of hers landed at `t`. */
+  /** A blow on somebody of hers landed at `t`: the last one's, but not an attack's that has only begun with it (The Geode goes to her as the last of its ore lands). */
   landed(t: number) {
     const a = this.last === null ? undefined : this.acts.get(this.last);
-    if (a === undefined || a.landed >= a.of) return;
+    if (a === undefined || a.landed >= a.of || (a.began === t && a.contacts[0]! > t+1)) return;
     a.contacts[a.landed++] = t;
   }
 

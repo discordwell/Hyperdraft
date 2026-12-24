@@ -79,9 +79,10 @@ export function halves(m: Model, about: Turn) {
 }
 
 /** What it holds as its art says it (../foe-looks.ts): `points` of ore, of which so many stay with the row as laid. */
-const heldOf = (doing: string): { readonly points: number; readonly stay: number; readonly open: boolean } => {
+const heldOf = (doing: string): { readonly points: number; readonly stay: number; readonly open: boolean; /** How far its lid stands up. */ readonly lid: number } => {
   const said = /^ore-(\d+)-(\d+)$/.exec(doing);
-  return doing === "open" ? { points: 0, stay: 0, open: true } : said === null ? { points: 5, stay: 5, open: false } : { points: Number(said[1]), stay: Number(said[2]), open: false };
+  if (doing === "open" || doing === "shut") return { points: 0, stay: 0, open: doing === "open", lid: doing === "open" ? OPEN : SHUT };
+  return said === null ? { points: 5, stay: 5, open: false, lid: AJAR } : { points: Number(said[1]), stay: Number(said[2]), open: false, lid: AJAR };
 };
 
 /** The pick of whoever tried before, one point of it fast in its flank and its haft hanging out behind (as asked, 2026-12-24). */
@@ -95,7 +96,7 @@ function pick(m: Model, about: Turn) {
 }
 
 export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
-  const { points, stay, open } = heldOf(s.doing), up = lidAt(open ? OPEN : AJAR, s.jaw), a = 23, b = 21, d = 14, y = 17-s.low*.5;
+  const { points, stay, open, lid } = heldOf(s.doing), up = lidAt(lid, s.jaw), a = 23, b = 21, d = 14, y = 17-s.low*.5;
   for (const [x,z,w] of FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
   about(m, 0,0, s.tilt, () => {
     egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);

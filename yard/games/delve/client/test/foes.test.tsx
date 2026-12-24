@@ -44,6 +44,16 @@ describe("the foes' blows", () => {
     expect(f.moving()).toBe(false);
   });
 
+  // Regression (2026-12-24): The Geode goes to her with its lid as the last of its ore lands, and that ore's hit was taken for its lid's: it came down half a second before she was struck.
+  it("does not take for its own the blow that lands as its attack begins", () => {
+    const wolf = blowsOf("enemy/delve_wolf"), f = new Foes();
+    f.begin("e1", wolf, [1500], 1000);
+    f.landed(1000);
+    expect(f.body("e1", 1200, 0)).toEqual(poseAt(BLOW[wolf[0]], .2, 0, STILL));
+    f.landed(1500);
+    expect(f.body("e1", 1500, 0)).toEqual(poseAt(BLOW[wolf[0]], .5, 0, STILL));
+  });
+
   it("rolls to where it is going, is there as the beat ends, and is home again as it stops", () => {
     const f = new Foes();
     f.takes("e1", "tumble", 1000, 800, { x: -300, y: 20, stays: .56 });
