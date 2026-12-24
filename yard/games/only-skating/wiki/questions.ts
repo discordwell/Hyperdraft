@@ -33,6 +33,7 @@ import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
 import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
 import { gateOf } from "../mechanics/line/spot-verbs.ts";
+import { heldAt } from "../mechanics/line/spots2.ts";
 import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -369,6 +370,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What happens to damage left over?",
       a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it.",
       also: [
+        "Can one landing hit two of them?", "Can one landing hit two foes?", "Can I hit more than one foe?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
         "Does damage carry over to the next enemy?", "Is extra damage wasted?", "Is the extra damage lost?", "Is overkill wasted?", "How do I hit more than one enemy?", "How do I hit all the enemies?", "Can I hit more than one foe?", "Does a landing hit everyone?", "Does my landing hit all of them?",
         "If I overkill one does the rest hit the others?", "If I overkill one, does the rest carry over?", "Does overkill carry over?", "Does overkill hit the others?", "Does extra damage hit the others?", "Does the rest hit the next one?", "Does spare damage carry over?", "Can I hit two foes at once?", "Can I hit everyone at once?", "Does landing hit everyone?",
@@ -378,7 +380,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "hits-after-landing",
       q: "Do they still hit me after I land?",
       a: `Yes. Everybody you leave standing does what he shows. But on a turn you land you can't wipe out, and before turn ${t.closing.enough} they don't close in.`,
-      also: ["Why did I lose health after landing?", "Do I need Block on the turn I land?", "Do they get a turn after I land?", "Do I take damage when I land?", "Should I block before I land?"],
+      also: ["Do they still hit me when I land?", "Do they hit me when I land?", "Why did I lose health after landing?", "Do I need Block on the turn I land?", "Do they get a turn after I land?", "Do I take damage when I land?", "Should I block before I land?"],
     },
     {
       id: "number-on-land",
@@ -635,6 +637,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "Yes. What a foe puts up stands through your next turn, and goes as his own turn comes round again. One boss keeps his until you break it.",
       also: ["Is his Block still there when I land next turn?", "How long does a foe's Block last?", "When does his Block go?"],
     },
+    {
+      id: "block-at-the-start",
+      q: "Why do I start the fight with Block?",
+      a: `${PARTS.unbending_plate.name} gives you ${t.parts.plateBlock} as each fight starts, and what's left of it stays from turn to turn. Without a part or a blessing for it you start with none.`,
+      also: [`Why do I start with ${t.parts.plateBlock} Block?`, "Where does my Block come from on turn 1?", "I have Block and played nothing", "Why do I have Block already?"],
+    },
   ],
   // ---- the bar ---------------------------------------------------------------------------------------------------------------
   "t:bar": [
@@ -659,6 +667,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a card count the symbol it puts on the bar itself?",
       a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
       also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
+    },
+    {
+      id: "what-times-means",
+      q: "What does the ×2 mean?",
+      a: "It's the multiplier. When you land, the points of your tricks count that many times. Damage goes on after it as it is. More symbols on the bar make it bigger.",
+      also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
     },
   ],
   "t:spin": [
@@ -770,7 +784,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "why-half",
       q: "Why does my card only count half?",
       a: `You've played that very card before, in this line or this turn. It counts ${stepsSaid(t)}.`,
-      also: ["What does the 1/2 on my card mean?", "What does the 1/4 on my card mean?", "Why did my Kickflip get weaker?", "Why does my card say +3 when it was +6?", "Why does my card do nothing now?", "Why is my card worn?", "Why is my card scratched?", "What does stale mean?"],
+      also: [`Why does ${card("brace")} only give ${Math.ceil(POOL.brace.block![0] * t.stale.steps[1]!)} Block now?`, "Why does my card give less Block?", "Why does my card give less than it says?", "What does the 1/2 on my card mean?", "What does the 1/4 on my card mean?", "Why did my Kickflip get weaker?", "Why does my card say +3 when it was +6?", "Why does my card do nothing now?", "Why is my card worn?", "Why is my card scratched?", "What does stale mean?"],
     },
     {
       id: "fresh-after-a-ride",
@@ -820,7 +834,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "cards-not-played",
       q: "Do I lose the cards I don't play?",
       a: "No. They go to your discard pile and come round again when the draw pile runs out. Next turn you draw a new hand.",
-      also: ["Do I lose cards I don't play?", "What happens to cards I don't play?", "What happens to the cards I don't play?", "What happens to my hand?", "What happens to my hand at the end of the turn?", "Do I keep my hand?", "Do I keep cards I don't play?", "Do I keep my cards for the next turn?", "Can I keep cards for next turn?", "Can I save a card for the next turn?", "Where do my cards go?"],
+      also: ["Do the cards in my hand stay?", "Does my hand stay?", "Do I lose cards I don't play?", "What happens to cards I don't play?", "What happens to the cards I don't play?", "What happens to my hand?", "What happens to my hand at the end of the turn?", "Do I keep my hand?", "Do I keep cards I don't play?", "Do I keep my cards for the next turn?", "Can I keep cards for next turn?", "Can I save a card for the next turn?", "Where do my cards go?"],
     },
   ],
   "t:energy": [
@@ -1264,6 +1278,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["I did way too much, why is he at half health?", "Does overkill count when he gets up again?"],
     },
   ],
+  "e:trooper": [
+    {
+      id: "down-the-stairs",
+      q: `Is a ${foeName("trooper")} who fell down the stairs gone?`,
+      a: "No. He only misses that turn. On the next one he's back up and hits you as before. It works once in a fight.",
+      also: ["What happens when they fall down the stairs?", "They fell down the stairs and came back", "Do they get hurt when they fall down the stairs?", "What does falling down the stairs do?", "Can I throw them down the stairs again?"],
+    },
+  ],
   "e:wright": [
     {
       id: "a-seized-card",
@@ -1318,6 +1340,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "I had three kinds up. Why did he still get back up?",
       a: "One of his signs was still standing. While there is one he gets up every time he falls, with half his health, whatever is on your bar.",
       also: ["He has got up three times now", "He won't stay down", "Why does he get up every time?", "How do I keep Old No down?", "Why does Old No keep getting up?"],
+    },
+  ],
+  "e:brute": [
+    {
+      id: "on-my-jacket",
+      q: `At ${place("a2-first-scouts")}, how do I get ${foeName("brute")} off my jacket?`,
+      a: `Fell him. While he holds on, a landing costs you ${heldAt(false)} health, or ${heldAt(true)} on Hard, unless it wins the fight. Or ride on: here you needn't tear loose. He takes half of what your line would have dealt, and bites you.`,
+      also: [`How do I get ${foeName("brute")} off my jacket?`, "What does on your jacket mean?", "With him on your jacket", "Why does landing cost me health?", "What does it mean that I drag him along?"],
     },
   ],
   "e:crawler": [
@@ -1423,6 +1453,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `The boss at the end of the act. Each man you send home takes ${gateOf(false)} health off him before you get there, or ${gateOf(true)} on Hard.`,
       also: ["What does health off whoever waits at the gate mean?", "What do I get for sending his men home?", "Where is the gate?", "Who waits at the gate?", "What is at the gate?", "When does he lose that health?", "Did sending them home hurt somebody?", "Who loses health when they go home?"],
     },
+    {
+      id: "this-spots-kind",
+      q: "What does “this spot's kind” mean?",
+      a: `Every spot goes with a kind of trick or two: spins, grinds, hand tricks or flips. ${PARTS.locals_only.name} makes your plain cards tricks of that kind, so an ${card("ollie")} shows its symbol. Where there are two, the first counts.`,
+      also: ["What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+    },
   ],
   "t:act": [
     {
@@ -1469,7 +1505,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "what-a-shop-costs",
       q: "What does a shop cost?",
       a: `A card costs ${eco.cardPrice.common} coin, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}. A card that is already fixed costs half as much again, and one card is at half price. A board part costs ${eco.relicPrice.common} to ${eco.relicPrice.rare}. The first card you have taken out of your deck costs ${eco.removal.base}.`,
-      also: ["How much does the shop cost?", "How much is a card?", "How much does a card cost in the shop?", "How much is a board part?", "What can I buy?", "What does the shop sell?", "What do things cost in the shop?", "Prices in the shop", "Shop prices", "What should I buy?"],
+      also: ["How much does the shop cost?", "How much is a card?", "How much does a card cost in the shop?", "How much is a board part?", "What does the shop sell?", "What do things cost in the shop?", "Prices in the shop", "Shop prices"],
     },
     {
       id: "two-cards-out",
@@ -1482,6 +1518,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Can I come back to this shop later?",
       a: "No. Once you've gone on to another stop it is behind you, and the next shop has a stock of its own.",
       also: ["Will he still have that part when I have more coin?", "Does the next shop sell the same things?", "Can I go back to the shop?", "Will the shop still be there later?", "Can I go to the shop later?"],
+    },
+    {
+      id: "what-to-buy",
+      q: "What should I buy?",
+      a: `What goes with the tricks you already have. If nothing does, have a weak card taken out of your deck for ${eco.removal.base} coin: with fewer cards the good ones come round more often.`,
+      also: ["What should I buy in the shop?", "What is worth buying?", "What is worth my coin?", "What should I spend my coin on?", "Should I buy a card or a part?", "How should I spend my coin?"],
     },
   ],
   "t:coin": [
@@ -1585,6 +1627,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Twin Tail double a grind that Wax made free?", "If something makes my trick cost 0 does it happen twice?", "Does a card made free count as costing 0?"],
     },
   ],
+  "r:razor_tail": [
+    {
+      id: "razor-tail-costs",
+      q: "Why do my cards cost less on the first turn?",
+      a: `That's ${PARTS.razor_tail.name}. On the first turn of a fight every card costs ${t.parts.razorOff} less. Your plain cards cost 0 all fight, and Snap.`,
+      also: ["Why do my cards cost 0?", "Why are my cards free?", "Why is my card free?", "Why do my cards cost nothing?", "Why did my cards get dearer again?"],
+    },
+  ],
   "r:unbending_plate": [
     {
       id: "plate-and-takers",
@@ -1600,6 +1650,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Should I take a blessing?",
       a: `Take one if you can pay for it. It works at once and it's yours for good. But its god's Bailiff comes to every fight and hits you, twice as hard each turn, until you land what the gods ask.`,
       also: [
+        "Should I take a debt?", "Is a debt worth it?", "Is a debt worth taking?",
         "Should I take the blessing?", "Should I take blessings?", "Should I take the dark gods' blessing?", "Should I take the gods' blessing?", "Should I take the dark gods' offer?", "Should I take the gods' offer?", "Should I take a blessing from the dark gods?", "Is a blessing worth it?", "Are blessings worth it?", "Is it bad to take a blessing?", "What's the catch with blessings?",
         "Should I deal with the dark gods?", "Should I trust the dark gods?", "What does a blessing cost?", "What do blessings cost?",
         "Are the dark gods' gifts a trap?", "Are blessings a trap?", "Are the gifts a trap?", "Is a blessing a trap?", "Are blessings bad?", "Are blessings good?", "Is there a catch to blessings?", "Are the dark gods bad?", "Should I say no to the dark gods?", "What's the downside of a blessing?",

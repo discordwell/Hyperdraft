@@ -7,7 +7,7 @@ import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, game
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
-import { FIGHTS, FIGHT_KEYS, fight, foe } from "../../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../../content/keys.ts";
 import { AGAIN, FOLLOWS } from "../../content/map.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
@@ -841,6 +841,32 @@ export const PROOFS: Proofs = {
       expect(starts(profile).parts).toEqual([]);
       expect(DEALS.offered(profile)).toEqual([]);
       expect(DEALS.offered(profileAfterRun(profile, over("won"), game))).toHaveLength(3);
+    },
+  },
+  "down-the-stairs": {
+    says: "no",
+    shows: "at Boots on the Stair the first ride lets one of three hit her, the next all three, and no foe has lost health; there is no second fall",
+    run: () => {
+      const s = marked(edit(game, fightOf(game, fight("a1-first-boots"), STARTER), (es) => void (es.run.hp = es.run.maxHp = 900)), { grip: 9 }), next = rides(s);
+      const moves = (x: GameState): number => hitsOn(x).length;
+      expect(viewOf(s).ride.trick?.n).toBe(2);
+      expect(moves(next) - moves(s)).toBe(2);
+      expect(foeHp(next)).toEqual(foeHp(s));
+      expect(viewOf(next).ride.trick).toBeUndefined();
+    },
+  },
+  "on-my-jacket": {
+    says: "fact",
+    shows: "at Scouts a landing with him holding on costs what the answer says on each setting and the one that wins nothing; a ride costs no Grip to tear loose, and he loses half of what the landing would have dealt",
+    run: (a) => {
+      for (const [difficulty, said] of [["regular", /costs you (\d+) health/], ["hard", /or (\d+) on Hard/]] as const) {
+        const s = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2, difficulty }), (es) => { for (const e of es.enc.enemies) { e.hp = e.maxHp = 900; e.block = 0; } es.enc.player.block = 99; });
+        const up = marked(lined(s, 40), { grip: 1 });
+        expect(hp(up) - hp(lands(up)), difficulty).toBe(Number(said.exec(a)![1]));
+        const dealt = foeHp(up)[0]! - foeHp(lands(up))[0]!, rode = rides(up);
+        expect(foeHp(up)[0]! - foeHp(rode)[0]!).toBe(Math.floor(dealt / 2));
+        expect([hp(up) - hp(rode) > 0, lineIn(game, rode).grip]).toEqual([true, 1]);
+      }
     },
   },
 };
