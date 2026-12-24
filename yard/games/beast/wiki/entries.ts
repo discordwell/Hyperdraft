@@ -199,6 +199,9 @@ function unhidden(s: GameState): GameState {
 /** The rooms one hand long, by their fights' ids, each the id of its event too. */
 const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id]));
 
+/** What hits by the cards that are played, so that no turn of it is known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone). */
+const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
@@ -218,7 +221,7 @@ export const entries: OwnEntries = {
   foes: Object.fromEntries(
     Object.keys(game.content.enemies).flatMap((id) => {
       const rule = firstRule(game, id);
-      return rule === null ? [] : [[id, { rule }]];
+      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}) }]];
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.

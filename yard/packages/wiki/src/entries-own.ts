@@ -21,6 +21,8 @@ export type OwnFoe = {
   /** What it has its eye on, by the ids of `aims`, beside what its signs say (`aimOf`). */
   readonly aims?: readonly string[];
   readonly asks?: readonly string[];
+  /** No table of its turns in any fight: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
+  readonly turns?: false;
 };
 
 export type OwnEntries = {
