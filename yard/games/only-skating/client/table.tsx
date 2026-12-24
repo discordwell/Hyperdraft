@@ -305,8 +305,29 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
-/** How far a foe in a crowd steps after his health: all the way, three men stood before the Pay Wagon's wheels and the Bailiff behind it on them. */
-const FOLLOWS = 0.7;
+/** How far foes step after their healths, and, where more than four stand, how much of the narrower of two may come before the other by it. */
+const FOLLOWS = 0.7, BEFORE = 0.4;
+/** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
+const ROUNDED = 2;
+/**
+ * Where foes standing at `row` stand once they have stepped towards `mids`, all by one share of their way: none comes
+ * before another by it, or in a crowd by more than `BEFORE` of the narrower's drawing (`left` and `right` of his feet), and
+ * none leaves a page `w` wide. Pure.
+ */
+function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], w: number): number[] {
+  let share: number = FOLLOWS;
+  /** No more of the way than takes `now` by `by` down to `least`. */
+  const no = (now: number, by: number, least: number): void => {
+    if (by > 0) share = Math.min(share, Math.max(0, (now - least) / by));
+  };
+  row.forEach((x, i) => {
+    no(w - x - right[i]!, mids[i]! - x, 0);
+    if (i === 0) return;
+    const before = i - 1, gap = x - row[before]!, narrower = Math.min(left[i]! + right[i]!, left[before]! + right[before]!);
+    no(gap, gap - (mids[i]! - mids[before]!), right[before]! + left[i]! + (row.length > 4 ? -BEFORE * narrower : ROUNDED));
+  });
+  return row.map((x, i) => x + (mids[i]! - x) * share);
+}
 
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
 const PERCH_AT = { w: 1440, h: 900 } as const;
@@ -425,10 +446,10 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
-  // foe on the floor steps most of the way after his own (`FOLLOWS`).
+  // foe on the floor steps after his own (`stepped`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
-  const feetX = rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : x + (mids[i]! - x) * FOLLOWS));
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), reach, widths.map((wide, i) => wide - reach[i]!), W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
@@ -1002,14 +1023,11 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   his_hands: "hands",
   his_flip: "flip",
   // One sign for whoever no landing reaches, now or in her next turn.
-  roped_off: "roped",
-  behind_rope: "roped",
   at_back: "roped",
   across: "roped",
   behind_pots: "roped",
   his_only: "roped",
   behind_sword: "roped",
-  wet: "wet",
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",

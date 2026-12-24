@@ -168,6 +168,19 @@ export function kit(root: T.Group, id: SpotId, levels: SetLevels, seed: number) 
 }
 export type Kit = ReturnType<typeof kit>['k'];
 
+/** Something that goes after where it is asked to be, `speed` of its way a second, and is there at once on a stage that stands still. `to` is the set's `play` for it; its `idle` goes in the set's. */
+export function follows(speed: number, show: (at: number) => void): { to(goal: number): void; idle(time: number): void } {
+  const now = { at: 0, goal: 0, time: 0 };
+  show(0);
+  return {
+    to(goal) { now.goal = goal; if (now.time === 0 && now.at !== goal) show(now.at = goal); },
+    idle(time) {
+      const step = time === 0 ? 1 : Math.max(0, time-now.time)*speed; now.time = time;
+      if (now.at !== now.goal) show(now.at = Math.abs(now.goal-now.at) <= step ? now.goal : now.at+Math.sign(now.goal-now.at)*step);
+    },
+  };
+}
+
 /** Builds a spot's set in the world, and answers what fits it to the stage's width and what moves it on. */
 export function standSet(scene: T.Group, set: SpotSet, id: SpotId, levels: SetLevels, hour: Hour, step: Step, noon: boolean) {
   const root = group(scene), { k, joints, fit } = kit(root, id, levels, 836);

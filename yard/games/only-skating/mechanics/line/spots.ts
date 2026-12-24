@@ -107,6 +107,9 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
   return at?.row.swings?.(at, landing) ?? null;
 }
 
+/** How whoever is next comes in, where the place has its own way, or null for as the room is cleared. */
+export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s)?.row.comes ?? null;
+
 /** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
 export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
   const at = here(es, s);
@@ -364,6 +367,7 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
     else heHitsHer(es, uid as number, swing.n);
   }
   const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
+  if (what?.paid === true && (bringing === undefined || s.arrivals?.some((a) => a.what === what) === true)) return;
   if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
 }
 
@@ -389,11 +393,14 @@ export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly Fo
 /** Whether riding on out of somebody's hands costs nothing here. */
 export const spotDrags = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.drags === true;
 
+/** Whether he is one the fight itself brought, there from the start or in a later room (core `s0`, `w0s0`), and not somebody a move called or a debt sent. */
+const itsOwn = (origin: string): boolean => /^(w\d+)?s\d+$/.test(origin);
+
 /** One of them has gone: the first of the spot's own to fall takes the trick with him, unless it is open to the end. One who gets back up hasn't fallen, and a debt's Bailiff is none of theirs. */
 export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
   const at = openAt(es, s);
   if (at === null) return;
-  const did = at.row.gone?.(at, uid as number) ?? null;
+  const did = at.row.gone?.(at, uid as number, itsOwn(fallen.was.origin)) ?? null;
   const by = underWay.get(at.now);
   const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
   if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
