@@ -10,6 +10,7 @@ import { gap } from "./gap.ts";
 // The Drowned Choir
 // Midnight Sound
 // A wreck, in any act
+import { wreck } from "./dark-wreck.ts";
 
 export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   // Glass Harbour
@@ -20,4 +21,5 @@ export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   // Midnight Sound
 
   // A wreck, in any act
+  wreck,
 };

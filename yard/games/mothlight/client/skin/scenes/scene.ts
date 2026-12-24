@@ -58,7 +58,7 @@ export type Making = {
   /** Puts down what is gathered in a heap, by the one material all of it has or by `of`. */
   put(heap: Heap, how?: { readonly near?: boolean; readonly casts?: boolean; readonly of?: THREE.Material }): THREE.Mesh;
   /** That material, `sways` for what hangs in the wind, with a ground of its own, or a floor's (cove-stuff.ts). */
-  stuff(how?: { readonly sways?: boolean; readonly patches?: readonly string[]; readonly ground?: string; readonly rim?: number }): THREE.Material;
+  stuff(how?: { readonly sways?: boolean; readonly patches?: readonly string[]; readonly ground?: string; readonly rim?: number; readonly bounce?: number }): THREE.Material;
   /** A bank of mist that stands there and drifts. */
   mist(at: V3, wide: number, high: number, color: string, power: number): THREE.Mesh;
   onFrame(move: (now: Now) => void): void;
@@ -166,7 +166,7 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
       light.power.value = burn;
       main.position.copy(flame);
       main.intensity = strong * burn;
-      if (small !== null) { small.position.copy(held); small.intensity = 4 * own; }
+      if (small !== null) { small.position.copy(held); small.intensity = 4 * (scene.lamp?.power ?? 1) * own; }
       moon.intensity = scene.moon.shine * (1 - 0.9 * f.dark);
       sky.intensity = scene.dim * (1 - 0.9 * f.dark);
       rings.length = 0;
