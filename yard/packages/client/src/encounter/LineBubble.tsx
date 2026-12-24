@@ -100,8 +100,8 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const l = m.layout;
   const u = l.u;
   const head = speakerHead(m, line);
-  // Beside the tabs it may stand as high as the file.
-  const ceiling = (l.phone === true || head === null || head.x + w / 2 > l.runBar.x ? bottom(l.runBar) : 0) + 6 * u;
+  // Beside the tabs and what he keeps it may stand as high as the file: `x`, where it begins.
+  const ceiling = (x: number) => (l.phone === true || x + w > l.runBar.x ? bottom(l.runBar) : 0) + 6 * u;
   if (head === null) {
     // Under the band as it is drawn, which a step of many tiles makes taller than the layout's.
     const foot = Math.max(l.band.y + l.band.h, ...walls.filter((b) => b.y < l.band.y + l.band.h && b.x < 12 * u + w).map(bottom)) + 6 * u;
@@ -111,8 +111,9 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const own = faceBox(head.x, head.top, head.h);
   const his = augieSays ? null : speakerHead(m, { who: { by: "augie" } });
   const faces: Rect[] = [
-    // The detective's where his pose puts it. Regression (seen on the first boss's first turn, 2026-12-24): he crouches there, and Captain Royce's line lay over his whole head.
-    ...(his === null ? [] : [faceBox(his.x, his.top, l.augie.height)]),
+    // The detective's as he stands, and where his pose puts it as he gets down to it. Regression (seen on the first boss's
+    // first turn, 2026-12-24): he crouches there, and Captain Royce's line lay over his whole head.
+    ...(his === null ? [] : [l.augie.feet.y - l.augie.height, his.top].map((top) => faceBox(his.x, top, l.augie.height))),
     ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [faceBox(l.enemyFeet[i]!.x, l.enemyFeet[i]!.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
     own,
@@ -152,17 +153,17 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     const r = { x: p.x, y: p.y, w, h };
     // Under the run bar and off the band always, and no tail through a chip; then a face covered is worst, then a chip,
     // then someone's body.
-    return (p.y < ceiling ? 1e9 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
+    return (p.y < ceiling(p.x) ? 1e9 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
   };
   const out: BubblePlace[] = [];
   // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
   const lowest = head.top - GAP * u - h;
-  const ys = [lowest, ...[...faces, ...things].map((c) => c.y - 4 * u - h)].filter((y) => y >= ceiling && y <= lowest).sort((a, b) => b - a);
+  const ys = [lowest, ...[...faces, ...things].map((c) => c.y - 4 * u - h)].filter((y) => y >= ceiling(0) && y <= lowest).sort((a, b) => b - a);
   const centred = clampX(head.x - w / 2);
   const xs = [centred, ...[...faces, ...things].flatMap((c) => [clampX(c.x - 6 * u - w), clampX(c.x + c.w + 6 * u)])]
     .filter((x) => x <= head.x - TAIL * u && x + w >= head.x + TAIL * u)
     .sort((a, b) => Math.abs(a - centred) - Math.abs(b - centred));
-  if (myChips === null || myChips.y + myChips.h <= head.top - h) for (const y of ys) for (const x of xs) out.push({ x, y, tail: { from: head.x - x, side: "bottom", to: { x: head.x - x, y: head.top + 0.04 * head.h - y } } });
+  if (myChips === null || myChips.y + myChips.h <= head.top - h) for (const y of ys) for (const x of xs) if (y >= ceiling(x)) out.push({ x, y, tail: { from: head.x - x, side: "bottom", to: { x: head.x - x, y: head.top + 0.04 * head.h - y } } });
   // Beside the face, on Augie's side first, then the other: level with it, a little higher, or lower down the body.
   const faceY = head.top + 0.12 * head.h;
   for (const side of [-1, 1] as const) {
@@ -187,7 +188,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
       }
     }
   }
-  if (out.length === 0) return { x: centred, y: Math.max(ceiling, lowest), tail: { from: head.x - centred, side: "bottom", to: { x: head.x - centred, y: head.top - Math.max(ceiling, lowest) } } };
+  if (out.length === 0) return { x: centred, y: Math.max(ceiling(centred), lowest), tail: { from: head.x - centred, side: "bottom", to: { x: head.x - centred, y: head.top - Math.max(ceiling(centred), lowest) } } };
   return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
 }
 
