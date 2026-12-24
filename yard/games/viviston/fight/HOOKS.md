@@ -107,8 +107,8 @@ A question that carries a number goes through the same line, each changing what 
 
 **A grab**: `putsOff`? → it holds → `grab(c, a, n, id, stack, was)`, `otherGrab`. **A move**, a full hand that goes over to something else: `putsOff`?, asked as for a grab → the hand opens (`letGo`, why `drop`) → a grab, and it is not limp. `c.s.did` has both, the drop and then the grab;
 it is forbidden wherever one of them is, and what the hand can take is asked of the fight as it is once it has let go. Where it can throw what it holds, there is no move. **A pass**: the giver opens (`letGo`, why `pass`), the taker holds, then the taker's `grab` and `passed`, the giver's `gave`.
-**A throw**: `weight` of every hand on it, `weightOther` of the rest; `hurls` (true: it did it its own way, nothing flies); `thrownAt` of the foes; the way it flies (`gathers`, `fliesOn`); the hands open (`letGo`, why `throw`) unless
-`comesBack`, and of a wound that stays only the one that threw it; both lose the smaller number; then `threw`, `otherThrew`. A thing thrown down to nothing has broken on what it hit (`broke`, `anyBroke`, `by` = that foe). `t.act` is true only for an act of hers. `throws`: false, this hand cannot be
+**A throw**: `weight` of every hand on it, `weightOther` of the rest; `hurls` (true: it did it its own way, nothing flies); `thrownAt` of the foes; the way it flies (`gathers`, `fliesOn`; with `pierces` it loses nothing by a ship while another is behind, and hits that one so much harder); the hands open (`letGo`, why `throw`) unless
+`comesBack`, and of a wound that stays only the one that threw it; both lose the smaller number; then `threw`, `otherThrew`, and `alsoThrown` of what is still in the air and carries words. A thing thrown down to nothing has broken on what it hit (`broke`, `anyBroke`, `by` = that foe). `t.act` is true only for an act of hers. `throws`: false, this hand cannot be
 the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown.
 **A hand opens**: it is limp; hands holding *it* open too; what nobody holds drifts (`drifts`, which is told that hand if she opened it to be rid of the thing), and is gone at the third end of a turn; then `letGo`, `otherLetGo`. `l.why`: `drop`, `slip`, `throw`, `pass`, `gone` (what it held is no more), `made`
 (by another part's words; a hand that cannot let go does not). So a slip and a throw are lettings go: look at `l.why` when the words mean less. `l.caught`, `l.tame`: how the foe was just before.
@@ -118,7 +118,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 
 **The end of a turn**
 1. Who is caught is noted. `ends`. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
-2. `empty` for each empty hand; `after` for every hand, person and foe. The city fires.
+2. `empty` for each empty hand; `after` for every hand, person and foe. Then `mended`, once, with what her wounds got smaller by in the whole turn. The city fires.
 3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost. (The same after step 5, for what a foe's act takes.)
 4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.
 5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught at 1 acts. One that was does nothing, though a hand has let go of it since; one that is caught only since then still acts. If the last of them has left by it, it is won here. Hands that `worksAt` "late" squeeze. `foesDone`.
@@ -138,7 +138,7 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
 - What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.
 - Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1, `swift` 1 (a hand can throw it the turn it took it); on a thing a foe has (`seize`): `gift` 1 (it
   keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (the next throw at it hurts twice, and uses that up). `c.pays(x, 0)`: it does not pay.
-- A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends, and `ever.fell` counts how often it was thrown or broke.
+- A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends. Thrown, its `goesHome` says with what number it comes back; `ever.soon` 1 puts it on top of the deck.
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.
 - `c.hurt` inside `hurtHeld` comes back to you: check `by` so that an echo ends. After 600 hooks in one act the engine stops calling them and the test fails.
 - An act of its own (give a thing to a foe, eat a wreck, point at a target): `uses` answers the ids it can be done to, `use` does it; it takes the hand's act, or a person's once a turn.

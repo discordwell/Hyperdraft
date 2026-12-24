@@ -3,11 +3,13 @@
 // of a card that was up let a press through to the table behind it, which played the card; Enter played a card pressed
 // earlier in the place of the one a number had picked up; Space, which skips an animation, played a card that had been put
 // back (on 2026-12-23 also in three games that draw their own hand); two quick presses picked two cards for a question; a
-// foe stood lit for a card that nothing aimed at it; and a card pointed at after any key was not shown.
+// foe stood lit for a card that nothing aimed at it; and a card pointed at after any key was not shown. On 2026-12-23 a
+// press that came with the pointer, before the card under it was drawn whole, picked nothing up.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { pageFrames } from "../frames.ts";
+import { cardsUp } from "./finger.ts";
 import type { ShellHooks } from "../../src/page.ts";
 
 type Win = { __yard: ShellHooks };
@@ -18,9 +20,9 @@ test.use({ viewport: { width: 1728, height: 934 } });
 // A sea drawn in WebGL without a GPU takes a second a frame, and each test loads several fights.
 test.slow();
 
-/** Opens the first of these scripted frames the game has, or skips the test. */
-async function open(page: Page, ids: readonly string[]): Promise<() => Promise<void>> {
-  await page.goto("index.html?hooks=1&motion=off");
+/** Opens the first of these scripted frames the game has, or skips the test; `flat`: without the 3D stage, for a test of the hand alone. */
+async function open(page: Page, ids: readonly string[], flat = false): Promise<() => Promise<void>> {
+  await page.goto(`index.html?hooks=1&motion=off${flat ? "&nowebgl=1" : ""}`);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const frames = await pageFrames(page);
   const f = ids.flatMap((id) => frames.filter((x) => x.id === id))[0];
@@ -51,7 +53,7 @@ const cards = (page: Page) =>
     return [...held.values()];
   });
 const uids = async (page: Page) => (await cards(page)).map((c) => c.uid);
-const up = (page: Page) => page.evaluate(() => Number(document.querySelector('[data-zone="hand"] [data-card-uid][data-selected]')?.getAttribute("data-card-uid") ?? "0") || null);
+const up = async (page: Page) => Number((await cardsUp(page))[0] ?? "0") || null;
 const large = (page: Page) => page.evaluate(() => document.querySelector("[data-peek] [data-card]")?.getAttribute("data-card") ?? null);
 const lit = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-spot]")].filter((e) => getComputedStyle(e).borderStyle === "solid").length);
 /** The cards that can be picked up, by their place in the row. */
@@ -61,7 +63,10 @@ const card = async (page: Page, i: number): Promise<At> => (await cards(page))[i
 /** Whether the hand is the shared one: only that one takes numbers, and draws the card in hand large over its row. */
 const isShared = async (page: Page) => (await page.locator("[data-hand]").count()) > 0;
 /** The picture of the card that is up: the large one, or in a hand a game draws itself the card where it lies. */
-const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : '[data-zone="hand"] [data-card-uid][data-selected]').boundingBox())!;
+const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : `[data-zone="hand"] [data-card-uid="${await up(page)}"]`).first().boundingBox())!;
+
+/** Whether the card that is up is used by the next press on it, as it says (`HandCard.answer`): that press puts nothing back. */
+const isUsed = async (page: Page) => (await page.locator(`[data-hand-card="${await up(page)}"] [data-control="answer"]`).count()) > 0;
 
 const press = async (page: Page, at: At) => {
   await page.mouse.move(at.x, at.y, { steps: 3 });
@@ -69,6 +74,23 @@ const press = async (page: Page, at: At) => {
 };
 
 const FULL = ["fight-hand-15", "fight-hand-10"];
+
+/** Opens the game's first scripted fight with a card in hand that can be picked up, or skips the test. */
+async function openLiftable(page: Page): Promise<() => Promise<void>> {
+  await page.goto("index.html?hooks=1&motion=off");
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  const fights = (await pageFrames(page)).filter((f) => f.tags.includes("page:fight") && !f.tags.some((t) => /^(?:moment|aim|scene|intro|drawer|staging)/.test(t)));
+  for (const f of [...fights.filter((x) => x.id === "fight"), ...fights].slice(0, 16)) {
+    const load = async () => {
+      await page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), f.save);
+      await settle(page);
+    };
+    await load();
+    if ((await liftable(page)).length > 0) return load;
+  }
+  test.skip(true, "no card of the game's scripted fights can be picked up");
+  return async () => undefined;
+}
 
 test("a press anywhere on the picture of the card that is up puts it back, and plays and picks up nothing", async ({ page }) => {
   await open(page, FULL);
@@ -78,6 +100,10 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
       const before = await uids(page);
       await press(page, await card(page, i));
       await expect.poll(() => up(page), `card ${i + 1}`).toBe(before[i]);
+      if (await isUsed(page)) {
+        await page.keyboard.press("Escape");
+        break;
+      }
       const b = await picture(page);
       await press(page, { x: b.x + b.width / 2, y: b.y + b.height * part });
       await expect.poll(() => up(page), `card ${i + 1}, pressed at ${part} of its picture`).toBeNull();
@@ -86,8 +112,53 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
     }
 });
 
+/** A point where this card is the one seen, or null. */
+const seen = (page: Page, uid: number): Promise<At | null> =>
+  page.evaluate((uid) => {
+    for (const e of document.querySelectorAll(`[data-zone="hand"] [data-card-uid="${uid}"]`)) {
+      const b = e.getBoundingClientRect(), y = b.y + b.height * 0.6;
+      const on = Array.from({ length: Math.ceil(b.width / 4) }, (_, i) => b.x + 4 * i + 2).filter((x) => document.elementFromPoint(x, y)?.closest("[data-card-uid]") === e);
+      if (on.length > 0) return { x: on[Math.floor(on.length / 2)]!, y };
+    }
+    return null;
+  }, uid);
+
+/** The pointer goes to the page's corner, and the row lies as it does with nothing pointed at. */
+async function leaves(page: Page): Promise<void> {
+  await page.mouse.move(4, 4);
+  await page.waitForTimeout(250);
+}
+
+/** A press as quick as the pointer that brings it: it is down before the page has drawn that the pointer came, and up a moment later. */
+async function pressOnArrival(page: Page, at: At): Promise<void> {
+  await Promise.all([page.mouse.move(at.x, at.y), page.mouse.down()]);
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+}
+
+test("a press made as the pointer comes picks up the card it is on, with none up and with another up", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, FULL, true);
+  const all = await uids(page), can = (await liftable(page)).map((i) => all[i]!);
+  for (const uid of can) {
+    await page.keyboard.press("Escape");
+    await expect.poll(() => up(page)).toBeNull();
+    await leaves(page);
+    await pressOnArrival(page, (await seen(page, uid))!);
+    await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}`).toBe(uid);
+  }
+  // Each again while another is up, for which the others stand aside or behind it.
+  for (const uid of can) {
+    await leaves(page);
+    const at = await seen(page, uid);
+    if (at === null) continue;
+    await pressOnArrival(page, at);
+    await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}, with another up`).toBe(uid);
+  }
+});
+
 test("a number picks a card up and Enter plays that one, whichever was pressed before", async ({ page }) => {
-  const load = await open(page, ["fight"]);
+  const load = await openLiftable(page);
   test.skip(!(await isShared(page)), "the game's own hand takes no numbers");
   const can = await liftable(page);
   for (const i of can.slice(0, 4)) {
@@ -107,7 +178,7 @@ test("a number picks a card up and Enter plays that one, whichever was pressed b
 });
 
 test("Space never plays a card: one put back, one lifted and brought back, or one that is up", async ({ page }) => {
-  const load = await open(page, ["fight"]);
+  const load = await openLiftable(page);
   const before = await uids(page);
   const at = await card(page, (await liftable(page))[0]!);
   await press(page, at);
@@ -137,7 +208,7 @@ test("Space never plays a card: one put back, one lifted and brought back, or on
 });
 
 test("quick presses on a card never play it", async ({ page }) => {
-  const load = await open(page, ["fight"]);
+  const load = await openLiftable(page);
   const before = await uids(page);
   for (const i of (await liftable(page)).slice(0, 3))
     for (const clickCount of [2, 3]) {

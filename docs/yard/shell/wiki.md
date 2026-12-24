@@ -10,6 +10,7 @@ foes are never written twice.
 | `questions.ts` | Questions a page leaves to be worked out, each with its answer and the other ways to ask it. **Each has a proof**, a fight played by a test |
 | `examples.ts` | Fights played step by step on a page, each held to the engine |
 | `plan.ts` | Turns the page to plan a run from on. A game on core exports `own`, what its pack leaves out (`{}` where that is nothing). A game with rules of its own exports `plan`, whole |
+| `hints.ts` | What the game's people tell a player beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe ([below](#hints)) |
 
 Leave one out and the rest stands. Delete `plan.ts` and the page and its button are gone.
 
@@ -32,6 +33,39 @@ the real page, cards and rules play it. The next board opens when the step's `ca
 says false, and after two wrong tries `at` rings the whole move. It opens over the run just begun, which waits in its slot,
 once in a browser nobody has played in. SKIP ends it at any moment and Settings opens it again. Nothing in it is saved or
 counted. `?start=<board>` opens one by its name. Delve! has one: `games/delve/content/lesson.ts` and `client/lesson.ts`.
+
+## Hints
+
+The owner, 2026-12-24: every game has a wiki button, and its wiki has a how-to-play, lists of cards and events, and hints.
+A game writes them in one file, `yard/games/<id>/wiki/hints.ts`, in one form (`Hints`, `packages/wiki/src/hints.ts`):
+
+    import type { Hints } from "../../../packages/wiki/src/hints.ts";
+
+    export const hints: Hints = {
+      play: ["You sail from stop to stop towards a beacon, fight what is in the way, and beat the boss there to light it.", "..."],
+      ways: [
+        { name: "Hit with your Block", lines: ["Build one large Block, then strike with the cards that deal damage equal to it."], cards: ["moth_shellback", "moth_jetty"], relics: ["moth_chain"] },
+      ],
+      mistakes: ["You keep Block for later. It is gone when your next turn starts, so block only what the foes are about to do."],
+      helps: { moth_1_crab: "Each card you play turns it to its next move. Stop on the light one." },
+      pairs: { moth_shellback: { cards: ["moth_glass"], line: "Sea Glass doubles your Block, and Shellback strikes with all of it." } },
+    };
+
+| Part | What stands in it |
+| --- | --- |
+| `play` | Five to eight lines, as one tells a friend: what one does in a turn, what makes it hard, how a run goes |
+| `ways` | Three to five ways to win: a name, a line or two, and by id the cards and relics each is built on |
+| `mistakes` | About ten. The first sentence says what beginners do, the rest what to do instead |
+| `helps` | One line for every foe, by its whole id |
+| `pairs` | May be left out. By a card's or relic's id: what goes well with it |
+| `asks` | What a player would type for a thing. In `terms.ts`, where it has always been; here only for a game without that file |
+
+Ids are the content's. A thing named in a line is linked by itself; `[Name]` links one that would not be found. Speak to the
+player ("you"), in plain sentences. Each line is true of the rules as they are now: `games/mothlight/test/hints.test.ts` holds
+every number in a line to the foe's own. A foe held back until its act holds its line back with it, so `play`, `ways` and
+`mistakes` name nobody met only later. `pnpm wiki:check --game <id>` says which foe has no line and which id is nobody's.
+
+A card game outside `yard/` gives the same object as JSON, with its own ids; a deck one plays against stands under `helps`.
 
 ## Asking
 
@@ -68,6 +102,8 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
 | `plan.ts`, `own.stops`, `apart: true` | A stop of its own for a gift no other of its kind gives: `first: { apart: true, name: "First fight", offers }` for what the first fight alone pays. Without it the offers stand at every fight |
 | `plan.ts`, `own.signs` | The marks your map draws its stops by, on the page a run is planned from: `{ fight: "<path …/>", last: …, unknown: … }` by the map's own kinds, each the inside of an SVG 24 units square in `currentColor`. State all of them or none: the page never draws some of yours and some of its own |
+| `plan.ts`, `better` of a plan of its own | The game's word for a card made better, as it comes so: "refitted". A game on core has it from its own words |
+| `plan.ts`, `look` | The page's colours, faces and corners where the skin's do not do: `round` ("0px", "999px") for its presses, which a skin does not say |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
@@ -81,8 +117,8 @@ What a game adds, each only where its data cannot say it:
 
     vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
 
-Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, no
-advice, nothing of a surprise in the open.
+Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, nothing
+of a surprise in the open. Advice is welcome and stands in `hints.ts`, never between the exact words.
 
 Whole examples: `games/mothlight/wiki` and `games/delve/wiki`. For one game's own notes: `docs/yard/mothlight/wiki-for-lead.md`,
 `docs/yard/four-dollars/wiki-for-lead.md`.

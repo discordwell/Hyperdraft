@@ -4,6 +4,7 @@
 // is over, and the plate under it counts down as each blow lands.
 
 import { useEffect, useRef } from "react";
+import { isFirst, signOfDeed } from "./deeds.ts";
 import { STAND, type Meant } from "./meant.ts";
 
 let lost = 0, place: "lies" | "stands" | "both" | null | undefined;
@@ -54,12 +55,13 @@ export const spoken = {
   },
 };
 
-export type Deed = { readonly who: string; readonly words: string; readonly until: number };
+/** `words`: what it means, the first time it happens to this player. */
+export type Deed = { readonly who: string; readonly sign: string; readonly n: number | null; readonly words: string | null; readonly until: number };
 let deeds: readonly Deed[] = [], step = -1;
 /** What has been told in the step that plays. */
 const once = new Set<string>();
 const sees = new Set<() => void>();
-const DEED_MS = 1200;
+const DEED_MS = 1200, READ_MS = 2400;
 /** What the beasts' rules have just done, each over its beast for a moment: the same thing once in a step, whoever does it, and one plate over each. */
 export const did = {
   get: (): readonly Deed[] => deeds,
@@ -73,12 +75,13 @@ export const did = {
     for (const f of sees) f();
   },
   /** `replay`: the step that plays. `clock`: the stage's own. */
-  tell(who: string, words: string, replay: number, clock: number): void {
+  tell(who: string, ev: string, n: number | undefined, words: string, replay: number, clock: number): void {
     if (replay !== step) once.clear();
     step = replay;
-    if (once.has(words)) return;
-    once.add(words);
-    did.put([...deeds.filter((d) => d.who !== who), { who, words, until: clock + DEED_MS }]);
+    if (once.has(ev)) return;
+    once.add(ev);
+    const first = isFirst(ev);
+    did.put([...deeds.filter((d) => d.who !== who), { who, ...signOfDeed(ev, n), words: first ? words : null, until: clock + (first ? READ_MS : DEED_MS) }]);
   },
   /** Once a frame. */
   seen(clock: number): void {
@@ -100,6 +103,8 @@ function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: (
 export const dry = shared(false);
 /** The Shell the card pointed at would leave her in; null for none. */
 export const would = shared<number | null>(null);
+/** How much of her is painted as she wakes, while End turn is pointed at; null else. */
+export const wakes = shared<number | null>(null);
 /** How a great foe's name stands in the upper border: written, or going again. */
 export const named = shared<"is" | "goes" | null>(null);
 /** What of the Shell she climbs out of is still on her, in the moult that plays; null while none does. */

@@ -1,10 +1,10 @@
-// What is heard of a place while she does nothing: one small sound at a time, 8 to 15 seconds apart, never the same twice
-// running, quieter than a button, and none while the page is out of sight.
+// What is heard of a place while she does nothing: one small sound at a time, 8 to 15 seconds apart at a stop and 14 to 30 on
+// the slope and in a hunt, never the same twice running, quieter than a button, and none while the page is out of sight.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { sequence } from "../skin/palette.ts";
 import { MURMURS } from "./cues.ts";
-import { APART, FIRST, HEARD_AT, type Heard, type PlaceKind, murmurs, utter } from "./murmurs.ts";
+import { HEARD_AT, type Heard, PACE, type PlaceKind, murmurs, utter } from "./murmurs.ts";
 import { PATCHES } from "./patches.ts";
 
 const KINDS = Object.keys(HEARD_AT) as PlaceKind[];
@@ -15,7 +15,13 @@ describe("a place is heard", () => {
     for (const m of MURMURS) expect(PATCHES[m].level, m).toBeLessThan(PATCHES["ui.press"].level);
   });
 
-  test.each(KINDS)("at the %s: one, then the next 8 to 15 s after it, no two alike running", (kind) => {
+  test("what is heard in a hunt is over before a blow of what she does next can land", () => {
+    for (const m of HEARD_AT.hunt) expect(PATCHES[m].ms, m).toBeLessThanOrEqual(1500);
+  });
+
+  test.each(KINDS)("at the %s: one, then the next as far after it as its pace says, no two alike running", (kind) => {
+    const { first: FIRST, apart: APART } = PACE[kind];
+    expect(APART[0]).toBeGreaterThanOrEqual(kind === "slope" || kind === "hunt" ? 14_000 : 8000);
     const all = murmurs(kind, sequence(5)), first = all.next().value;
     expect(first.after).toBeGreaterThanOrEqual(FIRST[0]);
     expect(first.after).toBeLessThanOrEqual(FIRST[1]);
@@ -45,7 +51,7 @@ describe("the page out of sight", () => {
     vi.advanceTimersByTime(60_000);
     expect(said.length).toBe(n);
     seen(true);
-    vi.advanceTimersByTime(FIRST[1]);
+    vi.advanceTimersByTime(PACE.shop.first[1]);
     expect(said.length).toBe(n + 1);
     leave();
     vi.advanceTimersByTime(60_000);

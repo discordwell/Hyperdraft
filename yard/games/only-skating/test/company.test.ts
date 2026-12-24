@@ -69,6 +69,13 @@ describe("who came up with her", () => {
     expect(lineIn(game, goesOn(won)).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
   });
 
+  it("the Wood Chipper and the Can of Worms leave her one card that scores between them, though one fight has the copies of the other in it", () => {
+    // Found 2026-12-23 in the rows: the chipper had one of her last two and the worms the other, and nothing could be won from there on.
+    const two = plantHand(game, fightOf(game, fight(RAIL), ["pebble", "ollie", "kickflip"], { parts: ["can_of_worms", "wood_chipper"] }), ["ollie", "kickflip"]);
+    const won = wins(act(game, two, `mech:line:feed:${one(two, "kickflip")}`).state, ["ollie"]);
+    expect(Object.values(won.run.deck).map((c) => c.card as string)).toEqual(["pebble", "ollie"]);
+  });
+
   it("Finders Keepers holds the dearest card left in her hand, over the fight's end too; the fight she plays it in she has it every turn, for what it costs, once more for each turn it waited", () => {
     let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty", "kickflip"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const dear = one(s, "five_forty");

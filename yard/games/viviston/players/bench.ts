@@ -20,6 +20,8 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { PARTS } from "../content/cards.ts";
 import { book } from "../content/index.ts";
 import { loose } from "../rules/dice.ts";
+import type { Door } from "../fight/door.ts";
+import { Fight } from "../fight/engine.ts";
 import type { Arm, Card, State } from "../fight/types.ts";
 import type { FightSetup } from "../rules/fight-door.ts";
 import type { CardInDeck, Way } from "../rules/types.ts";
@@ -61,10 +63,11 @@ function opened(s: State): State {
   const [first] = out;
   if (!first) return s;
   const lies = ({ id, uid, card, way, plus, learned, ever }: Arm): Card => ({ id, uid, card, way, plus, learned, ever });
-  const record = book.cards[mine.card];
-  const grip = (mine.way === "own" || mine.way === "metal" ? record?.ways?.[mine.way].grip : undefined) ?? record?.grip ?? 0;
   const [back, ...rest] = out.map(lies);
-  return { ...s, arms: s.arms.flatMap((a) => (a === first ? [{ ...a, ...mine, grip: grip + mine.plus }] : out.includes(a) ? [] : [a])), deck: [...rest, ...s.deck.map((c) => (c === mine ? (back as Card) : c))] };
+  // It is drawn, and not only laid there: what a part does as it is drawn happens too, or a Hull Iron would be a hand without a grip.
+  const f = new Fight((book.door as Door).known, { ...structuredClone(s), arms: s.arms.filter((a) => !out.includes(a)), deck: [...rest, ...s.deck.map((c) => (c === mine ? (back as Card) : c)), mine] });
+  f.draw(1);
+  return f.s;
 }
 
 const ENDLESS = 1500;

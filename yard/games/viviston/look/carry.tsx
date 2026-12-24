@@ -47,6 +47,8 @@ export function useCarry<G extends string>(places: Places<G>) {
       if (goal !== now.current.carried?.goal) carry({ id, goal, by });
     };
     const key = (e: KeyboardEvent): void => {
+      // Something is open over the page: its keys are its own, and what is carried stays so.
+      if (document.querySelector("[role=dialog]") !== null) return;
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (e.key === "Escape") back();
       else if (step !== 0) { const all = puts(), n = all.indexOf(document.activeElement as HTMLElement); all[(n + step + all.length) % all.length]?.focus(); }

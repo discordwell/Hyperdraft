@@ -10,7 +10,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { foeMark } from "../mechanics/fall/floor.ts";
 import { showMarks } from "../mechanics/fall/foes.ts";
 import { ARMS, heldArms } from "../mechanics/fall/own.ts";
-import { enemyParts } from "../wiki/foes.ts";
+import { enemyParts, huntOfFoe } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
@@ -92,6 +92,24 @@ describe("a hunter's page", () => {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
         const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
         expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
+      }
+    }
+  });
+
+  it("draws the same strikes in RULES as it says, and Hard's on Hard", () => {
+    const lands = (t: { readonly times: number; readonly blows: readonly { readonly n: number }[] }): number => t.times * t.blows.reduce((n, b) => n + b.n, 0);
+    for (const { key } of FIGHTS) {
+      const [regular, hard] = [false, true].map((on) => huntOfFoe(idOf(hunterOf(key)), on)!.filter((p) => p.kind === "turn" || p.kind === "frenzy").flatMap((p) => p.turns));
+      for (const t of regular!.slice(1)) expect([key, t.on, lands(t)]).toEqual([key, t.on, told(key, t.on)]);
+      const { own, turns } = HUNTER_SPECS[key]!;
+      // Of one that sleeps, the turns it has awake are other actions than its turns' own.
+      if (own?.word === "sleeps") continue;
+      const grown = turns[0].reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
+      for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
+        const on = Number(/^turn_(\d+)$/.exec(a.id)?.[1] ?? 1);
+        if (on === 1) continue;
+        const strikes = (a.hardEffect ?? []).flatMap((op) => (op.op === "attack" ? Array.from({ length: op.times as number }, () => (op.amount as number) + grown) : []));
+        expect([key, on, lands(hard!.find((t) => t.on === on)!)]).toEqual([key, on, strikes.reduce((n, x) => n + x, 0)]);
       }
     }
   });

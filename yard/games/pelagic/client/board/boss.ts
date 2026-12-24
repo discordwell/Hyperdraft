@@ -16,6 +16,7 @@ import { clamp, lerp } from "./measure.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { hunterSize } from "./stand.ts";
+import { lampOf } from "./end.ts";
 
 /** One of Carmine's long arms, and whom it is after: where it points, and how much of the way there it has gone. `grabs`: it has it. */
 export type Arm = Moving & { who: FigureId; x: number; y: number; way: number; grabs: boolean };
@@ -75,7 +76,8 @@ export function stepBoss(s: Scene, dt: number): void {
   const turned = fate === null ? 0 : turnedBy(s, H);
   const gone = H === undefined || H.gone || past.dead.has(H.id);
   follow(now, "wild", fate?.word === "sword" && !gone ? turned : 0, 5, dt);
-  follow(now, "dark", fate?.word === "mouth" && !gone ? turned : 0, turned > 0.5 ? 16 : 4, dt);
+  if (H?.end?.dark !== undefined) now.dark = s.calm ? 0 : lampOf(H.end, s.clock).dark;
+  else follow(now, "dark", fate?.word === "mouth" && !gone ? turned : 0, turned > 0.5 ? 16 : 4, dt);
   follow(now, "blood", fate?.word === "smallest" && !gone ? turned : 0, 3.4, dt);
 
   stepPack(s, dt);

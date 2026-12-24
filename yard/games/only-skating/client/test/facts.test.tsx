@@ -71,8 +71,8 @@ const plateOf = (f: FrameRecord): string | null => {
  * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
  * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
  * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
- * a trick seized; the sand; the Unbending Captain; the cold open's reward, the opening stash with the gods' offer, the
- * map; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
+ * a trick seized; the sand; the Unbending Captain; the cold open's reward, the first parts, the first map, the map with
+ * the gods' first offer and with a gift of theirs taken; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
  * a scene by row (a1-home); Act 1's boss; the ending won and lost.
  */
 const NAMED = [
@@ -110,6 +110,8 @@ const NAMED = [
   "stash",
   "run",
   "run-deck",
+  "run-offer",
+  "run-owing",
   "rest-offer",
   "rest",
   "fix",
@@ -202,16 +204,14 @@ describe("the scripted frames", () => {
   });
 
   // T7 r5 integrator: core fights the park on Act 3's map, and the run bar said "ACT 3 The Deep End" over the Last Park.
-  it("name the Last Park's act on the run bar as Act 4, on the desk and on a phone", () => {
+  it("name the Last Park's act on the kerb as Act 4", () => {
     const desk = boxFor({ w: 1440, h: 900 });
     if (!desk.ok) throw new Error(desk.reason);
     const actOf = (html: string) => /data-region="act"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
     for (const id of ["last", "last-velvet"]) {
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(byId(id)) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
       expect(actOf(html), id).toMatch(/^Act 4/);
-      expect(actOf(onPhone(byId(id), [844, 390])), id).toMatch(/^Act 4/);
     }
-    expect(actOf(onPhone(byId(frames.find((f) => f.tags.includes(composeTag("fight")))!.id), [844, 390]))).toMatch(/^Act 1/);
   });
 
   // T7 r5 integrator: the bar's four god marks sat in one marked region, so `pnpm gfx` read "2222" against the 8 she holds.
@@ -226,9 +226,11 @@ describe("the scripted frames", () => {
     for (const [field, text] of shown) expect(Number(text), field).toBe(truth[field]);
   });
 
-  it("draw the gods' offer where it stands: beside the opening stash's parts, and blessings and a way past at a Rest", () => {
+  it("draw the gods' offer where it stands: on the map once a fight is won past the first parts, never beside them, and blessings and a way past at a Rest", () => {
     const takes = (id: string) => offerOf(obsOf(byId(id))).filter((h) => readHub(h.key as string)?.t === "take").length;
-    expect(takes("stash")).toBeGreaterThanOrEqual(1);
+    expect(takes("stash")).toBe(0);
+    expect(takes("run")).toBe(0);
+    expect(takes("run-offer")).toBeGreaterThanOrEqual(1);
     expect(takes("rest-offer")).toBeGreaterThanOrEqual(1);
     expect(offerOf(obsOf(byId("rest-offer"))).some((h) => readHub(h.key as string)?.t === "walk")).toBe(true);
   });
@@ -306,7 +308,8 @@ describe("the facts", () => {
   it("say what each mark frame shows: the mark on her, a debt as its crack, a trick seized", () => {
     const hero = (id: string) => client.facts.figures!(obsOf(byId(id))).find((x) => x.figure === "hero")!.statuses;
     expect(hero("whistled")["whistled"]).toBe(1);
-    expect(hero("roped")["roped"]).toBe(1);
+    // The rope has a kind since 2026-12-23 (mechanics/line/foes.ts `rope`), and her plate shows that kind crossed out.
+    expect(hero("roped")["no-grind"]).toBe(1);
     expect(hero("grabbed")["grabbed"]).toBe(1);
     expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
     expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });

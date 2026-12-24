@@ -5,6 +5,7 @@ import { outline, p, sequence, type Act } from '../palette.ts'
 import type { Motion } from '../poses.ts'
 import { eyeOf, placement, profile, type Held } from '../profile.ts'
 import type { Knot } from '../sculpt.ts'
+import { spent } from '../cephalopods.ts'
 import { at, band, blob, coat, food as morsel, glow, line, ring, stroke, type At } from '../scenes/kit.ts'
 import { gradient, oval, path, planes, sea } from '../sea.ts'
 import { frame } from './frame.ts'
@@ -98,6 +99,14 @@ const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
 export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
 type Hers = { arms?: Readonly<Record<number,Laid>>, stump?: boolean } & Stand & Partial<Motion>
+/** How much of her eight arms is without strength on the page that is being drawn (skin/arms.ts `lostOf`). */
+let lost = 0
+/** What `draw` draws of her is drawn as she is with so much of her arms gone: every page of a run. The title's, the story's and the cards' Maren is whole. */
+export function asSheIs<T>(n: number, draw: () => T): T {
+  const was = lost
+  lost = n
+  try { return draw() } finally { lost = was }
+}
 /** Where Maren stands, `width` across as she is at rest, her body in the same place whatever her arms do; with `stump`, the arm gone that she goes down to the Bottom without. */
 export function standHer(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, stump = false, ...held }: Hers = {}): Stood {
   const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
@@ -109,7 +118,7 @@ export function standHer(act: Act, x: number, y: number, width: number, { arms =
     })]
     return [i,knots]
   }))
-  const who = stump ? 'bottom' : act, pose = { ...held, reach }, art = profile('maren',who,false,pose)
+  const who = stump ? 'bottom' : act, eight = lost ? { eight: spent(lost) } : {}, pose = { ...held, reach, ...eight }, art = profile('maren',who,false,pose)
   const u = (art.x-rest.x)*k*side, v = (rest.y-art.y)*k, z = round(1000*k/art.scale)/1000
   return { id: 'maren', act: who, held: pose, put: `translate(${round(x)} ${round(y)}) rotate(${angle}) translate(${round(u)} ${round(v)}) scale(${flip ? `-${z} ` : ''}${z})`, k: z, edge: act }
 }

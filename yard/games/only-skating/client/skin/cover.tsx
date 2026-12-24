@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDesignBox } from '../../../../packages/shell/src/app/box.ts';
+import { WAITS } from '../../../../packages/shell/src/app/turn.ts';
 import type { Clock } from '../../../../packages/shell/src/game.ts';
 import { unavailable } from '../../../../packages/shell/src/cinema/available.ts';
 import { world, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
@@ -113,9 +114,13 @@ export function CoverPicture(props: {
       });
       stop = () => { on = false; again.current = () => {}; sized.disconnect(); graphics.stop(); scene.destroy(); };
     };
-    // Two frames on, the page has been painted.
-    let wait = requestAnimationFrame(() => { wait = requestAnimationFrame(build); });
-    return () => { cancelAnimationFrame(wait); stop(); };
+    // Two frames on, the page has been painted. A page she has left stands there only until the next one can, or until the browser has its picture (app/turn.ts): its own place, begun then, would hold the next one up for as long as it takes to build.
+    const { documentElement: root } = document;
+    const left = (): boolean => root.hasAttribute(WAITS) || root.dataset['goesTo'] !== undefined;
+    const stays = new MutationObserver(() => { if (!left()) { stays.disconnect(); wait = requestAnimationFrame(unlessLeft); } });
+    const unlessLeft = (): void => { if (left()) stays.observe(root, { attributes: true, attributeFilter: [WAITS, 'data-goes-to'] }); else build(); };
+    let wait = requestAnimationFrame(() => { wait = requestAnimationFrame(unlessLeft); });
+    return () => { cancelAnimationFrame(wait); stays.disconnect(); stop(); };
   }, [still, clock]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useEffect(() => { again.current(); }, [scale, form]);

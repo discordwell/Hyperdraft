@@ -40,15 +40,23 @@ export function share(bps: number): string {
 export const STARSTRUCK_BPS = 7500;
 
 
+/** The pack's own cards, and what each count's sentence said of them: the pack never changes, and every page of a fight says each (2026-12-23). */
+const PACK = Object.values(KINDS) as readonly Kind[];
+const packMakers = new Map<string, string>();
+
 /**
  * The pack's cards whose faces carry any of `words`, by name in the pack's order, as a person says a list ("Peekaboo
  * and Musical Chairs"): what a count's sentence names as its makers (A3 r2, judge-true-text TT-7: each sentence named one
  * maker where the pool has two or three), from the cards themselves, as `answersTo` names the answers.
  */
-export function makersOf(words: readonly string[], verb: { readonly one: string; readonly many: string }, kinds: readonly Kind[] = Object.values(KINDS) as Kind[]): string {
+export function makersOf(words: readonly string[], verb: { readonly one: string; readonly many: string }, kinds: readonly Kind[] = PACK): string {
+  const asked = [verb.one, verb.many, ...words].join(" ");
+  const known = kinds === PACK ? packMakers.get(asked) : undefined;
+  if (known !== undefined) return known;
   const names = kinds.filter((k) => [...k.base.ops, ...k.upgraded.ops].some((o) => "cage" in o && words.includes(o.cage as string))).map((k) => k.name);
-  if (names.length === 0) return `No card ${verb.one}`;
-  return names.length === 1 ? `${names[0]!} ${verb.one}` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!} ${verb.many}`;
+  const said = names.length === 0 ? `No card ${verb.one}` : names.length === 1 ? `${names[0]!} ${verb.one}` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!} ${verb.many}`;
+  if (kinds === PACK) packMakers.set(asked, said);
+  return said;
 }
 
 /**

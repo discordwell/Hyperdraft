@@ -53,8 +53,8 @@ export function LessonPage({ box }: Props) {
   useEffect(() => () => hush(false), []);
   useLayoutEffect(() => {
     hush(true);
-    // Her own page would lie over it.
-    sendOf(own as unknown as Store<Shape>)({ kind: "local", msg: { m: "look", look: null } });
+    // What is open would lie over it.
+    sendOf(own as unknown as Store<Shape>)({ kind: "drawer", open: null });
     // Whoever is seen in it, and in the fight that waits under it, is fetched now: no board stands empty when it comes.
     const six = steps(), mine = fightOf(own.obs() as Observation | null), all = [...six.map((l) => l.state), ...(mine === null ? [] : [mine])] as unknown as readonly Fight[];
     void ahead({ hands: all.flatMap((f) => f.arms.map((a) => rules.looks(a).looks)), foes: all.flatMap((f) => f.foes.map((x) => x.kind)) });
@@ -78,7 +78,7 @@ function Position({ box }: Pick<Props, "box">) {
   const store = useStore(), { model } = useSnap();
   // The page under it is the run's: none of these keys reaches it.
   useEffect(() => {
-    const key = (e: KeyboardEvent): void => { e.stopPropagation(); if (!["h", "d", "Escape"].includes(e.key)) routeKey(store, e); };
+    const key = (e: KeyboardEvent): void => { e.stopPropagation(); if (!["h", "d", "m", "Escape"].includes(e.key)) routeKey(store, e); };
     document.body.addEventListener("keydown", key);
     return () => document.body.removeEventListener("keydown", key);
   }, [store]);

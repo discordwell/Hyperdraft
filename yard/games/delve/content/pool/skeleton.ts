@@ -111,13 +111,13 @@ export const POOL = {
   hone: { name: "Hone", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tierKeep", "tier"], for: ["edge", "any"], decided: "2026-12-22: tierKeep(next, 1): the next card gains a tier each time it fires, for the rest of the fight (S15; cap 7: no top); and tier(next, LIFT)." },
   anvil: { name: "Anvil", part: "P-edge", arch: "edge", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["liftEdges", "tier"], for: ["edge"], decided: "A3 r2 (bold R2): a maker that stands. A4 r2 (LN456): liftEdges(right, 2): every edge to its right fires two tiers higher while it stands. 2026-12-22: and tier(next, LIFT)." },
   mark: { name: "Keld's Mark", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["edgesKeep"], beside: true, fields: ["onBuild"], for: ["edge"], decided: "2026-12-23: beside the course after its Work, so every block is to its right, and its noise once, as it is laid. 2026-12-22: stands; edgesKeep(right, 1/1/2/2/3): after each Work in which an edge to its right fired, every edge fires that many tiers higher for the rest of the fight; noise(2/2/2/1/0). Was a move, tierKeep(right, 1, edges)." },
-  drawedge: { name: "Draw the Edge", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["asEdge"], for: ["edge", "any"], decided: "2026-12-22: asEdge(next, 1/1/2/3/4): the next card is an edge this Work, counts as that many more, and gains as many tiers. Was twiceIf(next, edge)." },
+  drawedge: { name: "Sharpen", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["asEdge"], for: ["edge", "any"], decided: "2026-12-22: asEdge(next, 1/1/2/3/4): the next card is an edge this Work, counts as that many more, and gains as many tiers. Was twiceIf(next, edge)." },
   adze: { name: "Adze", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], digs: true, for: ["edge", "quarry"], decided: "hit(front, M), status(front, undermined, 1); digs 1." },
   hatchet: { name: "Hatchet", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit"], for: ["edge"], decided: "hit(farthest, 2M). 2026-12-22: and it fires again when that fells its foe (refires)." },
   hammer: { name: "Hammer", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "hit"], for: ["edge", "rise"], decided: "hit(front, M), hit(front, M): two hits, each lifted by Rise." },
   crowbar: { name: "Crowbar", part: "P-edge", arch: "edge", rarity: "uncommon", width: 2, kind: "edge", type: "attack", shape: ["hit"], for: ["edge", "any"], decided: "hit(front, 3M) with overflow to the next foe (S38; P-roads builds overflow). 2026-12-22: twice as hard." },
   sledge: { name: "Sledge", part: "P-edge", arch: "edge", rarity: "uncommon", width: 3, kind: "edge", type: "attack", shape: ["hit"], fields: ["edgesAs"], for: ["edge", "any"], decided: "2026-12-22: hit(every, 3M); it counts as two edges. Was hit(every, 2M+2)." },
-  edgeonedge: { name: "Edge on Edge", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["edgesFromHand", "tier"], for: ["edge"], decided: "edgesFromHand: after this Work the edges left in the hand fire, the widest first, one for each edge in the unbroken row just right of it, each at its own tier (2026-12-22; timesPer(next, edges) until then). And tier(next, LIFT)." },
+  edgeonedge: { name: "Tool on Tool", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["edgesFromHand", "tier"], for: ["edge"], decided: "edgesFromHand: after this Work the edges left in the hand fire, the widest first, one for each edge in the unbroken row just right of it, each at its own tier (2026-12-22; timesPer(next, edges) until then). And tier(next, LIFT)." },
   heirloom: { name: "Keld's Heirloom", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "edge", type: "attack", shape: ["hit", "tierKeep"], digs: true, fields: ["forgeStep", "comesBack"], for: ["edge"], decided: "hit(front, M); digs 1; when the forge raises it, it rises two tiers (forgeStep 2). A4 r2 (LN456: a new reason to be a rare): tierKeep(self, 1), each time it fires it fires a tier higher for the rest of the fight. Was worked at any tier. 2026-12-22: it comes back to the hand next turn." },
   lightroom: { name: "Light the Room", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 2, kind: "spike", type: "skill", shape: ["light", "tierPer", "tier"], beside: "may", spike: "counts", seed: true, for: ["lamplight"], decided: "2026-12-23: width 2, a cost in the Work it is laid. B3 (LN167 R2): stands on its block; light, tierPer(right, light, rise, from 2): every card to its right fires rise(L - 1) tiers higher, L the other lights set this fight; rings at every Work; grows by nothing. If its best deck does not win within the interval, the referee's other way (beside the course after its Work, a count that needs no block): beside \"may\". The A3 r1 fixer (2026-12-12; bold.spike-proved): no light itself, so its copies are not its partners; tierPer(right, light, rise, from 2) over the lights the deck sets. A4 r2 (2026-12-18, the owner's LN442): a light again, lit beside the course for the rest of the fight, counted in the lights lit with its copies; light, tierPer(right, light, rise, from 2). 2026-12-22: and tier(next, LIFT); from beside the course the next card is the one on block 1. From 3: the starter's Lampstone lit the second." },
   glowworm: { name: "Glowworm Jar", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work; draws a card next turn as it is built (onBuild drawNext(1), S34). 2026-12-22: one light more for each foe fallen this fight; and tier(next, LIFT) as it is built." },
@@ -361,17 +361,17 @@ export const STATUS_POOL = {
 } as const satisfies Readonly<Record<StatusWord | "ravenous", StatusSkeleton>>;
 
 /**
- * Each archetype's road (synthesis 10.1; L124, B5.24-routes): its scaler, the count it reads, which the player lays, and
+ * Each archetype's road (synthesis 10.1; L124, B5.24-routes): its scaler, the count it reads, which the player lays (Temper the turns it stands, 2026-12-23), and
  * the partners of its kind its best deck holds. `scales.ts` `SCALES[count]` is the word the scaler's `scales` names.
  */
-export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own">; readonly partners: readonly PoolKey[] };
+export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own"> | "turns"; readonly partners: readonly PoolKey[] };
 
 export const ROAD_POOL = {
   // A4 r3 (LN467): Wedge Cairn, a Cairn that cracks, is a partner of Drive Home and of Feather and Plug.
   cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "guide", "foot"] },
   mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
   // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
-  edge: { scaler: "temper", count: "edges", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
+  edge: { scaler: "temper", count: "turns", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
   lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
   // LN167 R5: the ore dug beyond the seam's own; 2026-12-22: and each ore dug in its Work, so an Auger on the face feeds
   // it. A3 r2 fixer (F11): Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
@@ -392,7 +392,7 @@ export const RUN_POOL = {
     drive: ["foot", "wedgecairn", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["hatchet", "drawedge", "adze"],
-    lightroom: ["glowworm", "ineyes", "dazzle"],
+    lightroom: ["glowworm", "moonstone", "niche"],
     burst: ["auger", "follow", "shake"],
     featherplug: ["wedge", "drill", "scoring"],
   },

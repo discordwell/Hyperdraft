@@ -121,9 +121,9 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "28 to 40 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "$28 to $40, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
       // It comes as a Crook's Errand, which pays more gold and no card.
-      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "45 to 60 gold", cold: "vanishes", redPencil: false, hints: ["book"] },
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "$45 to $60", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],

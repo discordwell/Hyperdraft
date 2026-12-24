@@ -1,12 +1,13 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
-import { useEffect } from "react";
+import { useState } from "react";
 import "./keys.ts";
-import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, GlyphSet, Rect, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { readAhead } from "../wiki/pages.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
+import { FourSigns, openedBy } from "./corner.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
@@ -18,7 +19,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { HandsPage } from "./hold.tsx";
 import { HOLD_CSS } from "./hold-css.ts";
 import { afterHer } from "./her-layer.tsx";
-import { Over } from "./her-page.tsx";
+import { HerPage, Over } from "./her-page.tsx";
 import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
@@ -37,6 +38,7 @@ import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
 import { LOOK_LIST_CSS } from "../look/list-css.ts";
 import { DriftPage } from "../look/drift.tsx";
+import { HerPage as LookHerPage } from "../look/her-page.tsx";
 import { GrowPage } from "../look/grow.tsx";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
@@ -53,6 +55,7 @@ import { LOOK_DRAWER_CSS } from "../look/drawer-css.ts";
 import { LOOK_ENDING_CSS } from "../look/ending-css.ts";
 import { LOOK_TITLE_CSS } from "../look/title-css.ts";
 import { FOUND_CSS } from "./found-css.ts";
+import { Opened } from "./opened.tsx";
 import { isPhone } from "./parts.tsx";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
@@ -64,7 +67,7 @@ import { BAR_CSS, TITLE_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
-import { TITLE, TITLE_WORDS } from "./words.ts";
+import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
 import { HELD_CSS } from "../look/hold-css.ts";
 import { AskedPage } from "../look/aboard.tsx";
 import { HeldPage } from "../look/hold.tsx";
@@ -103,25 +106,22 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
-    // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
-    const lies = useLesson(props);
+    // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
+    const lies = useLesson(props), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
     useDocksAhead(wanted ? props.model.obs : null); useNeeds(wanted ? props.model.newest : null);
-    return <>{lies ? <Lesson {...props} /> : !((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
+    return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /></>;
   };
 };
 const Lesson = fitted(LessonPage);
 const Overlay = fitted(Over);
-/** The key that opened her page closes it again: the shell gives a game no keys while something lies over the page. */
-const OverPage: View<Shape> = (props) => {
-  const { send } = props;
-  useEffect(() => {
-    const key = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && HER_KEYS.includes(e.key.toLowerCase()) && !(e.target instanceof HTMLInputElement)) send({ kind: "local", msg: { m: "look", look: null } }); };
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [send]);
-  return <Overlay {...props} />;
-};
-const HER_KEYS = ["h", "d"];
+/** All of her, and the chart, as they lie open over a page. */
+const HerOpen = fitted((props) => <Opened {...props}>{(mine) => (wanted ? <LookHerPage {...mine} /> : <HerPage {...mine} />)}</Opened>);
+const ChartOpen = fitted((props) => {
+  const [stop, at] = useState<string | null>(null);
+  return <Opened {...props} beside={stop === null ? null : () => at(null)}>{(mine) => <ChartPage {...mine} seen={{ stop, at }} />}</Opened>;
+});
+const Corner: View<Shape> = (props) => (useLesson(props) ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
+const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
 
 const REWARDS = ["wrecks", "parts", "arm"];
 function route({ obs }: Model): Route {
@@ -154,7 +154,7 @@ export default defineGame<Shape>({
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
-  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: {}, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
+  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
   stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {
@@ -165,7 +165,7 @@ export default defineGame<Shape>({
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const events = step.shown.filter((e): e is PageEvent => "e" in e);
-      return { ...local, behind: behindOf(events), look: null, pair: null, stop: null, meeting: false, soon: meetsLast(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      return { ...local, behind: behindOf(events), pair: null, stop: null, meeting: false, soon: meetsLast(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
     onSettle: (_obs, local) => (local.sails === null && !local.soon ? local : { ...local, sails: null, meeting: local.soon, soon: false }),
     cancel: letGo,
@@ -194,17 +194,19 @@ export default defineGame<Shape>({
     rest: null,
     services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(wanted ? FieldPage : GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(wanted ? CrossingPage : SeamPage) },
     ending: styled(wanted ? LastPage : EndPage),
-    drawers: {},
+    drawers: { her: HerOpen, map: ChartOpen },
+    full: { her: whole, map: whole },
+    corner: Corner,
+    drawerKey: openedBy,
     route,
     layer: () => ({ passed: [], open: [] }),
-    over: (model) => (model.local.meeting ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
+    over: (model) => (model.local.meeting ? { name: "scene", view: Overlay } : model.local.pair === null ? null : { name: "pair", view: Overlay }),
     stage: () => null,
     waits: () => stageNow()?.awaits === true,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();
       if (key === "e" && model.legal.has(`${FIGHT}end`)) return send({ kind: "act", key: `${FIGHT}end` as never }), true;
-      if (HER_KEYS.includes(key)) return send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } }), true;
       return false;
     },
   },

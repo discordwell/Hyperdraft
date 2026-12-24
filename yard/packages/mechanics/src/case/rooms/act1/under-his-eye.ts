@@ -13,11 +13,14 @@ const handsOff = (es: EncSim, foe: EnemyUid): boolean => {
   return es.enc.enemies.some((e) => e.uid === foe && e.enemy === who) && !progressSteps(es.enc.progress).some((s) => s.key === until && s.filled);
 };
 
+/** The step that ends it, by its name on the page. */
+const stepOf = (es: EncSim): string => progressSteps(es.enc.progress).find((s) => s.key === (roomOf(es).rule as unknown as Data).until)?.def.name ?? "";
+
 export const underHisEye: RoomRule = {
   id: "under_his_eye",
   foes: {
     reach: (es, _s, foe) => !handsOff(es, foe),
-    traits: (es, _s, foe) => (handsOff(es, foe) ? [{ id: "under_his_eye", name: "The sergeant is watching", says: "You can't lay a hand on her yet." }] : []),
+    traits: (es, _s, foe) => (handsOff(es, foe) ? [{ id: "under_his_eye", name: "The sergeant is watching", says: `You can't hit her until you have filled “${stepOf(es)}”.` }] : []),
   },
-  observe: (es) => (es.enc.enemies.some((e) => handsOff(es, e.uid)) ? {} : { short: "" }),
+  observe: (es) => (es.enc.enemies.some((e) => handsOff(es, e.uid)) ? {} : { short: "", sign: { off: true } }),
 };

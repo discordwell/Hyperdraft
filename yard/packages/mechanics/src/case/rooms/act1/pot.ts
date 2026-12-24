@@ -36,10 +36,10 @@ export const potRule: RoomRule<Table | null> = {
     if (s === null) return;
     const pot = grown(es, s.pot, n);
     keep(es, { pot });
-    emitMech(es, "case", "pot", pot, () => `The pot: ${pot} gold.`);
+    emitMech(es, "case", "pot", pot, () => `The pot: $${pot}.`);
   }, text: (n) => `put ${n} more in the pot` } },
-  observe: (es, s) => (s === null ? null : { inThePot: s.pot, ...(rolling(es) ? {} : { short: "The pot stays as it is" }) }),
-  narrate: (now) => (now === null ? [] : [`The pot: ${(now as { readonly inThePot: number }).inThePot} gold.`]),
+  observe: (es, s) => (s === null ? null : { inThePot: s.pot, sign: { n: s.pot }, ...(rolling(es) ? {} : { short: "The pot stays as it is" }) }),
+  narrate: (now) => (now === null ? [] : [`The pot: $${(now as { readonly inThePot: number }).inThePot}.`]),
   carries: true,
   value: (_es, s) => GOLD * (s?.pot ?? 0),
 };

@@ -201,15 +201,15 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
     expect(bailiffOf(fixture, r.state, "spin")).toBeDefined();
   });
 
-  it("promise 44: knocked out, his debt cannot be let go in that fight: the feat needs him standing", () => {
+  it("promise 44: knocked out, his debt is still paid by the feat landed in that fight", () => {
     const deck = ["nine_hundred", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie"];
     const s0 = structuredClone(fightOf(quiet, FX.rail, deck, { debt: owing("spin") }));
     defeatEnemies(read(quiet, s0), [bailiffOf(quiet, s0, "spin")!.uid], "killed");
     // A turn goes by, and the next lands the Carver's Ultimate with him gone.
     const s = endTurn(quiet, s0, "ride").state;
     const r = playAndLand(quiet, s, ["nine_hundred"]);
-    expect(debtIn(quiet, r.state).owed.map((x) => x.id)).toEqual([1]);
-    expect(debtIn(quiet, r.state).out).toEqual([1]);
+    expect(debtIn(quiet, r.state).owed).toEqual([]);
+    expect(debtIn(quiet, r.state).letGo).toEqual([1]);
   });
 });
 
@@ -255,8 +255,16 @@ describe("a Bailiff's size (promise 45)", () => {
       seen.push(hitOf(game, bailiffOf(game, s, "grind")!));
       s = structuredClone(endTurn(game, s, "ride").state);
     }
-    expect(seen).toEqual([25, 25, 50, 60, 60, 60, 60]);
+    const { hit, most } = debtTuning(game).bailiff;
+    expect(seen).toEqual([1, 1, 2, 4, 8, 16, 32].map((n) => Math.min(most[2]!, n * hit[2]!)));
     expect(Math.max(...KINDS.filter((k) => k !== "spin").flatMap((k) => [1, 2, 3, 4].map((a) => mostHit(game, a, k))))).toBeLessThan(game.content.economy.maxHp);
+  });
+
+  // Regression (`players`, 2026-12-23): in Acts 3 and 4 he opened at his most with five blessings held, 60 on turn 2, and one
+  // blow of his ended runs from over half her health before she had a turn to fell him or pay him.
+  it("opens under his most, however many blessings she held when she took his debt", () => {
+    const last = debtTuning(game).perRun - 1;
+    for (const god of KINDS) for (const act of [1, 2, 3, 4]) expect(bailiffFor(game, god, act, last).hit, `${god} in Act ${act}`).toBeLessThan(mostHit(game, act, god));
   });
 
   it("promise 45: knocked out, he is gone for that fight and the debt stands; he is back in the next", () => {

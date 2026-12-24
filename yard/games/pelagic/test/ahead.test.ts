@@ -154,16 +154,17 @@ describe("what an action is said to do", () => {
     f.mana.any = 9;
     const actions = legalActions(g, s).map((l) => l.action);
     expect(actions.length).toBeGreaterThan(15);
-    const took: number[] = [];
-    for (let round = 0; round < 3; round++)
-      for (const a of actions) {
+    // The least each took over the rounds: what it costs by itself, and not what else the machine was doing (a worker at load 40, 2026-12-23).
+    const took: number[] = actions.flatMap(() => [Infinity, Infinity]);
+    for (let round = 0; round < 5; round++)
+      actions.forEach((a, i) => {
         const t0 = performance.now();
         expect(ahead(g, s, a)).not.toBeNull();
         const t1 = performance.now();
         fallView(read(g, s), f);
-        // The first round warms the engine up.
-        if (round > 0) took.push(t1 - t0, performance.now() - t1);
-      }
+        took[2 * i] = Math.min(took[2 * i]!, t1 - t0);
+        took[2 * i + 1] = Math.min(took[2 * i + 1]!, performance.now() - t1);
+      });
     took.sort((a, b) => a - b);
     expect(took[Math.floor(took.length * 0.9)]!).toBeLessThan(16);
   }, 60_000);

@@ -20,6 +20,16 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 }));
 
 /**
+ * The hard fights a chart deals: those with a foe that no ordinary fight of the act has. "The hard fight was two of the bird
+ * I had just beaten" (a stranger, 2026-12-23). A room left out is met again once a foe of its own stands in it, and a run
+ * that was dealt it before still can meet it.
+ */
+export const hardFights: readonly CaseId[] = fights.filter((kase) => {
+  const plain = new Set(fights.filter((f) => f.act === kase.act && f.tier === "normal").flatMap((f) => f.enemies.map((e) => e.enemy)));
+  return kase.tier === "elite" && kase.enemies.some((e) => !plain.has(e.enemy));
+}).map((kase) => kase.id);
+
+/**
  * What a warm bed asks: so many buttons `for` so much health. It heals as a rest does and leaves the cove's own choice open: sold in
  * its place, at 7 buttons to full it left rest and wings no choice, and at one for 5 health five nights of six it healed what
  * the free rest beside it did; and runs end with 9 to 30 of them and nothing to buy (first players, 2026-12-22). At 3 for 10 three players took the bed and
@@ -41,7 +51,7 @@ export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4,
 export const road: MapRules = {
   kinds: {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },
-    hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
+    hard: { does: { does: "fight", tier: "elite", cases: hardFights }, word: "Hard fight", weight: 5 },
     cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 3 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     wreck: { does: { does: "event", says: "a relic or buttons" }, word: "Wreck", weight: 1 },
@@ -157,7 +167,7 @@ export const choices: readonly Choice[] = [
     answer("high", "Hum along", omen(2, { you: { energy: 1, draw: -1 } })),
     answer("listen", "Listen to the end", out, heal(28)),
   ] },
-  { id: "oil", act: 2, name: "The Oil Boat", line: "A boat of lamp oil, adrift. The prices are chalked on the side.", answers: [
+  { id: "oil", act: 2, name: "The Oil Boat", line: "A boat full of lamp oil, adrift.", answers: [
     answer("buy", "Buy oil", gold(-4), brighter(3)),
     answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 4 }),
     answer("oars", "Take the oars", lose(4), sail),
@@ -172,7 +182,7 @@ export const choices: readonly Choice[] = [
     answer("light", "Light it again", lose(10), burn, rare("ash")),
     answer("sift", "Sift the ash", gold(4)),
   ] },
-  { id: "moths", act: 2, name: "The Little Ones", line: "A hundred small moths, all going to your lantern.", answers: [
+  { id: "moths", act: 2, name: "The Little Ones", line: "Small moths, all going to your lantern.", answers: [
     answer("give", "Give them your light", outAfter(2), rare("wing")),
     answer("fly", "Fly with them", lose(4), better(1), sail),
     answer("keep", "Keep them off", lose(5), brighter(2)),
@@ -183,12 +193,12 @@ export const choices: readonly Choice[] = [
     answer("tie", "Tie your lantern to it", outAfter(2), gold(8)),
   ] },
   // Midnight Sound
-  { id: "shark", act: 3, name: "The Old Shark", line: "It has followed your blood for three days.", answers: [
+  { id: "shark", act: 3, name: "The Old Shark", line: "A big old shark swims round your boat.", answers: [
     answer("bite", "Let it bite, once", lose(13), omen("beacon", { foes: { bleeding: 18 } })),
     answer("tooth", "Pull a tooth", most(-7), rare("brine")),
     answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 6 } })),
   ] },
-  { id: "keeper", act: 3, name: "The Last Keeper", line: "He has kept one small light for forty years.", answers: [
+  { id: "keeper", act: 3, name: "The Last Keeper", line: "He keeps one small light burning.", answers: [
     answer("take", "Take his light", soot(1), omen(3, { you: { flame: 4 } })),
     answer("give", "Give him yours", outAfter(3), relic),
     answer("sleep", "Let him sleep", heal(16)),

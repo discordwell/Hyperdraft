@@ -1,4 +1,4 @@
-// The last fight against one boss, from runs that came that far: `node players/appeal.ts [--boss appeal,everythingInItsPlace] [--runs 36] [--from 1] [--taste looks|known] [--way QUICK] [--who TWO] [--seconds 900] [--times 1] [--keep decks.json] [--every 3] [--mend 8] [--say]`.
+// The last fight against one boss, from runs that came that far: `node players/appeal.ts [--boss appeal,everythingInItsPlace] [--runs 36] [--from 1] [--taste looks|known] [--way QUICK] [--who TWO] [--seconds 900] [--times 1] [--keep decks.json] [--every 3] [--mend 8] [--say] [--rows]`.
 // The road there is played by `--way` and kept in `--keep`, for it does not change with the boss; then the same state fights each boss named.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,7 +40,7 @@ for (const { seed, state } of kept.slice(0, runs)) {
     const had = f.blood; let turns = 0;
     for (let i = 0; i < 3000 && f.place.at === "fight"; i++) { turns = Math.max(turns, (f.place.fight as { turn: number }).turn); const r = run.step(f, `f:${fight(f.place.fight)}`); if (!r.ok) throw new Error(r.why); f = r.state; }
     const won = f.place.at === "end" && f.place.won, cost = won ? had - f.blood : had;
-    rows.set(boss, [...(rows.get(boss) ?? []), { won, cost, turns }]); said.push(`${boss} ${won ? "won" : "LOST"} ${cost} in ${turns}`);
+    rows.set(boss, [...(rows.get(boss) ?? []), { won, cost, turns }]); said.push(`${boss} ${won ? "won" : "LOST"} ${cost} in ${turns}`); if (process.argv.includes("--rows")) console.log("ROW", taste, boss, seed, Number(won), cost, turns);
   }
   if (process.argv.includes("--say")) console.log(seed, `blood ${state.blood}/${state.bloodMax} lights ${state.lights} deck ${state.deck.length}`, three.map((x) => `${x.kind} ${x.blood}`).join(", "), "|", said.join("; "));
 }

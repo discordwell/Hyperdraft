@@ -25,7 +25,7 @@ import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
-import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
+import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
@@ -154,6 +154,21 @@ describe("the run page: the act's map", () => {
     for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
   });
 
+  // Regression (played by finger on a phone, 2026-12-23): a hold on a stop set its kind and all it says as the title, nine
+  // lines of capitals over the stops beside it.
+  it("titles a stop by its kind or who waits there alone, and says the rest under it as sentences", () => {
+    const map = layerOf(modelOf(obsOf(board))).map!;
+    for (const stop of map.stops) {
+      const word = map.kinds[stop.kind]!;
+      const words = wayWords(stop, word);
+      expect(words.title, stop.id).toBe(word);
+      if ((stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toContain(stop.says!.toLowerCase());
+      expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
+      expect(words.line, stop.id).not.toMatch(/\.\./);
+      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe("Shield-bearer");
+    }
+  });
+
   // Regression (G2 r2, looker-screen 11): with Names on, "Tier" and "Ore" stood under each of the forge's five tiles,
   // ten of the run page's 25 to 27 words at rest where its budget is 24, the same two marks named five times over.
   it("names the forge tiles' tier and ore marks once, on the first tile, with Names on", () => {
@@ -163,7 +178,7 @@ describe("the run page: the act's map", () => {
       const tiles = (forge.match(/data-forge-tiles="(\d+)"/)?.[1] ?? "0");
       if (Number(tiles) < 2) continue;
       // A tile with three prices has no room for the tier's mark, nor for its name (views.tsx `TileBody`).
-      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBeLessThanOrEqual(1);
+      expect(forge.split('data-label-of="tier"').length - 1, "Level").toBeLessThanOrEqual(1);
       expect(forge.split('data-label-of="ore"').length - 1, "Ore").toBeLessThanOrEqual(1);
     }
   });
@@ -463,7 +478,7 @@ describe("the reward", () => {
     if (s.view !== "reward") throw new Error("not a reward");
     const options = [
       { relic: "delve_relic_a" as RelicId, name: "A Horn", text: "Foes start with less Guard." },
-      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start mended." },
+      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start healed." },
     ];
     const legal: Legal<Shape>[] = options.map((r) => ({ key: `takeRelic:${r.relic}` as ActionKey, action: { t: "inner", action: { t: "takeRelic", relic: r.relic } } }));
     const o: DelveObs = { ...reward, inner: { ...reward.inner, screen: { ...s, hub: [], choice: { choice: "bossRelic", options } } }, legal };
