@@ -209,7 +209,7 @@ export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
 }
 
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
-export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>>; /** What the fight makes of each, by uid (`brings.ts`). */ readonly brings?: Readonly<Record<string, Pick<Brings, "adds" | "times" | "from">>> };
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>>; /** What the fight makes of each, by uid (`brings.ts`). */ readonly brings?: Readonly<Record<string, Pick<Brings, "adds" | "times" | "from" | "bare">>> };
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 
