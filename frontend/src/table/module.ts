@@ -239,7 +239,7 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
-  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`);
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`, nor `data-begins`: it can be seen, and what it begins with waits);
    * a press or a key ends the wait. Together with the deal it is over in about two seconds.
    * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
   opening?: number;
@@ -312,7 +312,8 @@ export interface GameModule<B extends Board = Board> {
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
   /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
    * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
-   * What is held can go to the pressed thing itself: that comes first, and this is not asked. Default: none. */
+   * What is held can go to the pressed thing itself: that comes first, and this is not asked. Whoever would go along with what is held keeps the
+   * light of what can be used. Default: none. */
   together?: (pressed: string, held: string | null, moves: readonly Move[], board: B) => readonly Move[];
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */

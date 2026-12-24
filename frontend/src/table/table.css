@@ -297,6 +297,11 @@
   .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
   .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
 }
+@media (max-height: 380px) and (min-width: 701px) { /* a smaller phone on its side: what the game is about stands beside its name, or the decks lie under the ways to begin */
+  .t-door { gap: 4px; padding-top: 4px; } .t-table .t-door-head > .t-door-record { top: 4px; } .t-door-foot { padding-block: 4px; }
+  .t-table:not([data-game=clankers], [data-game=cats], [data-game=draft]) .t-door > .t-door-head { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
+  .t-table:not([data-game=clankers], [data-game=cats], [data-game=draft]) .t-door > .t-door-head > p { grid-column: 2; margin: 0; font-size: 14px; }
+}
 
 @keyframes t-in { from { opacity: 0; } }
 @keyframes t-rise { from { opacity: 0; transform: translateY(10px); } }

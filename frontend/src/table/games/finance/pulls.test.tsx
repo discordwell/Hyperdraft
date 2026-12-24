@@ -146,6 +146,22 @@ describe.each(['desk', 'phone'] as const)('at a %s', (at) => {
     await waitFor(() => expect(sent).toEqual(['Line up Bear Cub to attack', 'Call Stag back']), { timeout: 5000 });
   }, 30_000);
 
+  // Who else could go along was not to be seen, and with Stag lined up a press on Magpie sent her into the attack: her own use could only be dragged (2026-12-24).
+  it('while one is held those that would go along are lit; and one with a use of its own is taken up, whoever is lined up', async () => {
+    await sit('ready');
+    const lit = () => ['Stag', 'Unicorn', 'Bear Cub', 'Magpie'].filter((name) => mine(name).dataset.can === 'use');
+    await press('mouse', 'Stag');
+    expect(lit()).toEqual(['Unicorn', 'Bear Cub', 'Magpie']);
+    cleanup();
+    await sit('lined');
+    await press('mouse', 'Magpie');
+    await later(400);
+    expect(sent).toEqual([]);
+    await press('mouse', 'Bear Cub');
+    await waitFor(() => expect(sent).toHaveLength(1), { timeout: 5000 });
+    expect(sent[0]).toMatch(/^Use Magpie/);
+  }, 30_000);
+
   // Toxic Loan was tapped and then their Squirrel, and nothing said that she was only aimed at (2026-12-24).
   it('a finger that has only aimed is told so at the one it aimed at, and the next touch does it', async () => {
     await sit('ready');
