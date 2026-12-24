@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("../client/her-layer.tsx", () => ({ under: () => ({ hold: { append: () => undefined } }) }));
-vi.mock("../look/jib.ts", async (original) => ({ ...(await original<object>()), jib: (g: unknown, _d: number, arm: { readonly line: readonly { readonly y: number }[] }, from: number, to: number) => { laid.push({ g, from: arm.line[from]!.y, to: arm.line[to]!.y }); } }));
+vi.mock("../look/jib.ts", async (original) => ({ ...(await original<object>()), jib: (g: unknown, _d: number, arm: { readonly line: readonly { readonly y: number }[] }, from: number, to: number) => { if (to - from >= 1) laid.push({ g, from: arm.line[from]!.y, to: arm.line[to]!.y }); } }));
 vi.mock("../look/art.ts", async (original) => ({ ...(await original<object>()), picture: async (name: string) => painted(name) }));
 const all = new Map<string, object>(), painted = (name: string): object => { const had = all.get(name) ?? { width: 40, height: 60, naturalWidth: 40, naturalHeight: 60 }; all.set(name, had); return had; };
 /** Every piece of an arm that was drawn: on which sheet, and how high it begins and ends. */
@@ -35,6 +35,23 @@ it("a hand on a high wall has all of its arm before that, and on any other hull 
     const all = laid.filter((q) => q.g === front.getContext("2d")); expect(all).toHaveLength(1); return all[0]!;
   };
   const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
+});
+
+// Regression (2026-12-24): every hand that was pulled up to a ship lay on her side for a moment cut off at the wrist, and only then an arm stood on her back.
+it("a hand that is led past her, up or down, fast or slowly, has all of its arm in every picture", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), { ledPast } = await import("../look/led.ts"), { herBack } = await import("../look/art.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement), was = { ...herBack }, top = 440, foot = 590, x = 700; arms.size(1728, 934, 1);
+  Object.assign(herBack, { at: () => top, belly: () => foot, from: () => 200, post: () => false }); let now = 1;
+  for (const size of [18, 27]) for (const [from, to] of [[foot + 95, top - 220], [top - 220, foot + 95]] as const) for (const steps of [6, 30, 200]) {
+    let led: ReturnType<typeof ledPast> | null = null; const sides: boolean[] = []; arms.draw([], (now += 1), false);
+    for (let i = 0; i <= steps + 20; i++) {
+      const y = from + (to - from) * Math.min(1, i / steps); led = ledPast(led, { y, top, foot, size, hangs: 95 }); sides.push(led.under); laid.length = 0;
+      arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x, y: led.under ? foot : top }, out: { x: 0, y: led.under ? 1 : -1 }, palm: { x: x + (i % 2), y }, on: null, passes: led.up, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 1 }], (now += 0.016), false);
+      const says = `${size}, ${steps} steps, at ${Math.round(y)}`, ends = laid.filter((q) => Math.abs(q.to - y) < 3 * size); expect(ends.length, `${says}: an arm goes up to it`).toBeGreaterThan(0);
+      expect(laid.some((q) => Math.abs(q.from - (led!.under ? foot : top)) < 20), `${says}: from behind her`).toBe(true);
+    }
+    expect(sides.filter((q, i) => i > 0 && q !== sides[i - 1]).length, "it changes sides once").toBe(1); expect(led!.under).toBe(to > foot);
+  }
+  Object.assign(herBack, was);
 });
 
 // Regression (2026-12-24): what she holds out over her tail leans in over her, and as she rose and sank its arm slid off her stem: it began on her flukes, or in the black beside her.
