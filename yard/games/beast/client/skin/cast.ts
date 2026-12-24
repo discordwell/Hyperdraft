@@ -22,6 +22,7 @@ import { UNITS_THREE } from './units3.ts';
 import { NUMBERS_ONE } from './numbers1.ts';
 import { NUMBERS_TWO } from './numbers2.ts';
 import { NUMBERS_THREE } from './numbers3.ts';
+import { FODDER } from './fodder/index.ts';
 import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
@@ -57,6 +58,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).
   ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
+  ...FODDER,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */

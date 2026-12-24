@@ -169,6 +169,8 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_939: "ears",
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
+  // The small fry (2026-12-24; fodder/).
+  balloons: "heap", gorilla: "paws", lizard: "paws", scout: "trained", suit: "trained",
   director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
