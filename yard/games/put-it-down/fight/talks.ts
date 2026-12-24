@@ -87,3 +87,28 @@ function crossed(w: Says, x: number, foot: number, o: Placed): boolean {
   const near = Math.max(x - w.w / 2 + 16, Math.min(x + w.w / 2 - 16, w.x)), at = (y: number): number => w.x + ((near - w.x) * (w.head - y)) / (w.head - foot);
   return Math.min(at(top), at(low)) < o.x + o.w.w / 2 + 6 && Math.max(at(top), at(low)) > o.x - o.w.w / 2 - 6;
 }
+
+// ---------------------------------------------------------------------------
+// The numbers that fall off them in the lift. There is no room over a tall one's head there: over it hang the lamps, which are read as well.
+
+/** One whom a blow took so much off: where he stands and where his head ends. `sum`: under it stands how many places, times what each took. */
+export type Fell = { readonly uid: string; readonly x: number; readonly head: number; readonly n: number; readonly sum: boolean };
+/** Where the number stands: its middle, its upper edge, and how large its digits are. */
+export type FellAt = { readonly x: number; readonly top: number; readonly size: number };
+/** How large the sum under a number is, and how much room it takes; the pale line round a number; and from the top of a head to under its chin. */
+export const SUM = { size: 24, high: 26 } as const;
+const LINE = 7, FACE = 52;
+/** A number with its minus, for a digit 1 high. */
+const long = (n: number): number => 0.4 + 0.6 * String(n).length;
+/**
+ * Each in a part of the cabin of its own, side by side as they stand, and as large as that lets it be; over his head where that is under
+ * the lamps, and else under his face. `room`: the inside of the cabin. Two of them ran into each other and stood on the lamps (12-24).
+ */
+export function fallIn(all: readonly Fell[], room: { readonly x: number; readonly w: number; readonly top: number; readonly h: number }, q = 1): ReadonlyMap<string, FellAt> {
+  const each = room.w / Math.max(1, all.length);
+  return new Map([...all].sort((a, b) => a.x - b.x).map((o, i) => {
+    const size = Math.min(q * Math.min(66, 36 + o.n), (each - q * LINE - 4) / long(o.n)), high = size + (o.sum ? q * SUM.high : 0), half = (long(o.n) * size + q * LINE) / 2;
+    const from = room.x + i * each, over = o.head - 6 - high;
+    return [o.uid, { x: Math.max(from + half, Math.min(from + each - half, o.x)), top: over >= room.top + 4 ? over : Math.max(room.top + 4, Math.min(room.top + room.h - high - 4, o.head + FACE)), size }];
+  }));
+}

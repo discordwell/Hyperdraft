@@ -2,9 +2,10 @@
 // flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust, a rope. And the small
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
-import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
+import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
-import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
+import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, cabinIn, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
+import { SUM, fallIn } from "../fight/talks.ts";
 import { GLAD, HERS_LATER, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -20,6 +21,8 @@ const STYLE = `
 @keyframes pid-same { 0%, 74.9% { visibility: visible } 75%, 95% { visibility: hidden } 95.1%, 100% { visibility: visible } }
 @keyframes pid-stuck { 0%, 100% { translate: 0 } 20%, 60% { translate: -5px 0 } 40%, 80% { translate: 5px 0 } }
 .${IDLE.waits} { visibility: hidden }
+/* What they mean to do is said again in the lift once no number that fell stands there any more. */
+[data-region="board"]:has([data-caged]) [data-caged-says] { visibility: hidden }
 .${IDLE.on} .${IDLE.stuck} { animation: pid-stuck .32s linear }
 .${IDLE.on} .${IDLE.waits} { animation: pid-other 9s step-end infinite }
 .${IDLE.on} .${IDLE.rests} { animation: pid-same 9s step-end infinite }
@@ -164,30 +167,39 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
 
   const lost = "lost" in ev ? ev.lost : {};
   /** Where the numbers of this moment stand, so that two who stand close do not lose theirs in one place. */
-  const stood: { readonly x: number; readonly y: number }[] = [];
-  for (const [uid, n] of Object.entries(lost)) {
+  const stood: { readonly x: number; readonly y: number }[] = [], stoodNow = new Set<HTMLElement>();
+  const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
-    if (b === undefined || n <= 0) continue;
-    const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0;
+    if (b === undefined || n <= 0) return [];
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
     const p = moves.body(b, Math.max(shown.ms, when(ev).ms));
-    const size = q * Math.min(66, 36 + n), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each;
-    const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
     // As high as he is when it is over: whoever slid stands up again.
-    const foot = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) - 6;
-    const high = size + (sum ? 26 * q : 0);
-    // What fell off him just before goes up, clear of this one, and its sum has been read.
-    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
+    const head = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY);
+    return [{ uid, b, n, x: p.x, head, sum: ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null }];
+  });
+  const caged = new Set(inLift(now).map((x) => x.uid)), cabin = cabinIn(l);
+  const inside = fallIn(falling.filter((o) => caged.has(o.uid)).map((o) => ({ ...o, sum: o.sum !== null })), { ...cabin, top: l.floor - now.floor[1] * l.u - CABIN.h, h: CABIN.h }, q);
+  for (const { uid, b, n, x: his, head, sum } of falling) {
+    const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
+    const size = cage?.size ?? q * Math.min(66, 36 + n);
+    const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
+    const foot = head - 6;
+    const high = size + (sum === null ? 0 : SUM.high * q);
+    // What fell off him just before goes up, clear of this one, and its sum has been read. In the lift there is no room for that: it goes as this one lands.
+    const before = [...air.querySelectorAll<HTMLElement>(cage === undefined ? `[data-fell="${uid}"]` : "[data-caged]")].filter((o) => !stoodNow.has(o));
+    if (cage === undefined) for (const older of before) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
     const el = document.createElement("span");
-    const top = Math.max(62, foot - high), by = stood.find((o) => Math.abs(o.x - p.x) < 112 * q && Math.abs(o.y - top) < high);
-    const x = by === undefined ? p.x : by.x + (p.x < by.x ? -112 : 112) * q;
+    stoodNow.add(el);
+    const top = cage?.top ?? Math.max(62, foot - high), by = cage === undefined ? stood.find((o) => Math.abs(o.x - his) < 112 * q && Math.abs(o.y - top) < high) : undefined;
+    const x = cage?.x ?? (by === undefined ? his : by.x + (his < by.x ? -112 : 112) * q);
     stood.push({ x, y: top });
     el.className = "display";
     el.dataset["fell"] = uid;
+    if (cage !== undefined) el.dataset["caged"] = "";
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
-    if (sum) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: ${24 * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
+    if (sum !== null) el.append(Object.assign(document.createElement("div"), { textContent: sum, style: `font-size: ${SUM.size * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
     Object.assign(el.style, { position: "absolute", left: `${x - 80 * q}px`, top: `${top}px`, width: `${160 * q}px`, textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `${7 * q}px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);
@@ -195,6 +207,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     if (delay > 0) soon(el.animate([{ visibility: "hidden" }, { visibility: "visible" }], { duration: delay + 1, easing: "steps(1, end)" }));
     // What others say where it stands goes for as long as it can be read.
     const over = (): void => {
+      if (cage !== undefined) for (const older of before) older.remove();
       // The number is narrower than the box it stands in.
       const mine = el.getBoundingClientRect(), [from, to] = [mine.x + mine.width * 0.18, mine.right - mine.width * 0.18];
       for (const other of root.querySelectorAll<HTMLElement>("[data-chip] > [data-tip-clear]")) {
