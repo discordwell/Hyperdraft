@@ -239,7 +239,7 @@ export function makeStage(style:Cinema) {
       if (whole.current) whole.current.style.transform = gone ? `scale(${gone.nearer})` : "";
       scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery,(gone?.x ?? 0)*unit);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
-      told.carry(director.away(stamp),latest.current.onAway);
+      told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
