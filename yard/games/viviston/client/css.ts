@@ -100,6 +100,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* What lies open over a page has its own water, hands and whale. What a fight says beside the pointer waits under it. */
 .hf-opens { position: absolute; overflow: hidden; background: #0d0310; transform-origin: 0 0; pointer-events: none; } .hf-opened, .hf-opened > div { position: absolute; inset: 0; overflow: hidden; } .hf-opened > .hf-sheet { opacity: 1; } .hf-opened .pl-ground, .hf-opened .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .hf-opened-signs { position: absolute; z-index: 6; top: 0; right: 0; }
 body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidden !important; }
+/* The pages of before have one water and one whale, which lie under all of them: nothing goes before them there. */
+:root:not([data-look="new"]) .hf-opens { background: none; } :root:not([data-look="new"]) [data-drawer-beside]:has(+ [data-spread]) { background: none !important; } :root:not([data-look="new"]) .hf-her-crew { margin-right: 190px; }
 
 /* The page, and the line that moves it on. */
 .hf-main { position: absolute; inset: var(--bar) 0 0 0; }
