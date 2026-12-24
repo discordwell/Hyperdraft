@@ -794,24 +794,24 @@ export class Scene {
   }
 
   /**
-   * A hunt begins: she comes down into it from the water above, her arms after her, goes a little past her place and is
-   * borne up to it. Regression (the first ten minutes as film, 2026-12-24): she did that under the picture of the slope as
-   * it went (turns.ts `into`), and stood there when it had gone. She waits for it to clear.
+   * A hunt begins: she comes down into it from the water above, head first and her arms after her, rights herself as she
+   * brakes, goes a little past her place and is borne up to it. Regression (the first ten minutes as film, 2026-12-24): she
+   * came under the picture of the slope as it went (turns.ts `into`), and stood there when it had gone. She waits for it to clear.
    */
   dive(): void {
     const { waits, secs } = DIVES, her = this.actor(FIG.hero);
     this.arrives = this.clock + waits + 0.75 * secs;
     if (her === undefined || this.calm) return;
-    const { x, y, rot } = her, from = { x: x - 0.75 * her.w, y: -0.75 * her.h, rot: rot + 0.85 };
+    const { x, y, rot } = her, from = { x: x - 0.9 * her.w, y: -0.7 * her.h, rot: rot + 2.5 };
     Object.assign(her, { ...from, leave: 1 });
     her.play = { leave: 1 };
     this.course(her, (e) => {
-      const u = clamp((e * (waits + secs) - waits) / secs), slow = 1 - (1 - u) ** 3;
-      return { x: lerp(from.x, x, slow), y: lerp(from.y, y, slow) + DIVES.past * Math.sin(Math.PI * smooth(0.45, 1, u)), rot: lerp(from.rot, rot, smooth(0.25, 0.95, u)) };
+      const u = clamp((e * (waits + secs) - waits) / secs), slow = 1 - (1 - u) ** 2.4;
+      return { x: lerp(from.x, x, slow), y: lerp(from.y, y, slow) + DIVES.past * Math.sin(Math.PI * smooth(0.45, 1, u)), rot: lerp(from.rot, rot, smooth(0.22, 0.72, u)) };
     }, waits + secs, (t) => t);
     for (let i = 1; i < 9; i++) this.after(waits + (i / 14) * secs, () => this.fizz(her.x - 0.2 * her.w, her.y - 0.3 * her.h, 6));
-    this.after(waits + 0.4 * secs, () => (her.play = null));
-    this.after(waits + 0.62 * secs, () => {
+    this.after(waits + 0.3 * secs, () => (her.play = null));
+    this.after(waits + 0.6 * secs, () => {
       her.swell = 0.1;
       this.ring(her.x, her.y, her.w * 0.6);
       this.fizz(her.x, her.y + 0.3 * her.h, 12);
