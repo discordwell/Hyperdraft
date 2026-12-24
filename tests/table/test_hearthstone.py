@@ -591,6 +591,37 @@ def test_the_sword_counts_what_answers_to_the_blows():
     assert (you["threat"], you["threat_by_power"]) == (7 + 7 + 3 + 4 + 2, 2)
 
 
+def test_the_sword_counts_the_blows_first_where_there_is_much_else_to_do():
+    """Nothing stood on the hero before 11 (a played match, 2026-12-24): with all these to strike at and to heal, the look had ended
+    before the first blow."""
+    game, me, foe = table("Paladin", "Priest")
+    for key in ("sworn_brothers", "hearth_keeper", "field_marshal", "wandering_healer", "retainer"):
+        stand(game, me, key)
+    for m in game.core.sides[me].board:
+        m.kw = 0
+    for key in ("bell_ringer", "morning_star", "wandering_healer"):
+        stand(game, foe, key)
+    for i, m in ((me, 0), (me, 1), (foe, 0)):
+        game.core.sides[i].board[m].hp -= 2
+    game.core.sides[foe].mana = 6
+    lay(game, foe, "last_rites", "banner_bearer", "mercy_turned", "candle_priestess", "coal_thrower", "coal_thrower")
+    lay(game, me, "field_marshal", "drill_captain", "coal_thrower", "candle_priestess", "muster", "banner_bearer")
+    assert GAME.board(game, "p1")["you"]["threat"] >= 1 + 7 + 3
+
+
+def test_the_sword_counts_whom_the_power_calls_once_one_has_fallen_to_make_room():
+    """Six stood there, so nobody could be called; one fell on a wall, and a Retainer who attacks at once came for him: 9, and 6 was
+    said (a played match, 2026-12-24)."""
+    game, me, foe = table("Shaman", "Paladin")
+    for key in ("fox_spirit", "fox_spirit", "stone_spirit"):
+        stand(game, me, key)
+    for key in ("retainer", "fox_guard", "retainer", "retainer", "retainer", "frog"):
+        stand(game, foe, key)
+    lay(game, foe, "field_marshal", "banner_bearer", "banner_bearer", "wandering_healer")
+    you = GAME.board(game, "p1")["you"]
+    assert (you["threat"], you["threat_by_power"]) == (9, 3)
+
+
 @pytest.mark.parametrize("mine, theirs", [("Priest", "Hunter"), ("Shaman", "Paladin"), ("Rogue", "Warrior")])
 def test_nothing_that_stands_there_deals_more_than_the_sword_says(mine, theirs):
     """Positions out of played matches: whatever attacks, power and answers the other side makes, the hero loses no more than the number

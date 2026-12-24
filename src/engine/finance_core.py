@@ -403,7 +403,7 @@ class Floor:
         p.now_attack += attack
         p.now_health += health
         p.now_words = p.now_words | frozenset(words)
-        self.tell("now", id=p.id, attack=attack, health=health, by=by)
+        self.tell("now", id=p.id, attack=attack, health=health, by=by, words=sorted(words) or None)
 
     def indebt(self, p: Piece, n: int, cash: bool = False, by: Optional[str] = None) -> None:
         """Put ``n`` Debt on ``p``, its Credit aside; ``cash``: its side gets the money."""
@@ -829,6 +829,7 @@ def ready_again(f: Floor, p: Piece) -> None:
     """``p`` may attack once more this turn."""
     p.spent = False
     f.fought = False
+    f.tell("ready", id=p.id)
 
 
 # ---------------------------------------------------------------- moves
