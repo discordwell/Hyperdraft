@@ -63,6 +63,11 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
+- "General rule [...] every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on." (12-24) One
+  press starts, with no page and no second START behind it. Over a saved run CONTINUE comes first and largest, and the two ask once more, in their
+  own place. The tutorial has that name, never opens by itself, and is the lit one for whoever has never played.
+- "I really don't understand how "sand the rails" reduces drag." (12-24) A name and its picture point at what the thing does, for somebody who knows
+  nothing of the trade. Ask one reader who sees only names and pictures what each does, then have the sentences sorted to the names.
 - "Cards should show if they have an upgrade or not. Little + next to the card title!" (12-24) Wherever the card or its name stands, at the size of the
   hand, outside what shrinks; ++ for the second. Any other mark may stand beside it. So with whatever a game upgrades that is no card.
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)

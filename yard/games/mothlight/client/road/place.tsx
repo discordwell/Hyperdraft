@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { ownStage, useOwnStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -48,6 +49,13 @@ export const pictureOf = (id: string, act: number, out = false): Picture => ({
     return it.picture(id, act as 1 | 2 | 3, out);
   },
 });
+
+/**
+ * Whether the sea's own stage has a place for what this picture shows. It is an older drawing of it then: where a screen has
+ * the stage it is neither seen nor painted, and the page is dark till the place is ready (the owner, 2026-12-24: "nobody
+ * meets an older drawing"). The charts and the pages of a run lost have none.
+ */
+export const isPlaced = (of: Picture): boolean => !/^(chart|lost)/.test(of.key);
 
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
@@ -107,18 +115,19 @@ export function paint(of: Picture): Promise<HTMLCanvasElement> {
 }
 
 /** A picture whose light, or what else stands in it, may be taken is painted without it, once the page has been read a moment. */
-export function useLightOut(choice: string, act: number): void {
+export function useLightOut(choice: string, act: number, painted: boolean): void {
   useEffect(() => {
-    if (SPOTS[choice]?.out === undefined) return;
+    if (!painted || ownStage() || SPOTS[choice]?.out === undefined) return;
     const t = setTimeout(() => void paint(pictureOf(choice, act, true)), 900);
     return () => clearTimeout(t);
-  }, [choice, act]);
+  }, [choice, act, painted]);
 }
 
 /** `over`: what moves in it. `goes`: the place itself stands behind it now. It thins away with that, and says when it has. */
 export function Painted({ of, goes, over }: { readonly of: Picture; readonly goes?: (() => void) | null | undefined; readonly over?: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null), all = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
+  const ref = useRef<HTMLDivElement>(null), all = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off", dark = useOwnStage() && isPlaced(of);
   useLayoutEffect(() => {
+    if (dark) return;
     let gone = false;
     const asked = performance.now();
     void paint(of).then(async canvas => {
@@ -131,7 +140,7 @@ export function Painted({ of, goes, over }: { readonly of: Picture; readonly goe
       if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
-  }, [of.key, still]);
+  }, [of.key, still, dark]);
   const thins = useRef<Animation>(null);
   useEffect(() => {
     // A page that is left while it does goes on with it.
@@ -141,7 +150,7 @@ export function Painted({ of, goes, over }: { readonly of: Picture; readonly goe
     thins.current = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
     void thins.current.finished.then(goes, () => {});
   }, [goes != null]);
-  return <div ref={all} style={{ position: "absolute", inset: 0 }}><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</div>;
+  return <div ref={all} style={{ position: "absolute", inset: 0, ...(dark ? { background: "var(--chart-sea)" } : {}) }}>{!dark && <><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</>}</div>;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;

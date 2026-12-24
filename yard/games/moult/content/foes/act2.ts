@@ -4,7 +4,7 @@
 import type { CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { GRUB, GRUB_BITES, PAST } from "../../mechanics/beasts.ts";
-import { aside, bang, beast, does, fight, move, or, over, past, strikes, winds } from "./kit.ts";
+import { DEEP, aside, bang, beast, does, fight, late, move, or, over, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
@@ -134,7 +134,7 @@ export const beasts2: EnemyDef[] = [
 
 /** What the beasts put in her deck. */
 export const left2: CardDef[] = [
-  { type: "junk", id: cardId(GRUB), name: "Grub", rarity: "special", leaves: "encounter", says: `When you draw it, it bites for ${GRUB_BITES}, past Shell. Moult with it in your hand and it goes out with the old shell.` },
+  { type: "junk", id: cardId(GRUB), name: "Grub in Your Shell", rarity: "special", leaves: "encounter", says: `When you draw it, it bites for ${GRUB_BITES}, past Shell. Moult with it in your hand and it goes out with the old shell.` },
 ];
 
 /**
@@ -142,20 +142,30 @@ export const left2: CardDef[] = [
  * turn 2, so that to wait with the moult was a rule and no question (2026-12-23). Cellar, Corners and Tank opened so too kill a slow deck.
  * Of the rest the Men, the Chinches, and Earwig and Chinch have one way to open: each of them makes one move until something happens.
  * The Earwig and Blackbeetle have one too: the eggs hatch on turn 3, and the beetle's two bites look alike.
+ *
+ * Who comes in late here comes as turn 1 ends: as turn 2 did, a deck of that stop had the room empty by then and killed them as they stood in the door.
+ * Chinches, Panels and Clutch are as they were: more than half the decks lose something there already.
  */
 export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
   or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
-  or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"),
-  or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"),
-  or(fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"), "dubber", "sabre_wasp"),
+  // Shell enough for the hook and the bite, and somebody comes who undoes it strap by strap.
+  late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"], after: 1 }),
+  // The Men wait for her to be bare, and she can moult before they are ready. Here they have the mallet out as she walks in: Shell first.
+  late(or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"), DEEP, { opens: ["", "victuallers_man@opens", "victuallers_man@opens"] }),
+  // The Man leaves her alone until somebody is dead or she is bare. So it matters what she has on when the first of these falls.
+  late(or(fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"), "dubber", "sabre_wasp"), DEEP, { comes: ["victuallers_man"], after: 1 }),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
   or(fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"), "chinch", "sabre_wasp"),
-  or(fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"), "long_legs@reaches", "blackbeetle@bites"),
-  or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"),
+  // The first two go down to small hits, one to dodge and one to take the head off. The third undoes what she wears meanwhile.
+  late(or(fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"), "long_legs@reaches", "blackbeetle@bites"), DEEP, { comes: ["dubber"], after: 1 }),
+  // The Shell she wants against two claws, sham or not, is what the Wasp lays in.
+  late(or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"), DEEP, { comes: ["sabre_wasp"], after: 1 }),
   fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"),
-  or(fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"), "dubber@picks", "chucker_out@boots"),
-  fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"),
+  // Take the beetle's head off, and as often as not it walks into one of the others and not into her.
+  late(or(fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"), "dubber@picks", "chucker_out@boots"), DEEP, { comes: ["blackbeetle"], after: 1 }),
+  // The eggs want the Earwig dead by turn 3, and whoever dies first sets the Man on her. Two Men, or anybody who strikes at once, killed ordinary decks here.
+  late(fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"), DEEP, { comes: ["victuallers_man"], after: 1 }),
   fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter@folds"),
   fight(2, "a2_queue", "The Queue", "elite", ...suits),
   fight(2, "a2_deathwatch", "Death-watch", "elite", "death_watch"),
