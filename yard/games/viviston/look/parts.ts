@@ -127,7 +127,7 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-gullet': { w: 528, h: 582, knuckles: 150, wrist: { x: 250, y: 566 }, half: 54, heel: 515, pinch: { x: 260, y: 145 }, works: { x: 260, y: 145, way: 0.01 }, edge: 'below', angle: 0 },
   'burning-glass': { w: 892, h: 584, knuckles: 160, wrist: { x: 367, y: 542 }, half: 60, heel: 470, pinch: { x: 354, y: 143 }, works: { x: 767, y: 307, way: 1.96 }, edge: 'below', angle: 0.398 },
   'cargo-vise': { w: 602, h: 356, knuckles: 165, wrist: { x: 256, y: 314 }, half: 68, heel: 256, pinch: { x: 257, y: 145 }, works: { x: 257, y: 145, way: 0.00 }, edge: 'below', angle: 0 },
-  'convoy-line': { w: 300, h: 589, knuckles: 150, wrist: { x: 217, y: 547 }, half: 69, heel: 440, pinch: { x: 114, y: 143 }, works: { x: 221, y: 239, way: -0.46 }, edge: 'left', angle: 1.69 },
+  'convoy-line': { w: 300, h: 589, knuckles: 120, wrist: { x: 217, y: 547 }, half: 69, heel: 440, pinch: { x: 114, y: 143 }, works: { x: 221, y: 239, way: -0.46 }, edge: 'left', angle: 1.69 },
   'in-tow': { w: 593, h: 903, knuckles: 135, wrist: { x: 513, y: 861 }, half: 57, heel: 808, pinch: { x: 238, y: 476 }, works: { x: 420, y: 529, way: -1.61 }, edge: 'right', angle: -1.535 },
   'pile-up': { w: 603, h: 470, knuckles: 160, wrist: { x: 349, y: 428 }, half: 74, heel: 366, pinch: { x: 297, y: 119 }, works: { x: 297, y: 119, way: 0.00 }, edge: 'below', angle: 0 },
   'arm-dead-ahead': { w: 715, h: 425, knuckles: 150, wrist: { x: 351, y: 383 }, half: 47, heel: 330, pinch: { x: 276, y: 143 }, works: { x: 112, y: 138, way: -1.57 }, edge: 'below', angle: 0 },
