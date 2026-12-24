@@ -7,7 +7,7 @@ import { box, cord, loft, mesh, plate, rod, type Paint, type XY } from '../mater
 import { CONE, across, flat, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
-import { downFrom } from '../../../mechanics/line/deep-pool.ts';
+import { DEEP, downFrom } from '../../../mechanics/line/deep-pool.ts';
 import { SAND, brink, cart, falling } from './pool.ts';
 
 /** How many of its steps are built: she is never seen under the last, and the wall goes on. */
@@ -39,11 +39,13 @@ const set: SpotSet = {
       for (let i = 0; i<=N; i++) { const s = i/N*2-1; for (const [h, z] of ends) pos.push(s*1300, h, z+bend(s)); if (i) for (let j = 1; j<m; j++) { const b = i*m+j, a = b-m; idx.push(a-1, b-1, b, a-1, b, a); } }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); mesh(p, dye, geo);
     };
+    // Blue as long as he still gets back up when he falls, brass from the step on where he stays down.
     const mark = (c: CanvasRenderingContext2D, n: number): void => {
-      c.fillStyle = '#23505f'; c.fillRect(6, 6, 148, 100); c.strokeStyle = 'rgba(9,24,32,.75)'; c.lineWidth = 1.4;
+      const down = n >= DEEP.bottom;
+      c.fillStyle = down ? '#a06c1c' : '#23505f'; c.fillRect(6, 6, 148, 100); c.strokeStyle = 'rgba(9,24,32,.75)'; c.lineWidth = 1.4;
       for (let i = 0; i<=9; i++) { c.beginPath(); c.moveTo(6+i*148/9, 6); c.lineTo(6+i*148/9, 106); c.stroke(); } for (let i = 0; i<=6; i++) { c.beginPath(); c.moveTo(6, 6+i*100/6); c.lineTo(154, 6+i*100/6); c.stroke(); }
-      c.globalAlpha = .82; letters(c, `×${n}`, 80, 60, 86, 140, '#dfe9e4'); c.globalAlpha = 1;
-      for (let i = 0; i<7; i++) { c.fillStyle = 'rgba(16,34,42,.6)'; c.fillRect(6+((i*53)%9)*148/9, 6+((i*31)%6)*100/6, 148/9, 100/6); }
+      c.globalAlpha = .82; letters(c, `×${n}`, 80, 60, 86, 140, down ? '#fff0c2' : '#dfe9e4'); c.globalAlpha = 1;
+      for (let i = 0; i<7; i++) { c.fillStyle = down ? 'rgba(58,34,8,.55)' : 'rgba(16,34,42,.6)'; c.fillRect(6+((i*53)%9)*148/9, 6+((i*31)%6)*100/6, 148/9, 100/6); }
     };
     const steps = Array.from({ length: BUILT }, (_, i) => {
       const g = k.part(well, 0, low-i*RISE, NEAR+i*TREAD), at = (u: number): number => across(u)*.52, on = (px: number): number => bend(px/1300);
