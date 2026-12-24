@@ -341,8 +341,8 @@ export type SpotTrickView = {
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
 export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
-/** One of them with its number as it is written, and the kind of trick it is about. */
-export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind };
+/** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
+export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true };
 /**
  * What the small sign of a place shows (docs/yard/only-skating/signs.md): beside its own thing the number that counts now
  * (`n`), or none where the thing alone says it; and what the rule does. `kind`: the kind of trick it turns on. `card`: the
