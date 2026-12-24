@@ -71,6 +71,8 @@ export async function shapes(): Promise<void> {
 const withPart = (g: Held): Grip => ({ wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 2 / g.s, hand: Math.max(g.whole[0] + 30, g.heel[0]), keeps: g });
 /** How far over its wrist the place is by which a hand she grew hangs, the same for all, so that every row of them begins on one line; and so far it reaches at most down from its wrist, and across, before it is drawn smaller: Lash and Handover lay on their neighbours (asked for so, 2026-12-24). In breadths of a hand over its knuckles. */
 const FROM_WRIST = 1.1, /** and that by which one lies on a ship */ OF_PALM = 0.75, LONGEST = 3.4, BROADEST = 3.2, SMALLEST = 0.5;
+/** Those that hold a ship change places among themselves, so that the highest number is drawn last and lies in front; every other one stays where it is in the row (asked for so, 2026-12-24). */
+export function byNumber<T extends { readonly r: Pick<Reach, 'weighs'> }>(all: readonly T[]): readonly T[] { const held = all.filter((q) => q.r.weighs !== undefined).sort((a, b) => a.r.weighs! - b.r.weighs!); let i = 0; return all.map((q) => (q.r.weighs === undefined ? q : held[i++]!)); }
 /** A hand that is a part itself (`grips.ts`), as large as the others or a little smaller. */
 function itself(c: HTMLCanvasElement, g: Own): Grip {
   const dots = dotsOf(c).filter(([x]) => x > g.whole[0]), ys = dots.map(([, y]) => y), far = Math.max(...dots.map(([x]) => x)) - g.whole[0], across = Math.max(...ys) - Math.min(...ys), less = Math.max(SMALLEST, Math.min(1, (LONGEST * g.knuckles) / far, (BROADEST * g.knuckles) / across)), wide = g.knuckles / less;
@@ -215,7 +217,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
       // What has nothing to do lies behind all that is held; a hand lies on the arm of the next, so that each is seen whole.
       const armOn = (r: Reach, p: Pose): void => veiled(hid, r, p, () => veiled(back, r, p, () => arm(r, p, now))); for (const { r, p } of all) if (!p.free) armOn(r, p); const free = all.filter(({ p }) => p.free); for (const { r, p } of free) armOn(r, p); for (const { r, p } of free.toSorted((a, b) => b.p.palm.x - a.p.palm.x)) veiled(back, r, p, () => hand(back, r, p));
       for (const { r, p } of all) veiled(back, r, p, () => { if (r.bare === true) return; if (keeps(p, r.on)?.how === 'round') lay(back, p, hands[p.hand]!); const behindIt = p.free || (p.hand === 'bare-grip' && !rounds(r.on)) ? undefined : thumbs[p.hand]; if (behindIt !== undefined) lay(back, p, behindIt); });
-      for (const { r, cuff } of given) sleeve(r, cuff); for (const { r, p } of all) if (!p.free) { const g = r.on?.hull === 'under' ? back : fore; veiled(g, r, p, () => { if (g === fore && !p.past && was.get(r.id)!.since === null) wrist(g, p); hand(g, r, p); }); }
+      for (const { r, cuff } of given) sleeve(r, cuff); for (const { r, p } of byNumber(all)) if (!p.free) { const g = r.on?.hull === 'under' ? back : fore; veiled(g, r, p, () => { if (g === fore && !p.past && was.get(r.id)!.since === null) wrist(g, p); hand(g, r, p); }); }
     },
     heel: (id) => figures.get(id) ?? null,
     web: (id) => webs.get(id) ?? null,
