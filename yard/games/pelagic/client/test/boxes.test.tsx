@@ -74,7 +74,10 @@ function gather(states: Iterable<PgState>): ReadonlyMap<string, Said> {
 }
 /** A boss's own rule is told whole to whoever points at it, in the owner's words of 2026-12-21. */
 const TOLD_WHOLE = "Its own rule";
-const listed = (found: ReadonlyMap<string, Said>): string[] => [...found.values()].filter((x) => x.title !== TOLD_WHOLE && long(x)).sort((a, b) => a.title.localeCompare(b.title)).map((x) => `${x.title} [${sentences(x.line)}, ${words(x.line)}] ${x.line}`);
+const listed = (found: ReadonlyMap<string, Said>): string[] => {
+  const whole = new Set([...found.values()].filter((x) => x.title === TOLD_WHOLE).map((x) => shape({ ...x, title: "" })));
+  return [...found.values()].filter((x) => !whole.has(shape({ ...x, title: "" })) && long(x)).sort((a, b) => a.title.localeCompare(b.title)).map((x) => `${x.title} [${sentences(x.line)}, ${words(x.line)}] ${x.line}`);
+};
 
 const HERS = ["grouper", "rockfish", "moray", "krill", "wreckfish", "goatfish"];
 function* hunts(): Generator<PgState> {
@@ -109,6 +112,12 @@ describe("the boxes of a hunt", () => {
     if (!r.ok) throw new Error(r.reason);
     return r.state;
   };
+
+  it("of a hunter pointed at say its own rule, as its plate does", () => {
+    // Regression (a stranger, 2026-12-24): "At Gloves I pointed at the shark himself and never at the box, so I thought there was no help."
+    const s: PgState = { inner: new Water({ hunt: "boss-1b" }).state, draft: NO_DRAFT, spending: false };
+    expect(box(s, /^Gloves$/)).toBe(box(s, /^Its own rule$/));
+  });
 
   it("of a strike with Through say its own sum, with whoever stands before it or would", () => {
     // Regression (a stranger, 2026-12-23, over a strike of 4 with Bosun before it: "0 reaches you. A strike with Through goes on past a guard"): two fights and three guards to learn what the arrow with a bar means.
