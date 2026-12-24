@@ -135,16 +135,16 @@ export const hints: Hints = {
     // foes/badger.ts: he strikes before he digs in; a hit wakes him, or noise once it adds up to the mark, and he comes up past her walls that same turn.
     delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and any hit, or 3 noise in all, brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
-    delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch.",
+    delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch, and in The Flooded Stair on Hard it goes past your walls.",
     delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker.",
     delve_crawler: "Lay your hits under it, or use cards that hit every foe. Fell it before it gets to block 1, or it drops on you.",
     delve_watch: "Leave the block in his lamplight empty, or lay Guard left of it. Walls don't stop his spear.",
     delve_serpent: "One card can take only one coil, so lay several middling hits, not one huge one. Cracks run through every coil.",
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
-    delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
+    delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it. On Hard your walls stop none of his blows once you are off it.",
     delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes more of its health than an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
-    delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
+    delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker. On Hard every blow after his first is 6 harder, so do not let him stand long.",
     delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",

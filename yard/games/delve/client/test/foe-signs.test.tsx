@@ -222,6 +222,11 @@ describe("the harder foes of the caves on the page", () => {
     expect([1, 2, 3, 4].map((n) => engine.observe(blows(n)).turn!.after.foes[0]!.counted!.parts.map((p) => (p.part === "hit" ? [p.perHit, p.hits] : p.part)))).toEqual([[[14, 2]], [[14, 1]], [[14, 2]], [[14, 3]]]);
   });
 
+  it("the Foreman's Drive wears that it passes her walls while the cards laid are off his number, on Hard alone", () => {
+    const heads = (on: "regular" | "hard") => [2, 3, 4].map((n) => head(laid([{ key: "foreman", move: "Drive" }], Array.from({ length: n }, () => "brace" as const), { hard: on === "hard" }))[0]![0]);
+    expect([heads("hard"), heads("regular")]).toEqual([["reach", "batter", "reach"], ["batter", "batter", "batter"]]);
+  });
+
   it("the Lake Serpent's health is cut in six", () => {
     for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
   });

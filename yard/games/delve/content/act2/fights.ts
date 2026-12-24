@@ -128,8 +128,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
   // 2026-12-24, as asked: on Hard "the Hod-carrier tips his hod on turns one and two and shores up on turn three", told, and
   // "Guard or a wall meets all of it". The strongest paid nothing on turn one in 36 meetings: the Hod-carrier shored up a
-  // Stair Watch who is not in this room.
-  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 0: { hardOpensWith: [actionId("hod_2"), actionId("hod_2")] }, 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
+  // Stair Watch who is not in this room. Later that day: its Shock goes past the walls it runs under (mechanics/course/foes/flood.ts).
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 0: { hardOpensWith: [actionId("hod_2"), actionId("hod_2")] }, 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, asks: { eel: "flood" }, hard: ["crawler"], sends: "eel" },
   // Which card strikes whom, and in what order: one card a Work gets into the shell-beast, and the climber on its back jumps at
   // her as it falls, unless something of hers hit it first. The one uncoils on turn one while the other climbs on: unlit, its
   // Climb Out beside that was 26 on Hard with nothing laid. On Hard a hod-carrier comes from turn two, his stones where she
