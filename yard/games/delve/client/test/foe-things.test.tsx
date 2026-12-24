@@ -198,6 +198,10 @@ describe("what a foe holds or does on the stage", () => {
     expect(modelOf("enemy/delve_hod", "idle").project().h).toBeGreaterThanOrEqual(high[3]!);
   });
 
+  it("has the King's Miner's hand empty while his pick lies on her block, and the next one in it as that strikes", () => {
+    expect([does({ ask: "household" }), does({ ask: "household", at: 3 }), does({ ask: "household" }, { done: [sign("pick")] })]).toEqual([null, "laid", "drew"]);
+  });
+
   it("has the Horn-blower at his horn only while the row as laid lets him call", () => {
     expect(does({ ask: "hornblower" }, { will: [sign("calls")] })).toBe("horn");
     expect(does({ ask: "hornblower" }, { will: [sign("calls", 8)] })).toBeNull();

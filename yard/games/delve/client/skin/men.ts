@@ -281,6 +281,201 @@ function hornBlower(m: Model, s: Stance, empty: boolean) {
   }));
 }
 
+const DIGITS: Readonly<Record<number, readonly string[]>> = {
+  1: ["....###....", "...####....", ".######....", ".######....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", ".#########.", ".#########.", ".#########."],
+  2: ["..#######..", ".#########.", "####...####", "###.....###", "........###", "........###", ".......###.", "......###..", ".....###...", "....###....", "...###.....", "..###......", "###########", "###########", "###########"],
+  3: ["..#######..", ".#########.", "####...####", "###.....###", "........###", ".......####", "....######.", "....#####..", "....######.", ".......####", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+  4: ["......####.", ".....#####.", ".....#####.", "....###.##.", "...###.###.", "...###.###.", "..###..###.", ".###...###.", "###....###.", "###########", "###########", "###########", ".......###.", ".......###.", ".......###."],
+  5: ["###########", "###########", "###########", "###........", "###........", "########...", "##########.", "###....####", "........###", "........###", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+};
+/** On two cut stones, his shoulders like a lintel, and his hammer standing on its head beside him: the Foreman. The number he calls is chalked on the slate in his raised hand. */
+function foreman(m: Model, s: Stance, empty: boolean) {
+  const sole = 11, hip = sole+9-s.low, neck = hip+17, b = m.add.bind(m);
+  [0, 9].forEach((x, i) => about(m, x+3,hip, i ? -s.stride : s.stride, () => {
+    b(I.trouser, x,sole+2,1, 6,Math.max(1, hip-sole-1),6, "weave");
+    b(I.peat, x-1,sole,-2, 7,4,9, "hide");
+    b(I.oak, x-1,sole+3,-2, 7,1,9, "grain");
+    b(I.coal, x-1,sole,-2, 7,1,9);
+    b(I.stone, x-2,0,-4, 9,sole,13, "rock", i);
+    b(I.ash, x,0,-4.6, 2,sole+4,1, "weave");
+    b(I.ash, x,sole-.5,-4.6, 2,1,13, "weave");
+  }));
+  about(m, 7,hip, s.tilt, () => {
+    b(I.oak, 0,hip,0, 15,6,8, "weave");
+    b(I.oak, -3,hip+6,-1, 21,5,10, "weave");
+    b(I.oak, -7,hip+11,-1, 29,6,11, "weave");
+    b(I.peat, -.4,hip,-.6, 16,2,9, "hide");
+    b(I.crown, 5,hip,-1.4, 4,3,1, "steel");
+    for (const x of [-10,17]) {
+      b(I.granite, x,neck-2,-2, 9,4,13, "steel");
+      b(I.iron, x,neck-2,-2.6, 9,1.4,14, "steel");
+    }
+    const calls = DIGITS[Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0)];
+    if (calls === undefined) about(m, 22,neck-1, s.arm*.6, () => {
+      b(I.oak, 19,neck-14,1, 6,13,7, "weave");
+      b(I.furDeep, 18.6,neck-19,0, 7,6,8, "hide");
+    });
+    else {
+      b(I.oak, 19,neck-4,3, 6,11,6, "weave");
+      b(I.skin, 19,neck+6,2, 6,5,6, "hide");
+      m.joint(15,neck+10,2, () => {
+        b(I.oak, 0,0,0, 15,19,2, "grain");
+        b(I.key, 1,1,-1, 13,17,1);
+        calls.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
+      });
+    }
+    m.joint(2+s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
+      b(I.crown, 0,0,0, 11,9,9, "weave");
+      b(I.furPale, 0,0,-1, 9,8,2, "hide");
+      eyes(m, s, 1,5,-2, "open");
+      b(I.greyHair, -1,-6,-2.4, 11,8,3, "hide");
+      b(I.beard, 1,-9,-2.4, 7,4,3, "hide");
+      b(I.furPale, 4,2.4,-2.6, 3,2.4,2, "hide", -1);
+      b(I.crown, -3,8,-3, 16,2,14, "steel");
+      b(I.crown, 0,10,-1, 11,4,10, "steel");
+      b(I.iron, 3,9,-3.6, 4,4,3, "steel");
+    }));
+    const p = poised(s, { arm: 58, lean: -180, long: 15, haft: 27, from: [-14,15] }, hip);
+    about(m, -7,neck-2, p.arm, () => {
+      b(I.oak, -10,neck-15,-2, 6,14,7, "weave");
+      m.joint(-7+s.hand+s.reach,neck-17+s.rise,-2, () => {
+        if (!empty) about(m, 0,0, p.wrist, () => {
+          haft(m, -15,16, 3);
+          b(I.stone, -10,13,-7, 20,13.6,13, "rock");
+          for (const x of [-10,7]) b(I.iron, x-.4,12.6,-7.4, 3.4,14.4,13.8, "steel");
+          b(I.brass, -2.4,11,-3, 5,3,5, "steel");
+        });
+        b(I.furDeep, -3.4,-3,-3.4, 7,6,7, "hide");
+      });
+    });
+  });
+}
+
+/** What is carried off her course (`laden`, `laden-card`, `laden-block`), its lower left corner at the joint: the block, and on it her card, its face to her; or the one of them. */
+export function load(m: Model, doing: string) {
+  if (!doing.startsWith("laden")) return;
+  const b = m.add.bind(m);
+  if (doing !== "laden-card") b(I.stone, 0,0,0, 13,8,10, "rock");
+  if (doing !== "laden-block") m.joint(0,doing === "laden" ? 8 : 3,0, () => {
+    b(I.paper, 0,0,2, 12,16,2, "weave");
+    b(I.slateLight, 0,0,4, 12,16,1, "bed", -2);
+    b(I.azure, 1,6,1.4, 10,6,1, "glass");
+    b(I.coat, 4,6,1, 4,4,1);
+    b(I.text, 1,13.4,1.4, 7,1.2,1);
+    b(I.text, 3,2.6,1.4, 6,1.2,1);
+  });
+}
+/** A Hall Miner: a yoke across his shoulders, a tray before him for what is taken off her course, where it lies, and a chest behind him for what was. */
+function hallMiner(m: Model, s: Stance, empty: boolean) {
+  const hip = 12-s.low, neck = hip+14, b = m.add.bind(m), laden = s.doing.startsWith("laden");
+  legs(m, s, [0,6], 4, hip, I.trouser);
+  about(m, 5,hip, s.tilt, () => {
+    b(I.mantleDeep, 0,hip,0, 10,14,7, "weave");
+    b(I.mantleDeep, -1,hip-4,-.6, 12,6,8, "weave");
+    b(I.crown, -1.4,hip-4,-1, 13,1.4,9, "weave");
+    b(I.peat, -.4,hip+2,-.6, 11,2,8, "hide");
+    b(I.crown, 3,hip+2,-1.4, 3,2,1, "steel");
+    b(I.mantle, -1,neck-3,-1, 12,3,9, "weave");
+    m.joint(s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
+      b(I.slateDeep, 0,0,0, 10,10,9, "weave");
+      b(I.mask, 0,0,-1, 8,8,2, "rock");
+      b(I.folkDeep, 0,3,-1.4, 8,3,1, "steel");
+      eyes(m, s, 0,4,-2.4, "lit");
+      b(I.slateDeep, 2,1,-1.4, 2,1,1);
+      b(I.slateDeep, -2,8,-2, 13,2,12, "steel");
+      b(I.slateDeep, 1,10,0, 7,5,7, "steel");
+      b(I.crown, 2.4,9,-3, 3,5,3, "steel");
+    }));
+    // The yoke goes down on the side that is heavier.
+    about(m, 5,neck-1, laden ? -9 : 4, () => {
+      b(I.oak, -13,neck-2,2, 37,3,4, "grain");
+      b(I.ash, 1,neck-2.4,1.6, 8,3.8,5, "weave");
+      const hung = (x: number, build: () => void) => m.joint(x,neck-2,4, () => {
+        for (const d of [-5,5]) b(I.crown, d-.6,-17,-.6, 1.2,17,1.2, "steel");
+        b(I.crown, -6,-1.6,-.8, 12,1.8,1.6, "steel");
+        m.joint(0,-17,0, build);
+      });
+      hung(-12, () => {
+        b(I.wood, -8,-2,-6, 15,2,11, "grain");
+        b(I.oak, -8.4,-2.4,-6.6, 16,1.4,1, "grain");
+        m.joint(-7.6,0,-5, () => load(m, s.doing));
+      });
+      hung(22, () => {
+        b(I.wood, -6,-2,-5, 13,2,11, "grain");
+        b(I.mantle, -5,0,-4, 11,7,9, "grain");
+        b(I.crown, -5.4,5,-4.4, 12,1.6,10, "steel");
+        b(I.gold, -1,2,-5, 3,4,1, "steel");
+      });
+    });
+    about(m, 11,neck-2, laden ? 96 : 60, () => {
+      b(I.mantleDeep, 9,neck-11,1, 4,10,5, "weave");
+      b(I.furDeep, 9,neck-14,0, 4,4,5, "hide");
+    });
+    // Laden, he has both hands at the yoke.
+    if (laden) about(m, 0,neck-2, 104, () => {
+      b(I.mantleDeep, -2,neck-11,2, 4,10,4, "weave");
+      b(I.furDeep, -2.4,neck-14,1.4, 5,4,5, "hide");
+    });
+    else about(m, -1,neck-2, s.arm, () => {
+      b(I.mantleDeep, -3,neck-12,-5, 4,11,5, "weave");
+      m.joint(-1+s.hand+s.reach,neck-14+s.rise,-6, () => {
+        if (!empty) about(m, 0,0, s.wrist, () => {
+          haft(m, -9,14, 2);
+          m.joint(0,13,0, () => pickHead(m, 9,3));
+        });
+        b(I.furDeep, -2.4,-2,-2, 5,4,5, "hide");
+      });
+    });
+  });
+}
+
+/** The picks of the King's Miner's fan: how far each leans, how far back it stands, and how long it is. */
+const FAN = [[52,13,27],[-46,13,29],[4,12,33]] as const;
+/**
+ * The King's Miner: a little house on legs, and behind it the fan of picks he lays on her blocks. While the one from his
+ * hand lies there the hand is empty (`laid`); as he strikes he takes the next out of the fan, over his shoulder, and it is
+ * gone from there (`drew`).
+ */
+function kingsMiner(m: Model, s: Stance, empty: boolean) {
+  const hip = 6-s.low, neck = hip+16, b = m.add.bind(m);
+  const reaches = s.doing === "drew" && s.arm > 20 && s.wrist > -40, holds = !empty && s.doing !== "laid" && !reaches;
+  legs(m, s, [0,9], 5, hip, I.furDeep);
+  about(m, 7,hip, s.tilt, () => {
+    for (const [deg, z, long] of s.doing === "drew" && !reaches ? FAN.slice(1) : FAN) m.joint(8,hip+9,z, () => about(m, 0,0, deg, () => {
+      haft(m, 0,long, 2.6);
+      m.joint(0,long-1,0, () => pickHead(m, 10,4));
+    }));
+    b(I.oak, 2,hip+4,9, 12,8,5, "hide");
+    b(I.wine, -3,hip-2,-2, 20,5,12, "weave");
+    b(I.wine, -1,hip+3,-1, 16,5,10, "weave");
+    b(I.wine, 1,hip+8,0, 12,8,8, "weave");
+    b(I.ash, -3.4,hip-2,-2.4, 21,1.6,13, "steel");
+    b(I.brass, 1,neck-2,-1, 12,2,10, "steel");
+    about(m, 15,neck-3, s.arm*.5, () => {
+      b(I.wine, 12,neck-12,0, 5,10,6, "weave");
+      b(I.furDeep, 12,neck-15,-1, 5,4,6, "hide");
+    });
+    m.joint(1+s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
+      b(I.brass, 0,0,0, 11,8,9, "weave");
+      b(I.mask, 0,0,-1, 9,8,2, "rock");
+      b(I.folkDeep, 0,3,-1.4, 9,3,1, "steel");
+      eyes(m, s, 0,4,-2.4, "lit");
+      for (let k = 0; k < 5; k++) b(I.copper, -5+k*2.4,7+k*2,-4, 21-k*4.8,2.2,16, "bed");
+      b(I.lamp, 4,9,-5, 3,4,2, "glass");
+    }));
+    about(m, 0,neck-3, s.arm, () => {
+      b(I.wine, -4,neck-13,-5, 5,11,5, "weave");
+      m.joint(-2+s.hand+s.reach,neck-15+s.rise,-6, () => {
+        if (holds) about(m, 0,0, s.wrist, () => {
+          haft(m, -8,15, 2);
+          m.joint(0,14,0, () => pickHead(m, 9,3));
+        });
+        b(I.furDeep, -2.4,-2,-2, 5,4,5, "hide");
+      });
+    });
+  });
+}
+
 /** Each by his content id. */
 const MEN: Readonly<Record<string, Man>> = {
   noonman: digger,
@@ -288,6 +483,9 @@ const MEN: Readonly<Record<string, Man>> = {
   delver2: greatDigger(true),
   hod: hodCarrier,
   hornblower: hornBlower,
+  foreman,
+  hallminer: hallMiner,
+  household: kingsMiner,
 };
 /** The man of that name (`hod`), where he has a body of his own here. */
 export const manOf = (name: string): Man | undefined => (Object.hasOwn(MEN, name) ? MEN[name] : undefined);

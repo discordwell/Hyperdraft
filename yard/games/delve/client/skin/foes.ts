@@ -44,6 +44,8 @@ const BLOWS = {
   chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
   /** The same from one who stands no higher than her belt: it comes down in her middle, and not at her feet. */
   hew: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:104,wrist:-172,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:92,wrist:-172,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** His hand goes back over his shoulder for the next pick, has it, and it comes down on her. */
+  draws: { keys: [[0,STILL],[.2,{arm:158,wrist:0,tilt:9,nod:6,rise:-3},out],[.27,{arm:150,wrist:-30,tilt:12}],[.36,{arm:168,wrist:-166,tilt:13,stride:-12,rise:-5},out],[.5,{arm:84,wrist:-160,rise:-2,tilt:-18,stride:28,low:1,nod:0},fall],[.66,{arm:72,wrist:-158,tilt:-21}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
   /** Drawn back level, and run in at her. */
   jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
   /** He straightens under what is on his back, and goes down on his stick, and it all comes over his head at her. */
@@ -187,7 +189,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
   noonman: ["hew", "stand"], delver: ["hew", "stand"], delver2: ["hew", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
-  household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
+  household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
 };

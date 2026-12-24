@@ -7,7 +7,7 @@ import { adder } from "./adder.ts";
 import { kingsHead } from "./kings-head.ts";
 import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { about, type Stance } from "./joints.ts";
-import { leftBehind, manOf } from "./men.ts";
+import { leftBehind, load, manOf } from "./men.ts";
 import { gilded } from "./gilded.ts";
 import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
@@ -86,14 +86,6 @@ const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
 };
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
-
-const DIGITS: Readonly<Record<number, readonly string[]>> = {
-  1: ["....###....", "...####....", ".######....", ".######....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", ".#########.", ".#########.", ".#########."],
-  2: ["..#######..", ".#########.", "####...####", "###.....###", "........###", "........###", ".......###.", "......###..", ".....###...", "....###....", "...###.....", "..###......", "###########", "###########", "###########"],
-  3: ["..#######..", ".#########.", "####...####", "###.....###", "........###", ".......####", "....######.", "....#####..", "....######.", ".......####", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
-  4: ["......####.", ".....#####.", ".....#####.", "....###.##.", "...###.###.", "...###.###.", "..###..###.", ".###...###.", "###....###.", "###########", "###########", "###########", ".......###.", ".......###.", ".......###."],
-  5: ["###########", "###########", "###########", "###........", "###........", "########...", "##########.", "###....####", "........###", "........###", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
-};
 
 /** How a foe holds itself while it does a thing of its own; one that has no row stands as ever. */
 const DOING: Readonly<Record<string, Partial<Blow>>> = {
@@ -206,16 +198,16 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
   const his = smith ? MASONS.exec(s.doing) : null, stones = Number(his?.[1] ?? 0), hauls = his !== null && his[2] === undefined;
-  const toll = id === "toll", wide = king || smith || toll || id === "foreman";
+  const toll = id === "toll", wide = king || smith || toll ;
   const mask = p.face === I.mask;
   // LN7. Masks and work clothes specific to each of the Hall's trades.
-  const hearth = id === "household", tender = id === "tender", guard = id === "bearer";
-  const size = king || guard || toll ? 14 : wide || hearth ? 12 : tender ? 8 : 10;
-  const leg = (s.down ? 3 : guard || hearth || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
+  const tender = id === "tender", guard = id === "bearer";
+  const size = king || guard || toll ? 14 : wide ? 12 : tender ? 8 : 10;
+  const leg = (s.down ? 3 : guard || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
   const neck = leg + (king ? 16 : toll ? 15 : elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
   for (const x of [-1, size-boot+1]) about(m, x+boot/2,leg, x < 0 ? s.stride : -s.stride, () => {
-    b(hearth || tender || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
+    b(tender || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
     b(I.peat, x,0,-1, boot,4,7, "hide");
     b(I.oak, x,2,-1, boot,1,7, "grain");
     b(I.coal, x,0,-1, boot,1,7);
@@ -228,10 +220,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.coat, -1,1,3, size+2,neck,7, "weave");
     b(I.brass, -1,1,3, size+2,2,7, "steel");
   }
-  if (hearth || elder || tender || smith) {
-    const skirt = hearth || elder ? 3 : 2;
+  if (elder || tender || smith) {
+    const skirt = elder ? 3 : 2;
     b(p.coat,-skirt,3,0,size+2*skirt,leg+1,8,"weave");
-    b(hearth ? I.ash : I.iron,-skirt,3,-1,size+2*skirt,2,9,"steel");
+    b(I.iron,-skirt,3,-1,size+2*skirt,2,9,"steel");
     if (smith || tender) b(smith ? I.furDeep : I.apron,1,4,-2,size-2,neck-6,2,"hide");
   }
   if (guard) {
@@ -269,16 +261,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   }
 
   // Separate boots, gauntlets, cuffs, shoulder caps and the hand on the haft.
-  const called = Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0);
-  if (called > 0) {
-    // The number he calls, chalked on a slate in his raised hand.
-    b(p.coat, size,neck-7,2, arm+3,5,5, "weave");
-    b(I.ash, size+arm+3,neck-7,1, 1,5,6, "steel");
-    b(I.skin, size+arm+4,neck-8,0, 4,5,5, "hide");
-    b(I.oak, size+1,neck-5,2, 15,19,2, "grain");
-    b(I.key, size+2,neck-4,1, 13,17,1);
-    (DIGITS[called] ?? []).forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, size+3+run.index,neck+11-y,0, run[0].length,1,1, "hide", 2); });
-  } else about(m, size+arm/2,neck-1, s.arm*(king || his !== null ? 1 : .6), () => {
+  about(m, size+arm/2,neck-1, s.arm*(king || his !== null ? 1 : .6), () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
     b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
@@ -292,7 +275,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.coat, -3,leg+2+long,1, arm,neck-leg-2-long,5, "weave");
     b(p.coat, Math.min(gripX,-1),gripY,0, 3-Math.min(gripX,-1),4,4, "weave");
   });
-  if (king || smith || id === "watch" || id === "foreman") {
+  if (king || smith || id === "watch") {
     for (const x of [-4, size-1]) {
       b(king ? I.mantle : I.granite, x,neck-3,0, 7,4,8, "steel");
       b(king ? I.crown : I.iron, x,neck-3,-1, 7,1,9, "steel");
@@ -314,11 +297,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     const head = guard ? 13 : tender ? 10 : 11;
     b(p.hood, -1,0,0, head,11,10, "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask ? "rock" : "hide");
-    if (hearth) {
-      // The lintel of a little roof frames the hearth keeper's mask.
-      for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed");
-      b(I.lamp,3,9,-3,3,3,2,"glass");
-    } else if (tender) {
+    if (tender) {
       b(I.beard,-4,7,-3,16,3,14,"weave");
       b(I.copper,1,10,1,7,3,8,"weave");
       for (let i=0;i<3;i++) b(I.turfLit,9+i*2,1+i*2,3,3,6,4,"leaf");
@@ -340,11 +319,11 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.scarf,3,9,0,3,5,14,"weave");
       b(I.brass,3,0,-3,2,8,2,"steel");
     }
-    if (id === "hallminer" || id === "watch" || id === "foreman") {
+    if (id === "watch") {
       b(p.hood, -2,7,-2, 13,2,12, "steel");
-      b(id === "hallminer" ? I.crown : I.iron, 3,7,-3, 3,4,3, "steel");
+      b(I.iron, 3,7,-3, 3,4,3, "steel");
     }
-    if (elder || smith || id === "foreman") {
+    if (elder || smith) {
       b(I.greyHair, 0,-3,-2, 8,5,3, "hide");
       b(I.beard, 2,-5,-2, 4,4,3, "hide");
     }
@@ -362,16 +341,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
   if (s.doing.startsWith("laden")) {
-    // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
-    if (s.doing !== "laden-card") b(I.stone, -14,leg-3,-9, 13,8,10, "rock");
-    if (s.doing !== "laden-block") m.joint(0, s.doing === "laden" ? 0 : -5, 0, () => {
-      b(I.paper, -14,leg+5,-7, 12,16,2, "weave");
-      b(I.slateLight, -14,leg+5,-5, 12,16,1, "bed", -2);
-      b(I.azure, -13,leg+11,-7.6, 10,6,1, "glass");
-      b(I.coat, -10,leg+11,-8, 4,4,1);
-      b(I.text, -13,leg+18.4,-7.6, 7,1.2,1);
-      b(I.text, -11,leg+7.6,-7.6, 6,1.2,1);
-    });
+    m.joint(-14,leg-3,-9, () => load(m, s.doing));
     b(p.coat, -6,leg+4,-8, 8,4,4, "weave");
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
@@ -802,7 +772,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (id === "badger") badger(m, s, wokenOf(s), about);
   else if (id === "geode") geode(m, s, about);
   else if (man !== undefined) man(m, pose === "defeat" ? { ...s, ...SLUMPS } : s, pose === "empty");
-  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")));
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);

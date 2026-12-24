@@ -54,6 +54,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
     // Every stone he drops is one off the tower on his back (2026-12-24, as asked: "takes the stone off his own tower and the tower gets lower").
     case "hod": { const gone = told.stones + said(told.done, "stone"); return gone === 0 ? null : `tower-${Math.max(0, HOD_FULL - gone)}`; }
+    // His pick is out of his hand while it lies on her block; as it strikes he has the next out of his fan (2026-12-24, as asked: "the King's Miner takes the next pick out of the fan").
+    case "household": return said(told.done, "pick") > 0 ? "drew" : f.at === undefined ? null : "laid";
     case "climber": return told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
