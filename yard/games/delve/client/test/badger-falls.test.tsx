@@ -63,7 +63,7 @@ describe("The Badger's fall", () => {
   });
 
   it("leaves his nose and his claws out of the mound, and the room after it has the same mound", () => {
-    const left = grave("1"), white = (inks: readonly string[]) => inks.filter((ink) => ink !== "" && parseInt(ink.slice(1, 3), 16) > 200).length;
+    const { raster: left } = grave("1"), white = (inks: readonly string[]) => inks.filter((ink) => ink !== "" && parseInt(ink.slice(1, 3), 16) > 200).length;
     expect(white(left.pixels)).toBeGreaterThan(30);
     expect(white(left.pixels)).toBeLessThan(white(figure(ART).pixels));
     expect(left.h).toBeLessThan(TALL);

@@ -735,7 +735,7 @@ export function threads(g: G, zone: { readonly l: number; readonly t: number; re
 }
 
 /** A shield round (0, 0), `r` from its middle to its top, so many times as wide as it is alone. */
-function shieldOf(r: number, wider = 1): Path2D {
+export function shieldOf(r: number, wider = 1): Path2D {
   const w = 0.86 * r * wider;
   const path = new Path2D();
   path.moveTo(0, -0.95 * r);
@@ -870,36 +870,42 @@ export function heapAt(i: number, n: number, r: number): Pt {
   return { x: (left - (here - 1) / 2) * r * 2.02, y: -y * r * 1.62 };
 }
 
-/** A fish that came this turn is still in its bubble. */
-export function bubble(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+/** One that came this turn has the water it came through on it still: small bubbles that run up off its back. `w`, `h`: as large as it is. */
+export function fizzing(g: G, x: number, y: number, w: number, h: number, clock: number, alpha: number): void {
   if (alpha < 0.02) return;
+  for (let i = 0; i < 5; i++) {
+    const t = (clock * 0.42 + i * 0.382) % 1;
+    g.save();
+    g.globalAlpha *= alpha * Math.sin(Math.PI * t) ** 0.7;
+    g.beginPath();
+    g.arc(x + w * (((i * 0.618) % 1) - 0.62) * 0.8 + 3 * Math.sin(t * 9 + i), y - h * (0.18 + 0.62 * t), 2.4 + 2.2 * ((i * 0.37) % 1) * (0.6 + t), 0, TAU);
+    g.fillStyle = "rgba(252,255,245,.22)";
+    g.fill();
+    g.strokeStyle = C.foam;
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.restore();
+  }
+}
+
+/** The shield of one that can still stand before a strike: that of an empty place there, filled, in the colour of its side. */
+export function ready(g: G, x: number, y: number, r: number, col: string, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const beat = 0.5 + 0.5 * Math.sin(clock * 3);
   g.save();
-  g.translate(x, y);
-  g.rotate(0.05 * Math.sin(clock * 1.3));
-  g.scale(1 + 0.02 * Math.sin(clock * 2.1), 1 - 0.02 * Math.sin(clock * 2.1));
   g.globalAlpha *= alpha;
-  const f = g.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.2, 0, 0, r);
-  f.addColorStop(0, "rgba(252,255,245,.05)");
-  f.addColorStop(0.8, "rgba(225,255,246,.16)");
-  f.addColorStop(1, "rgba(252,255,245,.55)");
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.fillStyle = f;
-  g.fill();
-  g.strokeStyle = "rgba(27,65,53,.55)";
-  g.lineWidth = 4;
-  g.stroke();
-  g.strokeStyle = C.foam;
-  g.lineWidth = 2.2;
-  g.stroke();
-  g.lineCap = "round";
-  g.lineWidth = 5;
-  g.beginPath();
-  g.arc(0, 0, r * 0.8, -2.5, -1.95);
-  g.stroke();
-  g.beginPath();
-  g.arc(0, 0, r * 0.8, -1.75, -1.66);
-  g.stroke();
+  g.translate(x, y);
+  g.scale(1 + 0.05 * beat, 1 + 0.05 * beat);
+  g.shadowColor = col;
+  g.shadowBlur = r * (0.3 + 0.7 * beat);
+  const shield = shieldOf(r);
+  g.lineJoin = "round";
+  g.strokeStyle = C.ink;
+  g.lineWidth = r * 0.5;
+  g.stroke(shield);
+  g.shadowBlur = 0;
+  g.fillStyle = col;
+  g.fill(shield);
   g.restore();
 }
 
@@ -1069,8 +1075,39 @@ function littleFish(g: G, x: number, y: number, r: number, rot: number, alpha: n
   g.restore();
 }
 
-/** What an Act does, as its button shows it: it sinks another and grows, splits in two, or gives a stone. */
-export type Deed = "sink" | "split" | "stone";
+/** What an Act does, as its button shows it: it sinks another and grows, splits in two, fetches a card from home, or gives a stone. */
+export type Deed = "sink" | "split" | "fetch" | "stone";
+/** The Homesick Eel's case (skin/pool/fish.ts), `w` wide with its foot at `y`: brown, two straps and a lock. */
+function suitcase(g: G, y: number, w: number): void {
+  const h = w * 0.64;
+  g.save();
+  g.translate(0, y);
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  for (const [col, wide] of [[C.ink, 0.17], [C.paper, 0.07]] as const) {
+    g.strokeStyle = col;
+    g.lineWidth = w * wide;
+    g.beginPath();
+    g.moveTo(-w * 0.17, -h);
+    g.quadraticCurveTo(-w * 0.16, -h - w * 0.2, 0, -h - w * 0.2);
+    g.quadraticCurveTo(w * 0.16, -h - w * 0.2, w * 0.17, -h);
+    g.stroke();
+  }
+  const box = new Path2D();
+  box.roundRect(-w / 2, -h, w, h, w * 0.1);
+  g.fillStyle = "#a8693c";
+  g.fill(box);
+  g.fillStyle = C.paper;
+  for (const x of [-0.31, 0.31]) g.fillRect((x - 0.06) * w, -h, 0.12 * w, h);
+  g.strokeStyle = C.ink;
+  g.lineWidth = w * 0.055;
+  g.stroke(box);
+  g.fillStyle = "#e8c93c";
+  g.fillRect(-w * 0.07, -h * 0.66, w * 0.14, h * 0.24);
+  g.lineWidth = w * 0.035;
+  g.strokeRect(-w * 0.07, -h * 0.66, w * 0.14, h * 0.24);
+  g.restore();
+}
 /**
  * The green buttons that rise from the seabed for a fish with two things to do there (the owner, 2026-12-21: "when you drag
  * your fish down you see two green buttons, e.g. one for "eat" and one for the food-creation ability"): jaws that take
@@ -1118,6 +1155,25 @@ export function greenButton(g: G, x: number, y: number, r: number, kind: "eat" |
   } else if (kind === "split") {
     const u = smooth(0.15, 0.6, t) - smooth(0.9, 1, t);
     for (const side of [-1, 1]) littleFish(g, 0, side * r * 0.36 * u, r * lerp(0.5, 0.36, u), 0, 1);
+  } else if (kind === "fetch") {
+    // A card she left at home comes up out of the case it carries.
+    const up = smooth(0.1, 0.5, t);
+    const [w, h] = [r * 0.52, r * 0.72];
+    g.save();
+    g.globalAlpha *= smooth(0.08, 0.2, t) * (1 - smooth(0.9, 1, t));
+    g.translate(0, lerp(r * 0.3, -r * 0.42, up));
+    g.rotate(0.12 * up);
+    const card = new Path2D();
+    card.roundRect(-w / 2, -h / 2, w, h, r * 0.07);
+    g.fillStyle = C.paper;
+    g.fill(card);
+    g.strokeStyle = C.ink;
+    g.lineWidth = r * 0.07;
+    g.stroke(card);
+    g.fillStyle = C.ink;
+    g.fillRect(-w * 0.32, -h * 0.34, w * 0.64, h * 0.32);
+    g.restore();
+    suitcase(g, r * 0.72, r * 1.06);
   } else {
     // It gives a stone: that comes up out of it, and shines.
     const up = smooth(0.1, 0.55, t);

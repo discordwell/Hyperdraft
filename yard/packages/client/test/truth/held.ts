@@ -37,14 +37,19 @@ export function checkHeld(session: Session, game: Game, state: GameState, play: 
   const up = all.findIndex((e) => ![null, "intent"].includes(revealOf(e)));
   const events = up < 0 ? all : all.slice(0, up);
   const whole = p.cut === null;
-  if (whole !== up < 0) say(`is ${whole ? "" : "not "}shown whole, and ${up < 0 ? "turns nothing up" : "turns something up"}`);
+  // One that stops where a move nobody sees decides the rest (Smoked Glasses) says no more than he passes through.
+  const stops = p.cut === "hiddenMove";
+  if (!stops && whole !== up < 0) say(`is ${whole ? "" : "not "}shown whole, and ${up < 0 ? "turns nothing up" : "turns something up"}`);
   const cut = p.cut === null ? "" : ` (up to a ${p.cut})`;
   // Each man as the play leaves him.
   const hp = new Map<number, number>();
+  const passed = new Set<string>(v.enemies.flatMap((e) => [`${e.uid} ${e.hp}`, ...Object.entries(e.statuses).map(([k, n]) => `${e.uid} ${k} ${n}`)]));
   const statuses = new Map<number, Record<string, number>>();
   const fled = new Set<number>();
   for (const e of events) {
     if (e.e === "hp" && e.unit.unit === "enemy") hp.set(e.unit.uid, e.after);
+    if (e.e === "hp" && e.unit.unit === "enemy") passed.add(`${e.unit.uid} ${e.after}`);
+    if (e.e === "status" && e.unit.unit === "enemy") passed.add(`${e.unit.uid} ${e.status} ${e.after}`);
     if (e.e === "stoodUp") hp.set(e.enemy, e.hp);
     if (e.e === "status" && e.unit.unit === "enemy") statuses.set(e.unit.uid, { ...statuses.get(e.unit.uid), [e.status]: e.after });
     if (e.e === "defeated" && e.how === "fled") fled.add(e.enemy);
@@ -53,7 +58,7 @@ export function checkHeld(session: Session, game: Game, state: GameState, play: 
   for (const e of v.enemies) {
     const shown = cuts.get(e.uid) ?? e.hp;
     const then = hp.get(e.uid) ?? e.hp;
-    if (shown !== then) say(`${e.name} ${e.uid} is shown left with ${shown} of ${e.hp}, and has ${then}${cut}`);
+    if (shown !== then && !(stops && passed.has(`${e.uid} ${shown}`))) say(`${e.name} ${e.uid} is shown left with ${shown} of ${e.hp}, and has ${then}${cut}`);
   }
   const ghosts = statusGhosts(session, [o]);
   for (const e of v.enemies) {
@@ -61,11 +66,11 @@ export function checkHeld(session: Session, game: Game, state: GameState, play: 
     if ((o.target !== null && e.uid !== o.target) || hp.get(e.uid) === 0 || fled.has(e.uid)) continue;
     for (const [status, after] of Object.entries(statuses.get(e.uid) ?? {})) {
       const shown = (ghosts.get(e.uid) as Record<string, number> | undefined)?.[status] ?? (e.statuses as Record<string, number>)[status] ?? 0;
-      if (shown !== after) say(`${e.name} ${e.uid} is shown with ${status} ${shown}, and has ${after}${cut}`);
+      if (shown !== after && !(stops && (shown === 0 || passed.has(`${e.uid} ${status} ${shown}`)))) say(`${e.name} ${e.uid} is shown with ${status} ${shown}, and has ${after}${cut}`);
     }
   }
   const off = sentOff(session, [o]);
-  for (const e of v.enemies) if (off.has(e.uid) !== fled.has(e.uid)) say(`${e.name} ${e.uid} is ${off.has(e.uid) ? "" : "not "}shown sent off, and ${fled.has(e.uid) ? "goes" : "stays"}${cut}`);
+  for (const e of v.enemies) if (off.has(e.uid) !== fled.has(e.uid) && !(stops && !off.has(e.uid))) say(`${e.name} ${e.uid} is ${off.has(e.uid) ? "" : "not "}shown sent off, and ${fled.has(e.uid) ? "goes" : "stays"}${cut}`);
   // What is left for the turn.
   const after = playAfter(session, play.key);
   const now = observe(game, real.state).screen;

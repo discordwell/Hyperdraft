@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk, placed } from "./strokes.ts";
 
 // The toy store as SCP-1048 has set it up (2026-12-23), seen from a bear's height: the sewing machine goes up to the
-// ceiling. Under its needle lies the next bear, sewn as far as the neck out of a night guard's sleeve, a glove and a sock.
+// ceiling. Under its needle lies the next bear, sewn as far as the neck out of a Site Security's sleeve, a glove and a sock.
 // The jacket hangs behind, with the pieces cut out of it.
 
 const { deep, light, signal } = ROOM_INKS.bench;
@@ -29,7 +29,7 @@ function paper(b: Brush, pen: Pen, random: () => number): void {
   }
 }
 
-/** A night guard's jacket on its hook, one sleeve gone at the shoulder and a round piece out of its back. */
+/** A Site Security's jacket on its hook, one sleeve gone at the shoulder and a round piece out of its back. */
 function jacket(b: Brush, x: number, y: number): void {
   b.stroke("#2b2f55", 8, [x, y - 78], [x, y - 40]);
   b.stroke("#c9a05a", 9, [x - 96, y + 4], [x, y - 42], [x + 96, y + 4]);

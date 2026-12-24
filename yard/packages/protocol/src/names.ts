@@ -90,7 +90,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
       if (pending?.choice !== "exhaustFromHand") return `put on top ${look.card(a.card)}`;
-      return `${pending.own?.pick ?? useUpVerb(w)} ${look.card(a.card)}${a.on === undefined ? "" : ` on ${look.step(a.on)}`}`;
+      return `${pending.own?.pick ?? useUpVerb(w)} ${look.card(a.card)}${a.on !== undefined ? ` on ${look.step(a.on)}` : a.to !== undefined ? ` on ${look.enemy(a.to)}` : ""}`;
     }
     case "chooseStep":
       return `${(screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.pick : undefined) ?? "take"} 1 off ${look.step(a.step)}`;

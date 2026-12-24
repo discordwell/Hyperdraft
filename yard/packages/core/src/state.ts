@@ -66,6 +66,8 @@ export type CardInstance = {
 export type ForcedRoll =
   /** A shuffle's result, top of the new draw pile first. Must be a permutation of the shuffled cards. */
   | { readonly forced: "order"; readonly uids: readonly CardUid[] }
+  /** These first in this order, as many of them as are in the pile, and the rest as rolled: how a sample lays the cards nobody has seen (engine/public-sample.ts). */
+  | { readonly forced: "first"; readonly uids: readonly CardUid[] }
   /** A pattern's random pick. */
   | { readonly forced: "pick"; readonly action: ActionId }
   /** Any other roll: the index it lands on. */
@@ -595,6 +597,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
+  readonly sweeps?: 1 | 2;
   /**
    * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
    * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of
@@ -647,9 +651,23 @@ export type Frame = {
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] }
+  | ListChoice;
 
-/** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
+/** Cards of a list, one at a time, as the module whose word asked says (engine/pick.ts). */
+export type ListChoice = {
+  readonly choice: "fromList";
+  readonly by: ModuleWord;
+  /** The word's number, as the card prints it. */
+  readonly n: number;
+  readonly taken: number;
+  /** Cards laid out for this list alone, in no pile: each not taken goes with it. */
+  readonly laid: readonly CardUid[];
+  /** The play that waits for the first card taken: nothing of it has happened. Absent once the card is played. */
+  readonly play?: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string };
+};
+
+/** A module's word that asks for cards: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */

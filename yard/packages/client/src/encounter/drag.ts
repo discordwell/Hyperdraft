@@ -339,7 +339,7 @@ export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" |
     else store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
-  const key = s.zone === "now" ? nowKey(s.uid, s.step ?? null) : stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
+  const key = s.zone === "now" ? nowKey(s.uid, s.step ?? null, s.target) : stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
   if (key === undefined) return "none";
   if (s.from === "clip") store.unstage(s.uid);
   return store.press(key) === null ? "played" : "refused";

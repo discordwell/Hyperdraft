@@ -1,4 +1,4 @@
-// The Rat Swarm (mechanics/cage/foes/rats.ts): it pushes harder for every card he plays, until his next turn.
+// SCP-610 (mechanics/cage/foes/rats.ts): it pushes harder for every card he plays, until his next turn.
 
 import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
@@ -8,7 +8,7 @@ import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe
 /** What Hard adds to its push in its act (content/hard.ts). */
 const HARDER = HARD_PUSH[1];
 
-describe("the Rat Swarm", () => {
+describe("SCP-610", () => {
   it.each([[false, 0], [true, HARDER]] as const)("nerve 19, push 2: each card adds 2, loose, as it runs in, and in the cage (hard %s, %i harder)", (hard, more) => {
     const f = foeFight([{ key: "rats", fright: 13 }, "monitor"], ["duck", "surprise", "put_up_bars"], { hard });
     expect(lineOf(f, 0)).toMatchObject({ nerve: 19, push: 2 + more });

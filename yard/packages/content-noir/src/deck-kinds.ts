@@ -14,7 +14,7 @@ const PLANS: readonly Plan[] = [
   { id: "grifter", name: "the Grifter", own: grifterCards, symbol: "lips", says: /"bleeding"|"shaken"|"differentStatusesOn"/ },
   { id: "fixer", name: "the Fixer", own: fixerCards, symbol: "key", says: /"paired"|"pairedInHand"/ },
   { id: "scholar", name: "the Scholar", own: scholarCards, symbol: "book", says: /"hunch"|"filledSteps"|"in":"otherCards"/ },
-  { id: "bottle", name: "the Bottle", own: [], symbol: null, says: /"drink"|"drinkPlayed"|"drinksPlayed"|"drunk"/ },
+  { id: "bottle", name: "the Bottle", own: [], symbol: null, says: /"drink"|"drinkPlayed"|"drinksPlayed"|"drunk"|"drunkSweep"/ },
 ];
 
 const isIn = (p: Plan, c: CardDef): boolean =>

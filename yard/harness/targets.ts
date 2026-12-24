@@ -74,6 +74,22 @@ export const TARGETS = {
     pass: ["Slay the Spire, the owner's model (\"This is Slay This Fire\"), whose foes grow as a fight runs: 8 of its 10 boss fights and 5 of its 10 elites hurt more the longer they last (docs/yard/beast/research/research.md 10.3)"],
     note: "One point a turn: a wait that costs less than a point of health each turn is one a person cannot see on his health bar, so it reads as free. Read in the middle fight (the median), since a waiter that loses a few fights pulls the mean up while most of its waits cost nothing (beast-v0.5, 2026-12-12: the mean 6.1 over 4 turns, the middle fight 0); the average must also clear the line beyond its noise, or the tier is undecided.",
   },
+  "slow.title": {
+    what: "The seconds until a game's title can be pressed on a slow line, 130 KB a second and 350 ms there and back, on a first visit (`pnpm yard slow`)",
+    line: "at most three seconds",
+    value: 3,
+    unit: "seconds",
+    quote: "Goal: three seconds and five.",
+    note: "ADDENDUM-580 (2026-12-24), measured from the owner's side of the world: 350 ms there and back, 0.1 to 0.3 MB a second. Advice: it stops nothing.",
+  },
+  "slow.whole": {
+    what: "The seconds from the press on the title until the first page of the run, or the story it opens with, stands whole, on the same line and visit",
+    line: "at most five seconds, and nothing seen half before that",
+    value: 5,
+    unit: "seconds",
+    quote: "Goal: three seconds and five.",
+    note: "As `slow.title`. Whole: no picture of the page is on its way, no stand-in is in a frame and no page says that it is loading (harness/run/slow-read.ts). Eleven live games took 2 to 20 seconds that day.",
+  },
   "art.hue-margin": {
     what: "How far a hue band's share may pass the references' share",
     line: "the reference share plus 5 points†",

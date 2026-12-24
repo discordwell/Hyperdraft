@@ -18,7 +18,7 @@ import { lampRoomStyle, panesSvg } from "./skin/lamp-room.ts";
 /** How this room says what the shell lets a player set (its settings.ts): shorter where a lantern's foot is narrow, and in which paper. A row not named here hangs in a paper of its own, as the shell says it. */
 const SAID: Partial<Record<SettingRow["id"], { readonly title?: string; readonly paper: string; readonly words?: Readonly<Record<string, string>> }>> = {
   speed: { title: "Speed", paper: "fight" },
-  motion: { paper: "shop", words: { system: "As device", reduced: "Still" } },
+  motion: { paper: "shop", words: { system: "Auto", reduced: "Still" } },
   labels: { paper: "wreck" },
   text: { paper: "cove" },
   record: { paper: "dark" },
@@ -32,6 +32,16 @@ const PAIR: Form = { pitch: 106, gap: 58, lamp: 48, ends: 0, low: 24, thread: 6,
 /** The narrowest a lantern of the one line stands: closer, their words run into one another. */
 const LEAST = 80;
 const PHONE: Form = { pitch: 71, gap: 22, lamp: 33, ends: 0, low: 8, thread: 3, high: 74, head: -19 };
+/** On a phone with less height than `LOW_PHONE`: both lines over the note under them, the first as high as the page's own name. */
+const LOW: Form = { ...PHONE, lamp: 25, low: 6, high: 56 }, LOW_PHONE = 336;
+/** What that first line leaves the way out beside it. */
+const CLOSE = 50;
+/** How low each of a phone's two lines hangs, on a page `h` high. */
+export function phoneLines(h: number): { readonly form: Form; readonly first: number; readonly second: number } {
+  if (h < LOW_PHONE) return { form: LOW, first: 24, second: 24 + LOW.high + LOW.low - LOW.head + 1 };
+  const second = Math.min(188, h - 182);
+  return { form: PHONE, first: second - 114 + Math.round((188 - second) * 0.8), second };
+}
 
 /** A line of lanterns, in groups: where each group begins, and how low the line hangs at an x. */
 export function groupsOn(counts: readonly number[], wide: number, form: Form): { readonly pitch: number; readonly starts: readonly number[]; readonly lowAt: (x: number) => number } {
@@ -74,7 +84,7 @@ function Line(props: { readonly rows: readonly SettingRow[]; readonly wide: numb
   const { rows, form, wide } = props, { pitch, starts, lowAt } = groupsOn(rows.map((r) => r.options.length), wide, form);
   return (
     <div className="room-line" style={{ width: wide, height: form.high + form.low, ...props.style }}>
-      <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: lineSvg(wide, form.high, form.ends, form.low, form === PHONE ? 1.5 : 2.4) }} />
+      <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: lineSvg(wide, form.high, form.ends, form.low, form.lamp <= PHONE.lamp ? 1.5 : 2.4) }} />
       {rows.map((r, g) => {
         const start = starts[g]!, width = r.options.length * pitch;
         return (
@@ -153,8 +163,7 @@ export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
     to.focus();
     to.click();
   };
-  // A phone's second line, over the note and the sill of the lowest phone too.
-  const second = Math.min(188, box.size.h - 182);
+  const lines = phoneLines(box.size.h);
   const side = phone ? 118 : 262, left = phone ? 26 : 150, apart = phone ? 118 : 286;
   const vars = {
     ["--room" as string]: 0.15 + 0.85 * Math.max(heard.music, heard.effects), ["--lamps-x" as string]: `${left + (apart + side) / 2}px`, ["--lamp" as string]: `${side}px`,
@@ -170,8 +179,8 @@ export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
       <h2>Settings</h2>
       {phone ? (
         <>
-          <Line rows={hung.slice(0, half)} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: second - 114 + Math.round((188 - second) * 0.8) }} />
-          <Line rows={hung.slice(half)} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: second }} />
+          <Line rows={hung.slice(0, half)} wide={box.size.w - 280 - (lines.form === LOW ? CLOSE : 0)} form={lines.form} style={{ left: 262, top: lines.first }} />
+          <Line rows={hung.slice(half)} wide={box.size.w - 280} form={lines.form} style={{ left: 262, top: lines.second }} />
           <p className="room-note" style={{ left: 280, width: box.size.w - 310, bottom: 80, textAlign: "center", textWrap: "balance" }}>{record?.note}</p>
         </>
       ) : groupsOn(hung.map((r) => r.options.length), box.size.w, DESK).pitch < LEAST ? (

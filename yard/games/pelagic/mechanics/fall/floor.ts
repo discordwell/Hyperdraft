@@ -255,6 +255,9 @@ export function smallest(es: EncSim, s: FallState, but?: Follower | null): Follo
   return best;
 }
 
+/** Her followers as `biggest` takes them, one after another: of two the same, the one that joined first. */
+export const bySize = (es: EncSim, s: FallState): readonly Follower[] => [...s.followers].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined);
+
 /** Whether it has the keyword now, its guests' and what the floor gives it counted (Orange Roughy, Siphonophore). */
 export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boolean {
   const top = topOf(s, f);

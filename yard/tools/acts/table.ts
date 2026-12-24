@@ -145,6 +145,7 @@ function standing(p: Passives): Ways {
     case "symbolIsWild": case "symbolTwice": w.save += aTurn(`cardSpent:${m.symbol}`) * HALF; break;
     case "spendFromWindow": w.save += CARD * 0.5; break;
     case "enemyStatusesStay": case "statusesStay": w.save += HALF; break;
+    case "drunkSweep": w.size += (aTurn("cardMissed") || 0.4) * m.times; w.notes.push("a miss hits all"); break;
     case "scryBonus": case "drinkScries": w.notes.push("looks"); break;
     case "hideIntents": w.notes.push("intents hidden"); w.pays += 0.25; break;
     case "economy": if ((m.delta ?? 0) < 0 || m.set === 0) w.notes.push(m.field === "offerSize" ? "a card fewer to choose of" : m.field === "offDutyPerAct" ? "a day off an act" : m.field === "healAfterCase" ? "no healing after a case" : m.field); break;

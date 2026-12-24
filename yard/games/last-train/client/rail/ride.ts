@@ -264,14 +264,14 @@ export class Ride {
     return -f.high * FALLS.high * Math.abs(Math.sin(b * Math.PI)) * (b < 1 ? 1 : b < 2 ? 0.35 : 0);
   }
 
-  /** A foe keeping up, by its gait; `drawn`: in painted drawings of its stride; null for one the shell moves as it is. */
-  foe(who: FigureId, art: string, height: number, salt: number, drawn = false): Carry | null {
+  /** A foe keeping up, by its gait; `drawn`: in painted drawings of its stride; `ahead`: ms of the stride its own steps are before the others'; null for one the shell moves as it is. */
+  foe(who: FigureId, art: string, height: number, salt: number, drawn = false, ahead = 0): Carry | null {
     const gait = gaitOf(art);
     if (gait === null) return null;
     const { clock, stride, way, rush } = this.travel;
     // It gains a little and falls back a little, never the same as its neighbour.
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
-    const beat = (ms: number): number => stride / ms + salt;
+    const beat = (ms: number): number => (stride + ahead) / ms + salt;
     const still = { breathes: false, value: 1 } as const;
     // What rises, bends and swings is in the drawings (strides.ts).
     if (drawn) return { dx: drift, dy: 0, turn: 0, ...still };

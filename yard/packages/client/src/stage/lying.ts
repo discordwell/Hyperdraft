@@ -73,7 +73,7 @@ const REACHES: readonly (readonly number[])[] = steps(MOST.up, 7).flatMap((up) =
  * How what hangs loose `on` something goes down by its weight: of some hundred `ways` to turn its joints `by`, the one that
  * brings their `edges` lowest for the least turning, and not through the `floor`. Null where nothing hangs there.
  */
-function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], ways: readonly (readonly number[])[], floor: number, tall: number): readonly number[] | null {
+function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], ways: readonly (readonly number[])[], floor: number, tall: number, stiff = 1): readonly number[] | null {
   const many = edges.reduce((n, e) => n + e.length, 0);
   if (many === 0) return null;
   let least = Infinity;
@@ -93,26 +93,30 @@ function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], 
         if (up < low) low = up;
       }
     }
-    const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * turned;
+    const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * stiff * turned;
     if (cost < least) [least, took] = [cost, zs];
   }
   return took;
 }
 
-/** How far he bows his back and his head who gives up, radians. */
-const BOWS = { chest: 0.08, head: 0.2 } as const;
+/**
+ * How far he bows his back and his head who gives up, radians, and what his arms cost to turn beside `STIFF`: `stands` as the
+ * case closes round him, `beaten` by what was laid before him, just before he goes down. That one is what the last card did.
+ */
+const BOWS = { stands: { chest: 0.08, head: 0.2, stiff: 1 }, beaten: { chest: 0.24, head: 0.42, stiff: 0.25 } } as const;
 
 /** How he stands who faces `dir` and gives up: his head goes down, and his arms sink as far as their weight takes them. `arms`: which of them are free, "" where both hold one thing. */
-export function yielding(body: Lies, dir: 1 | -1, arms: string): Pose {
+export function yielding(body: Lies, dir: 1 | -1, arms: string, how: keyof typeof BOWS): Pose {
   const flip = -dir;
+  const bows = BOWS[how];
   const heaps = JOINTS.map((): P[] => []);
   const [p, bone] = (["position", "bone"] as const).map((n) => body.geometry.getAttribute(n)) as [ReturnType<Lies["geometry"]["getAttribute"]>, ReturnType<Lies["geometry"]["getAttribute"]>];
   for (let i = 0; i < p.count; i++) heaps[bone.getX(i)]!.push([flip * p.getX(i), p.getY(i)]);
-  const out: Partial<Record<Joint, Turn>> = { chest: { z: flip * BOWS.chest }, head: { z: flip * BOWS.head } };
+  const out: Partial<Record<Joint, Turn>> = { chest: { z: flip * bows.chest }, head: { z: flip * bows.head } };
   for (const s of ["A", "B"] as const) {
     if (!arms.includes(s)) continue;
     const js = ([`up${s}`, `lo${s}`, `hand${s}`] as const).map((j) => JOINTS.indexOf(j));
-    const took = byWeight(STILL, js.map((j): P => [flip * body.joints[j]!.x, body.joints[j]!.y]), js.map((j) => hull(heaps[j]!)), REACHES, 0, body.tall);
+    const took = byWeight(STILL, js.map((j): P => [flip * body.joints[j]!.x, body.joints[j]!.y]), js.map((j) => hull(heaps[j]!)), REACHES, 0, body.tall, bows.stiff);
     if (took !== null) for (const [i, j] of js.entries()) out[JOINTS[j]!] = { z: flip * took[i]! };
   }
   return out;

@@ -10,7 +10,7 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
-import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
+import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -212,7 +212,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate) return [passes(null)];
+  if (i.hesitate || i.action === HESITATE.id) return [passes(null)];
   if (i.nothing !== null) return [pause({ title: i.name, line: nothingLine(i), page: "t:intent" })];
   const out: Chip[] = [];
   /** Who would come, by name, where nobody more of them can. */
@@ -262,6 +262,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const name = STATUS_NAME[p.status];
         const what = words(STATUS_SYMBOL[p.status], { n: p.stacks }).line;
         if (p.on === "you") out.push(plain("harm", String(p.stacks), { title: `${i.name} · ${name} ${p.stacks}`, line: `Puts ${p.stacks} ${name} on you. ${what}` }));
+        // The Ragman's interest (content act1/spine.ts), which is one more every turn.
+        else if (ctx.actor === null && i.action === "interest") out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `The Ragman gains ${p.stacks} ${name}. Next turn it is ${p.stacks + 1}.` }));
         else out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `${p.on === "self" ? "It gains" : "Every enemy gains"} ${p.stacks} ${name}. ${what}` }));
         break;
       }
@@ -399,7 +401,7 @@ const COUNTS = /_(?:due|in)_\d+$/;
  */
 export function comingChip(i: IntentView): Chip {
   const due = COUNTS.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
-  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
+  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts to gain Grit: 2, and 1 more every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 

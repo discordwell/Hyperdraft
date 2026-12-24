@@ -96,7 +96,7 @@ export const facts: FactsTable<Shape> = {
         statuses: { ...held(x.statuses), ...Object.fromEntries(signsOf(marksOf(o, x.uid as unknown as number), x.intentHidden === true ? null : x.intent).flatMap((k) => (k.n === null || k.n === 0 ? [] : [[`foe-${k.id}`, k.n]]))) },
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : {
           unread: false,
-          chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),
+          chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.nothing === "falls" ? [{ glyph: "goes-under", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),
         },
       })),
     ];

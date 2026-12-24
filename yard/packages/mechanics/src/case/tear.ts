@@ -1,23 +1,27 @@
 // Symbols taken off the case by hand, for The Murder Weapon (ops/takeSymbols.ts, ops/putSymbolsBack.ts). Unit: case track.
 
-import type { EncSim, StepKey } from "@yard/core";
-import { computeHit, evalAmount, hitFactors, hitOn, openSteps, progressSteps, statusTableOf, statusesOf, stepSize } from "@yard/core";
+import type { EncSim, OptionalState, StepKey, StepState } from "@yard/core";
+import { computeHit, evalAmount, hitFactors, hitOn, onHimself, openSteps, progressSteps, statusTableOf, statusesOf, stepSize } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
 import { settle } from "./steps.ts";
 
 /** The word of a card that takes symbols off the case, one at a time (core `Mechanic.handChoice`). */
 export const TEAR = "tear";
 
-/** The open steps, each named once for each symbol that can be taken off it: not what is paid on a payroll, which has bought somebody off. */
-export function torable(es: EncSim): readonly StepKey[] {
-  return openSteps(es.enc.progress)
-    .filter((s) => symbolGoalOf(s.def) !== null && s.def.payroll === undefined)
-    .flatMap((s) => Array.from({ length: s.placed }, () => s.key));
-}
+const keyOf = (s: StepState | OptionalState): StepKey => ("key" in s ? s.key : s.def.key);
+
+/** Every step symbols can be taken off now, the optional one too; not a man himself, whose symbols are his health gone already. */
+const holding = (es: EncSim): readonly (StepState | OptionalState)[] => {
+  const { optional } = es.enc.progress;
+  return [...openSteps(es.enc.progress).filter((s) => symbolGoalOf(s.def) !== null && onHimself(s.def) === null), ...(optional === null || optional.filled ? [] : [optional])];
+};
+
+/** Those steps, each named once for each symbol on it. */
+export const torable = (es: EncSim): readonly StepKey[] => holding(es).flatMap((s) => Array.from({ length: s.placed }, () => keyOf(s)));
 
 /** One symbol comes off this step and counts for the card being played. */
 export function tearOff(es: EncSim, key: StepKey): void {
-  const s = openSteps(es.enc.progress).find((x) => x.key === key);
+  const s = holding(es).find((x) => keyOf(x) === key);
   if (s === undefined || s.placed === 0) return;
   s.placed -= 1;
   const torn = es.enc.turnState.torn ?? {};
@@ -27,12 +31,14 @@ export function tearOff(es: EncSim, key: StepKey): void {
 
 /** All of it goes back where it came off, as far as there is room; what a step filled since has no use for is lost. */
 export function putBack(es: EncSim): void {
+  const { optional } = es.enc.progress;
   for (const [key, n] of Object.entries(es.enc.turnState.torn ?? {})) {
-    const s = progressSteps(es.enc.progress).find((x) => x.key === key);
-    const back = s === undefined || s.filled ? 0 : Math.min(n, (stepSize(s.def) ?? 0) - s.placed);
+    const s = optional?.def.key === key ? optional : progressSteps(es.enc.progress).find((x) => x.key === key);
+    const size = s === undefined || s.filled ? 0 : s === optional ? optional.def.goal.count : (stepSize((s as StepState).def) ?? 0);
+    const back = s === undefined ? 0 : Math.min(n, size - s.placed);
     if (s === undefined || back <= 0) continue;
     s.placed += back;
-    es.log.emit({ e: "placed", step: s.key, optional: false, n: back, after: s.placed });
+    es.log.emit({ e: "placed", step: keyOf(s), optional: s === optional, n: back, after: s.placed });
   }
   settle(es);
 }

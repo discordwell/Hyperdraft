@@ -163,6 +163,14 @@ side, page by page. Moult's gold was gone for six minutes and no test saw it.
 game has, points along them, and says in about ten lines what is covered, cut, too small or jumps, with one sheet of pictures.
 It is advice and holds nothing back.
 
+**The first minute is measured on the owner's line,** 350 ms there and back and 130 KB a second: `pnpm yard slow --game X` says the
+seconds until the title can be pressed and from the press to the first whole page, and what they waited for. The goal is three and
+five, and nothing seen half. `pnpm yard playable` says the same line. On our own machines everything comes at once and nobody sees it.
+
+**A build is listened to:** `pnpm yard listen --game X` measures what goes to the loudspeakers on the title and in the first fight and
+says "never silent", or how many seconds were and what the page says of it; `pnpm yard playable` says the same line. HOLD FAST was
+silent while its page said that its music played (2026-12-24). A game that wants none on a page says so (`GameAudio.bed` answers null).
+
 What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`).
 
 **A remark of his is about the game he was talking of,** until he says otherwise or his reason holds elsewhere too. What
