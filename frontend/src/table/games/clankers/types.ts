@@ -145,7 +145,7 @@ export interface Clankers extends Board {
   attack: Attack | null;
   question: { side: Who; by: string; words: string } | null;
   /** Who took most off the workshop that came down; `shown`: the card that stands for it, a robot or none. Null until then, and where somebody gave up. */
-  did_most: { name: string; shown: string | null; amount: number } | null;
+  did_most: { name: string; /** How many of that name did it together. */ of?: number; shown: string | null; amount: number } | null;
   cards: Record<string, Card>;
 }
 

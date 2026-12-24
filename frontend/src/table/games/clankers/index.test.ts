@@ -58,6 +58,8 @@ it('the last line says whose workshop came down', () => {
   const did = { board: { did_most: { name: 'Subroutine Core', shown: 'r', amount: 38 } } } as unknown as Step; // whoever did most, and not whoever came last (the critic, 2026-12-24)
   expect(causeOf(clankers, over(true), did, page)).toBe('Subroutine Core did 38 damage to their workshop');
   expect(causeOf(clankers, over(false), did, page)).toBe('Subroutine Core did 38 damage to your workshop');
+  const crowd = { board: { did_most: { name: 'Tinkerling', of: 3, shown: 'r', amount: 14 } } } as unknown as Step; // the page named one that did 8 (a critic, 2026-12-24)
+  expect(causeOf(clankers, over(false), crowd, page)).toBe('3 Tinkerlings did 14 damage to your workshop');
   expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });
 
