@@ -1,14 +1,17 @@
 // The forge between fights, a list of cards (listed.tsx): each says what it does today run together with what one level more
-// makes of it, and the one pointed at stands large beside the list as it is and as it would be. Which raises there are, and
+// makes of it, and the one pointed at stands large beside the list as it is and as it would be. A press takes one up that
+// costs ore, and its price is then the button that raises it. Which raises there are, and
 // what each costs, views.tsx reads from the course.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardView, Observation } from "../../../packages/core/src/index.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -155,22 +158,49 @@ type Placed = { readonly o: Observation; readonly says: readonly Say[]; readonly
 /** A card in the metal it is made of; a raise to the top of the ladder in that metal's. */
 const inMetal = (c: CardView, to: number): CSSProperties => (to === TOP_TIER ? cardFrame(TOP_TIER) : {});
 
-/** One offer: pressing it pays the ore and raises the card a level. Its raised face is its peek. */
+/** The ores a raise may take, and the one it takes now. For nothing it takes 0 of the ore it goes to (2026-12-23: "no ore" beside each of eight cards read as "you have none", the one time she may press them all). */
+const waysOf = (offer: ForgeOffer) => (offer.hub.price === FREE ? [{ metal: offer.to, n: 0, paid: true }] : (offer.ways ?? (offer.ore === null ? [] : [offer.ore])).map((w) => ({ ...w, paid: w.metal === offer.ore?.metal })));
+const takesOf = (offer: ForgeOffer, c: CardView, props: Placed) => <Takes now={firesAtMetal(c.card, c.tier, props.o)} fires={offer.fires} top={offer.to === TOP_TIER} ways={waysOf(offer)} price={offer.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />;
+
+/** How much wider a card of a phone's one row stands once it is taken up: its button has that room, and hides none of its words. */
+const KEY_W = 104;
+/**
+ * The button that pays for the card taken up, where its price stands. As asked, 2026-12-24: "only that button ... pays", in
+ * place of the press on the card itself.
+ */
+function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
+  const { offer } = props, c = offer.card!, small = props.narrow || props.low !== undefined, at = useRef<HTMLSpanElement>(null);
+  useEffect(() => at.current?.querySelector?.("button")?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), []);
+  const key = (style: CSSProperties) => (
+    <ActionButton pays actionKey={offer.key} control="raise" tip={null} style={{ position: "absolute", zIndex: 2, visibility: "visible", pointerEvents: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: small ? PHONE.tap : 30, padding: "0 10px", whiteSpace: "nowrap", fontSize: small ? 14 : "var(--fs-md)", ...style }}>
+      <span className="display">Raise</span>
+      {offer.ore === null ? offer.hub.price : <OreCount metal={offer.ore.metal} n={offer.ore.n} size={small ? 16 : 18} />}
+    </ActionButton>
+  );
+  // On a desk over the price itself: the same card again, with nothing to be seen of it but the button. It ends with the price's own line, over none of what the card does.
+  return (
+    <span ref={at} style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(small ? {} : { visibility: "hidden" }) }}>
+      {small ? key(props.narrow ? { right: 4, top: 4 } : { right: 6, top: "50%", translate: "0 -50%" }) : (
+        <Strip card={c} o={props.o} says={props.says} aside={<span style={{ position: "relative", display: "inline-flex" }}>{takesOf(offer, c, props)}{key({ right: 0, bottom: -1 })}</span>} />
+      )}
+    </span>
+  );
+}
+
+/** One offer: a press takes it up, and one that costs nothing it raises at once (views.tsx `FREE`). Its raised face is its peek. */
 function ForgeButton(props: Placed & { readonly offer: ForgeOffer }) {
   const { offer, o } = props;
   const c = offer.card, words = offerWords(offer), tip = useListed(words);
   if (c === null)
     return (
-      <ActionButton actionKey={offer.key} tip={tip}>
+      <ActionButton pays actionKey={offer.key} tip={tip}>
         {offer.hub.name}
       </ActionButton>
     );
-  // For nothing it takes 0 of the ore it goes to (2026-12-23: "no ore" beside each of eight cards read as "you have none", the one time she may press them all).
-  const ways = offer.hub.price === FREE ? [{ metal: offer.to, n: 0, paid: true }] : (offer.ways ?? (offer.ore === null ? [] : [offer.ore])).map((w) => ({ ...w, paid: w.metal === offer.ore?.metal }));
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD} note={words}>
-      <ActionButton actionKey={offer.key} tip={tip} label={`${words.title}. ${words.line}${words.reads}`} style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
-        <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} style={inMetal(c, offer.to)} aside={<Takes now={firesAtMetal(c.card, c.tier, o)} fires={offer.fires} top={offer.to === TOP_TIER} ways={ways} price={offer.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />} />
+      <ActionButton goods={offer.hub.price !== FREE} actionKey={offer.key} tip={tip} label={`${words.title}. ${words.line}${words.reads}`} style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+        <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} style={inMetal(c, offer.to)} aside={takesOf(offer, c, props)} />
       </ActionButton>
     </Peekable>
   );
@@ -270,6 +300,9 @@ function ForgeHead({ o, tiles, lists }: { readonly o: DelveObs; readonly tiles: 
   );
 }
 
+/** The light round the card taken up. */
+const UP: CSSProperties = { zIndex: 1, borderRadius: 8, outline: "4px solid var(--game-lit)", outlineOffset: -2 };
+
 /**
  * The forge (the course's act between fights): its mark, and each raise a card of a list, the cards raised on this page in
  * their places (views.tsx `forgeStands`), laid out as the page says (`lay`), so no card moves as one is raised. `pane`: where
@@ -285,13 +318,14 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   // The raise under way: its card is still on offer on the page as it is drawn, at the tier it goes to.
   const raising = stands.flatMap((s) => ("open" in s ? [s.open] : [])).find((f) => raised !== null && f.to === raised.tier && (f.card?.uid as unknown) === raised.uid);
   const row = "row" in lay, narrow = !row && lay.narrow === true;
-  const pointed = pane === undefined || raising !== undefined || over === null ? null : (stands[over] ?? null);
+  const taken = useTaken(o), upAt = stands.findIndex((s) => "open" in s && s.open.key === taken.up), shows = upAt >= 0 ? upAt : over;
+  const pointed = pane === undefined || raising !== undefined || shows === null ? null : (stands[shows] ?? null);
   const shown: Offered | null = pointed === null || "made" in pointed ? null : "open" in pointed ? pointed.open : pointed.short;
   const placed = (t: ForgeStand, i: number): Placed => {
     const says = saysOf(t, o.inner), named = i === 0;
     if (!row) return { o: o.inner, says, named, w: lay.w, h: STRIP.least, narrow };
     const { w, words } = inRow(says, `${nameOf(t)}${"+".repeat(tierOf(t) - 1)}`, "made" in t ? 1 : "open" in t ? (t.open.ways?.length ?? 1) : t.short.ways.length, lay.room, named && labels);
-    return { o: o.inner, says, named, w, h: lay.row, narrow, low: words };
+    return { o: o.inner, says, named, w: w + (i === upAt ? KEY_W : 0), h: lay.row, narrow, low: words };
   };
   const places = stands.map(placed);
   // A phone's one row stands on its ledge and has no room under it for a shelf.
@@ -310,8 +344,9 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
         <div ref={list} {...shelves?.attrs} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...shelves?.style, ...grid }}>
           {stands.map((t, i) => {
             const key = "made" in t ? `raised:${t.made.uid}:${t.from}` : "open" in t ? t.open.key : `short:${t.short.card.uid}`, at = places[i]!;
+            const costs = "open" in t && t.open.card !== null && t.open.hub.price !== FREE, up = i === upAt;
             return (
-              <div key={key} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} style={{ minWidth: 0 }}>
+              <div key={key} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} {...(costs ? taken.on(t.open.key) : {})} style={{ position: "relative", minWidth: 0, ...(up ? UP : {}) }}>
                 {"made" in t ? (
                   <RaisedTile {...at} card={t.made} from={t.from} {...struck(films && raised?.uid === (t.made.uid as unknown as number), pace)} />
                 ) : "open" in t ? (
@@ -319,6 +354,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
                 ) : (
                   <ShortTile {...at} raise={t.short} />
                 )}
+                {up && costs && <RaiseKey {...at} offer={t.open} />}
               </div>
             );
           })}

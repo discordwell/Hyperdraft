@@ -211,7 +211,7 @@ describe("dig on's control", () => {
   it.each(FORMS)("on a %s, leaves every tile of the forge in its place, the raised card's too", (form, size) => {
     const s = frame("reward"), run = s.inner.run;
     const store = storeOf({ ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, course: { ore: { "2": 9 } } } } } } as unknown as DelveState);
-    const row = () => [...drawn(store, form, size).matchAll(/data-(?:action-key="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => m[1]);
+    const row = () => [...drawn(store, form, size).matchAll(/data-(?:(?:action-key|goods)="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => m[1]);
     const press = (key: ActionKey) => {
       expect(store.send({ kind: "act", key }), key).toBeNull();
       store.settleNow();

@@ -33,11 +33,14 @@ function Kind(props: { readonly each: Each; readonly o: Observation }) {
   );
 }
 
+/** The board on which a thing stands large beside where it is. */
+export const PANE_PAD = 14;
+export const PANE: CSSProperties = { position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: PANE_PAD, gap: 10, alignItems: "center" };
 /** The card pointed at in a list, large, in the place the list has for it; `uid`: what it is drawn by, where it is none of the deck's; `line`: what its page says of it. */
 export function CardPane(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
   const { card: c, uid } = props, box = useDesignBox(), size = paneFace(overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"));
   return (
-    <div data-card-pane={uid} aria-hidden="true" className="col" style={{ position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: 14, gap: 10, alignItems: "center", ...props.style }}>
+    <div data-card-pane={uid} aria-hidden="true" className="col" style={{ ...PANE, ...props.style }}>
       <PaneFace faced={faceOf(c, uid, props.o)} tier={c.tier} size={size} />
       {props.line !== undefined && <span data-words="rules" style={{ maxWidth: size.w, fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center", textWrap: "balance" }}>{props.line}</span>}
     </div>

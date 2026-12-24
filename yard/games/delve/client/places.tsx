@@ -2,13 +2,15 @@
 // does, and one presses the thing itself). What can be had stands side by side with the road on at its
 // right (skin/wayside.ts). As asked, 2026-12-24: "What is pressed is the thing with its signs, one field each, with the same
 // lit edge as every other press in this game; pointing at it or holding a finger on it says the choice's name and its one
-// sentence". One that can't be had now is dark, its signs pale, and says what is missing. Once one is taken, what it gave
+// sentence". One that costs her something is taken up by that press, and its price is the button that pays
+// (choice-signs.tsx `PayKey`). One that can't be had now is dark, its signs pale, and says what is missing. Once one is taken, what it gave
 // stands where the thing stood, and the road goes on. The desk's page and the phone's both draw it.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ActionKey, Legal, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { byPointer, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { EventChoiceView, EventPage } from "./event.ts";
@@ -17,7 +19,7 @@ import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { frameCell, usePixels } from "./card.tsx";
-import { ChoiceSigns, ROAD, signsRoom } from "./choice-signs.tsx";
+import { ChoiceKey, ChoiceSigns, ROAD, keyAt, signsRoom } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
 import { onPlank } from "./shelves.ts";
 import { Named, heldBy, namedIn } from "./named.tsx";
@@ -78,7 +80,8 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   const chosen = ev.chose;
   // What is pointed at is so on this page alone: one that a press or UNDO took from under the pointer tells of no leaving.
   const [rests, setRests] = useState<{ readonly on: number; readonly chosen: number | null } | null>(null);
-  const up = rests?.chosen === chosen ? rests.on : null, setUp = (on: number | null): void => setRests(on === null ? null : { on, chosen });
+  const taken = useTaken(o), risen = chosen === null && taken.up !== null ? ev.choices.findIndex((c) => keyOf(c.payload) === taken.up) : -1;
+  const up = risen >= 0 ? risen : rests?.chosen === chosen ? rests.on : null, setUp = (on: number | null): void => setRests(on === null ? null : { on, chosen });
   const out = chosen === null ? shutOf(ev, keyOf) : [];
   const spot = (i: number): CSSProperties => ({ position: "absolute", left: at.x + i * at.pitch, top: at.y, width: at.w, height: at.h });
   // Only what rests on a spot lights it, a mouse or the keys, as at the bunk.
@@ -103,11 +106,15 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
       <HandedOver paid={props.paid} o={o} />
       {chosen === null ? (
         <div data-region="choices" style={{ ...edgeOf(place), transition: "opacity 160ms ease-out", ...(digs ? { opacity: 0, pointerEvents: "none" } : {}) }}>
-          {ev.choices.map((c, i) => (
-            <div key={c.payload} {...lights(i)} style={spot(i)}>
-              <SpotButton c={c} k={keyOf(c.payload)} at={at} form={form} held={held} />
-            </div>
-          ))}
+          {ev.choices.map((c, i) => {
+            const k = keyOf(c.payload), costs = k !== null && keyAt(c) !== null;
+            return (
+              <div key={c.payload} {...lights(i)} {...(costs ? taken.on(k) : {})} style={spot(i)}>
+                <SpotButton c={c} k={k} costs={costs} at={at} form={form} held={held} />
+                {costs && taken.up === k && <ChoiceKey c={c} by={{ action: k }} w={at.w} form={form} held={held} />}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <>
@@ -177,13 +184,13 @@ function givenAt(at: Spots, took: number, form: Form): CSSProperties {
 /** A spot's button is the whole of it, the thing and its signs. */
 const pressed = (at: Spots): CSSProperties => ({ ...CARD_BUTTON, width: at.w, height: at.h, minHeight: at.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 });
 
-/** One choice: its thing, and before it the signs of what it takes and gives. */
-function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
+/** One choice: its thing, and before it the signs of what it takes and gives. `costs`: a press takes it up. */
+function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly costs: boolean; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
   const { c, at, form, held } = props, line = saysOf(c), words = { title: c.label, line, ...namedIn(line, held) };
   // A finger on one that can't be had reads the same, and may ask why, as on every refused control.
   const tip = useTip(words), why = useTip({ ...words, more: { label: "Why?", go: () => openWhy(line, c.label) } });
   return (
-    <ActionButton actionKey={props.k} label={`${c.label}. ${line}`} short={c.lacks} tip={c.short === null ? tip : byPointer(tip, why)} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-place-spot": "", "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
+    <ActionButton goods={props.costs} actionKey={props.k} label={`${c.label}. ${line}`} short={c.lacks} tip={c.short === null ? tip : byPointer(tip, why)} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-place-spot": "", "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
       <ChoiceSigns c={c} w={at.w} under={LOOK[form].under} form={form} held={held} pale={props.k === null} />
     </ActionButton>
   );
