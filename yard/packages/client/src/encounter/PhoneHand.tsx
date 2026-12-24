@@ -206,7 +206,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           {goes}
         </span>
       )}
-      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside ? 1 : 2, padding: beside ? "1px 2px 0" : "3px 5px 3px 6px" }}>
+      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside || r.w < 84 ? 1 : 2, padding: beside ? "1px 2px 0" : r.w < 84 ? "2px 4px 2px 5px" : "3px 5px 3px 6px" }}>
         <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
           {raw.cost ?? "–"}
         </span>

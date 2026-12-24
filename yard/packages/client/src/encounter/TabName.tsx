@@ -15,7 +15,7 @@ import { useFontsIn } from "../shared/ui/fonts.ts";
 const LEAST = 10;
 const LINE = 1.05;
 /** The narrowest its letters are drawn at that size, of their width: ten cards leave a tab 40 px, and UNFINISHED is a third more (a first player on a phone, 2026-12-24). */
-const NARROWEST = 0.7;
+const NARROWEST = 0.66;
 
 /** How a name too long for its box at the least size stands: its `lines`, and whether they leave the + no place but over the end of the last. */
 type Cut = { readonly lines: number; readonly over: boolean };

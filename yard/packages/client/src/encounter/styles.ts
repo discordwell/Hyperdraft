@@ -152,7 +152,7 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
 @keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
 /* The same at the head of the slip's own words, standing in their first row. */
-.enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.3em; vertical-align: -0.22em; line-height: 0.9; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
+.enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
 /* What a first fight is told before its rule. */
 .enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }

@@ -49,7 +49,7 @@ import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerS
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
-import { AHEAD } from "./ways.ts";
+import { AHEAD, payRect } from "./ways.ts";
 
 /** The chips' gap in a row, at u = 1. */
 const GAP = 6;
@@ -68,7 +68,7 @@ const WRAPS = 0.75;
 /**
  * How a row of chips goes into its stretch of the lane: in one line where that leaves `apart` clear, else the way it is
  * drawn largest: its tail in a line of its own over his chips, or all in one line, under whatever hangs over the stretch
- * (`lids`: the case's file, the buttons) or right of it, but no smaller than `spills`. `from`: where the stretch it was
+ * (`lids`: the case's file, the buttons, what a phone says the case pays) or right of it, but no smaller than `spills`. `from`: where the stretch it was
  * given begins. It is no wider than that, so nobody's row lies on the next man's. Regressions (2026-12-24): at Dutch
  * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high; on a phone, with five men at Lindauer's,
  * the box that stops the Doorway lay under the next man's 17, and a finger there read his blow; at The Midnight Reading the
@@ -314,7 +314,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const gap = GAP * u, high = mine?.offsetHeight ?? 0, over = tail?.offsetHeight ?? 0;
     const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over, loose: props.tail === undefined && after.length === 0 };
     // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
-    const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
+    const pays = payRect(m);
+    const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar, ...(pays === null ? [] : [pays])], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
     if (fit === null || fit.key !== key || fit.lines !== now.lines || fit.slot.x !== now.slot.x || fit.slot.foot !== now.slot.foot || Math.abs(fit.left - now.left) > 0.5 || Math.abs(fit.k - now.k) > 0.001) setFit({ ...now, key });
   });
   const placed = fit !== null && fit.key === key;

@@ -115,11 +115,12 @@ export function RuleSign(props: { readonly m: EncounterModel; readonly words: Ti
 }
 
 /** How large the sign stands at the head of the rule's own words, in parts of their letters. */
-const HEAD = 1.35;
+const HEAD = 1.25;
 
 /**
  * The sign at the head of the slip, before the rule's words: what they speak of (the candle and its 6, the dealer's number)
- * is read with them, wherever in the picture it is, and is known again once the slip has folded into it.
+ * is read with them, wherever in the picture it is, and is known again once the slip has folded into it. A line round it
+ * keeps its number out of the sentence.
  */
 export function SignHead(props: { readonly m: EncounterModel; /** The slip's letters, in pixels. */ readonly size: number }) {
   const size = props.size * HEAD;
@@ -137,5 +138,5 @@ export function headLetters(view: CaseView | undefined): number {
   const pot = (view!.now as Now | null | undefined)?.pot;
   const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
-  return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 0.4) / SLIP.wide);
+  return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
 }
