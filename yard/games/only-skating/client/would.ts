@@ -157,14 +157,25 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
+  const asks = (s: GameState): boolean => s.screen.screen === "encounter" && s.screen.enc.pending !== null;
   /** The fight as each way of answering what the card asks leaves it. */
-  function* answered(s: GameState): Generator<GameState> {
-    const asks = s.screen.screen === "encounter" && s.screen.enc.pending !== null;
-    if (!asks) return yield s;
+  function* answers(s: GameState): Generator<GameState> {
+    if (!asks(s)) return yield s;
     for (const l of legalActions(g, s)) {
       const r = step(g, s, l.action, { events: false });
-      if (r.ok) yield* answered(r.state);
+      if (r.ok) yield* answers(r.state);
     }
+  }
+  /** The same, and first of all as the last answer to each question leaves it (none of them, or no more): there may be more ways than are played, and those begin with her picking every card. */
+  function* answered(s: GameState): Generator<GameState> {
+    let last = s;
+    while (asks(last)) {
+      const l = legalActions(g, last).at(-1), r = l === undefined ? null : step(g, last, l.action, { events: false });
+      if (r?.ok !== true) break;
+      last = r.state;
+    }
+    if (last !== s && !asks(last)) yield last;
+    yield* answers(s);
   }
   const dealt = (deal: (copy: GameState) => void) => {
     const copy = cloneState(state);
