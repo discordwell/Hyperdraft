@@ -73,7 +73,7 @@ describe("who comes to the whale", () => {
   it("is said by name beside her catch, but in the fight they stand in", () => {
     const r = (...kit: string[]): FallRun => ({ ...fallRunOf(fresh(game).run), kit });
     expect(fallCarried(game, r())).toBeNull();
-    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Beside you at the whale: The Fish from the Net, The Firefly Squid and The First Ones There");
+    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Beside you in the last fight, against Carmine: The Fish from the Net, The Firefly Squid and The First Ones There");
     expect(kitName(game, "kit-pigs")).toBe("The Sea Pigs");
     expect(fallCarried(game, r("kit-freed"), { es: fight("boss-3", 3, ["kit-freed"]), s: null })).toBeNull();
     expect(fallCarried(game, r("kit-freed"), { es: fight("a3-spider", 3), s: null })).not.toBeNull();

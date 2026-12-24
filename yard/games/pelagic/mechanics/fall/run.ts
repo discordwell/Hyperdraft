@@ -119,8 +119,11 @@ export function fedOnce(es: EncSim, from: string, to: string): void {
 
 const listed = (names: readonly string[]): string => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
-/** Who comes to the whale, by name, or null with no one; null too in the fight they stand in, where they are on the floor. */
+/**
+ * Who fights beside her in the last fight, by name, or null with no one; null too in the fight they stand in, where they are on the floor.
+ * Regression (two strangers, 2026-12-24): "Beside you at the whale", and neither knew which fight that is.
+ */
 export function fallCarried(game: Game, r: FallRun, fight?: { readonly es: EncSim; readonly s: FallState | null }): string | null {
   if (r.kit.length === 0 || (fight !== undefined && caseOf(game, fight.es.enc.caseId).kit === true)) return null;
-  return `Beside you at the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
+  return `Beside you in the last fight, against Carmine: ${listed(r.kit.map((k) => kitName(game, k)))}`;
 }

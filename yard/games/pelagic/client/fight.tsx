@@ -575,7 +575,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
       {dives && <style>{DIVES}</style>}
-      <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
+      <RunBar m={m} box={box} send={send} foot={l.bandTop} then={board} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}

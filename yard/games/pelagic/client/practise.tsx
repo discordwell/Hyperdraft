@@ -20,7 +20,7 @@ import { YardPage, learners } from "./yard.tsx";
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
   title: "Practise a card",
-  tip: (n: number, can: boolean) => ({ title: `Practise a card: ${n} catch`, line: can ? "Shows each card beside what it becomes." : `You need ${n} catch.` }),
+  tip: (n: number, can: boolean) => ({ title: `Practise a card: ${n} catch`, line: `Makes one card better for good. ${can ? "Shows each beside what it becomes." : `You need ${n} catch.`}` }),
   costs: (n: number, next: number | undefined) => ({ title: `${n} catch`, line: `One card practised costs this.${next === undefined ? "" : ` The next one costs ${next}.`}` }),
   back: "BACK",
   backTip: { title: "Back", line: "Back to the stock. Nothing is paid." },

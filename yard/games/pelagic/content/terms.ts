@@ -195,7 +195,9 @@ export function termsOf(g: Game): GameTerms {
     // ---- the table
     row(TERM.creature, "Creature", "term", ["creatures?"], "Anything with power and toughness: your followers and the hunt's kin.", ["The hunter is no creature: it has health, and no power or toughness."], "creature body"),
     row(TERM.follower, "Follower", "term", ["followers?"], "A creature on your side. It stays on your floor until it sinks or goes back to your hand.", ["A follower does one thing a round: strike, guard, eat or wait."], "creature orders"),
-    row(TERM.kin, "Kin", "term", ["kin", "Kin", "small ones?"], "The hunter's small ones. Each shows over it what it will do in the hunt's turn, and one that is not tired may block a striker.", [
+    row(TERM.kin, "Kin", "term", ["kin", "Kin", "small ones?"], "The hunter's small ones, who fight on its side.", [
+      "Each kin shows over it what it will do in the hunt's turn.",
+      "A kin that is not tired may block a striker.",
       "New kin arrive as your turn starts.",
       "Kin act after the hunter, from left to right.",
       "Kin are gone when the hunter falls.",
@@ -373,7 +375,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
-    row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand with you in the last fight.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
+    row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand beside you in the last fight, against Carmine.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
   return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };

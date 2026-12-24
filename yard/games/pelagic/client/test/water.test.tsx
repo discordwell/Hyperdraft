@@ -150,6 +150,20 @@ describe("the food a strike will drop", () => {
   });
 });
 
+describe("a keepsake that heals her as her turn ends", () => {
+  it("shows by how much on her line, less for each mana she spends", () => {
+    // Regression (a stranger, 2026-12-24): strikes of 6 and 11 were told as 13, then as 14, and what made the difference was nowhere.
+    const w = new Water({ hunt: "a1-tiger", hand: ["krill"], keepsakes: ["sailors-ledger"] });
+    w.state.run.hp -= 30;
+    const heals = (): number | undefined => boardOf(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }))!.heals.get("sailors_ledger");
+    const was = heals()!;
+    expect(was).toBeGreaterThan(1);
+    expect(htmlOf(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }), storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }))).toContain(`data-heals="${was}"`);
+    w.cast("krill");
+    expect(heals() ?? 0).toBeLessThan(was);
+  });
+});
+
 describe("a fish let go", () => {
   it("takes the order of the place it is over, and no order the engine refuses it", () => {
     const met = new Map<string, number>();
@@ -303,9 +317,11 @@ describe("a fish held where it may not act", () => {
           const p = along(l.way.way, l.way.way.len * 0.6);
           if (!f.tapped) no(say(p), null, "before a strike");
         }
+        // Regression (a stranger, 2026-12-24): on a hunt's first turn he led two fry into the strikes of the next, and nothing said a word.
+        if (scene.lanes.size === 0) for (const l of scene.next.values()) no(say(along(l.way, l.way.len * 0.6)), "ahead", "before a strike of the next turn");
       }
     }
-    for (const why of ["never", "new", "tired", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["never", "new", "tired", "empty", "ahead"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {

@@ -15,6 +15,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { leadArt, lineArt, netArt } from "../skin/line.ts";
+import type { AsItEnds } from "./board/board.ts";
 import { Held, Kit, KIT_MARK, SAY, kitLine, spentOf } from "./bar.tsx";
 import { Deeds } from "./deeds.tsx";
 import { KEEPSAKE_DRAWER } from "./drawers.ts";
@@ -88,7 +89,7 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
 const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `piles`: what stands at its foot in a hunt. */
-export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; }) {
+export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined; }) {
   const { o, now, hp, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -124,12 +125,12 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
       </div>
       <Net n={now.run.gold} />
       {/* Beside the net they join: under it they would take a finger's height from what hangs there. */}
-      {deeds.length > 0 && <span style={{ position: "absolute", left: W + 3, top: 0, pointerEvents: "auto" }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone level={frozen ? "off" : level} /></span>}
+      {deeds.length > 0 && <span style={{ position: "absolute", left: W + 3, top: 0, pointerEvents: "auto" }}><Deeds deeds={deeds} then={props.then?.deeds ?? null} phone level={frozen ? "off" : level} /></span>}
       {!hunt && <Hers hp={hp} max={now.run.maxHp} top={box.size.h - PHONE_FOOT + 8} />}
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.slice(0, at.keepsakes).map((r, i) => (
-            <span key={r.relic} data-tied="" style={hangs(i)}><Keepsake held={r} i={i} spent={spent.has(r.relic)} room={{ w: W, h: EACH }} /></span>
+            <span key={r.relic} data-tied="" style={hangs(i)}><Keepsake held={r} i={i} spent={spent.has(r.relic)} heals={props.then?.heals.get(r.relic)} room={{ w: W, h: EACH }} /></span>
           ))}
         </span>
       )}

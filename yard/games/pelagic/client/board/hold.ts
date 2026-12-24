@@ -10,6 +10,7 @@ import type { Fish } from "./board.ts";
 import type { Pt } from "./measure.ts";
 import { nearWay, ofZone } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import type { LaneWay } from "./stand.ts";
 import { guardSpot } from "./stand.ts";
 
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
@@ -75,7 +76,7 @@ const onHand = (s: Scene, finger: Pt, f: Fish): boolean => f.rise !== null && fi
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
 
 /** Why a fish may not be put where it is held: it is one that never eats, it joined this turn, it is tired, it is gone before the strike it would guard, there is nothing left to eat, it has no Rise and is held over the hand, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
-export type Refusal = "never" | "new" | "tired" | "last" | "empty" | "stays" | Does;
+export type Refusal = "never" | "new" | "tired" | "last" | "empty" | "stays" | "ahead" | Does;
 
 /** Whether `p` is over a place the fish may not go, and why: the current carries it back there, and let go there it is told (live.ts). */
 export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | null {
@@ -92,11 +93,14 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   if (f.tapped && (strikes || bed || (ways.length > 0 && ways.every((l) => !s.may(f.id, { kind: "g", guards: l.lane.ref }))))) return "tired";
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";
   if (f.view.last && ways.length > 0) return "last";
+  // A stranger's first turn of Act 3 (2026-12-24): she led two fry into next turn's strikes, and nothing said a word.
+  if (ways.length === 0 && !strikes && inTheWay(s, [...s.next.values()], p).length > 0) return "ahead";
   return null;
 }
 
 /** The strikes in whose way `p` is. */
-const waysAt = (s: Scene, p: Pt) => [...s.lanes.values()].map((l) => l.way).filter(({ way, wide }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
+const waysAt = (s: Scene, p: Pt) => inTheWay(s, [...s.lanes.values()].map((l) => l.way), p);
+const inTheWay = (s: Scene, ways: readonly LaneWay[], p: Pt): readonly LaneWay[] => ways.filter(({ way, wide }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */
 export const spotAt = (s: Scene, p: Pt, side: 1 | -1, at: number): { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number } => ({ ...ofZone(s.m, p), side, at });

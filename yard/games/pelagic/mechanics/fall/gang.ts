@@ -320,7 +320,7 @@ function faceWords(game: Game, card: CardId, tier: number): string {
 function friendWords(game: Game, piece: KitPiece): string {
   const { body, text } = faceAt(cardOf(game, idOf(piece))!, 0);
   const n = KIT_BODIES[piece];
-  return `${kitName(game, piece)}, ${n > 1 ? `${numberWord(n)} followers of ` : ""}${body?.power}/${body?.toughness}, beside you in the last fight, at the whale.${text === "" ? "" : ` ${text}`}`;
+  return `${kitName(game, piece)}, ${n > 1 ? `${numberWord(n)} followers of ` : ""}${body?.power}/${body?.toughness}, beside you in the last fight, against Carmine.${text === "" ? "" : ` ${text}`}`;
 }
 
 /** What a way gives wherever its Unknown stands, in words, its amount said: the story's words where no number is in them. */

@@ -221,6 +221,8 @@ describe("the tooltip of a card", () => {
     const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
     expect(own("When it is hit, drop 2 food.")).toEqual([]);
     expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
+    // Regression (a stranger, 2026-12-24): of Hot Plume he was told what Vent is, and took kin for his own followers.
+    expect(own("Vent all the food. Each kin takes 1 for every three food burned.").map((l) => l.split(":")[0])).toEqual(["Vent", "Kin"]);
     for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
   });
 });

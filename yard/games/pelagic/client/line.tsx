@@ -19,6 +19,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { bubbleArt, knotArt, leadArt, lineArt, netArt } from "../skin/line.ts";
+import type { AsItEnds } from "./board/board.ts";
 import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
 import { DEED_ROW, Deeds } from "./deeds.tsx";
 import { LINE_W } from "./frame.ts";
@@ -108,19 +109,28 @@ function Net(props: { readonly n: number }) {
   );
 }
 
-/** A keepsake on its knot, saying its name and what it does; `room`: what a finger has round it. */
-export function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean; readonly room?: { readonly w: number; readonly h: number } }) {
-  const { held, i, spent, room = { w: AT.picture, h: AT.picture } } = props;
+/**
+ * A keepsake on its knot, saying its name and what it does; `room`: what a finger has round it. `heals`: what it gives her as
+ * this turn ends, beside it. Regression (a stranger, 2026-12-24): strikes of 6 and 11 took 13 off her before END TURN, less
+ * as he spent mana, and it took him two turns, twice, to find that Sailor's Ledger healed her for what he had not spent.
+ */
+export function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean; readonly heals?: number | undefined; readonly room?: { readonly w: number; readonly h: number } }) {
+  const { held, i, spent, heals = 0, room = { w: AT.picture, h: AT.picture } } = props;
   const tip = useTip({ title: held.name, line: held.text }, { page: THING.relic(held.relic) });
   const art = ART.relic(held.relic);
   return (
     // What it does in a hunt comes out of here, and it jumps (board/live.ts).
-    <span data-kept={held.relic} data-zone={keptZone(held.relic)} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
+    <span data-kept={held.relic} data-zone={keptZone(held.relic)} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", position: "relative", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
       <Sways i={i + 2} far={5}>
         <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "grid", placeItems: "center", width: room.w, height: room.h, borderRadius: "50%" }}>
           <Art artKey={art} w={AT.picture} h={AT.picture} fit="contain" />
         </span>
       </Sways>
+      {heals > 0 && (
+        <span data-heals={heals} aria-label={`Heals ${heals} as this turn ends`} style={{ position: "absolute", left: room.w - 7, top: room.h / 2 - 11, display: "flex", alignItems: "center", gap: 1, height: 22, boxSizing: "border-box", padding: "0 5px 0 2px", background: "var(--ink)", borderRadius: 9, border: "2px solid var(--game-glow)", color: "var(--game-glow)", fontSize: 16, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none" }}>
+          <Glyph name="health" size={15} />+{heals}
+        </span>
+      )}
     </span>
   );
 }
@@ -159,7 +169,7 @@ export function useLetDown(lead: number, share: number, still: boolean) {
 }
 
 /** `o`: the page's observation; `now`: what she holds, which may be a step ahead of it; `foot`: where the water ends. */
-export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
+export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly foot: number | undefined; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined }) {
   const { o, now, box } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -198,13 +208,13 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
       <Net n={now.run.gold} />
-      {deeds.length > 0 && <span style={{ position: "absolute", left: 1, top: AT.net + 84 }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone={false} level={frozen ? "off" : level} /></span>}
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 1, top: AT.net + 84 }}><Deeds deeds={deeds} then={props.then?.deeds ?? null} phone={false} level={frozen ? "off" : level} /></span>}
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.map((r, i) => (
             <span key={r.relic} data-tied="" style={tied(i)}>
               <span aria-hidden="true" style={{ position: "absolute", left: AT.picture / 2 - aside(i) - 7, top: -7 }} dangerouslySetInnerHTML={picture(knotArt)} />
-              <Keepsake held={r} i={i} spent={spent.has(r.relic)} />
+              <Keepsake held={r} i={i} spent={spent.has(r.relic)} heals={props.then?.heals.get(r.relic)} />
             </span>
           ))}
         </span>

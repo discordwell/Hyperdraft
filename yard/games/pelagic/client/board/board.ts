@@ -207,6 +207,8 @@ export type Board = {
   readonly verdict: "wins" | "dies" | null;
   /** Whether each of the fight's deeds is done as this turn leaves it, with what is held let go; null while nothing is known of it. */
   readonly deeds: readonly boolean[] | null;
+  /** What each keepsake heals her by, as this turn would end now. */
+  readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
   readonly swift: readonly Swift[];
@@ -274,6 +276,16 @@ const arts = new Map<string, string>();
 function artOfKin(name: string): string {
   if (arts.size === 0) for (const [id, d] of Object.entries(game.content.enemies)) arts.set(d.name, figureOf("foe", id));
   return arts.get(name) ?? figureOf("foe", name);
+}
+
+/** How the fight would stand as this turn ends, for what hangs on her line. */
+export type AsItEnds = Pick<Board, "deeds" | "heals">;
+const NO_HEALS: AsItEnds["heals"] = new Map();
+/** What each keepsake heals her by, of all a turn tells. */
+function healsBy(told: readonly Told[]): AsItEnds["heals"] {
+  const by = new Map<string, number>();
+  for (const { ev, n, cause } of told) if (ev === FALL_EV.heals && cause?.by === "keepsake") by.set(cause.key, (by.get(cause.key) ?? 0) + n);
+  return by;
 }
 
 /**
@@ -531,6 +543,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
+    heals: playing || begun || over ? NO_HEALS : healsBy(out?.told ?? []),
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,

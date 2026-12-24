@@ -158,6 +158,17 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   useEffect(() => {
     if (waits && inputKind() === "keys") focusQuietly(root.current?.querySelector<HTMLElement>("button") ?? null);
   }, [waits]);
+  // Until they are chosen nothing else can be done, and a press on a card has them jump. Regression (a stranger, 2026-12-24):
+  // he pressed a card first, with no mana, and nothing answered.
+  useEffect(() => {
+    if (!waits || pace === 0) return;
+    const pressed = (e: Event): void => {
+      if (!(e.target instanceof Element) || e.target.closest(`[data-card-zone="hand"]`) === null) return;
+      root.current?.querySelectorAll("[data-stone-offered]").forEach((el, i) => el.animate([{}, { translate: "0 -18px", scale: "1.16" }, {}], { duration: 420, delay: i * 70, easing: "cubic-bezier(.3,.1,.3,1)" }));
+    };
+    document.addEventListener("pointerdown", pressed, true);
+    return () => document.removeEventListener("pointerdown", pressed, true);
+  }, [waits, pace]);
   if (!waits && flights.length === 0) return null;
 
   const offered = waits && set.length < n;
