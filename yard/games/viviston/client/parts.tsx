@@ -180,14 +180,14 @@ const usePointed = (el: RefObject<HTMLElement | null>): boolean => useSyncExtern
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
  * with its first tap and takes with its second; so does a mouse under which the page has changed: no press takes what is not shown yet.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** Pointing at it picks it, and its name is the button then (`picked.tsx`): not before the first press where Undo cannot bring back what it does. */ readonly picks?: boolean; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** It is pointed at too when it cannot be had, by a finger with a tap: it says what it is only then, or comes forward to be read (asked for so, 2026-12-24). */ readonly says?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** Pointing at it picks it, and its name is the button then (`picked.tsx`): not before the first press where Undo cannot bring back what it does. */ readonly picks?: boolean; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
   const { can, card, who, send } = props;
   const el = useRef<HTMLSpanElement>(null);
   const peek = (props.peek === true && card !== undefined) || who !== undefined;
   // What cannot be had promises nothing: it only shows what it is.
   const over: Over = can?.open === false ? {} : props, picked = usePointed(el) && can?.open !== false && props.picks !== false;
   const { will } = over;
-  const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined;
+  const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined || props.says === true;
   const enter = (): void => {
     const near = props.alike === undefined || el.current === null ? null : nearest(props.alike, el.current);
     const lit = near !== null && props.lit !== undefined ? cardPart(near) : props.lit;
@@ -202,6 +202,8 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       /* The browser does not say that a page came under a mouse that stood still. */
       onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current) enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
+      /* A button that is off hears no click. */
+      onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
       onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
