@@ -11,7 +11,7 @@ import { hasCorner } from "../app/corner.ts";
 import { levelOf } from "../stage/level.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
-import { closes } from "./click.ts";
+import { closes, useOpenedByPress } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
 
@@ -63,14 +63,14 @@ function CloseButton() {
 
 /**
  * `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. `wide`: on a desk, as wide
- * as `wideDrawer` says.
+ * as `wideDrawer` says. `width`: px of the page, where what it holds asks for a width of its own (game.ts `Views.drawerRoom`).
  * `full`: over the whole page, as the act's map (game.ts `Views.full`; the owner, 2026-12-24).
  *
  * Under a game's corner (ui/Corner.tsx), which stays live over it: on a desk the drawer hangs under it, on a phone, where
  * height is short, its title stands in one row with it. The corner has the wiki's sign, so the drawer's head has none; one
  * that takes a desk's page has no head at all, for the sign that opened it shuts it.
  */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly wide?: boolean; readonly full?: Full | null; readonly children: ReactNode }) {
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly wide?: boolean; readonly full?: Full | null; readonly width?: number | null; readonly children: ReactNode }) {
   const store = useStore();
   const snap = useSnap();
   const phone = useForm() === "phone";
@@ -78,6 +78,8 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   const full = props.full ?? null;
   const ref = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // The second of two quick presses on what opened it falls beside it, and does not shut it.
+  useOpenedByPress();
   useEffect(() => {
     ref.current?.focus();
   }, []);
@@ -99,7 +101,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   const edge = "var(--stroke) solid var(--paper)";
   const place =
     full === null
-      ? { top: corner && !phone ? "var(--corner-h, 0px)" : 0, right: 0, bottom: 0, width: props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone), borderLeft: edge }
+      ? { top: corner && !phone ? "var(--corner-h, 0px)" : 0, right: 0, bottom: 0, width: props.width ?? (props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone)), borderLeft: edge }
       : phone
         ? { inset: 0 }
         : { top: FULL.top, right: FULL.side, bottom: FULL.side, left: FULL.side, border: edge };

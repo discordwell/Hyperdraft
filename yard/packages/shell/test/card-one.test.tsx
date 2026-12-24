@@ -14,21 +14,13 @@ import { render, testStore } from "./helpers.ts";
 
 /** Words of so many letters on a face 90 px wide, half as wide as they are high. */
 const words = (letters: number): Settable => ({ lines: 1, opens: false, at: (px) => ({ px, first: px, broken: false, tall: Math.ceil((letters * px * 0.5) / 90) * px * 1.1 }) });
-const share = (letters: number, one: boolean, level = 0) => shareFace(words(letters), 204, 160, 120, 16, undefined, () => level, one);
+const share = (letters: number, one: boolean) => shareFace(words(letters), 204, 160, 120, 16, undefined, one);
 
 describe("one size for the words of all cards", () => {
   it("is the size the game gives, however few they are, and the picture has the rest", () => {
     expect([10, 40, 80].map((n) => share(n, true).px)).toEqual([16, 16, 16]);
     expect(share(10, false).px).toBeGreaterThan(16);
     expect(share(10, true).high).toBeGreaterThan(share(80, true).high);
-  });
-
-  it("has the pictures on the game's own level, and lower on the cards alone whose words need more", () => {
-    const high = [10, 25, 30, 80].map((n) => share(n, true, 60).high);
-    expect(high.slice(0, 3)).toEqual([high[0], high[0], high[0]]);
-    expect(high[0]).toBeLessThan(share(10, true).high);
-    expect(high[3]).toBe(share(80, true).high);
-    expect(high[3]).toBeLessThan(high[0]!);
   });
 
   it("holds with no picture left, and gives way only to words that would not stand on the face at all", () => {

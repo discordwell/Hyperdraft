@@ -135,7 +135,7 @@ describe("the four signs of the corner", () => {
         store.setSettings({ speed: "instant" });
         store.loadFixture(s as BeastState);
         store.settleNow();
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, panel: null, inert: false }))));
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, fight: kind.startsWith("encounter"), panel: null, inert: false }))));
         // On a phone the tapes with the deck's count are its sign.
         const signs = [CONTROL.deck, CONTROL.map, "rules", "settings"].map((c) => html.indexOf(`data-control="${c}"`));
         expect(signs.every((x, i) => x > (signs[i - 1] ?? 0)), `${kind} on a ${box.form}: ${signs}`).toBe(true);

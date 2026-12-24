@@ -3,8 +3,7 @@
 // part of what one says. On a desk that is the card itself at `LISTED`; on a phone, and where a desk's page has no room
 // for so many cards, a strip of its picture and its words.
 
-import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Observation } from "../../../packages/core/src/index.ts";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -12,7 +11,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { Still } from "./card.tsx";
+import { Pluses, Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
@@ -116,7 +115,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
     </span>
   );
   return (
-    <span data-strip={c.card} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
+    <span data-strip={c.card} data-tier={c.tier} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
       <span style={{ display: "flex", flex: narrow ? "none" : "1 1 0", minWidth: 0 }}>
         <span style={{ position: "relative", flex: "none", width: pic.w, minHeight: pic.h, background: "var(--board)", overflow: "hidden" }}>
           <span style={{ display: "grid", placeItems: "center", height: pic.h, ...(props.dim === true ? { opacity: 0.6 } : {}) }}>
@@ -128,7 +127,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : "4px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : STRIP.name, lineHeight: 1.1 }}>
-            <span data-tile-name="">{c.name}</span>
+            <span data-tile-name="">{c.name}<Pluses of={face} /></span>
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>
                 {props.aside}
@@ -147,31 +146,3 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
 
 /** A raised face that marks what it says anew, read against the card as it is. */
 export const markedNew = (raised: Faced, is: Faced): Faced => ({ ...raised, face: { ...raised.face, was: { cost: null, text: is.face.text, ...(is.face.first === undefined ? {} : { first: is.face.first }) } } });
-
-/** The least of a strip in sight, and out of it, at a list's foot for the strip to read as cut there, in px. */
-const CUT = { shown: 24, hidden: 20 } as const;
-/** How much shorter a list `room` tall stands, so that its foot cuts through one of the strips that lie from `top` to `foot` in it: 0 where it does, or where all of them are in sight. */
-export function cutBy(strips: readonly { readonly top: number; readonly foot: number }[], room: number): number {
-  const at = strips.findIndex((s) => s.foot > room);
-  if (at < 0) return 0;
-  const { top, foot } = strips[at]!, before = strips[at - 1];
-  if (room - top >= CUT.shown) return Math.max(0, CUT.hidden - (foot - room));
-  return before === undefined ? 0 : room - (before.foot - CUT.hidden);
-}
-/**
- * On a phone, where a list has no room for an arrow under it (the shell's `ScrollMore`), its foot cuts through a strip, so
- * it is seen to go on. Reported 2026-12-23 (a fight by finger): the forge's list and the pack's ended at a strip's edge,
- * and nothing said that more came. It goes on the box that scrolls, `box-sizing: border-box`.
- */
-export function useCutFoot(): RefObject<HTMLDivElement | null> {
-  const list = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = list.current;
-    if (el === null || el.scrollTop > 0) return;
-    el.style.borderBottom = "0 solid transparent";
-    const box = el.getBoundingClientRect(), k = el.offsetHeight / (box.height || 1);
-    const strips = [...el.querySelectorAll("[data-strip]")].map((c) => c.getBoundingClientRect()).map((r) => ({ top: (r.top - box.top) * k, foot: (r.bottom - box.top) * k }));
-    el.style.borderBottomWidth = `${Math.round(cutBy(strips, el.clientHeight))}px`;
-  });
-  return list;
-}

@@ -99,8 +99,8 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
     const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
     // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one counted edge a single tier).
-    const line = workLines(s, row).find((l) => /Mattock activates, (\d+|a) levels? higher/.test(l)) ?? "";
-    const n = /Mattock activates, (\d+|a) levels? higher/.exec(line)?.[1];
+    const line = workLines(s, row).find((l) => /Mattock\+* activates, (\d+|a) levels? higher/.test(l)) ?? "";
+    const n = /Mattock\+* activates, (\d+|a) levels? higher/.exec(line)?.[1];
     return n === undefined ? -1 : n === "a" ? 1 : Number(n);
   };
 

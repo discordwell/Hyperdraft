@@ -75,7 +75,7 @@ describe("the deck's page", () => {
     expect(row(markup, "home")).toEqual(homeOf(o));
     expect(row(markup, "down")).toEqual(hers.filter((c) => !c.home).map((c) => c.uid));
     for (const s of o.gang!.settings) expect(markup).toContain(`data-action-key="${s.key}"`);
-    expect(markup).toContain(DECK_WORDS.needs(1, o.deck!.least, 0));
+    expect(markup).toMatch(new RegExp(`data-words="least"[^>]*>≥${o.deck!.least}<`));
   });
 
   it("moves a card and back, and lets go of none below the least", () => {

@@ -145,7 +145,7 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
   const of = (what: Touch, on: Touched): Ask | null => {
     switch (what) {
       case "over":
-        return carried || now() < quietUntil ? null : ask("ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
+        return carried || now() < quietUntil ? null : ask(on.kind === "card" && on.zone === "hand" ? "ui.sand" : "ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
       case "down":
         // A button gives under the finger, softly and lower than it answers as it is let go (the lead, 2026-12-23). What is
         // taken up from here, or tells what it does by itself, does not.

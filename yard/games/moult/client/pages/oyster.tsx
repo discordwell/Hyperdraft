@@ -22,24 +22,24 @@ const cut = (edge: number, along: readonly (readonly [number, number])[] = BETWE
 export const FALLS_MS = 120;
 export const OYSTER_CSS = `
 @keyframes m-lid { to { transform: rotate(27deg) scaleY(.72); } }
-@keyframes m-was { from, 99% { visibility: visible; } to { visibility: hidden; } }
+@keyframes m-lay { from, 99% { visibility: visible; } to { visibility: hidden; } }
 @keyframes m-lands { from { translate: 0 7px; } to { translate: none; } }
 .m-oyster { overflow: hidden; }
 .m-oyster > span { position: absolute; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 1; }
 .m-oyster img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.m-oyster img:nth-child(1) { animation: m-was ${FALLS_MS}ms both; clip-path: ${cut(SHEET)}; }
-.m-oyster img:nth-child(2) { animation: m-was ${FALLS_MS}ms both, m-lid ${FALLS_MS}ms cubic-bezier(.5, 0, .9, .6) both; clip-path: ${cut(0)}; transform-origin: ${pct(HINGE[0])} ${pct(HINGE[1])}; }
-.m-beside:has(.m-oyster) > .m-picture { visibility: hidden; } .m-beside:has(.m-oyster:not([data-opens])) > .m-picture { animation: m-was 1ms ${FALLS_MS}ms reverse both, m-lands .14s ${FALLS_MS}ms ease-out backwards; }
+.m-oyster img:nth-child(1) { animation: m-lay ${FALLS_MS}ms both; clip-path: ${cut(SHEET)}; }
+.m-oyster img:nth-child(2) { animation: m-lay ${FALLS_MS}ms both, m-lid ${FALLS_MS}ms cubic-bezier(.5, 0, .9, .6) both; clip-path: ${cut(0)}; transform-origin: ${pct(HINGE[0])} ${pct(HINGE[1])}; }
+.m-beside:has(.m-oyster) > .m-picture { visibility: hidden; } .m-beside:has(.m-oyster:not([data-opens])) > .m-picture { animation: m-lay 1ms ${FALLS_MS}ms reverse both, m-lands .14s ${FALLS_MS}ms ease-out backwards; }
 @keyframes m-not-yet { from, to { visibility: hidden; } }
 @keyframes m-pulled { 12% { rotate: -.5deg; } 20% { rotate: -.35deg; } 40% { rotate: -1deg; } 48% { rotate: -.8deg; } 72% { rotate: -1.7deg; } 78% { rotate: -1.5deg; } to { rotate: -2.5deg; } }
 @keyframes m-springs { from { transform: rotate(24deg) scaleY(.76); } 50% { transform: rotate(-4.5deg) scaleY(1.02); } 78% { transform: rotate(1.4deg); } to { transform: none; } }
 @keyframes m-comes-out { from { opacity: 0; transform: translateX(calc(90 * var(--u))); } 45% { opacity: 1; } to { transform: none; } }
 .m-oyster[data-opens] img:nth-child(1) { animation: m-not-yet ${OPENS.gives}ms; }
 .m-oyster[data-opens] img:nth-child(2) { animation: m-not-yet ${OPENS.gives}ms, m-springs ${OPENS.springs}ms ${OPENS.gives}ms ease-out backwards; }
-.m-oyster[data-opens] img:nth-child(n + 3) { animation: m-was ${OPENS.gives}ms both; }
+.m-oyster[data-opens] img:nth-child(n + 3) { animation: m-lay ${OPENS.gives}ms both; }
 /* In the gap it is pulled open by it is dark. */
 .m-oyster[data-opens] img:nth-child(n + 4) { clip-path: ${cut(0, LIP)}; filter: brightness(.16); }
-.m-oyster[data-opens] img:nth-child(5) { filter: none; transform-origin: ${pct(SHUT_HINGE[0])} ${pct(SHUT_HINGE[1])}; animation: m-was ${OPENS.gives}ms both, m-pulled ${OPENS.gives - OPENS.pulled}ms ${OPENS.pulled}ms ease-in-out both; }
+.m-oyster[data-opens] img:nth-child(5) { filter: none; transform-origin: ${pct(SHUT_HINGE[0])} ${pct(SHUT_HINGE[1])}; animation: m-lay ${OPENS.gives}ms both, m-pulled ${OPENS.gives - OPENS.pulled}ms ${OPENS.pulled}ms ease-in-out both; }
 main:has([data-opens]) .m-thing-entry { animation: m-comes-out ${OPENS.comes}ms calc(${OPENS.gives + 50}ms + var(--nth, 0) * ${OPENS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
 .m-thing-entry:nth-child(2) { --nth: 1; } .m-thing-entry:nth-child(3) { --nth: 2; } .m-thing-entry:nth-child(4) { --nth: 3; }
 `;

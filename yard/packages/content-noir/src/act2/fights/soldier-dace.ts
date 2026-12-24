@@ -36,7 +36,7 @@ const people: readonly EnemyDef[] = [
 export const soldierDace: Fight = {
   kase: {
     id: SOLDIER_DACE, name: "Soldier Dace", act: 2, tier: "elite", street: false,
-    mech: says(`After your first hit on him in a turn, every other hit does ${AFTER}.`, "He feels one hit a turn", { rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM } }),
+    mech: says(`After your first hit on him in a turn, every other hit does ${AFTER}.`, "He feels one hit a turn", { pic: "first_blow" }, { rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM } }),
     place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
     opening: null,
     people: [],

@@ -19,7 +19,7 @@
 // import it without a cycle through the registry.
 
 import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
-import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
+import { applyStatus, createCard, emitMech, gainPlace, loseHp, mechFoeBleeds, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
 import { acts } from "../acts.ts";
@@ -139,7 +139,6 @@ export type KeepsakePoint =
   | "bench"
   | "snap"
   | "stay"
-  | "foeHit"
   | "foeSize"
   | "hit"
   | "reveal"
@@ -168,7 +167,6 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
   snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: less)",
   stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
-  foeHit: "a foe's hit on Wren, `c` the course: n is 1 when it passes Guard from the meadow's dark, given back 0 when it meets Guard (Hard Hat)",
   foeSize: "a foe's attack as it lands now: n is each hit's number before Rise and the rest, less from any foe and least of all from one in the dark (Hard Hat), on the first turn (Pocket Mirror) and for an attack that reaches past walls (Leather Apron)",
   hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1, and 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
@@ -202,7 +200,6 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   bench: "none needed",
   snap: "course/port.ts snap (P-rules)",
   stay: "course/index.ts turnEnd, after workEnd (P-rules)",
-  foeHit: "course/index.ts beforeBlock (P-rules)",
   foeSize: "course/index.ts foeAttack (P-rules)",
   hit: "course/port.ts hit (P-rules)",
   reveal: "course/index.ts intentHidden (P-rules)",
@@ -407,8 +404,6 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       return has("apron") ? Math.max(0, x.n - KEEP.apron.less) : x.n;
     case "stay":
       return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
-    case "foeHit":
-      return has("hardhat") ? 0 : x.n;
     case "foeSize":
       return Math.max(
         0,
@@ -522,7 +517,7 @@ function firstFree(c: CourseState): number | null {
 function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at: number): void {
   const uid = standMade(es, c, card, at);
   const what = es.game.content.cards[card as CardId]?.name ?? card;
-  emitMech(es, COURSE, "built", 1, () => `${nameOf(es, key)}: a ${what} stands ${at < 0 ? "beside the course" : `on block ${at + 1}`}.`, at < 0 ? { card: uid } : { card: uid, block: at });
+  emitMech(es, COURSE, "built", 1, () => `${nameOf(es, key)}: a ${what} stands ${at < 0 ? "beside the blocks" : `on block ${at + 1}`}.`, at < 0 ? { card: uid } : { card: uid, block: at });
 }
 
 /** Makes the card for `stand` and stands it, with no line of its own: a light out of the Lamp-thief's sack too (course/foes/thief.ts). */
@@ -606,7 +601,7 @@ function splitCracks(es: EncSim): number {
   const by = { src: "relic" as const, relic: keepsakeId("splitting") as RelicId };
   if (es.enc.enemies.some((e) => cracksOf(e) * KEEP.splitting.ticks > 0)) acts(es, by.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = cracksOf(e) * KEEP.splitting.ticks;
+    const k = mechFoeBleeds(es, e.uid, cracksOf(e) * KEEP.splitting.ticks);
     if (k <= 0) continue;
     loseHp(es, { unit: "enemy", uid: e.uid }, k, by);
     lost += k;
@@ -668,7 +663,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
   colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. Giving Cracks or Blinded to one with both also gives ${KEEP.colours.undermined} Undermined.`,
   // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
-  hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less, and your Guard stops them.`,
+  hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less.`,
   saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
   strap: `Each dig on the last block also shakes ${KEEP.strap.loose} ore loose, for 1 noise.`,
@@ -681,7 +676,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   mossy: "Each fight's first dig is silent. A Cairn on the last block digs each turn, as a Pick does.",
   mallet: `Each fight starts with a Cairn on block 1. While it stands, it makes ${KEEP.mallet.rings} noise each turn.`,
   crook: "Each fight starts with a Drystone Wall on the first free block.",
-  everlit: `Each fight starts with a Lampstone beside the course. It makes ${KEEP.everlit.rings} noise each turn.`,
+  everlit: `Each fight starts with a Lampstone beside the blocks. It makes ${KEEP.everlit.rings} noise each turn.`,
   splitting: `Every foe comes in with ${KEEP.splitting.cracks} Cracks. Cracks hurt as your turn starts too. Giving Cracks makes ${KEEP.splitting.rings} noise.`,
   echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each such turn, one more thing wakes.`,
   stamp: `Your Picks gain ${levels(KEEP.stamp.tiers)} and no longer dig.`,
@@ -689,14 +684,14 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
   box: `Every card gains ${levels(KEEP.box.tiers)} for each different status on the front foe.`,
   masongloves: `Your hits do ${KEEP.masongloves.hits} more. Each Cairn standing adds ${KEEP.masongloves.rise} more.`,
-  oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
+  oldapron: `The forge can raise a card past the level your ore stops at, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
   masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Raise the Fold grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. What your noise wakes comes ${sizes(NOISE_TUNING.sackLevels)} bigger.`,
   bargain: `Every card gains ${levels(KEEP.bargain.tiers)}. What your noise wakes comes ${sizes(NOISE_TUNING.bargainLevels)} bigger.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
   sunstone: `Each fight starts with a light that stays lit. Every foe comes in with ${KEEP.sunstone.rise} Rise.`,
-  annex: `The course is ${said(KEEP.annex.blocks)} blocks longer in every fight. A turn that builds something new makes ${KEEP.annex.rings} noise.`,
+  annex: `You have ${said(KEEP.annex.blocks)} more blocks in every fight. A turn that builds something new makes ${KEEP.annex.rings} noise.`,
   bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. So does each tool a Temper lifts, for 1 noise.`,
   doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".

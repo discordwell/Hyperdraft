@@ -85,6 +85,16 @@ describe("a fight's start on the stage", () => {
     expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
   });
 
+  // Regression (the look at last-train's stops, 2026-12-23): the chart's train hung for 600 ms in the arches of the shed she had gone into.
+  it("has nobody of the place before in another one, from its first frame, on their way out or not", () => {
+    const d = staged({ reduced: true });
+    d.reduced = false;
+    d.place(scene([{ id: "e1" }]), 1000);
+    expect(d.rigs.get("e2")!.alpha.at(1001)).toBeGreaterThan(0.9);
+    d.place({ ...scene([]), figures: [], elsewhere: true }, 1010);
+    expect([...d.rigs.keys()]).toEqual([]);
+  });
+
   // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
   it("runs whoever leaves off its edge as the lesson's things clear, and he stands", () => {
     let now = 0;
@@ -132,6 +142,22 @@ describe("a fight's start on the stage", () => {
     d.beat({ beat: "attack", who: "hero", at: ["e1"], hits: 1, swing: "blow", weight: "medium" }, 9000, 300);
     d.beat({ beat: "hit", who: "e1", amount: 5, blocked: false, by: "medium" }, 9300, 300);
     for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
+  });
+
+  it("keeps the plate of a foe carried off as it falls where it stood for as long as its look asks, and no longer", () => {
+    const until = (plateStays?: number): number => {
+      const d = new Director({ ...tableEnv(), looks: () => ({ hit: "flash", defeat: "tumbles", ...(plateStays === undefined ? {} : { plateStays }) }) });
+      d.enters = true;
+      d.place(fight(), 0);
+      for (let t = 0; t < 5000; t += 16) d.present(t);
+      d.beat({ beat: "defeat", who: "e2", how: "fall", weight: "medium" }, 5000, 0);
+      let t = 5000;
+      while (t < 6000 && d.present(t).includes("e2")) t += 10;
+      expect(d.present(t + 10)).not.toContain("e2");
+      return t - 5000;
+    };
+    expect(until()).toBeLessThan(120);
+    expect(until(355)).toBe(360);
   });
 
   // Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and the intents of the foes who closed up

@@ -66,6 +66,13 @@ describe("a game's terms in its sentences", () => {
     expect(tagsWith(linked, { "data-wiki-link": "t:block" })[0]).toMatch(/^<button/);
   });
 
+  it("keep what is written on to them on their line in the wiki, and leave the sentence as it was", () => {
+    const text = "Block, then Grit's: (Block).";
+    const m = render(withTerms(), createElement(Words, { text, way: "link" }));
+    expect(m.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'")).toBe(text);
+    expect([...m.matchAll(/<span style="white-space:nowrap"><button[^>]*>([^<]*)<\/button>([^<]*)<\/span>/g)].map((x) => x.slice(1).join("|").replaceAll("&#x27;", "'"))).toEqual(["Block|,", "Grit|'s:", "Block|)."]);
+  });
+
   it("leave a game without terms with its sentence as plain text, and its card text as it always drew", () => {
     const { store } = testStore();
     expect(render(store, createElement(Words, { text: "Gain 5 Block." }))).toBe("Gain 5 Block.");
@@ -307,6 +314,15 @@ describe("the panel's places", () => {
     const m = render(testStore({ game: { ...tiny, wiki: { front } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
     expect(m.indexOf("Show it again")).toBeGreaterThan(-1);
     expect(m.indexOf("Show it again")).toBeLessThan(m.indexOf('data-wiki-page="index"'));
+  });
+
+  it("draw a page as the game does, whole or over the shell's own questions, and do not stack a page on itself", () => {
+    const page = (whole: boolean) => () => ({ body: "Drawn by the game.", ...(whole ? { whole: true as const } : {}) });
+    const m = (whole: boolean) => render(testStore({ game: { ...tiny, words: { ...tiny.words, terms: { ...TERMS, questions: { "t:grit": [{ id: "grit-block", q: "Does Grit get past Block?", a: "No." }] } } }, wiki: { page: page(whole) } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    wiki.open("t:grit");
+    wiki.open("t:grit");
+    expect(wiki.get()?.stack).toEqual(["t:grit"]);
+    for (const whole of [false, true]) expect([m(whole).includes("Drawn by the game."), m(whole).includes("data-wiki-questions")]).toEqual([true, !whole]);
   });
 
   // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an

@@ -7,14 +7,20 @@
 //
 // Where the build wrote the page a run is planned from (packages/wiki/src/plan/), a control over every page leads to it,
 // and the panel is drawn wide for it: it is a page of its own beside this one, in a frame.
+//
+// A game may have all of it stand on a page of its own (game.ts `Views.rules`): then the ground and the head are the
+// game's, and what opens, shuts and is read there is the same.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ComponentType } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
+import type { WikiIndex } from "../game.ts";
 import { closes } from "../ui/click.ts";
+import type { DesignBox } from "../layout/screens.ts";
+import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
 
@@ -26,15 +32,15 @@ export const LAYER_WORDS = { title: "Rules", plan: "Plan a run", noPlan: "No pag
 
 const PANEL_Z = "calc(var(--z-dialog) + 5)";
 
-export function WikiLayer() {
+export function WikiLayer(props: { readonly box: DesignBox }) {
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get);
-  return state === null ? null : <WikiPanel state={state} />;
+  return state === null ? null : <WikiPanel state={state} box={props.box} />;
 }
 
-function WikiPanel(props: { readonly state: WikiState }) {
+function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }) {
   const { stack } = props.state;
   const phone = useForm() === "phone";
-  const { planned } = useStore();
+  const { planned, game } = useStore();
   const planning = stack.at(-1) === PLAN_PAGE;
   const name = planning ? LAYER_WORDS.plan : LAYER_WORDS.title;
   const root = useRef<HTMLDivElement>(null);
@@ -62,7 +68,22 @@ function WikiPanel(props: { readonly state: WikiState }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const tap = phone ? 44 : 32;
+  const Own = game.views.rules;
+  const tap = phone ? 44 : Own === undefined ? 32 : 40;
+  // Under the plan's page the rules stand unseen, so the way back finds what he asked and read there.
+  const read = stack.some((p) => p !== PLAN_PAGE) && (
+    <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={(phone || Own !== undefined) && !planning ? head : null} more={Own !== undefined} /> : game.wiki?.index !== undefined && !panel.lost && stack.at(-1) === null ? <Early Index={game.wiki.index} tap={tap} phone={phone} /> : <Coming lost={panel.lost} tap={tap} />}</div>
+  );
+  if (Own !== undefined)
+    return (
+      <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
+        <div data-wiki-scrim="" aria-hidden="true" onClick={closes(() => wiki.close())} style={{ position: "absolute", inset: 0 }} />
+        <Own box={props.box} title={name} planning={planning} dialog={{ ref: root, tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": name }} back={stack.length > 1 ? () => wiki.back() : null} plan={planned && !planning ? () => wiki.open(PLAN_PAGE) : null} close={closes(() => wiki.close())} ask={setHead}>
+          {planning && <PlanFrame />}
+          {read}
+        </Own>
+      </div>
+    );
   const at: CSSProperties = phone
     ? { position: "absolute", inset: 0, padding: "8px 12px 0" }
     : { position: "absolute", top: 0, right: 0, bottom: 0, width: planning ? "min(1240px, 100%)" : "min(440px, 100%)", padding: 12, borderLeft: "var(--stroke) solid var(--paper)" };
@@ -78,6 +99,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
         aria-label={name}
         className="ink"
         data-sheet={phone ? "" : undefined}
+        data-wiki-from={stack[0] === null ? "index" : "page"}
         style={{ ...at, display: "flex", flexDirection: "column", gap: 8, boxShadow: "-8px 0 24px var(--shadow)", textTransform: "none" }}
       >
         <div className="row" style={{ alignItems: "center", gap: 8, flex: "none", flexWrap: "nowrap" }}>
@@ -100,8 +122,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
           </button>
         </div>
         {planning && <PlanFrame />}
-        {/* Under the plan's page the rules stand unseen, so the way back finds what he asked and read there. */}
-        {stack.some((p) => p !== PLAN_PAGE) && <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={phone && !planning ? head : null} /> : <Coming lost={panel.lost} tap={tap} />}</div>}
+        {read}
       </div>
     </div>
   );
@@ -125,8 +146,17 @@ function PlanFrame() {
   );
 }
 
+/** Where the panel's words stand, under its head. */
+export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
+
+/** The panel's front as the game draws it (game.ts `WikiParts.index`), which waits for nothing of the panel's own. */
+function Early(props: { readonly Index: ComponentType<WikiIndex>; readonly tap: number; readonly phone: boolean }) {
+  useSyncExternalStore(subscribePages, pagesNow, pagesNow);
+  return <div data-wiki-body="" style={bodyStyle(props.phone)}><section data-wiki-page="index"><props.Index stood={stoodNow()} tap={props.tap} /></section></div>;
+}
+
 /** What the panel says until its words are here, and where they will not come. */
-function Coming(props: { readonly lost: boolean; readonly tap: number }) {
+export function Coming(props: { readonly lost: boolean; readonly tap: number }) {
   return (
     <div role="status" style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
       {props.lost ? (

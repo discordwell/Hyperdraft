@@ -12,21 +12,31 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { raise } from "../../../../packages/shell/src/ui/hand/raise.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import type { HandLaid as Laid, Measure } from "../hand/lay.ts";
+import type { HandLaid as Laid, HandRoom, Measure } from "../hand/lay.ts";
 import { HAND_CSS, phoneNeeds, sumOf } from "../hand/Entry.tsx";
 import { OVER_A_FOE } from "../hand/Dragged.tsx";
 import { figuresOf } from "../hand/figures.ts";
-import { CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, SLIP, WORDS_PX, closeName, layEntries, lifted, linesOf, longName, nameAt, slipLies, sumWide, wordsFrom } from "../hand/lay.ts";
-import { measure } from "../hand/measure.ts";
+import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, tooDear, wordsFrom } from "../hand/lay.ts";
 import client from "../index.tsx";
 import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
+import { meansBeside, raisedTo, withComing } from "../hand/raised.ts";
+import letters from "./letters.json" with { type: "json" };
 import { END_COLUMN, HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
+
+/** The letters' own widths at 700, thousandths of an em, as a page measures them (hand/measure.ts), with what the fonts' `size-adjust` adds. */
+const wide = new Map<string, number>();
+const measure: Measure = (text, px, hand) => {
+  const key = hand + text, w = wide.get(key) ?? [...text].reduce((w, c) => w + ((letters[hand] as Readonly<Record<string, number>>)[c] ?? 500), 0) / 1000;
+  wide.set(key, w);
+  return w * px;
+};
 
 /** A fight with these cards in her hand, and so much energy. */
 function holding(ids: readonly string[], energy: number) {
@@ -59,15 +69,18 @@ function pageOf(ids: readonly string[], energy: number, form: Form, size: { read
 }
 
 /** How wide the hand is in a window of 1728 px, and in one of 1280. */
-const DESK = 1000, SMALL = 730, FIVE = ["cut", "plate", "crusher", "claw", "legs"], TEN = ["cut", "plate", "four", "crusher", "over", "tomorrow", "set", "legs", "claw", "bigger"];
+const DESK = 1000, SMALL = 730, HIGH = 274, FIVE = ["cut", "plate", "crusher", "claw", "legs"], TEN = ["cut", "plate", "four", "crusher", "over", "tomorrow", "set", "legs", "claw", "bigger"];
 const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
+
+/** What stands at the foot of a slip: what a press does, or why it cannot be played. */
+const FEET = [undefined, AGAIN, AT_A_FOE, tooDear(2, 0), tooDear(2, 1)], OWN: Readonly<Record<string, string>> = { "Back Half First": "Half your Shell is not enough for 1 Might.", "Have a Stretch": "You have not shed 3 Shell this turn." };
 
 describe("how a hand is written", () => {
   const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() });
-  const words = ALL.flatMap((c) => ["", "+"].map((up) => ({ title: `${c.name}${up}`, text: faceOf(handOf([c.id], 3)[0]!).text })));
+  const words = ALL.flatMap((c) => ["", "+"].map((up) => ((face) => ({ title: `${c.name}${up}`, text: face.text, sum: sumOf(face), why: OWN[c.name] }))(faceOf(handOf([c.id], 3)[0]!))));
   /** Hands of so many, every card in some. */
   const handsOf = (n: number) => words.map((_, k) => Array.from({ length: n }, (_x, i) => words[(k * 7 + i * 5) % words.length]!));
-  const wholeIn = (hand: readonly { readonly title: string; readonly text: string }[], room: number) => layEntries(hand, room, HAND_H, measure);
+  const wholeIn = (hand: Parameters<typeof layEntries>[0], room: number) => layEntries(hand, { w: room, h: HAND_H, high: HIGH }, measure);
   it("has a miniature over all its words while they leave it room, and then the picture gives way", () => {
     const [few, more] = [8, 30].map((n) => wholeIn(Array.from({ length: 5 }, () => says(n)), DESK)) as [Laid, Laid];
     expect([few.whole, few.at[0]!.as.form]).toEqual([true, "long"]);
@@ -81,20 +94,36 @@ describe("how a hand is written", () => {
     for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThanOrEqual(n / 2);
   });
   // A lifted card is wider than its place, and lay over its neighbours' names (the owner, 2026-12-23, of a hand of nine).
-  // One in 25 of the fullest hands in a small window lacks some of it: no name is broken for that, and no letter made smaller still.
-  it.each([DESK, 797, SMALL].flatMap((room) => [5, 7, 8, 9, 10].map((n) => [n, room, (n === 10 && room < DESK) || (n === 9 && room === SMALL) ? 20 : 0] as const)).filter(([n, room]) => n < 10 || room > SMALL))("of %i cards on %i px has room for the neighbours of any of them to stand clear of its slip, but for %i px", (n, room, lack) => {
+  // They go aside for it (packages/shell/src/ui/hand/raise.ts), and there is room for that.
+  it.each([DESK, 797, SMALL].flatMap((room) => [1, 2, 5, 7, 8, 9, 10].map((n) => [n, room] as const)))("of %i cards on %i px, any one is raised as large as it asks, all it says on it, and covers no name", (n, room) => {
     for (const hand of handsOf(n)) {
-      const { at } = wholeIn(hand, room), last = at.at(-1)!.spot;
-      for (const [i, { spot: s, as }] of at.entries()) {
-        const over = (lifted(hand[i]!, { spot: s, as }, true, measure).w - s.w) / 2, before = i === 0 ? 0 : s.x - at[i - 1]!.spot.x - at[i - 1]!.spot.w, after = i === n - 1 ? 0 : at[i + 1]!.spot.x - s.x - s.w;
-        expect(over - before, hand[i]!.title).toBeLessThanOrEqual(at[0]!.spot.x + 8 + lack);
-        // The penwork of the next one stands before it.
-        expect(over - after + (i === n - 1 ? 0 : 9), hand[i]!.title).toBeLessThanOrEqual(room - last.x - last.w + 8 + lack);
+      const { at, tight } = wholeIn(hand, room);
+      for (const [i, own] of at.entries()) for (const lift of [0, 12]) {
+        const { rect: r, by } = raise(at, i, own.lifted!, { left: 0, right: room, tight }, { lift }), { title } = hand[i]!;
+        expect([Math.round(r.w), Math.round(r.h)], title).toEqual([own.lifted!.w, own.lifted!.h]);
+        expect(r.w, title).toBeGreaterThan(own.w);
+        for (const [k, o] of at.entries()) if (k !== i && o.y + (namedTo(o.as) ?? ROWS.top + nameAt(hand[k]!.title, o.w, ROWS.lines, NAME_PX, measure).lines * 16) > r.y && o.y < r.y + r.h) {
+          const x = o.x + by[k]!;
+          expect(x >= r.x + r.w - 0.5 || x + o.w <= r.x + 0.5, `${title} on ${hand[k]!.title}`).toBe(true);
+          expect([x > -0.5, x + o.w < room + 0.5], hand[k]!.title).toEqual([true, true]);
+        }
+        for (const foot of [...FEET, OWN[title.replace("+", "")]]) {
+          const l = slipIn(hand[i]!, r, own.as.form !== "long", foot, measure);
+          expect(slipOf(hand[i]!, r.w, l.px, r.h, foot, measure, l.close).h, `${title}: ${foot}`).toBeLessThanOrEqual(r.h);
+        }
       }
     }
   });
+  // Room was kept beside the entries for a raised one, and ten in a window 1440 px wide fell into two rows of names and slices of pictures (2026-12-23).
+  it("stands in one row with ten cards in a window 1440 px wide, with the sums of a good turn", () => {
+    const hits = (sum: string) => ({ glyph: "hit", text: sum }) as const;
+    for (const ids of [["four", "four", "crusher", "crusher", "after", "plate", "cut", "cut", "better", "eyes"], TEN]) {
+      const hand = handOf(ids, 3).map((h) => faceOf(h)).map((f) => ({ title: f.title, text: f.text, sum: sumOf(f)?.glyph === "hit" ? hits(f.title.startsWith("All Four") ? "4×27" : "54") : sumOf(f) }));
+      expect(wholeIn(hand, 797).at.map(({ y, as }) => [y, as.form])).toEqual(hand.map(() => [0, "close"]));
+    }
+  });
   it("leaves out the longest first", () => {
-    const at = wholeIn([says(8), says(90), says(8), says(8), says(8), says(8), says(8), says(8), says(8)], DESK).at;
+    const at = wholeIn(Array.from({ length: 10 }, (_, i) => says(i === 1 ? 50 : 6)), 797).at;
     const whole = at.map(({ as }) => as.form === "close" && as.whole);
     expect([whole[1], whole.filter(Boolean).length > 4]).toEqual([false, true]);
   });
@@ -119,7 +148,7 @@ describe("how a hand is written", () => {
   });
   // "Crush-er", "No-body" (a reader, 2026-12-23): with ten in a small window a name's letters go down a step before that, and no further.
   it("writes a long name a step smaller where a hand of ten has no other room for it, and never breaks it", () => {
-    const names = (room: number) => new Set(handsOf(10).flatMap((hand) => wholeIn(hand, room).at.flatMap(({ spot, as }, i) => (as.form === "close" ? [closeName(hand[i]!.title, spot.w, as.head, measure).px] : []))));
+    const names = (room: number) => new Set(handsOf(10).flatMap((hand) => wholeIn(hand, room).at.flatMap(({ as, ...spot }, i) => (as.form === "close" ? [closeName(hand[i]!.title, spot.w, as.head, measure).px] : []))));
     expect(names(DESK)).not.toContain(NAME_SMALL);
     expect(Math.min(...names(797))).toBe(NAME_SMALL);
     expect(NAME_SMALL).toBeGreaterThanOrEqual(15);
@@ -127,12 +156,12 @@ describe("how a hand is written", () => {
   it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name and every word in its own place", (n, room) => {
     for (const hand of handsOf(n)) {
       const { at } = wholeIn(hand, room);
-      for (const [i, { spot: s, as }] of at.entries()) {
+      for (const [i, { as, ...s }] of at.entries()) {
         const { title, text } = hand[i]!;
         expect(s.x).toBeGreaterThanOrEqual(0);
         expect(s.x + s.w).toBeLessThanOrEqual(room);
         expect(s.y + s.h).toBeLessThanOrEqual(HAND_H);
-        for (const { spot: o } of at.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
+        for (const o of at.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
         if (as.form === "long") expect(longName(title, s.w, measure).lines, title).toBeLessThanOrEqual(2);
         else if (as.form === "close") expect(closeName(title, s.w, as.head, measure).lines, title).toBeLessThanOrEqual(as.head.lines);
         // Under the initial, 38 px, where the sum is beside it.
@@ -169,25 +198,40 @@ describe.each([["844 by 390", 552, 101], ["740 by 360", 448, 94]] as const)("a p
   });
 });
 
-const NARROW: Parameters<typeof lifted>[1] = { spot: { x: 0, y: 0, w: 60, h: HAND_H, narrow: true, inSight: 60 }, as: { form: "close", px: 16, head: { beside: false, lines: 3 }, whole: false } };
-// The slip of the card pointed at lay over the health it is weighed against (2026-12-23).
-describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h) => {
+describe.each([[1366, 768], [1440, 810], [1728, 934]])("a card raised at %i px", (w, h) => {
   const at = boxFor({ w, h }, "desk", client.fillsWindow);
   if (!at.ok) throw new Error("no box");
-  const words = ALL.map((c) => ({ title: `${c.name}+`, text: faceOf(handOf([c.id], 5)[0]!).text }));
-  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"], ["of a close entry", SLIP.close, "Press a foe"]] as const)("%s, lies on nobody's plate and on nothing beside the hand, whole on the page and its words with it", (_, as, foot) => {
+  // The slip of the card pointed at lay over the health it is weighed against (2026-12-23).
+  it("taken up too stands under everybody's health", () => {
     for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) {
-      const enc = fightOf(caseId), l = layoutOf(at.box, enc, enc.enemies);
-      const plates = l.figures.map((f) => f.plate);
-      for (const c of words) for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) {
-        const { laid, rect: r } = slipLies(c, "w" in as ? as.w : lifted(c, NARROW, true, measure).w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, plates }, measure);
-        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(p.y + p.h);
-        // Beside the hand stand her Shell and the moult, and Undo.
-        expect(r.x).toBeGreaterThanOrEqual(l.hand.x - 10);
-        expect(r.x + r.w).toBeLessThanOrEqual(l.hand.x + l.hand.w + 10);
-        expect(r.y + laid.h).toBeLessThanOrEqual(l.window.y + l.window.h);
-      }
+      const enc = fightOf(caseId), l = layoutOf(at.box, enc, enc.enemies), high = raisedTo(l);
+      expect(high).toBe(HIGH);
+      for (const f of l.figures) expect(l.hand.y + l.hand.h - 12 - high).toBeGreaterThan(f.plate.y + f.plate.h);
     }
+  });
+  // What Might is, of the card furthest right, stood half a screen to the left of it, over her feet (a player, 2026-12-23).
+  it("has what its words mean beside it, under the names of the others and on the hand's own ground", () => {
+    const enc = fightOf("a1_tempers"), { hand } = layoutOf(at.box, enc, enc.enemies);
+    const said = ["Might Every hit deals that much more, for the rest of the fight.", "Shell What is left of your Shell stays on from turn to turn. A shell holds 30 at first; what goes over is lost."];
+    for (const under of w < 1440 ? [44] : [44, 66, 88]) for (let x = hand.x; x + 160 <= hand.x + hand.w; x += 20) {
+      const by = { x, y: hand.y - 19, w: 160, h: HIGH }, means = meansBeside(by, hand, under, said, measure)!;
+      expect([means.x - by.x - by.w, by.x - means.x - means.w].filter((d) => d > 0 && d < 20)).toHaveLength(1);
+      expect([means.x >= hand.x, means.x + means.w <= hand.x + hand.w, means.foot]).toEqual([true, true, hand.y + hand.h]);
+      const lines = said.reduce((n, x) => n + linesOf(x, 16, means.w - 28, "book", measure), 0);
+      expect(lines * 20).toBeLessThan(hand.h - under);
+    }
+  });
+});
+
+describe("a hand that is being dealt", () => {
+  const of = (...uids: number[]) => uids.map((uid) => ({ uid }));
+  it("has the places of the cards to come from the first card on", () => {
+    expect(withComing(of(), of(1, 2, 3))).toEqual(of(1, 2, 3));
+    expect(withComing(of(1, 2), of(1, 2, 3))).toEqual(of(1, 2, 3));
+  });
+  it("and one that is put away or played from stays as it is", () => {
+    expect(withComing(of(1, 2, 3), of(4, 5, 6, 7))).toEqual(of(1, 2, 3));
+    expect(withComing(of(1, 2, 3), of(1, 3))).toEqual(of(1, 2, 3));
   });
 });
 
@@ -227,10 +271,12 @@ describe("what an entry says that has no room for its words", () => {
     expect(["cut", "crusher", "plate", "four"].map((id) => sumOf(faceOf(handOf([id], 3)[0]!))?.text)).toEqual(["6", "14", "7", "4×1"]);
     expect(sumOf(faceOf(handOf(["bigger"], 3)[0]!))).toBeUndefined();
     expect([["eyes", 0, "gain 12 Shell straight after."], ["plate", 1, "Gain 7 Shell, twice if you are Soft."]].map(([id, tier, words]) => figuresOf(id as string, tier as number, words as string)[0]?.text)).toEqual(["12", "7"]);
+    // What Loy offers for her Shell is energy, and one of it (mechanics/beasts/loy.ts).
+    expect(figuresOf("offer", 0, "Loy takes 8 Shell off you. Gain 1 energy.")).toEqual([{ glyph: "energy", text: "1" }]);
   });
   it("has room for that beside its cost", () => {
     const hand = handOf(TEN, 3).map(faceOf).map((f) => ({ title: f.title, text: f.text, sum: sumOf(f) }));
-    for (const [i, { spot, as }] of layEntries(hand, 797, HAND_H, measure).at.entries()) if (as.form === "close" && !as.whole && hand[i]!.sum !== undefined) expect(CLOSE_SUM.x + sumWide(hand[i]!.sum!, CLOSE_SUM.px, true, measure), hand[i]!.title).toBeLessThanOrEqual(spot.w);
+    for (const [i, { as, ...spot }] of layEntries(hand, { w: 797, h: HAND_H, high: HIGH }, measure).at.entries()) if (as.form === "close" && !as.whole && hand[i]!.sum !== undefined) expect(CLOSE_SUM.x + sumWide(hand[i]!.sum!, CLOSE_SUM.px, true, measure), hand[i]!.title).toBeLessThanOrEqual(spot.w);
   });
   const BLOWS = new Set(["damage", "mech:pierce", "mech:pierceAll", "mech:topple"]);
   it.each(ALL.map((c) => [c.name, c] as const))("%s: what it does first, never what that is measured by", (_, c) => {

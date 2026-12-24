@@ -21,7 +21,7 @@ export const glowCards: CardDef[] = [
     "Gain $0. Put a Shadow on top of your draw pile.", { burns: true, stays: (up) => up === 1 }),
   habit("pilotlight", "Pilot Light", "common", 1, () => [block(7)], (up) => [on("catch", [sweep(up ? scale(heat, 6) : 6)])],
     "Gain $0. Each time you come to 1 energy, deal $t0.0."),
-  card("cover", "Cover the Lamp", "common", 1, (up) => [block(11), does("cover", 1 + up)],
+  card("cover", "Shelter the Lamp", "common", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
     "Gain $0. However you win this fight, your lantern gains a light."], { burns: true, light: true }),
   card("match", "Strike a Match", "common", 0, (up) => [either(dark, up ? [grit(6), oil(1)] : [grit(6)], [grit(2)])],

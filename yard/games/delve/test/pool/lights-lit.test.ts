@@ -56,11 +56,12 @@ describe("LN442: Light the Room is a light that stays lit beside the course for 
   });
 
   it("fault 1: it lifts every card laid at every Work after the one it is set in, not once", () => {
-    // Work 1 sets it and two Lampstones: three lights lit. Works 2 and 3 lay a stone Pick each: rise(3 - 2) = a tier each time.
+    // Work 1 sets it and two Lampstones: three lights lit. Works 2 and 3 lay a stone Pick each: rise(3 - 2) = a tier each time,
+    // and one more on the first block, whose card is the next one to it (2026-12-24).
     const first = workOnce([lay(1, "lightroom", 0), lay(2, "lamp", 2), lay(5, "lamp", 3)], { place: "hall", course: hall([]), foes: [{ hp: 99999 }] });
     const second = workOnce([lay(3, "pick", 0)], { place: "hall", course: { ...first.c, built: first.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
     const third = workOnce([lay(4, "pick", 2)], { place: "hall", course: { ...second.c, built: second.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
-    expect([hitsBy(second.f.calls, 3), hitsBy(third.f.calls, 4)]).toEqual([[at(2)], [at(2)]]);
+    expect([hitsBy(second.f.calls, 3), hitsBy(third.f.calls, 4)]).toEqual([[at(3)], [at(2)]]);
   });
 
   // 2026-12-23, as asked for plain words: that it leaves its block is seen, and the rule names it.

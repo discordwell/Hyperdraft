@@ -69,6 +69,19 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   expect(wrong).toEqual([]);
 });
 
+// 2026-12-24, as asked: "The blast is the loudest of the fight".
+it("hears the Gas Toad's blast over every blow of its fight and every block of hers, and its breath under the blow it is", async () => {
+  const at: Heard = { event: null, foe: () => "delve_toad", lands: "edge", after: 0, run: null, walled: false, off: false };
+  const blow = (who: "hero" | "foe:1", amount: number) => heard([{ beat: "hit", who, amount, blocked: false, by: "heavy" }], at);
+  const mech = (ev: string, about: object = {}) => ({ e: "mech", by: COURSE, ev, n: 1, about }) as unknown as DelveEvent;
+  const does = (kind: string) => heard([], { ...at, event: mech("sign", { own: { foe: 1, kind, on: { foe: 1 } } }) });
+  const sounds = { blast: does("sparks"), itself: does("blows"), spreads: does("spreads"), burns: does("burns"), breath: heard([{ beat: "attack", who: "foe:1", at: ["hero"], hits: 1, swing: "blow", weight: "heavy" }], { ...at, breathes: true }) };
+  const loud = await moments(AUDIO, { ...sounds, "his of 60": blow("hero", 60), "hers of 100": blow("foe:1", 100), "his of 16": blow("hero", 16), "last of 8": heard([], { ...at, event: mech("fired"), run: { step: 7, last: true } }) }, PLAYED.settings);
+  for (const blast of [loud.blast, loud.itself]) for (const other of [loud["his of 60"], loud["hers of 100"], loud["last of 8"], loud.breath]) expect(blast - other).toBeGreaterThan(2);
+  expect(loud["his of 16"] - loud.breath).toBeGreaterThan(1);
+  for (const small of [loud.spreads, loud.burns]) expect(loud.breath - small).toBeGreaterThan(3);
+});
+
 // 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a
 // second it falls in, the first knock and the ones after it, and if that needs the bed to step back for a moment, let it".
 it("lets the knock on the title be heard: 6 dB over the music it falls on, which steps back under it and comes again", async () => {

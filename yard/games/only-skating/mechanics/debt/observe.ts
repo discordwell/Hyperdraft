@@ -47,10 +47,10 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLanded(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a.ways] as const));
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLanded(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
-    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id) ?? [] })),
+    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),
     letGo: s.letGo.length,
     seen: [...s.seen],
     waits: es.enc.enemies.flatMap((e) => {

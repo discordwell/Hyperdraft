@@ -1,18 +1,7 @@
 // The case's goals (core Rules.goals), which every game on the chassis uses, and the case track's spend, the first
 // game's defining module (module.ts).
 
-import type { CaseGoals } from "@yard/core";
-import { initCase } from "./progress.ts";
-import { settle } from "./steps.ts";
-import { describeGoal, describeStep } from "./text.ts";
-
-export const caseGoals: CaseGoals = {
-  init: initCase,
-  settle,
-  describeStep,
-  describeGoal,
-};
-
+export { caseGoals } from "./goals.ts";
 export { caseOps } from "./ops/index.ts";
 export * from "./buy.ts";
 export * from "./module.ts";

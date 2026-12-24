@@ -1,13 +1,13 @@
 // The page of a game as its files stand, for `pnpm yard play --live`: Vite's dev server on the shell's own config, so a
 // saved file is in the browser within a second or two. Beside the page it answers what a build puts there: the run log's
-// address (tools/play-server/handler.ts) and the wiki's words (`wiki/ask.json`, made again after a change). The page
-// gets one script more, src/app/live.ts, which takes an open run over a reload, and says over the page what the compiler
-// says of the files: a browser runs a file with a type error in it, and Vite is silent about it.
+// address (tools/play-server/handler.ts) and the wiki's files (`wiki/ask.json`, `wiki/entries.json`, made again after a
+// change). The page gets one script more, src/app/live.ts, which takes an open run over a reload, and says over the page
+// what the compiler says of the files: a browser runs a file with a type error in it, and Vite is silent about it.
 //
 //   node packages/shell/bin/live.ts --game <id> [--port 4840] [--host 127.0.0.1] [--logs DIR]     from yard/
 
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
@@ -29,12 +29,18 @@ if (o.game === undefined) throw new Error("live.ts: --game <id> names the game")
 const id = o.game;
 const folder = join(YARD, "games", id);
 
-/** The wiki's words, made by a process of their own: this one would hold the pack it first read. */
-async function askFile(): Promise<string> {
+/** The wiki's files, and what makes each and where it puts it. */
+const WIKI_FILES: Readonly<Record<string, readonly [bin: string, at: string]>> = { ask: ["packages/wiki/bin/ask.ts", "wiki/ask.json"], entries: ["packages/wiki/bin/entries.ts", "entries.json"] };
+
+/** One of the wiki's files, made by a process of its own: this one would hold the pack it first read. */
+async function wikiFile(name: string): Promise<string> {
+  const [bin, at] = WIKI_FILES[name]!;
+  // As the build (packages/wiki/bin/entries.ts `entriesText`): a game has the second once it says its own part of it.
+  if (name === "entries" && !existsSync(join(folder, "wiki/entries.ts"))) throw new Error(`${id} has no wiki/entries.ts`);
   const dir = tempDir("yard-live");
   try {
-    await promisify(execFile)(process.execPath, ["packages/wiki/bin/ask.ts", "--game", id, "--out", dir], { cwd: YARD });
-    return readFileSync(join(dir, "wiki/ask.json"), "utf8");
+    await promisify(execFile)(process.execPath, [bin, "--game", id, "--out", dir], { cwd: YARD });
+    return readFileSync(join(dir, at), "utf8");
   } finally {
     removeDir(dir);
   }
@@ -75,13 +81,15 @@ function live(): Plugin {
     },
     configureServer(server: ViteDevServer) {
       const runlog = runlogHandler(o.logs);
-      let ask: Promise<string> | null = null;
+      const made = new Map<string, Promise<string>>();
       server.middlewares.use((req, res, next) => {
         void (async () => {
           if (await runlog(req, res)) return;
-          if (!/^\/wiki\/ask\.json(\?|$)/.test(req.url ?? "")) return next();
-          const words = await (ask ??= askFile()).catch(() => null);
-          if (words === null) ask = null;
+          const name = (req.url ?? "").match(/^\/wiki\/(ask|entries)\.json(\?|$)/)?.[1];
+          if (name === undefined) return next();
+          if (!made.has(name)) made.set(name, wikiFile(name));
+          const words = await made.get(name)!.catch(() => null);
+          if (words === null) made.delete(name);
           res.writeHead(words === null ? 404 : 200, { "content-type": "application/json" }).end(words ?? "");
         })().catch(next);
       });
@@ -90,7 +98,7 @@ function live(): Plugin {
       const types = typesAfterSaves(server);
       types();
       server.watcher.on("change", (file) => {
-        ask = null;
+        made.clear();
         if (/\.tsx?$/.test(file)) types();
         if (!file.startsWith(`${folder}/`)) return;
         if (basename(file) === "game.json") void server.restart();

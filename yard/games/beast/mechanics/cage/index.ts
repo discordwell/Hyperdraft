@@ -26,7 +26,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -199,7 +199,7 @@ function openingBlock(es: EncSim, on: boolean): void {
 function spentForNothing(es: EncSim, s: CageState, face: CardFace): boolean {
   if (!face.keywords.includes("exhaust")) return false;
   if (!face.effect.every((o) => o.op === "mech" && o.id === CAGE && o.target === undefined)) return false;
-  const copy = structuredClone(s);
+  const copy = copyState(s);
   const dry = dryPort(es);
   const ctx = ruleCtx(es);
   for (const o of cageOps(face.effect)) applyCardEv(copy, dry.port, o.ev as CageCardEv, o.n, null, ctx);
@@ -218,8 +218,10 @@ function nothingWhy(face: CardFace): string {
 
 /** Why a pool word of this face is refused by its family now (Force It Shut on an empty cage, or at a price that would end the run), or null. */
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
+  const port = cagePort(es, null);
+  const ctx = ruleCtx(es);
   for (const { ev, n } of cageOps(face.effect)) {
-    const why = poolRefusal(ev, { s, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
+    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0 });
     if (why !== null) return why;
   }
   return null;

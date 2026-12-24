@@ -4,7 +4,8 @@
 // One measure for the stage that draws it and the page that stands its numbers on it. Pure.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { lineW } from "../frame.ts";
+import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
+import { lineW, cornerRoom } from "../frame.ts";
 
 export type Pt = { readonly x: number; readonly y: number };
 export const TAU = Math.PI * 2;
@@ -30,6 +31,8 @@ export type Measure = {
   readonly marenBar: Pt;
   readonly hunter: Pt;
   readonly hunterBar: Pt;
+  /** By how much he and his life lie lower than the water alone would have them, for the run's signs over him. */
+  readonly low: number;
   readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
   readonly food: Pt;
   readonly bed: { readonly t: number; readonly l: number; readonly r: number };
@@ -48,7 +51,16 @@ export type Measure = {
   readonly y: (v: number) => number;
 };
 
-export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure {
+/**
+ * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
+ * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them,
+ * but not the head of a boss who holds it up: no sign lies over a face.
+ */
+const HALF = { desk: { hunter: 106, boss: 150, upright: 150 }, phone: { hunter: 88, boss: 100, upright: 146 } } as const;
+export type Tall = keyof (typeof HALF)["desk"];
+
+/** `tall`: how high whoever hunts here stands (size.ts `tallOf`): he and his life lie lower for it. */
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = "hunter"): Measure {
   const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
   const W = stage.w / k;
   const H = stage.h / k;
@@ -59,7 +71,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: y(158) };
+  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][tall]) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
@@ -69,7 +81,8 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     maren: { x: wide + 134, y: y(396) },
     marenBar: { x: wide + 8 + life, y: y(534) },
     hunter,
-    hunterBar: { x: W - 200, y: y(292) },
+    hunterBar: { x: W - 200, y: y(292) + hunter.y - y(158) },
+    low: hunter.y - y(158),
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
     food: { x: Math.max(614, wide + (phone ? 390 : 408)), y: y(650) - (phone ? 14 : 0) },
     bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
@@ -89,6 +102,12 @@ const NARROW = { under: 1280, letter: 13 } as const;
 /** A size for words and numbers: `u` units, but never under `px` design pixels on a phone nor `DESK_LETTER` on a desk. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, m.phone ? px : Math.max(px, m.W * m.k < NARROW.under ? NARROW.letter : DESK_LETTER));
 
+/** The height of a creature's numbers, in the stage's units. */
+export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
+
+/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
+export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
+
 /** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
 
@@ -103,14 +122,14 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
-/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
+/** The row of its hunt's turns: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
 export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
   const size = letter(m, 16, 11.5);
   const wide = size * 11.7;
   const high = size * 1.6 + 3;
   const y = m.hunterBar.y * m.k;
   if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
-  const b = top ? 3 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
+  const b = top ? cornerRoom(true).foot + 2 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
   return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
 }
 

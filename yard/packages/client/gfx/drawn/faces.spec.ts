@@ -7,7 +7,8 @@
 // sizes and the inspect panel's 1.6 times, and each name, text and "+" must sit
 // whole on its face, a Paired card's text clear of its PAIRED tab. Regression (the
 // doubled pool's review, 2026-12-20): the gallery drew no upgraded face, and at
-// 120 by 180 Hothead+ and Ricochet+ were cut, and Paired thirteen more.
+// 120 by 180 Hothead+ and Ricochet+ were cut, and Paired thirteen more. A hand is drawn as narrow as words still
+// stand whole on its cards, and a fuller one without them (Card.tsx `wordsStand`).
 
 import { expect, test } from "@playwright/test";
 import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
@@ -20,8 +21,10 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
   await page.evaluate(() =>
     (window as unknown as { __yard: { gallery(s: readonly { w: number; h: number }[]): Promise<void> } }).__yard.gallery([
       { w: 152, h: 212 },
-      { w: 120, h: 180 },
+      { w: 118, h: 180 },
       { w: 243, h: 339 },
+      { w: 108, h: 212 },
+      { w: 71, h: 188 },
     ]),
   );
   const report = await page.evaluate(() => {
@@ -33,11 +36,11 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
       const paired = c.dataset["galleryPaired"] === "true";
       const id = `${size} ${c.dataset["galleryCard"]}${paired ? " (Paired)" : ""}`;
       const name = c.querySelector<HTMLElement>("[data-card-name]")!;
-      const text = c.querySelector<HTMLElement>(".enc-text")!;
+      const text = c.querySelector<HTMLElement>(".enc-text");
       if (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1) cut.push(`${id}: name`);
-      if (text.scrollHeight > text.clientHeight + 1) cut.push(`${id}: text`);
+      if (text !== null && text.scrollHeight > text.clientHeight + 1) cut.push(`${id}: text`);
       const tab = paired ? c.querySelector("[data-paired-tab]")?.getBoundingClientRect() : undefined;
-      if (tab !== undefined) {
+      if (tab !== undefined && text !== null) {
         const range = document.createRange();
         range.selectNodeContents(text);
         if ([...range.getClientRects()].some((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom)) cut.push(`${id}: text under the PAIRED tab`);
@@ -49,7 +52,7 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
         if (p === undefined || p.width < 2 || p.right > box.right - 3) cut.push(`${id}: +`);
       }
       // Nothing under 11 px (SPEC §15, every shot).
-      for (const el of [name, text]) if (Number.parseFloat(getComputedStyle(el).fontSize) < 11) cut.push(`${id}: under 11 px`);
+      for (const el of [name, text]) if (el !== null && Number.parseFloat(getComputedStyle(el).fontSize) < 11) cut.push(`${id}: under 11 px`);
     }
     return { faces, cut };
   });

@@ -74,6 +74,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const max = obs.run.maxHp;
   // What is coming is not drawn over what is happening.
   const loss = snap.busy ? 0 : (heart?.loss ?? 0);
+  // While the turn he ended plays itself out the tag would say the one after it: it is behind the bar till the new hand lies.
+  const away = snap.acting?.t === "endTurn";
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
   const d = drunkChip(drinking, pv.drunk);
@@ -124,7 +126,11 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u, minHeight: 30 * u }}>
         <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then}`}`} />
-        {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
+        {heart !== null && (
+          <span className="enc-heart" data-away={away ? "true" : undefined} aria-hidden={away ? "true" : undefined}>
+            <Tag heart={heart} u={u} reduced={props.reduced} />
+          </span>
+        )}
       </span>
       <StatusRow statuses={pv.statuses} u={u} room={Math.max(p.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - p.x) - slip} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
       </span>

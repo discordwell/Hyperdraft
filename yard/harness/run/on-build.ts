@@ -302,9 +302,11 @@ export function copyBuild(o: Pick<OnBuildOptions, "repo" | "commit" | "yard" | "
   const bytes = copyBytes(o.repo, o.commit);
   const base = o.scratch ?? tmpdir();
   mkdirSync(base, { recursive: true });
+  // An older build's tools compare the path they were called by with their own real one: through a link they do nothing.
+  const under = realpathSync(base);
   const fit = fits(o.volume ?? realVolume(base), bytes, `a scratch copy of ${o.commit}`, o.floor ?? floorBytes());
   if (!fit.ok) return { why: `not read on its build: ${fit.lines.join("; ")}` };
-  const root = tempDir(`yard-build-${o.commit.slice(0, 12)}-`, { under: base });
+  const root = tempDir(`yard-build-${o.commit.slice(0, 12)}-`, { under });
   const remove = () => removeDir(root);
   fetchMissing(o.repo, o.commit);
   const why = unpack(o.repo, o.commit, root, ["yard", ...LEFT_OUT.map((p) => `:(exclude)${p}`)]);
