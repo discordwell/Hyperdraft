@@ -10,8 +10,10 @@ import { Piece, chalk, gloss, pool, sides } from './kit.ts';
 
 /** Where it stands and how big it is as he lets it go (hero.ts `hold`), in his heights: its middle over the floor and before the thing, and its width; and beside the thing's middle, in the thing's own. */
 const STANDS = { up: .145, ahead: .4, wide: .372, beside: .5 } as const;
-/** When his own goes out of his act's picture (hero.ts), and this one is in its place, in ms after it was told: before the blow that puts it down. */
-const SWAPS = { from: 470, to: 600 } as const;
+/** When his own goes out of his act's picture (hero.ts `hold`), and this one is in its place, 0 to 1 of that act, which is longer with one card than with another; and how fast one comes that no act of his brings, in ms. */
+const SWAPS = { from: .81, to: .91, alone: 130 } as const;
+/** His act with it, as a card's pose names it. */
+export const GIVES = 'beast_prize';
 /** When its lid is off, and when it is put away, in ms of the thing's look into it. */
 const LID = { from: 60, to: 230, away: 660 } as const;
 /** Half the box, its own units to its width, and how high its lid begins. */
@@ -42,15 +44,15 @@ function build() {
 
 const wears = (key: string): boolean => unstanced(key).slice(1).flat().includes('prized');
 
-/** A figure with the prize it holds at its feet while its key has it `prized`; `tall`: how tall he is drawn, in the stage's measure. */
-export function withPrize(key: string, made: Figure, tall: () => number): Figure {
+/** A figure with the prize it holds at its feet while its key has it `prized`; `tall`: how tall he is drawn, in the stage's measure; `gives`: how far he is through his act with it, 0 to 1, or null. */
+export function withPrize(key: string, made: Figure, tall: () => number, gives: () => number | null): Figure {
   const { root } = made, put = new THREE.Matrix4(), undo = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), tilt = new THREE.Euler();
   let box: ReturnType<typeof build> | null = null, holds = wears(key), looked = false;
   // One it holds as it is first drawn has stood there all along.
   let since: number | null = holds ? Number.NEGATIVE_INFINITY : null;
   const stand = (time: number, look: number | null): void => {
     const own = root.parent?.parent?.getWorldScale(size).y ?? 1, his = tall() / (own || 1), t = time === 0 ? Infinity : (time - (since ??= time)) * 1000;
-    const there = ease(t, SWAPS.from, SWAPS.to) * (look === null ? 1 : 1 - ease(look, LID.away, PEEKS_MS)), wide = STANDS.wide * his * there;
+    const far = gives(), there = (far === null ? ease(t, 0, SWAPS.alone) : ease(far, SWAPS.from, SWAPS.to)) * (look === null ? 1 : 1 - ease(look, LID.away, PEEKS_MS)), wide = STANDS.wide * his * there;
     if (box === null) root.add((box = build()).root);
     box.root.visible = there > .001 && !(looked && look === null);
     if (!box.root.visible) return;

@@ -29,6 +29,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast, type Figure } from "../skin/cast.ts";
+import { GIVES } from "../skin/prize-box.ts";
 import { inFight, type CagedScene } from "../skin/theatre.tsx";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
@@ -208,9 +209,22 @@ describe("how a thing stands while its rule holds it so", () => {
     const { root, animate, becomes } = inFight("enemy/beast_scp_2006+boos") as Figure, box = () => root.getObjectByName("prize")?.visible;
     animate(20, 0, 0);
     becomes?.("enemy/beast_scp_2006+boos+prized");
-    const seen = [29.4, 29.5, 30.2].map((time) => (animate(time, 0, 0), box()));
+    const seen = [29.4, 29.6, 30.2].map((time) => (animate(time, 0, 0), box()));
     becomes?.("enemy/beast_scp_2006+prized");
-    expect([...seen, ...[23.8, 23.9].map((time) => (animate(time, 0, 0), box()))]).toEqual([false, false, true, true, true]);
+    expect([...seen, ...[23.8, 23.9].map((time) => (animate(time, 0, 0), box()))]).toEqual([false, true, true, true, true]);
+  });
+
+  // Regression (filmed, 2026-12-24): one card's act is shorter than another's, and between his box and this one there was none.
+  it("has the box at its feet as his own goes out of his hand, however long his act is", () => {
+    const hero = inFight("hero"), { root, animate, becomes } = inFight("enemy/beast_scp_2006") as Figure;
+    animate(20, 0, 0);
+    becomes?.("enemy/beast_scp_2006+prized");
+    const seen = [0.5, 0.8, 0.93, null].map((at, i) => {
+      hero.animate(20 + i, 0, 0, at === null ? null : { name: GIVES, began: 1, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      animate(20 + i, 0, 0);
+      return root.getObjectByName("prize")?.visible;
+    });
+    expect(seen).toEqual([false, false, true, true]);
   });
 
   it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {
@@ -559,6 +573,15 @@ describe("the rules as they are played", () => {
     expect(sends("Shutters Down", "off")).toEqual([1]);
   });
 
+  // 2026-12-24, as asked: O-5's and the Doorman's were every thing's notches.
+  it("have a boss wind up with what it strikes with, and any other thing by the notch", () => {
+    const heard = (key: string, move: string) => cuesOf(foeFight([{ key, move }], ["duck"], { hp: 60 }), "endTurn:press").flatMap((c) => (c.beats as readonly { readonly beat: string; readonly sound?: string; readonly instead?: boolean }[]).flatMap((b) => (b.beat === "sound" && b.instead === true && /winds|stoked/.test(b.sound!) ? [b.sound] : [])));
+    expect(heard("director", "Reach for the Switch")).toEqual(["switch.winds"]);
+    expect(heard("gate_two", "All Doors Open")).toEqual(["gate.winds"]);
+    expect(heard("gate_fire", "Stoke the Fire")).toEqual(["fire.stoked"]);
+    expect(heard("guard", "Shake Out the Net")).toEqual([]);
+  });
+
   // Regression (filmed, 2026-12-24): the box was gone as it touched the floor, and the turn it cost went by with nothing seen or heard.
   it("have what holds a prize look into the box in the turn it loses, that turn a frame longer and no more, and what is in the cage not", () => {
     const turn = (g: FoeFight, level: MotionLevel = "light") => {
@@ -576,6 +599,9 @@ describe("the rules as they are played", () => {
     const [boo, sheet] = ["Say Boo", "Drop the Sheet"].map((move) => foeFight([{ key: "scp_2006", move }], ["duck"])) as [FoeFight, FoeFight], it = thingFigure(sheet.things[0]!);
     const blow = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (number | string | null)[] => (b.beat === "attack" && b.who === it ? [b.raises ?? null] : b.beat === "pose" && b.who === it ? [b.pose] : [])));
     expect([blow(boo), blow(sheet), blow(sheet, "off")]).toEqual([[null], [BARES, BARES_FOR], [null]]);
+    // And is heard to let it go: that was half a second of nothing.
+    const flaps = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).some((c) => c.beats.some((b) => b.beat === "sound" && b.sound === "sheet.off"));
+    expect([flaps(boo), flaps(sheet), flaps(sheet, "off")]).toEqual([false, true, false]);
     // Its blow is halfway through its act, and no sooner than this; between its body's two shares of it (skin/scp_2006.ts) there is the grin and nothing of the leap.
     const act = foeActOf(BARES)!, grins = Array.from({ length: 500 }, (_, t) => act.at(t, { across: -2.6, up: 0, tall: 1 }).attack!).filter((a) => a > 0.3 && a < 0.4).length;
     expect((grins / 500) * (BARES_FOR + ACT_LEAD.boss)).toBeGreaterThan(333);
