@@ -62,6 +62,8 @@ export interface Cast {
   readonly rises?:number;
   /** How far it lies over by that now, 0 to 1, below 0 to the left. */
   lies?():number;
+  /** How far it is down on its own legs by a fall in which they give under it, 0 to 1. */
+  sunk?():number;
   /** What it sees from now on (sight.ts), told before it is drawn. Without it, it looks as it was built to. */
   sees?(at:Sight): void;
   /**
@@ -395,7 +397,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -578,10 +580,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     else mouth.copy(figure.group.position).add({x:-.5*figure.group.scale.x,y:.1*figure.group.scale.y,z:0});
     return [mouth.x,mouth.y];
   }
-  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth. */
+  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth; with neither it comes out of its chest. */
   function handOf(id:string): readonly [x:number,y:number]|null {
-    const end = cast.get(id)?.tip?.(new THREE.Vector3()) ?? null;
-    return end === null ? mouthOf(id) : [end.x,end.y];
+    const figure = cast.get(id), end = figure?.tip?.(new THREE.Vector3()) ?? null;
+    return end !== null ? [end.x,end.y] : figure?.muzzle ? mouthOf(id) : chestOf(id);
   }
   function chestOf(id:string): readonly [x:number,y:number]|null {
     const figure = cast.get(id);

@@ -22,7 +22,7 @@ import { Raise } from "./raise.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
-import { Tail } from "./kerb.tsx";
+import { OnTail, Tail } from "./way-on.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { WHEELS_BROAD, WheelsStands } from "./wheels-stands.tsx";
@@ -103,7 +103,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const wheels = <WheelsStands page="home" tall={her} turned={phone} reaches={phone ? x + her * WHEELS_BROAD.all - left : 0} style={{ position: "absolute", top: soles - her, left: x }} />;
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
-    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it", free: true };
+    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: { word: "Take it" }, free: true };
   };
   return (
     <WithCloser
@@ -223,7 +223,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
     return (
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
         {props.raised !== undefined ? (
-          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} moveOn="relic" style={look}>
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} moveOn="relic" style={look}>
             {hangs}
           </Raise>
         ) : (
@@ -271,7 +271,7 @@ function WayOut(props: { readonly leave: ActionKey | null }) {
   return (
     <Tail>
       <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
-        Walk on
+        <OnTail word="Walk on" />
       </ActionButton>
     </Tail>
   );

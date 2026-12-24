@@ -82,11 +82,15 @@ it("One for the Wall: hangs the best trick she landed with, and she has it back 
 });
 
 it("Two Bidders: the one who steps in takes the Block she has left, and wears it", () => {
-  const s = withBlock(lineFor(unhurt(spotFight("a3-bids")), 9000), 60);
-  expect(does(s)).toEqual(["collect", 60]);
+  const S = lineFor(unhurt(spotFight("a3-bids")), 9000);
+  const s = withBlock(S, 60);
+  // Regression (2026-12-24, played by hand): the button said "takes the 14 Block", and his own hit had used up 4 of it first.
+  const left = 60 - viewOf(s).nextSwing;
+  expect(does(s)).toEqual(["collect", left]);
+  expect(wordsOf(s)).toContain(`takes the ${left} Block you have left`);
   const { enemies } = read(game, clear(s)).enc;
-  expect(enemies).toHaveLength(1);
-  expect(enemies[0]!.block).toBeGreaterThan(0);
+  expect(enemies.map((e) => e.block)).toEqual([left]);
+  expect(does(withBlock(S, 1))).toEqual(["collect", 0]);
 });
 
 it("The Play, Again: a card for each trick of the same kind as the one before it, and none for a line that never repeats", () => {

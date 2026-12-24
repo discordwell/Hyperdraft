@@ -143,7 +143,7 @@ export function bell(p: Object3D) {
   }
 }
 
-export function skull(p: Object3D, lord: boolean) {
+export function skull(p: Object3D) {
   // Hollow temples, bridge, separate jaw and maxilla. Set the eyes back
   // inside the zygomatic arches rather than mounting them on the brow.
   loft(p, P.tomb, [[-3, 4.4, 3, 0, -2], [-1, 6, 5, 0, -1.8], [3, 6.61, 6.42, 0, -.83],
@@ -168,14 +168,6 @@ export function skull(p: Object3D, lord: boolean) {
     }
   }
   plate(p, P.fissure, [[-1.48, -4.93], [0, -.13], [1.48, -4.93], [0, -4.24]], 6.32, .54);
-  if (lord) {
-    ring(p, P.brass, 3, .49, 7.81, 3.46, .52);
-    rod(p, P.ice, [4.6, 1.2, 8.12], [3.76, 2.28, 8.12], .19);
-    for (let i = 0; i<16; i++) {
-      const t = i/15;
-      ring(p, P.brass, 6.33+Math.sin(t*3.14)*2, .12-20*t, 7.6+4*t, .68, .18).rotation.y = i%2 ? .82 : -.15;
-    }
-  }
 }
 
 export function horn(p:Object3D, s:number, body:Paint, ridge:Paint) {
