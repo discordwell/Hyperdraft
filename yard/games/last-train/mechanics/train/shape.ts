@@ -115,6 +115,7 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   activate: { who: who(), times: opt(SOME) },
   swap: { which: oneOf("ends", "sides"), activate: opt(YES), again: opt(YES) },
   destroy: { who: who(), to: opt(oneOf("hand")), then: opt(ACTS) },
+  playLine: { who: oneOf("heard", "gone"), times: opt(SOME) },
   sitOut: { who: who() },
   highball: { per: opt(TALLY), clean: opt(YES) },
   cows: { ...COUNT, who: who("cab") },
@@ -148,8 +149,8 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE,
-  handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, alightTimes: N, burnLate: N, spareFires: N, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
+  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, moves: { activate: opt(YES) },
+  handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
   lastStand: N, restUpgrades: N, pickMore: N,
@@ -210,11 +211,14 @@ function actProblem(a: unknown, w: Where): string | null {
 
 /** Why a well-made act can do nothing where it stands, or would never end; null where it may stand. */
 function misplaced(a: Act, w: Where): string | null {
-  const activates = a.do === "activate" || a.do === "highball" || (a.do === "swap" && a.activate === true);
+  // A Play line can activate carriages, so an answer has a carriage do one only where it may do that itself.
+  const activates = a.do === "activate" || a.do === "highball" || a.do === "playLine" || (a.do === "swap" && a.activate === true);
   // What a carriage or a fitting does as it hears activates nothing (language.ts, a listener): its own hit or Heat would set it off for ever.
   if ((activates || a.do === "couple") && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
   if (a.do === "highball" && w.face === "coupled") return "a highball on a Couple side: a pass starts no pass";
   if (a.do === "swap" && a.which === "sides" && w.face !== "coupled") return "a swap of the sides on a Play side: a card played stands on no carriage";
+  if (a.do === "playLine" && a.who === "heard" && w.under === null) return "a playLine of the carriage it heard, and it hears nothing";
+  if (a.do === "playLine" && a.who === "gone" && !w.taken) return "a playLine of what it destroyed, and it destroys nothing before it";
   if (a.do === "return" && a.who === "heard" && w.under === null) return "a return of what it heard, and it hears nothing";
   if (a.do !== "on" && a.do !== "while") return null;
   if (w.face !== "played" && w.top) return a.till === undefined && a.uses === undefined ? null : `its ${a.do} says how long it lasts, and it lasts as long as it rides the train`;

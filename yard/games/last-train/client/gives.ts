@@ -15,6 +15,7 @@
 import type { CardMark } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { GlyphName } from "./shape.tsx";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import { cardSides } from "./sides.ts";
 
@@ -60,7 +61,9 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
-  { find: /(?:next|first) (?:(two|three) cards|card) you couple/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  { find: /you can move your carriages/i, glyph: "move", text: () => "" },
+  { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
@@ -148,6 +151,22 @@ function givesNow(half: Gives, does: readonly Does[]): Gives {
 export function givesOf(words: string, does?: readonly Does[]): readonly [Gives, Gives] {
   const [play, couple] = givesRead(words);
   return [does === undefined ? play : givesNow(play, does), couple];
+}
+/**
+ * A card's Play line as its carriage does it (mechanics/train/lines-now.ts), in the signs its PLAY has in the hand, with what
+ * it comes to; and what it takes of hers, which no sign of a card in the hand says: that one she need not play.
+ */
+export function lineGives(words: string, line: Pick<LineNow, "does" | "takes" | "times">): readonly Sign[] {
+  const counted = new Map<string, string>(line.does.map((x) => [DOES[x.do], comesTo(x)]));
+  const printed = givesRead(words)[0].signs.flatMap((s): Sign[] => (s.glyph === undefined || counted.has(s.glyph) || s.waits === true || s.glyph === "light" ? [] : [{ ...s, text: `${s.text ?? ""}${line.times > 1 ? `×${line.times}` : ""}` }]));
+  const { money, block, alight } = line.takes;
+  return [
+    ...[...counted].map(([glyph, text]) => ({ glyph: glyph as GlyphName, text })),
+    ...printed,
+    ...(money > 0 ? [{ glyph: "gold", text: `−${money}` } as const] : []),
+    ...(block > 0 ? [{ glyph: "guard", text: `−${block}` } as const] : []),
+    ...(alight > 0 ? [{ glyph: "light", text: String(alight) } as const] : []),
+  ];
 }
 const READ = new Map<string, readonly [Gives, Gives]>();
 function givesRead(words: string): readonly [Gives, Gives] {

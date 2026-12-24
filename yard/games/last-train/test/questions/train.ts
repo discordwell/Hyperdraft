@@ -10,7 +10,7 @@
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, legalActions, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
@@ -24,6 +24,8 @@ import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, runTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import type { Scene } from "../helpers/scene.ts";
+import { bites, scene } from "../helpers/scene.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
@@ -316,7 +318,7 @@ export const PROOFS: Proofs = {
   },
   "carriage-move": {
     says: "yes",
-    shows: "Coupling Rod swaps the carriages on flatcars 1 and 2. Cut Loose then takes the rear one off, and its card is laid again on flatcar 3. Every other card of the pack, played or laid, leaves each carriage that still rides where it was.",
+    shows: "Coupling Rod swaps the carriages on flatcars 1 and 2. Cut Loose then takes the rear one off, and its card is laid again on flatcar 3. Moove Over, played or laid, lists moves to make (play-lines.test.ts makes them). Every other card the game offers leaves each carriage that still rides where it was, and lists none.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Rod", "coupling_rod"), c("Cut", "cut_loose"), ...many("Next", "brace", 8)]),
@@ -333,16 +335,17 @@ export const PROOFS: Proofs = {
     ],
     run: () => {
       const moves: CardKey[] = [];
-      for (const key of Object.keys(KINDS) as CardKey[]) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k].rarity !== "special")) {
         // The Yard Bull's Drag keeps the pass still, and his second move hits Daisy alone.
         const dealt = take(buildExampleState(game, bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Card", key), ...many("Next", "brace", 9)])), "endTurn:1@1,2@2").state;
         const before = fightTrain(dealt).cars;
         const after = [playKey(dealt, 6), "endTurn:6@3"].flatMap((k) => (k === null ? [] : [fightTrain(take(dealt, k).state).cars]));
         expect(after.length, `${key} was played or laid`).toBeGreaterThan(0);
         const at = (cars: typeof before, uid: number): string | undefined => Object.keys(cars).find((f) => cars[f] === uid);
-        if (after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
+        const lets = [playKey(dealt, 6), "endTurn:6@3"].some((k) => k !== null && legalActions(game, take(dealt, k).state).some((l) => l.key.startsWith("mech:train:move:")));
+        if (lets || after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
       }
-      expect(moves.sort()).toEqual(["coupling_rod", "switchback"]);
+      expect(moves.sort()).toEqual(["coupling_rod", "moove_over"]);
     },
   },
   "carriage-draw": {
@@ -378,6 +381,22 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
+  },
+
+  "play-lost": {
+    says: "fact",
+    shows: "With Go Down Swinging coupled, Cut Loose takes a Headbutt off and it deals its Play line's damage. Laid again and taken off again in that turn it deals nothing, and destroyed by a foe as the turn ends it deals the damage once more. A Cinder destroyed deals nothing.",
+    run: () => {
+      const dealt = (s: Scene): number => 200 - s.foes[0]!;
+      const twice = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "headbutt"], energy: 9, foes: [bites(3)] }).play("cut_loose");
+      expect(dealt(twice)).toBe(HEAD_PLAYED);
+      const again = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "brace", "headbutt"], energy: 9, fittings: ["swing_coupling"], foes: [bites(BRACE + 3)] }).play("cut_loose").lay("headbutt", 2).play("cut_loose");
+      const before = dealt(again);
+      expect(before).toBe(HEAD_PLAYED);
+      // It couples again as the turn ends, for its own hit and the 1 of Swing Coupling, and the bite destroys it.
+      expect(dealt(again.lay("headbutt", 2).end()) - before).toBeGreaterThanOrEqual(HEAD + HEAD_PLAYED);
+      expect(dealt(scene({ cars: ["go_down_swinging", "cinder"], foes: [bites(3)] }).end())).toBe(0);
+    },
   },
 
   // ---- laying and coupling ----------------------------------------------------------------------------------------------

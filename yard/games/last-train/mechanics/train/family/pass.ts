@@ -37,7 +37,7 @@ function activate(ctx: TrainCtx, act: ActOf<"activate">, d: Doing): void {
  * This side sets cars off, by their cards: the whole round `times` times, each car asked the chain's rule once, as its
  * first turn comes. Returns the cars it may set off.
  */
-function setOff(ctx: TrainCtx, d: Doing, cars: readonly number[], times: number): number[] {
+export function setOff(ctx: TrainCtx, d: Doing, cars: readonly number[], times: number): number[] {
   if (!mayFire(ctx, d)) return [];
   const mine: number[] = [];
   for (const uid of cars) {
@@ -80,8 +80,14 @@ function swap(ctx: TrainCtx, act: ActOf<"swap">, d: Doing): void {
   if (near !== undefined) fireBy(ctx, d, s.cars[at(near)]!);
 }
 
-/** Two cars change flatcars, told as `swap` (`about` flatcar a, n flatcar b); a boarder and a Hold ride with their car. */
+/** Two cars change flatcars, told as `swap` (`about` flatcar a, n flatcar b). */
 function swapCars(ctx: TrainCtx, a: number, b: number): void {
+  changePlaces(ctx, a, b);
+  ctx.port.emit("swap", b, { flatcar: a });
+}
+
+/** What is on two flatcars changes places, a car with nothing too; a boarder and a Hold ride with their car. */
+export function changePlaces(ctx: TrainCtx, a: number, b: number): void {
   const s = ctx.s;
   for (const rec of [s.cars, s.boarders, s.holds]) {
     const x = rec[at(a)];
@@ -91,7 +97,6 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
     if (x === undefined) delete rec[at(b)];
     else rec[at(b)] = x;
   }
-  ctx.port.emit("swap", b, { flatcar: a });
 }
 
 /** The cards on the carriages a word names now. */
@@ -242,9 +247,10 @@ export const PASS: Family<
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
     swap: { does: swap, says: swapSays, there: swapThere, worth: (a) => (a.activate === true ? ONE_MORE * (a.again === true ? 2 : 1) : 0) },
     highball: {
-      // A card played has it: a pass starts no pass.
+      // A card played has it: a pass starts no pass. A carriage that does its Play line (acts.ts `doesPlayLine`) makes one
+      // only while she still plays cards: it can come in the middle of a pass, as her turn ends, or in the foes' turn.
       does: (ctx, a, d) => {
-        if (d.at.face !== "played") return;
+        if (d.at.face !== "played" || d.chain.how !== "hand" || ctx.s.turn.ending !== null) return;
         const n = a.per === undefined ? 1 : roundsOf(ctx, d, a.per);
         for (let i = 0; i < n && !ctx.port.over(); i++) highball(ctx, a.clean === true);
       },

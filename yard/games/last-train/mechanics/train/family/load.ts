@@ -8,7 +8,7 @@
 
 import type { ActOf, TrainCtx, Who } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
-import type { Doing } from "../acts.ts";
+import type { Doing, Lines } from "../acts.ts";
 import { aboutOf, amount, capped, cowsFor, cowsOf, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
@@ -17,6 +17,7 @@ import type { Family, Part, Place, Saying } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { climb, leave, light, newChain } from "../run.ts";
 import { LASTS, MADE, SIDE, aCarriage, alone, asMuch, carriagesOf, cinders, clause, cows, isCarName, numberWord, reach, times } from "../say.ts";
+import { worksAtNow } from "../side.ts";
 import { tallyRow } from "../table.ts";
 import { carriages, coupledFlatcars, flatcarOf } from "../who.ts";
 import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
@@ -188,14 +189,16 @@ function burnSays(a: ActOf<"burn">, w: Saying): Part {
 
 /** The act `destroy`: the carriages named as the act begins, each wherever it stands when its turn comes. */
 function destroy(ctx: TrainCtx, a: ActOf<"destroy">, d: Doing): void {
-  let gone = 0;
+  const gone: Lines[] = [];
   for (const uid of carriages(ctx, a.who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!)) {
     if (ctx.port.over()) return;
     const f = flatcarOf(ctx, uid);
-    if (f !== null && leave(ctx, f, a.to ?? "discard", d.chain) !== null) gone += 1;
+    const tier = worksAtNow(ctx, uid);
+    if (f !== null && leave(ctx, f, a.to ?? "discard", d.chain) !== null) gone.push({ card: uid, flatcar: f, tier });
   }
-  d.took = gone;
-  if (gone > 0) doAll(ctx, a.then ?? [], d);
+  d.took = gone.length;
+  d.gone = gone;
+  if (gone.length > 0) doAll(ctx, a.then ?? [], d);
 }
 
 const offWords = (a: ActOf<"destroy">, car: string): string => (a.to === "hand" ? `uncouple ${car} to your hand` : `destroy ${car}`);
@@ -511,7 +514,8 @@ export const LOAD: Family<
     },
     // What they add to this carriage's numbers, so a herd that counts everywhere, or twice, counts so here too.
     ownCows: {
-      reads: cowsOf,
+      // Asked for as it is read: this file may be loaded before acts.ts is (table.ts).
+      reads: (ctx, d) => cowsOf(ctx, d),
       each: "cow aboard this carriage",
       many: "cows aboard this carriage",
       asks: (least) => `if ${least === 1 ? "a cow is" : `${numberWord(least)} cows are`} aboard this carriage`,

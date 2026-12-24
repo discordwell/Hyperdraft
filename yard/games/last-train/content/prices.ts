@@ -29,6 +29,8 @@ export const CARD_PRICES: Readonly<Record<CardKey, number>> = {
   slow_roast: 12.2, well_done: 9.7, meltdown: 7.9, friction: 6.9, scrap_heap: 6.9, clinkers_rake: 5.4, blast_pipe: 4.1, shake_the_grate: 3.3,
   asleep_at_the_switch: 2.1, hot_box: 1.9, on_the_fly: 1.8, cow_chips: 1.2, coal_shovel: 1.2, chuck_wagon: 1, branding_iron: -0.3, ticket_punch: -0.6,
   kindling: -1, sleeping_car: -1.9, stokers_pride: -2.5, pressure_cooker: -3.3,
+  // New on 24 December 2026 and not read yet: a middling card's.
+  milk_it: 3, moove_over: 3, go_down_swinging: 3,
 };
 /** Each copy after the first, on top of its price. */
 export const AGAIN = 0;

@@ -85,7 +85,7 @@ export function LumpGhost(props: { readonly size: number }) {
 }
 
 /** Each foe the lump can be thrown at, marked: while it is up, a press on one throws it. */
-export function LumpPlaces(props: { readonly lump: LumpHeld; readonly dragged: string | null | undefined; readonly mark: (place: string, lit: boolean) => ReactNode; readonly onAt: (over: string | null) => void }) {
+export function LumpPlaces(props: { readonly lump: LumpHeld; readonly dragged: string | null | undefined; readonly mark: (place: string, lit: boolean, over: boolean) => ReactNode; readonly onAt: (over: string | null) => void }) {
   const { lump, dragged } = props;
   const [at, setAt] = useState<string | null>(null);
   const aim = lumpAim(lump, dragged === undefined ? at : dragged, dragged !== undefined);
@@ -94,7 +94,7 @@ export function LumpPlaces(props: { readonly lump: LumpHeld; readonly dragged: s
     <div data-at-once="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       {lump.spots.map((s) => (
         <div key={s.id} data-mark={s.name} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-          {props.mark(s.name, aim?.id === s.id)}
+          {props.mark(s.name, aim?.id === s.id, aim != null)}
         </div>
       ))}
       {dragged === undefined && lump.spots.map((s) => <LumpPlace key={s.id} spot={s} onAt={(on) => rests(on ? s.id : null)} />)}
