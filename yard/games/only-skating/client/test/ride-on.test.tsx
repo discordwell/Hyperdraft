@@ -18,6 +18,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fight.ts";
@@ -160,5 +161,15 @@ describe("LAND on a phone", () => {
     const strip = (m: string): string => /<span data-strip.*$/s.exec(m)![0];
     expect(collected).toMatch(/<button[^>]*top:100px/);
     expect(strip(collected!)).toBe(strip(plain!));
+  });
+});
+
+describe("a gift of the gods that a landing pays for", () => {
+  // Regression (2026-12-24, seen on the page): Blood In takes 1 as she lands, wherever she is, and it stood in the place's sign as the place's.
+  it("stands on the strip under the gift's name, and not in the place's sign", () => {
+    const id = "bloodIn", s = lineFor(unhurt(fightOf(game, fight("a1-example"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id, god: blessingDef(id).god, act: 1, debt: 1 }] }) })), 12);
+    const turn = turnOf(s)!, c = costsOf(turn, null, null, { hp: s.run.hp, block: read(game, s).enc.player.block }, null), landing = turn.ends.find((e) => e.kind === "land")!;
+    expect(c.place).toBeNull();
+    expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, n: 1 }));
   });
 });
