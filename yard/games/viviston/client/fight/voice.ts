@@ -18,7 +18,7 @@ import { torn } from "./shows.ts";
 import { great } from "./voice-great.ts";
 
 /** Between two lights that go out together. */
-const LIGHT = 450;
+const LIGHT = 520;
 /** So much lower and slower one hears a boss come. */
 const GREAT = 0.84;
 /** And between two hands that come out of her. */
@@ -163,6 +163,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return isBox(id) ? sound.burst(10) : undefined;
       case "blast": return isOfNewLook(kinds.get(id) ?? "") ? sound.bite(biteOf(kinds.get(id) ?? ""), n + 8, { gain: 2 }) : sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
+      // Sentence is down on her, with all that its five blows come to.
+      case "falls": rams(id); return sound.downs(n);
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
       // It is held at her shield, and does not get in.
@@ -189,7 +191,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "break": {
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
         const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
-        if (isHarrow(id)) { waitsFor(null); sound.sinks(); } else if (own !== null) sound.great(own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (id === waits) waitsFor(null);
+        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(e.by === id ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: 420 + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }

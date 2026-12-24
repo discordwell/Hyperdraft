@@ -98,8 +98,8 @@ export const SHIPS = {
   kettle: {
     name: "Peregrine", act: 2,
     looks: "One long lance with its spars swept back, climbing.",
-    does: "After every turn that ends with no hand on it, its blow is twice as large.",
-    asks: "What gets worse if you leave it?",
+    does: "Until it's caught, its blow is twice as large every turn.",
+    asks: "Can you catch what pulls harder than your first hands?",
     parts: ["kettleLid", "teaUrn", "bigLoudOne"],
   },
   loft: {
@@ -299,6 +299,14 @@ export const BOSSES = {
     half: "All its fruit is ripe at once.",
     asks: "Which hand is free to pick, and what do you leave it?",
     parts: ["tinOpener", "dogLead", "teaUrn"],
+  },
+  glasshouse: {
+    name: "The Glasshouse", act: 2, frees: "obuya",
+    looks: "A dome of nine panes on one white keel, and behind the glass a garden, floor over floor.",
+    does: "Its nine panes break one by one, each when it's hit hard enough in one turn. One that only cracks is whole again next turn. It throws planters, one more each turn, and you can throw them back.",
+    half: "It goes on as before.",
+    asks: "How do you share out the hits of one turn?",
+    parts: ["bootScraper", "letterbox", "niceGun"],
   },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
   // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.

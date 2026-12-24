@@ -42,3 +42,20 @@ export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: numb
   }
   t.restore();
 }
+
+/** Seconds after the guard is caught: until the bar gives way, and until it is gone; and how soon it shuts again. */
+const WAITS = 0.35, GIVES = 0.5, SHUTS = 0.2;
+/** How far the bar on the ring of a ship that another one guards has given way: 0 shut, 1 gone. `since`: since it is as it is now. */
+export const gives = (shut: boolean, since: number): number => (shut ? Math.max(0, 1 - since / SHUTS) : Math.max(0, Math.min(1, (since - WAITS) / GIVES)));
+/** Nobody can hold it for as long as another ship guards it: a dark bar runs all round where the notches are. As it gives way it comes apart into them. */
+export function barred(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, notches: number, open: number, opens: () => void): void {
+  if (open >= 1) return;
+  const step = WHOLE / notches, gap = open === 0 ? 0 : step * (0.06 + 0.3 * open), far = r + 16 * z * open;
+  t.save(); opens(); t.lineCap = "butt"; t.globalAlpha *= 1 - open * open;
+  for (const [wide, color] of [[17, DARK], [13, "rgba(206,210,220,.78)"], [9.5, "#1b1522"]] as const) for (let i = 0; i < (open === 0 ? 1 : notches); i++) {
+    t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath();
+    if (open === 0) t.arc(at.x, at.y, far, 0, WHOLE); else t.arc(at.x, at.y, far, TOP + i * step + gap, TOP + (i + 1) * step - gap);
+    t.stroke();
+  }
+  t.restore();
+}
