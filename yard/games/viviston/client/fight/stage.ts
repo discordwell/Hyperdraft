@@ -841,7 +841,7 @@ export class Stage {
   private leftOf(f: Foe): number | null {
     const file = this.besideFile(f), stone = this.hulls?.frame?.(f.kind) ?? null; if (file !== null) return file / this.z;
     const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
-    const r = this.radius(f.id) / this.z, /* beside other ships there is no room for all of it (`narrow`) */ clear = stone === null ? 0 : Math.max(stone.left * r + (out === null ? (f.hull > 99 ? 36 : 28) : 30), stone.over === 0 || this.narrow(f) ? 0 : stone.over * r + (out === null ? 94 : 112));
+    const r = this.radius(f.id) / this.z, /* beside other ships there is no room for all of it (`narrow`) */ clear = stone === null ? 0 : Math.max(stone.left * r + (out === null ? (f.hull > 99 ? 36 : 28) : 30), stone.over === 0 || this.narrow(f) ? 0 : stone.over * r + (out === null ? /* three digits, and three after them */ (f.hull > 99 ? 108 : 94) : 112));
     return out === null ? /* on a phone too a number stands beside stone and not on it (asked for so, 2026-12-24) */ (stone === null || !this.inRow(f) ? null : clear) : Math.max(clear, this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0) + (f.kind === "glasshouse" ? /* it is broader than the others up there, and nothing is to lie on its panes (asked for so, 2026-12-24) */ 182 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
@@ -3137,7 +3137,7 @@ export class Stage {
     }
     if (f.kind === HANGS) { this.slab(t, f, end, falls); return void t.restore(); }
     const left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), { x, y } = this.mark(f), k = this.small(f) * z;
-    write(t, f.hull, x + j.x, y, 43 * k); /* beside it is stone: there it stands under it */ const under = this.narrow(f), thenAt = under ? { x: x - 0.62 * this.after(f), y: y + 38 * k } : { x: x + this.after(f), y };
+    write(t, f.hull, x + j.x, y, 43 * k); /* beside it is stone: there it stands under it */ const under = this.narrow(f), /* and ends where that number does, not on the stone (asked for so, 2026-12-24) */ thenAt = under ? { x: x + 0.62 * this.after(f), y: y + 38 * k } : { x: x + this.after(f), y };
     // What it loses is green in the hand and after it: it was the pale red of our own losses once it was held (asked for so, 2026-12-23).
     if (f.kind === "glasshouse" && !far) this.onPane(t, f, left);
     // The green cross is for what breaks: one that goes away unbroken has none (2026-12-22: it stood at a Bailiff that left with a container).
@@ -3145,7 +3145,7 @@ export class Stage {
     // One that would go away unbroken loses nothing by it.
     const gone = (q: Fight, by: readonly Ev[]): number => foeOf(q, f.id)?.hull ?? (by.some((e) => e.t === "break" && e.id === f.id) ? 0 : f.hull), was = this.rest === null || end === null ? left : gone(this.rest.state, this.rest.events), is = left > 0 || breaks ? left : f.hull;
     // A number that stays what it is is no change: "30 →30" stood at a ship that goes off unbroken (2026-12-23).
-    if (is !== f.hull) this.falling.add(f.id); else this.falling.delete(f.id); if (is !== f.hull) this.then(t, is > 0 ? `→${is}` : "✕", was, is, false, thenAt.x, thenAt.y, (is > 0 ? 30 : 36) * k, /* a length of the chain that goes in is none of ours */ is <= f.hull && f.kind !== "chain" ? C.good : WARN, "left", is > 0 ? "serif" : "sans");
+    if (is !== f.hull) this.falling.add(f.id); else this.falling.delete(f.id); if (is !== f.hull) this.then(t, is > 0 ? `→${is}` : "✕", was, is, false, thenAt.x, thenAt.y, (is > 0 ? 30 : 36) * k, /* a length of the chain that goes in is none of ours */ is <= f.hull && f.kind !== "chain" ? C.good : WARN, under ? "right" : "left", is > 0 ? "serif" : "sans");
     // A drop at a ship is what the ship itself bleeds, and nothing else (asked for so by the lead, 2026-12-22).
     const bleeds = left > 0 ? (this.fate?.end.events.reduce((n, e) => n + (e.t === "hurt" && e.id === f.id && e.by === "bleeding" ? (e.n ?? 0) : 0), 0) ?? 0) : 0;
     this.bled.delete(f.id);
