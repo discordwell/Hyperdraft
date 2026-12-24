@@ -61,7 +61,7 @@ import { widthOf } from "./plays.ts";
 import { nearDeath, stageTime } from "./skin/quiet.ts";
 import { BlockSaysNo } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
-import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
+import { CONTROL, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
@@ -208,11 +208,11 @@ const tagStyle = (u: number, least: number): CSSProperties => ({ display: "inlin
  * starts, the Work and then the foes' shown hits past her Guard and walls. It drew her health once the course fired,
  * before the foes act, and a tester read →70 as the turn's end and ended it at 69. When the foes' shown hits fell her, it draws what they take (T7 r6 fixer, 2026-12-09, looker-first-timer F1).
  * As asked, 2026-12-23, after a stranger who read "→≤69" as a loss of 1 and lost 11: where a foe in the dark will act it
- * draws no number, only the arrow and the dark's own sign, and its words say what is known (`darkWords`).
+ * draws no number, only the arrow and the dark's own sign, and its words say what is known (`nextLine`).
  */
-function NextTag(props: { readonly hero: Outcome["hero"]; /** Her health as the page shows it now. */ readonly hp: number; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
+function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
   const { hero, won } = props;
-  const { dark, title, line } = nextSaid(hero, props.hp, props.dark, won);
+  const { dark, title, line } = nextSaid(hero, props.dark, won);
   const falls = won ? undefined : heroFalls({ hero, won });
   const arrived = useArrived(HERO);
   const tip = useTip({ title, line });
@@ -248,14 +248,14 @@ function NextTag(props: { readonly hero: Outcome["hero"]; /** Her health as the 
 }
 
 /** Wren's tag's dark (none once the fight is won or she falls), its title and its words, as the tag and her phone column say them. */
-const nextSaid = (hero: Outcome["hero"], hp: number, dark: number, won: boolean): { readonly dark: number; readonly title: string; readonly line: string } => {
+const nextSaid = (hero: Outcome["hero"], dark: number, won: boolean): { readonly dark: number; readonly title: string; readonly line: string } => {
   const d = won || hero.next <= 0 ? 0 : dark;
-  return { dark: d, title: won ? AFTER_TITLE : NEXT_TITLE, line: d > 0 ? darkWords(d, hp - hero.next) : nextLine(hero, won) };
+  return { dark: d, title: won ? AFTER_TITLE : NEXT_TITLE, line: nextLine(hero, won, d) };
 };
 
 /** Wren's tag as a row of her column on a phone: its arrow, its title and its words, as the tag says them. */
-export const nextListed = (hero: Outcome["hero"], hp: number, dark: number, won: boolean): Listed => {
-  const { title, line } = nextSaid(hero, hp, dark, won);
+export const nextListed = (hero: Outcome["hero"], dark: number, won: boolean): Listed => {
+  const { title, line } = nextSaid(hero, dark, won);
   return { glyph: "", lead: "→", title, line };
 };
 
@@ -263,21 +263,21 @@ export const nextListed = (hero: Outcome["hero"], hp: number, dark: number, won:
 export const NEXT_TITLE = "When your next turn starts";
 
 /**
- * Wren's tag's words (ADDENDUM-13 item 1, 2026-12-20; LN446): her health as her next turn starts, then how the Work and
- * the foes' shown hits come to it. A Work that ends the fight says so, and never that the foes act (T7 r4 fixer,
- * 2026-12-09, looker-rules 5). Guard is said as what the course leaves her, with what it does (T7 r7 fixer, 2026-12-10,
- * looker-first-timer F4), and the snaps that cost her health in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer
- * F8).
+ * Wren's tag's words. As asked (2026-12-23): "The foes' hits take 8. More if the one in the dark hits you." The tag has her
+ * health and the Guard she keeps, and the words say only how it comes to that: what snaps back in the Work, what the foes'
+ * shown hits take, and that a foe in the dark may take more (`dark`: how many of them act). A Work that ends the fight says so,
+ * and never that the foes act (T7 r4 fixer, 2026-12-09, looker-rules 5).
  */
-export function nextLine(h: Outcome["hero"], won: boolean): string {
-  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? " A foe snaps back at you as the cards activate." : ` Foes snap back at you ${h.snapped} times as the cards activate.`;
-  const guard = h.kept > 0 ? ` ${guardKeptLine(h.kept)}` : h.block > 0 ? ` ${GUARD_LINE}` : "";
-  if (h.hp <= 0) return `You fall as the cards activate.${snaps}`;
-  if (won) return `${h.hp} health left.${snaps} This Work ends the fight.`;
-  const head = h.next <= 0 ? "You fall before your next turn." : `${h.next} health when your next turn starts.`;
-  const course = ` Your Work leaves you ${h.hp} health${h.block > 0 ? ` and ${h.block} Guard` : ""}.${snaps}`;
-  const foes = h.hits === 0 ? " Then no foe hits you." : h.struck === 0 ? " Then none of the foes' hits gets through to you." : h.next <= 0 ? ` Then the foes' hits take ${h.struck}, more than you have.` : ` Then the foes' hits take ${h.struck} of your health.`;
-  return `${head}${course}${foes}${guard}`;
+export function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
+  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? "A foe snaps back at you." : `Foes snap back at you ${h.snapped} times.`;
+  const say = (...lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
+  if (h.hp <= 0) return say("You fall as the cards activate.", snaps);
+  if (won) return say("This Work ends the fight.", snaps);
+  if (h.next <= 0) return say(snaps, `The foes' hits take ${h.struck}, more than you have.`);
+  const who = dark === 1 ? "the one in the dark" : `the ${dark} in the dark`;
+  const foes = h.struck > 0 ? `The foes' hits take ${h.struck}.` : h.hits > 0 ? "None of the foes' hits gets through to you." : dark > 0 ? "" : "No foe hits you.";
+  const more = dark === 0 ? "" : h.struck > 0 ? `More if ${who} ${dark === 1 ? "hits" : "hit"} you.` : `T${who.slice(1)} may hit you.`;
+  return say(snaps, foes, more, h.kept > 0 ? `You start your next turn with ${h.kept} Guard.` : "");
 }
 
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
@@ -337,12 +337,6 @@ export function aftersOf(after: Outcome | null): ReadonlyMap<number, Outcome["fo
   const last = clearsRoom(after) ? after!.foes.at(-1)!.uid : null;
   return new Map((after?.foes ?? []).map((f) => [f.uid, f.uid === last ? { ...f, comes: after!.came.length } : f]));
 }
-
-/** What Wren's tag says where `n` foes whose moves the dark hides act after the Work (as asked, 2026-12-23): the health she loses that is known (`lost`), and that the dark hides the rest. */
-export const darkWords = (n: number, lost: number): string => {
-  const who = n === 1 ? "A foe in the dark hides" : `${n} foes in the dark hide`;
-  return lost > 0 ? `You lose at least ${lost}. ${who} the rest.` : lost < 0 ? `You gain at most ${-lost}. ${who} the rest.` : `${who} what you lose.`;
-};
 
 /**
  * The foes that act after the Work as laid with their moves hidden: in the dark, not just in, and neither felled nor
@@ -1540,7 +1534,7 @@ export function Fight(props: Props) {
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
       {phone !== null ? (
-        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, hp, dark, heroNext.won))} />
+        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))} />
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
@@ -1549,7 +1543,7 @@ export function Fight(props: Props) {
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
-      {heroNext !== null && <NextTag hero={heroNext.hero} hp={hp} dark={dark} won={heroNext.won} r={hero.plate} />}
+      {heroNext !== null && <NextTag hero={heroNext.hero} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);

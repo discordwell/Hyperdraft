@@ -33,7 +33,7 @@ import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { discardOf, drawPileOf } from "../deck.tsx";
 import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { PICK_KEYS } from "../hand.tsx";
 import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { NAMED_PX, voxel } from "../skin.tsx";
@@ -671,10 +671,7 @@ describe("words a newcomer has been shown", () => {
       // Wren's tag is her health as her next turn starts (ADDENDUM-13 item 1), and still says the snaps.
       const dark = t.after.hero.next > 0 ? darkActing((o.inner.screen as EncounterView).enemies, t.after) : 0;
       expect(nextLine(t.after.hero, t.after.won)).toMatch(/snaps? back at you/);
-      // With a foe in the dark to act it says what she loses at least, the snaps in it (as asked, 2026-12-23).
-      const lost = o.inner.run.hp - t.after.hero.next;
-      expect(lost).toBeGreaterThan(0);
-      expect(render(r.state)).toContain(dark > 0 ? `aria-label="${NEXT_TITLE}. ${html(darkWords(dark, lost))}"` : `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health. ${html(nextLine(t.after.hero, t.after.won))}"`);
+      expect(render(r.state)).toContain(dark > 0 ? `aria-label="${NEXT_TITLE}. ${html(nextLine(t.after.hero, t.after.won, dark))}"` : `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health. ${html(nextLine(t.after.hero, t.after.won))}"`);
       return;
     }
     throw new Error("no lay of the first hand draws a snap");
@@ -1788,15 +1785,14 @@ describe("a Work that leaves Wren to the foes' hits", () => {
     const tag = tagsWith(page, { "data-after-falls": HERO });
     expect(tag).toHaveLength(1);
     expect(page).toContain(`data-value-of="${VALUE.afterHit(HERO)}">${maul}<`);
-    expect(page).toContain(html(`You fall before your next turn.`));
-    expect(page).toContain(html(`Then the foes' hits take ${maul}, more than you have.`));
+    expect(page).toContain(html(`The foes' hits take ${maul}, more than you have.`));
     expect(page).toContain(`data-value-of="${VALUE.afterHp(HERO)}">0<`);
     // A Drystone Wall laid takes the first 10 of the Heave: the rest reaches her, and no tag says she falls.
     const walled = layByName(s, [["Drystone Wall", 0]]);
     expect(engine.observe(walled).turn!.after.hero.struck).toBeLessThan(maul - 1);
     const p2 = render(walled);
     expect(tagsWith(p2, { "data-after-falls": HERO })).toHaveLength(0);
-    expect(p2).not.toContain("You fall before your next turn");
+    expect(p2).not.toContain("more than you have");
     // At full health nothing says she falls.
     expect(tagsWith(render(digger), { "data-after-falls": HERO })).toHaveLength(0);
   });
@@ -2308,7 +2304,7 @@ describe("Wren's tag while a foe in the dark acts (looker-first-timer F1)", () =
     expect(n).toBe(hidden.length);
     const page = render(s);
     expect(tagsWith(page, { "data-after-dark": HERO })).toHaveLength(1);
-    expect(page).toContain(html(darkWords(n, o.inner.run.hp - o.turn!.after.hero.next)));
+    expect(page).toContain(html(nextLine(o.turn!.after.hero, false, n)));
     // With every foe in the light, no such words.
     const lit: DelveState = s.inner.screen.screen === "encounter" ? { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...s.inner.screen.enc, enemies: s.inner.screen.enc.enemies.slice(0, 1) } } } } : s;
     const o1 = engine.observe(lit);
@@ -2354,9 +2350,7 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
     const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, false);
     expect(line).not.toMatch(/Guard left/);
-    expect(line).toContain("Your Work leaves you 68 health and 6 Guard.");
-    expect(line).toContain(GUARD_LINE);
-    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    // It is the word Guard that says it, pointed at (the page's keywords), and the shield on her plate.
     expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
