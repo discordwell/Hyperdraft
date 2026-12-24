@@ -1233,8 +1233,9 @@ export type StageScene = {
   readonly hidden?: true;
   /**
    * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
-   * they were, but for those `alive`, which go on slowly (breathing) on a stage of the game's own, and those that `end`,
-   * which play what they do of their own (cinema/ `Animate`) out at its own speed. Absent: it is played on.
+   * they were (one in a move of its own, as soon as it is home from it), but for those `alive`, which go on slowly
+   * (breathing) on a stage of the game's own, and those that `end`, which play what they do of their own (cinema/
+   * `Animate`) out at its own speed. Absent: it is played on.
    */
   readonly quiet?: { readonly alive: readonly FigureId[]; readonly end?: readonly FigureId[] };
   /**
