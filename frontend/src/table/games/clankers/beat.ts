@@ -192,6 +192,8 @@ function groupsOf(step: Pick<Step, 'beats'>): Map<Told, Group | null> {
   }
   const broken = log.filter((e) => e.what === 'breaks' && !struck.has(e.robot));
   if (broken.length >= LEAST) tell(broken, waves(broken, 5));
+  const bare = log.filter((e, i) => e.what === 'off' && !struck.has(e.robot) && !(log[i + 1]?.what === 'hit' && log[i + 1].robot === e.robot));
+  if (bare.length > 2) tell(bare, [{ all: bare, nth: 0, of: 1, run: 0, full: true }]); // what strips every robot does it with one stroke
   return out;
 }
 
@@ -370,6 +372,12 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       });
     }
     case 'off': {
+      if (group) {
+        const all = group.all.map((x) => ({ id: x.robot!, off: x.off ?? [x.part!], side: x.robot ? sideOf(board, x.robot) : null })).filter(({ id, side }) => side && then[side].robots.includes(id)); // the yard holds only the last of them
+        if (!all.length) return null;
+        for (const { id, off } of all) after(id, off);
+        return withAnswers({ kind: 'off', targets: all.map(({ id }) => id), set, off: all.flatMap((x) => x.off), wave, thrown: throws(programOf(step, board), step.by), lasts: 1.7, says: `every part comes off ${list(all.map(({ id }) => name(board, id)))}` });
+      }
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
       const off = (e.off ?? [e.part!]).filter((p) => now?.parts?.includes(p)), side = sideOf(board, e.robot!);
       if (!now || !side || !off.length || !off.some((p) => then.yard.includes(p))) return null; // unbolted, and nobody was hit: it goes from there to another robot, or into a hand

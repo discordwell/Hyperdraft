@@ -1,12 +1,10 @@
-/** Pictures outside a match: the two of the introduction, the door, and the windows of its decks. They are made of the board's own parts. */
-import { useEffect, useRef } from 'react';
-import type { Deck } from '../../types';
+/** The two pictures of the introduction. They are made of the board's own parts. */
+import { useEffect } from 'react';
 import { bake, useBaked, type Job } from './bake';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
 import { jobOf, Lit, Pane, Picture, Scale } from './Pane';
 import { beds } from './layout';
-import { makeAhead } from './stage';
 
 const K = 1.4;
 const pictureOf = (name: string) => `/api/pic/card/beyond/${name.includes('/') ? name : `kamigawa/${name}`}.png`;
@@ -50,22 +48,4 @@ export function FightScreen() {
       </div>
     </Scale.Provider>
   );
-}
-
-/** The door: the wall, in the light of an afternoon. The windows of the decks stand in it. */
-export function DoorWindow({ you, foe }: { you: string; foe: string }) {
-  const own = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const table = own.current?.closest('.t-table');
-    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40, { you: heroes.get(you), foe: heroes.get(foe) });
-  }, [you, foe]);
-  const wall = useBaked({ what: 'room', w: 1728, h: 934, k: 0.6, openings: [], table: 934 * 0.86, phone: false });
-  return <span ref={own} className="hs-door" data-ready={wall ? '' : undefined} data-arriving={wall === undefined ? '' : undefined}><Picture of={wall?.on} /></span>;
-}
-
-/** The paintings of the heroes, by their deck: what the door has shown, it can make ready for the table. */
-const heroes = new Map<string, string>();
-export function DeckWindow({ deck }: { deck: Deck }) {
-  if (deck.art) heroes.set(deck.id, deck.art);
-  return <span className="hs-deck-window" data-lit="">{deck.art ? <Pane art={deck.art} shape="hero" size={SIZE} /> : deck.name}</span>;
 }

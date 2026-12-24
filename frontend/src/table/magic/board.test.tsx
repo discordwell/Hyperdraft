@@ -140,6 +140,21 @@ describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has com
   });
 });
 
+// The critic, 24 December 2026: over the die stood "-1", which read "d1", where a blow that wins shows a skull.
+it('a spell that takes the last of a life shows the skull beside the die, and no number under nothing', async () => {
+  const cards = { ...board().cards, zap: card('Electrolyze', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) }, you = side('p1', { creatures: ['seer'], hand: ['zap'], hand_size: 1 });
+  ahead = board({ stack: [], you: { ...you, hand: [], hand_size: 0, graveyard: ['zap'] }, foe: side('p2', { life: -1 }), cards });
+  await sit('draft', board({ stack: [], ask: { kind: 'main', prompt: '', source: null, options: [], picked: [] }, you, foe: side('p2', { life: 1 }), cards }), [PASS, { ...PASS, id: 'zap', label: 'Cast Electrolyze on them', kind: 'cast', source: 'zap', targets: ['p2'] }]);
+  const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=zap]')!;
+  held.focus();
+  fireEvent.keyDown(held, { key: 'Enter' });
+  await waitFor(() => expect(document.querySelector('.mx-player[data-who=foe][data-can]')).not.toBeNull());
+  document.querySelector<HTMLElement>('.mx-player[data-who=foe]')!.focus();
+  const life = () => document.querySelector('.mx-player[data-who=foe] .mx-life')!;
+  await waitFor(() => expect(life().querySelector('em[data-dead] svg')).not.toBeNull(), { timeout: 8000 });
+  expect(life().textContent).toBe('1');
+});
+
 it('who falls beside the fight, of what it sets off, is seen in the row', async () => {
   const lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), hawk: card('Hawk', { power: 1, toughness: 1 }) };
   await sit('draft', board({ stack: [], ask: { kind: 'block', prompt: '', source: null, options: [], picked: [] }, you: side('p1', { creatures: ['seer', 'hawk'] }), foe: side('p2', { creatures: ['titan'] }), cards,
