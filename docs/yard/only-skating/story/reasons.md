@@ -170,7 +170,7 @@ People who would not stand together in this world need a sentence of their own.
 
 These hold together here and not yet on the page. Each needs a picture or a rule, so none is changed by a word.
 
-- **Why Wheels has a shop in the first pictures and a cart after them.** The Levy took the shop (scene `a1-call`, which no run plays). One
+- **Why Wheels has a shop in the first pictures and a cart after them.** The Levy took the shop, and no page says so. One
   picture after the zine, with no words, would do: the Levy carrying the shop out past her while she loads what is left on a cart.
 - **Why critics and framers are in a dome with a war outside.** Nothing shows that it is the night of his private view. The picture that
   opens Act 3 could: guests going in at the door with cards in their hands.
