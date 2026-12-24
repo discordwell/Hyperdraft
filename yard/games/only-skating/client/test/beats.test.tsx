@@ -33,7 +33,6 @@ import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
-import { blowSays } from "../sum.tsx";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
@@ -332,7 +331,7 @@ describe("a landing", () => {
         Object.assign(es.enc.enemies[0]!, { hp, maxHp: 999, block });
       });
       const end = turnOf(s)!.ends.find((e) => e.key === "endTurn:land:1")!;
-      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(blowSays(end, block));
+      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(end.over![0]!.n);
     }
   });
 

@@ -22,7 +22,7 @@ import { UNSURE } from "./num.tsx";
 import type { LineView, TimesPart } from "../mechanics/types.ts";
 import type { Extra } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
-import type { End, Kind, Model, SkateObs } from "./shape.tsx";
+import type { End, Kind, Model, SkateObs, TookBy } from "./shape.tsx";
 import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
 
@@ -40,6 +40,8 @@ export type EndNumbers = {
   readonly goes: Maybe<boolean>;
   /** Everybody who is out of the fight with it, by uid. */
   readonly out: Readonly<Record<string, Maybe<true>>>;
+  /** What has a hand in what becomes of each, by uid: only her blow, or the rule that does (`Took.by`). */
+  readonly by: Readonly<Record<string, Maybe<TookBy | "blow">>>;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
   /** It does the spot's trick. */
@@ -90,7 +92,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -384,4 +386,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

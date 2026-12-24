@@ -9,7 +9,7 @@ import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
 import { metByBlock, stands } from "./bill.ts";
-import { leavesAt } from "./line.tsx";
+import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
 
 /** A part of a bill as its own sentence. */
@@ -38,7 +38,7 @@ const BY_NAME = 2;
 
 /** What an end does to one of them: the health it takes, and a mend on their turn as its own (one mended whole is said too). */
 function takesOf(t: Took, name: Names): string {
-  const who = name(t.uid), healed = t.healed ?? 0, all = t.hp + healed;
+  const who = name(t.uid), healed = t.healed ?? 0, all = hitOf(t);
   if (t.up !== undefined) return t.twice === true ? `${who} falls, gets back up with ${t.up} and falls again` : `${who} takes ${all}, falls and gets back up with ${t.up}`;
   if (t.falls) return `${who} takes ${all} and falls`;
   if (t.goes === true) return `${who} is gone`;
@@ -56,7 +56,7 @@ function becomesOf(e: Pick<End, "foe" | "took">, name: Names, his: number): stri
 /** Many of them, counted: who falls, who is only gone, and what the rest take. */
 function countedOf(took: readonly Took[], more: string): readonly string[] {
   const falls = took.filter((t) => t.falls && t.up === undefined).length, gone = took.filter((t) => !t.falls && t.goes === true).length;
-  const hit = took.filter((t) => t.up !== undefined || (!t.falls && t.goes !== true && t.hp > 0)), all = hit.map((t) => t.hp + (t.healed ?? 0)), same = all.every((n) => n === all[0]);
+  const hit = took.filter((t) => t.up !== undefined || (!t.falls && t.goes !== true && t.hp > 0)), all = hit.map(hitOf), same = all.every((n) => n === all[0]);
   const many = (n: number, one: string, two: string): readonly string[] => (n === 0 ? [] : [`${n}${more} ${n === 1 ? one : two}`]);
   return [...many(falls, "falls", "fall"), ...many(gone, "is gone", "are gone"), ...many(hit.length, `takes ${all[0]}`, same ? `take ${all[0]} each` : `take ${all.reduce((a, b) => a + b, 0)} in all`)];
 }
