@@ -47,7 +47,7 @@ export function unmadeOf(m: Model, card: CardHeld | null): Unmade | null {
   const acts = act === null ? undefined : fall.followers.find((f) => f.id === act);
   if (acts !== undefined) return { id: `act:${act}`, line: `${acts.name} has not acted yet.`, once: `once ${acts.name} acts`, card: null, asked: ["[data-home-card]"], real };
   const inked = JSON.stringify(arms);
-  const up = card !== null && card.now.by === "up" && (card.key !== null || card.now.marked.length > 0 || waits(card) || live.tried === card.view.card) ? card.view : null;
+  const up = card !== null && card.now.by === "up" && (card.key !== null || card.now.marked.length > 0 || live.tried === card.now.uid || waits(card)) ? card.view : null;
   // A card carried over a colour is seen in the ink already, and that ink may still want more.
   if (up === null) return arms.length === 0 && card?.soFar !== true ? null : { id: inked, line: "The ink is not made yet.", once: "once the ink is made", card: null, asked: INK, real };
   const name = called(up);
