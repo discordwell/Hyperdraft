@@ -17,7 +17,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, capitalize } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -176,6 +176,8 @@ const partyName = (p: PartyId): string => {
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
+/** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
+const IN_TITLE = 40;
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
  * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, and what he does.
@@ -193,8 +195,9 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
   const helps = trick !== null ? trick.says : kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
   const held = s.holds === undefined ? null : quitterOf(s.holds);
-  const line = [stopLine(s), who ?? "", held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
-  return { title: says === "" ? word : `${word}: ${says}`, line };
+  const long = says.length > IN_TITLE;
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(s), who ?? "", held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
+  return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
 /** The sign a stop's fight will have, as it opens, under its words: the same as in the fight, with what each picture on it means. */
@@ -223,6 +226,8 @@ export type ZineGeometry = {
   readonly orient: Orient;
   /** The plain stop's size; a hard fight's and the boss's are larger (`sizeOf`). */
   readonly stop: number;
+  /** The room round a stop's middle that is its own to press: half way to the next one, in its row and beside it. */
+  readonly press: number;
   /** The most room whoever stands at a plain stop takes over its ring's foot, where no ring over it asks for some of that; one of a hard fight's, a fifth more. */
   readonly figure: { readonly tall: number; readonly broad: number };
   /** The sky's band along the top that no stop stands in. */
@@ -249,12 +254,17 @@ const MOST = { page: 80, phone: 64 } as const;
 /** How large who stands at a stop is, in its ring's size, where the page leaves the room. */
 const STANDS = { tall: 1.55, broad: 1.6 } as const;
 const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
+/**
+ * A phone's page is short, and the act is on it whole where its stops can be `least` across: there the rings stand nearer
+ * each other and one open now has no room more, for what is pressed is the room round a ring (`press`), not the ring.
+ */
+export const ON_PHONE = { least: 32, gap: 4, name: 20 } as const;
 
 /**
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
  * side, the boss's row at the far end; each row's stops centred along the short side, the widest row filling it. The
  * plain stop is the largest at which every stop open now keeps `GAP` clear of its neighbours, in its row and in the next,
- * the sky's band clear (`phone`: a phone's page is short, and its stops take that band too). The undercity's stops stand in a pocket of their own along the page's
+ * the sky's band clear (`phone`: a phone's page is short, and its stops take that band too and stand nearer: ON_PHONE). The undercity's stops stand in a pocket of their own along the page's
  * foot (its far side, down a drawer), under the street's. Pure.
  */
 export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game, phone = false): ZineGeometry {
@@ -270,18 +280,19 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const long = orient === "across" ? w : h;
   const whole = orient === "across" ? h - skyH : w;
   /** How much of the short side the undercity takes, at a plain stop's size. */
-  const pocketOf = (s: number): number => (lower.length === 0 ? 0 : Math.round(s * HARD * OPEN + 2 * GAP + BELOW_NAME_H));
+  const gap = phone ? ON_PHONE.gap : GAP, opens = phone ? 1 : OPEN, names = phone ? ON_PHONE.name : BELOW_NAME_H;
+  const pocketOf = (s: number): number => (lower.length === 0 ? 0 : Math.round(s * HARD * opens + 2 * gap + names));
   const shortOf = (s: number): number => whole - pocketOf(s);
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
   const padLongOf = (s: number): number => (s * BOSS * OPEN) / 2 + GAP / 2;
-  const padShortOf = (s: number): number => (s * HARD * OPEN) / 2 + GAP / 2;
+  const padShortOf = (s: number): number => (s * HARD * opens) / 2 + gap / 2;
   const fits = (s: number): boolean => {
     const along = (long - 2 * padLongOf(s)) / rows;
     const across = widest <= 1 ? Infinity : (shortOf(s) - 2 * padShortOf(s)) / (widest - 1);
-    return along >= Math.max(((BOSS + 1) * OPEN * s) / 2, HARD * OPEN * s) + GAP && across >= HARD * OPEN * s + GAP;
+    return along >= Math.max(((BOSS + 1) * OPEN * s) / 2, HARD * OPEN * s) + GAP && across >= HARD * opens * s + gap;
   };
   let stop: number = phone ? MOST.phone : MOST.page;
-  while (stop > LEAST[orient] && !fits(stop)) stop--;
+  while (stop > (phone ? ON_PHONE.least - 1 : LEAST[orient]) && !fits(stop)) stop--;
   const hard = hardKinds(g);
   const sizeOf = (s: Pick<MapStopFacts, "kind">, open: boolean): number => Math.round(stop * (s.kind === LAST_STOP ? BOSS : hard.has(s.kind) ? HARD : 1) * (open ? OPEN : 1));
   const padLong = padLongOf(stop);
@@ -308,16 +319,17 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   return {
     orient,
     stop,
+    press: Math.floor(Math.min(beside, widest <= 1 ? Infinity : step)),
     figure: { tall: stop * STANDS.tall, broad: Math.min(stop * STANDS.broad, beside <= 0 ? Infinity : beside * 0.92) },
     skyH,
     sizeOf,
     below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: Math.min(long, to + BELOW_NAME_H) - from },
-    past: past <= 0 ? null : { x: last - 2 * GAP, y: skyH + short + GAP, w: past, h: pocketOf(stop) - 2 * GAP },
+    past: past <= 0 ? null : { x: last - 2 * GAP, y: skyH + short + gap, w: past, h: pocketOf(stop) - 2 * gap },
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5, row: 0 };
       const along = alongOf(p.y);
       if (low.has(id)) {
-        const deep = short + GAP + (stop * HARD * OPEN) / 2;
+        const deep = short + gap + (stop * HARD * opens) / 2;
         return orient === "across" ? { x: along, y: skyH + deep } : { x: deep, y: along };
       }
       const across = short / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
@@ -490,7 +502,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, isOpen(s.id));
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} finger={!phone ? null : up === s.id ? "up" : "down"} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
       <AtTheEnd map={map} geo={geo} w={w} hard={reads.hard} />
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
@@ -525,8 +537,8 @@ export function ZineMap(props: ZineMapProps) {
   );
 }
 
-/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. */
-const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
+/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. On a phone, where it is half as large and in the hand, it keeps its light: they were hard to tell from the dark there (played by thumb, 2026-12-24). */
+const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-form="phone"] [data-region="map"] [data-far] { filter: saturate(.75) brightness(1.18) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
 
 /** The light a stop stands in on the dark page, by what it is to her: its colour, how much, and how far it goes, in halves of the stop. */
 const LIGHTS = {
@@ -627,7 +639,7 @@ export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolea
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
   const phone = useForm() === "phone";
-  const { map, geo } = props, box = geo.below;
+  const { map, geo } = props, box = geo.below, high = phone ? ON_PHONE.name : BELOW_NAME_H;
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
   const at = map.stops.filter(isBelow).map((s) => geo.at(s.id).x).sort((a, b) => a - b), apart = Math.min(...at.slice(1).map((x, i) => x - at[i]!));
@@ -641,7 +653,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         // There the way out's ends under its own ring, clear of the last one's name.
         const ends = phone && up ? p.x + 6 : null;
         return (
-          <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
+          <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
             {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart)}
           </span>
         );
@@ -677,10 +689,20 @@ const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
 const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
 /**
- * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
- * rings up, between the roads' last column and the head of whoever waits there.
+ * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
+ * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
  */
-const AT_THE_DOME = { tall: 1.15, left: 0.6, up: 0.95 } as const;
+const AT_THE_DOME = { tall: 1.15, broad: 0.92, left: 0.6, up: 0.95 } as const;
+/**
+ * The middle of him along the road: his place, or further on where whoever stands at a stop before the last would stand
+ * over him. Regression (the lead, on a phone at 844 by 390, 2026-12-24): the roads' columns are nearer each other there,
+ * and in Act 2 he stood behind the shop with nothing of him to be seen but his sign.
+ */
+export function beforeHisDome(map: MapFacts, geo: ZineGeometry): number {
+  const last = map.stops.find((s) => s.kind === LAST_STOP)!, end = geo.at(last.id).x;
+  const taken = map.stops.filter((s) => s !== last && !isBelow(s)).map((s) => geo.at(s.id).x + (geo.figure.broad * geo.sizeOf(s, false)) / geo.stop / 2);
+  return Math.min(end, Math.max(end - geo.stop * AT_THE_DOME.left, ...taken.map((x) => x + (geo.stop * AT_THE_DOME.broad) / 2)));
+}
 /** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
 const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
@@ -702,7 +724,7 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
       <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={p.x - geo.stop * AT_THE_DOME.left} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} w={props.w} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} w={props.w} />}
     </>
   );
 }
@@ -712,7 +734,7 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
   const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
   if (who === null) return null;
-  const broad = tall * 0.8, px = Math.max(14, Math.round(tall * 0.24));
+  const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall, px = Math.max(14, Math.round(tall * 0.24));
   return (
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
@@ -782,6 +804,8 @@ function ZineStop(props: {
   readonly reads: Reads;
   /** On a phone, whether a tap has lifted it: `down`, the next one lifts it and says its words, and `up`, it's the press. */
   readonly finger: "up" | "down" | null;
+  /** The room round it that is its own to press (`ZineGeometry.press`). */
+  readonly press: number;
 }) {
   const s = props.stop;
   const open = props.actionKey !== undefined;
@@ -823,10 +847,13 @@ function ZineStop(props: {
   };
   // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
   const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(far ? { "data-far": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
+  // A finger needs more than a small ring: all the room up to the next stop is this one's.
+  const more = props.finger === null ? 0 : Math.max(0, (Math.min(props.press, PHONE.tap) - size) / 2);
   const face = <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} />;
   if (open)
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
+        {more > 0 && <span data-press-room="" style={{ position: "absolute", inset: -more - 3, borderRadius: "50%" }} />}
         {face}
         {(props.glyph === "fight" || props.glyph === "hard" || props.glyph === "boss") && <StopBarred size={size} />}
       </ActionButton>
@@ -834,6 +861,7 @@ function ZineStop(props: {
   if (ahead)
     return (
       <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={props.word} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
+        {more > 0 && <span data-press-room="" style={{ position: "absolute", inset: -more - 3, borderRadius: "50%" }} />}
         {face}
       </UiButton>
     );
