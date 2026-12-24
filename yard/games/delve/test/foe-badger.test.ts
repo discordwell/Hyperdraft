@@ -105,7 +105,7 @@ describe("The Badger", () => {
 
   it("says so", () => {
     expect(turnOf(awake(3 * NOTCH + 1, ["pick"])).said).toEqual(["The Badger digs in and falls asleep."]);
-    expect(turnOf(asleep(2 * NOTCH + 60, ["pick"])).said).toEqual(["Pick wakes The Badger, who hits 4 harder from now on."]);
+    expect(turnOf(asleep(2 * NOTCH + 60, ["pick"])).said).toEqual(["The Badger is woken by Pick, and hits 4 harder from now on."]);
     expect(turnOf(asleep(2 * NOTCH + 60, [], { turns: 1 })).said).toEqual(["The Badger has slept enough and is up."]);
     expect(saysOf("delve_badger", true)).toBe(saysOf("delve_badger", false));
     expect(ruleOf("delve_badger")).toHaveLength(5);

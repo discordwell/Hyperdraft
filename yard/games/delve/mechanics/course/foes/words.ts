@@ -98,7 +98,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "up":
       return `${foe} has slept enough and is up.`;
     case "wakes":
-      return `${"card" in on ? at : "The noise"} wakes ${foe}, who hits ${n} harder from now on.`;
+      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and hits ${n} harder from now on.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":
