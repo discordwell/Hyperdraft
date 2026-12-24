@@ -14,6 +14,7 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
+import { standsBeside } from './beside';
 import { Blows } from './Blows';
 import { InAir, clockOf, metIn, useAir, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
@@ -465,15 +466,23 @@ export function Uses() {
   const source = hold && (!hold.picked.length || chosen) ? hold.source : null;
   const names = chosen ? [chosen] : [...asked.spots.keys()].filter((s) => s.startsWith('place:use:')).map((s) => s.slice(6));
   const all = [...new Set(table.moves.flatMap((m) => (m.placement?.startsWith('use:') ? [m.placement] : [])))];
-  const shown = source !== null && names.length > 0;
+  const shown = source !== null && names.length > 0, fights = asked.spots.has('place:front');
+  /** Where it first stood for this card: it stays there while the card goes. */
+  const stood = useRef<{ of: string; left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const own = box.current;
-    const at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
-    if (!own || !at || !shown) return;
-    const wide = own.offsetWidth;
+    const own = box.current, at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
+    if (!shown || !source) stood.current = null;
+    if (!own || !at || !shown || stood.current?.of === source) return;
+    const hand = el(`thing:${source}`)!.closest<HTMLElement>('[data-hand]'), of = hand?.getBoundingClientRect(), lies = hand ? [...hand.querySelectorAll('[data-thing]')].map((e) => e.getBoundingClientRect().bottom) : [];
+    const spot = standsBeside({
+      card: at, label: { width: own.offsetWidth, height: own.offsetHeight }, fights, row: el('place:home')?.getBoundingClientRect() ?? null, window: { width: window.innerWidth, height: window.innerHeight },
+      hand: of ? new DOMRect(of.left, of.top, of.width, Math.max(of.bottom, ...lies) - of.top) : null,
+      buttons: [...own.parentElement!.querySelectorAll('.t-controls .t-button, .mx-beside .t-button, .ty-beside .t-button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width),
+    });
     const home = own.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    own.style.left = `${Math.min(Math.max(6, at.left + at.width / 2 - wide / 2), window.innerWidth - wide - 6) - home.left}px`;
-    own.style.top = `${Math.max(6, at.top - home.top - own.offsetHeight - 12)}px`;
+    stood.current = { of: source, ...spot };
+    own.style.left = `${spot.left - home.left}px`;
+    own.style.top = `${spot.top - home.top}px`;
   });
   return (
     <div ref={box} className="mx-uses" data-open={shown ? '' : undefined}>
