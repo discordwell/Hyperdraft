@@ -1,5 +1,6 @@
 // Corrigan and its moons, out of their paintings: the planet with its storm, the sun on it from the upper left and its other side in its own night; its ring, painted as it is seen from straight above and laid flat here, half of it behind the planet and half before it, with the shadow of the planet on it (asked for so, 2026-12-23). The chart and the crossing after it draw it from here.
-import { picture } from './art.ts';
+import { picture, url } from './art.ts';
+import { isHere } from './fetched.ts';
 
 type G = CanvasRenderingContext2D;
 type P = readonly [x: number, y: number];
@@ -15,9 +16,11 @@ export function there({ x: X, y: Y, r: R, roll, tilt, far, bow }: Body, r: numbe
 /** The paintings of them. */
 export type Painted = { readonly globe: HTMLImageElement; readonly ring: HTMLImageElement; readonly moons: readonly HTMLImageElement[] };
 let have: Painted | null = null;
+export const SKY: readonly string[] = ['corrigan', 'corrigan-rings', 'moon-crater', 'moon-ice', 'moon-lump', 'moon-mine'];
+const of = ([globe, ring, ...moons]: readonly HTMLImageElement[]): Painted => (have = { globe: globe!, ring: ring!, moons });
 /** Those that are here already. */
-export const painted = (): Painted | null => have;
-export async function paintings(): Promise<Painted> { const [globe, ring, ...moons] = await Promise.all(['corrigan', 'corrigan-rings', 'moon-crater', 'moon-ice', 'moon-lump', 'moon-mine'].map(picture)); return (have = { globe: globe!, ring: ring!, moons }); }
+export const painted = (): Painted | null => { if (have !== null) return have; const all = SKY.flatMap((name) => isHere(url(name)) ?? []); return all.length < SKY.length ? null : of(all); };
+export const paintings = async (): Promise<Painted> => of(await Promise.all(SKY.map(picture)));
 
 /** In the paintings: how many radii of the planet its picture is wide, and those of a moon; where the ring begins, in shares of its outer edge. */
 const WIDE = { globe: 2.008, moon: 2.5 } as const, HOLE = 0.461;

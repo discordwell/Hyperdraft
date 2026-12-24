@@ -26,7 +26,8 @@ import { EMPTY, HOLD, holds } from './holds.ts';
 import type { Area, Cell, Group, Listed } from './list-lay.ts';
 import { AIR, NAMED, listed } from './list-lay.ts';
 import { pictureOf } from './station.tsx';
-import { imageOf, type Picture, picturesOf } from './there.ts';
+import { isHere } from './fetched.ts';
+import { type Picture, picturesOf } from './there.ts';
 
 /** One of hers, or as many as are the same. `note`: a line of this page about it alone, and `good`: that is something she gets. */
 export type Item = { readonly id: string; readonly n: number; readonly note?: string; readonly good?: boolean } & (
@@ -67,7 +68,7 @@ function small(one: Item, high: number, wide: number): { readonly w: number; rea
   const { whole, src, find } = inHand(one);
   if (whole !== null) { const { hand } = whole, s = Math.min(high / heelOf(hand), wide / hand.w), w = hand.w * s; return { w, looks: <span className="lk-small" style={{ width: w, height: heelOf(hand) * s }}><img src={whole.src} alt="" draggable={false} style={{ left: 0, top: 0, width: w, height: hand.h * s }} /></span> }; }
   // What has no hand of its own lies between the fingers and the thumb of one. All in heights of the thing: how far it is over the hand, and how far the hand's fingers are from its left.
-  const pic = src === null ? null : imageOf(src), by = pic === null || pic.naturalHeight === 0 ? 1 : pic.naturalWidth / pic.naturalHeight, [tx, ty] = takenBy(find, pic, false), k = 0.0019, up = Math.max(0, ty - HOLD.pinch.y * k), across = HOLD.pinch.x * k, left = Math.max(0, tx * by - across), all = left + Math.max(HOLD.w * k, across + (1 - tx) * by), tall = Math.min(high / (up + HOLD.heel * k), wide / all), hand = { left: left * tall, top: up * tall, width: HOLD.w * k * tall, height: HOLD.h * k * tall };
+  const pic = src === null ? null : isHere(src), by = pic === null || pic.naturalHeight === 0 ? 1 : pic.naturalWidth / pic.naturalHeight, [tx, ty] = takenBy(find, pic, false), k = 0.0019, up = Math.max(0, ty - HOLD.pinch.y * k), across = HOLD.pinch.x * k, left = Math.max(0, tx * by - across), all = left + Math.max(HOLD.w * k, across + (1 - tx) * by), tall = Math.min(high / (up + HOLD.heel * k), wide / all), hand = { left: left * tall, top: up * tall, width: HOLD.w * k * tall, height: HOLD.h * k * tall };
   return { w: all * tall, looks: (
     <span className="lk-small" style={{ width: all * tall, height: (up + HOLD.heel * k) * tall }}>
       <img src={holds(false)} alt="" draggable={false} style={hand} />{src !== null && <img src={src} alt="" draggable={false} style={{ left: (left + across - tx * by) * tall, top: (up + HOLD.pinch.y * k - ty) * tall, width: by * tall, height: tall }} />}<img src={holds(true)} alt="" draggable={false} style={hand} />

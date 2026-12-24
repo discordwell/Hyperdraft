@@ -1,16 +1,14 @@
 // The pictures of the new look, each fetched once. The small ones are files as well: written into the script as text, 71 of them were a fifth of what comes before the title answers (measured 2026-12-24).
+import { fetched } from './fetched.ts';
+
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
-const had = new Map<string, Promise<HTMLImageElement>>();
 /** What there is, by name. */
 export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
 export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
 export const url = (name: string): string => { const at = ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
-function asks(name: string, first: boolean): Promise<HTMLImageElement> {
-  let p = had.get(name); if (p === undefined) { const im = new Image(); if (first) im.fetchPriority = 'high'; im.src = url(name); had.set(name, (p = im.decode().then(() => im))); /* one that did not come is asked for again */ p.catch(() => had.delete(name)); } return p;
-}
-export const picture = (name: string): Promise<HTMLImageElement> => asks(name, false);
+export const picture = (name: string): Promise<HTMLImageElement> => fetched(url(name));
 /** Before all others that are on their way with it. */
-export const pictureFirst = (name: string): Promise<HTMLImageElement> => asks(name, true);
+export const pictureFirst = (name: string): Promise<HTMLImageElement> => fetched(url(name), true);
 export function layer(host: HTMLElement, first = false): readonly [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas'); c.className = 'hff-look'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; if (first) host.prepend(c); else host.append(c); return [c, c.getContext('2d')!];
 }

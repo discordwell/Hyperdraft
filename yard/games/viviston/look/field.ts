@@ -5,6 +5,7 @@ import type { Stand } from '../client/her-layer.tsx';
 import { her, under } from '../client/her-layer.tsx';
 import { opening } from '../client/move/pace.ts';
 import { clamp, hash, herBack, picture } from './art.ts';
+import { fetched } from './fetched.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
 import { elbowOf, growsAt, risen, sideOf } from './crane.ts';
@@ -47,12 +48,10 @@ const ROOM = 0.55;
 const DARK = '13,3,16';
 const TAU = Math.PI * 2, ease = (q: number): number => { const t = clamp(q); return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; };
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }), g = c.getContext('2d') as CanvasRenderingContext2D; g.imageSmoothingQuality = 'high'; return [c, g]; };
-const images = new Map<string, Promise<HTMLImageElement>>();
-const image = (src: string): Promise<HTMLImageElement> => { let p = images.get(src); if (p === undefined) { const im = new Image(); im.src = src; images.set(src, (p = im.decode().then(() => im))); } return p; };
 
 /** A thing as it hangs there: its pictures put together, lit from the upper left, its other side in the dark; and the same sunk back into it. `w`, `h`: its room, in dots. */
 async function lit(pieces: readonly Piece[], w: number, h: number): Promise<Lit> {
-  const got = await Promise.all(pieces.map(async (p) => [p, await image(p.src)] as const)), [raw, r] = sheet(w * 1.3, h * 1.3); r.translate(raw.width / 2, raw.height / 2); let across = 0.9 * w, down = 0.9 * h;
+  const got = await Promise.all(pieces.map(async (p) => [p, await fetched(p.src)] as const)), [raw, r] = sheet(w * 1.3, h * 1.3); r.translate(raw.width / 2, raw.height / 2); let across = 0.9 * w, down = 0.9 * h;
   for (const [{ upper = 1, at = [0, 0], wide = 1, turn = 0 }, im] of got) {
     const high = im.naturalHeight * upper, k = got.length === 1 ? Math.min(w / im.naturalWidth, h / high) : (w * wide) / im.naturalWidth; r.save(); r.translate(at[0] * w, at[1] * w); r.rotate(turn);
     const [one, o] = sheet(im.naturalWidth * k, high * k); o.drawImage(im, 0, 0, im.naturalWidth, high, 0, 0, one.width, one.height); if (got.length === 1) [across, down] = [one.width, one.height];

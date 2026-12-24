@@ -9,6 +9,7 @@ import { Aura } from "./aura.ts";
 import { TURNS, bayAt } from "../../rules/cubicles.ts";
 import { dims } from "../../ship/dead.ts";
 import { weighs } from "../../ship/struck.ts";
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { pace } from "../../ship/watch.ts";
 import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
@@ -598,8 +599,8 @@ export class Stage {
       for (const { id, i } of begun) { this.berths.set(id, her.stacks === true ? `box:${i}` : hers[inLine.findIndex((q) => q.i === i)]!.id); /* a fight from an older build knows of no cubicles: there each stands where she has it */ if (v.cubicles?.[i] !== undefined) this.first.set(id, v.cubicles[i]!); this.paint(id); }
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
-    // Asked for now, so that it is here when one is torn.
-    if (this.trial) for (const q of mine) torn(this.paint(q.id));
+    // Asked for as soon as the page waits for nothing, so that it is here when one is torn.
+    if (this.trial) void quiet().then(() => { for (const q of mine) torn(this.paint(q.id)); });
     // One that held a blow before the page was opened is as it was; and a whole one has no dent of the fight before.
     if (this.playing === null) for (const q of v.things) if (q.kind === "crate" && q.n > 0) { const whole = this.o.rules.crates.n, bent = this.bends.struck(q.id); if (q.n < whole && !bent) this.bends.dent(q.id, 0, 1 - q.n / whole, -99); else if (q.n >= whole && bent) this.bends.mends(q.id); }
     // It is dented back in her as it was in the hand (asked for so, 2026-12-24).
@@ -2366,7 +2367,7 @@ export class Stage {
   notes(about: Mark & { readonly rib?: number }, sizes: readonly Size[], had: Place | null): Place | null {
     const v = this.view; /* before they are there nobody knows what they will take, and there is nothing yet to speak of */ if (v === null || this.arms.there?.() === false || this.o.her.coming() || (this.arms.along !== undefined && v.arms.length > 0 && v.arms.every((a) => this.arms.along!(a.id, 0) === null))) return null;
     const { w, h, z } = this, ways = this.struckBy.filter(({ rib }) => rib === about.rib);
-    const place = (all: readonly Size[], over: boolean): Place | null => noteAt(all, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.25, 0.35, 0.45, 0.55, 0.65].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v, over), { w, h, top: this.bar }, had);
+    const place = (all: readonly Size[], over: boolean): Place | null => noteAt(all, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => /* the half that is seen: the first lies under a ship that is held close */ [0.55, 0.65, 0.75, 0.85].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v, over), { w, h, top: this.bar }, had);
     // Beside her column if there is room; a small window has none, and there it stands over her back or under her, clear of her, her hands and the ships (asked for so, 2026-12-24).
     return place(sizes.slice(0, 3), false) ?? place(sizes, false) ?? place(sizes, true);
   }
@@ -3899,8 +3900,8 @@ export class Stage {
   }
   private teach(t: CanvasRenderingContext2D, v: Fight): void {
     const s = this.shown as Shown;
-    // No word stands on a board whose ships are still coming, or going.
-    if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); this.lesson = null; return; }
+    // No word stands on a board whose ships are still coming, or going. Said before they are there, its line ended on her bare hide and stayed so (2026-12-24).
+    if (this.busy || !this.here || this.cleared !== null || s.see.over !== null) { this.o.note(null); this.lesson = null; return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
     const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act, this.turned?.n === this.played ? this.turned.hand : null);
@@ -3985,7 +3986,7 @@ export class Stage {
       write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: "Yours if the fight ends with this turn." });
     });
   }
-  private heldAt(i: number): Spot { const z = this.z; return this.phone ? { x: 34 + 92 * z * i, y: this.h - 118 } : { x: (66 + 104 * i) * z, y: this.h - 250 * z }; }
+  private heldAt(i: number): Spot { const z = this.z; return this.phone ? { x: 34 + 92 * z * i, y: /* clear of the blood she will have */ this.h - 134 } : { x: (66 + 104 * i) * z, y: this.h - 250 * z }; }
   private hers(t: CanvasRenderingContext2D, v: Fight, then: Fight, end: Fight | null): void {
     if (end !== null) {
       this.lies = this.o.rules.paid(then);

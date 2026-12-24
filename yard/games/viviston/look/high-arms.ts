@@ -6,16 +6,9 @@ import { clamp, herBack, picture } from './art.ts';
 import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf } from './grips.ts';
 import { type Colour, inSkin } from './hide.ts';
+import { HANDS, handNames, THUMBS } from './plain-hands.ts';
 import { boom, coloursAt, DARK, type Drawn, jib, KNUCKLES, plumb, slender, THICK } from './jib.ts';
 
-/** The bare hands, their forearm coming from the left. `wrist` is where the picture begins, `whole` where it is wholly there: at both the column, the middle and half the width of the forearm. `palm`: the middle of the palm. `wide`: how wide it is over the knuckles as seen straight on them; all of them are drawn so that this is the same (asked for so, 2026-12-23). `hand`: from this column on it is a hand; before that its forearm is drawn in, to be as slender as the arm. */
-const HANDS = {
-  /* without the veins of the painted ones, for at this size they are noise (`body/calm.py`). Round a hull */ 'bare-grip': { wrist: [127, 187.5, 71.5], whole: [165, 196, 75.5], palm: [300, 230], wide: 225, hand: 240 },
-  /* it hangs over a thing from above, the fingers before it */ 'hand-hold': { wrist: [156, 104.5, 52.5], whole: [190, 110, 53.5], palm: [351, 139], wide: 194, hand: 300 },
-  /* straight on from its arm, open and at ease: it hangs */ 'hand-rest': { wrist: [26, 224, 57], whole: [74, 227.5, 54.5], palm: [300, 236], wide: 205, hand: 150 },
-  /* it strikes */ 'bare-fist': { wrist: [74, 159.5, 72.5], whole: [108, 165.4, 74], palm: [286, 204], wide: 235, hand: 240 }, 'bare-open': { wrist: [41, 253, 56], whole: [89, 257.5, 53.5], palm: [270, 260], wide: 187, hand: 150 }, 'hand-lies': { wrist: [105, 167, 53], whole: [153, 159.5, 58.5], palm: [240, 170], wide: 185, hand: 175 },
-  /* it has nothing to do */ 'hand-hang': { wrist: [6, 75.5, 57], whole: [50, 73.5, 53.5], palm: [222, 138], wide: 163, hand: 135 }, /* and with no strength left, grey already */ 'hand-tired': { wrist: [6, 75.5, 58.5], whole: [50, 76.5, 60.5], palm: [250, 130], wide: 163, hand: 135 },
-} as const;
 /** Where the upper edge of a thing lies in `hand-hold`. */
 const WEB = [427, 236] as const;
 export type Grip = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly palm: readonly [number, number]; readonly wide: number; readonly hand: number; /** Its part, and what that does to a hull. */ readonly keeps?: Held; /** It is a part itself, one of those she grows. */ readonly own?: true; readonly hung?: Hung; /** The place of that which is at the edge of a ship it holds. */ readonly over?: readonly [number, number]; };
@@ -57,9 +50,7 @@ const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 export { TONES };
 
 /** All that an arm of hers is painted with, asked for at once. */
-export const brings = (): Promise<unknown> => Promise.all([...Object.keys(HANDS), ...Object.values(THUMBS)].map(picture));
-/** The hands whose thumb is a picture of its own, and that. */
-const THUMBS = { 'bare-grip': 'bare-thumb', 'hand-hold': 'hold-thumb' } as const;
+export const brings = (): Promise<unknown> => Promise.all(handNames().map(picture));
 /** The hands with their forearms made slender: each is made once, and not on every page. */
 type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones: readonly Colour[]; readonly dots: readonly (readonly [number, number])[] };
 const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();

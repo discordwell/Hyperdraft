@@ -4,7 +4,8 @@ import "./keys.ts";
 import type { Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
 import { BEHIND, rest, restComes, useRest } from "./behind.ts";
-import type { DesignBox, GlyphSet, Rect, Route, View } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
+import { awaited } from "../../../packages/shell/src/art/coming.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
@@ -25,6 +26,7 @@ import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
 import { LOOK_ARM_CSS } from "../look/new-arm-css.ts";
+import { FIRST_CHART } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
@@ -49,7 +51,8 @@ import { BAR_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
-import { needs } from "./needs.ts";
+import { goesOnWith, needs } from "./needs.ts";
+import { routeOf } from "./route.ts";
 import { stoodOf } from "./way-words.ts";
 import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
@@ -60,10 +63,10 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = laidIn(props.box);
   return box === props.box ? <Of {...props} /> : <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${box.scale / props.box.scale})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
-/** A little of it whenever the page has nothing else to do. */
+/** A little of it whenever the page has nothing else to do; and none while something is still on its way to it, or a press waits for the next page (measured 2026-12-24: a second of this lay before a fight that was asked for). */
 function spare(work: Iterator<unknown>): void {
   const idle = window.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 60));
-  const go = (): void => { if (work.next().done !== true) idle(go); };
+  const go = (): void => { if (awaited().length > 0 || "waits" in document.documentElement.dataset) setTimeout(() => idle(go), 400); else if (work.next().done !== true) idle(go); };
   idle(go);
 }
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
@@ -75,7 +78,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
   void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { void restComes().then(({ lookAhead, readAhead }) => { if (wanted) void lookAhead().then(fetchAhead); else fetchAhead(); spare(readAhead()); }); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(({ readAhead }) => spare(readAhead())); void begin(["title"]); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -99,13 +102,6 @@ const HerOpen = fitted(late((from) => from.HerOpen)), ChartOpen = fitted(late((f
 const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
 const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
 
-const REWARDS = ["wrecks", "parts", "arm"];
-function route({ obs }: Model): Route {
-  const page = obs?.page;
-  if (page === undefined) return { view: "run" };
-  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward", part: page.ask } : { view: "service", service: page.ask };
-  return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : { view: "service", service: page.at };
-}
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
 const glyphs: GlyphSet = STOP_GLYPHS;
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
@@ -161,6 +157,8 @@ export default defineGame<Shape>({
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },
   needs,
+  // What the run may come to next, nearest first: on the title the run that goes on with Continue, for a stranger the first chart (asked for so, 2026-12-24).
+  nextPictures: (obs) => (wanted ? (rest()?.comesNext(obs ?? goesOnWith()) ?? FIRST_CHART) : []),
   views: {
     part: BEHIND,
     title: styled(Title),
@@ -175,7 +173,7 @@ export default defineGame<Shape>({
     full: { her: whole, map: whole },
     corner: Corner,
     drawerKey: openedBy,
-    route,
+    route: ({ obs }) => routeOf(obs),
     layer: () => ({ passed: [], open: [] }),
     over: (model) => (model.local.meeting ? { name: "scene", view: Overlay } : model.local.pair === null ? null : { name: "pair", view: Overlay }),
     stage: () => null,
