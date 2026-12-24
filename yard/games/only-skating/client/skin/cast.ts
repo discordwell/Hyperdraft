@@ -10,6 +10,7 @@ import { sign } from './signs.ts';
 import { changes } from './changes.ts';
 import type { TrickMark } from './ui.ts';
 import { batches } from './batches.ts';
+import { clockRig } from './clock.ts';
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
 import { harness, gauntlet, sabaton } from './armour.ts';
@@ -169,6 +170,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if(name==='receiver') return receiver(key);
   if(name==='prizefighter') return prizefighter(key);
   if (raw === 'pay_wagon') return wagonRig(step);
+  if (raw === 'town_clock') return clockRig(step, tips);
   if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';

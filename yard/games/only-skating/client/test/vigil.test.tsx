@@ -105,7 +105,7 @@ describe("the kept look, vigil", () => {
 
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
-    for (const id of ["prizefighter", "cook"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+    for (const id of ["prizefighter", "cook", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   it("has two settings, the asked step and one step beyond (L138), each a plug for the shell's stage", () => {

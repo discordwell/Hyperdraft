@@ -19,7 +19,7 @@ import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
-import { GOES_WITH_IT, HOLD } from "./beats.tsx";
+import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
@@ -190,7 +190,25 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   useEffect(() => {
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
-  return paid !== null && paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
+  if (paid === null || paid.to !== null) return null;
+  const tower = foes.find((f) => f.uid === paid.foe);
+  if (paid.thing === "bell" && tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x, y: tower.feet.y - tower.height * DIAL_AT }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
+  return paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
+}
+
+/** How high the Town Clock's dial stands on it, as a share of its height (skin/clock.ts `DIAL`). */
+const DIAL_AT = 0.68;
+/** What the clock strikes, on its way: the health it costs her comes off the dial over the square and is with her as her bar goes (beats.tsx `STRUCK`). */
+function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to: Point; /** How large its ring is, px. */ readonly size: number }) {
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const ms = useSince(props.paid);
+  if (still || ms === null || ms < STRUCK.on || ms > STRUCK.there + 60) return null;
+  const { from, to, size } = props, far = clamp01((ms - STRUCK.on) / (STRUCK.there - STRUCK.on)), goes = far ** 1.7;
+  return (
+    <span aria-hidden="true" data-struck={props.paid.n} className="display" style={{ position: "absolute", left: from.x + (to.x - from.x) * goes, top: from.y + (to.y - from.y) * goes - Math.sin(far * Math.PI) * size * 0.8, width: size, height: size, transform: `translate(-50%, -50%) scale(${0.7 + 0.5 * far})`, display: "grid", placeItems: "center", borderRadius: "50%", border: "3px solid var(--paper)", boxShadow: "0 0 0 6px rgb(240 226 190 / 0.25), 0 0 28px 6px rgb(255 206 140 / 0.45)", background: "rgb(13 14 18 / 0.82)", color: "var(--paper)", fontSize: size * 0.52, lineHeight: 1, zIndex: "calc(var(--z-live) + 3)", pointerEvents: "none" }}>
+      {`\u2212${props.paid.n}`}
+    </span>
+  );
 }
 
 /**
