@@ -16,8 +16,8 @@ const CSS = `
 .sa-menu small{font-size:clamp(14px,1.2vw,16px);line-height:1.3;color:#d3dbe8}
 [data-region="drawer-menu"] [data-control="rules"]{display:none}
 [data-region="drawer-menu"]:has(.sa-run) h2{font-size:0!important}[data-region="drawer-menu"]:has(.sa-run) h2::after{content:"Menu";font-size:26px;text-transform:none}
-[data-sheet] .sa-menu.sa-run{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px 22px}[data-sheet] .sa-menu .sa-go{grid-column:2;grid-row:1/3}
-[data-sheet] .sa-menu{gap:4px;margin-top:4px;padding:15px 14px 12px}[data-sheet] .sa-menu section{gap:2px}[data-sheet] .sa-menu .sa-go{gap:7px}[data-sheet] .sa-menu .lv-row{grid-template-columns:92px minmax(0,1fr)}[data-sheet] .sa-menu button{min-height:44px}
+[data-sheet] .sa-menu{gap:0;margin-top:0;padding:10px 14px 6px}[data-sheet] .sa-menu section{gap:2px}[data-sheet] .sa-menu .lv-row{grid-template-columns:92px minmax(0,1fr)}[data-sheet] .sa-menu button{min-height:44px}
+[data-sheet] .sa-menu.sa-run{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 22px}[data-sheet] .sa-menu .sa-go{grid-column:2;grid-row:1;gap:3px}[data-sheet] .sa-menu.sa-run>section:last-child{grid-column:1/3}
 `;
 
 const ON = [{ v: true, label: "On" }, { v: false, label: "Off" }] as const;
