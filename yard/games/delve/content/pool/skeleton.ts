@@ -28,7 +28,7 @@ export type PoolTag = DelveArchetype | "starter" | "neutral";
 export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
 
 /** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
-export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "on" | "unlaid" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
+export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "on" | "unlaid" | "firstHand" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
 
 /** One card of the decided pool. */
 export type CardSkeleton = {
@@ -192,7 +192,7 @@ export const POOL = {
   cavein: { name: "Cave-In", part: "P-neutral", arch: "neutral", rarity: "rare", width: 3, kind: "move", type: "attack", shape: ["hit", "stone", "noise"], usedUp: true, for: ["any"], decided: "hit(every, 5M), stone(every, 0), noise(3); used up." },
   // The integrator (2026-12-12): P-neutral's `hits` (one hit, noting what it fells), since a plain hit tells its ops nothing.
   luckyfind: { name: "Lucky Find", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hits", "oreOnFall"], for: ["any", "ahead"], decided: "hit(front, M), oreOnFall(1)." },
-  commission: { name: "Keld's Favour", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["guard", "forgeFree"], usedUp: true, for: ["any", "ahead"], decided: "forgeFree; used up. 2026-12-22: and guard(M); the first raise after this fight, a yes or no, so firing it again gives none more." },
+  commission: { name: "Keld's Favour", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["guard", "forgeFree"], usedUp: true, fields: ["firstHand"], for: ["any", "ahead"], decided: "forgeFree; used up. 2026-12-22: and guard(M); the first raise after this fight, a yes or no, so firing it again gives none more. 2026-12-24: always in the first hand." },
   crust: { name: "Crust of Bread", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["mend", "hitPer"], usedUp: true, for: ["any"], decided: "mend(2M), of what she lost last turn, and hit the front foe for what it took from her and her walls; used up (2026-12-22)." },
   clear: { name: "Clear the Rubble", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer", "exhaustJunk"], for: ["any", "answer"], decided: "hitPer(every, hand, D); exhaustJunk (2026-12-22)." },
   // 2026-12-24: three cards that each ask something the row did not ask yet: when to break what stands, which turn to dig in, two copies in one row.

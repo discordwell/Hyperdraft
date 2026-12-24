@@ -45,6 +45,7 @@ export const T = {
   stays: "stands",
   beside: "beside-the-course",
   usedUp: "used-up",
+  firstHand: "in-your-first-hand",
   spike: "spike",
   edge: "tool",
   wall: "wall",
@@ -272,6 +273,7 @@ function fieldSays(d: CourseCardData): Says[] {
     d.digs === undefined ? NONE : { makes: [T.ore, T.noise], reads: [T.face] },
     d.spike === undefined ? NONE : { makes: [T.noise] },
     d.usedUp === true ? { makes: [T.usedUp] } : NONE,
+    d.firstHand === true ? { makes: [T.firstHand] } : NONE,
   ];
 }
 
@@ -691,6 +693,14 @@ export const terms: GameTerms = {
       short: "Once it activates, it is gone for the rest of the fight. It is back in your deck for the next.",
       page: ["Left in your hand, it goes to the discard pile as any card does, and you can draw it again."],
       rules: ["course.used-up", "course.hand-stays"],
+    }),
+    row({
+      id: T.firstHand,
+      name: "In your first hand",
+      kind: "keyword",
+      forms: ["In your first hand"],
+      short: "It is always among the cards you draw on the first turn of a fight.",
+      rules: ["course.first-hand"],
     }),
     row({
       id: T.spike,

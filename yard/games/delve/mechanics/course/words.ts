@@ -423,6 +423,8 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   // A spike that grows and says no hit of its own (no pack card does): its number, plainly.
   if (spike && say.grows > 0 && !data.ops.some((o) => o.op === "hitPer" && o.count === "own")) parts.push(`It grows by ${say.grows}${EACH}, with no limit`);
   if (data.usedUp === true) parts.push("Once a fight");
+  // The clause's words as asked, 2026-12-24.
+  if (data.firstHand === true) parts.push("In your first hand");
   const ring = ringText(data, t, noise);
   if (ring !== null) parts.push(ring);
   // A card's own noise ends it, after what it counts as and when it leaves.

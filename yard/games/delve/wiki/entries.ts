@@ -36,6 +36,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.stays]: "It stays where you laid it for the whole fight and works again every turn. Its place is taken for as long.",
   [T.beside]: "It leaves the row after its first turn and goes on working from the side. Its place is free again.",
   [T.usedUp]: "You can use it once a fight. In the next fight you have it again.",
+  [T.firstHand]: "You have it in your hand as every fight starts.",
   [T.spike]: "It stays, and gets stronger every turn without an end. It is loud, so more foes come.",
   [T.edge]: "Picks, hammers, chisels and the like: cards that hit. Some other cards make all of them stronger.",
   [T.wall]: "It stands in front of you and takes hits until it breaks. It grows a little every turn.",
@@ -85,7 +86,7 @@ const PLAIN: Readonly<Record<string, string>> = {
 const FIRST: readonly string[] = [T.work, T.block, T.front, T.guard, T.wall, T.stays, T.next, T.dig, T.ore, T.noise, T.light, T.dark, T.forge, T.tier];
 
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
-  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.tier, T.spike, T.rime] },
+  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.firstHand, T.tier, T.spike, T.rime] },
   { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light, T.kinds] },
   { id: "fighting", name: "Foes and hits", words: [T.front, T.guard, "cracks", "exposed", "shaken", "rise", T.statuses, T.batter, T.reach, T.behind, T.snap] },
   { id: "the-dark", name: "The dark", words: [T.dark, T.night, "ravenous", T.shy] },
@@ -213,7 +214,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   batter: "e:delve_ringstone", snap: "e:delve_wolf", reach: "e:delve_pebble", shy: "e:delve_wolf", rime: "e:delve_thaw",
   seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_cart", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
-  "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
+  "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "in-your-first-hand": "c:delve_commission", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
   "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",
   "night-thing": "c:delve_pail", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
 };

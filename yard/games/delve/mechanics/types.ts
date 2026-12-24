@@ -463,6 +463,8 @@ export type CourseCardData = {
   readonly on?: "standing";
   /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
   readonly unlaid?: true;
+  /** 2026-12-24: it is always in a fight's first hand (Keld's Favour). Read by course/index.ts as the fight opens. */
+  readonly firstHand?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
   readonly body?: string;
 };
