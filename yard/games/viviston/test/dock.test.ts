@@ -9,7 +9,7 @@ import { portals, readsStores } from "../../../packages/shell/node/marked.ts";
 import { faceOf } from "../client/face.ts";
 import { highIn } from "../client/fit.ts";
 import { CARDS } from "../content/cards.ts";
-import { CRANES, OVER_HER, UNDER_HER, clear, needOf, shapeOf, standing } from "../look/dock-lay.ts";
+import { CRANES, OVER_HER, UNDER_HER, clear, dotOf, needOf, numberAt, shapeOf, standing } from "../look/dock-lay.ts";
 import { FLANK, SITS, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf, standsIn } from "../look/parts.ts";
@@ -38,9 +38,9 @@ const held = Object.keys(CARDS).flatMap((id) => { const shape = shapeOf(id); ret
 it("what it costs stands beside every hand and its thing, not before it and not under it: at five of them it hid the thing, or looked like a part of it", () => {
   expect(held.length).toBeGreaterThan(50);
   for (const { id, shape } of held) for (const high of [150, 230]) for (const n of [1, 2, 3, 4]) for (const side of ["left", "right"] as const) for (const less of [1, 0.7]) {
-    const { left, right, cost } = needOf(shape, high, n, side)(less), { of, size } = shape.outline!, s = size(high) * less, [from, to] = side === "right" ? [cost!, right] : [-cost! - 58, left];
+    const { left, right, cost } = needOf(shape, high, n, side)(less), { of, wrist, drawn } = shape.outline!, { dot, foot, longer } = drawn(high), s = dot * less, [from, to] = side === "right" ? [cost!, right] : [-cost! - 58, left];
     // Up to a little over the uppermost container, at every height, all that is painted ends before the first of them begins.
-    of[side].forEach((far, i) => { if (i * of.step * s < n * 25 + 20) expect(far * s, `${id}, ${n} at the ${side}`).toBeLessThan(from - 5); });
+    of[side].forEach((far, i) => { const up = (i * of.step - wrist + foot) * s + longer * less; if (up > -of.step * s && up < n * 25 + 20) expect(far * s, `${id}, ${n} at the ${side}`).toBeLessThan(from - 5); });
     expect(from).toBeGreaterThanOrEqual(0.2 * high); expect(to).toBeGreaterThanOrEqual(from + 58);
   }
 });
@@ -48,13 +48,26 @@ it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 188, 
   const ways = (shape: (typeof held)[number]["shape"]) => (beside === null ? (["right", "left"] as const).map((by) => needOf(shape, high, 2, by)) : [(less: number) => { const { left, right } = shape.reach(high); return { left: left * less, right: right * less, cost: null }; }]);
   const plain = held.find(({ id }) => id === "fatLip")!, words = 0.9 * ((w - 2 * side - 5 * gap) / 6);
   for (const a of held) for (const b of held) {
-    const those = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...those.map((x) => ({ ways: ways(x.shape), words })), { room: beside === null ? words : 90 }], { first: false, last: false }, { w, gap, side, beside });
+    const those = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...those.map((x) => ({ ways: ways(x.shape), all: x.shape.all(high), words })), { room: beside === null ? words : 90 }], { first: false, last: false }, { w, gap, side, beside });
     those.forEach(({ id, shape }, i) => {
-      const { left, wide, wrist, less, cost } = at[i]!, reach = shape.reach(high), over = beside === null ? 0.01 : 3.01;
-      expect(Math.min(wrist - reach.left * less, cost ?? wrist), id).toBeGreaterThanOrEqual(-over); expect(Math.max(wrist + reach.right * less, cost === null ? wrist : cost + 58), id).toBeLessThanOrEqual(wide + over);
-      expect(at[i + 1]!.left - left - wide).toBeGreaterThanOrEqual(gap - 0.01); expect(less).toBeGreaterThanOrEqual(0.36);
+      const { left, wide, hand, wrist, less, cost, ends } = at[i]!, reach = shape.reach(high), over = beside === null ? 0.01 : 3.01, next = at[i + 1]!, room = beside === null ? wide : hand;
+      expect(Math.min(wrist - reach.left * less, cost ?? wrist), id).toBeGreaterThanOrEqual(-over); expect(Math.max(wrist + reach.right * less, cost === null ? wrist : cost + 58), id).toBeLessThanOrEqual(room + over);
+      expect(next.left - left - wide).toBeGreaterThanOrEqual(gap - 0.01); expect(less).toBeGreaterThanOrEqual(0.36);
+      // What goes out of the room ends before the hand, the price and the thing of the next one, and at the edge of the page.
+      const x = left + wrist, there = those[i + 1], y = next.left + next.wrist; expect(x - ends.left, id).toBeGreaterThanOrEqual(-0.01);
+      if (beside !== null) { expect(ends.right, id).toBeLessThanOrEqual(hand + over - wrist); /* over the words of the one before it */ if (i > 0) expect(x - ends.left, id).toBeGreaterThanOrEqual(at[i - 1]!.left + at[i - 1]!.wide); } else expect(x + ends.right, id).toBeLessThanOrEqual((there === undefined ? next.left : Math.min(y - there.shape.reach(high).left * next.less, y - next.ends.left, next.cost === null ? y : next.left + next.cost)) + 0.01);
     });
     expect(at[0]!.left).toBeGreaterThanOrEqual(side - 0.01); expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
+  }
+});
+// 2026-12-24: beside a ship in tow or two that collide the hands were a third as tall as the free one, with a gap up to their numbers.
+it("at a dock every hand is as tall as the free one, whatever it holds, and its number stands beside its fingers", () => {
+  for (const { id, shape } of held) for (const high of [90, 150, 232, 268]) {
+    const knuckles = partIn(id)!.hand.knuckles, { dot, foot, longer, tips } = shape.outline!.drawn(high), one = dotOf(knuckles, high);
+    expect(tips, id).toBeLessThanOrEqual(0.9 * high + 0.01); expect(dot, id).toBeLessThanOrEqual(1.25 * one + 1e-6);
+    // Smaller over the knuckles only where two of hers stand one over the other, or an arm lies along the row; shorter only where the thing over it reaches the top of the row.
+    const { left, right } = shape.reach(high); if (dot < one - 1e-6 && left + right < 0.9 * high - 0.01) expect(tips, id).toBeCloseTo(0.9 * high); if (tips < 0.8 * high - 0.01) expect(foot * dot + longer, id).toBeGreaterThanOrEqual(high - 0.01);
+    const room = { less: 1, wrist: 90, hand: 200, ends: { left: 90, right: 110 } }, { x, up } = numberAt(shape, high, room, 1, 38); expect(x, id).toBeGreaterThanOrEqual(0); expect(x + 21, id).toBeLessThanOrEqual(200.5); expect(up, id).toBeLessThanOrEqual(0.9 * high + 0.01); expect(up - tips, id).toBeLessThan(38);
   }
 });
 it("every part whose hand is painted is shown in it: 22 hands lay there and had no row in the table, and a dock went on with the old ones", () => {
@@ -132,9 +145,9 @@ it.each([["1280x692", 1440, 779], ["1440x800", 1440, 800], ["1440x900", 1440, 90
   for (const person of Object.keys(PEOPLE)) for (const parts of [wiebke, broad.slice(0, 3), broad.slice(1, 4)]) {
     const who = { name: "Wiebke Harms", says: ["A ship that breaks while two hands hold it leaves two wrecks, each with full pay.", "Each has half the number."], price: 3, person }, row = [...parts, who, ...others]; seen += person in SHOTS ? 1 : 0;
     for (const order of [row, [who, ...parts, ...others], [...parts, ...others, who]]) {
-      const { places, high } = desk(order, { form: "desk", size: { w, h } } as never), ends = [places[0]!, places.at(-1)!].map((q) => q.own?.stands.end ?? null);
+      const { places, high } = desk(order, { form: "desk", size: { w, h } } as never), column = (w - 80 - 14 * 6 - 68) / 7.5, ends = [places[0]!, places.at(-1)!].map((q) => q.own?.stands.end ?? null);
       expect(places[0]!.left, `${person} at the left`).toBeGreaterThanOrEqual(ends[0] === "first" ? 0 : 39.5); expect(places.at(-1)!.left + places.at(-1)!.wide, `${person} at the right`).toBeLessThanOrEqual(ends[1] === "last" ? w + 0.5 : w - 39.5); expect(high).toBeGreaterThanOrEqual(150);
-      places.forEach((q, i) => { const next = places[i + 1]; if (next !== undefined) expect(next.left - q.left - q.wide, person).toBeGreaterThanOrEqual(13.5); });
+      places.forEach((q, i) => { const next = places[i + 1]; if (q.own !== null) expect(q.own.stands.wide, person).toBeLessThanOrEqual(1.5 * column + 0.01); /* only the lowest row in a small window has smaller ones, and then all alike */ else expect(q.less, `${order[i]!.name} beside ${person}`).toBeCloseTo(high > 150 ? 1 : Math.max(0.75, places.find((o) => o.own === null)!.less)); if (next !== undefined) expect(next.left - q.left - q.wide, person).toBeGreaterThanOrEqual(13.5); });
     }
   }
   expect(seen).toBeGreaterThan(30);

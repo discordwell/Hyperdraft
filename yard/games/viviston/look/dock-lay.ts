@@ -1,11 +1,11 @@
 // How high the hands of a dock stand and where along the row, and where she lies under them: reckoned from the page's size, the longest words and the outlines of the pictures.
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { STEP } from './beside.ts';
+import { ITSELF, STEP } from './beside.ts';
 import { HER, JIBS, rests, stance } from './cranes.ts';
 import { FLANK, SITS } from './flank.ts';
 import type { Handed } from './parts.ts';
-import { outlineOf, partIn } from './parts.ts';
+import { outlineOf, partIn, partOf } from './parts.ts';
 import { lies } from './stand.ts';
 
 /** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all. */
@@ -41,8 +41,8 @@ function along(wide: readonly number[], ends: { readonly first: boolean; readonl
   const between = wide.length > 1 && (ends.first || ends.last) ? spare / (wide.length - 1) : gap; let left = ends.first ? 0 : ends.last ? w - all - between * (wide.length - 1) : (w - all - gap * (wide.length - 1)) / 2;
   return wide.map((x) => { const at = { left, wide: x }; left += x + between; return at; });
 }
-/** A place is no wider than this, unless what is held out there is. */
-const WIDEST = 260;
+/** A place is no wider than this, unless what is held out there is; and for that it is no wider than this. */
+const WIDEST = 260, THING = 340;
 
 /** Where in its room the wrist of a hand is, if nothing it holds wants it elsewhere. */
 export const WRIST = 0.45;
@@ -58,24 +58,45 @@ const DARK = { over: 0.22, beside: 9 } as const;
 export type Outline = { readonly step: number; readonly left: readonly number[]; readonly right: readonly number[] };
 /** One size of hand for all the station: as wide over the knuckles, for the height of a row, whatever it holds (asked for so, 2026-12-23). How large a dot of its picture is. */
 const HAND = 0.25;
-/** The numbers of the hands stand on one line at the top of the row, so high: nothing that is held out goes up into that. */
-const NUMBERS = 34;
 export const dotOf = (knuckles: number, high: number): number => (HAND * high) / knuckles;
-/** So large is a dot of a painted hand in a row so high: a thing that is longer than that makes its hand smaller too. */
-export const sizeOf = (hand: Handed, high: number): number => Math.min(dotOf(hand.knuckles, high), (high - (high > 120 ? NUMBERS : 0)) / (hand.wrist.y + 8));
-/** How far something held out goes to both sides of its wrist: all of it, for the height of the row, and its outline as it is painted, `size` pixels for a dot of that in a row so high. */
-export type Shape = { readonly reach: (high: number) => Reach; readonly outline: { readonly of: Outline; readonly size: (high: number) => number } | null };
-export function shapeOf(find: string): Shape | null {
-  const hand = partIn(find)?.hand, sides = outlineOf(find); if (hand === undefined || sides === null) return null;
-  const size = (high: number): number => sizeOf(hand, high); return { reach: (high) => ({ left: hand.wrist.x * size(high), right: (hand.w - hand.wrist.x) * size(high) }), outline: { of: { step: STEP, left: sides[0], right: sides[1] }, size } };
+/** Every hand stands as tall as the free one at the right end of the station, for the height of a row, and the thing it holds never makes it smaller (asked for so, 2026-12-24): one on a long arm stands deeper in its collar, a fist is up to so much larger than the others, and from there on its forearm is longer. Only an arm that lies along the row, or two of them, is smaller, so that it is not broader than this. */
+const TALL = { least: 0.8, most: 0.9, fist: 1.25, broad: 0.9 } as const;
+/** How a painted hand stands in its collar: `dot`: how large a dot of its picture is, `foot`: down to where that is seen, `longer`: so many pixels of forearm are put under it, `tips`: so high over the station its fingertips are. */
+export type Drawn = { readonly dot: number; readonly foot: number; readonly longer: number; readonly tips: number };
+export function drawnOf({ knuckles, wrist, heel }: Handed, /** How far the hand goes by itself (`beside.ts`). */ [left, right, up]: (typeof ITSELF)[string], high: number): Drawn {
+  const one = Math.min(dotOf(knuckles, high), (TALL.broad * high) / (left + right)), tip = wrist.y - up, all = up * one;
+  if (all > TALL.most * high) { const foot = Math.min(wrist.y, Math.max(heel, tip + (TALL.most * high) / one)); const dot = Math.min(one, (TALL.most * high) / (foot - tip)); return { dot, foot, longer: 0, tips: (foot - tip) * dot }; }
+  // It only grows and rises while the thing stays in the row.
+  const dot = one * Math.max(1, Math.min(TALL.fist, (TALL.least * high) / all, high / (wrist.y * one), (TALL.broad * high) / ((left + right) * one)));
+  const longer = Math.max(0, Math.min(TALL.least * high - up * dot, high - wrist.y * dot)); return { dot, foot: wrist.y, longer, tips: up * dot + longer };
 }
-/** What it costs stands beside the hand and its thing, never before it and never under it, or it is taken for a part of that: to the right, or to the left (asked for so, 2026-12-23). `high`: how high the hands are. Where the outline is not known it stands beside all of it. */
-export function needOf({ reach, outline }: Shape, high: number, /** So many containers. */ n: number, side: 'left' | 'right'): (less: number) => Need {
-  const all = reach(high);
+/** How far something held out goes to both sides of its wrist: the hand by itself, all of it with the thing, both for the height of the row, and its outline as it is painted. */
+export type Shape = { readonly reach: (high: number) => Reach; readonly all: (high: number) => Reach; readonly outline: { readonly of: Outline; readonly wrist: number; readonly drawn: (high: number) => Drawn } | null };
+export function shapeOf(find: string): Shape | null {
+  const hand = partIn(find)?.hand, sides = outlineOf(find), own = ITSELF[partOf(find) ?? '']; if (hand === undefined || sides === null || own === undefined) return null;
+  const drawn = (high: number): Drawn => drawnOf(hand, own, high), to = (left: number, right: number) => (high: number): Reach => { const { dot } = drawn(high); return { left: left * dot, right: right * dot }; };
+  return { reach: to(own[0], own[1]), all: to(hand.wrist.x, hand.w - hand.wrist.x), outline: { of: { step: STEP, left: sides[0], right: sides[1] }, wrist: hand.wrist.y, drawn } };
+}
+/** How far it goes out to one side between two heights over the station, in pixels. */
+export function outOf({ all, outline }: Shape, high: number, less: number, side: 'left' | 'right', from: number, to: number): number {
+  if (outline === null) return all(high)[side] * less;
+  const { dot, foot, longer } = outline.drawn(high), s = dot * less, under = outline.wrist - foot, at = (y: number): number => ((y - longer * less) / s + under) / outline.of.step;
+  return Math.max(0, ...outline.of[side].slice(Math.max(0, Math.floor(at(from))), Math.max(0, Math.ceil(at(to))))) * s;
+}
+/** What it costs stands beside the hand and its thing, never before it and never under it, or it is taken for a part of that: to the right, or to the left (asked for so, 2026-12-23). `high`: how high the hands are. Where the outline is not known it stands beside all of it. The room is that of the hand and of what it costs: the thing goes out of that and ends where the next one begins (asked for so, 2026-12-24). */
+export function needOf(shape: Shape, high: number, /** So many containers. */ n: number, side: 'left' | 'right'): (less: number) => Need {
+  const own = shape.reach(high);
   return (less) => {
-    const s = (outline?.size(high) ?? 1) * less, steps = outline === null ? 0 : Math.ceil((n * BOX.h + DARK.over * high) / (outline.of.step * s)), out = outline === null ? all[side] * less : Math.max(0, ...outline.of[side].slice(0, steps)) * s, from = Math.max(COLLAR * high, out + DARK.beside), to = from + BOX.w;
-    return { left: Math.max(all.left * less, COLLAR * high, side === 'left' ? to : 0), right: Math.max(all.right * less, COLLAR * high, side === 'right' ? to : 0), cost: side === 'right' ? from : -to };
+    const out = outOf(shape, high, less, side, 0, n * BOX.h + DARK.over * high), from = Math.max(COLLAR * high, out + DARK.beside), to = from + BOX.w;
+    return { left: Math.max(own.left * less, COLLAR * high, side === 'left' ? to : 0), right: Math.max(own.right * less, COLLAR * high, side === 'right' ? to : 0), cost: side === 'right' ? from : -to };
   };
+}
+/** How large the number of a hand is, for the size of its letters. */
+const DIGIT = { w: 0.56, h: 0.84, off: 8 } as const;
+/** The number of a hand stands close beside its fingers, as high as their tips: to the left of them, or to the right where the thing goes out to the left; and only where both sides are taken it lies on the thing, at the edge of its room (asked for so, 2026-12-24). `x` from the left edge of that, `up` from the station to its upper edge. */
+export function numberAt(shape: Shape, high: number, { less, wrist, hand, ends }: Pick<At, 'less' | 'wrist' | 'hand' | 'ends'>, /** So many digits, and so large. */ digits: number, size: number): { readonly x: number; readonly up: number } {
+  const up = Math.min(TALL.most * high, Math.max((shape.outline?.drawn(high).tips ?? TALL.least * high) * less, DIGIT.h * size)), w = digits * DIGIT.w * size, out = (side: 'left' | 'right'): number => Math.min(outOf(shape, high, less, side, up - DIGIT.h * size, up), ends[side]), left = wrist - out('left') - DIGIT.off - w, right = wrist + out('right') + DIGIT.off;
+  return { x: left >= 0 ? left : right + w <= hand ? right : 2, up };
 }
 /** On which side of each what it costs stands: where the row gets shortest, and to the right if that is about the same. Between two hands there is never the price of both: nobody would know whose is whose. */
 function sides(ways: readonly (readonly ((less: number) => Need)[])[]): readonly ((less: number) => Need)[] {
@@ -84,7 +105,7 @@ function sides(ways: readonly (readonly ((less: number) => Need)[])[]): readonly
   const { take } = best.reduce((a, b) => (b.long < a.long ? b : a)); return ways.map((way, i) => way[take[i]!]!);
 }
 /** A place of a row, from the left edge of the page. */
-export type At = { readonly left: number; readonly wide: number; /** So wide is the room of the hand by itself: on a phone the words stand beside it. */ readonly hand: number; /** The middle of the collar in it. */ readonly wrist: number; /** So much smaller is what it holds, that would lie on what is beside it. */ readonly less: number; /** Where what it costs begins in it; null: that has its place already. */ readonly cost: number | null };
+export type At = { readonly left: number; readonly wide: number; /** So wide is the room of the hand by itself: on a phone the words stand beside it. */ readonly hand: number; /** The middle of the collar in it. */ readonly wrist: number; /** So much smaller it is, where there is no room for it. */ readonly less: number; /** So far from the wrist its thing is seen: from there on it is what stands beside it. */ readonly ends: Reach; /** Where what it costs begins in it; null: that has its place already. */ readonly cost: number | null };
 /** The hands of a full row are all smaller by the same, down to `even`; from there on only the broadest get smaller, down to `least`. */
 const FULL = { even: 0.66, least: 0.36 } as const;
 const longOf = (need: (less: number) => Need, less: number): number => { const { left, right } = need(less); return left + right; };
@@ -97,22 +118,30 @@ function sizes(all: readonly { readonly need: (less: number) => Need; readonly w
   for (let most = Math.max(...all.map(({ need }) => longOf(need, FULL.even))); most > 0; most -= 4) { const each = all.map(({ need }) => fits(need, most, FULL.even)); if (!full(each) || each.every((x) => x === FULL.least)) return each; }
   return all.map(() => FULL.least);
 }
-type InRow = { readonly room: number } | { readonly ways: readonly ((less: number) => Need)[]; /** So wide is what is said of it, at the least. */ readonly words: number };
-/** The places of a row. What is broad in its picture has a broader place, and where there is no more room it is smaller: nothing that is held out, and no price, lies on what is beside it, stands over the words of that, or goes over the edge of the page (2026-12-23). `room`: somebody has one of their own. `ways`: what a hand needs, for each side on which its price may stand. `beside`: the words stand beside each hand, and not under it. */
+/** What it needs with all of the thing. */
+const broadest = (need: (less: number) => Need, all: Reach) => (less: number): Need => { const { left, right, cost } = need(less); return { left: Math.max(left, all.left * less), right: Math.max(right, all.right * less), cost }; };
+type InRow = { readonly room: number } | { readonly ways: readonly ((less: number) => Need)[]; /** With the thing, where that is not made smaller. */ readonly all: Reach; /** So wide is what is said of it, at the least. */ readonly words: number };
+/** The places of a row. No hand and no price lies on what is beside it, stands over the words of that, or goes over the edge of the page (2026-12-23); a thing that is broad has a broader place while there is room, and else it ends where the next hand, price or picture begins (asked for so, 2026-12-24). `room`: somebody has one of their own. `ways`: what a hand needs, for each side on which its price may stand. `beside`: the words stand beside each hand, and not under it. */
 export function standing(row: readonly InRow[], ends: { readonly first: boolean; readonly last: boolean }, { w, gap, side, beside }: { readonly w: number; readonly gap: number; readonly side: number; readonly beside: { readonly hand: number; readonly most: number; /** How wide the words of each stand, who have so much room together. */ readonly words: (room: number) => readonly number[] } | null }): readonly At[] {
   const over = beside === null ? 0 : 3, chosen = sides(row.map((r) => ('ways' in r ? r.ways : [() => ({ left: 0, right: 0, cost: null })]))), rooms = row.map((r) => ('room' in r ? r.room : null)), sum = (all: readonly (number | null)[]): number => all.reduce<number>((n, x) => n + (x ?? 0), 0), free = w - 2 * side - gap * (row.length - 1) - sum(rooms);
-  const those = row.flatMap((r, i) => ('ways' in r ? [{ i, need: chosen[i]!, words: r.words }] : [])), hands: number[] = rooms.map((x) => x ?? 0), less = row.map(() => 1);
+  const those = row.flatMap((r, i) => ('ways' in r ? [{ i, need: chosen[i]!, words: r.words, all: r.all }] : [])), hands: number[] = rooms.map((x) => x ?? 0), less = row.map(() => 1);
   if (beside !== null) for (const { i, need } of those) { hands[i] = Math.max(beside.hand, Math.min(longOf(need, 1) - 2 * over, beside.most)); less[i] = fits(need, hands[i]! + 2 * over); }
   else {
     sizes(those, free).forEach((x, n) => { const { i, need, words } = those[n]!; less[i] = x; hands[i] = Math.max(words, longOf(need, x)); });
-    // What is left all have, the narrow ones first.
-    let spare = free - those.reduce((n, { i }) => n + hands[i]!, 0); const narrow = those.map(({ i }) => i).sort((a, b) => hands[a]! - hands[b]!);
+    // What is left the broad things have, and then all, the narrow ones first.
+    let spare = free - those.reduce((n, { i }) => n + hands[i]!, 0); const lack = those.map(({ i, need, all }) => Math.max(0, Math.min(THING, longOf(broadest(need, all), less[i]!)) - hands[i]!)), lacks = lack.reduce((a, b) => a + b, 0), part = lacks === 0 ? 0 : Math.min(1, spare / lacks);
+    if (part > 0) those.forEach(({ i }, n) => { hands[i]! += part * lack[n]!; spare -= part * lack[n]!; });
+    const narrow = those.map(({ i }) => i).sort((a, b) => hands[a]! - hands[b]!);
     for (let n = 1; n <= narrow.length && spare > 0; n++) { const up = Math.min(WIDEST, n < narrow.length ? hands[narrow[n]!]! : Infinity), each = Math.min(spare / n, Math.max(0, up - hands[narrow[n - 1]!]!)); for (const i of narrow.slice(0, n)) hands[i]! += each; spare -= each * n; }
   }
   const words = beside?.words(free + sum(rooms) - sum(hands));
-  // The wrist is where all wrists are, but so that nothing goes further than `over` out of the room of its hand.
-  return along(hands.map((x, i) => x + (words?.[i] ?? 0)), ends, { w, gap, side }).map((at, i) => {
-    const hand = hands[i]!; if (rooms[i] !== null) return { ...at, hand, wrist: WRIST * hand, less: 1, cost: null };
-    const { left, right, cost } = chosen[i]!(less[i]!), wrist = Math.max(left - over, Math.min(hand + over - right, WRIST * hand)); return { ...at, hand, wrist, less: less[i]!, cost: cost === null ? null : wrist + cost };
+  const at = along(hands.map((x, i) => x + (words?.[i] ?? 0)), ends, { w, gap, side }).map((at, i) => {
+    const hand = hands[i]!, r = row[i]!; if (!('ways' in r)) return { at: { ...at, hand, wrist: WRIST * hand, less: 1, cost: null }, from: at.left, to: at.left + at.wide, left: 0, right: 0 };
+    // The wrist is where all wrists are, but so that nothing of the hand goes further than `over` out of its room, and that as much as can be is seen of the thing.
+    const { left, right, cost } = chosen[i]!(less[i]!), all = broadest(chosen[i]!, r.all)(less[i]!), long = all.left + all.right, best = long > hand ? (all.left / long) * hand : Math.max(all.left, Math.min(hand - all.right, WRIST * hand)), wrist = Math.max(left - over, Math.min(hand + over - right, best)), x = at.left + wrist;
+    return { at: { ...at, hand, wrist, less: less[i]!, cost: cost === null ? null : wrist + cost }, from: x - left, to: beside === null ? x + right : at.left + hand + over, left: all.left - left, right: beside === null ? all.right - right : 0 };
   });
+  // Between two of them is what both things go out into: each has what it needs, or its share of that.
+  const between = (a: (typeof at)[number] | undefined, b: (typeof at)[number] | undefined): { readonly to: number; readonly from: number } => { if (a === undefined) return { to: 0, from: 0 }; if (b === undefined) return { to: w, from: w }; const free = Math.max(0, b.from - a.to - gap), share = a.right + b.left === 0 ? 0 : a.right / (a.right + b.left), to = Math.min(a.right, Math.max(free - b.left, share * free)); return { to: a.to + to, from: b.from - Math.min(b.left, free - to) }; };
+  return at.map((q, i) => { const x = q.at.left + q.at.wrist; return { ...q.at, ends: { left: x - (beside === null || i === 0 ? between(at[i - 1], q).from : /* its words */ at[i - 1]!.at.left + at[i - 1]!.at.wide + 2), right: (beside === null ? between(q, at[i + 1]).to : q.to) - x } }; });
 }
