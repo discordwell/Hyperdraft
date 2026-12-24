@@ -216,8 +216,10 @@ export function strikeSaid(lane: Lane, b: Board, name: Names): string {
 /** The food: whose it is, and what the turn leaves of it. */
 export function foodSaid(b: Board, now: number): string {
   const a = afterOf(b);
+  const { each, change } = b.food.pays;
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
-  return said(first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
+  const pays = each === 0 ? null : `Each food can pay ${each} mana of a cost, but none of its colours.${change === 0 ? "" : ` What is left of the last one pays ${change} more this turn.`}`;
+  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
 }
 
 // ---- the turn's end ---------------------------------------------------------------------------------------------------------

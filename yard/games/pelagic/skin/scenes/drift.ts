@@ -88,4 +88,13 @@ export const drift: Scenes = {
       eye(-150,190,38,[0,-.2]) + eye(150,190,38,[0,-.2]) + falling(0,-40,62,230) + falling(-84,-70,40,170,p.pink) + falling(84,-80,40,170,p.pink)
     return beams(900,1100,6) + at(290,330,beak('#4f9aa0','#bfe0d0'),-7,1) + at(1310,330,beak('#e08a4a','#ffe0a8'),7,1) + at(800,300,beak('#a86ac0','#f0c8e8'),0,1.1)
   }),lilac),
+  // He counts it out. The one behind the counter has been paid in all sorts of things, and bites on it first.
+  paid_in_fish: () => scene(['#8f7cc4','#5d4a92','#2f2456'],inked('sparks',() => {
+    const silver = (bitten: boolean): string => shape(`M96 -2C60 -44 -20 -50 -76 -8L-128 -40Q-112 0 -128 40L-76 10C-20 50 60 42 ${bitten ? '70 28Q44 20 52 -2T76 -24' : '96 -2'}Z`,coat('#c9d6e2','#f6fbff')) + stroke('M-60 0Q-10 -14 34 -2','#8ea2b8',7,.8) + (bitten ? '' : oval(62,-8,9,9,line()))
+    const heap = (x: number, n: number): string => Array.from({ length: n },(_,i) => at(x+(i%2 ? 9 : -7),574-i*46,silver(false),i%2 ? 3 : -3,.98)).join('')
+    return glow(820,330,760,420,'#d9c8ff',.7) + bubbles([1500,150,26],[1450,80,16],[96,170,20]) +
+      animal('cleaner_shrimp','sparks',1270,330,700,0,true) + at(1010,330,silver(true),-14,1.05) +
+      shape('M-40 610C200 580 620 596 860 588S1400 592 1640 606V840H-40Z',coat('#7d7396','#4d4468')) + path('M-40 610C200 580 620 596 860 588S1400 592 1640 606V650C1300 628 900 640 640 634S140 640 -40 652Z','#b9add0') + stroke('M210 700L330 722L380 790M1180 690L1300 720M760 720L700 770',line(),10,.6) +
+      heap(720,2) + heap(960,3) + at(706,462,silver(false),24,1) + animal('bosun','sparks',330,330,640,4)
+  }),lilac),
 }

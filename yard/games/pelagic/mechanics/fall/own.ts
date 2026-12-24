@@ -228,14 +228,15 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   ring: {
-    count: ({ es, own }) => ({ n: ringPlaces(es.enc.turn, own.least, fallTuning(es.game).floor), of: fallTuning(es.game).floor, what: "places" }),
+    count: ({ es, s, own }) => ({ n: ringLeft(es, s, own.least, es.enc.turn), of: fallTuning(es.game).floor, what: "places" }),
     // The ring is drawn in by so many places.
     figure: (at) => fallTuning(at.es.game).floor - floorNow(at.es, at.s),
     places: ({ es, own }, all) => ringPlaces(es.enc.turn, own.least, all),
     starts: ({ es, s, e, own }) => {
       const all = fallTuning(es.game).floor;
-      // After a hushed turn it closes from all of them, and meets as many of hers as have come into it.
-      const [was, now] = [hushedIn(s, es.enc.turn - 1) ? all : ringPlaces(es.enc.turn - 1, own.least, all), ringPlaces(es.enc.turn, own.least, all)];
+      // A place her own sign has closed is one the ring need not. After a hushed turn it closes from all of them, and meets as many of hers as have come into it.
+      const { turn } = es.enc;
+      const now = ringLeft(es, s, own.least, turn), was = hushedIn(s, turn - 1) ? signed(s, all) : ringLeft(es, s, own.least, turn - 1);
       if (now >= was) return;
       oneThing(es, s, () => {
         tell(es, s, FALL_EV.ring, now, { who: { e: e.uid }, cause: ruleCause("own") });
@@ -996,6 +997,9 @@ function wakes({ es, s, e }: At<OwnRule>, turn: number): void {
 }
 /** All her places on turn 1, and one fewer each turn after it. */
 export const ringPlaces = (turn: number, least: number, all: number): number => Math.max(Math.min(least, all), all - Math.max(0, turn - 1));
+/** Of so many places, those her own signs leave open (No Vacancy), and those the ring leaves of them in a turn it counts in. */
+const signed = (s: FallState, places: number): number => Math.min(places, s.signs?.left ?? places);
+const ringLeft = (es: EncSim, s: FallState, least: number, turn: number): number => signed(s, ringPlaces(turn, least, fallTuning(es.game).floor));
 
 /** The flag that keeps the last turn a card of hers hushes the hunter in (Says Who?), and how many strikes one shows then that strikes by its health. */
 const HUSH = "own.hush";
@@ -1065,11 +1069,11 @@ export function swordOf(s: FallState): { readonly f: number; readonly n: number 
 }
 /** How a rule turns its fight and what comes then, or null for one that never does. */
 export const laterSaid = (own: OwnRule, at: (hard: number) => number): string | null => (WORDS[own.word] as Word<OwnRule>).later?.(own, at) ?? null;
-/** Places on her floor now. */
+/** Places on her floor now: what a ring leaves of them, and what the signs she hung do. */
 export function floorNow(es: EncSim, s: FallState): number {
   const all = fallTuning(es.game).floor;
   const r = ownNow(es, s);
-  return r?.word.places?.(r.at, all) ?? all;
+  return signed(s, r?.word.places?.(r.at, all) ?? all);
 }
 /** The form of its turn that stands now, null for the turn as written; undefined where its rule picks none. */
 export function ownForm(es: EncSim, s: FallState): string | null | undefined {

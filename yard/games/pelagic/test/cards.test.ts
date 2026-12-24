@@ -14,11 +14,15 @@ import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
+import { floorNow } from "../mechanics/fall/own.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { manaNow } from "../mechanics/fall/mana.ts";
+import { homeOf } from "../mechanics/fall/verbs/card.ts";
 import { payProblem } from "../mechanics/fall/mana.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
-import { fallCanPlay } from "../mechanics/fall/play.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import { LINE_MOST } from "../mechanics/types.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
@@ -119,6 +123,23 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["lanternfish+", "grenadier"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["grenadier"] }), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["grenadier"], hand: ["undertow", "lanternfish+"] }, (w) => w.cast("undertow", { name: ["grenadier"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["lanternfish+"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["lanternfish"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
+    ],
+  },
+  "homesick-eel": {
+    // Act: take a card you left at home to your hand.
+    plain: [
+      [{ floor: ["homesick-eel"], home: ["nip", "wreckfish"] }, (w) => w.act("homesick-eel", { name: ["wreckfish"] }), { hand: ["wreckfish"], paid: 0 }],
+      // It is at home for the fight's end, and nobody can fetch it twice.
+      [{ floor: ["homesick-eel", "homesick-eel"], home: ["nip"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(() => w.act("homesick-eel", { name: ["nip"] })).toThrow("refused") }],
+      // The card is as it was at home, and is played from the hand as any other.
+      [{ floor: ["homesick-eel"], home: ["wreckfish+"], sources: ["source-glow"] }, (w) => w.act("homesick-eel", { name: ["wreckfish+"] }).cast("wreckfish+"), { floor: ["homesick-eel 1/3", "wreckfish 4/4"], paid: 4, food: 1 }],
+      // Whale Rib's two have come from home already, and are not there to be fetched.
+      [{ floor: ["homesick-eel"], home: ["rockfish", "wreckfish", "nip"], keepsakes: ["whale-rib"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(homeOf(w.es, w.s)).toEqual([]) }],
+    ],
+    // Act: take a card you left at home to your hand. It costs 1 less for each turn this has stood. (It has stood one turn; then two, at 4 less 2.)
+    practised: [
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 1 }],
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.end().act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 }],
     ],
   },
   "little-fry": {
@@ -528,6 +549,35 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill", "wreckfish"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end().end(), { food: 0 + 1, floor: ["krill 1/1", "wreckfish 6/6"] }],
       [{ floor: ["krill", "giant-tube-worm^3"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 0, floor: ["krill 2/2", "giant-tube-worm 3/7"] }],
       [{ hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 1 }],
+    ],
+  },
+  "paid-in-fish": {
+    // This fight: each food can pay 1 mana of a cost, but none of its colours.
+    plain: [
+      // Seven mana and no colour: seven food pay all of it. It asks for its own Drift, and that no food pays.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 8, mana: { drift: 1, heat: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { floor: ["sperm-whale 9/9"], food: 1, spent: [] }],
+      [{ hand: ["swimming-cucumber", "paid-in-fish"], food: 9, mana: { drift: 1, any: 1 } }, (w) => w.cast("paid-in-fish"), { food: 9, also: (w) => expect(whyNot(w)).toBe("1 Drift short") }],
+      // Her mana goes first, all of it, and food pays what is left: 7 less 2 is 5.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 1, heat: 2, any: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { food: 6 - 5, also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: 0 }) }],
+      // One food too few for the whole one, and it comes young for one.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 2 } }, (w) => { w.cast("paid-in-fish"); expect(() => w.cast("sperm-whale")).toThrow("refused"); w.cast("sperm-whale", { young: true }); }, { food: 6 - 1, floor: ["sperm-whale 1/1"] }],
+      [{ hand: ["everything-she-knows", "paid-in-fish"], food: 3, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish"), { food: 3, also: (w) => expect(whyNot(w)).toBe("1 mana short") }],
+      // Two of the same both work: a food is worth 2, and what is left of the last one is 1 more.
+      [{ hand: ["paid-in-fish", "paid-in-fish", "sperm-whale", "jet-away"], food: 4, mana: { drift: 4 } }, (w) => w.cast("paid-in-fish").cast("paid-in-fish").cast("sperm-whale").cast("jet-away"), { food: 0 }],
+      // Food is no mana: what counts the mana she leaves counts none of it.
+      [{ hand: ["paid-in-fish"], food: 5, mana: { drift: 2 }, keepsakes: ["cracked-jar"] }, (w) => w.cast("paid-in-fish").end(), { food: 5 }],
+      // What sinks leaves change, and so does whoever is cast with an Egg Case.
+      [{ hand: ["paid-in-fish", "let-go", "jet-away"], floor: ["wreckfish"], food: 0, mana: { drift: 2, any: 2 } }, (w) => w.cast("paid-in-fish").cast("let-go", { name: ["wreckfish"] }).cast("jet-away"), {}],
+    ],
+    // This fight: each food can pay 2 mana of a cost, but none of its colours.
+    practised: [
+      // 7 is three food and a half; the half that is left over pays 1 more this turn, and nothing in the next.
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 5, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").cast("jet-away"), { food: 1 }],
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").end(), { food: 0, also: (w) => { w.s.mana.any = 0; expect(whyNot(w)).toBe("1 mana short"); } }],
+      // The half is no mana either, and pays no colour.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "sperm-whale"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale"), { food: 0, also: (w) => { expect(manaNow(w.s)).toBe(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
+      // The pairs that ran for ever as it was first drawn (it paid colours): each now stops at the colour. The practised cucumber comes back to the hand and leaves 2 food each time.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "let-go"], food: 0, mana: { drift: 3, any: 1 }, keepsakes: ["egg-case", "picked-bones"] }, (w) => w.cast("paid-in-fish+").cast("swimming-cucumber+").cast("let-go", { name: ["swimming-cucumber+"] }), { hand: ["swimming-cucumber+"], also: (w) => { w.s.mana.drift = 0; w.s.mana.any = 0; expect(w.food).toBeGreaterThan(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
     ],
   },
   "pelican-eel": {
@@ -1007,6 +1057,31 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // When you play a trick or ink, its power doubles this turn.
     practised: [[{ floor: ["turncoat-octopus+"], hand: ["scraps", "nip"] }, (w) => w.cast("scraps").ink("nip:g"), { floor: ["turncoat-octopus 4/3"] }]],
+  },
+  "no-vacancy": {
+    // Close one or more of your empty places for this fight and the next. Draw a card for each.
+    plain: [
+      [{ hand: ["no-vacancy"], floor: ["grenadier"] }, (w) => w.cast("no-vacancy", { name: ["place 2", "place 5", "place 6"] }), { hand: HAND(3), paid: 1, also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      // One place is always left open, and one that is taken by somebody cannot be closed.
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray"] }, () => 0, { also: (w) => {
+        expect(() => w.cast("no-vacancy", { name: ["place 1", "place 2"] })).toThrow("refused");
+        w.cast("no-vacancy", { name: ["place 6"] });
+        expect([w.hand, floorNow(w.es, w.s)]).toEqual([HAND(1), 5]);
+      } }],
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray", "grenadier"] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("none of your places is empty") }],
+      [{ hand: ["no-vacancy"], shut: [2, 3, 4, 5, 6] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("your last place stays open") }],
+      // Twice: the second time it finds them closed, closes no others, and draws for none.
+      [{ hand: ["same-again", "no-vacancy"] }, (w) => w.cast("same-again").cast("no-vacancy", { name: ["place 5", "place 6"] }), { hand: HAND(2), also: (w) => expect(floorNow(w.es, w.s)).toBe(4) }],
+      // Two practised cucumbers that make room for one another, with Whale Ribs to pay and False Bottom to hit: as on any full floor it stops by itself, short of a hundred.
+      [{ hand: ["no-vacancy", "false-bottom", "swimming-cucumber+", "swimming-cucumber+"], floor: [], sources: ["whale-ribs"], deck: ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"] }, (w) => { w.cast("no-vacancy", { name: ["place 2", "place 3", "place 4", "place 5", "place 6"] }).cast("false-bottom").cast("swimming-cucumber+"); expect(() => { for (let i = 0; i < LINE_MOST; i++) w.cast("swimming-cucumber+", { on: "swimming-cucumber+" }); }).toThrow("refused"); }, { floor: ["swimming-cucumber 2/1"], also: (w) => expect(w.dealt).toBeLessThan(LINE_MOST) }],
+    ],
+    // Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.
+    practised: [
+      [{ hand: ["no-vacancy+", "no-vacancy+"] }, (w) => w.cast("no-vacancy+", { name: ["place 5", "place 6"] }).cast("no-vacancy+", { name: ["place 4"] }), { hand: HAND(2 + 3), paid: 2 }],
+      // Those that hang since the fight before count too.
+      [{ hand: ["no-vacancy+"], shut: [4, 6] }, (w) => w.cast("no-vacancy+", { name: ["place 5"] }), { hand: HAND(3), also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      [{ hand: ["same-again", "no-vacancy+"] }, (w) => w.cast("same-again").cast("no-vacancy+", { name: ["place 5", "place 6"] }), { hand: HAND(2) }],
+    ],
   },
   "same-again": {
     // The next trick you play this turn happens twice.
@@ -1869,7 +1944,7 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
   // As you lay it, what your newest follower did as it joined happens again. From next turn it gives Glow.
   // As you lay it, gain 5 mana of any colour. Your sources skip their next turn. After that it gives Drift.
   "king-tide": [
-    [{ hand: ["king-tide"], sources: ["source-glow", "warm-silt"] }, (w) => w.cast("king-tide"), { paid: -5, sources: 3, also: (w) => { expect(manaOf(passed(w))).toBe(0); expect(w.es.enc.turn).toBe(3); expect(payProblem(w.s, cost(1))).not.toBeNull(); passed(w); expect(w.s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 }); } }],
+    [{ hand: ["king-tide"], sources: ["source-glow", "warm-silt"] }, (w) => w.cast("king-tide"), { paid: -5, sources: 3, also: (w) => { expect(manaOf(passed(w))).toBe(0); expect(w.es.enc.turn).toBe(3); expect(payProblem(w.es, w.s, cost(1))).not.toBeNull(); passed(w); expect(w.s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 }); } }],
     // Two of them are two such turns, one after the other, and the stones go dry with the rest.
     [{ hand: ["king-tide", "king-tide"], sources: ["source-glow"], keepsakes: ["cairn"] }, (w) => { w.s.stones = { n: 1, colours: ["heat"] }; w.cast("king-tide").cast("king-tide"); }, { paid: -10, also: (w) => expect([1, 2, 3].map(() => manaOf(passed(w)))).toEqual([0, 0, 4]) }],
     // A source laid in the dry turn gives none, and what a follower held for her is there.

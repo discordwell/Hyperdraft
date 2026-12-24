@@ -136,12 +136,12 @@ export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): 
 
 /** Column and row of each place, in the order they are taken: there and back, so that each is beside the next. */
 const SIX: readonly (readonly [0 | 1, 0 | 1 | 2])[] = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]];
-/** Whose each place is, and which a hunter's ring has closed, for one fight's water (`Spots` is made new, or emptied, with each). */
-type Six = { readonly whose: Map<number, number>; readonly shut: number[] };
+/** Whose each place is, which her signs close, and which a hunter's ring has closed, for one fight's water (`Spots` is made new, or emptied, with each). */
+type Six = { readonly whose: Map<number, number>; signs: readonly number[]; readonly shut: number[] };
 const kept = new WeakMap<Spots, Six>();
 const sixOf = (spots: Spots): Six => {
   let six = kept.get(spots);
-  if (six === undefined) kept.set(spots, (six = { whose: new Map(), shut: [] }));
+  if (six === undefined) kept.set(spots, (six = { whose: new Map(), signs: [], shut: [] }));
   return six;
 };
 
@@ -166,20 +166,25 @@ function take(six: Map<number, number>, ids: readonly number[], shut: readonly n
 }
 
 /** The place a ring closes next: the last that is free, or, with none free, that of whoever will sink for it. */
-function closesNext({ whose, shut }: Six, fish: readonly Pick<Fish, "id" | "crowded">[]): number | null {
-  const open = SIX.map((_, i) => SIX.length - 1 - i).filter((i) => !shut.includes(i));
+function closesNext({ whose, signs, shut }: Six, fish: readonly Pick<Fish, "id" | "crowded">[]): number | null {
+  const open = SIX.map((_, i) => SIX.length - 1 - i).filter((i) => !shut.includes(i) && !signs.includes(i));
   const out = fish.find((f) => f.crowded && whose.has(f.id));
   const taken = new Set(fish.flatMap((f) => whose.get(f.id) ?? []));
   return open.find((i) => !taken.has(i)) ?? (out === undefined ? (open[0] ?? null) : whose.get(out.id)!);
 }
 
-/** The places of her six that a ring has closed, `n` of them: each stays closed. With them, the one it takes as her next turn starts, or null. */
+/** The places of her six that a ring has closed, `n` of them less those her own signs close: each stays closed. With them, the one it takes as her next turn starts, or null. */
 export function ringOf(b: Pick<Board, "fish" | "floor">, spots: Spots, n: number): { readonly shut: readonly number[]; readonly next: number | null } {
   const six = sixOf(spots);
-  while (six.shut.length > n) six.shut.pop();
-  while (six.shut.length < n) six.shut.push(closesNext(six, b.fish) ?? 0);
+  const { signs } = b.floor;
+  six.signs = signs;
+  // Whoever stands where a sign hangs moves to a free place: only a play that no hand made hangs one there.
+  for (const [id, i] of [...six.whose]) if (signs.includes(i)) six.whose.delete(id);
+  for (const i of signs) if (six.shut.includes(i)) six.shut.splice(six.shut.indexOf(i), 1);
+  while (six.shut.length > Math.max(0, n - signs.length)) six.shut.pop();
+  while (six.shut.length < n - signs.length) six.shut.push(closesNext(six, b.fish) ?? 0);
   placesOfSix(spots, b.fish);
-  return { shut: six.shut, next: b.floor.next < b.floor.all - six.shut.length ? closesNext(six, b.fish) : null };
+  return { shut: six.shut, next: b.floor.next < b.floor.all - six.shut.length - signs.length ? closesNext(six, b.fish) : null };
 }
 
 /**
@@ -187,13 +192,13 @@ export function ringOf(b: Pick<Board, "fish" | "floor">, spots: Spots, n: number
  * sent, so nobody moves because another came, went or was sent out. One that joins takes the first that is free.
  */
 export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): ReadonlyMap<number, number> {
-  const { whose, shut } = sixOf(spots);
-  return take(whose, fish.map((f) => f.id), shut);
+  const { whose, signs, shut } = sixOf(spots);
+  return take(whose, fish.map((f) => f.id), [...signs, ...shut]);
 }
 
-/** Her places nobody has and no ring has closed, the one the next that joins takes before the others. */
+/** Her places nobody has and neither a sign nor a ring has closed, the one the next that joins takes before the others. */
 export const openPlaces = (spots: Spots, fish: readonly Pick<Fish, "id">[]): readonly number[] => {
-  const taken = new Set([...placesOfSix(spots, fish).values(), ...sixOf(spots).shut]);
+  const taken = new Set([...placesOfSix(spots, fish).values(), ...sixOf(spots).signs, ...sixOf(spots).shut]);
   return SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
 };
 
@@ -242,7 +247,7 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   const come = b.ghosts.filter((g) => !g.goes).map((g) => g.id);
   // The first to come has the place she gives it, whoever else dies of the card.
   b.fish.filter((f) => f.dies === "now" && f.room && six.has(f.id)).slice(0, come.length).forEach((f, i) => six.set(come[i]!, six.get(f.id)!));
-  take(six, [...stay, ...come], sixOf(spots).shut);
+  take(six, [...stay, ...come], [...sixOf(spots).signs, ...sixOf(spots).shut]);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
   const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));

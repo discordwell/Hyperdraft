@@ -99,6 +99,53 @@ function handsaw({ body, moves }: Rig) {
   })
 }
 
+// A long grey body that goes on and on, all one fin from the shoulder round the tail, and a case tied to the middle of it:
+// it is packed, and swings under it as it swims. The head hangs a little; it is looking for the way.
+const links = 22, link = 7.4
+function homesickEel({ body, moves }: Rig) {
+  const coat = p.whale, web = p.dusk
+  const long = Array.from({ length: links }, (_, i) => {
+    const part = body.joint(), u = i / (links - 1), r = 7.8 * (1 - u ** 2.6) + 1.2, h = 6.4 * sin(PI * Math.min(1, Math.max(0, u * 1.06 - .16)) ** .6)
+    if (h > .8) part.fin(web, [[2, r * .5], [1, r + h], [-link, r + h], [-link - 3, r * .5], [-link - 3, -r * .5], [-link, -r - h * .8], [1, -r - h * .8], [2, -r * .5]], -1, 1)
+    part.tube(coat, [[2, 0, 0, r, r * .84], [-link - 2, 0, 0, r * .95, r * .8]], 0, p.belly, 3)
+    return part
+  })
+  const packed = long[6]!.joint(-4, -6, 7)
+  long[6]!.tube(p.cream, [[-7.2, 0, 0, 9, 8.2], [-2.8, 0, 0, 9, 8.2]], 0, undefined, 1)
+  packed.fin('#a8693c', [[-15, -4], [15, -4], [17, -7], [17, -23], [14, -26], [-14, -26], [-17, -23], [-17, -7]], 0, 7)
+  for (const x of [-9, 9]) packed.fin(p.cream, [[x - 2, -3.6], [x + 2, -3.6], [x + 2, -26.4], [x - 2, -26.4]], 4, 3.4)
+  packed.tube(p.cream, [[-6, -3, 1, 1.5], [-4, 2, 1, 1.5], [4, 2, 1, 1.5], [6, -3, 1, 1.5]])
+  packed.oval(p.lemon, 0, -13, 7.6, 2.6, 2.6, 1)
+  const head = body.joint(), jaw = head.joint(4, -4)
+  jaw.tube(coat, [[-8, -1, 0, 5], [4, -1.4, 0, 5, 5.6], [15, -.6, 0, 3.6, 4.4], [22, .6, 0, .4]], 0, p.belly, 5)
+  head.tube(coat, [[-10, 0, 0, 7.6, 7], [0, 1, 0, 9.4, 8.4], [11, 1.4, 0, 8, 7.6], [21, .4, 0, 5, 5.4], [28, -1, 0, .6]], 0, p.belly, 5)
+  eye(head, 11, 4, 5.6, 5.8, p.iris)
+  // The brow slopes away from the snout, as it does on one who misses somebody.
+  head.tube(coat, [[2, 7.4, 7, 1.2], [10, 11.2, 8, 2.2], [18, 8.4, 7.4, 1.2]], 0, undefined, 2)
+  const flipper = long[1]!.joint(-2, -3, 8)
+  flipper.fin(web, soft([[3, 2], [-3, 4], [-11, 2], [-14, -4], [-8, -7], [0, -4]]), 0, 1.4)
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
+    const live = 1 - sink
+    let x = 54 + 18 * strike - 10 * coil - 40 * leave, y = 8, swing = 0
+    long.forEach((part, i) => {
+      const u = i / links
+      const turn = (.24 + .6 * u + .2 * coil) * (1 - .5 * strike) * sin(i * .46 - t * 2.1 * live + .4) + .1 * recoil + sink * (.7 * u - .1)
+      part.position.set(x, y, -i * .1)
+      part.rotation.z = turn
+      x -= link * cos(turn)
+      y -= link * sin(turn)
+      if (i === 6) swing = turn
+    })
+    const neck = long[0]!
+    head.position.set(neck.position.x + 6, neck.position.y, 1)
+    head.rotation.z = .5 * neck.rotation.z - .12 + .2 * strike - .1 * recoil - .4 * sink
+    jaw.rotation.z = -.08 - .05 * breath - .5 * strike - .2 * recoil
+    // It hangs straight down whatever the back does over it, a little behind.
+    packed.rotation.z = -swing + .16 * sin(t * 2.1 * live - 1.6) + .3 * coil - .3 * strike
+    flipper.rotation.z = .3 * sin(t * 2.4 * live) + .3 * coil
+  })
+}
+
 // Short lengths of ribbon laid along one curve, so that the whole body can carry a wave.
 const lengths = 20, step = 7.4
 function snipeEel({ body, moves }: Rig) {
@@ -425,6 +472,7 @@ export const fish = {
   bristlemouth: { home: 'sparks', make: bristlemouth },
   handsaw_fish: { home: 'sparks', make: handsaw },
   snipe_eel: { home: 'sparks', make: snipeEel },
+  homesick_eel: { home: 'blue', make: homesickEel },
   coelacanth: { home: 'blue', make: coelacanth },
   kitefin_shark: { home: 'sparks', make: kitefin },
   vent_skate: { home: 'bottom', make: skate },

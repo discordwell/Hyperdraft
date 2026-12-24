@@ -63,6 +63,8 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 **You say who goes.** On a full floor a follower from your hand, or a ghost from your ink, takes the place of one of yours: let it go on that one. It joins, does what it does as it joins, and then that one sinks.
 
+**A place can be closed** (No Vacancy, 2026-12-24). She closes empty ones and says which. They stay closed for that fight and the next, so that a turn that wins has its price too. The last place that is open stays open. A hunter's ring and her signs lie on places of their own, and whoever closes more counts: with two signs hung, a ring that leaves four closes none beside them.
+
 **One that comes by itself** (a fry, a twin, one that returns) takes the place of a ghost or a fry that has not grown, else of your smallest. It may be itself. You see who goes before you let go of the card.
 
 ## 5. Strikes, blocks and guards
@@ -116,6 +118,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **You lay two sources on turn 1 and one on each later turn** (`lays` in the tuning; on trial since 2026-12-23). The first two turns of every fight played themselves, a source, the cheapest fish, end, while the hand filled with sources: a stranger to the game named it first of all that hurt, and the owner had said it the day before. A source gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
 - **Mana stones** count as sources and are not laid. No card sinks or moves them.
 - **A turn the sources skip** (King Tide, 2026-12-24). In it no source and no stone gives its mana, one laid then neither; what is laid stays laid, and from the turn after all give again. She has no mana then but what a follower or a keepsake holds for her; her ink, Acts and Rise cost none and are there as ever. Two King Tides skip two turns, one after the other.
+- **Food that pays** (Paid in Fish, 2026-12-24). Each food pays 1 mana of a cost, 2 where the card is practised, and never a colour. Her mana goes first, all of it, and food pays what is left. Half a food that is left over pays 1 more until her turn ends. Food is no mana: what counts the mana she leaves unspent counts none of it. Two of the card add up.
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
 - **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1 or does nothing, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages; only a boss's own rule does. This takes the place of the rule from turn 20.
 - **A rule of its own.** A hunter may have one, true in its hunt and in no other: one sentence on its plate, of twelve words or fewer, with the count beside it where it counts something. What it will do is told before END TURN like everything else. What a rule does with the turn behind it (the Seal puts on health, the Pram Bug takes your smallest) it does once every foe has acted, and the forecast shows that too.
@@ -145,6 +148,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **You own every card you take.** Your **deck** is the cards you choose from them. It holds at least 10 cards beside its sources in Act 1, 12 in Act 2, 14 in Act 3. There is no most. You can change it at any stop between fights, never in one.
 - **A card you take goes straight into your deck**, and no other leaves it by itself. You are asked who of those you started with stays home for it: a press sends one, one tap puts it back, and if you go on everyone comes along.
 - **Sources follow by themselves**, six and then seven, in your colours. A special source takes the place of a plain one.
+- **A card from home** (Homesick Eel, Whale Rib) is hers until the fight is over, and then it is at home again. Nobody can fetch it twice in a fight.
 - **Pass, and you heal 4 and get 15 catch.** The button says so.
 - **What is offered.** In Act 1 one of the three always starts a build. Once you own three cards of one build, one page in two holds another. Nothing on the page says so.
 - **Bristlemouth** is offered six times as often once you own one.

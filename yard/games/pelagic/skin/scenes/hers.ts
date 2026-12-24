@@ -78,6 +78,17 @@ export const hers: Scenes = {
     return glow(800,340,860,460,'#6fb4ff',.8) + `<defs><g id="brain">${brain}</g><g id="side">${side}</g><g id="nodes">${node}</g></defs><use href="#side"/><use href="#side" transform="matrix(-1 0 0 1 1600 0)"/><use href="#nodes"/><use href="#nodes" transform="matrix(-1 0 0 1 1600 0)"/>` +
       shape('M520 560C460 400 480 60 800 50S1140 400 1080 560Q1000 700 800 700T520 560Z',coat(flesh.back,flesh.light)) + oval(800,290,262,200,'#4a1f4c') + '<use href="#brain" transform="translate(800 316) scale(1)"/>' + marenEye(690,560,64,-4,.1) + marenEye(910,560,64,4,.1)
   })(),'#a8d4ff'),
+  // Beds in a row, a lamp over each, and hers are out. One arm hangs the sign, and the rest of her is the door.
+  no_vacancy: () => scene(['#3f7f8c','#2b5c70','#173a50'],(() => {
+    const shell = shape('M-120 0C-150 -70 -110 -130 0 -136S150 -70 120 0Q60 26 0 26T-120 0Z',coat('#e9b7bf','#fbe6dc')) + stroke('M-70 -4L-84 -86M-26 6L-32 -112M26 6L32 -112M70 -4L84 -86',line(),8,.55)
+    const bed = (x: number, y: number, lit: boolean, k: number): string => at(x,y,(lit ? glow(0,-190,190,200,'#ffe58a',.95) : '') + shell + shape('M-140 6Q0 60 140 6L124 64Q0 96 -124 64Z',coat('#b98a94','#e9b7bf')) + cord('M0 -262V-222',p.cream,8) + shape(ring(0,-190,30,34),lit ? '#fff0a8' : '#34495a'),0,k)
+    const plank = shape('M-214 -92L-60 -104L206 -90L220 -30L204 -12L216 84L40 98L-204 88L-216 26L-200 6Z',coat('#c39a5e','#e6c88e')) + stroke('M-180 -52Q-40 -66 60 -54M70 66Q140 58 184 66M-184 58Q-120 50 -60 62',"#8d6a3a",9,.7) + shape(ring(0,-2,78,74),'#8a2f4c') + stroke('M-42 -2H42',p.foam,30)
+    return glow(760,170,820,360,'#8fe0d2',.5) + ground(690,'#4d6c72','#23404e') + bed(170,650,true,1) + bed(480,668,false,1) + bed(800,668,false,1) +
+      animal('rockfish','blue',1450,290,420,4,true) + animal('goatfish','blue',1470,610,400,-6,true) + animal('fry','blue',1250,520,230,10,true) +
+      shape('M900 -60C860 60 900 190 1010 230S1240 160 1250 -60Z',coat(flesh.back,flesh.light)) + freckles([[960,40],[1060,20],[1180,50],[1130,170]],24) + marenEye(1000,120,62,-6,.3) + marenEye(1140,116,62,6,.3) +
+      arm([[960,190],[830,120],[700,40],[610,30],[590,80],[630,100]],58,16,-1) + stroke('M620 98L480 224M620 98L780 224',line(),24) + stroke('M620 98L480 224M620 98L780 224',p.cream,11) + at(630,298,plank,-3,.94) +
+      arm([[1040,210],[1060,330],[1130,400],[1180,470],[1140,560],[1090,540]],52,14,-1) + arm([[1130,200],[1180,290],[1250,300],[1290,390],[1240,440]],50,14,-1) + arm([[1090,220],[1080,420],[1170,600],[1290,670],[1330,600]],52,14,1) + bubbles([330,220,20],[380,160,12])
+  })(),'#ffe9a8'),
   // Two of hers, and two of those.
   same_again: () => scene(['#8a2f4c','#5e1f3c','#38142c'],glow(800,250,760,430,'#ffb06a',.75) + (() => {
     const glass = shape('M-24 60L-18 270Q-120 290 -130 326H130Q120 290 18 270L24 60Z',coat('#d9f0ee')) + shape('M-240 -170H240L24 76H-24Z','#e6faf4') + path('M-190 -112H190L18 70H-18Z','#7fd8a8') + stroke('M-190 -112H190','#d8f7cf',12) + stroke('M-150 -80L-40 34',p.foam,18,.8) + stroke('M-90 -250L70 -20',"#8a5a3c",12) + food(24,-86,50,'#f0a0b0')

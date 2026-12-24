@@ -141,6 +141,8 @@ type Ahead = {
   readonly cheaper: number;
   /** Places on her floor in every other hunt, and how many kin stand at most. */
   readonly floor: number;
+  /** Of those, how many her own signs leave open. */
+  readonly left: number;
   readonly draws: number;
   /** The cards of her draw pile. */
   readonly pile: number;
@@ -291,7 +293,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     kin: kinOf(es).filter((e) => !isPart(s, e)).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
-    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn, pile: es.enc.piles.window.length + es.enc.piles.unseen.length,
+    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, left: s.signs?.left ?? tuning.floor, draws: tuning.draw.perTurn, pile: es.enc.piles.window.length + es.enc.piles.unseen.length,
     leads: leadsOf(es, s),
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
@@ -461,7 +463,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     gives(b.deeds.played, 1, null);
   };
   /** Places on her floor in the turn that is played: a ring closes them one a turn. One too many sinks the smallest. */
-  let places = a.floor;
+  let places = Math.min(a.floor, a.left);
   const crowded = (): void => {
     while (mine.length > places) {
       let least = mine[0]!;
@@ -559,7 +561,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     if (own?.word === "tall") reach = reachOf(own, turn);
     if (own?.word === "ring") {
-      places = ringPlaces(turn, own.least, a.floor);
+      places = Math.min(ringPlaces(turn, own.least, a.floor), a.left);
       crowded();
     }
     if (own?.word === "sleeps" && (k > holds || turn >= own.until)) woke ??= turn;
@@ -1128,8 +1130,10 @@ function counted(es: EncSim, s: FallState, hunter: EnemyState): number {
 /** The deeds a win now would have done, at their catch, times `runWorth`: all a fight's state leaves the run. */
 export function fallWonValue(es: EncSim, s: FallState, runWorth?: number): number {
   const done = (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(s, d)).length;
-  return done * fallTuning(es.game).deedPays * CATCH * (runWorth ?? 1);
+  return done * fallTuning(es.game).deedPays * CATCH * (runWorth ?? 1) - signsCost((s.signs?.at.length ?? 0) - (s.signs?.old ?? 0));
 }
+/** What the next fight costs her in health for the places she goes into it without: the last of six is hardly missed, and each more is more. A guess. */
+const signsCost = (n: number): number => (n * (n + 1)) / 4;
 
 /** The hunter's health lost, as a share; one that rises again has lost half when it does. */
 export function fallProgress(es: EncSim, s: FallState): number {

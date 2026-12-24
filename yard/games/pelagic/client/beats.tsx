@@ -72,6 +72,8 @@ const MS = {
   // Food falls from whoever drops it, and is there with the event that tells it.
   falls: { on: 230, off: 0 },
   drop: { on: 50, off: 0 },
+  // Food off the heap, into the card it pays for.
+  pays: { on: 260, off: 0 },
   sting: { on: 200, off: 120 },
   // The threads on a foe draw tight, and with the next event they burn.
   cramps: { on: 110, off: 0 },
@@ -916,6 +918,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const h = FIG.foe(foe ?? hunterOf(at) ?? 0);
         return [own(lv, "meal", eaten ?? h, { to: h, n: e.n }, eaten === null ? 0.3 : 1)];
       }
+      case FALL_EV.paid:
+        return [own(lv, "pays", FIG.hero, { n: e.n })];
       // What a body left is told again as food that dropped.
       case FALL_EV.drop:
         return isEv(kids[i - 1], FALL_EV.sink) && mechOf(kids[i - 1])!.n === e.n ? [] : [own(lv, "drop", by, { n: e.n })];

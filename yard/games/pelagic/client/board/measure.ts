@@ -120,6 +120,11 @@ export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
 /** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
 export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
 
+/** Food counted out over the heap for the card that takes it: how many in a row, and from one to the next (Paid in Fish). */
+export const COUNTED = { n: 8, step: 27 } as const;
+/** Where the longest such row ends at the right, in the stage's units. */
+export const countedEnd = (m: Pick<Measure, "food">): number => m.food.x + (COUNTED.n / 2) * COUNTED.step + 6;
+
 /** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
 
