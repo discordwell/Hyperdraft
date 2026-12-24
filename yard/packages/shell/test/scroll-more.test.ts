@@ -1,9 +1,16 @@
 // The room a phone drawer's list gives up at its foot (ui/ScrollMore.tsx `footGiven`) settles, so the page that reads it on
 // every render stops rendering. The browser half is gfx/input/scroll-more.touch.spec.ts.
 
+import { createElement, createRef } from "react";
 import { describe, expect, it } from "vitest";
+import { BoxContext } from "../src/app/box.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import type { Store } from "../src/app/store.ts";
+import type { GameShape } from "../src/game.ts";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, ScrollMore, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
+import { boxAt, testStore } from "./helpers.ts";
+import { mounted } from "./mounted.ts";
 
 /** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
 function drawer(top: number, holds: number) {
@@ -46,10 +53,10 @@ describe("the room a drawer's list gives up at its foot", () => {
 /** The strip under a list, render after render, as the component reads it; `tall(strip)`: the list's height and its content's with the strip drawn or not. */
 function strips(tall: (strip: boolean) => { readonly h: number; readonly holds: number }): boolean[] {
   let strip = false;
-  let took: StripTook = { bare: 0 };
+  let took: StripTook = null;
   return Array.from({ length: 12 }, () => {
     const { h, holds } = tall(strip);
-    [strip, took] = stripStands({ clientHeight: h, scrollHeight: holds }, strip, 0, took);
+    [strip, took] = stripStands({ clientHeight: h, scrollHeight: holds }, strip, 0, took, () => tall(false).holds - tall(false).h);
     return strip;
   });
 }
@@ -69,5 +76,41 @@ describe("the strip under a list that scrolls", () => {
       // What it holds is as tall as the list, whatever that is.
       expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: 300 - (strip ? STRIP : 0) + out }))), `${out} px out, as tall as its room`).toBe(true);
     }
+  });
+});
+
+describe("the strip under a list where a thing moves", () => {
+  /** A page's list, 300 px tall, that holds `holds` px at first; what its strip is, and what happens in it. */
+  async function list(holds: number) {
+    const ref = createRef<HTMLDivElement>();
+    const drawn = () =>
+      createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
+        createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref }), createElement(ScrollMore, { list: ref, name: "sale" })));
+    const p = await mounted(drawn());
+    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, (e: unknown) => void> };
+    Object.assign(el, { clientHeight: 300, scrollTop: 0, scrollHeight: holds });
+    await p.after(() => p.draw(drawn()));
+    const strip = () => (p.of("div").some((a) => "data-scroll-more" in a) ? "more below" : p.of("div").some((a) => "data-scroll-end" in a) ? "the end" : "none");
+    return { strip, tells: async (type: string, now: number) => {
+      el.scrollHeight = now;
+      await p.after(() => el.hears.get(type)?.({ type }));
+    } };
+  }
+  // Regression (a game's shop, 2026-12-24): "More below" stayed on a page with nothing below.
+  it("goes once a thing that hung under the foot has landed", async () => {
+    for (const end of ["animationend", "animationcancel", "transitionend"]) {
+      const page = await list(420);
+      expect(page.strip(), end).toBe("more below");
+      await page.tells(end, 300);
+      expect(page.strip(), end).toBe("none");
+    }
+  });
+  it("stays where there is more below when a thing has landed, and does not come for one that grew in its place", async () => {
+    const long = await list(900);
+    await long.tells("animationend", 900);
+    expect(long.strip()).toBe("more below");
+    const short = await list(300);
+    await short.tells("transitionend", 310);
+    expect(short.strip()).toBe("none");
   });
 });

@@ -26,15 +26,27 @@ const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 
-const ASK = fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url));
+/** The wiki's files beside the page, by name: what makes each, and where that puts it under the folder it is given. */
+const WIKI_FILES = {
+  ask: { bin: fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url)), under: "" },
+  entries: { bin: fileURLToPath(new URL("../wiki/bin/entries.ts", import.meta.url)), under: "/wiki" },
+} as const;
+type WikiFile = keyof typeof WIKI_FILES;
+const making = (name: WikiFile, dir: string): string[] => [WIKI_FILES[name].bin, "--game", "four-dollars", "--out", `${dir}${WIKI_FILES[name].under}`];
 
-/** The game's wiki beside the page: the file its pages in the game are read from, and its own site where it is built. */
+/** The game's wiki beside the page: the files its pages in the game are read from, and its own site where it is built. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
-      execFileSync(process.execPath, [ASK, "--game", "four-dollars", "--out", OUT], { stdio: "inherit" });
+      execFileSync(process.execPath, making("ask", OUT), { stdio: "inherit" });
+      // As the shell's build has it (packages/wiki/bin/entries.ts `writeEntries`): a page without this file still shows its wiki.
+      try {
+        execFileSync(process.execPath, making("entries", OUT), { stdio: "inherit" });
+      } catch (e) {
+        console.warn(`The wiki has no entries.json: ${e instanceof Error ? e.message : String(e)}`);
+      }
       if (!existsSync(`${WIKI}/index.html`)) {
         console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
         return;
@@ -44,19 +56,20 @@ function wikiBesideThePage(): Plugin {
   };
 }
 
-/** The dev server makes the file the wiki's pages in the game are read from as it is asked for. */
+/** The dev server makes the files the wiki's pages in the game are read from as each is asked for. */
 function wikiInDev(): Plugin {
   return {
     name: "yard-wiki-dev",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (!(req.url ?? "").split("?")[0]!.endsWith("/wiki/ask.json")) return next();
+        const name = /\/wiki\/(ask|entries)\.json$/.exec((req.url ?? "").split("?")[0]!)?.[1] as WikiFile | undefined;
+        if (name === undefined) return next();
         const dir = fileURLToPath(new URL(".wiki", import.meta.url));
-        execFile(process.execPath, [ASK, "--game", "four-dollars", "--out", dir], (err) => {
+        execFile(process.execPath, making(name, dir), (err) => {
           if (err !== null) return next(err);
           res.setHeader("content-type", "application/json");
-          res.end(readFileSync(`${dir}/wiki/ask.json`));
+          res.end(readFileSync(`${dir}/wiki/${name}.json`));
         });
       });
     },

@@ -191,7 +191,7 @@ const perOf = (s: Fight, per: number = TUNING.per): number => Math.min(per, s.ti
 const eachOf = (es: EncSim): number => (holdsRule(es, "broken") ? 0 : Math.max(1, ...rules(es, "rate")));
 const inHandSides = (es: EncSim): Side[] => es.enc.piles.hand.map((h) => sideOf(es, h.uid));
 
-const attacks = (def: EnemyDef, action: ActionId): boolean => {
+export const attacks = (def: EnemyDef, action: ActionId): boolean => {
   const move = def.pattern.actions.find((a) => a.id === action);
   return move !== undefined && opsIn(move.effect).some((op) => op.op === "attack" && op.flags?.includes(ASIDE) !== true);
 };

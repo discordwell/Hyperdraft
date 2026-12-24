@@ -12,7 +12,7 @@ function picsOf(e: Entries): ReadonlySet<Pic> {
   return new Set([
     ...[...(how?.turn ?? []), ...(how?.hard ?? []), ...(how?.run ?? [])].flatMap((s) => s.shows ?? []), ...e.plans.flatMap((p) => p.begins ?? []),
     ...[...Object.values(e.sections), ...e.mistakes, ...e.stops, ...e.events, ...e.eventKinds, ...(say.helper === undefined ? [] : [say.helper])].flatMap((x) => x.pic ?? []),
-    ...(say.acts ?? []).flatMap((a) => a.ground ?? []), ...[...signs, ...e.signs.map((s) => s.sign), ...e.words.flatMap((w) => w.sign ?? [])].map((s) => `glyph:${s}`),
+    ...(say.acts ?? []).flatMap((a) => a.ground ?? []), ...e.cards.flatMap((c) => c.art ?? []), ...[...signs, ...e.signs.map((s) => s.sign), ...e.words.flatMap((w) => w.sign ?? [])].map((s) => `glyph:${s}`),
   ]);
 }
 
@@ -30,6 +30,6 @@ export function straysOf({ own, draws }: Pick<EntriesFrom, "own" | "draws">, e: 
   return [
     ...pics.map((to) => `a picture is asked for that is not there: ${to}`),
     ...Object.entries(said).flatMap(([where, all]) => all.filter((to) => !there.has(to)).map((to) => `${where} speaks of ${to}, which is not there`)),
-    ...Object.keys(own.where ?? {}).filter((id) => !fights.has(id)).map((id) => `where speaks of the fight ${id}, which is not there`),
+    ...Object.entries({ where: own.where, toldIn: own.toldIn }).flatMap(([where, of]) => Object.keys(of ?? {}).filter((id) => !fights.has(id)).map((id) => `${where} speaks of the fight ${id}, which is not there`)),
   ];
 }
