@@ -105,9 +105,9 @@ export const CAPTAINS = [[
     temper: like('salvo', { near: 8, pull: 2, salvo: 8, alone: 0, guns: 3, stern: 20, hunt: 2, wish: { along: 10, closed: 6 } }) /* hunt: he swings and goes so that the cable comes over what she has out (letter 51 of the lead: "so that the cable is his weapon and not only the ground"): it cuts 1.5 of her ships a match, and 1.0 when he does not care */,
     far: 3, at: [14, -8, 2], rubble: [...rock(6, 6), ...rock(18, 2)], stays: 1, last: LAST, end: 'onecable',
     ...comes(7, like('salvo', { near: 6, pull: 4, care: 7, bite: 12, salvo: 8, alone: 1, guns: 4, stern: 20, hunt: 2, wish: { along: 12 } })),
-    // the owner's side, 24 December 2026; "whatever is between you" in their words: torpedoes are not cut
-    does: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you.',
-    asks: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you. Swing, and he stays where he is for that turn: then your torpedoes find him. Send small ships to his far side.',
+    // the owner's side, 24 December 2026; "whatever is between you" in their words: torpedoes are not cut. That he draws it in is the lead's, of the same day, and it is in the sentence because it is what ends the match for whoever stays away
+    does: 'From turn two, both ships hang on one cable, and from turn six he draws it in. Whoever turns drags the other around, and the cable cuts every small ship between you.',
+    asks: 'From turn two, both ships hang on one cable, and from turn six he draws it in, so you cannot keep away from him. Whoever turns drags the other around, and the cable cuts every small ship between you. Swing, and he stays where he is for that turn: then your torpedoes find him. Send small ships to his far side.',
     deck: [...n(3, 'torpedo2', 'gun2'), ...n(2, 'slow2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'close2', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole

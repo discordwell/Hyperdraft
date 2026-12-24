@@ -346,9 +346,15 @@ function captain(t, him, turn) {
   for (const c of [...him.bays, him.tube]) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side]) for (let [k, fore] = rowsOf(him); k <= fore; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], 6, THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 }) /* a full side, as hers has its bar in gold. Whom a gun hits is told by its line: a red bar stood along every side that fires, whether it hit somebody or nobody (2026-12-24) */
 }
+/** Where to the cable draws each of the two when this turn ends, or, paler and where they lie then, when the next one does: two arrowheads before it. */
+function draws(t, v, dim) {
+  const { high, flat, UP } = t.scene
+  for (const [q, k] of [[v.me, 1], [v.him, -1]]) { const [x, y] = v.him.end.way.map((n) => n * k), edge = q.facing[0] * x + q.facing[1] * y ? 3.5 : 1.5; for (const far of [0.65, 1.05]) high.line([[-0.28, -0.5], [0, 0], [-0.28, 0.5]].map(([a, b]) => flat([q.at[0] + x * (edge + far + a) - y * b, q.at[1] + y * (edge + far + a) + x * b])), 4, PALE, dim, { y: UP + 0.3 }) }
+}
 /** The cable of One Cable, from the middle of the one to the middle of the other: as it hangs now, and dashed as it hangs when this turn has ended. The spaces it lies over then are red, for what is small and lies there is cut; in the first turn it does not cut yet. */
 function cable(t, now, turn) {
   const { high, low, flat, poly, UP } = t.scene, end = now.him.end, next = turn.after.him?.end; if (end.line) high.line([flat(now.me.at), flat(now.him.at)], 4, PALE, 0.95, { y: UP + 0.2 })
+  if (end.way || next?.way && !turn.over) draws(t, end.way ? now : turn.after, end.way ? 0.95 : 0.55)
   if (!next?.line || turn.over) return; high.line([flat(turn.after.me.at), flat(turn.after.him.at)], 3, PALE, 0.8, { y: UP + 0.2, dash: 10 }); if (end.line) for (const c of next.line) low.poly(poly(c, 0.92), HARM, 0.3, 1)
 }
 /** What stands between a great ship and whatever comes: one plate for each point of armor, along the side it lies on, and none behind. Bright are those that stop something this turn, and only what is lost has a color.
