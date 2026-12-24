@@ -50,7 +50,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -513,9 +513,11 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
     const t = setTimeout(() => pile?.removeAttribute("data-finds-none"), 1600);
     return () => clearTimeout(t);
   }, [foundNone]);
+  // Another limit than the hunts before had: it stands beside the old one for the turn it comes in, as every number that becomes another.
+  const { limitWas } = fall;
   const limit = (style: CSSProperties): ReactNode => (
-    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
-      <span aria-hidden="true">≤</span>
+    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, ...(limitWas === null ? {} : { color: LOSS }) }}>
+      <span aria-hidden="true" style={{ color: "var(--paper)" }}>≤{limitWas !== null && <span data-limit-was={limitWas}> {limitWas} →</span>}</span>
     </Count>
   );
   // The piles and the hand's limit, each with its own mark, in the band's left column. On a phone the piles are on the line,
@@ -539,7 +541,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
@@ -661,7 +663,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   }
   if (t !== null && m.local.pick !== null && key === "r") {
     const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
-    if (up === null) return true;
+    if (up === null) return live.stays(m.local.pick), true;
     risesSaid("done");
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: up });
@@ -669,7 +671,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   }
   if (t !== null && m.local.pick !== null && key === "t") {
     const f = fish.find((x) => x.id === m.local.pick);
-    if (f?.act?.can !== true) return true;
+    // The water says why it cannot.
+    if (f?.act?.can !== true) return live.act(m.local.pick), true;
     const act = actKey(f);
     send({ kind: "local", msg: act === null ? { t: "act", follower: f.id } : { t: "pick", follower: null } });
     if (act !== null) send({ kind: "act", key: act });

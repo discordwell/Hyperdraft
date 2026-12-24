@@ -90,9 +90,11 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   const only = kinds > 1 ? null : (pool[0] ?? [...either.keys()][0] ?? (fall.mana.any > 0 ? "any-colour" : "generic"));
   const few = fall.manaNow <= (props.quiet ? 4 : 6);
   const beads = only !== null ? 1 : few ? fall.manaNow : kinds;
+  // The disc of the one kind there is, what she has, and what a play leaves of it, in the cup's width: "20 → 15" ran into itself there (2026-12-24).
+  const row = (only === null ? 0 : 1) + 0.64 * (then === null ? String(fall.manaNow).length : 0.8 * String(fall.manaNow).length + 1.6 + String(then).length);
   // On a phone all of it stands in one row, as large as the cup is wide: the beads three quarters of the number, a count at each past a few.
   const wide = 0.75 * (beads + (only === null && !few ? 0.7 * kinds : 0)) + 0.64 * String(fall.manaNow).length + (then === null ? 0 : 1 + 0.64 * String(then).length);
-  const big = props.quiet ? Math.max(PHONE.text, Math.floor(Math.min(props.h * 0.68, 20, (props.w * 0.84 - 2 * beads) / wide))) : Math.round(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8));
+  const big = props.quiet ? Math.max(PHONE.text, Math.floor(Math.min(props.h * 0.68, 20, (props.w * 0.84 - 2 * beads) / wide))) : Math.round(Math.min(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8), (props.w * 0.8 - 6) / row));
   const tight = !props.quiet && kinds > 3;
   const bead = props.quiet ? Math.round(big * 0.75) : Math.max(PHONE.text, Math.round(props.h * 0.2));
   const kindsIn = only !== null ? null : (

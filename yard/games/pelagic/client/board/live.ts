@@ -70,6 +70,8 @@ const HELD_MS = 260;
 export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>> = {
   never: "It eats nothing",
   new: "New this turn: it can guard or wait",
+  tired: "Tired this turn: it can only wait",
+  stays: "No Rise: it cannot go back to your hand",
   last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
   taken: "The food is already spoken for",
@@ -249,6 +251,12 @@ class Live {
   private refuses(s: Scene, h: Hand, stays: boolean): void {
     if (h.refused === null) return;
     this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 }, stays);
+  }
+  /** Why one of hers does not go up to her hand, said at it: for the key `r`. */
+  stays(id: number): void {
+    const f = this.scene?.fish(id);
+    const a = f === undefined ? undefined : this.scene!.actor(f.fig);
+    if (f !== undefined && a !== undefined) this.say(f.rise === null ? REFUSED.stays : sentence(f.rise.why), "water", { x: a.x, y: a.y - 58 });
   }
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */

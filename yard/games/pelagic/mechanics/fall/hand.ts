@@ -24,6 +24,14 @@ export function handLimit(game: Game, run: RunState): number {
   const { hand } = fallTuning(game);
   return run.act >= hand.lateAct ? hand.late : hand.limit;
 }
+/** The limit she had until this turn, on the first turn of the first fight past the change; null on every other. */
+export function limitWas(es: EncSim): number | null {
+  const { run, enc, game } = es;
+  const { hand } = fallTuning(game);
+  const late = (act: number): boolean => act >= hand.lateAct;
+  const first = enc.turn === 1 && late(run.act) && run.closed.length > 0 && !run.closed.some((c) => late(game.content.cases[c]?.act ?? 0));
+  return first && hand.limit !== hand.late ? hand.limit : null;
+}
 /** How many cards are over the limit now. */
 export const handExtra = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
 
