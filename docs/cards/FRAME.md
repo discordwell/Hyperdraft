@@ -4,7 +4,7 @@ The frame owns the pages (`/draft/<game>`, `/play/<match>`), the strip, the oppo
 
 ## Your module
 
-`frontend/src/table/games/<id>/index.tsx`, found by its folder name: there is no list to add it to. It loads when its page opens. It is served as soon as `src/table/games/<id>.py` exists too.
+`frontend/src/table/games/<id>/index.tsx`, found by its folder name: there is no list to add it to. It loads when its page opens. It is served as soon as `src/table/games/<id>.py` exists too. Beside it lies `sign.ts`, what a match won or lost looks like ("The record").
 
 ```tsx
 export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON of your board()
@@ -157,7 +157,7 @@ Every game has a tutorial behind the button on its door: four to six small steps
 
 ## The record
 
-The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: a square is as full as what was won, Hard large, Regular small. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
+The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: one sign for each match, the game's own, whole if it was won and spoiled if it was lost, Hard large, Regular small, and how many were won in a row as a number in a laurel. **The sign is the one thing a game says**: `games/<id>/sign.ts`, one line that names a drawing in `MatchSigns.tsx` (`({ won }) => <svg …>`, no size of its own; `--sign` gives it). It is a file by itself because the shelf shows it and loads no game. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
 
 A game whose matches come in a run says when a run has ended, and the strip then shows runs, not matches: `countRun('draft', { id, level, won: 2, lost: 1 })` from `record.ts`, once an id, and only for a run this browser played (the draft does it in `keep`, `games/draft/run/api.ts`). At the end of a run `<YourRecord game="draft" />` is the strip.
 
