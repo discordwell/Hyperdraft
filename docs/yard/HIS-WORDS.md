@@ -83,6 +83,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Too many of the enemies are the generic monster guy." (12-21)
 - "The images get samey. [...] Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is
   fine as a default but it can't just be that." (12-23)
+- "There are way too many teakettles in these games. [...] it doesn't need to be a thing." (12-24) No kettle or teapot anywhere, and no other homely
+  thing that stands there only because something had to: it belongs to this very place, or tells the rule.
 - "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
   jokes are the people's, never the monsters'.
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half

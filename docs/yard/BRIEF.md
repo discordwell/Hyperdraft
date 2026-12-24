@@ -5899,3 +5899,14 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 
 - Every spider that is loose hits, every turn. The rule that only the one in front reaches him (ours,
   22 December) goes.
+
+### 5.159 No teakettles (2026-12-24)
+
+> okay that's actually really good!
+> only real comment: there are way too many teakettles in these games. I have no idea why but it doesn't need to be a thing
+
+- No kettle and no teapot in any game, nor anything taken for one at a glance: pictures, figures,
+  rooms, names, hints. (Moult's Shell Soup Pot is a soup pot, its joke needs it.)
+- The class: a homely thing that turns up in game after game, because something had to stand on the
+  shelf. What stands there is something this very place would have, that somebody there uses, or
+  that tells the rule. If it could stand in any other game, it is the wrong thing.
