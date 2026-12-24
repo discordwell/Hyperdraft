@@ -10,6 +10,7 @@
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { keepPainted } from "../../../packages/shell/src/stage/graphics.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -217,7 +218,21 @@ function LiftedOut(props: { readonly rock: RefObject<HTMLCanvasElement | null>; 
     if (from === null || from.width === 0) return;
     const kx = from.width / room.w, ky = from.height / room.h;
     Object.assign(to, { width: Math.round(at.w * kx), height: Math.round(at.h * ky) });
-    to.getContext("2d")?.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    const lifts = () => {
+      const pen = to.getContext("2d");
+      if (pen === null) return;
+      pen.imageSmoothingEnabled = false;
+      pen.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    };
+    let frame = 0;
+    // Given back empty, it is copied again once the rock it comes from has been painted again.
+    const again = () => void (frame = requestAnimationFrame(lifts));
+    lifts();
+    for (const el of [from, to]) el.addEventListener("contextrestored", again);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const el of [from, to]) el.removeEventListener("contextrestored", again);
+    };
   }, []);
   return (
     <span aria-hidden="true" data-lifted="" style={{ position: "absolute", left: "50%", top: "50%", width: at.w, height: at.h, translate: "-50% -50%", background: INK.coal }}>
@@ -393,8 +408,14 @@ function Rock(props: { readonly canvas: RefObject<HTMLCanvasElement | null>; rea
       ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
       if (stage.draw(ctx, w, h, performance.now())) frame = requestAnimationFrame(draw);
     };
-    draw();
-    return () => cancelAnimationFrame(frame);
+    const over = keepPainted(el, () => {
+      cancelAnimationFrame(frame);
+      draw();
+    });
+    return () => {
+      over();
+      cancelAnimationFrame(frame);
+    };
   });
   return <canvas ref={canvas} data-cinema="dig" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", imageRendering: "pixelated", fontFamily: "var(--font-display)" }} />;
 }
