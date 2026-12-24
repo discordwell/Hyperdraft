@@ -12,15 +12,25 @@ import { beastsIn } from "../../mechanics/beasts.ts";
 import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
-import { SIGNS, paintOf } from "../signs/signs.ts";
+import { SIGNS, SIGN_CSS, paintOf } from "../signs/signs.ts";
 import { did } from "../stage/castnow.ts";
 import client from "../index.tsx";
+import { EDGES_CSS } from "../pages/edges.ts";
 import { MOULT_KEY } from "../stage/keys.ts";
 import { DEED_SIGNS, forgets, meets } from "../stage/deeds.ts";
 import { MARKED } from "../stage/marks.ts";
 import { fights } from "./fights.ts";
 
 const painted = (id: string): boolean => id in glyphs && glyphs[id]!.svg.includes('data-sign="paint"');
+
+describe("Undo", () => {
+  // The small arrow in its corner, by which its list opens, took the size of the hand beside it and lay over the word, twice: on the title and in the pages' margin (2026-12-24).
+  it("keeps the small arrow in its corner small", () => {
+    const rules = [...`${SIGN_CSS}${EDGES_CSS}`.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, of, says]) => /undo"\][^,]*svg/.test(of!) && /(width|background):/.test(says!));
+    expect(rules.length).toBeGreaterThan(2);
+    for (const [, of] of rules) expect(of).toMatch(/svg(:first-child|:not\(\[data-way-arrow\]\))/);
+  });
+});
 
 describe("a sign", () => {
   it("is painted for every rule of every foe, every deed and all that comes", () => {

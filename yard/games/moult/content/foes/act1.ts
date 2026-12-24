@@ -77,10 +77,10 @@ export const beasts1: EnemyDef[] = [
     hp: 180, role: "elite",
     moves: [
       move("back", "Sheds the back half", "club", strikes(14), does("back", 0)), move("front", "Sheds the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
-      move("leans", "Leans on you", "club", strikes(19), plates(25)),
+      move("leans", "Leans on you", "club", strikes(14), plates(20)),
     ],
     lunge: move("lunge", "Walks over you", "club", strikes(19)),
-    rules: [{ is: "halves", wears: 30 }],
+    rules: [{ is: "halves", wears: 20 }],
   }),
   beast("annis", "Annis Thrupp", {
     hp: 145, role: "elite",
