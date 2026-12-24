@@ -8,13 +8,14 @@ import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import { leftFlame } from "../mechanics/road.ts";
 import type { Placed } from "./table.tsx";
 import { HERO } from "./table.tsx";
 import { played } from "./played.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 
-/** What the play gives beside its blows: Block, health back, a status, each by its glyph. */
+/** What the play gives beside its blows: Block, health back, a status, each by its glyph; below 0 what it takes from a foe. */
 type Gets = readonly { readonly glyph: string; readonly n: number }[];
 /** `lost` is null for a foe the play does not strike, and more than the health left where a blow is; `block` what it is left with, where that is not what it has. */
 type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets };
@@ -99,7 +100,8 @@ function tried(state: GameState, key: string): Outcome | null {
   }
   const page = observe(g, r.state).screen;
   const wins = end < 0 && events.some((e) => e.e === "encounterEnded" && e.result === "victory");
-  const listed = (of: ReadonlyMap<string, number>): Gets => [...of].flatMap(([glyph, n]) => (n > 0 ? [{ glyph, n }] : []));
+  // Of what leaves a foe only its Flame is told: it is hers no more, and yours (Moth to a Flame).
+  const listed = (of: ReadonlyMap<string, number>): Gets => [...of].flatMap(([glyph, n]) => (n > 0 || (n < 0 && of !== mine && glyph === "grit") ? [{ glyph, n }] : []));
   return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, won: wins ? leftBy(r.state) : null };
 }
 
@@ -133,8 +135,8 @@ function ended(state: GameState, key: string): After | null {
 }
 
 function leftBy(state: GameState): Outcome["won"] {
-  const { lit, last, gave = 0, healed = 0 } = lanternOf(state.run);
-  return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
+  const lantern = lanternOf(state.run), { lit, last, gave = 0, healed = 0 } = lantern;
+  return last === null ? null : { lit, last, pays: 0, gave, heals: healed, left: leftFlame(lantern as never) };
 }
 
 /** How large what a play would do to one is, about: a line of numbers. */
@@ -154,7 +156,7 @@ export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls 
     <span ref={ref} data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over - SAID.h / 2, transform: "translate(-50%, -50%)", zIndex: carried ? "calc(var(--z-flight) + 1)" : "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
-      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}
+      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n < 0 ? `−${-n}` : n}</span>)}
     </span>
   );
 }
