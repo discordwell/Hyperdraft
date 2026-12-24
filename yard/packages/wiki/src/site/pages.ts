@@ -142,8 +142,8 @@ function signsOf(signs: readonly OwnSign[]): string {
 }
 
 /** A foe's traits as a part of its page; none for a foe with none. */
-function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const lines = traitLines(d);
+function traitsPart(model: Model, d: EnemyDef): readonly OwnPart[] {
+  const lines = traitLines(model.game, d);
   return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
@@ -627,7 +627,7 @@ ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}
 </div></div>
-${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
+${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(model, d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
