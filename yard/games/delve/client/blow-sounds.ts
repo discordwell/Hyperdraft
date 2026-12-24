@@ -201,8 +201,8 @@ const GOLD_FALLS: readonly Ask[] = [
 /** The bosses whose fall is heard as their own, by their content ids. */
 const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS, delve_kinggold: GOLD_FALLS };
 
-/** Gold on gold as it flies up to him, each piece a little higher than the last. */
-const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
+/** Gold on gold as it flies up to him, each piece a little higher than the last: together as loud as a card laid, however many. */
+const HANGS = (many: number, gain: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain }));
 /** The house goes on its great feet: each heard where it comes down (ms), and nearer than the last. */
 const treads = (at: readonly number[]): readonly Ask[] => at.map((after, i) => ask("blow.deep", { after: Math.round(after), rate: i % 2 === 0 ? 0.8 : 0.72, gain: i - at.length - 3 }));
 
@@ -214,14 +214,14 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   // The Badger woken (2026-12-24, as asked): one short snarl, over before his blow from below comes.
   [WOKEN_UP]: () => [ask("wind.snarl", { rate: 1.25, gain: 3 })],
   // Three scrapes of his claws, each lower.
-  [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -4 })),
+  [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -2 })),
   [TUNNELS]: (ms) => [ask("move.dig", { after: ms * .08, rate: 1.3, gain: -3 }), ask("move.dig", { after: ms * .5, rate: 1.1 })],
   // The last ore rings out of it, its lid grinds up, and the weight of it lands.
   [GEODE_OPENS]: (ms) => [ask("move.drag", { rate: 1.3, gain: -4 }), ask("course.stood", { after: ms - 20, rate: 0.55, gain: 3 }), ask("blow.deep", { after: ms, rate: 0.75, dip: 6 }), ask("gold.lands", { after: ms + 40, rate: 0.7, gain: -6 })],
   // What is left in it is flung out, ringing; its lid grinds up, and is heard shut as it lands (beats.tsx `thenSnaps`); and one ore after another comes up in it.
   [GEODE_THROWS]: (ms) => [ask("swing.throw", { after: ms * 0.6, rate: 0.8 }), ask("gold.lands", { after: ms * 0.6 + 30, rate: 0.9, gain: -6 })],
   [GEODE_SNAPS]: () => [ask("move.drag", { rate: 1.4, gain: -4 })],
-  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -9 })),
+  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -2.5 })),
   [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],
@@ -260,7 +260,7 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   // The King's walking house: its beams grind as a foot goes up, and all of it is heard where it comes down (skin/king-house.ts).
   [HOUSE_COMES]: (ms) => treads(COMES_BY.map(([, down]) => down * ms)),
   [HOUSE_NEARS]: (ms) => [ask("move.drag", { rate: 0.7, gain: -4 }), ...treads([ms * 0.5, ms])],
-  [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -5 })],
+  [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -2 })],
   [HOUSE_STEPS]: (ms) => [ask("course.stood", { after: ms, rate: 0.6 })],
   [HOUSE_HELD]: (ms) => [ask("course.walled", { after: ms, rate: 0.7 })],
   [HOUSE_TRIPS]: (ms) => [ask("move.drag", { after: 120, rate: 0.8 }), ask("course.toppled", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.75 }), ask("blow.deep", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.7 })],
@@ -268,8 +268,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [HOUSE_LOSES]: () => [ask("course.broke", { rate: 1.2, gain: -4 }), ask("course.toppled", { after: HOUSE_MS.loses, rate: 1.15 })],
   // The King in gold: a piece rings as it leaves him, and again on the floor.
   [GOLD_CHIPS]: () => [ask("gold.lands", { rate: 1.3 }), ask("gold.lands", { after: GOLD_MS.falls, rate: 0.85, gain: -5 })],
-  [GOLD_GILDS]: () => HANGS(4),
-  [GOLD_PATCHED]: () => HANGS(7),
+  [GOLD_GILDS]: () => HANGS(4, 2),
+  [GOLD_PATCHED]: () => HANGS(7, -1),
   // He goes down in his own few seconds: the blow that ends him, then his weight.
   [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: 900, rate: 0.7 })],
   // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
@@ -292,7 +292,7 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   hands: [ask("course.beside", { rate: 0.85 })],
   eats: [ask("status.ravenous", { rate: 1.15 })],
   throws: [ask("swing.throw", { rate: 0.8 }), ask("hit.flung", { after: 240, gain: -4 })],
-  loosens: [ask("move.drag", { gain: -4 })],
+  loosens: [ask("move.drag", { gain: -2.5 })],
   turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
   // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.

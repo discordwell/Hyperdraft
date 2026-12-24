@@ -14,7 +14,9 @@ import { COURSE } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
 import { laidDown } from "../beats.tsx";
 import { heard, type Heard } from "../blow-sounds.ts";
-import { BOSS_FALLS } from "../foe-looks.ts";
+import { BOSS_FALLS, DIGS_IN, GEODE_FILLS } from "../foe-looks.ts";
+import { GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
+import { HOUSE_LIFTS } from "../house-moves.ts";
 import type { DelveEvent } from "../shape.tsx";
 import { knocks, takeBeds } from "../skin/quiet.ts";
 import { KNOCK } from "../skin/title.ts";
@@ -113,6 +115,21 @@ it("winds a boss up under his blow, however small that is", async () => {
     [`blow ${n}`, heard([{ beat: "hit", who: "hero", amount: n, blocked: false, by: "boss" }], at)], [`wind ${n}`, winds("delve_badger", n)], [`hiss ${n}`, winds("delve_adder", n)],
   ])) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
   for (const n of sizes) for (const by of ["wind", "hiss"]) expect(loud[`blow ${n}`]! - loud[`${by} ${n}`]!, `${by} ${n}`).toBeGreaterThan(2);
+});
+
+// 2026-12-24, as asked of what a boss does quietly: "up to a card laid, no louder". They were 2 to 7 dB under it, and not heard.
+it("hears a boss's quiet acts as loud as a card laid", async () => {
+  const at = (foe: string, event: Heard["event"] = null): Heard => ({ event, foe: () => foe, lands: "edge", after: 0, run: null, walled: false, off: false });
+  const does = (foe: string, move: string, ms: number) => heard([{ beat: "own", move, who: "foe:1", ms }], at(foe));
+  const loosens = { e: "mech", by: COURSE, ev: "sign", n: 1, about: { own: { foe: 1, kind: "loosens", on: { foe: 1 } } } } as unknown as DelveEvent;
+  const quiet = {
+    "the Badger digs in": does("delve_badger", DIGS_IN, 820), "a stone is loosened": heard([], at("delve_maren", loosens)), "the house lifts a foot": does("delve_kinghouse", HOUSE_LIFTS, 300),
+    "the Geode fills": does("delve_geode", GEODE_FILLS, 260), "gold is hung on": does("delve_kinggold", GOLD_GILDS, 350), "all of it again": does("delve_kinggold", GOLD_PATCHED, 700),
+  };
+  const loud = await moments(AUDIO, { ...quiet, laid: laidDown(1, 0) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  const over = Object.keys(quiet).map((id) => loud[id]! - loud["laid"]!);
+  expect(Math.min(...over), `${over}`).toBeGreaterThan(-1.5);
+  expect(Math.max(...over), `${over}`).toBeLessThan(0.5);
 });
 
 // 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a
