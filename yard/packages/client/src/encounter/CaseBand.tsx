@@ -5,7 +5,7 @@
 // its steps go "concurrently or ... in parallel". The beats go left to right
 // with a chevron between them; a beat of several steps is one tray, its tiles
 // joined by "+"; a tile is its symbols and pips, named only while it is open; a
-// Defeat is the burst with its enemy's face; a filled step is stamped yellow.
+// Defeat is a man on the floor with its enemy's face; a filled step is stamped yellow.
 // After the beats: the optional step, dashed, which a press or a card dropped on it
 // puts first (it is the one tile that acts); the rival's meter; and the fist, once
 // the last wave is in. Every word a step used to print is its tooltip

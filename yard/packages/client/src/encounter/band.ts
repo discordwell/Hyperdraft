@@ -5,7 +5,7 @@
 // to be done concurrently or they can be done in parallel". So the band is the
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
-// beat is open; a Defeat is the burst with its enemy's face; a filled step is
+// beat is open; a Defeat is a man on the floor with its enemy's face; a filled step is
 // stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its

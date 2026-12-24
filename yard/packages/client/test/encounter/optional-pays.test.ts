@@ -54,7 +54,7 @@ describe("an optional step's pay, of each kind", () => {
     const o = firstTurnSession(noir, "the_night_exchange").obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const tab = Object.fromEntries(o.screen.beats.flatMap((b) => b.steps).map((s) => [s.name, tabOf(s.onFillParts).map((t) => `${t.sym} ${t.n ?? ""}`.trim())]));
-    expect([tab["Nell Pacek"], tab["The Ledger's night desk"], tab["Doc Hennessy"], tab["A line cut off in 1921"], tab["Gorski"], tab["Rosa"]]).toEqual([["heart +2"], ["upgrade"], ["remove"], ["gift"], ["owed"], ["coin 12"]]);
+    expect([tab["Nell Pacek"], tab["The Ledger's night desk"], tab["Doc Hennessy"], tab["A line cut off in 1921"], tab["Gorski"], tab["Rosa"]]).toEqual([["maxHp +2"], ["upgrade"], ["remove"], ["gift"], ["owed"], ["coin 12"]]);
   });
 
   it("draws a reward alike wherever it is paid, and the casebook's clipboard only for what goes into it", () => {

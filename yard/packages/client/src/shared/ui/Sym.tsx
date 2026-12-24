@@ -185,6 +185,10 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
   );
 }
 
+/** A bottle tipped into a glass: whoever sees to it that you drink every turn. */
+const POURED =
+  '<g transform="rotate(-126 15.4 7.4)"><path d="M13.5-1.6h3.8v4c2.2.9 3 2.3 3 4.2v9h-9.8V6.6c0-1.9.8-3.3 3-4.2Z"/></g><path d="M7.4 9.8v4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path fill-rule="evenodd" d="M1.4 12.6h12l-1.2 10.2H2.6Zm2.5 2.2.3 2.8h6.4l.3-2.8Z"/>';
+
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
@@ -206,14 +210,14 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4.2 A7.8 7.8 0 1 1 12 19.8 A7.8 7.8 0 1 1 12 4.2 Z"/>' +
     '<path d="M7.6 9.4 h2 v-1.2 h2 v0.7 h2 v0.7 h2 v1.4 l1 0.8 v2.6 c0 1.6-1.2 2.8-2.8 2.8 h-3.4 c-1.6 0-2.8-1.2-2.8-2.8 Z"/>' +
     '<path d="M4.6 17.6 L17.6 4.6 L19.4 6.4 L6.4 19.4 Z"/>',
-  // A tumbler, half full.
   under_his_eye: '<path d="M2.4 13.4 H21.6 V16 H20 V21.6 H17.8 V16 H13.1 V21.6 H10.9 V16 H6.2 V21.6 H4 V16 H2.4 Z"/><circle cx="12" cy="5" r="2.9"/><path d="M7 12.4 C7 9.8 9 8.6 12 8.6 C15 8.6 17 9.8 17 12.4 Z"/>',
   behind_his_boys: '<g opacity="0.55"><circle cx="12" cy="5" r="3.2"/><path d="M6.4 14.6 C6.4 11 8.6 9.2 12 9.2 C15.4 9.2 17.6 11 17.6 14.6 Z"/></g><circle cx="6.4" cy="12.6" r="2.6"/><path d="M2 21.6 C2 17.8 3.6 16 6.4 16 C9.2 16 10.8 17.8 10.8 21.6 Z"/><circle cx="17.6" cy="12.6" r="2.6"/><path d="M13.2 21.6 C13.2 17.8 14.8 16 17.6 16 C20.4 16 22 17.8 22 21.6 Z"/>',
   draws_blood: '<path d="M9 2.4 C12.6 7.6 14.8 10.8 14.8 14.2 C14.8 17.6 12.2 19.8 9 19.8 C5.8 19.8 3.2 17.6 3.2 14.2 C3.2 10.8 5.4 7.6 9 2.4 Z"/><path d="M18.4 3.4 L22.4 8.6 H19.9 V14 H16.9 V8.6 H14.4 Z"/>',
   his_sack: '<path d="M8.6 2.4 H15.4 L14 6.2 H10 Z M9.6 7.4 H14.4 C18.8 10.4 21 14 21 17.2 C21 20.2 18.6 21.6 12 21.6 C5.4 21.6 3 20.2 3 17.2 C3 14 5.2 10.4 9.6 7.4 Z"/>',
-  holds_the_glass: '<path fill-rule="evenodd" d="M4 2.4 H20 L17.8 21.8 H6.2 Z M6.8 4.8 L7.4 10 H16.6 L17.2 4.8 Z"/>',
-  // The tumbler, and an arrow from it to you.
-  hands_you_the_glass: '<path fill-rule="evenodd" d="M10 4.4 H22.4 L20.8 19.6 H11.6 Z M12.2 6.4 L12.6 10.4 H19.8 L20.2 6.4 Z"/><path d="M8.6 10.6 V13.4 H5.6 V16.4 L.8 12 L5.6 7.6 V10.6 Z"/>',
+  // A hand round a glass.
+  holds_the_glass:
+    '<path d="M3.6 1.8h13.2l-1 7.2H4.6Z"/><path d="M6 4h8.4" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 19.6h9.2l-.4 3H6Z"/><path d="M3.8 9.4h13.4c3 0 5.4 2 5.4 5s-2 5-5 5H3.8a1.3 1.3 0 0 1-.6-2.5 1.4 1.4 0 0 1-.6-2.5 1.4 1.4 0 0 1 .4-2.5 1.3 1.3 0 0 1 .8-2.5Z"/><path d="M3.8 12h7M3.2 14.5h7.6M3.8 17h7" stroke="var(--cut)" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  hands_you_the_glass: POURED,
   // A ribbon tied in a bow.
   the_temperance_league: '<path d="M12 8.2 C9.6 4.6 5.2 3 2.4 4.2 V13 C5.4 14 9.4 12.8 12 10.2 C14.6 12.8 18.6 14 21.6 13 V4.2 C18.8 3 14.4 4.6 12 8.2 Z"/><path d="M9.8 13 L6.2 21.6 L9.4 20.6 L11.4 22.8 L12 15 L12.6 22.8 L14.6 20.6 L17.8 21.6 L14.2 13 C13.4 13.4 10.6 13.4 9.8 13 Z"/>',
   // One man, and those behind him.
@@ -275,9 +279,7 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // An envelope with an arrow bent back over it.
   returned:
     '<path fill-rule="evenodd" d="M2.4 11 H21.6 V22 H2.4 Z M5.4 13 L12 17.4 L18.6 13 Z"/><path fill="none" stroke="currentColor" stroke-width="2.4" d="M19 9.4 V6.6 C19 5 18 4 16.4 4 H8"/><path d="M9.4 0.4 V7.6 L3.8 4 Z"/>',
-  // A glass, two fingers full.
-  pours:
-    '<path fill-rule="evenodd" d="M4 3 H20 L18 21.4 H6 Z M6.4 5.2 L7 11.4 H17 L17.6 5.2 Z"/>',
+  pours: POURED,
   // A loaf, three cuts across it.
   takes_a_loaf:
     '<path fill-rule="evenodd" d="M7 6.4 H17 C20.4 6.4 22.4 8.4 22.4 11 C22.4 12.6 21.6 13.8 20.4 14.4 V19.6 H3.6 V14.4 C2.4 13.8 1.6 12.6 1.6 11 C1.6 8.4 3.6 6.4 7 6.4 Z M7.4 8.8 L6 12.6 H7.8 L9.2 8.8 Z M12 8.8 L10.6 12.6 H12.4 L13.8 8.8 Z M16.6 8.8 L15.2 12.6 H17 L18.4 8.8 Z"/>',
@@ -311,15 +313,30 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // Bars across a window.
   behind_the_bars:
     '<path fill-rule="evenodd" d="M2.6 2.6 H21.4 V21.4 H2.6 Z M5 5 V19 H7.2 V5 Z M9.6 5 V19 H11 V5 Z M13 5 V19 H14.4 V5 Z M16.8 5 V19 H19 V5 Z"/>',
-  // A glass with something in it.
+  // A hand with a banknote in it.
   your_client:
-    '<path fill-rule="evenodd" d="M4 2.4 H20 L18.2 14 C17.8 16.4 15.9 17.6 13.2 17.8 V20 H17 V22.2 H7 V20 H10.8 V17.8 C8.1 17.6 6.2 16.4 5.8 14 Z M6.6 4.6 L7.4 9.4 H16.6 L17.4 4.6 Z"/>',
+    '<path d="M1.6 3.4h16.8v9.6H1.6Z"/><circle cx="10" cy="8.2" r="2.5" stroke="var(--cut)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.4 8.2h.1M15.6 8.2h.1" stroke="var(--cut)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 12.6v9.6H11.6c-1.8 0-2.9-.9-3.7-2.3L5.6 16.2c-.7-1.3.9-2.5 2-1.5l2.2 1.9h1.2V11.2a1.5 1.5 0 0 1 3 0v1.4Z" stroke="var(--cut)" stroke-width="1.3"/>',
   // A microphone on its stand.
   at_the_microphone:
     '<path d="M12 1.4 C14.4 1.4 16 3 16 5.4 V10.6 C16 13 14.4 14.6 12 14.6 C9.6 14.6 8 13 8 10.6 V5.4 C8 3 9.6 1.4 12 1.4 Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4.8 10.6 C4.8 15 8 17.6 12 17.6 C16 17.6 19.2 15 19.2 10.6 M12 17.6 V21.4 M7.6 21.6 H16.4"/>',
   keep_her_alive:
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
     '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',
+  // A fist round a cup.
+  his_coffee:
+    '<path d="M1.2 4.6h12.6v9.6a5.2 5.2 0 0 1-5.2 5.2H6.4a5.2 5.2 0 0 1-5.2-5.2Z"/><path d="M2 22h11.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/><path d="M12 5.4h7.2c2.2 0 3.7 1.6 3.7 3.8v5.4c0 2.2-1.5 3.8-3.7 3.8H12a1.8 1.8 0 0 1-1.2-3 1.9 1.9 0 0 1 0-3.5 1.9 1.9 0 0 1 0-3.5 1.8 1.8 0 0 1 1.2-3Z" stroke="var(--cut)" stroke-width="1.5"/><path d="M12.2 8.7h5M12.2 12h5M12.2 15.3h5" stroke="var(--cut)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  // Two rats.
+  in_a_pack:
+    '<g transform="translate(2.6 .8) scale(1.05)"><path d="M0 6.2 4 3.2C4 .9 7.2.3 7.9 2.5 12 1.5 15.4 3.7 15.6 8.8H4.6L3.8 7.6C2 7.9.2 7.5 0 6.2Z"/><path d="M15 7.8c2.8.8 4.6-.6 4.4-3.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></g><g transform="translate(.6 11.8) scale(1.15)"><path d="M0 6.2 4 3.2C4 .9 7.2.3 7.9 2.5 12 1.5 15.4 3.7 15.6 8.8H4.6L3.8 7.6C2 7.9.2 7.5 0 6.2Z"/><path d="M15 7.8c2.8.8 4.6-.6 4.4-3.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></g>',
+  // A coat, an envelope out of its breast.
+  in_his_coat:
+    '<path d="M8 1.4h8l5.6 2.8c.8.4 1.2 1 1.2 1.9v16.3H1.2V6.1c0-.9.4-1.5 1.2-1.9Z"/><path d="M7.8 1.8 10.6 10.6 16 1.8M10.6 11v11" stroke="var(--cut)" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.6 9.2 22.6 6.6v9.2l-11 1.6Z" stroke="var(--cut)" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.8 10.2l4.8 3 4-5" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  // A great deal said, and struck out.
+  hates_long_answers:
+    '<path d="M2 1.8h20v15.4h-9.4L7 22.4v-5.2H2Z"/><path d="M5 5.2h14M5 8.2h14M5 11.2h14M5 14.2h8" stroke="var(--cut)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.2 20.8 20.8 1.2" stroke="var(--cut)" stroke-width="5" stroke-linecap="round"/><path d="M3.2 20.8 20.8 1.2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>',
+  // A policeman, his cap on.
+  a_policeman:
+    '<path d="M3 5.4C5.4 3 8.6 1.2 12 1.2s6.6 1.8 9 4.2c.6.7.4 1.5-.3 2L18.6 9H5.4L3.3 7.4c-.7-.5-.9-1.3-.3-2Z"/><path d="M5 10.2h14l.8 1.9c-2 1-4.8 1.5-7.8 1.5s-5.8-.5-7.8-1.5Z"/><path d="M7.4 14.2c1.4.3 3 .4 4.6.4s3.2-.1 4.6-.4c-.2 2.7-2 4.6-4.6 4.6s-4.4-1.9-4.6-4.6Z"/><path d="M2.6 23.2c.3-3.2 2.8-5 6-5.4L12 20.6l3.4-2.8c3.2.4 5.7 2.2 6 5.4Z"/><circle cx="12" cy="5.2" r="1.5" fill="var(--cut)"/>',
 };
 
 /**
@@ -356,7 +373,7 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
     <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
       {(gold === 0 || props.loss > 0 || floor) && (
         <>
-          <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
+          <Sym name={blocked ? "shield" : "loss"} size={17 * u} style={{ color: "var(--glyph)" }} />
           <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
         </>
       )}

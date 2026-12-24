@@ -12,7 +12,7 @@ export const hints: Hints = {
     "A card is played or spent, not both, unless it says Both. So every turn you choose which cards hit and block, and which work on the case.",
     "The case closes the moment its last step is full, whoever is still standing. Most ordinary cases also close when everybody is beaten, but as long as there are more men to come, an empty room brings them in at once.",
     "Most boss and elite cases want their man beaten as well. The other steps help you there: they send his men home, stop one of his moves or leave him Exposed.",
-    "Everybody shows what he will do next, and the heart at the end of your health bar is the health you lose if you end the turn now. Some also show a symbol or a price: spend that on them, and they don't do it.",
+    "Everybody shows what he will do next, and the broken heart at the end of your health bar is the health you lose if you end the turn now. Some also show a symbol or a price: spend that on them, and they don't do it.",
     "What makes it hard: your Block is gone when your next turn starts, the cards left in your hand are discarded, and more men come in after a few turns.",
     "A run is three acts of 12 days. Each day you follow one lead, or take the day off to rest, study or shop, and on day 12 you meet the boss.",
     "Your health carries over from case to case, and closing one gives little of it back. If it runs out, the run is over.",

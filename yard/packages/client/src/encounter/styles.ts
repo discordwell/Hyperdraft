@@ -262,12 +262,13 @@ button.enc-block { --tick: 1.05; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
 .enc-slash { width: 2px; height: calc(20 * var(--u)); background: currentColor; transform: skewX(-18deg); margin: 0 calc(3 * var(--u)); opacity: 0.75; }
-/* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the burst's colour, so it
+/* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the Defeat's colour, so it
    is never taken for the thin slash between two symbols. */
 .enc-way-or { align-self: stretch; width: calc(4 * var(--u)); margin: 0 calc(7 * var(--u)); background: var(--step-mark); transform: skewX(-18deg); }
-.enc-ko { position: relative; display: inline-flex; color: var(--step-mark); }
+.enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
-.enc-ko-face { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; }
+/* His own head where the man on the floor has his. */
+.enc-ko-face { position: absolute; left: calc(-4 * var(--u)); bottom: calc(2 * var(--u)); display: inline-flex; }
 .enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
 /* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
 .enc-tab {
