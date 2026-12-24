@@ -38,7 +38,7 @@ import { PICK_KEYS } from "../hand.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { chipNamePx, encounterOf, foeSaid, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { NAMED_PX, voxel } from "../skin.tsx";
-import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
+import { JUST_IN_LINE, NIGHT_ROW, marksHere, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
 import { foeTouched } from "../answers.ts";
@@ -165,9 +165,9 @@ describe("the fight page", () => {
     const o = engine.observe(s);
     const front = o.turn!.course.foes.find((f) => f.front)!;
     const page = render(s);
-    // 2026-12-23, as asked (bodies first): it stands at the front, and its plate counts that sign with the others it lists.
-    const marks = page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!;
-    expect(/data-lists="([^"]*)"[^>]*data-folded/.exec(marks)![1]).toContain("The front foe");
+    // 2026-12-24, as asked: that sign is behind the pointer only, never on its plate.
+    expect(tagsWith(page, { "data-figure-tip": foeFigure(front.uid) })[0]).toMatch(/data-lists="[^"]*The front foe/);
+    expect(page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!).not.toContain('data-mark="front"');
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood beside
@@ -1020,6 +1020,14 @@ describe("a night thing's mark on the Fell", () => {
   });
 });
 
+/** What a foe's hover says of it as a night thing (2026-12-24: behind the pointer only, so its row's title is on the page and its words are the mark's). */
+function nightSaid(s: DelveState, uid: number): string {
+  const o = engine.observe(s), e = (o.inner.screen as EncounterView).enemies.find((x) => (x.uid as unknown as number) === uid)!;
+  const mark = marksHere(o, e, o.turn!.after).find((k) => k.glyph === "night")!;
+  expect(tagsWith(render(s), { "data-figure-tip": foeFigure(uid) })[0]).toContain(mark.tip.title);
+  return mark.tip.line;
+}
+
 describe("a night thing's mark, with a light laid in the row", () => {
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F1): laid after the blow that felled the front wolf, the Lampstone came
   // when the wolf behind it stood in front, in the splinter's light; its mark had promised it a lost move, and it bit.
@@ -1039,14 +1047,12 @@ describe("a night thing's mark, with a light laid in the row", () => {
       if (!r.ok) throw new Error(r.reason);
       return r.state;
     };
-    const nightLine = (x: DelveState): string => {
-      return render(x).split(`data-marks-of="${foeFigure(behind.uid)}"`)[1]!.split("</div>")[0]!;
-    };
+    const nightLine = (x: DelveState): string => nightSaid(x, behind.uid);
     const freeFor = (x: DelveState, uid: number, from = 0): number => engine.observe(x).turn!.spots[uid]!.findIndex((sp, at) => at >= from && "key" in sp && sp.back === undefined);
     // The light first: it reaches the wolf in the dark.
     const first = step(weak, KEY.lay(lamp, freeFor(weak, lamp)));
     expect(engine.observe(first).turn!.after.foes.find((f) => f.uid === behind.uid)!.lost).toBe(true);
-    expect(nightLine(first)).toContain(html(NIGHT_ROW.lost));
+    expect(nightLine(first)).toContain(NIGHT_ROW.lost);
     // A blow first: it fells the front wolf, the one behind steps into its light, and the light laid right of the blow
     // takes nothing.
     const lays = engine.observe(weak).legal.filter((x) => x.action.t === "lay" && (x.action as { readonly card: number }).card !== lamp);
@@ -1056,8 +1062,8 @@ describe("a night thing's mark, with a light laid in the row", () => {
     const blow = step(weak, hit.key);
     const late = step(blow, KEY.lay(lamp, freeFor(blow, lamp, (hit.action as { readonly at: number }).at + 1)));
     expect(engine.observe(late).turn!.after.foes.find((f) => f.uid === behind.uid)!.lost).toBe(false);
-    expect(nightLine(late)).toContain(html(NIGHT_ROW.kept));
-    expect(nightLine(late)).not.toContain(html(NIGHT_ROW.lost));
+    expect(nightLine(late)).toContain(NIGHT_ROW.kept);
+    expect(nightLine(late)).not.toContain(NIGHT_ROW.lost);
   });
 });
 
@@ -1588,10 +1594,8 @@ describe("a night thing the light reaches, felled later in the same Work", () =>
     const o = engine.observe(s);
     const shied = o.turn!.after.foes.find((f) => f.down && f.lost);
     expect(shied, "a wolf shies from the light, then falls").toBeDefined();
-    const page = render(s);
-    const marks = page.split(`data-marks-of="${foeFigure(shied!.uid)}"`)[1]!.split("</div>")[0]!;
-    expect(marks).toContain(html(NIGHT_ROW.lost));
-    expect(marks).not.toContain(html(NIGHT_ROW.kept));
+    expect(nightSaid(s, shied!.uid)).toContain(NIGHT_ROW.lost);
+    expect(nightSaid(s, shied!.uid)).not.toContain(NIGHT_ROW.kept);
   });
 });
 
@@ -1758,7 +1762,8 @@ describe("a foe just in", () => {
     expect(head).not.toContain('data-chip-glyph="hit"');
     expect(head).toContain(html(JUST_IN_LINE.slice(0, -1)));
     const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
-    expect(line).not.toContain(html(just.intent!.name));
+    expect(line).not.toContain("data-chip-glyph");
+    expect(line).not.toContain("Next turn");
     expect(tagsWith(page, { "data-figure-tip": foeFigure(uid) })[0]).toContain(html(`${JUST_IN_LINE.slice(0, -1)}, then uses ${just.intent!.name}.`));
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
