@@ -74,6 +74,10 @@ export function recoil(clock: Clock, { way, u, force, from = clock.hits, gives =
     [gives + left * 0.2, go + way * 64 * k * u, -7 * k * u, way * 9 * k, SETTLES, '1', 1], [gives + left * 0.5, go + way * 46 * k * u, 0, way * 3 * k, SETTLES, '1.02 .98', 0.9], [clock.ends, 0, 0, 0]], grown);
 }
 
+/** Who answers a loss flings something at their workshop, from where it stands: down while the other breaks, and up on its toes as it lets go. */
+export const flings = ({ gives, arrives, ends }: Clock, way: 1 | -1, u: number): Keyframe[] => played(ends, [
+  [0, 0, 0, 0, SETTLES], [gives * 0.92, -way * 12 * u, 6 * u, -way * 6, SPEEDS_UP, '1.05 .9'], [gives + (arrives - gives) * 0.45, way * 30 * u, -24 * u, way * 10, LETS_GO, '.97 1.06'], [ends, 0, 0, 0]]);
+
 /** The time all that moves here goes by: figures and paintings begin at the same picture, however long that one took to draw. */
 export const nowOf = (): number => Number(document.timeline?.currentTime ?? performance.now());
 /** Moves `el` from now on, and not from whenever the browser gets to it. */

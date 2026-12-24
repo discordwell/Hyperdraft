@@ -32,6 +32,9 @@ def picture(card: D.Card, kind: str = "art") -> str:
 
 
 def board(game: DraftGame, seat: str) -> dict[str, Any]:
+    fought = game
+    if game.g.over is not None:
+        game, _ = buried(game)      # who died of the last fight does not stand there on the last page
     g, me = game.g, SEAT_INDEX[seat]
     cards: dict[str, Any] = {}
     here = D.moves(g) if g.ask is not None and g.ask.seat == me and g.ask.kind in ("main", "respond") else []
@@ -45,7 +48,7 @@ def board(game: DraftGame, seat: str) -> dict[str, Any]:
         "turn": max(1, g.turn), "active": "you" if g.active == me else "foe", "step": STEP[g.step],
         "you": side(game, me, me, show), "foe": side(game, 1 - me, me, show),
         "stack": [item(g, it, me, show, cards) for it in reversed(g.stack)],
-        "combat": fight(game, me, show), "ask": ask(game, me, show),
+        "combat": foreseen(fought, me, show) or fight(fought, me, show), "ask": ask(game, me, show),
         "stops": None if me not in game.people else {"hold": bool(g.wary >> me & 1), "you": [], "foe": []},
     }
     out["cards"] = cards
@@ -74,7 +77,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "top": [show(i) for i in top], "creatures": [show(i) for i in creatures], "lands": [show(i) for i in lands],
         "others": [show(o.id) for o in table if o.id not in creatures and not o.card.land],
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
-        "pool": {c: g.pool[s].count(c) for c in D.COLORS if c in g.pool[s]}, "mana": mana,
+        "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
     }
 
@@ -115,7 +118,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
         out.update(_awaits(g, o))
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
-                   held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
+                   held=[i for i, stamp in o.link if g.obj[i].zone == "exile" and g.obj[i].stamp == stamp])
     uses = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     if c.evoke is not None and o.zone == "hand":
         uses.append({"id": "evoke", "label": "Evoke: it does its thing and dies", "cost": words_of(c.evoke), "tap": False})
@@ -313,6 +316,35 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
                     _, falls_, dead_, _ = combat.fight(a, (b,))
                     out["could"].append({"blocker": b.id, "attacker": a.id, "blocker_dies": bool(dead_), "attacker_dies": falls_})
     return out
+
+
+class Struck(NamedTuple):
+    """The blows that fell in a look ahead: the table before anybody died of them, who came and who stood in the way, and
+    who hit whom with how much."""
+    stood: D.Game
+    lanes: dict[str, tuple[str, ...]]
+    strikes: tuple[tuple[str, str, int], ...]
+
+
+def struck(game: DraftGame, strikes: tuple) -> Struck:
+    """Told as the blows fall; after a first strike the rest is added to it."""
+    g, was = game.g, game.struck
+    lanes = {a: tuple(g.blk.get(a, ())) for a in g.att}
+    return Struck(D.clone(g), lanes, tuple(strikes)) if was is None else Struck(was.stood, {**lanes, **was.lanes}, was.strikes + tuple(strikes))
+
+
+def foreseen(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
+    """After a move made in a fight that nothing more is asked in: the fight as that move had it, and how it ended. So a
+    ninja held over the one he comes in for stands there with his own blow."""
+    g, was = game.g, game.struck
+    if was is None or g.att and g.step in FIGHTING and g.step != "end of combat":
+        return None
+    foe = SEATS[1 - was.stood.active]
+    dead = {i for i in was.stood.bf if died(was.stood, g, i)}
+    lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b in bs], "dies": a in dead, "kills": [b for b in bs if b in dead],
+              "through": sum(n for by, to, n in was.strikes if by == a and to == foe)} for a, bs in was.lanes.items()]
+    return {"by": "you" if was.stood.active == me else "foe", "stage": "blocked", "lanes": lanes, "strikes": [], "could": [],
+            "result": {"you": g.life[me], "foe": g.life[1 - me], "dies": [i for i in was.stood.bf if i in dead]}}
 
 
 class End(NamedTuple):

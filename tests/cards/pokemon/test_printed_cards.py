@@ -19,7 +19,7 @@ from tests.client import client_source
 
 
 def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
-             prizes=(6, 6)) -> C.Game:
+             prizes=(6, 6), foe_deck=None) -> C.Game:
     """Seat 0 to move. ``mine`` and ``theirs``: each Pokémon as "Name" or ("Name", Energy letters, damage, Tool), the
     Active first. A Stage 1 or 2 lies on its own cards only by name."""
     cards: dict[str, C.Card] = {}
@@ -44,7 +44,7 @@ def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn
                 seat.active = m
             else:
                 seat.bench.append(m)
-        seat.deck = [new(c) for c in deck]
+        seat.deck = [new(c) for c in (deck if side is mine or foe_deck is None else foe_deck)]
     me, foe = g.seats
     me.hand, me.discard, foe.hand = [new(c) for c in hand], [new(c) for c in discard], [new(c) for c in foe_hand]
     me.prizes = [new("Fire Energy") for _ in range(prizes[0])]

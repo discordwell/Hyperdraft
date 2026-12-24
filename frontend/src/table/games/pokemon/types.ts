@@ -141,6 +141,8 @@ export interface PkBeat {
   n?: number;
   left?: number;
   weak?: boolean;
+  /** Of damage that does nothing: the Pokémon in play that lets none of it through. */
+  held?: string;
   type?: Type;
   heads?: boolean;
   why?: string;

@@ -108,6 +108,27 @@ describe.each(['mouse', 'touch'])('with a %s, the Active is pulled by', (by) => 
   });
 });
 
+// The plate of the attack that is looked at went for the picture of what comes, and took the choice with it: "Phantom Dive: 200" pressed
+// again and again did nothing (on a phone, 2026-12-24).
+it('of two attacks on whom they are to hit, the second touch on one of them makes it', async () => {
+  const { board, moves } = recorded.fight, id = board.you.active as keyof typeof board.cards, blow = moves.find((m) => m.kind === 'attack')!, own = board.cards[id] as { attacks: object[] };
+  const { mine, theirs } = await sit('fight', {
+    board: { cards: { ...board.cards, [id]: { ...own, attacks: [...own.attacks, { ...own.attacks[0], name: 'Phantom Dive' }] } } },
+    moves: [...moves, { ...blow, id: 'attack|1', label: 'Phantom Dive: 200' }],
+  });
+  press(mine.querySelector('.pk-scan')!, 'touch');
+  press(theirs, 'touch');
+  const way = await waitFor(() => document.querySelectorAll<HTMLElement>('.t-choice-one')[1]);
+  await later(400);
+  for (let i = 0; i < 2; i++) {
+    point('pointerdown', way, [200, 700], 'touch');
+    point('pointerup', way, [200, 700], 'touch');
+    fireEvent.click(way, { detail: 1, clientX: 200, clientY: 700 });
+    await later(150);
+  }
+  expect(sent).toEqual(['attack|1']);
+});
+
 // It opened a sheet over the hand with words one knows, and a second press on the same bar put it back (critic, 2026-12-24).
 describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon', (by) => {
   const tag = () => document.querySelector('.pk-bench[data-who=you] .pk-ability')!, word = 'Use Recon Directive';

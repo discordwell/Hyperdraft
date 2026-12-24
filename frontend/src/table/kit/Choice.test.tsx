@@ -55,14 +55,35 @@ it('the tap that opened it presses nothing in it; the next one does', () => {
 });
 
 it('a finger that touches one looks at it first, unless the game says that all of it is seen', () => {
-  const press = (name: string) => { fireEvent.pointerDown(screen.getByText(name), { pointerType: 'touch' }); fireEvent.click(screen.getByText(name), { detail: 1 }); };
+  const press = (name: string) => { fireEvent.pointerDown(screen.getByText(name), { pointerType: 'touch' }); fireEvent.click(screen.getByText(name), { detail: 1, clientX: 90 }); };
   const make = vi.fn(), ways = [0, 1].map((n) => ({ id: `w${n}`, kind: 'play', label: `Way ${n}`, source: 'tip', targets: [], modes: [n], placement: null, x: null, why_not: null })) as unknown as Move[];
   const game = { Face: () => null };
   shows([], [], { make, game: game as unknown as Play['game'] }, undefined, ways);
   press('Way 1');
   expect(make).not.toHaveBeenCalled();
+  expect(screen.getByText('Tap again')).toBeTruthy();
   cleanup();
   shows([], [], { make, game: { ...game, atOnce: (_m: Move, _b: unknown, touch: boolean) => touch } as unknown as Play['game'] }, undefined, ways);
   press('Way 1');
   expect(make).toHaveBeenCalledWith(ways[1]);
+  cleanup();
+  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // cards too, and with a mouse
+  const goose = document.querySelector('[data-move=goose]')!;
+  fireEvent.pointerDown(goose, { pointerType: 'mouse' });
+  fireEvent.click(goose, { detail: 1, clientX: 90 });
+  expect(make).toHaveBeenCalledWith(moves[1]);
+});
+
+// "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first (2026-12-24).
+it('says under every card from the first look on what is done with it, and lights it on the one that was clicked', () => {
+  const take = ['pig', 'goose'].map((source) => ({ ...moves[0], id: source, source, label: `Take ${cards[source as 'pig'].name}` }));
+  const said = () => [...document.querySelectorAll('.t-again')].map((el) => `${el.textContent}${el.hasAttribute('data-yet') ? '?' : ''}`);
+  shows([step('play', 'tip')], [], { aimed: take[0] }, undefined, take);
+  expect(said()).toEqual(['Take?', 'Take?']);
+  fireEvent.pointerDown(screen.getByText('Piggy Bank'), { pointerType: 'mouse' });
+  fireEvent.click(screen.getByText('Piggy Bank'), { detail: 1, clientX: 90 });
+  expect(said()).toEqual(['Take', 'Take?']);
+  cleanup();
+  shows([step('play', 'tip')]); // where the label does not name the card, nothing is made up
+  expect(said()).toEqual([]);
 });

@@ -283,7 +283,7 @@ def test_the_heart_says_whether_they_wake_at_0(inside):
     bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
     w = position(("horrors", "builder"), 4, bare, {**bare, "hp": 1}, [(FOE, "Bed", "sq7", 6, False)] + ([(ME, inside, "foe5", 2, False)] if inside else []), (False,) * 3)
     awake = seen_by_me(w)["foe"]["kept_awake_by"]
-    assert (awake and w.pieces[awake].card.name) == (inside if inside == "Sleep-Stealer" else None)
+    assert (awake and w.pieces[w.grid[FOE][awake]].card.name) == (inside if inside == "Sleep-Stealer" else None)
     w.seats[FOE].hp = 0
     C._settle(w)
     assert (w.over == ME) == bool(awake) and (w.seats[FOE].hp == C.HEALTH) == (not awake)
@@ -379,7 +379,7 @@ def test_whatever_stands_against_you_is_struck_or_says_truly_why_not():
         if w.ask:
             continue
         me, foe, named = w.me, 1 - w.me, lambda x: w.pieces[x].card.name if x in w.pieces else ""  # noqa: E731
-        meets = GAME.board(game, SEATS[me])["you"]["meets"]
+        meets = {how: [SEATS[foe] if q is None else w.grid[foe][q] for q in at] for how, at in GAME.board(game, SEATS[me])["you"]["meets"].items()}
         sources = [m for m in C.mobs(w, me) if C.targets_of(w, m)] + ([None] if not w.seats[me].acted else [])
         for m in sources:
             own = [a for a in moves if a.kind in ("strike", "hit") and a.source == (m.id if m else SEATS[me])]

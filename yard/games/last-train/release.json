@@ -1,14 +1,14 @@
 {
- "commit": "60c83e0cb63eac1669d34700fabad47ba3a41ba8",
+ "commit": "5d8791d3911b404cbc46e153387ae9941f50a67a",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T03:54:22Z",
+ "moved": "2026-12-24T11:28:21Z",
  "news": {
-  "said": "A plain arrow, no more rope",
-  "at": "2026-12-24T03:54:22Z"
+  "said": "The Copy Works, a new boss",
+  "at": "2026-12-24T11:28:21Z"
  }
 }

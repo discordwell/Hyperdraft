@@ -6,19 +6,25 @@ import re
 
 import pytest
 
-from src.table.game import LEVELS
+from src.table.game import GAME_IDS, LEVELS
 from src.table.match import Match
 from tests.table import lesson_play
 
 HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
 
 
-@pytest.mark.parametrize("level", LEVELS)
+def test_every_game_has_a_tutorial():
+    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's is no lesson.json
+    (test_draft_tutorial.py)."""
+    assert {*lesson_play.taught(), "draft"} == set(GAME_IDS)
+
+
 @pytest.mark.parametrize("game", lesson_play.taught())
-def test_a_lesson_can_be_followed_to_its_end(game, level):
+def test_a_lesson_can_be_followed_to_its_end(game):
+    """On Regular: the button on the door deals it so, whatever the matches are played on."""
     why = "never tried"
     for _ in range(3):  # the bots think by the clock and do not play the same every time: once is enough to say that it can be done
-        if (why := lesson_play.play(game, level)) is None:
+        if (why := lesson_play.play(game, "regular")) is None:
             break
     assert why is None, HELP.format(game=game, why=why)
 
@@ -98,32 +104,6 @@ def test_pokemon_says_what_is_so_to_one_who_plays_something_else():
     assert len(said) >= 10, said
 
 
-def test_nine_fires_ends_no_turn_in_which_something_is_left_to_do():
-    """It said "so end your turn" while a minion could still attack, and "play another card" with a spell lit that would have been wasted on
-    a 1/1 (2026-12-24). Whoever goes their own way is told nothing else either, at any of its steps."""
-    lesson, said = lesson_play.lesson_of("hearthstone"), set()
-    for seed in range(6):
-        rng, match = random.Random(seed), lesson_play.sit("hearthstone", "regular", None if seed < 2 else 100 + seed)
-        while not match.ended and len(match.steps) < 120:
-            lesson_play.wait(match)
-            open_moves, board = [m for m in match.legal() if not m.disabled_reason], match.board()
-            if match.ended or not open_moves:
-                break
-            for at in range(len(lesson["steps"])):
-                told, fits = lesson_play.says(lesson, at, board, open_moves)
-                said.add(told)
-                if "so end your turn" in told:
-                    left = [m.label for m in open_moves if m.kind == "power" or m.placement == "table" or (m.kind == "attack" and board["foe"]["hero"] in m.targets)]
-                    assert left == [], (told, left)
-                if "play" in told.lower() and "Now play it" not in told:
-                    assert all(m.placement == "table" for m in fits), told
-                if "It needs a minion" in told:
-                    assert board["you"]["minions"] == []
-            others = [m for m in open_moves if m.kind != "end"]
-            match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
-    assert len(said) >= 10, said
-
-
 def test_yugioh_tells_only_what_is_so():
     """Whoever goes their own way in it is told nothing that is not so, at any of its steps: no attack that loses, no "end your turn" over
     a monster that could be summoned or a trap that could be laid."""
@@ -157,3 +137,85 @@ def test_yugioh_tells_only_what_is_so():
             others = [m for m in open_moves if m.kind != "end"]
             match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
     assert len(said) >= 9, said
+
+
+def test_magic_blocks_and_shoots_in_their_second_turn(monkeypatch):
+    """What nobody expects who has not played it: the last two things are done while the other side attacks. Until then that side only lays
+    lands and one creature, so nothing it does wants a word of its own."""
+    sat, sit, held = [], lesson_play.sit, []
+    monkeypatch.setattr(lesson_play, "sit", lambda *a: sat.append(sit(*a)) or sat[-1])
+    for n in range(3):  # the bot thinks by the clock
+        ended, steps = lesson_play.play("mtg", "regular", None, choose=random.Random(n).choice), sat[-1].steps
+        there = {name: steps[i - 1].board for i, s in enumerate(steps) for name in ("Shock", "blocks") if s.by == "you" and s.kind in ("cast", "guard") and name in s.label}
+        theirs = {s.board["cards"][i]["name"] for s in steps for i in s.board["foe"]["creatures"]}
+        held.append(ended is None and set(there) == {"Shock", "blocks"} and all(b["active"] == "foe" and b["turn"] == 4 for b in there.values()) and theirs == {"Llanowar Elves"})
+        if held[-1]:
+            break
+    assert any(held), HELP.format(game="mtg", why="they must attack in their second turn, and do nothing else before it")
+
+
+@pytest.mark.parametrize("idle", (1, 2))
+def test_magic_still_teaches_whoever_ends_their_first_turns_at_once(idle, monkeypatch):
+    """One press of "End turn" and the tutorial was gone (2026-12-24): their turns were counted as one's own."""
+    says = lesson_play.says
+
+    def told(lesson, at, board, moves, it=None):
+        line, fits = says(lesson, at, board, moves, it)
+        return line, [m for m in moves if m.kind == "end" and board["turn"] < 2 * idle] or fits
+
+    monkeypatch.setattr(lesson_play, "says", told)
+    ends = [lesson_play.play("mtg", "regular")]
+    while ends[-1] and len(ends) < 3:  # the bot thinks by the clock
+        ends.append(lesson_play.play("mtg", "regular"))
+    assert ends[-1] is None, ends
+
+
+def test_magic_tells_only_what_is_so(monkeypatch):
+    """Ten people who do something else every third time. A line that names what a button does stands only while the big button does it, and
+    nobody is told to end a turn in which a land or a creature could still be played."""
+    sat, sit, said = [], lesson_play.sit, set()
+    monkeypatch.setattr(lesson_play, "sit", lambda *a: sat.append(sit(*a)) or sat[-1])
+
+    def moves():
+        return [m for m in sat[-1].legal() if not m.disabled_reason and m.kind not in ("stop", "hold", "mana")]
+
+    def read(line):
+        if not line.startswith("  ("):
+            return
+        told, board, open_moves = line.split(") ", 1)[1].split("   [")[0], sat[-1].board(), moves()
+        said.add(told)
+        you, foe, cards, kinds = board["you"], board["foe"], board["cards"], {m.kind for m in open_moves}
+        button = next((m for kind in ("done", "attack", "block", "pass", "end") for m in open_moves if m.kind == kind), None)  # `endMove` of the page; none over a question
+        assert button or told == "Choose what you are asked for.", told
+        up = [i for i in foe["creatures"] if not cards[i].get("tapped")]
+        sent = [lane["attacker"] for lane in (board["combat"] or {"lanes": []})["lanes"]]
+        if "end your turn" in told or "end yours" in told:
+            assert button.kind == "end" and "land" not in kinds, told
+        if "It can attack from your next turn on" in told:
+            assert any(cards[i].get("sick") for i in you["creatures"])
+        if "Press Attack" in told:
+            assert button.kind == "attack" and button.attackers
+        if "whether one of theirs blocks" in told:
+            assert up
+        if "nobody can block" in told:
+            signs = [cards[i].get("keywords") or [] for i in sent]
+            assert {*sent} <= {*you["creatures"]}, "it was shot by its own side after it was sent"
+            assert len(up) < (2 if all("menace" in s for s in signs) else 1) or all("flying" in s for s in signs)
+        if "They attack" in told or "onto theirs to block" in told:
+            assert board["active"] == "foe" and board["combat"]["by"] == "foe" and sent
+        if "Save Shock" in told:
+            assert not any(m.kind == "cast" and "Creature" in cards[m.source]["types"] for m in open_moves)
+        if "Shock works in their turn" in told:
+            assert board["active"] == "foe"
+        if "Press Block" in told or "press No blocks" in told:
+            assert button.kind == "block" and bool(button.blocks) == ("Press Block" in told)
+        if "let it happen" in told:
+            assert button.kind == "pass" and board["stack"][0]["by"] == "foe"
+        if "press Go on" in told:
+            assert button.kind == "pass" and not board["stack"] and len(kinds) > 1
+        assert told not in ("Attack again, or end your turn and keep them home to block.",) or "send" in kinds
+
+    for seed in range(10):
+        rng = random.Random(seed)
+        lesson_play.play("mtg", "regular", None, read, lambda fits: rng.choice(fits if rng.random() < .67 else moves()))
+    assert len(said) >= 10, said

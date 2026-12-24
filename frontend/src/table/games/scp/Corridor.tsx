@@ -34,6 +34,14 @@ function Lost({ of, coin }: { of: number; coin?: boolean }) {
   return gone && <b key={gone.key} className="scp-lost" data-more={gone.n > 0 ? '' : undefined} data-coin={coin ? '' : undefined} aria-hidden>{gone.n > 0 ? '+' : '−'}{Math.abs(gone.n)}</b>;
 }
 
+/** A number of theirs in chalk, with what has just come or gone. While the great curtain hangs over it, it waits: what came of the
+ *  card is told there, and a number that falls before that has given it away (2026-12-24). */
+function Chalk({ of, now, label, coin }: { of: string; now: number; label: string; coin?: boolean }) {
+  const covered = usePlay<Scp>().table.beat?.kind === 'reveal', last = useRef(now);
+  if (!covered) last.current = now;
+  return covered ? <span className="t-stat"><span className="t-now">{last.current}</span></span> : <><Stat of={of} floats={false} label={label} /><Lost of={now} coin={coin} /></>;
+}
+
 /** Two steps forward. */
 function step(of: HTMLElement | null) {
   if (still()) return;
@@ -138,12 +146,12 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
 
         {!last && known(door) && <p className="scp-said" data-look={run.door!}>{door.name}<span className="scp-card-n"><Uses of={door} /></span></p>}
         <div className="scp-ours scp-chalk">
-          <span className="scp-money" data-say={SAYS.money("The thieves'", board[thieves].money)}><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" /><Lost of={board[thieves].money} coin />{run.purse > 0 && <small data-say={SAYS.purse(run.purse)}>+{run.purse}<Sign is="ladder" /></small>}</span>
-          <span className="scp-count" data-say={SAYS.thievesCards(board[thieves].hand_size)}><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /><Lost of={board[thieves].hand_size} /></span>
+          <span className="scp-money" data-say={SAYS.money("The thieves'", board[thieves].money)}><Sign is="coin" /><Chalk of={`${thieves}.money`} now={board[thieves].money} label="The thieves' money" coin />{run.purse > 0 && <small data-say={SAYS.purse(run.purse)}>+{run.purse}<Sign is="ladder" /></small>}</span>
+          <span className="scp-count" data-say={SAYS.thievesCards(board[thieves].hand_size)}><Sign is="card" /><Chalk of={`${thieves}.hand_size`} now={board[thieves].hand_size} label="The thieves' cards" /></span>
         </div>
         <div className="scp-guards">
           <span className="scp-place">{placeName(placeNumber(run.place))}</span>
-          <span className="scp-money scp-cut" data-say={SAYS.money("The guards'", board[guards].money)}><Sign is="coin" /><Stat of={`${guards}.money`} floats={false} label="The guards' money" /><Lost of={board[guards].money} coin /></span>
+          <span className="scp-money scp-cut" data-say={SAYS.money("The guards'", board[guards].money)}><Sign is="coin" /><Chalk of={`${guards}.money`} now={board[guards].money} label="The guards' money" coin /></span>
           {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength(door.strength ?? 0)}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Strength" /></span>}
           <span className="scp-ahead">
             {ahead.map((id) => {

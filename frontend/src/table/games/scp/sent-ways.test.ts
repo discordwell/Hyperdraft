@@ -73,7 +73,8 @@ it('takes the great curtain away before what comes of it is seen in the house', 
   expect(of()).toMatchObject({ kind: 'reveal', lasts: 2.6 });
   expect(of().holds).toBeUndefined();
   for (const side of ['you', 'foe']) {
-    const { lasts, holds } = of({ what: 'money', side, n: 2 }) as unknown as { lasts: number; holds: number };
+    expect(of({ what: 'money', side, n: 2 }).holds).toBeUndefined(); // money is seen on the curtain itself
+    const { lasts, holds } = of({ what: 'draw', side, n: 1 }) as unknown as { lasts: number; holds: number };
     expect(lasts * holds).toBeCloseTo(2.6); // it hangs as long as any other
     expect(lasts * (1 - holds)).toBeGreaterThan(0.4);
   }

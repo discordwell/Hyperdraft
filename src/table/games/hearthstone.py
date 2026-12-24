@@ -80,7 +80,7 @@ class Hearthstone(TableGame):
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Paladin", "Druid"
+        return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -169,7 +169,7 @@ class Hearthstone(TableGame):
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
-                "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
+                "hearth": [stone(x) for x in s.hearth], **({"back": _worth_taking(g, i)} if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
                 "tended": not g.may_take(i), "burns_left": g.burns_left(i),
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
@@ -180,7 +180,7 @@ class Hearthstone(TableGame):
                 "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"],
                                                  "across": printed(CARDS[k], across=True)["trap"], "left": n, "may": [str(x.card.id) for x in s.hearth if may_be(x, k)]}
                                                 for k, n in traps_of(s).items()],
-                "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
+                "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX, "room": BOARD_MAX - len(s.board),
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
 
@@ -605,6 +605,23 @@ def _taken_back(g: Game, seat: int, card: Card) -> int:
     look = g.clone()
     look.take_back(seat, card.id)
     return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
+
+
+def _worth_taking(g: Game, seat: int) -> list[str]:
+    """The stones that ``seat`` would do well to take back now, the dearest first: at least 3 cheaper than printed, and it can play them this
+    same turn, a minion or a spell for a minion of its own. The tutorial points at them."""
+    if g.active != seat or g.ask is not None or g.phase != "main" or g.take_refusal(seat) is not None:
+        return []
+    out = []
+    for x in g.sides[seat].hearth:
+        look = g.clone()
+        look.take_back(seat, x.card.id)
+        card = next((c for c in look.sides[seat].hand if c.id == x.card.id), None)
+        if card is None or card.d.cost - look.cost(seat, card) < 3 or look.play_refusal(seat, card) is not None:
+            continue
+        if card.d.kind == MINION or card.d.aim == "own" and any(look.minion(m.target)[0] == seat for m in look.plays(seat, card)):
+            out.append(x.card)
+    return [str(c.id) for c in sorted(out, key=lambda c: -c.d.cost)]
 
 
 def _cheaper(g: Game, seat: int, card: Card) -> list[tuple[int, str]]:

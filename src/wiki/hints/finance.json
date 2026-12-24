@@ -85,5 +85,69 @@
   "Vulture Fund": "Destroy [Hyena] before the small Traders, with [Forced Sale] if you have it. Block [Zombie Company] with a small Trader that does not kill it, because you pay its Debt when it dies. They can still kill it themselves with [Default], and you lose up to 8.",
   "Quick Money": "It hits hardest early, so block from the start. [Short Sale] kills [Hummingbird]. Destroy a Trader with much Debt, because [Pump and Dump] takes its Attack from you, blockers or not.",
   "The Deep End": "Its face-down orders go off when you attack, borrow or play a Trader. Play a cheap Trader before an expensive one, and borrow 1 on your weakest first. Destroy [Loan Shark] before you borrow much: it takes 1 Capital for each Debt."
- }
+ },
+ "asks": [
+  {
+   "ask": "When should I borrow?",
+   "answer": "When today’s Rate is 0 or 1 and the Cash or the Attack wins you something now. Pay back before you end a turn at Rate 3.",
+   "also": [
+    "when should i borrow",
+    "how much should i borrow",
+    "is it good to borrow now",
+    "storm with a 3 tomorrow what should i do",
+    "how much debt is too much",
+    "is borrowing worth it",
+    "is debt a trap"
+   ]
+  },
+  {
+   "ask": "When should I attack?",
+   "answer": "When they cannot block well. Whoever attacks cannot block in their turn, so keep home whom you need for that.",
+   "also": [
+    "when should i attack",
+    "is it better to attack or stay home",
+    "i need more blockers",
+    "should i attack or defend",
+    "attack or wait"
+   ]
+  },
+  {
+   "ask": "How do I beat a big Trader?",
+   "answer": "Not head on. Destroy it with a card, such as [Forced Sale], or put Debt on it and use [Foreclose]. Until then block it with a cheap Trader that has no Debt.",
+   "also": [
+    "how do i beat a big trader",
+    "how do i kill the elephant",
+    "their trader is too strong",
+    "kill a large trader"
+   ]
+  },
+  {
+   "ask": "What should I play first?",
+   "answer": "A cheap Trader for your first 2 Cash, so that it can attack and borrow in your next turn.",
+   "also": [
+    "what should i play first turn",
+    "what should i play",
+    "best first turn"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Bull Run, the deck of the tutorial, shows what is special here: borrow and attack. Old Money is the quiet one: it never borrows and grows by itself.",
+   "also": [
+    "which deck is easiest",
+    "easiest deck to start with",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I block or take the damage?",
+   "answer": "Block when your Trader lives through it, or takes a better one with it. Let small hits through while you have Capital to spare. Do not block with one that has much Debt: if it dies, you pay for that too.",
+   "also": [
+    "should i block",
+    "block or let it through",
+    "when should i block"
+   ]
+  }
+ ]
 }

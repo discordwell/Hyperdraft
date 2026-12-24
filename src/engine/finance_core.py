@@ -367,6 +367,7 @@ class Floor:
 
     # ------------------------------------------------------------ what cards do
     def tell(self, what: str, **facts: Any) -> None:
+        """``by``, where there is one: the piece that does it."""
         if self.log is not None:
             self.log.append({"what": what, **facts})
 
@@ -382,34 +383,34 @@ class Floor:
                 giver = self.find(by)
                 self.tell("capital", seat=seat, n=n, why="gain", by=by, card=giver and giver.card.name)
 
-    def cash(self, seat: int, n: int) -> None:
+    def cash(self, seat: int, n: int, by: Optional[str] = None) -> None:
         if n:
             self.seats[seat].cash += n
-            self.tell("cash", seat=seat, n=n)
+            self.tell("cash", seat=seat, n=n, by=by)
 
     def hurt(self, p: Piece, n: int, by: Optional[str] = None) -> None:
         if n > 0:
             p.damage += n
             self.tell("hurt", id=p.id, n=n, by=by)
 
-    def grow(self, p: Piece, attack: int, health: int) -> None:
+    def grow(self, p: Piece, attack: int, health: int, by: Optional[str] = None) -> None:
         p.attack += attack
         p.health += health
-        self.tell("grow", id=p.id, attack=attack, health=health)
+        self.tell("grow", id=p.id, attack=attack, health=health, by=by)
 
-    def for_now(self, p: Piece, attack: int = 0, health: int = 0, words: Iterable[str] = ()) -> None:
+    def for_now(self, p: Piece, attack: int = 0, health: int = 0, words: Iterable[str] = (), by: Optional[str] = None) -> None:
         """Until the turn ends."""
         p.now_attack += attack
         p.now_health += health
         p.now_words = p.now_words | frozenset(words)
-        self.tell("now", id=p.id, attack=attack, health=health)
+        self.tell("now", id=p.id, attack=attack, health=health, by=by)
 
-    def indebt(self, p: Piece, n: int, cash: bool = False) -> None:
+    def indebt(self, p: Piece, n: int, cash: bool = False, by: Optional[str] = None) -> None:
         """Put ``n`` Debt on ``p``, its Credit aside; ``cash``: its side gets the money."""
         if n > 0:
             p.debt += n
             p.fresh += n
-            self.tell("debt", id=p.id, n=n)
+            self.tell("debt", id=p.id, n=n, by=by)
             if cash:
                 self.cash(p.seat, n)
             for fn, q in self.hooks("indebted"):
@@ -423,6 +424,14 @@ class Floor:
             p.fresh = min(p.fresh, p.debt)
             self.tell("debt", id=p.id, n=-n)
         return n
+
+    def lends(self, p: Piece) -> None:
+        """Says whom ``p`` makes stronger or weaker by standing there, as it comes."""
+        if self.log is not None and p.card.aura is not None:
+            for q in self.traders():
+                attack, health = p.card.aura(self, p, q)
+                if q is not p and (attack or health):
+                    self.tell("lends", id=q.id, attack=attack, health=health, by=p.id)
 
     def kill(self, p: Piece) -> None:
         """Mark ``p`` to die when what is happening has happened."""
@@ -505,6 +514,8 @@ class Floor:
         self.tell("leave", id=p.id, to=to, debt=p.debt)
         if p.id in self.blocks:
             del self.blocks[p.id]
+        if p.id in self.sent:       # Chapter Eleven brings it back at once: it has only just come then
+            self.sent.remove(p.id)
         if not p.id.startswith("t"):
             owner = self.seats[p.owner]
             if to == "hand" and len(owner.hand) < HAND_MOST:
@@ -1114,11 +1125,13 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
     elif card.kind == FIXTURE:
         p = Piece(cid, card, me, me)
         s.fixtures.append(p)
+        f.lends(p)
         if card.play is not None:
             card.play(f, p, aims)
         f.settle()
     else:
         p = f.make(card, me, cid)
+        f.lends(p)
         if card.play is not None:
             card.play(f, p, aims)
         f.settle()
@@ -1133,12 +1146,16 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
     return None
 
 
+def moment(f: Floor, move: Move) -> str:
+    """What ``move`` is to a face-down order, as its ``springs`` has it; "" where none waits for such a move."""
+    if move[0] == "play":
+        return "comes" if any(cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand) else ""
+    return {"fight": "attack", "borrow": "borrow"}.get(move[0], "")
+
+
 def may_spring(f: Floor, move: Move) -> bool:
     """Whether ``move`` is one a face-down order of the other seat can wait for, and one lies there."""
-    if f.phase != "main" or not f.seats[1 - f.active].hidden:
-        return False
-    return move[0] in ("fight", "borrow") or move[0] == "play" and any(
-        cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand)
+    return f.phase == "main" and bool(f.seats[1 - f.active].hidden) and moment(f, move) != ""
 
 
 def drew(before: Floor, after: Floor) -> bool:

@@ -1,14 +1,14 @@
 {
- "commit": "68dc13fdc15aed836da7ee73d1a0de18961c521c",
+ "commit": "f9082baf85b60c1407ab4e40d37ae6312ba90e2c",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-24T02:29:16Z",
+ "moved": "2026-12-24T11:39:47Z",
  "news": {
-  "said": "polish: the title says in a line what Hard does",
-  "at": "2026-12-23T12:37:26Z"
+  "said": "The title stands sooner on a slow line",
+  "at": "2026-12-24T09:49:42Z"
  }
 }

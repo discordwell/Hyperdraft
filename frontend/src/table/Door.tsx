@@ -2,19 +2,19 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
-import { DRAFT, playOf } from '../routes';
+import { DRAFT, playOf, wikiOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { Intro } from './Intro';
 import { dealLesson } from './lesson-steps';
-import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt, markIntro } from './memory';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
+import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
@@ -68,9 +68,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     }
   };
   const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id));
-  const [pages, setPages] = useState(false);
-  const { lesson } = game;
-  const learn = () => (lesson ? open('lesson', () => dealLesson(game.id, lesson)) : setPages(true));
+  const { lesson, learn: begin = lesson && (() => dealLesson(game.id, lesson)) } = game;
+  const learn = begin && (() => open('lesson', begin));
   const play = (level: Level, guest?: Who) => {
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
@@ -89,7 +88,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       <div className="t-door-picture" aria-hidden>
         {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
-      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
@@ -99,11 +98,12 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} />
+          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} />
           <div className="t-door-ready">
             <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
             {!ready && goOn}
           </div>
+          {!ready && failed && <p role="alert">{NOT_OPENED}</p>}
         </div>
       )}
       {ready && <><section className="t-door-seats" ref={seats}>
@@ -120,7 +120,6 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
-      {pages && <div className="t-overlay"><Intro game={game} end="Done" onClose={() => { markIntro(game.id); setPages(false); }} /></div>}
     </main>
   );
 }

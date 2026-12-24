@@ -1,26 +1,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
-import { MoveButton, usePlay } from '../../kit';
+import { MoveButton, newView, usePlay } from '../../kit';
 import { usePaintings } from './ahead';
 import { useArrived } from './Climb';
 import { BACK_MS, travel, wayIn } from './camera';
 import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
-import { DARK_MS, Fallen, Robbed, robbedOf } from './Fallen';
+import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
 import type { Glow } from './glow';
 import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
-import { site, type Site } from './plan';
+import { site, unit, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
 import { emptied } from './sent-ways';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
-import { CURTAIN, wayUp } from './tempo';
+import { CURTAIN, STOLEN, wayUp } from './tempo';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
 import { SAYS, sayAnswer, type Shown } from './words';
@@ -129,25 +129,38 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   }, [own]);
 }
 
-/** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. A match that was over when it was opened has seen it. */
-function useEnd(won: SideName | null, crew: number, guards: boolean) {
-  const been = useRef(won !== null);
+/** The end is told once: it has been when the match was over as it was opened, or when somebody comes back to it from an earlier round. */
+function useTold(won: SideName | null): boolean {
+  const [told, setTold] = useState(won !== null), came = useRef(told);
   useEffect(() => {
-    if (won === null || been.current) return;
-    been.current = true;
-    if (won === 'thieves' && guards) { // the alarm in their office, and the power goes (`Robbed`)
-      say('klaxon', { after: 0.12, gain: -5, pan: -0.4 });
-      say('out', { after: 0.42, pan: 0.2 });
-    }
-    if (won === 'thieves') { // the box is shut, and they are off with it
-      say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
-      say('away', { after: 0.78, gain: 4, pan: -0.4 });
+    if (won !== null) came.current = true;
+    else if (came.current) setTold(true);
+  }, [won]);
+  return told;
+}
+
+/** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. */
+function useEnd(won: SideName | null, told: boolean, crew: number, guards: boolean, robbed: number | null) {
+  useEffect(() => {
+    if (won === null || told) return;
+    if (won === 'thieves') { // the box is shut and the alarm goes; then they are off with it from one side of the page to the other, and the lamps go out behind them
+      const { shuts, runs, takes } = STOLEN, at = goneAt(robbed), first = Math.min(...at);
+      say('lid', { after: shuts / 1000, pan: -0.3 });
+      say('klaxon', { after: shuts / 1000 + 0.03, gain: guards ? 0 : -6, pan: -0.4 });
+      at.forEach((ms, place) => say('out', { after: ms / 1000, gain: ms === first ? 2 : -3, pan: (place - 2) * 0.3 }));
+      for (let i = 0; i < 3; i++) {
+        const after = (runs + (i * takes) / 3) / 1000, pan = -0.5 + i * 0.6;
+        say('away', { after, gain: 5 - i, pan });
+        say('splash', { after, gain: -4 - 3 * i, pan });
+      }
     }
     if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: DARK_MS / 1000 + 0.35 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [won]);
 }
+
+const LEAVES = Object.fromEntries(Object.entries(STOLEN).map(([name, ms]) => [`--${name}`, `${ms}ms`]));
 
 export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
@@ -171,23 +184,30 @@ export function Table({ board, table }: BoardProps<Scp>) {
   useLandings(own, board);
   useHired(own, board, table);
   const won = wonBy(table, board), guards = board.you.side === 'guards', burning = beat?.kind === 'burn';
-  useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length, guards);
+  const told = useTold(won), robbed = won === 'thieves' ? robbedOf(table.steps) : null;
+  useEnd(won, told, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length, guards, robbed);
   const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
   useCamera(own, s, run, inside, table.lookingBack);
+  const view = inside && run ? `${run.place} ${run.at} ${run.door === null}` : 'house', stood = useRef(view);
+  useLayoutEffect(() => { // the house, or one door of the corridor
+    if (stood.current === view) return;
+    stood.current = view;
+    newView(own.current);
+  }, [view]);
   return (
-    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms` } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms`, ...LEAVES, '--off': unit((s.w - s.x) / s.u) } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-told={won !== null && told ? '' : undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
-        <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} />
+        <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} told={told} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
           <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
-          <Near s={s} onFlame={onFlame} away={inside} />
+          <Near s={s} onFlame={onFlame} away={inside} over={won !== null} />
           <Sends s={s} flight={flight} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
-          {won === 'guards' && <Fallen s={s} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
-          {won === 'thieves' && guards && <Robbed s={s} place={robbedOf(table.steps)} />}
+          {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
+          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}

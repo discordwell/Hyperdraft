@@ -193,7 +193,7 @@ def test_winning_as_the_wiki_tells_it():
     s.find(s.boats["Deep Lurker"])
     C.do(s, Move("fire", "f0", ("Deep Lurker",)))
     C.do(s, Move("guard", "f1", ("f0",)))
-    assert s.winner == 0 and all(s.boats[f].left <= 0 for f in C.FLAG_IDS)
+    assert s.winner == 0 and s.boats["f1"].left <= 0 < s.boats["f0"].left, "the shot that ends the match is the last"
 
 
 def test_the_start_as_the_wiki_tells_it():

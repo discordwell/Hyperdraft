@@ -20,7 +20,7 @@ Bloodmoon Ursaluna ex attacks for one Energy less with each Prize card they have
 
 ## Traps
 
-Dragapult ex holds two Prize cards. Have the next one growing behind it before the first one falls.
+There are only two Dragapult ex in the deck, and each gives up two Prize cards. Have the second one growing before the first falls. Each of the three Night Stretcher can bring one back.
 
 With a single Dreepy down after the first turn you win about one match in three. Search for the second before anything else.
 

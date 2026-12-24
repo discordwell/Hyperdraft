@@ -158,7 +158,7 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
     let frame = 0;
     let was: string | null = null, lay = '';
     const draw = () => {
-      const a0 = ends.current.from();
+      const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
       const p = pointer.current;
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
@@ -444,8 +444,8 @@ export function Notes() {
     if (!box || !notes) return;
     const p = pointer.current;
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
-    // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
-    const there = !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    // A card of the hand that was read or pulled is still up over the table: it is said where it goes back to.
+    const there = about ? atRest(about, () => about.getBoundingClientRect()) : undefined;
     // Half the table is no spot to say it at: then it is said at the pointer too.
     const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);

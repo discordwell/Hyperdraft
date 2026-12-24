@@ -1,14 +1,14 @@
 {
- "commit": "f5145cfe18b9fac88eed444a33fbc7431e3b2950",
+ "commit": "64ec1f80851e885b23f5eda4a616f53bbb91acb7",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T03:01:33Z",
+ "moved": "2026-12-24T11:43:21Z",
  "news": {
-  "said": "A won case closes on the table",
-  "at": "2026-12-24T03:01:33Z"
+  "said": "Augie uses what the card paints",
+  "at": "2026-12-24T11:43:21Z"
  }
 }

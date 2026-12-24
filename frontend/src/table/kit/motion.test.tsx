@@ -232,6 +232,9 @@ it('a movement begins when it is called, and not when it is first drawn', () => 
   const moves = { startTime: null } as unknown as Animation, clock = vi.spyOn(performance, 'now').mockReturnValue(4000);
   vi.stubGlobal('document', { timeline: { currentTime: 3990 } });
   expect(fromNow(moves).startTime).toBe(4000);
+  // and the picture drawn at 3990 shows how it begins: Minecraft's world, on its way back from close up, stood wide for that one (2026-12-24)
+  const drawnBefore = (timing: EffectTiming) => { const effect = { getTiming: () => timing, updateTiming: (more: EffectTiming) => Object.assign(timing, more) }; fromNow({ startTime: null, effect } as unknown as Animation); return timing.fill; };
+  expect([{ fill: 'auto' }, { fill: 'forwards' }, { fill: 'both' }, { fill: 'auto', delay: 200 }].map((t) => drawnBefore(t as EffectTiming))).toEqual(['backwards', 'both', 'both', 'auto']);
   vi.unstubAllGlobals();
   clock.mockRestore();
 });
