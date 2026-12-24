@@ -139,6 +139,16 @@ describe("what an end of the turn costs", () => {
     expect(costTip(pressed(given(moths, {}))[0]!).line).toMatch(/^When the turn ends, they hit you for \d+/);
   });
 
+  // Regression (a stranger's run on Hard, 2026-12-24): the hand played out and the cage four bars short, END TURN was lit, which
+  // would have let the cage burst, and HOLD DOOR beside it was not.
+  it("is lit once nothing else is left to press, and never beside a door he can hold", () => {
+    const spent = (x: Setup): GameState => edit(given(moths, x), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)), pack);
+    const lit = (s: GameState, w: number, h: number): boolean => page(s, w, h).includes("data-nothing-left");
+    const held = spent({ caged: [1], bars: 100 }), short = spent({ caged: [1], bars: 2 });
+    expect([pressed(held), pressed(short)].map((ends) => ends.map((o) => o.payload))).toEqual([["press"], ["press", "hold"]]);
+    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect([lit(given(moths, { caged: [1], bars: 100 }), w, h), lit(held, w, h), lit(short, w, h)]).toEqual([false, true, false]);
+  });
+
   it("has a mark of its own where it ends the run", () => {
     for (const [w, h] of [[1728, 934], [750, 340]] as const) {
       const costs = pressed(given(moths, {}))[0]!.costs;
