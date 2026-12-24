@@ -628,7 +628,7 @@ export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "ker
   // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
   if (box.form === "phone") {
     const r = besideHer(l, box), y = high ? TOP.foot : r.y + PHONE.tap + 2;
-    const rows = [y, ...chalked.flatMap((c) => [c.y + c.h + 2, c.y - 2 - IN_PLAY_H])].filter((top) => top >= r.y && top + IN_PLAY_H <= l.kerb.y).map((top): Rect => ({ x: r.x, y: Math.round(top), w: Math.min(r.w, clearOfChalk(chalked, r.x, top, top + IN_PLAY_H) - r.x), h: IN_PLAY_H }));
+    const rows = [y, ...chalked.flatMap((c) => [c.y - 2 - IN_PLAY_H, c.y + c.h + 2])].filter((top) => top >= r.y && top + IN_PLAY_H <= l.kerb.y).map((top): Rect => ({ x: r.x, y: Math.round(top), w: Math.min(r.w, clearOfChalk(chalked, r.x, top, top + IN_PLAY_H) - r.x), h: IN_PLAY_H }));
     return rows.find((x) => x.w >= 0.8 * r.w) ?? rows.reduce((a, b) => (b.w > a.w ? b : a), { ...r, y, w: 0, h: IN_PLAY_H });
   }
   const said = saidRect(l, box);

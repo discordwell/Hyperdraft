@@ -18,7 +18,8 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { TIP_AMONG, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { Reads } from "../grid.tsx";
@@ -92,7 +93,7 @@ const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.
  * A page of the run on a phone: the bar, and under it the page's own part in a column that scrolls down where it holds
  * more than the box shows, with the gods' offer in a column of its own at its right while it stands.
  */
-function Page(props: Props & { readonly region: string; /** Its part is the whole page, under the signs too. */ readonly whole?: true; /** It holds cards to read down to its foot: they end before the tail. */ readonly clear?: true; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, on the kerb. */ readonly way?: ReactNode }) {
+function Page(props: Props & { readonly region: string; /** Its part is the whole page, under the signs too. */ readonly whole?: true; /** It holds cards to read down to its foot: they end before the tail. */ readonly clear?: true; /** What finds its pieces, each in sight whole or not at all wherever it rests (`ScrollMore`). */ readonly pieces?: string; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, on the kerb. */ readonly way?: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.model);
   const offer = offerStands(o);
@@ -104,7 +105,7 @@ function Page(props: Props & { readonly region: string; /** Its part is the whol
         <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
           {props.children}
         </div>
-        <ScrollMore list={list} name={props.region} />
+        <ScrollMore list={list} name={props.region} {...(props.pieces === undefined ? {} : { pieces: props.pieces })} />
       </div>
       {props.way}
       {offer && o !== null && <OfferColumn {...props} o={o} w={side} />}
@@ -530,6 +531,12 @@ function PhoneReward(props: Props) {
 /** What a tap on a thing of the cart, or on a card to fix, does. */
 const LOOK_TAP = "Tap to take a closer look.";
 
+/**
+ * What is for sale on the cart, a card, the barrel or a part, each with its price: in sight whole or not at all.
+ * Regression (played by thumb, 2026-12-24): the prices of the second row stood cut in half at the foot of the first.
+ */
+export const WARES = `[data-zone="${ZONE.shop}"] > *, [data-region="parts-for-sale"] > *, [data-control="${TAKE_OUT.open}"]`;
+
 /** The cart's shelves on a phone: she stands on the kerb at the left of the cards, as the tail lies at their right, in sight wherever they are scrolled to; on them the eight cards a fight could offer or she has fixed, the ones sold only here with the tile that takes a card out, then the parts. */
 function PhoneShop(props: Props) {
   const m = props.model;
@@ -540,7 +547,7 @@ function PhoneShop(props: Props) {
   const kept = tailW(props.box), her = Math.round(kept / WHEELS_BROAD.all), room = props.box.size.w - 2 * kept - 2 * PHONE.edge;
   const page = (open: () => void, look: (name: string) => void) => (
     <>
-      <Page {...props} region="fence" clear align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
+      <Page {...props} region="fence" clear pieces={WARES} align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
         {shop !== null && (
           <div className="col" style={{ width: "100%", boxSizing: "border-box", paddingLeft: kept - PHONE.edge, gap: PHONE.gap, flexShrink: 0, ...unit(unitOf(props.box)) }}>
             <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={[...named(shop.offered), ...named(shop.fixed).map((c) => ({ ...c, fixed: true }))]} />
@@ -588,14 +595,14 @@ function PhoneFix(props: Props) {
 
 // ---- the pages by their names --------------------------------------------------------------------------------
 
-/** A page of the run and her kerb under it: beside the page and no part of it, since what a page brings up over itself puts its own parts out of reach, and UNDO is to be pressed there too. */
+/** A page of the run and her kerb under it: beside the page and no part of it, since what a page brings up over itself puts its own parts out of reach, and UNDO is to be pressed there too. What a finger holds open lies on no other choice of the two. */
 const onKerb = (Of: (props: Props) => ReactNode) =>
   function OnKerb(props: Props) {
     return (
-      <>
+      <div {...{ [TIP_AMONG]: "" }} style={{ display: "contents" }}>
         <Of {...props} />
         <KerbBar {...props} />
-      </>
+      </div>
     );
   };
 

@@ -24,7 +24,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_AMONG, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
@@ -33,7 +33,7 @@ import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { signsStand } from "../phone/signs.ts";
-import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
+import { PHONE_PAGES, WARES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, landTop, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
@@ -41,6 +41,7 @@ import { DOORS } from "../doors.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { SHEET } from "../sheet.ts";
 import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { topOf } from "../bodies.ts";
@@ -296,7 +297,47 @@ function drawn(html: string, attrs: Readonly<Record<string, string>>): boolean {
 
 const frames = client.frames.scripted().filter((f) => f.save !== null && !f.tags.includes("intro") && !f.tags.some((t) => t === "page:newRun"));
 
+/** What `is` finds in markup, with what each stands in, the nearest first. */
+function standsIn(html: string, is: (tag: string) => boolean): readonly (readonly string[])[] {
+  const open: string[] = [], found: string[][] = [];
+  for (const [tag] of html.matchAll(/<\/?[a-zA-Z][^>]*>/g)) {
+    if (tag.startsWith("</")) open.pop();
+    else {
+      if (is(tag)) found.push([tag, ...open.toReversed()]);
+      if (!tag.endsWith("/>") && !/^<(?:img|input|br|hr|link|meta|source)\b/.test(tag)) open.push(tag);
+    }
+  }
+  return found;
+}
+
 describe("every page of a run on a phone", () => {
+  // Regression (played by thumb, 2026-12-24): the prices of the second row stood cut in half at the foot of the first.
+  it("has each price on the cart's shelves on a thing that is in sight whole or not at all", () => {
+    const pieces = WARES.split(", ").map((x) => [...x.matchAll(/\[([\w-]+="[^"]*")\]/g)].map((m) => m[1]!)[0]!);
+    let prices = 0;
+    for (const f of frames) {
+      const { html, route } = phoneMarkup(f.save as GameState, [844, 390], null);
+      if (route !== "fence") continue;
+      const said = standsIn(html, (tag) => /aria-label="\d+ coin"/.test(tag)).filter((up) => up.some((t) => t.includes('data-region="fence"')));
+      for (const up of said) expect(pieces.some((p) => up.some((t) => t.includes(p))), `${f.id}: ${up[0]}`).toBe(true);
+      prices += said.length;
+    }
+    expect(prices).toBeGreaterThan(8);
+  });
+
+  // Regression (played by thumb, 2026-12-24): what a held Rest said lay over FIX, and a tap for that stood her in the wiki.
+  it("is a page of choices to what a finger holds open on it, and the wiki's word there is all of its control", () => {
+    for (const f of frames) {
+      const { html, route } = phoneMarkup(f.save as GameState, [844, 390], null);
+      if (route !== "rest" && route !== "fence" && route !== "reward") continue;
+      const controls = standsIn(html, (tag) => tag.startsWith("<button") && !tag.includes("disabled"));
+      expect(controls.length, f.id).toBeGreaterThan(0);
+      expect(controls.filter((up) => !up.some((t) => t.includes(TIP_AMONG))), f.id).toEqual([]);
+    }
+    const word = SHEET.split("\n").find((x) => x.includes("[data-tip-wiki]") && x.startsWith('[data-form="phone"]'));
+    expect(word).toMatch(/min-height: 0 !important;.*padding: [0-5]px [0-5]px !important/);
+  });
+
   for (const size of [[844, 390], [750, 340]] as const)
     it(`draws a control for each legal action and the run's coin on every scripted page at ${size[0]}x${size[1]}`, () => {
       const missing: string[] = [];
