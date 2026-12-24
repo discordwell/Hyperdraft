@@ -1,8 +1,0 @@
-clankers phone: "moves": 30, "over": null, "pressed": 66, "previews": 39, "preview_ms": { "median": 77, "worst": 101 }, "wrong": { "off the side: ": 8 }}
-depths phone: "moves": 30, "over": null, "pressed": 48, "previews": 32, "preview_ms": { "median": 77, "worst": 95 }, "wrong": {}}
-cats desk: "moves": 11, "over": { "won": false, "cause": "28 points to 8", "turns": 10, "broke": false }, "pressed": 24, "previews": 12, "preview_ms": { "median": 79, "worst": 91 }, "wrong": {}}
-depths desk: "moves": 25, "over": { "won": false, "cause": "The Flagship was sunk by Recon Drone", "turns": 9, "broke": false }, "pressed": 51, "previews": 36, "preview_ms": { "median": 92, "worst": 139 }, "wrong": {}}
-finance phone: "moves": 30, "over": null, "pressed": 22, "previews": 20, "preview_ms": { "median": 77, "worst": 91 }, "wrong": {}}
-clankers desk: "moves": 40, "over": null, "pressed": 56, "previews": 28, "preview_ms": { "median": 103, "worst": 216 }, "wrong": { "could not be made on the board: block (Block their Bastion Frame with Salvager-7)": 1 }}
-hearthstone desk: "moves": 30, "over": null, "pressed": 88, "previews": 31, "preview_ms": { "median": 95, "worst": 148 }, "wrong": { "could not be made on the board: play (Play Smoke Drinker)": 1 }}
-pokemon phone: "moves": 29, "over": { "won": false, "cause": "prizes", "turns": 10, "broke": false }, "pressed": 36, "previews": 39, "preview_ms": { "median": 119, "worst": 224 }, "wrong": { "a press alone played Charmander": 1 }}

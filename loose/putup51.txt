@@ -1,0 +1,8 @@
+`far`, `far-play`, `far-tests`, `far-film` go to machine 4 as soon as it is set up (about ten minutes; `$LEAD/machines` then says 4). Until then do not start counts or films: `far` would fall back on this machine, and it is full. A server you left on machine 1 (`far -k`) is gone: start it again. What lay only on machine 1 (counts, sheets) may come back with it.
+04:39: machine 4 is ready and `far` and its family use it. Counts and films as usual.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'e72ac6ec5dd34590', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1160
+put up 04:47
+waits for: The first match has a trap in it now

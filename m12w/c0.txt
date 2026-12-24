@@ -1,0 +1,17 @@
+0 azorius_simulacrum golgari_midrange_n new in seat 0 lost turn 26 32 s
+0 azorius_simulacrum golgari_midrange_n new in seat 1 won turn 26 35 s
+1 golgari_midrange_n jeskai_control_net new in seat 0 won turn 21 45 s
+1 golgari_midrange_n jeskai_control_net new in seat 1 lost turn 21 48 s
+2 jeskai_control_net mono_red_netdeck new in seat 0 won turn 19 7 s
+2 jeskai_control_net mono_red_netdeck new in seat 1 lost turn 19 8 s
+3 mono_red_netdeck sc32_2026_02_03_1s new in seat 0 won turn 17 31 s
+3 mono_red_netdeck sc32_2026_02_03_1s new in seat 1 lost turn 17 22 s
+4 sc32_2026_02_03_1s sc32_2026_02_03_4t new in seat 0 lost turn 14 13 s
+4 sc32_2026_02_03_1s sc32_2026_02_03_4t new in seat 1 won turn 14 12 s
+5 sc32_2026_02_03_4t sc64_2026_02_02_7t new in seat 0 won turn 13 11 s
+5 sc32_2026_02_03_4t sc64_2026_02_02_7t new in seat 1 lost turn 13 11 s
+6 sc64_2026_02_02_7t simic_ouroboroid_n new in seat 0 lost turn 16 18 s
+6 sc64_2026_02_02_7t simic_ouroboroid_n new in seat 1 won turn 16 18 s
+7 simic_ouroboroid_n azorius_simulacrum new in seat 0 won turn 9 5 s
+7 simic_ouroboroid_n azorius_simulacrum new in seat 1 lost turn 9 6 s
+NEW won 8 lost 8 drawn 0

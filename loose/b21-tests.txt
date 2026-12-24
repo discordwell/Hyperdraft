@@ -1,5 +1,0 @@
-FAILED tests/table/test_depths.py::test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it
-3117 tests dealt:
-1 failed, 1038 passed in 224.89s (0:03:44)
-1039 passed in 303.96s (0:05:03)
-1038 passed, 1 skipped in 100.14s (0:01:40)
