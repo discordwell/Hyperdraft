@@ -1571,7 +1571,7 @@ export const views: Views<Shape> = {
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.
   full: { [DRAWER.map]: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
   // On a desk it lies beside the cards she chooses between (map-over.tsx).
-  keepsOffers: true,
+  keepsOffers: (box) => box.form !== "phone",
   corner: RunCorner,
   settings: SettingsBench,
   route,

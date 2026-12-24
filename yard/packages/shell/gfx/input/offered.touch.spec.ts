@@ -28,7 +28,7 @@ test("the cards a page offers stand small beside the open map, each a finger hig
       await __yard.loadSave(s as never);
       await __yard.settled();
     }, f.save);
-    const map = page.locator('[data-region="corner"] [data-control="map"]');
+    const map = page.locator('[data-control="map"]').first();
     if ((await over(page)) !== null || (await map.count()) === 0) continue;
     const at = await revision(page);
     await map.tap();

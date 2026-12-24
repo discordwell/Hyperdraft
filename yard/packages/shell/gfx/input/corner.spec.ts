@@ -110,15 +110,17 @@ for (const size of [{ width: 1728, height: 934 }, { width: 1440, height: 900 }])
   test(`the cards a page offers stay in sight beside the open map, to be read and not taken, at ${size.width} by ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     let seen = 0;
+    // A game whose signs are not under the shell's corner has its own for the map.
+    const map = page.locator('[data-control="map"]').first();
     for (const [kind, f] of await pages(page, /reward|service|fence|shop/)) {
       await load(page, f.save);
-      if ((await over(page)) !== null || (await sign(page, "map").count()) === 0) continue;
+      if ((await over(page)) !== null || (await map.count()) === 0) continue;
       const offers = '[data-card-zone="reward"][data-card], [data-card-zone="shop"][data-card], [data-card-zone="offer"][data-card]';
       const offered = await page.locator(offers).evaluateAll((all) => [...new Set(all.map((e) => e.getAttribute("data-card")!))]);
       if (offered.length === 0) continue;
       seen++;
       const at = await revision(page);
-      await sign(page, "map").click();
+      await map.click();
       await page.waitForTimeout(450);
       // Each by its name on a face that nothing lies over: a small one of the map's, or the page's own beside it.
       const hidden = await page.evaluate((names) => names.filter((name) => ![...document.querySelectorAll(`[data-card="${CSS.escape(name)}"]`)].some((e) => {
@@ -129,8 +131,8 @@ for (const size of [{ width: 1728, height: 934 }, { width: 1440, height: 900 }])
       expect(hidden, kind).toEqual([]);
       const small = page.locator('[role="listitem"] [data-card]');
       if ((await small.count()) > 0) {
-        const map = (await page.locator('[data-region="drawer-map"]').boundingBox())!, last = (await small.last().boundingBox())!;
-        if ((await page.locator('[data-region="offered"]').count()) > 0) expect(last.x + last.width, kind).toBeLessThanOrEqual(map.x);
+        const over = (await page.locator('[data-region="drawer-map"]').boundingBox())!, last = (await small.last().boundingBox())!;
+        if ((await page.locator('[data-region="offered"]').count()) > 0) expect(last.x + last.width, kind).toBeLessThanOrEqual(over.x);
         await small.first().hover();
         await expect(page.locator('[role="tooltip"]').first(), kind).toContainText(offered[0]!.replace(/\+$/, ""), { ignoreCase: true });
         await small.first().click();
@@ -142,7 +144,7 @@ for (const size of [{ width: 1728, height: 934 }, { width: 1440, height: 900 }])
       }
       expect([await over(page), await revision(page)], kind).toEqual([null, at]);
     }
-    test.skip(seen === 0, "the game offers no cards on a page under the shell's corner");
+    test.skip(seen === 0, "the game offers no cards on a page with a map to call up");
   });
 
 test("D and M go from the one drawer to the other, and a press on its sign does too", async ({ page }) => {

@@ -635,7 +635,7 @@ export type Views<G extends GameShape> = {
    * `OfferedCards`). Absent: while a page offers cards, the shell stands them small at the page's left beside the open map,
    * which is drawn in the box that leaves (`ViewProps.box`).
    */
-  readonly keepsOffers?: boolean;
+  keepsOffers?(box: DesignBox): boolean;
   /**
    * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and

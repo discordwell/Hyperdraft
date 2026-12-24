@@ -116,7 +116,7 @@ export const views: Views<Shape> = withLesson({
   ending: End,
   drawers: { deck: opened("deck", Deck), map: opened("map", MapSheet), relics: opened("relics", Keeps), draw: opened("draw", (p) => <Pile {...p} of="draw" />), discard: opened("discard", (p) => <Pile {...p} of="discard" />) },
   // Its map draws the offered cards itself, under its list (pages/map-offers.tsx).
-  keepsOffers: true,
+  keepsOffers: () => true,
   route,
   // What a choice at an event did is seen before anything the road comes to next.
   over: overOf,

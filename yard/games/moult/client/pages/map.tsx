@@ -336,5 +336,5 @@ export function MapSheet(props: Props) {
   const room = roomFor(props.box), whole = wholeOf(props.box).size.h;
   // What the sheet's own head leaves it.
   const h = whole - (onPhone(props.box) ? 54 : 76), left = offersIn({ ...room, h }, offered.length)?.takes ?? 0;
-  return <div style={{ position: "relative", height: h }}><Offers faces={offered} room={{ ...room, h }} /><div style={{ position: "absolute", left, top: 0 }}><Chart map={o.run.map} act={o.run.act} difficulty={o.run.difficulty} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, w: room.w - left, h }} /></div></div>;
+  return <div style={{ position: "relative", height: h }}><div style={{ position: "absolute", left, top: 0 }}><Chart map={o.run.map} act={o.run.act} difficulty={o.run.difficulty} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, w: room.w - left, h }} /></div><Offers faces={offered} room={{ ...room, h }} /></div>;
 }

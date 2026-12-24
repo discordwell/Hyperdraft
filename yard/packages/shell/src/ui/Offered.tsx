@@ -30,9 +30,18 @@ export function offeredNow(root: ParentNode = document): readonly CardFace[] {
 const NONE: readonly CardFace[] = [];
 const said = (faces: readonly CardFace[]): string => faces.map((f) => [f.uid, f.title, f.upgraded, f.cost, f.text].join("|")).join("\n");
 
-/** The cards offered on the page under what is drawn here, read anew as often as this is drawn; none while `on` is false. */
-export function useOffered(on = true): readonly CardFace[] {
-  const read = (): readonly CardFace[] => (on && typeof document !== "undefined" ? offeredNow() : NONE);
+/** Whether what `over` finds lies over one of them: over more of it than its edge. */
+function covers(over: string): boolean {
+  const by = document.querySelector(over)?.getBoundingClientRect();
+  return by !== undefined && [...document.querySelectorAll(OFFERS)].some((el) => {
+    const r = el.getBoundingClientRect(), w = Math.min(r.right, by.right) - Math.max(r.left, by.left), h = Math.min(r.bottom, by.bottom) - Math.max(r.top, by.top);
+    return w > 0.1 * r.width && h > 0.1 * r.height;
+  });
+}
+
+/** The cards offered on the page under what is drawn here, read anew as often as this is drawn; none while `on` is false, nor while what `over` finds covers none of them. */
+export function useOffered(on = true, over: string | null = null): readonly CardFace[] {
+  const read = (): readonly CardFace[] => (on && typeof document !== "undefined" && (over === null || covers(over)) ? offeredNow() : NONE);
   const [faces, setFaces] = useState(read);
   useLayoutEffect(() => {
     const now = read();
@@ -86,12 +95,12 @@ function boxBeside(box: DesignBox, w: number): DesignBox {
 
 /**
  * The offered cards beside the drawer `name`, and the box what is in it is drawn in: with the act's map open over a page that
- * offers cards, a column of them, and the box beside it where the map takes the page. Beside a phone's map in a drawer of the
- * shell's width the column has its room as it is; on a desk such a one leaves the page's own cards in sight, and none is drawn.
+ * offers cards, a column of them, and the box beside it where the map takes the page. Beside a map in an
+ * ordinary drawer the column has its room as it is, and stands there where the drawer covers one of the page's own cards.
  */
 export function useCardsBeside(name: string, box: DesignBox): { readonly box: DesignBox; readonly column: { readonly w: number; readonly drawn: ReactNode } | null } {
   const { views } = useStore().game, phone = box.form === "phone", full = fullOf(views.full, name, box);
-  const faces = useOffered(name === CORNER_CONTROL.map && views.keepsOffers !== true && (full !== null || phone));
+  const faces = useOffered(name === CORNER_CONTROL.map && views.keepsOffers?.(box) !== true, full === null ? `[data-region="drawer-${name}"]` : null);
   const at = faces.length === 0 ? null : besideDrawer(full, box.size, phone), lay = at === null ? null : offeredLay(faces.length, at.h, phone);
   const w = lay?.w ?? 0, left = useMemo(() => (w === 0 || full === null ? box : boxBeside(box, w)), [box, w, full === null]);
   if (at === null || lay === null) return { box, column: null };
