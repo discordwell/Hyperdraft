@@ -143,6 +143,21 @@ const Part = (props: { readonly name: string | null; readonly n?: number; readon
   </section>
 );
 
+type HeadOf = Gathered["heads"][number];
+
+/** Something under that head is drawn on the page: what one sees there is read before what only lies in a pile. */
+const drawnThere = (h: HeadOf): boolean => h.rows.some((r) => r.things.length > 0);
+
+const partOf = (h: HeadOf) => (
+  <Part key={h.name} name={h.name} n={h.rows.reduce((n, r) => n + r.n!, 0)}>
+    <div className="wk-rg">
+      {h.rows.map((r) => (
+        <RowOf key={`${r.to} ${r.tier}`} row={r} />
+      ))}
+    </div>
+  </Part>
+);
+
 export function NowPage(props: { readonly lit: LitPage }) {
   const { w, hard, form } = useFrame(), shut = useShut();
   const { lit } = props, wide = useListWide();
@@ -224,17 +239,9 @@ export function NowPage(props: { readonly lit: LitPage }) {
           </div>
         </Part>
       )}
-      {heads.map((h) => (
-        <Part key={h.name} name={h.name} n={h.rows.reduce((n, r) => n + r.n!, 0)}>
-          <div className="wk-rg">
-            {h.rows.map((r) => (
-              <RowOf key={`${r.to} ${r.tier}`} row={r} />
-            ))}
-          </div>
-        </Part>
-      ))}
+      {heads.filter(drawnThere).map(partOf)}
       {rest.length > 0 && (
-        <Part name={alone ? null : "Everything else here"}>
+        <Part name={alone ? null : "Also here"}>
           <div className="wk-rg">
             {rest.map((r) => (
               <RowOf key={r.to} row={r} />
@@ -242,6 +249,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
           </div>
         </Part>
       )}
+      {heads.filter((h) => !drawnThere(h)).map(partOf)}
     </div>
   );
 }
