@@ -1280,7 +1280,7 @@ export function Fight(props: Props) {
         const onPlate = (x: FoeSpot): boolean => phone === null || x.intent.y <= x.box.y || x.intent.y > x.plate.y + x.plate.h;
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
         const plate = plateOf(e, f.place);
-        const badge = badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view), isUp(m.view, f.uid), turn);
+        const badge = badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view), isUp(m.view, f.uid), turn, f.uid);
         const bet = fight?.train.bets.find((b) => b.foe === f.uid);
         const mark = barMarkOf(fight?.foes[String(e.enemy)], e.maxHp, m.view, bet);
         // The turn as it is laid out brings it there; and it is there, as the blows land.

@@ -369,6 +369,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     // One held to its move is priced by the move it shows.
     move: () => null,
     showsNext: none,
+    movesNow: none,
   };
 }
 
