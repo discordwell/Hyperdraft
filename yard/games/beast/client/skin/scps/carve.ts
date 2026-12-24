@@ -375,7 +375,7 @@ export class Planted {
     if (this.seen === null) this.was = this.seen = now;
     // In its own measure a second. A blow arrives without ever standing still, so what counts is how fast it was.
     const speed = (now - this.was) / scale / max(dt, .004), fast = abs(speed); this.was = now;
-    if (fast < 2) { this.goes = false; this.fastest = 0; } else { if (speed * this.way < 0) this.fastest = 0; this.fastest = max(this.fastest, fast); this.goes = fast > .3 * this.fastest && speed * this.way >= 0; this.way = speed; }
+    if (fast < 2) { this.goes = false; this.fastest = this.way = 0; } else { if (speed * this.way < 0) this.fastest = 0; this.fastest = max(this.fastest, fast); this.goes = fast > .3 * this.fastest && speed * this.way >= 0; this.way = speed; }
   }
   /** How far to its side it must stand to be where it was seen last. */
   get held(): number { return (this.seen! - this.was) / (this.rig.matrixWorld.elements[0]! || 1); }
