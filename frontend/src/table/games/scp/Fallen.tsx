@@ -29,8 +29,8 @@ function useSince(on: boolean, ms: number): boolean {
 }
 /** Whether the house itself is dark by now: its walls go when the places have gone. `told`: the end has been seen before, and all of it is behind them. */
 export const useDark = (fallen: boolean, told: boolean): boolean => useSince(fallen, told ? 0 : DARK_MS - 160);
-/** The thieves have won: whether the box is shut by now, and whether they are off with it. */
-export const useStolen = (won: boolean, told: boolean): { shut: boolean; off: boolean } => ({ shut: useSince(won, told ? 0 : STOLEN.shuts), off: useSince(won, told ? 0 : STOLEN.runs) });
+/** The thieves have won: whether the box is shut by now, and whether they are off with it (the white lamp in the cell they emptied burns until the black has flickered over it). */
+export const useStolen = (won: boolean, told: boolean): { shut: boolean; off: boolean } => ({ shut: useSince(won, told ? 0 : STOLEN.shuts), off: useSince(won, told ? 0 : STOLEN.runs + 120) });
 
 /** `kept`: the places behind whose curtain a monster still is, where the guards themselves look on; null for the thieves. */
 export function Fallen({ s, kept, told }: { s: Site; kept: readonly boolean[] | null; told: boolean }) {
