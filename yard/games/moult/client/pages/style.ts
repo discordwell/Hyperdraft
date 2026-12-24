@@ -243,7 +243,6 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-price s { font-size: .72em; color: ${INK.umber}; }
 .m-price b[data-half] { color: ${INK.verdigris}; font-size: inherit !important; }
 .m-price b { font-size: inherit !important; }
-.m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
 /* What she cannot pay is not painted: the sign of it in ink alone. */
 .m-price[data-short] > svg:not(.m-under) path[stroke="none"] { fill: ${INK.vellum}; } .m-price[data-short] > svg:not(.m-under) path[stroke^="#"] { fill: ${INK.umber}; stroke: ${INK.umber}; }
@@ -326,7 +325,7 @@ const DECK = `
 .m-why, .m-ask .m-way { font-size: max(16px, calc(26 * var(--u))); }
 .m-end-side > .m-why { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid ${INK.horn}; line-height: 1.3; }
 .m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
-.m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; text-wrap: pretty; } .m-why p + p { margin-top: calc(6 * var(--u)); }
+.m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
 .m-why > .m-way { flex: none; } .m-why-now { width: 100%; } .m-why-now progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: ${MANNER.book.initial.skill}; }
 .m-end nav { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start; gap: calc(6 * var(--u)) calc(12 * var(--u)); margin-top: auto; }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
