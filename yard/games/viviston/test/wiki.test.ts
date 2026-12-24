@@ -227,7 +227,7 @@ describe("the wiki", () => {
     const grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [{}], on })); return f.s.arms.map((a) => f.power(a)); };
     expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 6, 3]);
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
-    expect([grips(["palm+own:3", "palm:3", "palm+metal:3"], { a0: "f1" }), grips(["palm+own:3", "palm+own:3"], {})], "Palms").toEqual([[5, 3, 3], [4, 4]]);
+    expect([grips(["palm+own:3", "palm:3", "palm+metal:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3", "greatArm:7"], { a0: "f1", a1: "f1", a2: "f1" })], "Palms").toEqual([[3, 3, 3], [5, 5, 7]]);
     const bled = (grip: number, at: string): number => { const t = board({ hand: [`palm:${grip}`], people: ["agnieszka"], foes: [{}], wounds: { 0: 5, 2: 3 }, on: { a0: at } }); return t.blood - night(t).blood; };
     expect([bled(6, "w0"), bled(1, "w0"), bled(1, "w2")], "Agnieszka: only what no hand is on").toEqual([3, 3, 5]);
     const each = Number(PARTS["secondBreakfast"]?.n["each"]), fed = (foes: { hull: number }[], on: Record<string, string>): number => night(board({ hand: ["secondBreakfast+own:3", "palm:1", "palm:9"], foes, on, blood: 40 })).blood - 40;
@@ -820,6 +820,13 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(left(["palm:9"], ["boom", "boom"], { a0: "f1" }), "the other unhurt").toEqual([hull, hull]);
     expect(left(["palm:9"], ["boom"], { a0: "f1" }), "alone").toEqual([hull - 9]);
     expect(left(["palm:9", "palm:99"], ["boom", "boom"], { a0: "f1", a1: "f2" }), "the other breaks").toEqual([hull - 9]);
+  },
+  // Its quiet turns, its blocks and what is held before a bay are played in sentence.test.ts.
+  sentence: () => {
+    const due = { ...board({ hand: ["palm:4"], foes: ["sentence"], blood: 90, city: 5, turn: 8, on: { a0: "f1" } }) }, s = { ...due, foes: due.foes.map((f) => ({ ...f, hull: 51 })) }, after = night(s), fell = (events(s, "end") as readonly { readonly t: string; readonly n?: number; readonly rib?: number }[]).filter((e) => e.t === "batter");
+    // 4 are squeezed out of it, 5 burned: 42 fall, and the two that are over fall in the middle.
+    expect(fell.toSorted((a, b) => (a.rib ?? 0) - (b.rib ?? 0)).map((e) => e.n)).toEqual([8, 9, 9, 8, 8]); expect([after.over, after.blood]).toEqual(["won", 90 - 42]);
+    const later = end({ ...s, foes: s.foes.map((f) => ({ ...f, still: 1 })) }); expect([later.over, later.blood, later.turn, end(later).over]).toEqual([null, 90, 9, "won"]);
   },
   // The rest of what is said of it is played in appeal.test.ts.
   appeal: () => {

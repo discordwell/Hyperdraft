@@ -65,8 +65,8 @@ export type Hull = {
   readonly load?: { readonly wreck: string | null; draw(g: CanvasRenderingContext2D): void } | null;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
-  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. */
-  readonly late?: { readonly dark: number; readonly as: string };
+  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. `plate`: it lies plate to plate with the others that have that, 1 without a gap to 0. */
+  readonly late?: { readonly dark: number; readonly as: string; readonly plate?: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
@@ -88,6 +88,8 @@ export type Hulls = {
   bears?(id: string): readonly Spot[];
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
+  /** The middle of each of its panes in the last picture, row by row from the bow, and how far it goes to its nearer edges; empty: it has none, or has not been drawn. Which of them are whole, cracked or gone is said by `marks`: 1, 0.5, 0. */
+  panes?(id: string): readonly (Spot & { readonly r: number })[];
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
