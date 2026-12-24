@@ -1,9 +1,10 @@
 // A figure with no picture yet: the plain dark outline of what it is, feet on the ground line, drawn once on a canvas of its
-// own. The shapes are in outlines/ (the Hasp, the King, Perkin Loy), and each foe's height against hers is here till its picture brings one.
+// own. The shapes are in outlines/ (Hanger Wood, the Hasp, the King, Perkin Loy), and each foe's height against hers is here till its picture brings one.
 
 import { HASP } from "./outlines/hasp.ts";
 import { KING } from "./outlines/king.ts";
 import { LOY } from "./outlines/loy.ts";
+import { WOOD } from "./outlines/wood.ts";
 import type { Draw, Piece } from "./outlines/pen.ts";
 import { Pen } from "./outlines/pen.ts";
 import { PICTURES, TALL } from "./pictures.ts";
@@ -12,10 +13,11 @@ import { PICTURES, TALL } from "./pictures.ts";
 export type Outline = { readonly canvas: HTMLCanvasElement; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
 
 export const INK = "#20282b";
-const DRAWS: Readonly<Record<string, Draw>> = { ...HASP, ...KING, ...LOY };
+const DRAWS: Readonly<Record<string, Draw>> = { ...WOOD, ...HASP, ...KING, ...LOY };
 
 /** How high each foe stands against her, hers 1. */
 const SIZES: Readonly<Record<string, number>> = {
+  dor: 1.3,
   "victuallers-man": 1, "sabre-wasp": 1.3, chinch: 0.6, dubber: 0.8, spitter: 0.9, "long-legs": 1.5, blackbeetle: 0.7, "chucker-out": 1.2, earwig: 1, "earwig-young": 0.3,
   "thumb-splitter": 1.3, "queue-1": 1.3, "queue-2": 1.15, "queue-3": 1, "queue-4": 0.85, "death-watch": 1.4, "number-nine": 1.5, robber: 1.8, victualler: 1.6,
   vinegaroon: 1.1, "seam-louse": 0.6, courser: 0.9, doorhead: 1.2, "master-gunner": 1, "barber-surgeon": 1.4, taster: 0.8, headsman: 1.5, petitioner: 0.6,

@@ -11,7 +11,7 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
 import { moreOf } from "../mechanics/beasts.ts";
-import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { CAST, MAN, OPEN, SHELLS, shellsOf } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
@@ -106,8 +106,8 @@ const end = (): OwnPart => ({
     "At the end of the third act stands Perkin Loy, in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.",
     ...LEAVES[MAN]!,
     ...shell(game, SHELLS.king),
-    "**Then the boss of your second act:** one of the next three.", ...SHELLS.second.flatMap((id) => shell(game, `loy_${id}`)),
-    "**Then the boss of your first act:** one of the next three.", ...SHELLS.first.flatMap((id) => shell(game, `loy_${id}`)),
+    "**Then the boss of your second act:** one of the next.", ...shellsOf(content, 2).flatMap((id) => shell(game, id)),
+    "**Then the boss of your first act:** one of the next.", ...shellsOf(content, 1).flatMap((id) => shell(game, id)),
     "**Then yours.**", ...shell(game, SHELLS.hers),
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
     "**If you have left a cast** he takes that first.", ...shell(game, CAST),
