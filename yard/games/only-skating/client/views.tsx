@@ -24,6 +24,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { Coins, kerbH } from "./kerb.tsx";
+import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
@@ -391,11 +392,12 @@ const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } a
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
- * fetching here.
+ * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   // By the figure he is, whichever way he fought.
-  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${who}`);
+  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
+  const standing = `char/${who}/idle`, stands = picture(standing);
   if (painted !== null && PRINTS.has(who)) {
     const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
@@ -410,10 +412,11 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
         <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
+  const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
-      <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
-        <Art artKey={`char/${who}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
+      <span style={{ position: "absolute", left: "50%", top: "50%", width: lies.w, height: lies.h, transform: `translate(-50%, -50%) rotate(${lies.turn}deg)` }}>
+        <Art artKey={lies.art} w={lies.w} h={lies.h} fit="contain" />
       </span>
     </span>
   );
