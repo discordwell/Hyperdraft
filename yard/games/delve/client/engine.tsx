@@ -14,6 +14,7 @@ import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../..
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
+import { TRY_STARTS } from "./try-start.ts";
 import { pieceOf } from "../content/kit.ts";
 import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
@@ -712,8 +713,8 @@ export const engine: Engine<Shape> = {
   contentHash: headHash,
   variants: VARIANTS,
   deals: dealTable(game),
-  // The lesson's boards (client/lesson.ts), each opened by its step's name, and a boss with three packs (client/boss-start.ts).
-  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...BOSS_STARTS },
+  // The lesson's boards (client/lesson.ts), each opened by its step's name, a boss with three packs (client/boss-start.ts), and a small pack to try new cards with (client/try-start.ts).
+  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...BOSS_STARTS, ...TRY_STARTS },
   // A run any earlier build saved goes on, under the variant or the deal it was taken with, where this build still has
   // all it names and can play it on. Until 2026-12-22 a table here listed the hashes of the builds that had been hosted,
   // and a run of any other was refused.
