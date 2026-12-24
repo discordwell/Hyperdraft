@@ -2,7 +2,7 @@
 
 import type { FightDoor } from "./fight-door.ts";
 import type { Hands } from "./run-verbs.ts";
-import type { Arm, Card, DealKind, Difficulty, Foe, Group, Person, Rank, Rules, Salvage, Shown, Signal, StopKind, Trader } from "./types.ts";
+import type { Arm, Card, CardInDeck, DealKind, Difficulty, Foe, Group, Person, Rank, Rules, Salvage, Shown, Signal, StopKind, Trader } from "./types.ts";
 import type { Tongue } from "./verbs.ts";
 
 export type Range = readonly [number, number];
@@ -80,6 +80,8 @@ export type Book = {
   readonly mayShow: (id: string, at: "port" | "quiet" | "graveyard" | "signal") => boolean;
   /** Grown parts that lie in the graveyards of an act, beside the taken ones. */
   readonly lies: (act: number) => readonly string[];
+  /** Who aboard keeps the smallest wreck of every fight, by their id; null: nobody, and each one pays. `two`: with what she has, one ship can leave a wreck that pays all the same. */
+  readonly keeps: (people: readonly string[], deck: readonly CardInDeck[]) => { readonly by: string; readonly two: boolean } | null;
   readonly cards: Readonly<Record<string, Card>>;
   readonly people: Readonly<Record<string, Person>>;
   readonly arms: Readonly<Record<string, Arm>>;
