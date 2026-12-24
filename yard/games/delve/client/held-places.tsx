@@ -232,17 +232,19 @@ function Moves(props: { readonly at: number; readonly to: number | null; readonl
   );
 }
 
-/** By each thing of hers that rolls: its next block, and at its foot when it is off the end and what it hits every foe for then (Runaway Cart, 2026-12-24, as asked). */
-export function Rolling(props: { readonly rolls: readonly Rolls[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+/** By each thing of hers that rolls: its next block, and at its foot when it is off the end and what it hits every foe for then (Runaway Cart, 2026-12-24, as asked). The one she holds has those two on every block it may lie on (`Gains`). */
+export function Rolling(props: { readonly rolls: readonly Rolls[]; readonly held: number | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
   const { course, phone } = props;
   return props.rolls.map((x) => {
     const r = cellAt(course, x.at), { says, short } = rollsSay(x);
     return (
       <Fragment key={`rolls-${x.uid}`}>
         <Moves at={x.at} to={x.to} width={1} course={course} phone={phone} />
-        <span style={{ ...place({ x: r.x + r.w / 2, y: r.y + r.h, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
-          <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? short! : says} phone={phone} attrs={{ "data-rolls": x.at }} /></span>
-        </span>
+        {x.uid !== props.held && (
+          <span style={{ ...place({ x: r.x + r.w / 2, y: r.y + r.h, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
+            <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? short! : says} phone={phone} attrs={{ "data-rolls": x.at }} /></span>
+          </span>
+        )}
       </Fragment>
     );
   });

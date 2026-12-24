@@ -214,6 +214,8 @@ describe("Runaway Cart in the air", () => {
       const none = page(s, form, cart!), over = page(s, form, cart!, 2);
       expect([all(none, "data-gains"), takes(none), all(none, "data-rolls")], form).toEqual([[0, 1, 2, 3, 4, 5], 6, []]);
       expect(all(over, "data-gains"), form).toContain(2);
+      // Over a block it shows where it rolls from there; how long that takes stays where every block says it.
+      expect([/data-moves="([0-9a-z-]+)"/.exec(none), /data-moves="([0-9a-z-]+)"/.exec(over)?.[1], all(over, "data-rolls")], form).toEqual([null, "2-3", []]);
     }
   });
 
