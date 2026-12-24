@@ -54,6 +54,8 @@ type PlatesProps = {
   readonly cut: ReadonlyMap<number, number>;
   /** The card held out is for one of them, and over none yet: what it would do to each stands as a choice, and nobody's health falls. */
   readonly either: boolean;
+  /** What the previewed card would have each worth to the case (targeting.ts pinnedOn). */
+  readonly pins: ReadonlyMap<number, number>;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
   readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
@@ -114,7 +116,7 @@ export function Enemies(props: PlatesProps) {
       {pv.enemies.map((e, i) => (
         <Fragment key={e.uid}>
           <EnemyPlate {...props} uid={e.uid} i={i} />
-          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
+          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} pin={props.pins.get(e.uid)} reduced={props.reduced} />}
         </Fragment>
       ))}
       {props.m.lying.map((d) => (

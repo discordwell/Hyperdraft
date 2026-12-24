@@ -9,6 +9,23 @@
  */
 export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes": 0.52 };
 
+/**
+ * How much room each of these is given to either side of its feet: as wide as its painting or its first drawing was, not as
+ * its figure is. The pages are laid out by these, so they stay as those pictures have gone (2026-12-24).
+ */
+export const FIRST_REACH: Readonly<Record<string, number>> = {
+  hero: 0.692,
+  "enemy/beast_a3_scp_2317": 0.524,
+  "enemy/beast_chair": 0.4,
+  "enemy/beast_director": 0.219,
+  "enemy/beast_eyes": 0.346,
+  "enemy/beast_guard": 0.522,
+  "enemy/beast_hands": 0.46,
+  "enemy/beast_monitor": 0.227,
+  "enemy/beast_moth": 0.777,
+  "enemy/beast_rats": 1.212,
+};
+
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.319,
   "enemy/beast_a2_copy": 0.702,
@@ -21,7 +38,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.59,
   "enemy/beast_a2_scp_914": 0.462,
   "enemy/beast_a2_scp_1471": 0.193,
-  "enemy/beast_a2_scp_3199": 0.268,
+  "enemy/beast_a2_scp_3199": 0.291,
   "enemy/beast_a2_security": 0.394,
   "enemy/beast_a2_specimen": 0.235,
   "enemy/beast_a2_typewriter": 0.744,
@@ -68,11 +85,18 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
 export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard": 0.2 };
 
 /**
- * One that lies in the cage with its ears out over the top (SCP-939, 2026-12-24): how far to either side of its place its
- * body lies between the bars, its snout out through them, and how high it is there under its ears, in its own heights.
- * `whole`: it is as tall in the cage as out of it, and looks out over the top. As asked for SCP-1471 (2026-12-24).
+ * One that is in the cage with a part of it out over the top (2026-12-24): how far to either side of its place its body
+ * is between the bars, and how high it is there, in its own heights. SCP-939 lies there, its snout out through the bars
+ * and its ears over them; SCP-3199 stands with its hands on the rim and its neck out. `least`: how high the cage is all
+ * fight while one is on the board, of the Beast's height: SCP-3199's belt is seen under the price that hangs in it.
+ * `whole`: it is as tall in the cage as out of it, and looks out over the top. As asked for SCP-1471 (2026-12-24). `out`:
+ * its head is out there, so high at the most, in its own heights, and the signs of its next move stand over that.
  */
-export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly whole?: true }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 }, "enemy/beast_a2_scp_1471": { reach: 0.2, low: 0.48, whole: true } };
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: number }>> = {
+  "enemy/beast_a2_scp_1471": { reach: 0.2, low: 0.48, least: 0.32, whole: true },
+  "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.62, least: 0.41, out: 1.14 },
+  "enemy/beast_scp_939": { reach: 0.5, low: 0.42, least: 0.32 },
+};
 
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
@@ -91,7 +115,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.61,
   "enemy/beast_a2_scp_914": 0.58,
   "enemy/beast_a2_scp_1471": 0.2,
-  "enemy/beast_a2_scp_3199": 0.51,
+  "enemy/beast_a2_scp_3199": 0.32,
   "enemy/beast_a2_security": 0.49,
   "enemy/beast_a2_specimen": 0.39,
   "enemy/beast_a2_typewriter": 1.16,
@@ -102,7 +126,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a3_door": 0.49,
   "enemy/beast_a3_extra_dog": 0.36,
   "enemy/beast_a3_gate_guard": 0.66,
-  "enemy/beast_a3_gate_two": 0.71,
+  "enemy/beast_a3_gate_two": 0.72,
   "enemy/beast_a3_pole": 0.36,
   "enemy/beast_a3_portal": 0.32,
   "enemy/beast_a3_scp_035": 0.42,
@@ -126,14 +150,14 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_scp_096": 0.48,
   "enemy/beast_scp_1048": 0.46,
   "enemy/beast_scp_173": 0.35,
-  "enemy/beast_scp_2006": 0.65,
+  "enemy/beast_scp_2006": 0.64,
   "enemy/beast_scp_939": 0.91,
   "enemy/beast_shoes": 0.97,
   "enemy/beast_tapper": 0.64,
   "enemy/beast_third_chair": 0.63,
   "enemy/beast_twin": 0.58,
   "enemy/fence_walker": 0.36,
-  "enemy/kennel_dog": 0.67,
+  "enemy/kennel_dog": 0.69,
   "enemy/runner": 0.75,
   "enemy/scp_3125": 0.48,
   "enemy/villain": 0.55,

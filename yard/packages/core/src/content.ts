@@ -325,8 +325,12 @@ export type EnemyDef = {
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
    */
   readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
-  /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
-  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
+  /**
+   * He keeps `enemy` in front of him: a hit of yours on him lands on that one, while he has no `unless` on him (a trait
+   * says so). With `flinch`, each hit that lands there puts so many `unless` on him, so the next one is his. What a habit
+   * or a relic does of its own accord nobody can hide from: it lands on him, and he does not flinch at it.
+   */
+  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId; readonly flinch?: number };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */

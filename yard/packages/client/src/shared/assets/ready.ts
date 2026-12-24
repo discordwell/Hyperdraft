@@ -7,6 +7,8 @@ import { picture } from "./retry.ts";
 
 /** Longest a page waits for its pictures (ms): then it comes with what there is. */
 const PATIENCE_MS = 2500;
+/** The same of a beat of the run's opening, which is nothing without its picture; what stands meanwhile says that it is coming (run/hub/Prologue.tsx). */
+export const STORY_PATIENCE_MS = 5000;
 
 /** Each picture that is ready, held so that the browser keeps it unpacked; null for one that cannot be had. */
 const ready = new Map<string, HTMLImageElement | null>();
@@ -25,7 +27,7 @@ export function makeReady(url: string): Promise<void> {
 }
 
 /** Whether these pictures are ready, or have been waited for long enough. Asked again with others, it begins again. */
-export function useReady(urls: readonly string[]): boolean {
+export function useReady(urls: readonly string[], ms = PATIENCE_MS): boolean {
   const key = urls.join(" ");
   const [enough, setEnough] = useState<string | null>(null);
   const is = enough === key || typeof Image === "undefined" || pageHeld() || urls.every((u) => ready.has(u));
@@ -35,20 +37,20 @@ export function useReady(urls: readonly string[]): boolean {
     const go = () => {
       if (live) setEnough(key);
     };
-    const patience = setTimeout(go, PATIENCE_MS);
+    const patience = setTimeout(go, ms);
     void Promise.all(key.split(" ").map(makeReady)).then(go);
     return () => {
       live = false;
       clearTimeout(patience);
     };
-  }, [key, is]);
+  }, [key, is, ms]);
   return is;
 }
 
-/** What to show of `next`: itself once its pictures are ready, and until then what stood before it, if anything did. */
-export function useStanding<T>(next: T, urls: readonly string[]): T {
-  const here = useReady(urls);
-  const stood = useRef(next);
+/** What to show of `next`: itself once its pictures are ready, and until then what stood before it, if anything did; `before`: what stood before the first. */
+export function useStanding<T>(next: T, urls: readonly string[], ms = PATIENCE_MS, before: T = next): T {
+  const here = useReady(urls, ms);
+  const stood = useRef(before);
   const shown = here ? next : (stood.current ?? next);
   stood.current = shown;
   return shown;

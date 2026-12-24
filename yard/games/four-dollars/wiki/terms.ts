@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -35,6 +35,8 @@ const OP_TERMS: Readonly<Record<string, Says>> = {
   drink: { makes: ["drink", "drunk"] },
   setDrunk: { reads: ["drunk"] },
   changeIntent: { makes: ["hesitate"], reads: ["intent"] },
+  pin: { makes: ["fill"], reads: ["flee"] },
+  goad: { reads: ["intent"] },
   fill: { makes: ["fill"] },
   spendLimit: { makes: ["spend-limit"] },
   setPaired: { makes: ["paired"] },
@@ -76,6 +78,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   enemyStatusesStay: { reads: ["exposed", "shaken"] },
   deadSpendWild: { makes: ["wild"], reads: ["dead-symbols"] },
   missPaid: { reads: ["miss"] },
+  drunkSweep: { reads: ["miss"] },
   hideIntents: { reads: ["intent"] },
   drinkScries: { makes: ["scry"], reads: ["drink"] },
 };
@@ -287,6 +290,7 @@ export const terms: GameTerms = {
         `An Attack you draw as your turn starts may miss once your Drunk is ${MISS_FROM} or more.`,
         "It says Miss where its damage would be, so you know before you play it.",
         "It is still a card you played, for anything that counts them.",
+        `With ${cardName("drunk_and_disorderly")} in play it hits every enemy instead, and it still counts as a miss.`,
         "The mark is gone when your turn ends, so a card kept in your hand is clear the next turn.",
       ],
     }),
@@ -860,6 +864,7 @@ export const terms: GameTerms = {
   ],
   questions: QUESTIONS,
   asks: {
+    "t:rewrite": ["step asks for more", "why does the step ask for more now", "why did the last step suddenly want more"],
     "t:wild": ["joker", "any symbol", "wildcard"],
     "t:grit": ["strength", "more damage", "stronger", "power up"],
     "t:exposed": ["vulnerable", "takes more damage"],
@@ -882,18 +887,18 @@ export const terms: GameTerms = {
     "t:upgrade": ["better card", "improve", "plus version", "smith"],
     "t:junk": ["curse", "useless card", "unplayable"],
     "t:habit": ["power card", "stays in play", "permanent"],
-    "t:energy": ["mana", "cost", "action points"],
+    "t:energy": ["numbers on the cards", "number on a card", "how many cards can I play", "how many cards can I play per turn", "more energy", "how do I get more energy", "mana", "cost", "action points"],
     "t:hp": ["health", "heal", "healing", "life", "die"],
     "t:undo": ["take back", "go back", "undo a card", "restart the fight", "try again"],
     "t:turn": ["turn order", "order of events", "end my turn"],
-    "t:enemy-turn": ["when do enemies act", "who acts first"],
+    "t:enemy-turn": ["what happens when I end my turn", "what happens after END TURN", "when do enemies act", "who acts first"],
     "t:spend": ["clip", "clipping", "clip a card", "pitch", "pitching", "pitch a card", "slot", "use symbols", "put symbols on the case", "solve", "solving"],
     "t:spent": ["what does Spent mean", "text after Spent"],
     "t:spend-limit": ["how many cards can I spend", "more slots", "slots"],
     "t:hunch": ["four different symbols", "all five symbols", "bonus wild"],
     "t:floor": ["nothing fits", "useless symbols", "free wild"],
     "t:case": ["fight", "encounter", "mission", "how do I win", "win a fight", "solve a case", "solving a case", "battle"],
-    "t:step": ["objective", "goal", "box", "clue"],
+    "t:step": ["steps at the top", "what are the steps at the top", "objective", "goal", "box", "clue"],
     "t:beat": ["next steps", "plus sign", "together", "arrow"],
     "t:held": ["wait for the next step", "leftover symbols", "extra symbols", "wasted symbols"],
     "t:optional-step": ["side objective", "bonus step", "side goal"],
@@ -904,14 +909,14 @@ export const terms: GameTerms = {
     "t:wave": ["reinforcements", "more enemies"],
     "t:incoming": ["damage taken", "heart number", "how much will I lose"],
     "t:rival": ["rival", "the rival", "rival's meter", "meter", "red boxes", "red bar", "timer", "countdown"],
-    "t:lead": ["map", "choose a case", "mission board"],
+    "t:lead": ["symbol on a lead", "what does the symbol on a lead mean", "picture on a lead", "what does the lips picture on a lead mean", "map", "choose a case", "mission board"],
     "t:goes-cold": ["expire", "expires", "deadline", "disappear", "last day"],
     "t:sours": ["came back harder"],
     "t:off-duty": ["break", "camp", "campfire", "rest site"],
     "t:fence": ["the Fence", "fence", "store", "buy", "sell", "merchant", "pawnshop", "prices"],
     "t:removal": ["delete a card", "get rid of a card", "thin my deck", "remove a card from my deck", "remove cards"],
     "t:relic": ["artifact", "trophy", "item", "passive"],
-    "t:card-reward": ["skip a card", "new card", "reward", "rewards"],
+    "t:card-reward": ["should I skip a card", "should I take a card every time", "skip a card", "new card", "reward", "rewards"],
     "t:elite": ["elite", "elite case", "elite fight", "red ring", "red circle", "harder fight"],
     "t:boss": ["final fight", "end of the act"],
     "t:hard": ["difficulty", "ascension", "harder", "hard mode"],

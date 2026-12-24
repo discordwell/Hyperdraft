@@ -28,7 +28,7 @@ import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
-import { linesOf, saidOn } from "../spot-sign.tsx";
+import { kindsAt, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -39,7 +39,7 @@ const boxOf = (w: number, h: number) => {
 };
 const PAGES = [{ box: boxOf(1728, 934), page: Fight }, { box: boxOf(844, 390), page: PhoneFight }] as const;
 
-function drawn(state: GameState, { box, page }: (typeof PAGES)[number]): string {
+function drawn(state: GameState, { box, page }: { readonly box: (typeof PAGES)[number]["box"]; readonly page: (typeof PAGES)[number]["page"] }): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
@@ -109,6 +109,35 @@ describe("the sentence on a phone", () => {
         for (const { intent } of l.foes) if (intent.y - 43 * l.u < at.foot) expect(at.end, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
       }
     expect(beside).toBeGreaterThan(0);
+  });
+});
+
+// Regression (2026-12-24, seen in the Last Park at 1440 by 900): the four kinds that count for more there ended under what
+// Velvet was about to do.
+describe("the sign on a desk", () => {
+  it("ends clear of the signs over whoever stands first, whatever the window", () => {
+    let near = 0;
+    for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [1280, 720], [1024, 768]] as const)
+      for (const key of spotKeys()) {
+        const b = boxFor({ w, h }, "desk", true);
+        if (!b.ok) throw new Error(`${w}x${h} has no box`);
+        const o = client.engine.observe(spotFight(key) as Shape["state"]), l = layoutFor(b.box, encounterOf(o)!), k = unitOf(b.box), { line } = mechOf(o)!;
+        for (const { intent } of l.foes) {
+          if (intent.y - 74 * k >= signFoot(b.box)) continue;
+          near++;
+          expect(signEnd(line, null, b.box, kindsAt(line, null, b.box, l.foes)) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
+        }
+      }
+    expect(near).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the end of the sign stuck out behind the sentence.
+  it("is no longer than its sentence while that stands over it", () => {
+    const b = boxFor({ w: 1440, h: 900 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
+    expect(page).toContain('data-sentence="stands"');
+    expect(page).not.toContain("data-favours");
   });
 });
 

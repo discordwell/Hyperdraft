@@ -3,7 +3,8 @@
 // Text, for example: deal 6 damage; deal 3 damage 3 times; deal 4 damage to all enemies twice; deal 3 damage for each card in your window;
 // deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times", and at a count of 0 the words);
 // in hand, hits a trigger changed as they land: deal 4, 5 and 5 damage to all enemies, then 5 and 6;
-// in hand, an Attack card marked to miss reads "miss" for its damage (rules 167, 170)
+// in hand, an Attack card marked to miss reads "miss" for its damage (rules 167, 170), or, where a miss hits the whole room
+// (the static `drunkSweep`), the damage it does there: deal 6 damage to all enemies twice
 //
 // Several hits or several targets become one frame per (hit, target): hits are
 // the outer loop and targets the inner one (DESIGN.md section 5.1), and the
@@ -18,7 +19,7 @@
 // amount that comes to no damage lands no hit.
 
 import type { EncSim, LandedHit, OpModule, TextCtx } from "../rules.ts";
-import type { DamageOp, Sel } from "../ops.ts";
+import type { Amount, DamageOp, Sel } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
 import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
@@ -32,7 +33,10 @@ export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
     // Rule 167 (2026-12-04, the owner: "a percentage chance for any attack to miss"): a card that misses deals no
     // damage, and the rest of its text happens.
-    if (ctx.misses === true) return;
+    if (ctx.misses === true) {
+      if (ctx.sweeps !== undefined) damage.execute(swept(op, ctx.sweeps), landing(ctx), es);
+      return;
+    }
     const hits = evalAmount(es, op.times, ctx);
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
@@ -63,7 +67,12 @@ export const damage: OpModule<"damage"> = {
   },
   text(op, tc) {
     // Rule 170: a hand card's text comes from a copy of its play, so a play that will miss says so.
-    if (tc.combat?.ctx.misses === true) return "miss";
+    if (tc.combat?.ctx.misses === true) {
+      const { ctx, landedBy } = tc.combat;
+      if (ctx.sweeps === undefined) return "miss";
+      const wide = swept(op, ctx.sweeps);
+      return damage.text(wide, { ...tc, combat: { ...tc.combat, ctx: landing(ctx), ...(landedBy === op ? { landedBy: wide } : {}) } });
+    }
     const said = hitsPhrase(tc, op.times);
     // "Deal damage equal to the target's Bleeding, 3 times": the comma keeps the count off the words before it.
     const hits = said !== "" && !said.startsWith(",") && saysEqual(tc, op.amount) ? `, ${said}` : said;
@@ -78,6 +87,17 @@ export const damage: OpModule<"damage"> = {
     return op.target.sel === "allEnemies" ? all.replace(EACH_ENEMY, "for each of them") : all;
   },
 };
+
+/** What a damage part of an attack that misses does where a miss hits the whole room: the same blows, at every enemy, `times` over. */
+const swept = (op: DamageOp, times: 1 | 2): DamageOp => ({ ...op, target: { sel: "allEnemies" }, times: scaled(op.times, times) });
+
+const scaled = (n: Amount, by: number): Amount => (typeof n === "number" ? n * by : { ...n, base: n.base * by, per: n.per * by });
+
+/** The play's context for blows that land after all. */
+function landing(ctx: EffectCtx): EffectCtx {
+  const { misses: _misses, sweeps: _sweeps, ...rest } = ctx;
+  return rest;
+}
 
 /**
  * One hit of the operation. A counted amount that comes to no damage at all lands no hit and says nothing, as a count of

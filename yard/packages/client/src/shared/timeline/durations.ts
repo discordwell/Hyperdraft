@@ -205,6 +205,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // A closed case pays in coins, one after another; the page waits till the last is home.
   gold: (e, c) => (e.delta > 0 && c.within.includes("reward") ? { dur: coinsHome(e.delta), gap: 0 } : fixed(300)),
   answered: () => fixed(400),
+  pinned: () => fixed(400),
+  pinPaid: () => ({ dur: 400, gap: 160, runsOn: true }),
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0, runsOn: true }),
   relic: () => fixed(600),

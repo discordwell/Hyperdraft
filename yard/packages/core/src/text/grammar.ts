@@ -147,6 +147,8 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
       return "the enemy on its left";
     case "allEnemies":
       return "all enemies";
+    case "cameIn":
+      return "each of them";
     case "named":
       return namedPhrase(tc, sel, "each");
   }
@@ -220,7 +222,10 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "taken":
       return "card of yours he holds";
     case "torn":
+    case "cameIn":
       return "of them";
+    case "goaded":
+      return "that does";
     case "aboutToAttack":
       return "enemy about to attack";
     case "comingIn":
@@ -312,7 +317,10 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "taken":
       return "the number of your cards he holds";
     case "torn":
+    case "cameIn":
       return "the number of them";
+    case "goaded":
+      return "the number that do";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "comingIn":
@@ -389,6 +397,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if he holds ${n} ${more} of your cards`;
     case "torn":
       return `if you took ${n} ${more} of them`;
+    case "goaded":
+      return `if ${n} ${more} of them do`;
+    case "cameIn":
+      return `if ${n} ${more} of them come in`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
@@ -532,8 +544,12 @@ export function quantity(
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   // One that starts late, the Ragman's interest: 2 on turn 4, 3 on turn 5.
   if (of.count === "turn" && base < 0 && per > 0 && base % per === 0) return words(`${per}`, noun(per), after, `for each turn after turn ${idiv(-base, per)}`);
-  const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
-  return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;
+  // Each number as it would land: Exposed and Grit are in the first, and Exposed in what each one adds.
+  const fix = opts.fix ?? ((n: number) => n);
+  const first = fix(base);
+  const each = fix(base + per) - first;
+  const more = each < 0 ? `minus ${-each}` : `plus ${each}`;
+  return `${words(`${first}`, noun(first), after)}, ${more} for each ${eachPhrase(tc, of)}`;
 }
 
 /** Joins the non-empty parts with spaces; a part that opens with a comma sits against the one before it. */

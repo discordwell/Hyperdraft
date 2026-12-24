@@ -181,6 +181,7 @@ export function skinCss(skin: Skin): string {
 *, *::before, *::after { box-sizing: border-box; }
 /* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
 img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
+img[data-coming] { object-position: 0 -300vmax !important; }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
   background: var(--ground); color: var(--paper);

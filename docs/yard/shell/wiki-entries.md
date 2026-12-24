@@ -92,7 +92,8 @@ is not said before either. Rules that give away a second life or the end go into
 
 **What a player types.** `asks` holds what somebody calls a thing who does not know its name, `looks` what it looks like,
 `also` the other ways to ask a question. The search finds by them and nothing shows them. A renamed thing keeps its old name in
-`looks`.
+`looks`. A sign may have its `looks` too, "a clenched fist": then "what does the fist mean" finds it, or the word it is the
+sign of. In `games/<id>/wiki/entries.ts` these stand in `signLooks`, by the sign's name in the game's table of signs.
 
 ## The parts
 

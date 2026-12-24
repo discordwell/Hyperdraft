@@ -15,7 +15,7 @@ import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setu
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { PREVIEW_SEED, andThrown, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
+import { PREVIEW_SEED, andThrown, eventsOf, pinPays, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
@@ -608,11 +608,11 @@ export class Session {
   }
 
   /** The way he came since the act's last boss and went back over, a journal's line for each step of it; he stands before the one numbered `at`. */
-  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly begins: "run" | "boss" | "save" } | null {
+  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "boss" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;
-    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, begins: from === 0 ? "run" : this.cut };
+    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, day: this.state.run.day, begins: from === 0 ? "run" : this.cut };
   }
 
   /** Goes to where he stood before the step of the way numbered `at`, back or forward again. */
@@ -838,6 +838,12 @@ export class Session {
     const legal = this.observation.legal.find((l) => l.key === key) ?? (key.startsWith("chooseCard:") ? legalAction(this.game, this.state, key) : null);
     if (legal === null || !PREVIEWED.has(legal.action.t)) return null;
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
+  }
+
+  /** Where the wilds of the man this play pins it on would lie, were he to fall now (preview.ts `pinPays`). */
+  pinPays(key: string): ReadonlyMap<StepKey, number> {
+    const action = this.observation.legal.find((l) => l.key === key)?.action;
+    return action?.t === "play" ? this.cached(`pin|${key}`, () => pinPays(this.game, this.state, action)) : new Map();
   }
 
   /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */

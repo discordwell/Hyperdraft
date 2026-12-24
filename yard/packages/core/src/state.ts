@@ -367,6 +367,8 @@ export type EnemyState = {
   falls?: number;
   /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
   nextStopped?: true;
+  /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
+  pinned?: number;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
@@ -522,6 +524,10 @@ export type TurnState = {
   earlyFit?: true;
   /** The symbols the card being played took off the open steps, by step (`takeSymbols`), until its play finishes. Absent for none. */
   torn?: Readonly<Record<StepKey, number>>;
+  /** How many the card being played has made attack you (`goad`), until its play finishes. Absent where it does no such thing. */
+  goaded?: number;
+  /** Whom the card being played has called in (`call`), until its play finishes: all of them, also one who fell in the doorway. Absent where it calls nobody. */
+  cameIn?: readonly EnemyUid[];
   /** Where the card being played goes as its play finishes (the `comeBack` operation; "free": to the hand, and it costs nothing, as a step it filled brings it). Absent: where it goes by itself. */
   comesBack?: "hand" | "drawTop" | "free";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
@@ -597,6 +603,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
+  readonly sweeps?: 1 | 2;
   /**
    * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
    * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of
@@ -721,6 +729,8 @@ export type EncounterState = {
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
+  /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
+  pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */

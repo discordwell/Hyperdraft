@@ -20,6 +20,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import { pageOfRoom } from "../shared/wiki/pages.ts";
 import type { Laid } from "./laid.ts";
 import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -413,7 +414,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: pageOfRoom(enc.case.id) ?? "t:case", title: name, line: sentence(summary) } };
 }
 
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */

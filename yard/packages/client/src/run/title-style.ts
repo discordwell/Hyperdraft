@@ -68,7 +68,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :
 @keyframes front-comes { from { translate: calc(-640px * var(--k)) 0; } }
 
 /* Title rain (SPEC §7.9). */
-.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+.run-screen [data-coming]:not(img) { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }`;
 
 /** Puts the run screens' stylesheet into the page, or its longer text in the place of the title's. A no-op in Node, where tests render to markup. */

@@ -2,7 +2,7 @@
 // what it is to land for, stepped through the engine. `spotFight("a2-gap")`, `lineFor(s, 118)`, `trickNow(s)`; ends of the
 // turn by their payload with `endTurn` (helpers/fight.ts): `land:<uid>`, `thing`, `ride`.
 
-import type { EncSim, GameState } from "../../../../packages/core/src/index.ts";
+import type { EncSim, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import type { Kind, LineView, SpotNow } from "../../mechanics/types.ts";
@@ -44,9 +44,9 @@ export const unhurt = (s: GameState): GameState => edit(game, s, (es) => void (e
 export const trickNow = (s: GameState): SpotNow | null => lineIn(game, s).spot.trick;
 
 /** What a screen reads of the line: the sentence, and each end of the turn with what it would do. */
-export const viewOf = (s: GameState): LineView => {
-  const es: EncSim = read(game, s);
-  return lineObserve(es, lineIn(game, s)) as unknown as LineView;
+export const viewOf = (s: GameState, g: Game = game): LineView => {
+  const es: EncSim = read(g, s);
+  return lineObserve(es, lineIn(g, s)) as unknown as LineView;
 };
 
 /** The foes standing, by name and health, left to right, and the kinds of foe still to come. */
