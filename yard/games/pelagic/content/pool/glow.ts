@@ -221,12 +221,12 @@ export const GLOW: Cards = {
     name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
-      text: "Every third strike of yours in a turn draws you a card.",
-      rule: ["strikes yours if struckcount%3==0: draw(1)"],
-    },
-    practised: {
       text: "Every second strike of yours in a turn draws you a card.",
       rule: ["strikes yours if struckcount%2==0: draw(1)"],
+    },
+    practised: {
+      text: "Every second strike of yours in a turn draws you a card, and this grows 1.",
+      rule: ["strikes yours if struckcount%2==0: draw(1); grow(me,1)"],
     },
     fact: "Looks up through the clear top of its own head.",
   }),

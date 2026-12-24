@@ -170,7 +170,7 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("the Phantom Jelly's next arm hangs in sight until she inks, with a card in the hand too, and is down in the next turn if she does not", () => {
-    const water = (): Water => new Water({ hunt: "a3-phantom", floor: ["wreckfish"], hand: ["scraps", "nip"], health: 80 });
+    const water = (): Water => new Water({ hunt: "a3-phantom", first: "set", floor: ["wreckfish"], hand: ["scraps", "nip"], health: 80 });
     const seen = (w: Water, x: Partial<PgState> = {}): readonly unknown[] => {
       const { wears, will, then } = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false, ...x })!.hunter!.own!;
       return [wears, will, then];
@@ -285,7 +285,7 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("Broadbill's sword is marked in the guard that lives through it, with the power it gets, and stands in it after", () => {
-    const given: Given = { hunt: "boss-1", floor: ["squat-lobster^7", "krill"] };
+    const given: Given = { hunt: "boss-1", floor: ["squat-lobster^12", "krill"] };
     const [, broken, after] = turns(given, 3, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" });
     const { was, now } = broken!;
     const keeps = was.fish[0]!;

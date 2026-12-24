@@ -610,7 +610,7 @@ describe("where everyone stands", () => {
   it("shows a tired kin lower than it stands, and one that will strike all the same tense", () => {
     // Regression (Pelagic's screen, 2026-12-22): a dark squid read as out of the fight, and struck.
     let strikes = 0;
-    for (const s of withKin.filter((_, i) => i % 6 === 0)) {
+    for (const s of withKin.filter((_, i) => i % 3 === 0)) {
       const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { foes: Record<string, object> } }; enemies: { uid: number; enemy: string }[] } } };
       for (const e of inner.screen.enc.enemies) if (e.enemy.startsWith("kin")) inner.screen.enc.mech.fall.foes[e.uid] = { growth: 0, blocked: false, stung: 0, dazzled: 0, ...inner.screen.enc.mech.fall.foes[e.uid], tapped: true };
       const q = { ...s, inner: inner as unknown as PgState["inner"] };
@@ -772,6 +772,7 @@ describe("where everyone stands", () => {
   it("counts the turns under the hunter's life: a bead for each up to its frenzy, and what its strikes have grown by beside them", () => {
     // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
     const w = new Water({ hunt: "a1-shark" });
+    (w.state.run as { hp: number }).hp = 400;
     for (const turn of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(w.es.enc.turn).toBe(turn);
       const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
@@ -789,5 +790,39 @@ describe("where everyone stands", () => {
     const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
     const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="/g) ?? []).length);
     expect(grows).toEqual([0, w.kin.length]);
+  });
+});
+
+describe("a card held that has one of hers strike at once", () => {
+  const held = (floor: readonly string[], hunt = "a1-gannets"): { readonly b: Board; readonly u: Measure } => {
+    const w = new Water({ hunt, floor, hand: ["moray"] });
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && !/=f\d/.test(l.key))!.key;
+    return { b: boardOf(m, { t: "key", key })!, u: at(m).u };
+  };
+
+  it("shows whom it strikes, how hard and what comes back, and who dies of it", () => {
+    // Regression (a stranger, 2026-12-23, twice): "my ghost vanished without a question"; "he struck a gannet, not the hunter, and died from it".
+    const { b, u } = held(["krill", "ghost", "fry"]);
+    const ghost = b.fish.find((f) => f.name === "Ghost")!;
+    expect(b.swift).toEqual([{ who: ghost.id, foe: b.kin[0]!.fig, n: 0, back: b.kin[0]!.view.now.power }]);
+    expect(ghost.dies).toBe("now");
+    const pins = restPins(b, u, restOf(b, u, new Map()), ghostsAt(b, new Map(), u));
+    expect(pins.has("swift:0") && pins.has("back:0")).toBe(true);
+    // With no kin to block, the hunter.
+    const open = held(["grouper", "krill"], "a1-shark").b;
+    expect(open.swift).toEqual([{ who: open.fish[0]!.id, foe: open.hunter!.fig, n: open.fish[0]!.plate.power, back: 0 }]);
+  });
+
+  it("never stands who comes on top of who dies of it", () => {
+    for (const floor of [["krill", "ghost", "fry"], ["krill", "fry", "fry", "ghost", "goatfish", "fry"]]) {
+      const { b, u } = held(floor);
+      const spots = new Map();
+      const rest = restOf(b, u, spots);
+      const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
+      const comes = [...ghostsAt(b, spots, u).values()];
+      expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
+      for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
+    }
   });
 });

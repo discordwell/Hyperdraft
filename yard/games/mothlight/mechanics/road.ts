@@ -226,7 +226,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
       const relic = relicGiven(game, run, stop, change);
       return relic === null ? [{ cost: false, icon: "relic", sums: [["relic", "0"]], text: "Nothing is left to find" }] : [{ cost: false, icon: "relic", sums: [["relic", game.content.relics[relic]!.name]], text: `Get ${game.content.relics[relic]!.name}`, relic }];
     }
-    case "soot": return [{ cost: true, icon: "soot", sums: [["soot", change.n === 1 ? "Soot" : `${change.n} Soot`]], text: change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck` }];
+    case "soot": return [{ cost: true, icon: "soot", sums: [["soot", `+${change.n} Soot`]], text: change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck` }];
     case "burn": return [{ cost: change.good === true, icon: "burn", sums: [["burn", change.good === true ? "1 uncommon or rare" : "1"]], text: change.good === true ? "Remove an uncommon or rare card from your deck" : "Remove a card of your choice from your deck" }];
     case "better":
     case "everyBetter": {

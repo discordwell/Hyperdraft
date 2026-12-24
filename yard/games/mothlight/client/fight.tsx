@@ -308,7 +308,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         askAt={{ x: l.hand.x, y: l.hand.y - 26, w: l.hand.w }}
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
-        places={places}
+        places={[...places, { name: HERO, says: "Pip", rect: hero.plate }]}
         ring={lightOn}
         kindWord={(c) => c.face.kind === "power"}
       />

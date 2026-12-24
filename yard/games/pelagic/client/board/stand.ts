@@ -129,12 +129,21 @@ const sixOf = (spots: Spots): Six => {
   return six;
 };
 
-/** Gives whoever has none the first place that is free, and keeps everyone else's. A place the ring has closed is nobody's. */
+/**
+ * Gives whoever has none the first place that is free, and keeps everyone else's: that of one who goes as another comes only
+ * where there is no other, so that neither is on top of the other (2026-12-23: a Moray that had Bosun strike and die stood on
+ * him, and nobody saw who died). A place the ring has closed is nobody's.
+ */
 function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[]): Map<number, number> {
-  for (const id of [...six.keys()]) if (!ids.includes(id)) six.delete(id);
+  const left = new Set<number>();
+  for (const [id, i] of [...six]) if (!ids.includes(id)) {
+    six.delete(id);
+    left.add(i);
+  }
   for (const id of ids) if (!six.has(id)) {
     const taken = new Set([...six.values(), ...shut]);
-    const free = SIX.findIndex((_, i) => !taken.has(i));
+    const open = SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
+    const free = open.find((i) => !left.has(i)) ?? open[0] ?? -1;
     if (free >= 0) six.set(id, free);
   }
   return six;
@@ -208,6 +217,7 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
+  const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));
   const over = new Set<number>();
   for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) {
     six.set(g.id, freed.shift()!);
@@ -216,7 +226,8 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   // That one is there yet: whose place it will be floats higher, and neither's numbers are on the other's.
   const lift = (g: Ghost, p: Pt): Pt => (over.has(g.id) ? { x: p.x, y: p.y - (letter(m, 20, 13) / m.k) * 1.9 } : p);
   let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
-  return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : lift(g, berth(six.get(g.id), m))]));
+  // One whose place is that of one the card itself has die is not drawn: who dies is seen, and the card in the hand says who comes.
+  return new Map(b.ghosts.flatMap((g) => (!g.late && !g.goes && going.has(six.get(g.id) ?? -1) ? [] : [[g.id, g.goes ? edgeAt(m, gone++) : lift(g, berth(six.get(g.id), m))] as const])));
 }
 
 /** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */
