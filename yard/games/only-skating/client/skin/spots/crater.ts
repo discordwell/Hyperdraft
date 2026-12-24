@@ -2,57 +2,41 @@
 // all, over the hole it came out of, with the works lamp shining up. She rides its rim while the Attendants go on polishing.
 // In the Prizefighter's runs his ring is where they were.
 
+/// <reference path="../../../../../packages/shell/node_modules/vite/client.d.ts" />
 import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type Pt } from '../materials.ts';
 import { chain } from '../monuments.ts';
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
+import { fetchPainted, pane } from '../painted.ts';
 import { halo, leaned, push, sheet, turned, words, type Clock, type Group } from '../front-parts.ts';
 
 /**
- * The Prizefighter's ring, on the ground the crater came out of: four of its spare chains strung between the crane's leg
- * and a post for his ropes, one lamp over it with everybody's smoke in the light, and the men who have money on it packed
- * behind the chains in the dark. Gives back their rows, which bob.
+ * The Prizefighter's ring as it is painted: a dish of earth on four chains with ropes round it, and the men who have
+ * money on it packed behind them. `stands` is where he stands on it, from the picture's top left corner.
  */
-function ringed(k: Kit, clock: Clock): T.Group[] {
-  const { r } = k, from = .478, to = 1.03;
-  const over = k.pin(.745, -.02, 1.2) as Group;
+const RING = { url: Object.values(import.meta.glob<string>('../../../../../../art-runs/yard-only-skating/final/vigil/bg.ring.webp', { query: '?url', import: 'default', eager: true }))[0]!, wide: 1400, high: 788, stands: [701, 520], unit: .98 } as const;
+
+/** Hangs it where the Attendants were, opened sideways with the stage so that its rim is where the boards from hers come down, and one lamp over it with everybody's smoke in the light. */
+function ringed(k: Kit, clock: Clock): void {
+  const { url, wide, high, stands: [across, down], unit } = RING, him = .745;
+  // The men bob: what is over the ropes, and nothing under them.
+  pane(k.back(3.25), url, wide*unit, high*unit, [(him-.5)*2180+(wide/2-across)*unit, k.y(k.floor)+(down-high/2)*unit, 0], clock, `
+    p.y+=.0036*sin(time*1.9+p.x*46.)*smoothstep(.575,.625,p.y)*(1.-smoothstep(.72,.8,p.y));`);
+  const over = k.pin(him, -.02, 1.2) as Group;
   rod(over, P.iron, [0, 60, 0], [0, -30, 0], 5); loft(over, P.shadow, [[-86, 128, 128], [-78, 126, 126], [-46, 62, 62], [-30, 20, 20], [-20, 14, 14]], 1, 0, 0, 20); loft(over, P.wick, [[-84, 116, 116], [-82, 116, 116]], 1, 0, 0, 20);
-  sheet(k.pin(.745, .4, .5), 1240, 860, [0, 0, 0], clock, true, `
+  sheet(k.pin(him, .4, .5), 1240, 860, [0, 0, 0], clock, true, `
     float down=1.-st.y, wide=.16+down*.62, in_=1.-smoothstep(wide*.72,wide,abs(q.x)), haze=.7+.5*puff(vec2(q.x*1.1,st.y*.9-time*.025));
     c=vec3(1.,.8,.48); a=in_*haze*(.34*(1.-down*.62)+.16*exp(-down*9.));`).renderOrder = 1;
   halo(over, 230, [0, -84, 60], '1.,.84,.5', clock, .8);
-  // The men: caps and helmets and shoulders, row over row, and here and there a lamp or a hand with a slip in it.
-  const rows = [0, 1, 2].map((row) => {
-    const at = k.back(-1.4+row*.5), men = k.part(at);
-    for (let i = 0; i<22; i++) {
-      const u = -60+i*66+(row%2)*33+r()*18, h = 78-row*52+r()*22, dye = row === 2 ? P.deep : P.shadow;
-      egg(men, dye, u, h-66, 0, 38, 44, 24); egg(men, dye, u, h, 0, 17, 21, 17);
-      if (r()<.6) { loft(men, dye, [[h+2, 27, 27], [h+6, 25, 25], [h+16, 19, 19], [h+24, 6, 6]], 1, 0, 0, 10).position.x = u; } else { loft(men, dye, [[h+7, 20, 20], [h+19, 22, 22], [h+22, 18, 18]], 1, 0, 0, 10).position.x = u; }
-      if (r()<.2) { rod(men, dye, [u+20, h-40, 4], [u+36, h+34, 6], 7, 5); box(men, P.linen, u+38, h+48, 8, 17, 23, 2, 0, (r()-.5)*.6); }
-    }
-    return men;
-  });
-  // The far post, a cap on it, his stool and his bucket, and the bell a man rings for him.
-  const post = k.pin(.985, .728, 1.3) as Group;
-  loft(post, P.iron, [[-10, 22, 22], [0, 22, 22], [6, 13, 13], [330, 12, 12], [336, 20, 20], [352, 16, 16], [360, 4, 4]], .8, 0, 0, 10); box(post, 0x6d2a30, 0, 190, 4, 44, 250, 40, 9);
-  const stool = k.pin(.925, .74, 1.7) as Group;
-  loft(stool, P.bark, [[62, 46, 34], [74, 48, 36], [78, 44, 32]], 1, 0, 0, 14); for (const [a, b] of [[-32, 14], [32, 14], [0, -20]] as const) rod(stool, P.hide, [a*.7, 64, b*.7], [a*1.25, 0, b*1.25], 5);
-  loft(stool, P.pewter, [[0, 24, 24], [44, 32, 32], [46, 34, 34], [42, 29, 29]], 1, 0, 0, 14).position.set(74, 0, 30); box(stool, P.linen, 58, 44, 44, 30, 44, 4, 0, .12);
-  // His ropes: links as long as a hand, three runs of them, slack in the middle.
-  const ropes = k.back(1.05), a = (from-.5)*2180, b = (to-.5)*2180;
-  for (const [h, sag] of [[-34, 30], [-108, 22], [-178, 14]] as const) {
-    const n = Math.round((b-a)/25), y = (i: number): number => h-sag*(1-(2*i/n-1)**2);
-    for (let i = 0; i<n; i++) { const link = ring(ropes, i%5 ? P.iron : P.rubbed, a+(b-a)*(i+.5)/n, (y(i)+y(i+1))/2, 0, 10.5, 3.6); link.scale.x = 1.5; link.rotation.set(i%2 ? .2 : 1.2, 0, Math.atan2(y(i+1)-y(i), (b-a)/n)); }
-  }
-  return rows;
 }
 
 const set: SpotSet = {
   ground: 'street',
   skyline: { at: [-120, -52], without: ['future:tracked-battery', 'future:drop-ship', 'future:searchlight'] },
+  fetch: (id) => (id === 'crater-ring' ? fetchPainted(RING.url) : Promise.resolve()),
   build(k) {
-    const { x, y, deck, hero, floor, r } = k, clock: Clock = { value: 0 }, top = y(hero.y), walk = y(floor);
+    const { x, y, deck, hero, floor, r } = k, clock: Clock = { value: 0 }, top = y(hero.y), walk = y(floor), fights = k.id === 'crater-ring';
 
     // ---- the crater: a bowl of earth with everything that was in it ----
     const earth = k.pin(.178, hero.y, 3.02) as Group;
@@ -92,7 +76,7 @@ const set: SpotSet = {
     box(deck, P.hide, (x(.062)+x(.292))/2, top-9, -26, x(.292)-x(.062), 18, 58); box(deck, P.rubbed, (x(.062)+x(.292))/2, top-2, -5, x(.292)-x(.062), 4, 24);
     for (const u of [.09, .132, .2, .25]) { box(deck, P.deep, x(u), top-9, 4, 3, 19, 3); egg(deck, P.nickel, x(u)-8, top-8, 5, 2.4); }
     // And one more from the rim to the ground, for getting off.
-    const from: Pt = [x(.29), top-2, 0], to: Pt = [x(.436), walk, 0], long = Math.hypot(to[0]-from[0], to[1]-from[1]), turn = Math.atan2(to[1]-from[1], to[0]-from[0]);
+    const from: Pt = [x(.29), top-2, 0], to: Pt = fights ? [x(.452), y(.7), 0] : [x(.436), walk, 0], long = Math.hypot(to[0]-from[0], to[1]-from[1]), turn = Math.atan2(to[1]-from[1], to[0]-from[0]);
     box(deck, P.hide, (from[0]+to[0])/2, (from[1]+to[1])/2-8, -24, long+10, 14, 56, 0, turn); box(deck, P.rubbed, (from[0]+to[0])/2, (from[1]+to[1])/2-2, -4, long+6, 4, 22, 0, turn);
     for (let i = 1; i<9; i++) box(deck, P.bark, from[0]+(to[0]-from[0])*i/9, from[1]+(to[1]-from[1])*i/9+1, 5, 9, 9, 6, 0, turn);
 
@@ -107,7 +91,7 @@ const set: SpotSet = {
     const beam = k.pin(.25, -.012, 2.2); box(beam, P.iron, 60, 14, 0, 1500, 22, 70); box(beam, P.shadow, 60, -12, 0, 1500, 44, 16); box(beam, P.iron, 60, -36, 0, 1500, 10, 70); for (let i = 0; i<16; i++) box(beam, P.rubbed, -640+i*92, -12, 10, 8, 42, 14);
 
     // ---- the crane's leg between her and them: lattice, a winding drum, and the weight that comes down as it goes up ----
-    const leg = k.pin(.452, .745, 2.05) as Group, H = 790;
+    const leg = k.pin(fights ? .39 : .452, .745, 2.05) as Group, H = 790;
     for (const s of [-1, 1]) for (const z of [-34, 34]) box(leg, P.iron, s*42, H/2, z, 12, H, 12);
     for (let i = 0; i<9; i++) { const a = 30+i*84; rod(leg, P.steel, [-42, a, 36], [42, a+84, 36], 4); rod(leg, P.shadow, [42, a, -34], [-42, a+84, -34], 4); box(leg, P.iron, 0, a, 36, 90, 7, 7); }
     box(leg, P.shadow, 0, 0, 0, 190, 34, 130); for (const s of [-1, 1]) box(leg, P.sulphur, s*64, 22, 60, 34, 12, 8);
@@ -123,17 +107,18 @@ const set: SpotSet = {
     up.renderOrder = 1;
 
     // ---- the ground the Attendants have swept, with a runner on it ----
-    k.ground(.43, 1.06, floor, P.shadow, P.pewter);
-    box(deck, 0x6d2a30, (x(.47)+x(1.06))/2, walk-9, 3, x(1.06)-x(.47), 13, 8); for (let u = .48; u<1.05; u += .047) box(deck, P.brass, x(u), walk-9, 8, 5, 14, 3);
+    // His ring hangs, and has none under it: what goes on past the picture begins behind its far rim.
+    k.ground(fights ? 1.02 : .43, 1.06, floor, P.shadow, P.pewter);
+    if (!fights) box(deck, 0x6d2a30, (x(.47)+x(1.06))/2, walk-9, 3, x(1.06)-x(.47), 13, 8); if (!fights) for (let u = .48; u<1.05; u += .047) box(deck, P.brass, x(u), walk-9, 8, 5, 14, 3);
     for (const p of k.perches) {
       // A plinth, waiting for something else of his.
       const h = y(p.y)-walk; box(deck, P.stone, x(p.x), walk+h/2-3, -16, 344, h-6, 26); box(deck, P.pewter, x(p.x), y(p.y)-4, -13, 366, 8, 30); box(deck, P.stone, x(p.x), walk+6, -13, 366, 12, 30); box(deck, P.brass, x(p.x), walk+h*.5, -1, 60, 14, 3);
     }
-    const men = k.id === 'crater-ring' ? ringed(k, clock) : [];
+    if (fights) ringed(k, clock);
     // Stanchions with a rope, and two crates for the parts that came off, both labelled.
     const show = k.back(.9);
-    if (k.id !== 'crater-ring') for (let i = 0; i<6; i++) { const a = 60+i*200; loft(show, P.rubbed, [[-196, 24, 24], [-190, 22, 22], [-186, 5, 5], [-84, 5, 5], [-80, 10, 10], [-70, 5, 5]], 1, 0, 0, 8).position.set(a, 0, 0); if (i<5) cord(show, 0x6d2a30, [[a, -90, 0], [a+66, -124, 0], [a+134, -124, 0], [a+200, -90, 0]], 6); }
-    if (k.id !== 'crater-ring') for (const [u, w, h, z, t, text] of [[.735, 300, 190, .2, 0, 'MUD'], [.975, 260, 330, 1.9, -.05, 'SKY']] as const) {
+    if (!fights) for (let i = 0; i<6; i++) { const a = 60+i*200; loft(show, P.rubbed, [[-196, 24, 24], [-190, 22, 22], [-186, 5, 5], [-84, 5, 5], [-80, 10, 10], [-70, 5, 5]], 1, 0, 0, 8).position.set(a, 0, 0); if (i<5) cord(show, 0x6d2a30, [[a, -90, 0], [a+66, -124, 0], [a+134, -124, 0], [a+200, -90, 0]], 6); }
+    if (!fights) for (const [u, w, h, z, t, text] of [[.735, 300, 190, .2, 0, 'MUD'], [.975, 260, 330, 1.9, -.05, 'SKY']] as const) {
       const g = k.pin(u, .72, z) as Group; const c = new T.Group(); c.rotation.set(0, u>.9 ? .3 : -.12, t); g.add(c);
       box(c, P.shadow, 0, h/2-20, 0, w-16, h-10, 180); for (let i = 0; i<5; i++) box(c, P.bark, 0, -10+i*(h-20)/4, 94, w, h/6.4, 9, 0, (r()-.5)*.015);
       for (const s of [-1, 1]) box(c, P.hide, s*(w/2-14), h/2-20, 101, 26, h, 8); rod(c, P.hide, [-w/2+20, -10, 104], [w/2-20, h-40, 104], 9);
@@ -148,7 +133,7 @@ const set: SpotSet = {
     pose();
     return {
       play: { chains: (t) => { far = t; pose(); crumbs.forEach(({ g, y: at, late }) => { const s = Math.max(0, (t*3)%1*1.5-late), on = t>0 && t<1 && s>0; g.visible = on || t === 0; g.position.y = at-(on ? 900*s*s : 0); }); } },
-      idle(time) { clock.value = time; men.forEach((g, i) => { g.position.y = 5*Math.abs(Math.sin(time*(1.7+.23*i)+i*1.9)); }); drip.position.y = -186-(time === 0 ? 0 : (time*90)%52); },
+      idle(time) { clock.value = time; drip.position.y = -186-(time === 0 ? 0 : (time*90)%52); },
     };
   },
 };

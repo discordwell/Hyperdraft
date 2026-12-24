@@ -2,6 +2,7 @@ import * as T from 'three';
 import { cornerOf, holderOf, meshesOf, settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
+import { whoseBody, type BodyId } from '../bodies.ts';
 import { makeCast, type Cast } from './cast.ts';
 import { embodied, stoodAlone } from './figures.ts';
 import { EYES, given } from './given.ts';
@@ -44,9 +45,9 @@ const SEATED = new WeakMap<T.Object3D, { readonly sitter: Sitter; readonly part:
 export const cornersAt = (joint: T.Object3D): readonly T.Vector3[] | undefined => { const at = SEATED.get(joint); return at && at.sitter.corners(at.part); };
 
 export function sitter(key: string, rank = 0, step: Step = 'asked', close = false, gods: readonly TrickMark[] = [], eyesClosed = false): Sitter {
-  const name = ON_STAGE[key] ?? key, drawn = makeCast(key, rank, step, close, gods, eyesClosed);
-  const alone = stoodAlone(name);
-  if (alone) return byItself(key, drawn, alone);
+  const name = ON_STAGE[key] ?? key, alone = stoodAlone(name);
+  if (alone) return byItself(key, highOf(name, rank), alone);
+  const drawn = makeCast(key, rank, step, close, gods, eyesClosed);
   const body = embodied(name, drawn.root);
   if (!body) return { root: drawn.root, pose: (...told) => drawn.pose(told[0], told[1], told[2], told[3], told[4]), settle() {}, only() {}, corners: () => [], on: part => group(drawn.root.getObjectByName(part)!) };
   return posed(drawn, body, gods.length > 0 ? gods : heroGodsOf(name) ?? [], close);
@@ -184,9 +185,13 @@ export function herArm(p: T.Object3D, shoulder: Pt, elbow: Pt, hand: Pt): T.Grou
 const drawnCorners = (joint: T.Object3D): T.Vector3[] => meshesOf(joint).filter(mesh => !(mesh instanceof T.SkinnedMesh)).flatMap(mesh => { const at = (mesh.geometry as T.BufferGeometry).getAttribute('position'); return Array.from({ length: at.count }, (_, i) => cornerOf(mesh, i, new T.Vector3())); });
 
 const PLAIN: Told = { struck: null, walked: null } as Told;
-/** One of theirs, who moves by himself: as high as the drawn one, and on his ground. */
-function byItself(key: string, drawn: Cast, cast: NonNullable<ReturnType<typeof stoodAlone>>): Sitter {
-  const root = new T.Group(), box = new T.Box3().setFromObject(drawn.root, true), size = (box.max.y-box.min.y)*DRAWN_SHARE;
+/** How high the pictures stand whoever moves by himself, where that is not 1: with what he holds over his head, or stooped. */
+const HIGH: Readonly<Partial<Record<BodyId, number>>> = { attendant: 1.37, oathless: 1.34, brute: .91 };
+/** The men of a file are not all of one height: `rank` says which of them he is. */
+const highOf = (key: string, rank: number): number => (HIGH[whoseBody(key)!.body] ?? 1)*(1-.03*Math.sin(rank*2.41));
+/** One of theirs, who moves by himself, his feet half a height under the middle he is placed by. */
+function byItself(key: string, high: number, cast: NonNullable<ReturnType<typeof stoodAlone>>): Sitter {
+  const root = new T.Group(), size = high*DRAWN_SHARE;
   root.name = key; root.userData['moves'] = 'by himself'; root.add(cast.root);
   cast.root.scale.setScalar(size);
   return {
@@ -194,7 +199,7 @@ function byItself(key: string, drawn: Cast, cast: NonNullable<ReturnType<typeof 
     pose(move, time, attack = +(move === 'attack'), hit = +(move === 'hit')) {
       cast.animate(time, 0, 0, null, PLAIN);
       cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: .92*attack, left: 1 } } : {}), ...(move === 'march' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
-      cast.root.position.y = box.min.y-(FEET_DROP-.53/DRAWN_SHARE)*size;
+      cast.root.position.y = -.5-(FEET_DROP-.53/DRAWN_SHARE)*size;
     },
     settle() { settle(root); },
     only() {},
