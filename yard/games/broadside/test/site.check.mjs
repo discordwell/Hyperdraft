@@ -150,7 +150,7 @@ check: try {
   const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); // the picture holds on the ship that breaks, and after a match its last page waits for Go on
   for (let i = 0; i < 80 && JSON.stringify(await saved()) !== JSON.stringify(await mine()); i++) { const on = game().locator('[data-do=on]'); if (await on.isVisible().catch(() => false)) await press(on); await page.waitForTimeout(250) }
   // (23 December: while the eye went from her wreck to the last page, Menu was pressed and nobody answered.)
-  if (after.end) { await drawer(); await press(page.locator('[data-control=drawer-close]')); await page.locator('[data-control=to-title]').waitFor({ state: 'detached' }) }
+  if (after.end) { await drawer(); const gone = () => page.locator('[data-control=to-title]').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false); await press(page.locator('[data-control=drawer-close]')); if (!(await gone())) /* on the phone it lies where Menu lay, and there the shell takes a press soon after for the second of two */ { await press(page.locator('[data-control=drawer-close]')); must(await gone(), 'the drawer cannot be closed') } }
   await page.waitForTimeout(1000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
   await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()
