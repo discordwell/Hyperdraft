@@ -17,6 +17,9 @@ export const HIS_CSS = `
 [data-form="phone"] .fight-purse { padding: 3px 6px; }
 [data-form="phone"] .fight-purse .leaf-purse { font-size: 20px; }
 
+/* One page moves over another: neither has them, and the one pair lies over both (His.tsx HisGoes). */
+[data-his="away"] :is([data-region="run-bar"], .wall-leaf, .desk-slip, .cal-fall) { visibility: hidden; }
+.his-goes { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; }
 .his { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-display); letter-spacing: 0.02em; }
 .his > * { pointer-events: auto; }
 /* The strip his things lie on in a fight is not one of them: on a phone it lay over the sign of the case's odd rule, and a finger held there read nothing (2026-12-24). */

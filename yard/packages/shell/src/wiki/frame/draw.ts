@@ -10,7 +10,8 @@ import type { ComponentType, ReactNode } from "react";
 import type { Pic } from "../../../../wiki/src/entries.ts";
 
 export type CardLook = { readonly id: string; /** 0: as found. */ readonly tier: number; /** How wide, in the frame's px. */ readonly w: number };
-export type PicLook = { readonly pic: Pic; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string };
+/** `nth`: how many of its kind come before a foe in the fight shown, for a game that draws the next of a kind as somebody else. */
+export type PicLook = { readonly pic: Pic; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly nth?: number };
 export type SignLook = { readonly name: string; readonly size: number };
 
 export type Draw = {

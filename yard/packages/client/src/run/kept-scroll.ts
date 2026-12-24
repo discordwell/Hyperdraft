@@ -8,12 +8,15 @@ import type { Observation } from "@yard/core";
 /** Where the page was scrolled, by the visit: which day off, its act and day. */
 let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0 };
 
+/** Which visit of a day off a page is: its act and day. */
+export const visitOf = (page: "study" | "fence", obs: Observation | null): string => (obs === null ? "" : `${page}|${obs.run.act}|${obs.run.day}`);
+
 /**
  * What the page's scrolling element takes. A look starts at the top; the page after it opens where the look was.
  * Regression (a stranger on a phone, 2026-12-24): the shop's list jumped back to its top after the first thing bought.
  */
 export function useKeptScroll(page: "study" | "fence", obs: Observation | null, look: boolean): { readonly ref: RefObject<HTMLDivElement | null>; readonly onScroll: (e: UIEvent<HTMLElement>) => void } {
-  const visit = obs === null ? "" : `${page}|${obs.run.act}|${obs.run.day}`;
+  const visit = visitOf(page, obs);
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const g = list.current;
