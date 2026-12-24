@@ -124,8 +124,10 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         opacity: a.open ? 1 : 0.6,
         // Next turn's, until a card for it is in the air or raised.
         filter: later && !takes ? "grayscale(0.9)" : undefined,
+        // It grows away from his own signs. Regression (on a phone at Mrs. Abernathy's, 2026-12-24): grown both ways it lay
+        // over the edge of the number it stops.
         transform: meets ? "scale(1.25)" : undefined,
-        transformOrigin: "50% 100%",
+        transformOrigin: "0 100%",
         zIndex: meets ? 1 : undefined,
       }}
     >
