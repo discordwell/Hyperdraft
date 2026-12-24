@@ -75,9 +75,13 @@ export function Laid(props: { readonly page: Page | null; readonly leaves?: bool
       way.current = el.animate(wayOut(el, out), { duration: paced(goes === null ? GROWS.comes : GROWS.goes), direction: goes === null ? "normal" : "reverse", easing: "cubic-bezier(0.16, 0.8, 0.3, 1)", fill: "both" });
     }
     tell.current?.(goes === null ? "comes" : "leaves");
-    way.current!.onfinish = () => {
-      if (goes === null) way.current?.cancel();
-      else setNow((n) => ({ ...n, under: null }));
+    const mine = way.current!;
+    mine.onfinish = () => {
+      // Another page has set out since.
+      if (way.current !== mine) return;
+      if (goes === null) mine.cancel();
+      // What it came over, or what has gone back into its place.
+      setNow((n) => ({ ...n, under: null }));
       way.current = null;
       tell.current?.(null);
     };
