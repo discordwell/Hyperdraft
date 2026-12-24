@@ -4,7 +4,7 @@
 export type { Stands, Strikes } from "./cast.ts";
 export type { BlowBy } from "./blows.ts";
 export type { Copy } from "./copies.ts";
-export type { IdlesBy } from "./idles.ts";
+export type { IdlesBy, Manners } from "./idles.ts";
 export { stand } from "./cast.ts";
 export type { Follows } from "./follow.ts";
 export { embody, follow } from "./follow.ts";
