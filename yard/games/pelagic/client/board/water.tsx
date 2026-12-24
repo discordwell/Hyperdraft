@@ -1287,7 +1287,7 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
     return n < turn ? 0.34 : marks.has(n) ? 1.15 : x === undefined ? 0.7 : x === 0 ? 0.42 : 0.4 + 0.85 * (x / most);
   };
   const beads = Array.from({ length: last - 1 }, (_, i) => i + 1);
-  const fits = Math.min(1, (size * 9.4 - gap * beads.length) / (size * beads.reduce((n, x) => n + wide(x), 0)));
+  const fits = Math.min(1, (size * 9.1 - gap * beads.length) / (size * beads.reduce((n, x) => n + wide(x), 0)));
   const look = (n: number, d: number): CSSProperties => {
     const none = b.hard.get(n) === 0;
     return {
