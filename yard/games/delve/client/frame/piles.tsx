@@ -31,7 +31,7 @@ function Stands(props: { readonly of: PileOf; readonly n: number | null; readonl
   const { of, n, phone } = props, px = usePixels(), cell = phone ? Math.max(1, Math.round(px)) / px : frameCell(px, false);
   return (
     <>
-      <span aria-hidden="true" style={{ flex: "none", marginBottom: phone ? 5 : 3 }}><Cells of={pile(`${of}:${n ?? 0}`)} cell={cell} /></span>
+      <span aria-hidden="true" style={{ flex: "none", marginBottom: phone ? 5 : 0 }}><Cells of={pile(`${of}:${n ?? 0}`)} cell={cell} /></span>
       <span style={{ height: BELT[phone ? "phone" : "desk"], display: "inline-flex", alignItems: "center" }}>
         {n !== null && <Num n={n} field={VALUES[of]} style={{ fontSize: phone ? 16 : 26 }} />}
       </span>
