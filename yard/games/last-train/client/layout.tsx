@@ -254,6 +254,8 @@ export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRide
 export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
 /** Whether a foe's own train runs beside hers, and it on the last carriage of that (types.ts `FoeData.beside`). */
 export const runsBeside = (kind: string): boolean => foeData(kind)?.beside !== undefined;
+/** How far behind the middle of his carriage he sits who runs beside her, as a share of its length: what he means to do stands over his head. */
+const SITS_BACK = 0.26;
 /** Whether a foe alone on the ground has a place there by her train, wherever along it that is. */
 export const hasTrain = (kind: string): boolean => goesUnder(kind) || runsBeside(kind);
 /**
@@ -630,7 +632,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     // gallop (played, 2026-12-21: his plate and his intent stood over three of its four hooves).
     const before = ground.length === 1 && isRider(f.kind) && plateY < feet.y ? feet.x - (0.5 - RIDER_CLEAR) * w - PLATE_GAP - plate.w : null;
     const plateRect: Rect = { x: before === null || before < LO ? plate.x : before, y: plateY, w: plate.w, h: PLATE.h };
-    let x = inside(feet.x, INTENT.w);
+    let x = inside(runsBeside(f.kind) ? feet.x + SITS_BACK * w : feet.x, INTENT.w);
     // Its intent over its head, and never over the train: clear of the rail by INTENT.rail; under the row of plates
     // where one there would stand over it. Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's
     // intent stood over flatcar 2's car.

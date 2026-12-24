@@ -148,7 +148,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const far = ctx !== null && !reachesFoes(ctx, f);
-    const chip = `${far ? "It isn't beside him, so it can't hit him. " : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
+    const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
     flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: true as const } : {}), ...(far ? { far: true as const } : {}) });
   }
   const view: TrainView = {

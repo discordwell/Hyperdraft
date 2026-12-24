@@ -789,9 +789,11 @@ export class Falls {
     const first = u.way.parts.find((p) => p.cut === undefined) ?? u.way.parts[0]!;
     const { art: a } = this.cuts.get(Falls.key(u.way, first))!;
     const down = u.way.how === "run" ? 1 - over(now, RAMS_MS, 300) : u.drop > 0 ? over(now, u.way.drops![0], u.way.drops![1] - u.way.drops![0]) : 1;
-    const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : 1);
+    // One that goes off into the distance has it under him, as small as he is.
+    const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : u.way === TABLE ? valueAt(first.size, now, 1) : 1);
+    const away = u.way === TABLE ? valueAt(first.y, now) * this.unit(u) : 0;
     const x = u.base.x + u.ran + (u.far.get(first.name) ?? 0) + valueAt(first.x, now) * this.unit(u);
-    if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
+    if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy + away, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
   }
 
   /** The earth heaped before what ploughs it, and the clods that fly from it. */

@@ -24,7 +24,7 @@ import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, byTrain, crateRect, hasTrain, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, byTrain, crateRect, hasTrain, isRider, leverPress, leverRows, runsBeside, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -434,7 +434,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const own = n === 1 && hasTrain(ground[0]!.kind) ? Math.min(to - groundW[0]! / 2, byTrain(ground[0]!.kind, groundW[0]!, groundFrom, engine.box, carSpots.map((c) => c.spot.box), input.beside ?? 1)) : null;
   const inRow = [heroPlate, ...rowPlate.values(), ...rowChip.values()];
   /** Beside the column: spread evenly from the lever back, the open ground left at the counts' side; a lone one where one alongside stands on every phone. */
-  const stood = !column || n === 0 ? null : (() => {
+  const stood = !column || n === 0 ? null : own !== null && runsBeside(ground[0]!.kind) ? [own] : (() => {
     const room = groundW.map((w) => Math.max(w, meantW));
     const past = heroPlate.x + heroPlate.w + PLATE_GAP;
     const gap = (to - past - room.reduce((a, b) => a + b, 0)) / n;
