@@ -23,7 +23,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "exposed", name: "Exposed", kind: "status", glyph: "exposed", canonical: "takeMore", short: "Takes 50% more attack damage. Drops by 1 as its owner's turn ends; one you put on an enemy skips its first drop.", rules: [74, 76, 65] },
   { id: "shaken", name: "Shaken", kind: "status", glyph: "shaken", canonical: "dealLess", short: "Deals a third less attack damage. Drops by 1 at the end of its owner's turn.", rules: [75, 76, 65] },
   { id: "bleeding", name: "Bleeding", kind: "status", glyph: "bleeding", canonical: "damageOverTime", short: "Loses HP equal to its stacks as its owner's turn starts, then drops by 1. Block does not stop it.", rules: [77] },
-  { id: "drunk", name: "Drunk", kind: "keyword", glyph: "drunk", short: "How much you have drunk. As your turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols. Drops by 1 each turn; at 10 you refuse another drink.", rules: [165, 80, 81, 82, 83, 172], forms: ["Drunk"] },
+  { id: "drunk", name: "Drunk", kind: "keyword", glyph: "drunk", short: "How drunk you are: from 3 the attacks you draw may miss, from 4 a card's symbols may not count, and it drops by 1 each turn.", rules: [165, 80, 81, 82, 83, 172], forms: ["Drunk"] },
 
   // Card words
   { id: "block", name: "Block", kind: "keyword", glyph: "shield", canonical: "block", short: "Absorbs damage. Removed when its owner's turn starts; yours lasts through turn 1.", rules: [72, 66] },
@@ -32,10 +32,10 @@ export const glossary: readonly WikiTerm[] = [
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },
-  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "A card you draw that shares a symbol with the card to its left: both are Paired until they leave your hand. Paired: text applies only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
-  { id: "drink", name: "Drink", kind: "keyword", glyph: "pour", short: "Drink N adds N Drunk when you play the card. Drink alone is Drink 1.", forms: ["Drink", "drinks?"], rules: [80, 81] },
-  { id: "miss", name: "Miss", kind: "keyword", glyph: "miss", short: "An Attack card drawn while Drunk may miss: it deals no damage this turn, does the rest of its text, and can still be spent.", forms: ["miss", "misses", "missed"], rules: [167, 165, 171] },
-  { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card drawn while Drunk may show no symbols this turn: it cannot be spent, but can still be played.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
+  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "Drawn next to a card that shares a symbol with it; what a card says after \"Paired:\" happens only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
+  { id: "drink", name: "Drink", kind: "keyword", glyph: "pour", short: "Playing the card adds this many Drunk, or 1 where no number stands.", forms: ["Drink", "drinks?"], rules: [80, 81] },
+  { id: "miss", name: "Miss", kind: "keyword", glyph: "miss", short: "An attack you draw while Drunk may miss: it deals no damage this turn, but does the rest and can still be spent.", forms: ["miss", "misses", "missed"], rules: [167, 165, 171] },
+  { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card you draw while Drunk may have no symbols this turn: you can play it, but not spend it.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
   { id: "scry", name: "Scry", kind: "keyword", glyph: "eye", canonical: "scry", short: "Reveal the next N unseen cards of your draw pile at once, then order them and your window, discarding any. A short draw pile shuffles your discard pile in.", forms: ["Scry", "scry", "scries", "scried"], rules: [86, 87, 90] },
   { id: "window", name: "Window", kind: "keyword", glyph: "window", short: "The cards on top of your draw pile you have seen, in order. You draw from its front.", forms: ["window"], rules: [85, 88, 89] },
   { id: "fill", name: "Fill", kind: "keyword", short: "Fill N puts N wilds on the case at once.", forms: ["Fill(?= (?:\\d|N\\b))"], rules: [38] },

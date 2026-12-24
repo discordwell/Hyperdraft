@@ -15,7 +15,7 @@ import { useInputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { skin } from "../theme/skin.ts";
 import { cardsLeft, printedCard } from "../wiki/pages.ts";
-import { TERMS, cardTerms, termPage, termsIn, useTerms } from "../wiki/terms.ts";
+import { TERMS, cardTerms, termPage, termsIn, useTerms, wordRead } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
 import { cardName, ruleOf, upgradeOf } from "./card/words.ts";
@@ -198,6 +198,9 @@ const termsOnce = (text: string): readonly CompiledTerm[] => [...new Set(termsIn
 const faceAt = (anchor: HTMLElement): HTMLElement | null => (typeof anchor.querySelector !== "function" ? null : anchor.matches(FACE) ? anchor : anchor.querySelector<HTMLElement>(FACE));
 const FACE = ".enc-card, .face";
 
+/** How long a word's meaning stands before him to be counted as read. */
+const READ_MS = 1000;
+
 /**
  * A card's part of its explanation: what each word of its text means and, held, its upgrade as the card it becomes, what
  * changes marked on it; beside it the card as it is now, where the explanation's anchor does not draw that itself (a
@@ -219,6 +222,16 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}\n${ruleOf(props.face)}` })])];
   const brief = props.only !== undefined && !props.held;
   const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
+  // What has stood here long enough to be read is known from then on (wiki/terms.ts `newTerms`): marked as it goes, for a
+  // word known while it is being read would take its own meaning away.
+  const said = words.map((t) => t.id).join(" ");
+  useEffect(() => {
+    const since = performance.now();
+    return () => {
+      if (store === null || said === "" || performance.now() - since < READ_MS) return;
+      for (const id of said.split(" ")) store.markTaught(wordRead(id));
+    };
+  }, [said, store]);
   const means = words.length > 0 && (
     <div className="col" data-definitions="true" style={{ gap: 4, marginTop: brief ? 0 : 6 }}>
       {words.map((t) => (
