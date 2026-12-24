@@ -228,10 +228,14 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
 /** What the words leave open: the rule in full, then the smaller questions, a line each. */
 export const Answers = ({ line, more, own }: { readonly line?: string | undefined; readonly more?: readonly string[] | undefined; readonly own: string }) => <>{line !== undefined && <p><Say text={line} own={own} inFight /></p>}{(more ?? []).map((m) => <p key={m} className="hb-ruled"><Say text={m} own={own} inFight /></p>)}</>;
 
-/** What players ask of a page (`wiki/questions.ts`), each with its answer: under its heading, or as the lines alone. */
-export function Asked({ of, inFight = false, bare: plain = false }: { readonly of: string; readonly inFight?: boolean; readonly bare?: boolean }) {
+/**
+ * What players ask of a page (`wiki/questions.ts`), each with its answer: under its heading, or as the lines alone.
+ * `shut`: each question is a line that opens, where all answers together would push away what the page is for (asked for so, 2026-12-24).
+ */
+export function Asked({ of, inFight = false, bare: plain = false, shut = false }: { readonly of: string; readonly inFight?: boolean; readonly bare?: boolean; readonly shut?: boolean }) {
   const asked = QUESTIONS[of] ?? [];
   if (asked.length === 0) return null;
+  if (shut) return <div className="hb-asked-shut">{asked.map((q) => <details key={q.id}><summary>{q.q}</summary><p><Say text={q.a} own={of} inFight={inFight} /></p></details>)}</div>;
   const lines = <dl>{asked.map((q) => <div key={q.id}><dt>{q.q}</dt><dd><Say text={q.a} own={of} inFight={inFight} /></dd></div>)}</dl>;
   return plain ? lines : <section className="hb-asked"><h2>{BOOK.asked}</h2>{lines}</section>;
 }

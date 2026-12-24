@@ -4,6 +4,7 @@
 import { NEVER, part } from "../../fight/types.ts";
 import type { Broken, C, Card, Face, Hand, Let, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
+import { passes } from "./blows.ts";
 
 const grown = (at: Face, way: Way): boolean => at === way || at === "both";
 /** Whether a hand has these words, its own or learned. */
@@ -101,7 +102,7 @@ export const takeThis = part({
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
     // Two of them on one wound lift it no harder than one.
-    weight: (c, a, n, w, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? w * n.x : w),
+    multiplies: (c, a, n, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? n.x : 1),
   },
   own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound stays on you as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
@@ -167,7 +168,7 @@ export const giveAHand = part({
       // Nobody is asked which hand throws: the one that is worth least.
       return c.s.arms.filter((h) => h.id !== a.id && h.id !== b.id && idle(h)).sort((p, q) => p.grip - q.grip)[0];
     },
-    weight: (c, _a, n, w, id) => { const b = c.hand(id); return b && b.on === null ? Math.max(w, b.grip * n.x) : w; },
+    multiplies: (c, _a, n, id) => (c.hand(id)?.on === null ? n.x : 1),
   },
   own: {
     name: "Clinging Limb", grip: 4, text: "Instead: can throw another empty hand for {x:times} that hand's grip. The thrown hand then holds that ship, or its wreck.",
@@ -303,7 +304,7 @@ export const heaveHo = part({
   text: "Its throw hurts {more} more for each other hand on what it throws.",
   job: "a crowd into one throw",
   on: {
-    weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
+    adds: (c, a, n, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? n.more * crowd(c, id, has(a, "heaveHo", "own")) : 0),
   },
   own: { name: "Whole Chain", grip: 4, text: "And {more} harder for each hand that holds one of those hands, all down the chain." },
   metal: {
@@ -335,11 +336,13 @@ export const fatLip = part({
   text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand {cost} grip.",
   job: "turns being struck into a number",
   on: {
-    stop: (_c, _a, n, h) => {
+    stop: (c, _a, n, h) => {
+      if (passes(c, h)) return;
       h.loss = -Math.ceil(h.n / n.share);
       h.through = 0;
     },
     hitOnHeld: (c, a, n, h) => {
+      if (passes(c, h)) return;
       const f = has(a, "fatLip", "metal") ? c.foe(h.by) : undefined;
       if (f) c.hurt(f, Math.ceil(h.n / n.share), a);
       c.tire(a, n.cost);

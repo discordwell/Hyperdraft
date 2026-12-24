@@ -209,7 +209,7 @@ export function RouteShelf() {
         <figcaption>{ODDS_SAY.city}{ready && <b>{ODDS_SAY.range(left.at(-1)?.slow ?? 0, left.at(-1)?.quick ?? 0)}</b>}</figcaption>
         <div>{Array.from({ length: lights }, (_, i) => lights - i).map((lamp) => <i key={lamp} data-act={ready ? actOf(lamp) + 1 : 0} />)}</div>
         <div className="hb-marks">{SIEGE.map((s) => <span key={s.lights} style={{ left: `${(100 * (lights - s.lights)) / lights}%` }}>{ODDS_SAY.mark(s.lights, s.harder)}</span>)}</div>
-        <ul>{ACTS.map((a, i) => <li key={a}><i data-act={i + 1} />{a}</li>)}<li><i data-act={0} />{ODDS_SAY.still}</li></ul>
+        <ul>{ACTS.map((a, i) => <li key={a}><i data-act={i + 1} />{a}</li>)}<li><i data-act={0} />{ODDS_SAY.still}</li><li>{ODDS_SAY.adds(SIEGE[0]?.harder ?? 1)}</li></ul>
       </figure>
       <p><Say text={ODDS_SAY.dark(numbers.dark, numbers.relights)} /></p>
       {ready && <ul>{acts.map((a, i) => (a !== null && a.extra > 0.02 ? <li key={ACTS[i]}>{ODDS_SAY.extra(a.extra, ACTS[i] ?? "")}</li> : null))}</ul>}

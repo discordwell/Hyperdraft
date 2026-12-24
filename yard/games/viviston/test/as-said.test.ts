@@ -145,3 +145,71 @@ describe("what a part calls a squeeze is one to the ship, as a hand's is", () =>
     expect([eats("post"), eats("greaser")]).toEqual([4, 2]);
   });
 });
+
+describe("two hands on one thing do the same whichever came first", () => {
+  /** What stands in front of the first bay is held by these two, and struck there so often in a turn. */
+  const struck = (hands: readonly string[], blows: readonly number[]): State =>
+    press(board({ hand: hands.map((x) => (x.includes(":") ? x : `${x}:9`)), foes: [{ hull: 200, acts: blows.map((n) => shot(0, n)) }], crates: 1, on: { a0: "c0", a1: "c0" }, blood: 900 }), "end");
+  const hull = (s: State): number => s.foes[0]?.hull ?? 0;
+  it("a Ram Plate gives the blow back as a throw, and a Rebuttal sends it back, both of them", () => {
+    for (const hands of [["frontDoor:3", "sundayBest:2"], ["sundayBest:2", "frontDoor:3"]]) {
+      const s = struck(hands, [5]);
+      expect([thing(s, "c0")?.n, hull(s), s.wounds[0]?.n]).toEqual([7, 200 - 5, 0]);
+      expect(hull(s) - hull(press(s, "throw:c0:f1"))).toBe(12);
+    }
+  });
+  it("beside a Callus the container grows by half of the blow all the same", () => {
+    for (const other of ["frontDoor", "sundayBest"]) for (const hands of [[other, "fatLip"], ["fatLip", other]]) expect(thing(struck(hands, [5]), "c0")?.n, hands.join()).toBe(7 + 3);
+  });
+  it("of two alike, one takes the first blow and the other the second", () => {
+    const two = struck(["frontDoor", "frontDoor"], [5, 4, 3]);
+    expect([thing(two, "c0")?.n, hull(two) - hull(press(two, "throw:c0:f1"))]).toEqual([7 - 3, 7 - 3 + 5 + 4]);
+    for (const hands of [["sundayBest", "sundayBest+own"], ["sundayBest+own", "sundayBest"]]) expect(200 - hull(struck(hands, [5, 4, 3])), hands.join()).toBe(5 + 4);
+  });
+  const STOPS = ["frontDoor", "sundayBest", "fatLip", "dogLead"].flatMap((id) => [id, `${id}+own`, `${id}+metal`]);
+  it("whatever changes a blow, on a container and on a ship that stands there and strikes itself", () => {
+    for (const [i, one] of STOPS.entries()) for (const two of STOPS.slice(i + 1)) {
+      const both = [[one, two], [two, one]] as const;
+      const [a, b] = both.map((hands) => { const s = struck(hands, [3, 2, 1]); return [seen(s), hull(press(s, "throw:c0:f1"))]; });
+      expect(a, `${one}, ${two}`).toEqual(b);
+      const [p, q] = both.map((hands) => seen(press(board({ hand: hands.map((x) => `${x}:9`), foes: [{ hull: 100, pull: 1, acts: [shot(2, 6, { always: true })] }, { hull: 100, acts: [shot(2, 5), shot(2, 4)] }], on: { a0: "f1", a1: "f1" }, blood: 900 }), "put:f1:2", "end")));
+      expect(p, `${one}, ${two} on a ship`).toEqual(q);
+    }
+  });
+});
+
+describe("how hard a throw is does not hang on which hand came first", () => {
+  /** What a throw of the container both hold takes off the ship, and what the page says of it before. */
+  const throws = (hands: readonly string[], nights: number, blows: readonly number[] = []): readonly [number, readonly string[]] => {
+    let s = board({ hand: hands.map((x) => `${x}:9`), foes: [{ hull: 999, acts: blows.map((n) => shot(0, n)) }], crates: 1, on: { a0: "c0", a1: "c0" }, blood: 900 });
+    for (let i = 0; i < nights; i++) s = press(s, "end");
+    const says = s.arms.flatMap((a) => /^Thrown: (\d+) now/.exec(String(tell(K, s, a.id).now))?.[1] ?? []);
+    return [(s.foes[0]?.hull ?? 0) - (press(s, "throw:c0:f1").foes[0]?.hull ?? 0), says];
+  };
+  it.each([
+    ["Linked Shoulder, after a turn", "heaveHo", 1, [], 30],
+    ["Linked Shoulder, after three", "heaveHo", 3, [], 72],
+    ["Ram Plate that has stopped three blows of 5", "frontDoor", 3, [5], 71],
+  ] as const)("a Slow Fuse multiplies the container alone, and what is added comes after it: %s", (_, other, nights, blows, n) => {
+    for (const hands of [["stillTicking", other], [other, "stillTicking"]]) expect(throws(hands, nights, blows)).toEqual([n, [`${n}`]]);
+  });
+  it("a Casting Rod's throw lands as hard as that, with whatever else is thrown that turn on top", () => {
+    const s = press(board({ hand: ["bigLoudOne:9", "stillTicking:9", "frontDoor:9", "sling:9"], foes: [{ hull: 999, acts: [shot(0, 5)] }], crates: 2, on: { a0: "c0", a1: "c0", a2: "c0" }, blood: 900 }), "end");
+    expect(tell(K, s, "a1").now).toContain("Thrown: 19 now");
+    const thrown = press(s, "throw:c0:f1"), lands = (t: State): number => (t.foes[0]?.hull ?? 0) - (press(t, "end").foes[0]?.hull ?? 0);
+    expect(lands(thrown)).toBe(7 * 2 + 5);
+    expect(lands(press(thrown, "grab:a3:c1", "throw:c1:f1"))).toBe(7 * 2 + 5 + 7);
+  });
+  it("whatever weighs in, two at a time", () => {
+    const WEIGH = ["stillTicking", "stillTicking+own", "heaveHo", "heaveHo+own", "frontDoor", "frontDoor+metal", "goodRiddance+metal", "giveAHand", "takeThis", "palm"];
+    for (const [i, one] of WEIGH.entries()) for (const two of WEIGH.slice(i + 1)) expect(throws([one, two], 2, [2])[0], `${one}, ${two}`).toBe(throws([two, one], 2, [2])[0]);
+  });
+  it("a hand that is not on the container gives what it gives to every throw in the same order", () => {
+    // Its own container is struck for 3, and theirs for 2, which the Ram Plate stops.
+    const thrown = (far: readonly string[]): number => {
+      const s = board({ hand: ["heaveHo:9", "palm:9", ...far.map((x) => `${x}:9`)], foes: [{ hull: 999, acts: [shot(1, 3), shot(3, 2)] }], crates: 2, blood: 900 });
+      return 999 - (press(s, "grab:a0:c0", "grab:a1:c0", "grab:a2:c1", "grab:a3:c1", "end", "throw:c0:f1").foes[0]?.hull ?? 0);
+    };
+    for (const far of [["stillTicking+own", "frontDoor+metal"], ["frontDoor+metal", "stillTicking+own"]]) expect(thrown(far)).toBe((7 - 3) * 2 + 16 + 2);
+  });
+});
