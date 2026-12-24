@@ -42,11 +42,11 @@ export function underIt(words: Pick<GameWords, "starts">, d: Difficulty): string
   return d === "hard" ? own : own === null ? REGULAR_UNDO : `${own} ${REGULAR_UNDO}`;
 }
 
-/** The Tutorial, wherever it is opened from: it lies over what stands, and gives that back. That a run waits is said only where there is one (a stranger's first look, 2026-12-24: it stood on the button that is lit for a newcomer). */
-export function tutorialTip(store: Pick<Store<GameShape>, "givesUp">): { readonly title: string; readonly line: string } {
-  const line = "How the game is played, by playing it.";
-  return { title: START_WORD.tutorial, line: store.givesUp() === null ? line : `${line} A run you are in waits where it is.` };
-}
+/** The Tutorial, wherever it is opened from: it lies over what stands, and gives that back. */
+export const TUTORIAL_TIP = { title: START_WORD.tutorial, line: "How the game is played, by playing it. A run you are in waits where it is." } as const;
+const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+/** Its words on this page. That a run waits is said only where there is one (a stranger's first look, 2026-12-24: it stood on the button that is lit for a newcomer). */
+export const tutorialTip = (store: Pick<Store<GameShape>, "givesUp">): { readonly title: string; readonly line: string } => (store.givesUp() === null ? TUTORIAL_ALONE : TUTORIAL_TIP);
 
 /** A press sooner than this after the one before it answers nothing: a double click never throws a run away. */
 export const SURE_MS = 500;
