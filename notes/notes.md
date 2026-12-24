@@ -451,3 +451,5 @@
 - 12:20 Two lanes began: played (two whole runs on Hard with the twelve cards, changes nothing) and small (six small points of the fight's page).
 - 12:24 Landed on yard-trunk bb1c77ec69 (fast-forward), yardkit told.
 - 12:28 link 80 named: 80e72c2c43 (Says Who?). All twelve cards of ADDENDUM-269 are up.
+- 12:48 ADDENDUM-277 read: trunk 20 commits joined (7a4bbca0df); I look at FULL SCREEN, the offered cards beside the open map, and the plan's inks on our build. Nothing to answer: the second ? is fine as it is.
+- 12:57 The cards on offer beside the open map: the shell's plain dark band is out in Pelagic; they lie in the map's own open water at the right (client/map-over.tsx Offers, 9ac7875b91), where no stop ever stands. Reason: Pelagic keeps its own pieces, no strip shared by every game.
