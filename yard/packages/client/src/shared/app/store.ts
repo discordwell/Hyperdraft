@@ -29,7 +29,7 @@ import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timelin
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
-import { castFigure, wearing } from "../assets/resolve.ts";
+import { newcomer } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -47,7 +47,7 @@ import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
-export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
+export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
@@ -60,11 +60,11 @@ export type EndGuard = "kills" | "ask";
 /**
  * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
  * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
- * in (resolve.ts `castFigure`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
+ * in (resolve.ts `newcomer`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
  * the beaten among them (stage/coats.ts). `floor`: how many lots of them had come into an emptied room before his
- * (layout/encounter.ts `enemyCentres`).
+ * (layout/encounter.ts `enemyCentres`). `comes`: the replay that brings him in has not shown it yet.
  */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number };
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number; readonly comes?: true };
 
 
 /** A card's reference is its held explanation (shared/ui/TipLayer.tsx), which every card face opens. */
@@ -238,8 +238,8 @@ export type Snapshot = {
    * build, else the saved run's, else the game's default. Null for a game with no variants.
    */
   readonly variant: TuningName | null;
-  /** The run he has asked for, while the page finds out whether a newer build stands there to begin it on (newest.ts), or null. */
-  readonly coming: Difficulty | null;
+  /** The run he has asked for, while the page finds out whether a newer build stands there to begin it on (newest.ts), by its difficulty, or by whoever tells it, or null. */
+  readonly coming: Difficulty | TuningName | null;
   /**
    * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
    * once, and on touch with no hover tag first), or null.
@@ -376,7 +376,7 @@ export class Store {
   private session: Session | null = null;
   private snap: Snapshot;
   private readonly listeners = new Set<() => void>();
-  private appScreen: "title" | "tellers" | "game" = "title";
+  private appScreen: "title" | "game" = "title";
   private presentedScreen: ScreenKind = "title";
   private before: Observation | null = null;
   /** The observation the presented screen draws from (§3.4): the step's first until a cut, then the newest. */
@@ -635,18 +635,11 @@ export class Store {
     if (fresh) this.known = new Map(this.enemies);
   }
 
-  /**
-   * What tells enemy `uid`, new here, from those before him in this fight: a figure none of them has, while his kind has one
-   * left, else the coat of the next to wear it. Regression (2026-12-24): of the beaten nothing was counted,
-   * and the next man was the same man.
-   */
+  /** What tells enemy `uid`, new here, from those before him in this fight. */
   private seen(uid: number, enemy: string, cast: string | null, standing: Iterable<number>): Pick<KnownEnemy, "figure" | "coat" | "floor"> {
     const before = [...this.enemies].flatMap(([u, k]) => (u === uid ? [] : [k]));
-    const figures = (them: readonly KnownEnemy[]): readonly string[] => them.flatMap((k) => k.figure ?? []);
-    const there = new Set(standing);
-    // One with a name of his own who comes back is the same man.
-    const figure = castFigure(enemy, cast, figures(before)) ?? (cast === null ? null : castFigure(enemy, cast, figures([...this.enemies].flatMap(([u, k]) => (u !== uid && there.has(u) ? [k] : [])))));
-    return { figure, coat: wearing(before, figure ?? enemy), floor: Math.max(0, ...before.map((k) => k.floor)) };
+    const there = [...standing].flatMap((u) => (u === uid ? [] : (this.enemies.get(u) ?? [])));
+    return { ...newcomer(enemy, cast, before, there), floor: Math.max(0, ...before.map((k) => k.floor)) };
   }
 
   /**
@@ -674,13 +667,22 @@ export class Store {
           been = true;
           const name = this.game.content.enemies[x.def]?.name ?? x.def;
           const known = this.enemies.get(x.enemy) ?? { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, ...this.seen(x.enemy, x.def, x.cast, standing) };
-          this.enemies.set(x.enemy, { ...known, floor });
+          this.enemies.set(x.enemy, { ...known, floor, comes: true });
           fresh = true;
         }
       }
     };
     walk(events);
     if (fresh) this.known = new Map(this.enemies);
+  }
+
+  /** The replay has shown enemy `uid` come in. */
+  private hasCome(uid: number): void {
+    const k = this.enemies.get(uid);
+    if (k?.comes === undefined) return;
+    const { comes: _, ...now } = k;
+    this.enemies.set(uid, now);
+    this.known = new Map(this.enemies);
   }
 
   nameOf(key: string): string {
@@ -750,6 +752,8 @@ export class Store {
       if (session.mode === "run") this.prologue = { phase: "freeze" };
       else this.nameTheCase();
     }
+    // June Lacey's opens on the pages his deck is picked from: there is no case yet to stand frozen.
+    else if (beats && session.mode === "run") this.prologue = { phase: "black" };
     this.emit();
   }
 
@@ -786,10 +790,11 @@ export class Store {
 
   /**
    * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
-   * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
-   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. The last
-   * panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his way
-   * again. Settings' replay marks nothing.
+   * it carries Augie's line, the hook): the freeze to black, and while the profile has not seen this intro
+   * (`INTRO_VERSION`) the panels first, which come in over the same black: his line gives away what the last of them turns
+   * on (somebody's first evening, 2026-12-24). Esc (`toCard`) on the freeze or a panel goes to his line, and on that to the fight. The
+   * last panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his
+   * way again. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -798,14 +803,14 @@ export class Store {
     const replay = p.replay === true;
     const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
     const more = replay ? { replay: true as const } : {};
+    const black: Prologue = { phase: "black", ...more };
     let next: Prologue | null;
-    if (p.phase === "freeze") next = { phase: "black" };
-    else if (toCard || p.phase === "act") next = null;
-    // A profile that has seen the intro still gets Act 1's card after black (VOICE.md, the act card; BUILD-WORDS W3: Act 1
-    // goes from the act card to its cold open): the words build's lookers (2026-12-09) found a second run with no card.
-    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : replay ? null : { phase: "act" };
-    // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
+    if (p.phase === "freeze") next = panels > 0 && !toCard ? { phase: "panel", panel: 0 } : black;
+    else if (p.phase === "panel") next = !toCard && p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : black;
+    // Act 1's card stands between his line and its cold open in every run (VOICE.md, the act card; BUILD-WORDS W3; the words
+    // build's lookers, 2026-12-09, found a second run with no card). A replay ends on the line, and so does the opening of a
+    // run that begins in no case of Act 1.
+    else next = p.phase === "act" || toCard || replay || this.session?.obs().screen.view !== "encounter" ? null : { phase: "act" };
     if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
     if (next === null && !replay) this.goesIn();
@@ -848,12 +853,12 @@ export class Store {
     this.emit();
   }
 
-  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
+  /** Settings' PROLOGUE (office-and-city.md §1.2): the four panels and Augie's line again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
   replayPrologue(): void {
     if (this.session === null) return;
     this.session.markScenes(null);
     this.drawer = null;
-    this.prologue = { phase: "black", replay: true };
+    this.prologue = { phase: "panel", panel: 0, replay: true };
     this.emit();
   }
 
@@ -1101,7 +1106,7 @@ export class Store {
 
   /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
   private takeBack: (() => void) | null = null;
-  private coming: Difficulty | null = null;
+  private coming: Snapshot["coming"] = null;
 
   private noneComing(): void {
     this.takeBack?.();
@@ -1113,7 +1118,7 @@ export class Store {
     if (this.started !== null) return this.openStart(this.started);
     this.noneComing();
     if (this.deps.newest === undefined) return this.beginAsked(run);
-    this.coming = run.difficulty;
+    this.coming = dealNamed(this.deps.game, run.variant)?.tuning ?? run.difficulty;
     this.emit();
     this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
   }
@@ -1170,9 +1175,9 @@ export class Store {
     this.askFor({ difficulty, variant: this.pageVariant ?? defaultTuning(this.deps.game), again: true });
   }
 
-  /** The next witness is called: a run on Hard as they tell it. */
+  /** A witness is called: a run on Hard as they tell it, from the title with the opening every run from there has. */
   callWitness(tuning: TuningName): void {
-    this.askFor({ difficulty: "hard", variant: tuning, again: true });
+    this.askFor({ difficulty: "hard", variant: tuning, again: this.appScreen !== "title" });
   }
 
   /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */
@@ -1213,6 +1218,16 @@ export class Store {
   givesUp(): { readonly difficulty: Difficulty; readonly ends: number } | null {
     const run = this.leaving();
     return run === null ? null : { difficulty: run.difficulty, ends: this.pastNow.streaks[run.difficulty].now };
+  }
+
+  /** He gives up the run he is in, with no other to take its place: it counts as one left for another does (`newRun`), and he is at the title. */
+  giveUp(): void {
+    const s = this.session;
+    if (s === null || s.mode !== "run") return;
+    const gone = this.leaving();
+    if (gone !== null) this.remember(false, gone, true);
+    s.giveUp();
+    this.toTitle();
   }
 
   /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
@@ -1283,13 +1298,6 @@ export class Store {
     this.session = null;
     this.shownObs = null;
     this.clearUi();
-    this.emit();
-  }
-
-  /** The first page of a run on Hard that more than one can tell (run/Tellers.tsx). */
-  openTellers(): void {
-    this.noneComing();
-    this.appScreen = "tellers";
     this.emit();
   }
 
@@ -1464,6 +1472,7 @@ export class Store {
         // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
         this.cutscene = endingScene(obs);
       }
+      if (e.e === "arrived") this.hasCome(e.enemy);
       if (e.e === "encounterStarted") {
         this.presentedScreen = "encounter";
         this.still = null;

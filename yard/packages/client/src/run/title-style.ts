@@ -18,15 +18,12 @@ export const TITLE_CSS = `/* The title at a desk (TitlePage.tsx): its words on t
    on this page against 1728 by 934. Every row begins under the name, its letters a little inside it. */
 ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
-.front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(${asText(15)}, calc(${asText(18)} * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
 .front-records { margin: 0; font-size: var(--fs-sm); }
 /* Under the small row, in the strip the menu leaves at the page's foot: with it or without, every button stands where it stood. */
 .front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(${asText(13)}, calc(${asText(16)} * var(--k))) !important; line-height: 1.25; }
 [data-form="phone"] .front-records { min-height: ${TITLE_PHONE.row}px; line-height: 1.3; }
-.front-menu > .tellers-ask { font-size: max(${asText(15)}, calc(${asText(17)} * var(--k))); }
-.front-menu > .folder { padding-block: calc(4px * var(--k)) calc(12px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
 /* Each of the choices is a whole row as wide as the lit one, dark where it is not lit, and a yellow bar slides over it under
    the pointer; the small row under them is bare letters (the lead's look at the desk, 2026-12-24: as bare words of WIKI's
@@ -46,7 +43,7 @@ button.front-choice, a.front-choice {
 .front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
 .front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
 /* One yellow bar at a time: while the pointer or the keys are on another, the lit one waits in the dark. */
-.front-menu:has(> .front-choice:not([data-first], [data-small], [data-asks]):is(:hover, :focus-visible)) > .front-choice[data-first] { background: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); color: var(--paper); }
+.front-menu:has(> .front-choice:not([data-first], [data-small], [data-asks]):is(:hover, :focus-visible), .front-called > .front-choice:not([data-asks]):is(:hover, :focus-visible)) > .front-choice[data-first] { background: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); color: var(--paper); }
 .front .front-choice:hover { outline: none; }
 /* REGULAR or HARD turned into the question: a slip of paper slides in over it, in the same place and no larger. */
 .front-choice::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); transform: translateX(-101%); }
@@ -58,18 +55,34 @@ button.front-choice, a.front-choice {
 .front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 [data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
 [data-form="phone"] .front-asks > span { font-size: ${asText(12.5)}; }
-.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
-.front .title-run { font-size: 0.72em; }
+/* Which run it is, in two short lines beside CONTINUE. */
+.title-run { display: grid; gap: calc(5px * var(--k, 1)); font-size: 0.56em; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+.title-run > span { display: flex; align-items: center; gap: calc(12px * var(--k, 1)); }
+[data-form="phone"] .title-run { gap: 3px; font-size: ${asText(15)}; }
 .title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
-/* What he leaves goes off at the left and what he came to comes in from there, a row after a row. */
-.front-side[data-goes] > * { animation: front-goes calc(100ms * var(--pace)) var(--ease-in) both; }
-.front-side[data-comes] > .front-menu > * { animation: front-comes calc(160ms * var(--pace)) var(--ease-out) both; }
-${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :nth-child(${i + 1}) { animation-delay: calc(${i * 40}ms * var(--pace)); }`).join("\n")}
-@keyframes front-goes { to { translate: calc(-640px * var(--k)) 0; } }
-@keyframes front-comes { from { translate: calc(-640px * var(--k)) 0; } }
+/* Whoever may tell a run on Hard, one row together (TitlePage.tsx): their faces and names; more of them, their faces alone.
+   Whoever asks has the row to himself. */
+.front-called { display: flex; gap: calc(9px * var(--k, 1)); width: calc(${ROW.wide}px * var(--k, 1)); }
+.front-called > .front-choice { flex: 1 1 0; width: auto; padding: 0; gap: calc(9px * var(--k)); font-size: calc(23px * var(--k)); line-height: 1; white-space: normal; }
+.front-called:has(> [data-asks]) > :not([data-asks]) { display: none; }
+.front-called > .front-choice[data-asks] { padding: 0 calc(20px * var(--k)); white-space: nowrap; }
+.front-face { position: relative; flex: none; display: block; width: calc(var(--row, ${ROW.high}px) * var(--k, 1)); aspect-ratio: 1; background: var(--ink); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); }
+.front-called[data-faces] > button { justify-content: center; }
+.front-called[data-faces] .front-face { flex: 0 1 auto; box-shadow: none; }
+/* With a run to go on with above them, every row is a little lower, so that the first still stands under the name. */
+.front-menu[data-tight] { --row: 54px; }
+.front-menu[data-tight] .front-choice:not([data-small]) { min-height: calc(var(--row) * var(--k)); }
+.front-menu[data-tight] > .front-choice[data-control="continue"] { min-height: calc(64px * var(--k)); font-size: calc(44px * var(--k)); }
+.front-pair { display: flex; gap: 8px; }
+.front-pair > button { flex: 1 1 0 !important; min-width: 0; }
+.front-pair:has(> [data-asks]) > :not([data-asks]) { display: none !important; }
+[data-form="phone"] .front-called { width: auto; gap: 8px; }
+[data-form="phone"] .front-called > button { flex: 1 1 0; min-width: 0; padding: 0; gap: 8px; display: flex; align-items: center; min-height: ${TITLE_PHONE.row}px; font-size: 17px; line-height: 1; text-align: left; overflow: hidden; }
+[data-form="phone"] .front-called > button[data-asks] { padding: 0 16px; }
+[data-form="phone"] .front-called .front-face { width: ${TITLE_PHONE.row - 4}px; }
 
 /* Title rain (SPEC §7.9). */
-.run-screen [data-coming]:not(img) { animation: yard-coming 700ms ease-in-out infinite alternate; }
+.run-screen [data-coming]:not(img, [data-press-fills]) { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }`;
 
 /** Puts the run screens' stylesheet into the page, or its longer text in the place of the title's. A no-op in Node, where tests render to markup. */
