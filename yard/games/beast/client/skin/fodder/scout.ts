@@ -189,9 +189,11 @@ export const scout: Build = kit => {
   kit.turn(0);
   const which = kit.who % 2, all = new Sewn(kit, `scout ${which}`), { body } = all;
   // Seen from a little above, so whatever is further off is higher.
-  room(kit.body, [-48, 0, -10], [58, 58, 10]);
+  room(kit.body, [-48, -5.4, -10], [58, 58, 10]);
   const { at, wheels, turret, sprung } = car(all);
   const men = [soldier(kit, all, { glasses: true }), soldier(kit, all, { rifle: false, radio: true }), soldier(kit, all, {}), soldier(kit, all, {})];
+  // The one who gives the word looks into the lens.
+  kit.face(men[1]!.him.head, 0);
   let gunner: Who | null = null, mouth: Piece | null = null, whip: Piece[] = [];
   if (which === 0) {
     // The great gun on a ring in the roof, a shield before it, and one of them behind it.
@@ -220,8 +222,9 @@ export const scout: Build = kit => {
 
   const dt = clock(), drives = new Spring(), jolt = new Spring(), turns = new Spring(-.12), ways = men.map(() => new Spring()), ups = men.map(() => new Spring());
   let rolled = 0, was = HOME.x, phase = 0, down = -99, behind = 0, seen: number | null = null, anew = false;
-  kit.move((time, attack, hit) => {
-    const d = dt(time), blow = max(0, attack), braced = max(kit.stands('braced', time), kit.stands('braced_2', time)), great = kit.stands('braced_3', time), ready = max(braced, great), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees), fright = min(1, max(0, kit.mood.eyes - 1) / .5), fight = min(1, blow * 1.3), panic = max(flees, out, fright * (1 - pens));
+  kit.move((at_, attack, hit) => {
+    // No two of them are at the same thing at the same moment.
+    const d = dt(at_), time = at_ === 0 ? 0 : at_ + 3.3 * which, blow = max(0, attack), braced = max(kit.stands('braced', time), kit.stands('braced_2', time)), great = kit.stands('braced_3', time), ready = max(braced, great), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees), fright = min(1, max(0, kit.mood.eyes - 1) / .5), fight = min(1, blow * 1.3), panic = max(flees, out, fright * (1 - pens));
     // The kit leans and tips a whole body: this one is a floor with things on it, and stays as it lies.
     body.quaternion.copy(kit.body.quaternion).invert().multiply(ABOVE);
     phase += d * 21;

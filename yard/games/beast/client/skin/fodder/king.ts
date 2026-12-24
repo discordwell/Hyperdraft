@@ -70,7 +70,7 @@ function dust(kit: Kit, many: number, salt: number): (time: number, much: number
     // One that is not to be seen lies under it, so that nothing measures the figure with it.
     p.visible = size > .06;
     p.scale.setScalar(p.visible ? size : .01);
-    p.position.set(p.visible ? at + 6 + 16 * u : 0, .8 + 5.5 * u * (.5 + off), 5 * side);
+    p.position.set(p.visible ? at + 6 + 9 * u : 0, .8 + 5.5 * u * (.5 + off), 5 * side);
   });
 }
 

@@ -132,9 +132,9 @@ function girder(on: Piece, color: number, from: Point, to: Point, wide: number, 
 // ---- the thing ----------------------------------------------------------------------------------------------------------
 
 /** Where its middle is over the floor, as high as his head, and how much room it is given over that. */
-const HANGS = 71, TOP = 100, EYE = 11.6, LONG = [15, 15] as const;
-/** The eye's black, all round it: wide, dented from above, and hanging down at both ends, as a cuttlefish's does. */
-const PUPIL = (a: number): readonly [number, number] => [.43 * cos(a), .185 * sin(a) * (1 - .55 * (sin(a) > 0 ? exp(-((cos(a) / .3) ** 2)) : 0)) - .12 * cos(a) ** 2 + .04];
+const HANGS = 70, TOP = 100, EYE = 11.6, LONG = [15, 15] as const;
+/** The eye's black, all round it: wide, and dented from above, as a squid's is that lives. */
+const PUPIL = (a: number): readonly [number, number] => [.33 * cos(a), .235 * sin(a) * (1 - .42 * (sin(a) > 0 ? exp(-((cos(a) / .34) ** 2)) : 0)) - .035 * cos(a) ** 2 + .01];
 
 export const scrap: Build = kit => {
   kit.turn(0);
@@ -199,6 +199,7 @@ export const scrap: Build = kit => {
   const socket = kit.joint(it, -7.6, -2.6, 7.4), ball = kit.joint(socket), pupil = kit.joint(ball), wet = coated(kit, 'wet', { map: irisOf() }), skin = coated(kit, 'wet', { map: lidOf(), both: true });
   const globe = gridOf(28, 40, (u, v) => { const a = -u * TURN, t = v * PI * .82; return V(sin(t) * cos(a), sin(t) * sin(a), cos(t) * (1 + .07 * exp(-((t / .55) ** 2)))).multiplyScalar(EYE); });
   put(ball, wet, globe, 0xffffff, [0, .10, 0]);
+  kit.face(ball, 0);
   const seen = gridOf(6, 48, (u, v) => { const [px, py] = PUPIL(u * TURN), x = px * (1 - v), y = py * (1 - v), t = Math.hypot(x, y) || 1e-5; return V(sin(t) * x / t, sin(t) * y / t, cos(t) * (1 + .07 * exp(-((t / .55) ** 2)))).multiplyScalar(EYE * 1.006); });
   put(pupil, coated(kit, 'wet', { both: true }), seen, 0x050407, [0, 0, 0]);
   // Two lids that slide over it, thick at their edge, and the wet skin all round.
@@ -241,8 +242,9 @@ export const scrap: Build = kit => {
   const from = V(), to = V(), mid = V(), way = V(), pole = V(), a3 = V(), b3 = V(), c3 = V(), basis = new THREE.Matrix4(), q = new THREE.Quaternion(), aim = V();
   const bone = (p: Piece, at: THREE.Vector3, along: THREE.Vector3): void => { b3.copy(along).negate(); c3.set(0, 0, 1).addScaledVector(b3, -b3.z).normalize(); a3.crossVectors(b3, c3); p.position.copy(at); p.quaternion.setFromRotationMatrix(basis.makeBasis(a3, b3, c3)); };
   let struck = -99, spin = 0;
-  kit.move((time, attack, hit) => {
-    const d = dt(time), blow = max(0, attack), cuts = kit.stands('braced', time), pinches = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees), ready = max(cuts, pinches), carries = kit.mood.own, fright = max(flees, out, min(1, max(0, kit.mood.eyes - 1) / .5));
+  kit.move((at_, attack, hit) => {
+    // No two of them are at the same thing at the same moment.
+    const d = dt(at_), time = at_ === 0 ? 0 : at_ + 2.9 * which, blow = max(0, attack), cuts = kit.stands('braced', time), pinches = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees), ready = max(cuts, pinches), carries = kit.mood.own, fright = max(flees, out, min(1, max(0, kit.mood.eyes - 1) / .5));
     if (hit > .5 && time !== 0) struck = time;
     if (time === 0) struck = -99;
     const since = time - struck, calm = (1 - ready) * (1 - blow) * (1 - pens) * (1 - sleeps) * (1 - fright);

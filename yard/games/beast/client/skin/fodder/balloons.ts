@@ -107,8 +107,9 @@ export const balloons: Build = kit => {
   const order = animal.map((b, k) => ({ k, x: b.first === true ? -99 : b.x })).sort((a, b) => a.x - b.x).map(({ k }) => k), place = order.reduce<number[]>((to, k, i) => { to[k] = i; return to; }, []);
   let burst: number | null = null, gone = false;
 
-  kit.move((time, attack, hit) => {
-    const d = dt(time), blow = max(0, attack), braced = kit.stands('braced', time), rubs = kit.stands('braced_2', time), great = kit.stands('braced_3', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees);
+  kit.move((at_, attack, hit) => {
+    // No two of them are at the same thing at the same moment.
+    const d = dt(at_), time = at_ === 0 ? 0 : at_ + 2.7 * (kit.who % 3), blow = max(0, attack), braced = kit.stands('braced', time), rubs = kit.stands('braced_2', time), great = kit.stands('braced_3', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees);
     const scared = min(1, max(hit * 1.25, .9 * min(1, max(0, kit.mood.eyes - 1) / .4) * (flees > 0 ? 0 : 1), out)), flat = max(braced * .55, rubs * .75, great) * (1 - blow);
     // The heap turns and breathes; it leans in the way it flies.
     const calm = (1 - pens) * (1 - sleeps) * (1 - flees) * (1 - blow), turn = calm * .2 * sin(time * .47), breath = 1 + .03 * calm * sin(time * 1.1);
