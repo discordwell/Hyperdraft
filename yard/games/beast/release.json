@@ -1,14 +1,14 @@
 {
- "commit": "82b23f5fa01632e8588ece7b510584e1dd8c0125",
+ "commit": "a593dbd98aa138214547c13e717a2c454d7cd2f7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T06:30:21Z",
+ "moved": "2026-12-24T06:44:05Z",
  "news": {
-  "said": "Letters of its own, a new boss",
-  "at": "2026-12-24T06:30:21Z"
+  "said": "SCP-939 stands there in full",
+  "at": "2026-12-24T06:44:05Z"
  }
 }

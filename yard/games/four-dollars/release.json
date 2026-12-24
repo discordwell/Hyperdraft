@@ -1,14 +1,14 @@
 {
- "commit": "fcfc5b6d73e67c6b55bf1ae7e9c4f4a1568de34e",
+ "commit": "a3d69da74d540bf660496552dc11ef4b7d92f687",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T06:14:25Z",
+ "moved": "2026-12-24T06:55:12Z",
  "news": {
-  "said": "Regular, Hard, Tutorial",
-  "at": "2026-12-24T06:14:25Z"
+  "said": "The Other Mr. Sloane fights back",
+  "at": "2026-12-24T06:55:12Z"
  }
 }
