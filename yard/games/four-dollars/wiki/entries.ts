@@ -43,6 +43,7 @@ const HOW: OwnEntries["how"] = {
 
 /** A word said to somebody who knows none of the others. Those whose own line in terms.ts does that already stand there alone. */
 const PLAIN: OwnEntries["plain"] = {
+  hard: "From Act 2 on everybody has more health and hits harder. Elites and bosses have more from the start, others come in a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
