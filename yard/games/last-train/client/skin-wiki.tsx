@@ -5,10 +5,11 @@
 // The colours are the first of two designs, which the owner has seen (2026-12-24): "yeah, solid". The deep plums are the
 // book's own, darker than anything a fight draws: the page behind it is dimmed to them.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
+import type { PicLook } from "../../../packages/shell/src/wiki/frame/draw.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
-import { FLAT_BOX, figureSheet, figureUrl, hasOwnCar } from "./art.tsx";
+import { FLAT_BOX, art, figureSheet, figureUrl, hasOwnCar } from "./art.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { ART } from "./shape.tsx";
 import { INK, PAINT, RARITY } from "./skin.tsx";
@@ -32,6 +33,31 @@ const CSS = `
 .wk .lt-flat { opacity: .8; }
 .wk .lt-eyes { display: block; width: 300px; max-width: 100%; height: auto; fill: ${INK.steel}55; color: ${INK.plumDeep}; }
 [data-form="phone"].wk-root .lt-eyes { width: 200px; }
+
+/* The shelf keeps one small, side-on rail in every tab. Cars use their painted rail, while the tall fittings and foes sit
+   on the same little track so the column reads as one train when the labels are skimmed. */
+.wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.wk .lt-shelf-pic > img { position: absolute; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.wk .lt-shelf-car > img { inset: 0; width: 100%; height: 100%; }
+.wk .lt-shelf-tall::before { content: ""; position: absolute; z-index: 0; left: 8%; right: 8%; bottom: 7px; height: 12px; border: 2px solid var(--w-line); border-radius: 2px; background: var(--w-raise); }
+.wk .lt-shelf-tall > img { z-index: 1; left: 0; bottom: 8px; width: 100%; height: calc(100% - 8px); }
+.wk .lt-shelf-track { position: absolute; left: 5%; right: 5%; bottom: 5px; height: 2px; border-radius: 2px; background: var(--w-line); box-shadow: 0 3px 0 var(--w-raise); }
+.wk .lt-shelf-track, .wk .lt-shelf-wheel { z-index: 2; }
+.wk .lt-shelf-wheel { position: absolute; bottom: 0; width: 10px; aspect-ratio: 1; border: 2px solid var(--w-ink); border-radius: 50%; background: var(--w-raise); box-shadow: inset 0 0 0 2px var(--w-line); }
+.wk .lt-shelf-wheel-a { left: 17%; }
+.wk .lt-shelf-wheel-b { right: 17%; }
+.wk .lt-shelf-car .lt-shelf-track, .wk .lt-shelf-car .lt-shelf-wheel { display: none; }
+.wk .lt-shelf-fitting > img { filter: drop-shadow(0 1px 0 var(--w-line)); }
+.wk .lt-shelf-small .lt-shelf-wheel { width: 6px; border-width: 1px; box-shadow: inset 0 0 0 1px var(--w-line); }
+.wk .lt-shelf-small .lt-shelf-track { bottom: 3px; height: 1px; box-shadow: 0 2px 0 var(--w-raise); }
+.wk .lt-shelf-small.lt-shelf-tall::before { bottom: 5px; height: 8px; border-width: 1px; }
+.wk .lt-shelf-small.lt-shelf-tall > img { bottom: 5px; height: calc(100% - 5px); }
+@media (max-width: 520px) {
+  .wk .lt-shelf-wheel { width: 6px; border-width: 1px; box-shadow: inset 0 0 0 1px var(--w-line); }
+  .wk .lt-shelf-track { bottom: 3px; height: 1px; box-shadow: 0 2px 0 var(--w-raise); }
+  .wk .lt-shelf-tall::before { bottom: 5px; height: 8px; border-width: 1px; }
+  .wk .lt-shelf-tall > img { bottom: 5px; height: calc(100% - 5px); }
+}
 `;
 
 // ---- what a foe looks at -----------------------------------------------------------------------------------------------
@@ -96,6 +122,48 @@ function Vehicle(props: { readonly of: string; readonly w: number; readonly clas
   );
 }
 
+/** A loaded side-on car for the shelf. The two square subjects use the same short rail as the painted cars. */
+function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
+  const id = props.pic.startsWith("section/") ? props.pic.slice("section/".length) : null;
+  if (id === null) return props.otherwise;
+
+  const car = (key: string): { readonly url: string; readonly kind: "car" } | null => {
+    const url = figureUrl(key, "idle");
+    return url === null ? null : { url, kind: "car" };
+  };
+  const tall = (key: string): { readonly url: string; readonly kind: "tall" } | null => {
+    const url = key.startsWith("relic/") ? art.picture(key) : figureUrl(key, "idle");
+    return url === null ? null : { url, kind: "tall" };
+  };
+  const choice = ({
+    how: car(ART.engine),
+    cards: car(ART.car("cowhand")),
+    foes: tall(ART.foe("yard_bull")),
+    relics: tall("relic/nose_ring"),
+    events: car(ART.car("mail_car")),
+    words: car(ART.car("semaphore")),
+    hints: car(ART.car("coal_shovel")),
+    plan: car(ART.caboose),
+  } as const)[id as keyof typeof ART_SHELF] ?? null;
+  if (choice === null) return props.otherwise;
+
+  const isCar = choice.kind === "car";
+  return (
+    <span className={`lt-shelf-pic lt-shelf-${choice.kind}${props.w < 40 ? " lt-shelf-small" : ""}`} data-shelf-section={id}>
+      <Picture url={choice.url} style={{ position: "absolute", display: "block", maxWidth: "none", ...(isCar ? { inset: 0 } : { left: 0, bottom: "8px" }), width: "100%", height: isCar ? "100%" : "calc(100% - 8px)", objectFit: "contain", objectPosition: "50% 100%" }} />
+      {!isCar && (
+        <>
+          <span className="lt-shelf-track" aria-hidden="true" />
+          <span className="lt-shelf-wheel lt-shelf-wheel-a" aria-hidden="true" />
+          <span className="lt-shelf-wheel lt-shelf-wheel-b" aria-hidden="true" />
+        </>
+      )}
+    </span>
+  );
+}
+
+const ART_SHELF = { how: true, cards: true, foes: true, relics: true, events: true, words: true, hints: true, plan: true } as const;
+
 /** The card as its carriage, between two flatcars that are still free. A card with no carriage of its own (junk) shows none. */
 export function Placed(props: { readonly card: string }) {
   if (!hasOwnCar(props.card)) return null;
@@ -115,4 +183,4 @@ export function Placed(props: { readonly card: string }) {
 /** What stands large at both ends of every train, and the levers, which say their own names. */
 const BARE = ["t:locomotive", "t:caboose", "t:end-of-turn", "t:highball", "t:wide-open"];
 
-export const DRESS: WikiFrame = { css: CSS, Eyes, Placed, bare: BARE };
+export const DRESS: WikiFrame = { css: CSS, Eyes, Placed, Pic: ShelfPicture, bare: BARE };
