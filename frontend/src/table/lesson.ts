@@ -93,6 +93,7 @@ export interface Now {
   moves: readonly Move[];
 }
 
+const ENDS_TURN = /^end/;
 /** Where the lesson stands. `steps`: all that has been shown; `moves`: what you can do now. */
 export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly Move[], endMove: (moves: Move[]) => Move | undefined = endMoveOf): Now {
   const shown = standing(steps);
@@ -111,7 +112,8 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
   const { board } = shown[shown.length - 1], open = moves.filter(can);
   const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board))
     .map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
-  const end = open.length && !told ? endMove([...moves]) : undefined;
+  const last = open.length && !told ? endMove([...moves]) : undefined;
+  const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
   return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : step.say), moves: told?.moves ?? (end ? [end] : []) };
 }
 
