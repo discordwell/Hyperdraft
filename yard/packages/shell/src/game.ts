@@ -1425,7 +1425,7 @@ export type Skin = {
   readonly tips?: {
     /** `false`: none says how the mouse holds it. */
     readonly sayHold?: false;
-    /** `"beside"`: a card's word is explained beside the whole card, on the side towards the page's middle (`placeOff`), where it otherwise keeps clear of the word's own sentence alone. */
+    /** `"beside"`: a card's word or number is explained beside the whole card, on the side towards the page's middle (`placeOff`), where it otherwise keeps clear of the word's sentence or the number alone. */
     readonly cardWord?: "beside";
   };
   /**
