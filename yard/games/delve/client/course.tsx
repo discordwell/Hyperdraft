@@ -154,15 +154,15 @@ function Block(props: {
   // wall behind a Cairn said it gains 8 where the Work mends it 12).
   // A thing built on a block is no card a right-click opens: its words say nothing of a peek.
   const does = standing === undefined || s === null ? null : standsDo(standing, s, props.o.inner, props.firesAt);
-  const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, props.diggers);
+  // The seam's ore on the face: a chip with its words. On a phone the block's list holds them, so the block itself says only where it is (as asked, 2026-12-23: said once).
+  const phone = isPhone(l), seamHere = (b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
+  const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, phone && seamHere !== null ? "" : props.diggers);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : rest;
-  // The seam's ore on the face, and what stands here: each a chip with its words.
-  const seamHere = (b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
+  // What stands here, each number of it a chip with its words.
   const built = s === null ? null : builtSaid(s, props.wallAfter, props.won, pastWalls(props.o));
   // On a phone the block is a column from its marks to its foot: a tap there lists every chip on it and every mark over
   // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
-  const phone = isPhone(l);
   const sand = b.sand === undefined || props.covered ? null : b.sand;
   const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
   // Its page in the wiki: the card that stands on it, else the block's.
@@ -295,7 +295,7 @@ export function seamSaid(course: CourseView, cover: { readonly name: string; rea
   if (unfired) return { title, line: UNFIRED_FACE, dashed: true };
   // A digging card laid here at a tier too soft for the seam hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1).
   if (soft !== null) return { title, line: softWords(soft), dashed: true };
-  return { title, line: `${faceWords(floor, diggers)} Ore is yours when the fight is won.`, dashed: false };
+  return { title, line: `${diggers === "" ? "" : `${diggers} laid here digs it instead of hitting${fromLevel(floor)}. `}What you dig is yours when you win.`, dashed: false };
 }
 
 /** A chip whose name Names prints under it, on a plate of the tooltip's inks, read on any ground under it. */
@@ -310,8 +310,9 @@ export function faceWords(floor: number | null, diggers: string = STARTER_DIGGER
   // A4 r2 fixer (2026-12-19; LN443, LN446): the cards named are the starter's that dig under the keepsakes held
   // (`faceDiggers`): under Keld's Stamp a Pick digs no more, and the face said it did.
   if (diggers === "") return "The last block, where the ore is.";
-  return `The last block, where the ore is. ${diggers} laid here digs ore instead of hitting${floor === null ? "" : `, if it activates at ${levelName(floor)} or higher`}.`;
+  return `The last block, where the ore is. ${diggers} laid here digs ore instead of hitting${fromLevel(floor)}.`;
 }
+const fromLevel = (floor: number | null): string => (floor === null ? "" : `, if it activates at ${levelName(floor)} or higher`);
 
 /** Why a digging card on the face hits instead: it fires at a tier too soft for the seam's metal. */
 export const softWords = (s: Pick<Soft, "name" | "tier" | "metal" | "hitsNone">): string => `${s.name} activates at ${levelName(s.tier)}, too low to dig ${tierName(s.metal)} ore, so it ${s.hitsNone === true ? "digs nothing" : "hits instead"}.`;
