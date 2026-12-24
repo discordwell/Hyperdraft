@@ -637,13 +637,14 @@ The Savings Bank, Lantern Row · plate `case/the_hill_account`
 
 *He keeps the clerk in front of him for as long as he's calm.*
 
-- **Says:** "Your hits on him land on Agnes. Shake him, and they land on him."
-- **Who:** Lonnie Pike, 146. Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A hit on everybody hits Agnes twice, once for him.
-- **Asks:** together *Her way out*, key or boot 5 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three.
+- **Says:** "Your hit on him lands on Agnes, and shakes him. While he's Shaken, your hits land on him."
+- **Who:** Lonnie Pike, 132 (172 on Hard by day 2, 344 from day 9). Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A card of three blows puts one on her and two on him. A card that hits everybody hits her twice, once for him, and then he is Shaken. What a relic does by itself is no hit he can hide from: she takes hers and he takes his.
+- **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three. Hard asks 5 and 5.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
 - **Breaks:** hitting everybody at once.
-- **Best:** a Sweet Talk before the hits, every turn. **Wrong:** Dragnet, for the driver.
-- **Cost** 8 (15 was the plan) · **Needs** answer
+- **Best:** a card that shakes him, or your smallest hit, before the rest. **Wrong:** the big card first, which is the big card on her. Dragnet, for the driver.
+- **Cost** 16 · Built (`EnemyDef.behind`; rule `in_front`, for its sign)
+- **Built** 2026-12-22, `flinch` 2026-12-24. Until then no hit reached him before he was Shaken or she was out, two or three turns with one spend a turn, and a hand of hits had no use on turn 1. The counts are in `level.md`.
 
 #### 33. Yes or No, Mr. Sloane
 The coroner's inquest, County Building · plate `case/night_court`
