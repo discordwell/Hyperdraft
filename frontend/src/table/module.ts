@@ -8,6 +8,16 @@ import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
 
+export interface DoorTopProps {
+  /** The strength played last. */
+  level: Level;
+  /** One was begun at this strength: it is remembered. */
+  onLevel: (level: Level) => void;
+  isNew: boolean;
+  /** Its button stands with the strengths up there (Ways.tsx). */
+  onLearn: () => void;
+}
+
 export type CardOf<B extends Board> = B['cards'][string];
 
 /** How large a card is being drawn. `unit` is a card in play; `large` is the one held up to be read. */
@@ -131,7 +141,7 @@ export interface GameModule<B extends Board = Board> {
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
-  DoorTop?: ComponentType<{ level: Level; onLevel: (level: Level) => void }>;
+  DoorTop?: ComponentType<DoorTopProps>;
   /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
@@ -201,8 +211,6 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** Its first words stand on its own table (`introSeen` says to whom, `markIntro` when they are read): the two pages open from the strip alone. */
-  greets?: boolean;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
@@ -220,6 +228,9 @@ export interface GameModule<B extends Board = Board> {
   /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
    * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
+  /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
+   * Undo takes it back. Default: it is asked for, as with several. */
+  sole?: (move: Move, board: B) => boolean;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second

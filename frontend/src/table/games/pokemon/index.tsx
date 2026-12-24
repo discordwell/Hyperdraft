@@ -357,7 +357,6 @@ export default defineGame<PokemonBoard>({
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   lesson,
-  greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
       title: 'Give your Pokémon Energy',

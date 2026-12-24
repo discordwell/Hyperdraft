@@ -13,7 +13,7 @@ import { can, endMoveOf } from './kit/acting';
 import { standing } from './Log';
 import { beginLesson } from './memory';
 import type { Dealt } from './opening';
-import type { Board, Level, Move, Page, Step } from './types';
+import type { Board, Move, Page, Step } from './types';
 
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
@@ -125,8 +125,8 @@ const WAIT_S = 10; // for the other side's part of an opening
 const TRIES = 3;
 
 /** Deals the match a lesson is given in and makes the moves that come before it. */
-export async function dealLesson(game: string, lesson: Lesson, level: Level): Promise<Dealt> {
-  let page = await server.open({ game, level, seed: lesson.seed });
+export async function dealLesson(game: string, lesson: Lesson): Promise<Dealt> {
+  let page = await server.open({ game, level: 'regular', seed: lesson.seed });
   let { board } = page.steps[page.steps.length - 1];
   const take = (next: Page) => {
     page = next;

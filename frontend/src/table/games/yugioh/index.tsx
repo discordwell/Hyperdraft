@@ -82,7 +82,7 @@ function standing(card: Card, side: Side, board: DuelBoard): string[] {
 
 function about(card: Card, id: string, board: DuelBoard) {
   const side = SIDES.find((s) => board[s].monsters.includes(id)), set = card.down && !side, gone = card.kind === 'monster' && card.up; // swallowed: nothing printed on it counts now
-  const said = [...(side ? standing(card, side, board) : []), card.text ?? ''];
+  const said = [...(side ? standing(card, side, board) : []), card.says ?? card.text ?? ''];
   if (card.hidden && card.kind === 'monster') said.push('Attacked, it turns face-up.');
   if (set) said.push(...lying(card, id, board));
   if (side && card.charge) said.push('Its charge is still there to give up.');
@@ -95,6 +95,7 @@ function about(card: Card, id: string, board: DuelBoard) {
   return {
     glance: card.hidden || card.kind === 'monster', // a back never needs to be read; a monster you know already goes on standing there
     text: said.filter(Boolean).join('\n'),
+    announced: card.text ?? '', // whether it has been read goes by what is printed on it, and not by how it stands now
     line: [gone ? '' : lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
@@ -181,6 +182,7 @@ export default defineGame<DuelBoard>({
   reads,
   modeName,
   pickWord,
+  sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
     cutAhead(steps);
     return ends(steps);
