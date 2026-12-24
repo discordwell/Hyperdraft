@@ -700,6 +700,8 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
+  /** On Hard it does not leave you alone: with nobody standing who would ever hit you, it is in with your next turn. */
+  readonly ifQuiet?: true;
 };
 
 /**

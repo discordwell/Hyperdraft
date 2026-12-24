@@ -53,12 +53,19 @@ describe("the man of a hard case of Act 3 on Hard", () => {
 });
 
 describe("whoever comes into a case of Act 3 later, on Hard", () => {
-  it("comes together in Every Death in Harrow, the usher with his hush and the lamplighter with his lamp", () => {
-    const two = (difficulty: "hard" | "regular"): GameState => { let s = open("every_death_in_harrow", difficulty); for (let n = 0; n < 6 && enc(s).enemies.length < 4; n++) s = end(game, s); return s; };
-    const [hard, regular] = [two("hard"), two("regular")];
-    // Shaken 2 as he comes in: the first of its two turns is the one that ends then or the next.
-    expect(enc(hard).enemies.slice(2).map((e) => [e.enemy, e.intent?.action])).toEqual([["lamplighter", "holds_the_lamp_on_you"], ["usher", "show_you_out"]]);
-    expect([enc(hard).player.statuses.shaken > 0, enc(regular).player.statuses.shaken]).toEqual([true, 0]);
+  it("comes one after another in Every Death in Harrow, the usher with his hush and a turn later the lamplighter with his lamp", () => {
+    const callers = (difficulty: "hard" | "regular"): GameState[] => {
+      let s = edit(open("every_death_in_harrow", difficulty), (x) => { enc(x).enemies.find((e) => e.enemy === "penhallow")!.intent = null; });
+      const out: GameState[] = [];
+      for (let n = 0; n < 8 && out.length < 2; n++) { const before = enc(s).enemies.length; s = end(game, s); if (enc(s).enemies.length > before) out.push(s); }
+      return out;
+    };
+    const [hard, regular] = [callers("hard"), callers("regular")];
+    const came = (s: GameState) => { const e = enc(s).enemies.find((x) => x.uid === Math.max(...enc(s).enemies.map((y) => y.uid)))!; return [e.enemy, e.intent?.action]; };
+    expect(hard.map(came)).toEqual([["usher", "show_you_out"], ["lamplighter", "holds_the_lamp_on_you"]]);
+    const turns = [hard, regular].map((two) => two.map((s) => enc(s).turn));
+    expect(turns.every(([first, second]) => first! < second!)).toBe(true);
+    expect([enc(hard[0]!).player.statuses.shaken > 0, enc(regular[0]!).player.statuses.shaken]).toEqual([true, 0]);
   });
 
   it("does something as he comes, and the sign of who comes says it the turn before", () => {
@@ -98,13 +105,32 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
   });
 });
 
+/** The fight with this one of it one blow from the floor, and these of it gone. */
+const felled = (kase: string, difficulty: "hard" | "regular", who: string, gone: string): GameState => {
+  const s = edit(open(kase, difficulty), (x) => { enc(x).enemies.find((e) => e.enemy === who)!.hp = 1; enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== gone); });
+  // The last card of the hand: The Midnight Reading reads the first out, and nobody plays that.
+  const card = enc(s).piles.hand.at(-1)!.uid;
+  return act(game, setHand(edit(s, (x) => { print(x, card, "one_blow"); }), [card]), { t: "play", card, target: of(s, who).uid }).state;
+};
+
+describe("a room with nobody left who would hit you, on Hard (core `WaveDef.ifQuiet`)", () => {
+  const seesComing = (s: GameState): string | null => { const v = observe(game, s).screen; return v.view === "encounter" ? v.scene.tell?.text ?? null : null; };
+  it("is not left to you: in The Midnight Reading, with only the reader standing, the Lamplighter comes in with your next turn and is told at once", () => {
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => felled("the_midnight_reading", d, "usher", ""));
+    expect([seesComing(hard!), seesComing(regular!)]).toEqual(["1 Lamplighter comes in", null]);
+    expect([of(end(game, hard!), "lamplighter") !== undefined, of(end(game, regular!), "lamplighter") !== undefined]).toEqual([true, false]);
+  });
+
+  it("brings one man and not all: in Every Death in Harrow the usher alone, and the lamplighter only once he is down too", () => {
+    const s = felled("every_death_in_harrow", "hard", "penhallow", "lamplighter");
+    expect([enc(s).enemies.length, seesComing(s)]).toEqual([0, "1 Usher comes in; then gain 2 Shaken"]);
+    const next = end(game, s);
+    expect([enc(next).enemies.map((e) => e.enemy), seesComing(next)]).toEqual([["usher"], null]);
+  });
+});
+
 describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soon`)", () => {
   const upIn = (s: GameState): number | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.down ?? []).map((d) => d.up - v.turn)[0] : undefined; };
-  /** The fight with this one of it one blow from the floor, and these of it gone. */
-  const felled = (kase: string, difficulty: "hard" | "regular", who: string, gone: string): GameState => {
-    const s = edit(open(kase, difficulty), (x) => { enc(x).enemies.find((e) => e.enemy === who)!.hp = 1; enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== gone); });
-    return act(game, setHand(edit(s, (x) => { print(x, 1, "one_blow"); }), [1]), { t: "play", card: 1 as CardUid, target: of(s, who).uid }).state;
-  };
   it("is Matron Pruce once nobody is asleep in the ward", () => {
     expect((["hard", "regular"] as const).map((d) => [upIn(felled("the_quiet_house", d, "matron_pruce", "")), upIn(felled("the_quiet_house", d, "matron_pruce", "ward_sleeper"))])).toEqual([[3, 1], [3, 3]]);
     const up = end(game, felled("the_quiet_house", "hard", "matron_pruce", "ward_sleeper"));
