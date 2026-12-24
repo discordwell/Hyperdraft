@@ -254,8 +254,9 @@ const meets = (a: { x: number; y: number; width: number; height: number }, b: { 
 
 // Screen look 1, defect 6: dragged over the target, the card sat under the pointer and covered the target's plate and
 // chip (at 1024 the only "5/5 → 0" a player could see was the other rat's), and the killing blow's tag was the tell's
-// own paper chip with no ring or line. The old test selected the card through the hooks and never dragged one.
-test("a card dragged at a target stands lifted in its place, the line runs to the target and the ring is under it, and nothing covers the target's plate, bar, chips or tag (mock a1)", async ({ page }) => {
+// own paper chip with no ring or line. The old test selected the card through the hooks and never dragged one. The card
+// lies on him now, small, so that every place is found by the card itself (the owner, 2026-12-24); his numbers stay clear.
+test("a card dragged at a target lies on him before it is let go, his ring is whole, and nothing covers the target's plate, bar, chips or tag (mock a1)", async ({ page }) => {
   for (const [id, card, nth] of [
     ["v2-aim", "haymaker", 0],
     ["v2-cellar", "jab", 2],
@@ -274,17 +275,15 @@ test("a card dragged at a target stands lifted in its place, the line runs to th
       await expect(page.locator(`[data-aim-ring="${target}"][data-aim-solid=true]`)).toHaveCount(1);
       await expect(page.locator("[data-aim-ring]")).toHaveCount(e.enemies.length);
       const dragged = (await page.locator(`[data-dragged="${uid}"]`).boundingBox())!;
-      expect(await page.locator(`[data-dragged="${uid}"]`).getAttribute("data-parked")).toBe("true");
+      // It lies on him already, before it is let go.
+      expect(await page.locator(`[data-dragged="${uid}"]`).getAttribute("data-lies")).toBe(`play:${target}:`);
+      const middle = { x: dragged.x + dragged.width / 2, y: dragged.y + dragged.height / 2 };
+      expect(middle.x >= body.x && middle.x <= body.x + body.width && middle.y >= body.y && middle.y <= body.y + body.height, `${id} at ${size.width}: the card lies on the target`).toBe(true);
       const covered = [page.locator(`[data-enemy-uid="${target}"]`), page.locator(`[data-intent-of="${target}"]`), page.locator(`[data-enemy-uid="${target}"] [data-clear-tag]`)];
       for (const l of covered) for (const b of await l.all()) expect(meets(dragged, (await b.boundingBox())!), `${id} at ${size.width}: the card over the target's parts`).toBe(false);
-      // The cut shows on the target alone, and the line ends on its body.
+      // The cut shows on the target alone.
       await expect(page.locator(`[data-enemy-uid="${target}"] [data-hp-cut]`)).toHaveCount(1);
       await expect(page.locator("[data-hp-cut]")).toHaveCount(1);
-      const to = (await page.locator("[data-region=aim-line]").getAttribute("data-aim-to"))!.split(",").map(Number);
-      const s = await appScale(page);
-      const app = (await page.locator("[data-region=app]").boundingBox())!;
-      const pt = { x: app.x + to[0]! * s, y: app.y + to[1]! * s };
-      expect(pt.x >= body.x && pt.x <= body.x + body.width && pt.y >= body.y && pt.y <= body.y + body.height, `${id} at ${size.width}: the line ends on the target`).toBe(true);
       await snap(page, `aim-drag-${id}`, size);
       await page.mouse.up();
       expect(errors).toEqual([]);

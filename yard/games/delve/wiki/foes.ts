@@ -4,8 +4,7 @@
 // it can fall behind them.
 
 import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
-import type { KingsWay } from "../content/act3/ways.ts";
-import { KING_COMES } from "../content/act3/ways.ts";
+import { HE_COMES, KING_COMES } from "../content/act3/ways.ts";
 import { game } from "../content/index.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
@@ -19,7 +18,6 @@ const firstAct = (e: EnemyDef): number => Math.min(...e.acts);
 
 // ---- what a fight gives ------------------------------------------------------------------------------------------------
 
-const HE_COMES: Readonly<Record<KingsWay, string>> = { men: "behind his men", house: "in his house", gold: "in gold" };
 /** What a thing does to The King, by the ways he comes (2026-12-24): the wiki is read beside any run, so it says all three, those it does the same in together. */
 const doesTo = (piece: Piece): string[] =>
   [...new Set(Object.values(KIT_DOES[piece]))].map((does) => `Against the King ${KING_COMES.filter((k) => KIT_DOES[piece][k.way] === does).map((k) => HE_COMES[k.way]).join(" and ")}: ${does}`);

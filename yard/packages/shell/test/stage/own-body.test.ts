@@ -156,6 +156,14 @@ describe("a body that goes and falls by itself", () => {
     expect(gone[1]!).toBeLessThanOrEqual(gone[0]! + 160);
   });
 
+  // Regression (2026-12-24): a boss nobody's blow fells, Velvet as the Receiver takes her, stood upright and faded out.
+  it("goes down as it does where it is a boss that no blow has felled", () => {
+    const m = mount([{ ...CAST[0]!, weight: "boss" }], { env: BODY, prune: true });
+    m.play([{ block: "act", label: "hero", children: [KILL] }]);
+    const felled = toldEach(m, 4000).flatMap((t) => t?.felled ?? []);
+    expect(Math.max(...felled.map((f) => f.ms))).toBeGreaterThan(BODY.falls()[0]!.at);
+  });
+
   it("may take its own time to go over, and nobody waits for it", () => {
     const [quick, slow] = [320, 580].map((at) => {
       const m = mount(CAST, { env: { ...BODY, falls: () => [{ at, hard: 1 }] }, prune: true });

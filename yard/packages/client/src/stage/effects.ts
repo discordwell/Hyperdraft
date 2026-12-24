@@ -19,6 +19,7 @@ import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Fx, Who } from "./director.ts";
 import { IRIS, beat } from "./director.ts";
 import { ease } from "./motion.ts";
+import { hash01 } from "./rig.ts";
 
 /**
  * The colour matrix that turns every pixel `k` of the way to one ink, keeping alpha (k = 1: the ink alone). Each
@@ -327,11 +328,28 @@ export class FxLayer {
           const a = u * Math.PI * 3;
           const c = Math.cos(a);
           const s = Math.sin(a);
-          const hw = 4 * k;
-          const hl = 10 * k;
+          const [hw, hl] = f.colour === undefined ? [4 * k, 10 * k] : [7 * k, 20 * k];
           L.poly([x - c * hl - s * hw, y - s * hl + c * hw, x + c * hl - s * hw * 0.6, y + s * hl + c * hw * 0.6, x + c * hl + s * hw * 0.6, y + s * hl - c * hw * 0.6, x - c * hl + s * hw, y - s * hl - c * hw])
-            .fill({ color: INK })
+            .fill({ color: f.colour ?? INK })
             .stroke({ color: PAPER, width: skin.stroke.hair });
+          // Its fuse burns as it goes.
+          if (f.colour !== undefined) L.poly(star(x + c * hl * 1.5, y + s * hl * 1.5, 9 * k, 0.4, 5, t * 0.05)).fill({ color: PAPER });
+          break;
+        }
+        case "blast": {
+          const e = t - f.t0;
+          const [x, y] = [sp.x, sp.chestY];
+          if (e < 90) L.poly(star(x, y, 120 * k * (1 - e / 260), 0.5, 9, f.t0 * 0.01)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(3, 6 * k), join: "miter" });
+          for (let i = 0; i < 6; i++) {
+            const u = (e - 30 - i * 25) / (f.t1 - f.t0 - 180);
+            if (u <= 0 || u >= 1) continue;
+            const a = i * 1.05 + 0.4;
+            const p = this.puffAt(puffs++);
+            p.position.set(x + Math.cos(a) * 85 * ease.out(u) * k, y - (Math.sin(a) * 45 * ease.out(u) + 70 * u) * k);
+            p.width = p.height = (60 + 90 * ease.out(u)) * k;
+            p.rotation = i * 2 + u * 0.6;
+            p.alpha = 0.9 * (1 - u) * Math.min(1, u * 8);
+          }
           break;
         }
         case "answer": {
@@ -352,6 +370,23 @@ export class FxLayer {
             L.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0).lineTo(at.x + Math.cos(a) * (r0 + len), at.y + Math.sin(a) * (r0 + len));
           }
           L.stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          break;
+        }
+        case "shards": {
+          // Splinters thrown on along the blow and up, turning, that come down to the floor and are gone.
+          const { x, y } = this.mouth(f, sp);
+          const u = (t - f.t0) / (f.t1 - f.t0);
+          for (let i = 0; i < 14; i++) {
+            const n = (salt: number) => hash01(f.t0, i * 7 + salt);
+            const px = x + (f.toward * (-30 + 190 * n(1)) * ease.out(u) + (n(2) - 0.5) * 50) * k;
+            const py = Math.min(sp.feetY - 3 * k, y + ((n(3) - 0.5) * 60 - (40 + 150 * n(4)) * u + 520 * u * u) * k);
+            const a = n(5) * 6.3 + (n(6) - 0.5) * 16 * u;
+            const [l, w] = [(9 + 17 * n(1)) * k, (3 + 5 * n(3)) * k];
+            const [c, q] = [Math.cos(a), Math.sin(a)];
+            L.poly([px + c * l, py + q * l, px - q * w, py + c * w, px - c * l * 0.7, py - q * l * 0.7, px + q * w * 0.6, py - c * w * 0.6])
+              .fill({ color: f.colours[i % f.colours.length]!, alpha: Math.min(1, 5 * (1 - u)) })
+              .stroke({ color: INK, width: Math.max(1, 1.6 * k), alpha: Math.min(1, 5 * (1 - u)) });
+          }
           break;
         }
         case "dust": {

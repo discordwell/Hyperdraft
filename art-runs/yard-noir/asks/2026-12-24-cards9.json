@@ -1,0 +1,330 @@
+{
+ "for": "The nine new cards of Harrow, 1931 (24 December), as one list. Until a picture is here its card stands on a stand-in, so nothing waits for them.",
+ "how": "One act, one glance: the thing that is done, seen at the instant it happens, and that instant only. How the picture is built comes from where the eye is, which is the first sentence, and from nowhere else. The first picture sent with this shows how it is painted. Nothing that is on it belongs in the new one: not its people, not its things, not its colours, not the way it is built. A second picture, where there is one, shows who the detective is, never how he stands or what he does. What the picture tells stands in the middle third of the width and round the middle of the height, for it is also shown cut to an upright piece, the middle third, and to a flat strip, the middle two fifths of the height. Everything that tells it is large there and stands close together. What stands at the sides or along the upper and the lower edge may only add to it. A face that counts has its eyes a little above the middle of the height, never near the upper edge. The thing the picture is about is clearly lighter than the ground behind it. Of the detective only what is named is seen. He is known by three things: the tan trench coat, the brown fedora with its cream band, the white tape round the knuckles of his LEFT hand. The right one is bare. A card's picture goes to all four edges, with no border. One clear flat ground colour, the one named. One light, the one named, warm white to cream and never orange. It is the autumn of 1931, in clothes and in things. No blood. No text, letters or numbers.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what`, with the picture `hand` first and `same_person_as`, where there is one, second. Nothing else goes with it: not `where`, `note`, `told_from` or `keep_out`, because a hand paints what it is told to leave out. The pictures are art-runs/yard-noir/final/B-frozen-pool, <key>.webp. Send none of these: sheet.augie, bust.augie, char.augie.*, or a picture named in the row's `told_from` that is not its `hand`.",
+ "order_says": "The numbers are the order in which the cards come into the game: the first three are built first. They can also go all at once. No row waits for another, and no two have the same ground.",
+ "who_judges": "For whoever judges a picture, never for the hand. Cut it twice, to the strip (the whole width, the middle 44% of the height) and to the upright piece (the middle third of the width, the whole height), make each 46 px high, and look: `shape_in_the_hand` must be told in both; if it is not, the picture is wrong, however good it is large. Then ask somebody who does not know the card what happens: the answer must be `told`. Then lay it beside the pictures in `told_from`. `where` says where things stand, `keep_out` what must not be in it. A subject that comes out beside its middle needs no new painting: one row in the client's middles.ts moves the cut.",
+ "where_says": "For whoever judges, never for the hand. Shares are of the picture's width from the left and of its height from the top. A card's price stands in the band with its name, so nothing is laid over the picture. The sizes are worked out from the length of the words and not measured on a page.",
+ "lessons": [
+  "22 of the pictures painted since 22 December came back with their subject beside the middle or a face near the upper edge, and each needed a row in middles.ts: so the eyes stand a little above the middle.",
+  "His face straight from the front is on four cards already (Snoop, Sweet Talk, Haymaker, Stare Down): none here.",
+  "The tape is on his LEFT hand: at the left where we look through his eyes (the_old_one_two), at the right where he faces us (come_on_in), the nearer hand where he faces left (crack_wise). None on a right hand (the_murder_weapon, pin_it_on_him, every_man_has_his_price), and none in switcheroo, whose arms are not his.",
+  "The thing is lighter than its ground."
+ ],
+ "cut_out_says": "None is cut out: each fills its whole frame.",
+ "never": "For whoever judges. No name, face or sign of a real person or firm; no banknote with a portrait that can be told; no text, letters or numbers.",
+ "left_out": "What Do They Pay You?, Creature of Habit and Broom Closet are not built and have no row.",
+ "subjects": [
+  {
+   "key": "card.the_murder_weapon",
+   "no": 1,
+   "name": "The Murder Weapon",
+   "rarity": "uncommon",
+   "kind": "Attack",
+   "cost": 1,
+   "ground": "cobalt blue",
+   "does": "Take any number of symbols off the open steps. Deal 8 damage, plus 10 for each.",
+   "told": "He hits a man with the piece of evidence itself: its tag is still on it.",
+   "seen_from": "over his right shoulder",
+   "what": "Seen from just over the detective's right shoulder, which is not in the picture, at the instant before the blow comes down. Nearest and largest, right in the middle: a heavy old brass candlestick, held upside down as a club. His bare right fist, in a tan coat sleeve that comes up from the lower left corner, grips it by its thin end; from there the thick turned stem goes slanting up to the right, and its wide square foot is at the top, over the other man's forehead. From the middle of the stem hangs, on a short red string through a hole, a big evidence tag of stiff cream-white paper, as large as the fist, quite blank, swinging. Under the foot of the candlestick, behind it at the right, is the face of the man it is meant for, turned up to it: a smooth rich man with sleek black hair, a white wing collar and a pearl-grey suit, eyes round, mouth open, looking at the brass. One light from the upper left, on the brass and on the tag; the tag is the lightest thing in the picture. The ground is a strong cobalt blue, flat.",
+   "shape_in_the_hand": "a brass club slantwise across the picture, a white tag hanging from it, a face looking up under it",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen, and in a hand of eight a strip still lower. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The fist is at 38% across, 70% down; the candlestick's foot at 59% across, 30% down. The tag hangs at 48% across, 60% down, about 8% of the width. The man's face is at 62% across, 58% down.",
+   "cut_out": false,
+   "hand": "card.over_the_side",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.blackjack (a dark cosh held down against a coat, teal)",
+    "card.haymaker (his fist straight at us, Prussian blue)",
+    "card.keep_an_eye_out (a club on a dustbin lid, teal)",
+    "card.smoking_gun (a revolver, plum)"
+   ],
+   "note": "Over the Side is for his sleeves, for brass and for the blue; the trunk and the rail are not wanted. The order has a table lamp: upside down in a fist nobody sees at this size that it is a lamp, and a candlestick is what one hits people with. The joke is the tag. Without a large white tag it is any blow.",
+   "keep_out": "A lamp, a candle or a flame; writing on the tag; the tag so small that it could be a scrap; blood; the blow already landed; his face or his hat; a candlestick that stands the right way up."
+  },
+  {
+   "key": "card.switcheroo",
+   "no": 2,
+   "name": "Switcheroo",
+   "rarity": "common",
+   "kind": "Skill",
+   "cost": 0,
+   "ground": "signal red",
+   "does": "This turn, your energy and your spend limit change places. Once a turn.",
+   "told": "Two hats are being changed about.",
+   "seen_from": "straight down from above",
+   "what": "Seen straight down from above, as from the ceiling, on a bare bar top, at the instant two hats change places. Side by side in the middle lie two men's felt hats, crown up, seen from right above, each a clear oval brim with the long dent in the crown: the left one cream white with a black band, the right one black with a cream band. They are the same size and almost touch. Two arms in bright white shirt sleeves come from the lower edge and cross each other close under the hats like a big X: the arm from the lower left lies on top and goes to the black hat at the right, the arm from the lower right goes under it to the cream hat at the left, and each hand holds its hat by the near edge of the brim. From under the black hat, in the gap between the two, one corner of a white envelope sticks out. Both hands are bare, and nothing is seen of the man but his two arms. One light from the upper left, on the sleeves and on the cream hat. The ground is a clear signal red: the bar top, flat and plain.",
+   "shape_in_the_hand": "a white and a black hat side by side, two white arms crossed in an X below them",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen, and in a hand of eight a strip still lower. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The hats' middles are at 41% and 59% across, 40% down; each is about 16% of the width and goes from 23% to 57% down. The arms cross close below them, at 50% across, 63% down. The corner of the envelope is at 50% across, 32% down.",
+   "cut_out": false,
+   "hand": "card.off_the_books",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.con_artist (three brass thimbles before a man's face, yellow)",
+    "card.three_card_monte (three cards before a man's face, plum)",
+    "card.pass_the_hat (one green hat with six hands, yellow)",
+    "card.off_the_books (one arm and a pencil, red)"
+   ],
+   "note": "Off the Books is for hands seen from above on that red; the book, the pencil, the tan sleeve and the tape are not wanted. These are not the detective's arms: no tan, no tape. The X is the card: two numbers change places.",
+   "keep_out": "A face or a head; a head in a hat; more than two hats or two hands; arms that lie side by side; glasses, coins or cards on the bar; tape on a hand; the hats seen from the side."
+  },
+  {
+   "key": "card.the_old_one_two",
+   "no": 3,
+   "name": "The Old One-Two",
+   "rarity": "common",
+   "kind": "Attack",
+   "cost": 1,
+   "ground": "bottle green",
+   "does": "Deal 6 damage. You may spend the card to the right of this, on top of your spend limit.",
+   "told": "First the fist, and with the other hand the clue.",
+   "seen_from": "through his own eyes",
+   "what": "Seen through the detective's own eyes, a forearm's length from the other man, at the instant his left fist has landed and his right hand is already there with a magnifying glass. In the middle, large, straight to us, the face of a beefy man with short ginger hair, a ginger moustache and a white collar. From the lower left corner comes the left arm in a tan coat sleeve, and its fist, white tape round the knuckles, sits on his jaw and pushes the cheek up into thick folds, so that the eye on that side is squeezed shut and the mouth is all askew. From the lower right corner comes the right arm in the same tan sleeve; the bare hand holds up a big round magnifying glass with a brass rim right before his other eye, and in the glass that eye is enormous, wide open and pale blue, and fills the whole lens. Two arms, two things: at the left the fist, at the right the glass. One light from the upper left, on the tape and on the lens; the great white of the eye is the lightest thing in the picture. The ground is a strong bottle green, flat.",
+   "shape_in_the_hand": "a man's face between a taped fist at the left and a round glass with a giant eye at the right",
+   "where": "Its words take five lines or six: in a hand of five the window is 176 by 44 pixels or only 176 by 22, where the middle 44% or 22% of the height is seen. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The man's nose is at 50% across, 48% down. The fist is at 41% across, 60% down. The lens is at 58% across, 43% down, about 14% of the width, that is a quarter of the height.",
+   "cut_out": false,
+   "hand": "card.dig_up_dirt",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.jab (the taped fist under a policeman's chin, from the side, red)",
+    "card.second_look (a magnifying glass on a photograph, peacock blue)",
+    "card.iron_jaw (a fist on his own jaw, plum)",
+    "card.roundhouse (one arm across two faces, yellow)",
+    "card.cross_reference (three photographs in a hand, yellow)"
+   ],
+   "note": "Dig Up Dirt is for how his own hands stand before a face; its photograph, its earth, its other men and its yellow are not wanted. The order has a folded photograph in the right hand: at this size it is a white patch beside a fist, and three cards hold photographs already. The glass keeps the joke, first the blow and then the clue, and is told by its outline.",
+   "keep_out": "The detective's face; tape on the right hand; a photograph or a paper; blood, spit or a tooth; two fists; the glass over the eye that is shut; an eye in the lens no larger than the other."
+  },
+  {
+   "key": "card.drunk_and_disorderly",
+   "no": 4,
+   "name": "Drunk and Disorderly",
+   "rarity": "uncommon",
+   "kind": "Habit",
+   "cost": 1,
+   "ground": "violet",
+   "does": "Whenever an Attack card misses, it hits all enemies instead.",
+   "told": "Drunk, he swings a bar stool, misses the man he meant and gets the others.",
+   "seen_from": "level with the heads, from the side",
+   "what": "Seen from the side, close, level with the men's heads, at the instant a bar stool lands on the wrong ones. Nearest and largest, in the middle: a wooden bar stool of pale scrubbed beech, swung level through the air, its four legs to the left, its thick round seat to the right and turned a little to us, so that one sees the whole round of it. The seat has just hit two men at once, who stand behind one another at the right: two big faces, one with a black moustache and one with red hair, squashed cheek to cheek, eyes shut tight, mouths pushed askew, one brown cap flying off. Close under the stool, in the middle, the one it was meant for: a small man seen down to the chest, crouched, both hands on top of his bald head, his round eyes looking up at the stool, a finger's breadth below it and not touched at all. At the left edge, smaller and a little cut off, the detective, who holds the stool by the ends of its legs with both hands: his brown fedora back to front, red nose, eyes half shut, laughing. One light from the upper left, on the pale wood; the stool is the lightest thing in the picture. The ground is a strong clear violet, flat.",
+   "shape_in_the_hand": "a pale round stool flung level over a crouching bald head, two squashed faces at its end",
+   "where": "Its words take three or four lines: in a hand of five the window is about 176 by 66 or 176 by 44 pixels, where the middle 67% or 44% of the height is seen, and in a hand of eight about 110 by 40. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The seat is at 52% across, 38% down, about a third of the height across. The two squashed faces are at 61% and 67% across, 40% down. The bald head is at 46% across, 64% down. The legs run to 28% across; the detective's face is at 17% across, 40% down.",
+   "cut_out": false,
+   "hand": "card.everybody_freeze",
+   "same_person_as": "card.clear_your_head",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.bar_brawl (a chair that breaks on one man's back, peacock blue)",
+    "card.roundhouse (one arm across two faces, yellow)",
+    "card.knock_down_drag_out (two men on the floor and a chair, plum)",
+    "card.short_fuse (an angry man and a chair, yellow)",
+    "card.cut_me_in (a table shoved into three men, from above)"
+   ],
+   "note": "Everybody Freeze is for faces in a row and how they are painted; the raised hands, the table and the red are not wanted. Clear Your Head is who he is. The order has a long mirror and four men: that is seven things in a strip 44 pixels high. What is kept is the joke, that the one he meant is under it and the others get it. The stool stays whole: a broken one is Bar Brawl.",
+   "keep_out": "A mirror; splinters or a broken stool; a chair with a back; more than three men beside him; blood; bottles; the bald man hit; the detective in the middle."
+  },
+  {
+   "key": "card.crack_wise",
+   "no": 5,
+   "name": "Crack Wise",
+   "rarity": "common",
+   "kind": "Skill",
+   "cost": 1,
+   "ground": "emerald green",
+   "does": "Gain 9 Block. Every enemy about to do something else attacks you instead, if it can.",
+   "told": "He thumbs his nose at them, and all of them come for him.",
+   "seen_from": "beside him, from his left",
+   "what": "Seen from close beside the detective, from his left, at the instant he thumbs his nose at a whole table. Nearest and largest, right of the middle: his head in clean profile, facing the left edge of the picture, the brown fedora with its cream band pushed far back, grey stubble, one eyebrow up, grinning with his teeth, very pleased with himself. His left hand, white tape round the knuckles, is up before his face: the tip of the thumb on the tip of the nose, the four fingers spread wide like a fan and pointing to the left. The hand is as large as his face, and between the fingers one sees only plain ground. At the left, behind the hand and much smaller, three men in shirt sleeves and waistcoats jump up from a small round card table, one behind the other, faces dark red with rage, all three looking at him, one with his fist up already; a chair falls over. One light from the upper left, on the spread hand, the tape and his cheek; the hand is the lightest thing in the picture. The ground is a strong emerald green, flat.",
+   "shape_in_the_hand": "a profile with a hand fanned out from the nose, small furious men beyond it",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen, and in a hand of eight a strip still lower. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The tip of the nose with the thumb on it is at 51% across, 44% down. The fingers spread from there to 37% across, between 28% and 58% down. His eye is at 57% across, 37% down, the brim over it at 26%. The three men are between 8% and 33% across, their heads at 40% to 50% down.",
+   "cut_out": false,
+   "hand": "card.buy_him_a_drink",
+   "same_person_as": "card.clear_your_head",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.sweet_talk, card.stare_down, card.haymaker and card.snoop (his face straight from the front)",
+    "card.loose_lips (a mouth at an ear, yellow)",
+    "card.sleeve_card (a man with a card in his cuff, yellow)",
+    "card.short_fuse (one angry man, yellow)"
+   ],
+   "note": "Buy Him a Drink is for one thing near and people small behind it; the glass, the bar and the blue are not wanted. Clear Your Head is who he is, and the tape. The order shows his face with the mouth half open: he is four times straight from the front already, and an open mouth does not say that it was cheek. A nose thumbed at them does, and it is what men did in 1931. The hand must be his left: he faces left, so it is the nearer one.",
+   "keep_out": "His face from the front; his tongue; one single finger; both hands at the nose; a glass or a cigarette; the men as large as he is; the men laughing."
+  },
+  {
+   "key": "card.come_on_in",
+   "no": 6,
+   "name": "Come On In",
+   "rarity": "common",
+   "kind": "Attack",
+   "cost": 1,
+   "ground": "Prussian blue",
+   "does": "The next wave comes in now. Deal 12 damage to each of them.",
+   "told": "He asks them in like a doorman, with a club behind his back.",
+   "seen_from": "outside in the night, between the two who come",
+   "what": "Seen from the dark street outside, from right behind two men who are about to go in. In the middle a doorway, upright and narrow, full of bright pale cream light, by far the brightest thing in the picture. In it stands the detective, seen from the knees up, straight to us: no hat on, black hair going grey, tan trench coat, a wide polite smile, bowing a very little, like the doorman of a good hotel. His left hand, white tape round the knuckles, holds his brown fedora flat against his chest. His right arm goes behind his back, and from there a thick turned wooden table leg sticks up slantwise behind his shoulder, dark brown and very plain against the light: he holds it ready, and only we see it. At the left and at the right, large, dark and half cut off by the edges, the backs of the two men, one in a bowler hat, one in a flat cap, each with a wooden bat hanging from his fist. Between their shoulders and the door frame is plain wall. The light comes out of the door and lies on the two hats' edges. The ground is a strong Prussian blue: the wall and the night, flat, the men's backs a deeper blue.",
+   "shape_in_the_hand": "a bright upright door with a man in it, a club sticking up behind his shoulder, two dark backs left and right",
+   "where": "Its words take three or four lines: in a hand of five the window is about 176 by 66 or 176 by 44 pixels, where the middle 67% or 44% of the height is seen, and in a hand of eight about 110 by 40. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The doorway goes from 37% to 63% across and from 10% down to the lower edge. His face is at 50% across, 35% down, the hat on his chest at 54% across, 62% down. The table leg goes up behind him to 41% across, 28% down. The two backs are at 20% and 80% across, their hats at about 38% down.",
+   "cut_out": false,
+   "hand": "card.chalked_hat",
+   "same_person_as": "card.clear_your_head",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.canvass (a door on its chain and an eye, yellow)",
+    "card.lean_on_him (a small man in a round of light, brick)",
+    "card.talk_him_down (he sits far off with open hands, peacock blue)",
+    "card.inside_job (a vault door, yellow)"
+   ],
+   "note": "The Chalked Hat is for a back seen close and small men beyond it; the chalk, the two hands on the hat and the green are not wanted. Clear Your Head is who he is without his hat. The bright door is the shape, and the club has to stand against the light, never against his coat. The foot that holds the door is left out: nobody sees it here.",
+   "keep_out": "Rain or puddles; a sign or a lamp over the door; the hat on his head; a gun; the club in front of him; more than two men outside; their faces; a warm orange light."
+  },
+  {
+   "key": "card.pin_it_on_him",
+   "no": 7,
+   "name": "Pin It on Him",
+   "rarity": "uncommon",
+   "kind": "Skill",
+   "cost": 1,
+   "ground": "peacock blue",
+   "does": "When you defeat the target or make it flee, Fill 1 for each 10 health it has now. Exhaust.",
+   "told": "All the strings on the board run to this one man, and he stands beside it.",
+   "seen_from": "right before the board",
+   "what": "Seen from right before a wall where a case is pinned up, at the instant the last pin goes in. In the middle, a little to the left, large and upright: one photograph in black, white and grey with a broad white border, the head of a man with a round face, black hair parted in the middle and a huge black moustache. At its upper border a thumb pushes in a pin with a round red head, as big as a cherry; the bare right hand comes from the upper left corner, in a tan coat sleeve. From this one pin seven taut bright red strings run out to all sides like the rays of a star, over the whole wall and out of the picture, and nothing else hangs there. Right beside the photograph, at its right, as large as in the picture and in full colour, the very same man: the same round face, the same parting, the same huge moustache, pink cheeks, a green waistcoat, his bowler hat held with both hands before his chest. He does not look at us: his round eyes are turned sideways to his own photograph, and he sweats. One light from the upper left, on the white border and on his forehead; the border is the lightest thing in the picture. The ground is a bright peacock blue: the wall, flat.",
+   "shape_in_the_hand": "red strings that all run to one white photograph, and the same moustached face beside it",
+   "where": "Its words take five lines or six: in a hand of five the window is 176 by 44 pixels or only 176 by 22, where the middle 44% or 22% of the height is seen. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The photograph goes from 36% to 50% across and from 24% to 76% down, the face in it at 43% across, 50% down. The pin is at 43% across, 30% down. The man's face is at 59% across, 49% down, as large as the one in the photograph. The strings reach all four edges.",
+   "cut_out": false,
+   "hand": "card.bluff",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.case_board (four blank cards joined in a square, bottle green)",
+    "card.the_whole_story (five photographs in a row, cream)",
+    "card.cross_reference (three portraits in a hand, yellow)",
+    "card.dig_up_dirt (a muddy photograph and a bald man, yellow)",
+    "card.index_cards (a dart in a breast pocket, red)"
+   ],
+   "note": "Bluff is for a hand before a face and how a frightened man is painted; the pointing hand, the hat and the cream are not wanted. The order's cork board is Case Board's, so here the wall is plain and blue, the strings run together in one point, and the two faces are the same. If they are not the same man at first sight, it goes back.",
+   "keep_out": "Other photographs, cards or clippings; cork or a wooden frame; writing; the thumb or a string across a face; the pin in his face; two different men; the man looking at us; tape on the hand."
+  },
+  {
+   "key": "card.sleep_on_it",
+   "no": 8,
+   "name": "Sleep on It",
+   "rarity": "common",
+   "kind": "Skill",
+   "cost": 0,
+   "ground": "plum",
+   "does": "If you use none of your spend limit this turn, each symbol you spend next turn counts twice.",
+   "told": "He sleeps on the case: the file is his pillow.",
+   "seen_from": "the edge of the desk, level with his face",
+   "what": "Seen from the edge of the desk, the eye as low as the desk's top, very close, in the first grey light. Across the middle lies a thick manila case file, as fat as a pillow, tied round with string, the edges of a hundred white pages showing toward us. On it, sideways, sleeps the detective: his whole face is turned to us, lying on its cheek, the top of his head to the left, the chin to the right. The cheek is pushed up by the paper, both eyes are shut, the mouth hangs open a little, grey stubble, black hair going grey all on end, no hat. His left hand, white tape round the knuckles, lies on the file before his chin and holds it as a child holds a pillow. At the right his tan trench coat, pulled up over his shoulder like a blanket, goes out of the picture. Nothing else is on the desk. One pale light from the upper left, on his face, on the tape and on the edges of the pages; the pages are the lightest thing in the picture. The ground is a strong deep plum, flat: the desk and the room in one colour.",
+   "shape_in_the_hand": "a face lying sideways on a fat pale file",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen, and in a hand of eight a strip still lower. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. His face lies between 36% and 58% across, its middle at 47% across, 44% down. The file goes from 28% to 72% across and from 58% to 80% down. The taped hand is at 61% across, 58% down.",
+   "cut_out": false,
+   "hand": "card.by_the_book",
+   "same_person_as": "card.clear_your_head",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.forty_winks (a man asleep in a chair, his hat over his eyes, teal)",
+    "card.lateral_thinking (he lies on a waiting-room bench, Prussian blue)",
+    "card.long_way_round (two soles, peacock blue)",
+    "card.by_the_book (a face under a black book, dark blue)",
+    "card.case_file (a manila file, pages out, Prussian blue)"
+   ],
+   "note": "By the Book is for a head that lies on a desk, seen that low; its hand, its book, its cap and its pain are not wanted. Clear Your Head is who he is without his hat. The order's picture, asleep in the chair with his hat over his face, is Forty Winks almost to the letter, and shoes on a desk are The Long Way Round: so he sleeps on the case itself, which is the name.",
+   "keep_out": "A chair; a hat; shoes; a clock, a lamp, a bottle or a glass; a face that could be hurt or dead: no bruise, no open eye; the file on top of him; writing on the file; a hand under the cheek."
+  },
+  {
+   "key": "card.every_man_has_his_price",
+   "no": 9,
+   "name": "Every Man Has His Price",
+   "rarity": "uncommon",
+   "kind": "Habit",
+   "cost": 0,
+   "ground": "chrome yellow",
+   "does": "Once for each enemy, you may spend any card on it to make it Hesitate.",
+   "told": "A policeman looks the other way and holds out his hand behind his back.",
+   "seen_from": "right behind him, low",
+   "what": "Seen from right behind a policeman, from as low as his belt, at the instant he is paid. His broad back in a navy blue uniform coat, with a black leather belt across it, fills the middle from the lower edge up. In the small of the back, nearest and largest, lies his hand in a bright white glove, larger than his head, the palm open to us, the fingers a little curled, waiting. From the lower left a bare hand in a tan coat sleeve just lays a thick buff envelope across the white fingers, so that the whole palm stays in sight; the flap is open, and the green edges of a bundle of notes stand out of it. The thumb of the glove is already closing on it. High over the hand, smaller, one sees the back of his head under a flat navy policeman's cap, the face turned away to the right, so that only an ear and a round cheek are left, the lips pursed, whistling: he has seen nothing. One light from the upper left, on the glove; the glove is the lightest thing in the picture. The ground is a strong chrome yellow, on the lemon side, flat: nothing stands on it.",
+   "shape_in_the_hand": "a big white open palm on a dark blue back, an envelope laid in it",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen, and in a hand of eight a strip still lower. In a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The palm is at 52% across, 53% down, about 18% of the width with the fingers. The envelope goes from 36% to 50% across, at 46% down, the hand that gives it is at 34% across, 62% down. The back goes from 30% to 72% across. The policeman's cap is at 54% across, 20% down.",
+   "cut_out": false,
+   "hand": "card.twist_the_knife",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "told_from": [
+    "card.grease_palm (a white glove shakes a bare hand, plum)",
+    "card.kickback (a lady's glove at a car window, bottle green)",
+    "card.hush_money (a finger on the lips, Prussian blue)",
+    "card.sign_it (a policeman who writes, yellow)",
+    "card.old_partner (a policeman with a flask, cream)"
+   ],
+   "note": "Twist the Knife is for a hand close on a big plain back; the knife, the stripes and the black glove are not wanted. Not the street and the lamp of the order: on plain yellow the dark back is one shape and the white hand another. Grease Palm is a handshake from the side; here the two do not look at each other, and that is the joke.",
+   "keep_out": "The policeman's eyes or face from the front; a handshake; a badge, a number or writing; a coin or a money sign; a street, a lamp or a second policeman; the palm turned from us; a black glove."
+  }
+ ]
+}

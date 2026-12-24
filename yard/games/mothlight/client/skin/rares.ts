@@ -340,6 +340,23 @@ export const OWNS: Readonly<Record<string, Own>> = {
       shine(c, [x, y], 3.4, 1.5 * on, C.gold);
     },
   },
+  // Blow Out the Lamp: a breath, the flame leans over and is gone, and the night closes in; where it burned its smoke stays, and lights that are none.
+  moth_blowout: {
+    gift(c, ms) {
+      const p = ms / 1100, [x, y] = c.from, gone = part(p, 0.12, 0.24), night = sin(clamp(part(p, 0.12, 1)) * Math.PI) ** 0.6;
+      c.sky.dark = max(c.sky.dark, 0.72 * night);
+      if (gone < 1) {
+        const lean = 1.1 * soft(p / 0.2);
+        for (let i = 0; i < 3; i++) c.pen.put("flame", x + (0.12 + 0.16 * i) * lean, y + 0.1 - 0.03 * i, 0.34 - 0.07 * i, (0.9 - 0.18 * i) * (1 - gone), -lean, i === 0 ? C.white : C.fire, 1 - gone, 0.5, c.spots.time * 3 + i);
+        for (let i = 0; i < 5; i++) c.pen.put("streak", x - 0.9 + 1.5 * p * 6 + 0.1 * i, y + 0.24 * (i - 2) * 0.5, 0.7, 0.03, 0.05 * (i - 2), C.pale, 0.5 * (1 - gone));
+        shine(c, [x, y], 3, 1.4 * (1 - gone), C.fire);
+      }
+      scatter(c, "ember", [x + 0.2, y], ms - 140, { n: 20, far: 1.2, size: 0.05, tint: C.ember, fall: 0.5, way: 0, spread: 1.4, life: 700 });
+      for (let i = 0; i < 4; i++) smoke(c, x + 0.14 * sin(5 * p + i), y + 0.15 + (0.35 + 0.9 * p) * i * 0.6, 0.3 + 0.6 * p, 0.5 * gone * fade(p * 0.9), i);
+      // What a foe takes for the lamp.
+      for (let i = 0; i < 3; i++) { const on = sin(clamp(part(p, 0.3 + 0.1 * i, 0.8 + 0.1 * i)) * Math.PI); c.pen.put("ring", x + 0.8 + 0.55 * i, y + 0.35 * sin(2.1 * i + 1), 0.34, 0.34, 0, C.moon, 0.6 * on, 1, 0.12); }
+    },
+  },
   // Burn the Boats: a line of hulls behind Pip, alight.
   moth_boats: {
     gift(c, ms) {

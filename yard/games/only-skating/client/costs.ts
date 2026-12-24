@@ -28,7 +28,7 @@ export type Costs = {
   readonly blows: ReadonlyMap<number, Over>;
   /** What each end comes to, by its key: with the card looked at, where there is one. */
   readonly prices: ReadonlyMap<string, Priced>;
-  /** On the way on. */
+  /** On the way on: what riding adds; pale while a landing is pointed at. */
   readonly tail: readonly SeenPart[];
   /** In the place's sign: what every landing costs there. Null where landing costs nothing there, or not the same on each. */
   readonly place: Seen | null;
@@ -37,7 +37,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["bares", "block", "place", "strikes", "asks", "closes", "falls", "grip", "hangs", "mends"];
+const ORDER: readonly PartWhy[] = ["bares", "block", "place", "strikes", "asks", "closes", "falls", "grip", "hangs", "mends", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };
@@ -123,10 +123,8 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
 
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
-  // While a landing is pointed at, what of the ride's own it costs her too stays lit, with the landing's number.
-  const rides = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") }));
-  const its = landing ? (strips.get(at.key) ?? []) : [];
-  const tail = [...rides.filter((p) => !its.some((x) => x.key === p.key)), ...its].sort(inOrder);
+  // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
+  const tail = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") })).sort(inOrder);
   const prices = new Map([...new Set([...bills.keys(), ...Object.keys(would?.then.ends ?? {})])].flatMap((key): [string, Priced][] => {
     const e = bills.get(key)?.end ?? undefined, w = endThen(would, key), then = w === undefined ? landsWith(would, key) : w.then;
     const now = e === undefined ? null : comesOf({ ...e, gains: e.gains ?? 0 }, e.bill, her.hp, her.block);
@@ -136,11 +134,14 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   return { blows, prices, tail, place, strips };
 }
 
-/** The part a landing's strip has room for beside its price: what is most of it. */
-export const firstPart = (parts: readonly SeenPart[]): SeenPart | null => parts.reduce<SeenPart | null>((most, p) => (most === null || (typeof p.n === "number" ? p.n : 0) > (typeof most.n === "number" ? most.n : 0) ? p : most), null);
+/** The parts as a landing's strip has room for them beside its price: the energy, which no price holds, and then what is most of it. */
+export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
+  const weighs = (p: SeenPart): number => (p.part.why === "energy" ? Infinity : typeof p.n === "number" ? p.n : 0);
+  return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
+};
 
 /** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. */
-export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
+export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
 
 /** What an end comes to, as its price is written: so much, nothing, health gained, all she has (`fatal`), Bail Money's, or what nobody can know. */
 export type Comes = { readonly n: N; readonly fatal: boolean } | { readonly gains: number } | { readonly stands: number } | "hidden";

@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../app/context.tsx";
 import { hisPlaces, NO_PAGE } from "../layout/his.ts";
 import type { His } from "../layout/his.ts";
 import { KEPT } from "../layout/encounter.ts";
+import { PHONE_ENC } from "../layout/encounter-phone.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
@@ -35,10 +36,11 @@ function useToday(obs: Observation | undefined): { readonly run: RunView; readon
   const shown = obs ?? snap.shown ?? snap.obs;
   const coming = useAir("purse");
   const onWay = useAir("deck");
+  const heals = useAir("heart");
   if (shown === null) return null;
   const view = obs === undefined ? snap.view : null;
   const run = shown.run;
-  return { run, hp: view?.hp ?? run.hp, gold: view?.gold ?? run.gold, deck: view?.deck.length ?? run.deck.length, coming, onWay };
+  return { run, hp: (view?.hp ?? run.hp) - heals, gold: view?.gold ?? run.gold, deck: view?.deck.length ?? run.deck.length, coming, onWay };
 }
 
 /** The act's days as boxes to fill, today's in red pencil, the last one's dark; their words a tooltip. */
@@ -233,7 +235,7 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
         <span className="fight-purse" data-out={props.purse ? "true" : undefined}>
           <Purse gold={t.gold} coming={t.coming} />
         </span>
-        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(30 * u)} />}
+        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : Math.round(30 * u)} />}
         {teller !== null && !phone && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
         <VariantMark fight />
         <Kept run={run} size={size} first={phone} style={{ flexWrap: "nowrap", gap: KEPT.gap }} />
