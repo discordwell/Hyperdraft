@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -1214,8 +1214,9 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   const hold = off === null ? holdPrice(s, port, ctx) : null;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
-  const takes = press === "holds" ? s.bars - barsLeftStanding(push, s.bars) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars);
-  const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars);
+  const pull = pullOf(s, port, ctx);
+  const takes = press === "holds" ? s.bars - barsLeftStanding(push, s.bars, pull) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, pull);
+  const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars, pull);
   const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
   return { heads, short: by, press, ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
@@ -1230,7 +1231,7 @@ export function endForecast(es: EncSim): (DoorForecast & { readonly spare: numbe
   const [s, port, ctx] = [stateOf(door)!, cagePort(door, null), ruleCtx(door)];
   const push = cagePush(s, port, ctx);
   const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
-  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
+  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars + pullOf(s, port, ctx) - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
 }
 
 /** The panic in the cage as the door at this turn's end will judge it (a dare on a clean break reads it beside the door's forecast). */
