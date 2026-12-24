@@ -95,6 +95,9 @@ function partsOf(text: string, keywords: WordSource): TextPart[] {
 /** A no-break space: a line never breaks at it. */
 const NBSP = "\u00a0";
 
+/** A number a sentence ends or stops on ("Frighten it 2."). It is never alone on a line: the space before it is one no line breaks at (as asked, 2026-12-24). */
+export const STOPS_ON = /^[+\u2212-]?\d+[.,;:!?)]/;
+
 /**
  * Plain runs and keywords, each keyword joined to the number it takes by a space a line never breaks at, before it
  * ("Gain 4 Block") or after it ("Loud 2"), so a card's number is never read alone (ask T7-keyword-break: "LOUD / 2." and
@@ -107,6 +110,7 @@ function wordParts(text: string, keywords: WordSource): TextPart[] {
     if (/\d $/.test(text.slice(0, h.start))) joined[h.start - 1] = NBSP;
     if (/^ \d/.test(text.slice(h.end))) joined[h.end] = NBSP;
   }
+  joined.forEach((c, i) => void (c === " " && STOPS_ON.test(text.slice(i + 1, i + 9)) && (joined[i] = NBSP)));
   const t = joined.join("");
   const out: TextPart[] = [];
   let at = 0;

@@ -57,7 +57,7 @@ export const NOTES: readonly Note[] = [
   // As many as the sign at the door has. Regression (a player, 2026-12-24): "Another one comes in next turn." beside a door and a 2.
   { id: "wave", line: (_, s) => comeNext(told(s), told(s) !== null && s.encounter?.ifCleared?.wave?.i === told(s)!.wave), on: (s) => inFight(s) && told(s) !== null, at: "[data-tell]" },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
+  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional-beat="true"]:not([data-done])' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
   { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get ${hunch.wilds === 1 ? "a wild, which fits" : `${count(hunch.wilds)} wilds, which fit`} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },

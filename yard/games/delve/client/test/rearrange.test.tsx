@@ -173,7 +173,7 @@ describe("a hand at the course", () => {
           expect(g).toMatchObject({ kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at) });
           // The gesture's own drag, from the card's middle to its target's, makes the move.
           const over = /data-drop="([^"]+)"/.exec((g as { readonly to: string }).to)![1]!;
-          expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, x: 350, grab: { x: 90 }, w: 180 })).toMatchObject({ key: l.key });
+          expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, x: 350 })).toMatchObject({ key: l.key });
         }
         s = r.state;
         o = after;
@@ -194,8 +194,8 @@ describe("letting go of a card", () => {
   const move = (uid: number, at: number) => ({ key: KEY.move(uid, at), back: [] });
   // Card 1 lies on block 1, the two-wide card 2 on blocks 3 and 4 of five; card 3 is in the hand.
   const turn = { widths: { 1: 1, 2: 2, 3: 1 }, spots: { 3: [move(3, 0), lay(3, 1), move(3, 2), move(3, 3), { why: "Block 5 is frozen." }] }, moves: { 1: [null, move(1, 1), move(1, 2), move(1, 3), { why: "Block 5 is frozen." }], 2: [move(2, 0), move(2, 1), null, { why: "Block 5 is frozen." }] } } as unknown as CourseTurn;
-  // Held at `x` of its width, the pointer over the middle of a block, or `along` of the way over it.
-  const held = (uid: number, over: string | null, x = 10, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, x: 500 + 100 * along, grab: { x }, w: uid === 2 || uid === 4 ? 200 : 100 });
+  // Its own middle over the middle of a block, or `along` of the way over it.
+  const held = (uid: number, over: string | null, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, x: 500 + 100 * along });
 
   it("takes a laid card back to the hand off the course, and leaves it where it lies on its own block", () => {
     expect(letGo(turn, held(1, null))).toEqual({ key: KEY.lift(1) });
@@ -230,11 +230,13 @@ describe("letting go of a card", () => {
     expect(nearBlock([], { x: 150, y: 600 }, hand)).toBeNull();
   });
 
-  it("places a wide laid card by the half it is held by", () => {
-    expect(letGo(turn, held(2, DROP.block(3), 150))).toBeNull();
-    expect(letGo(turn, held(2, DROP.block(2), 150))).toMatchObject({ key: KEY.move(2, 1) });
-    expect(letGo(turn, held(2, DROP.block(1), 10))).toMatchObject({ key: KEY.move(2, 1) });
-    expect(letGo(turn, held(2, DROP.block(0), 150))).toMatchObject({ key: KEY.move(2, 0) });
+  it("places a wide laid card by its own middle", () => {
+    // On the line between its own two blocks, from either side of it, it lies where it lay.
+    expect(letGo(turn, held(2, DROP.block(2), 1))).toBeNull();
+    expect(letGo(turn, held(2, DROP.block(3), 0))).toBeNull();
+    expect(letGo(turn, held(2, DROP.block(1), 1))).toMatchObject({ key: KEY.move(2, 1) });
+    expect(letGo(turn, held(2, DROP.block(1), 0.2))).toMatchObject({ key: KEY.move(2, 0) });
+    expect(letGo(turn, held(2, DROP.block(0), 0.5))).toMatchObject({ key: KEY.move(2, 0) });
   });
 
   // Regression (a player's notes, 2026-12-22): a Mattock let go over blocks 2 and 3, held by its middle on the line between
@@ -242,17 +244,16 @@ describe("letting go of a card", () => {
   it("lays a wide hand card on the blocks it lies over, and on the nearest that take it where those refuse", () => {
     const free = { widths: { 4: 2 }, spots: { 4: [lay(4, 0), lay(4, 1), lay(4, 2), lay(4, 3), { why: "It runs past the end." }] }, moves: {} } as unknown as Parameters<typeof letGo>[0];
     // On the line between blocks 2 and 3, from either side of it.
-    expect(letGo(free, held(4, DROP.block(1), 100, 1))).toEqual(lay(4, 1));
-    expect(letGo(free, held(4, DROP.block(2), 100, 0))).toEqual(lay(4, 1));
-    // Nearer the next line, the blocks at its sides; held by its left end or its right, the blocks under the card.
-    expect(letGo(free, held(4, DROP.block(2), 100, 0.9))).toEqual(lay(4, 2));
-    expect(letGo(free, held(4, DROP.block(2), 20, 0.2))).toEqual(lay(4, 2));
-    expect(letGo(free, held(4, DROP.block(2), 180, 0.8))).toEqual(lay(4, 1));
+    expect(letGo(free, held(4, DROP.block(1), 1))).toEqual(lay(4, 1));
+    expect(letGo(free, held(4, DROP.block(2), 0))).toEqual(lay(4, 1));
+    // Nearer the next line, the blocks at its sides.
+    expect(letGo(free, held(4, DROP.block(2), 0.9))).toEqual(lay(4, 2));
+    expect(letGo(free, held(4, DROP.block(2), 0.2))).toEqual(lay(4, 1));
     // The end of the course, and a block that refuses it.
-    expect(letGo(free, held(4, DROP.block(4), 100, 0.9))).toEqual(lay(4, 3));
+    expect(letGo(free, held(4, DROP.block(4), 0.9))).toEqual(lay(4, 3));
     const frozen = { ...free, spots: { 4: [lay(4, 0), { why: "Block 3 is frozen." }, { why: "Block 3 is frozen." }, lay(4, 3), { why: "It runs past the end." }] } } as unknown as Parameters<typeof letGo>[0];
-    expect(letGo(frozen, held(4, DROP.block(1), 100, 0.9))).toEqual(lay(4, 0));
-    expect(letGo(frozen, held(4, DROP.block(2), 100, 0.5))).toEqual(lay(4, 3));
+    expect(letGo(frozen, held(4, DROP.block(1), 0.9))).toEqual(lay(4, 0));
+    expect(letGo(frozen, held(4, DROP.block(2), 0.5))).toEqual(lay(4, 3));
   });
 
   it("is nothing a page of another moment answers", () => {

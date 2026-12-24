@@ -20,13 +20,15 @@ import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, KNEE_MS, STAGGER_AT, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
 import { BREATH, CLOSED_AT, DARK_EVERY, STAMP } from "../shared/timeline/durations.ts";
-import type { AugiePose } from "../shared/theme/poses.ts";
+import type { AugiePose, ThingId } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { goneBack, hash01, idleSeed, REELS, shakeAt, TURNS } from "./rig.ts";
 import { mannerOf } from "./manner.ts";
 import type { Chest, Foot } from "./reach.ts";
+import { USES, furtherBy } from "./things.ts";
+import type { Gesture } from "./gestures.ts";
 import type { DoneTo, StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -301,6 +303,10 @@ const FALLEN_HOLD = 470;
  * Who takes it is thrown so much further than by a fist.
  */
 const SHOT = { level: 160, still: 80, star: 50, lights: 0.7, streak: 34, dims: 400, smoke: 600, sinks: 300, throws: 1.4 } as const;
+/** How long a lit stick flies. */
+const LOB = 190;
+/** What breaks on a man is seen to meet him for `meets` ms, and its pieces are down and gone after `falls`. */
+const BREAKS = { meets: 45, falls: 560 } as const;
 /** Whose painted shot has its fire in it already: he comes into it as the gun speaks, and not before. */
 const ALIGHT: ReadonlySet<string> = new Set(["torpedo"]);
 const FALLEN_DRAIN = 240;
@@ -455,6 +461,11 @@ export type Rig = {
   coil: { readonly from: number; readonly blow: number; readonly raise: number; readonly pose: string } | null;
   /** Augie's arm drawn back for his blow in `pose`: from when, to the blow. */
   arm: { readonly from: number; readonly blow: number; readonly pose: string } | null;
+  /** What Augie strikes with in this play (things.ts), from when, until when; one that `breaks` is gone at once and the others are put away. */
+  holds: { readonly thing: ThingId; readonly from: number; readonly until: number; readonly breaks: boolean } | null;
+  /** What Augie does as the card is played (gestures.ts), and how much of it his joints do. */
+  gesture: Gesture | null;
+  readonly bend: Channel;
   /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
   born: number;
   /**
@@ -493,9 +504,13 @@ export type Fx =
   | { readonly kind: "glare"; readonly who: Who; readonly t0: number; readonly t1: number; readonly by: number }
   /** A shot: a star at the gun's mouth, and the smoke that stands there after it. */
   | { readonly kind: "muzzle" | "smoke"; readonly who: Who; readonly t0: number; readonly t1: number }
-  /** A thrown bottle in flight from `who` to `to`; a shot's streak the same way. */
-  | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
+  /** A thrown bottle in flight from `who` to `to`, or a lit stick of its own `colour`; a shot's streak the same way. */
+  | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number; readonly colour?: number }
+  /** A stick of powder goes off on him. */
+  | { readonly kind: "blast"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
+  /** What he struck with goes to pieces where it met the man, in its own `colours`. */
+  | { readonly kind: "shards"; readonly who: Who; readonly t0: number; readonly t1: number; readonly toward: 1 | -1; readonly colours: readonly number[] }
   /** Dust at the feet: a landing, a footfall, a fall, the floor under a heavy blow. */
   /** A thing the plate paints answers a hand or an eye laid on it at `at`: `size` 1 for a step's last symbol. */
   | { readonly kind: "answer"; readonly who: Who; readonly at: { readonly x: number; readonly y: number }; readonly hand: boolean; readonly t0: number; readonly t1: number; readonly size: number }
@@ -539,6 +554,10 @@ export type DirectorEnv = {
   head?(who: Who, pose: string): { readonly x: number; readonly up: number } | null;
   /** Whether the play of `card` is a Block card (no Attack; Block is its first effect): Augie puts his guard up. */
   guards?(card: number): boolean;
+  /** What the painting of `card` strikes with, or null for his fists. */
+  strikesWith?(card: number): ThingId | null;
+  /** What he does as `card` is played, where it is more than its pose (gestures.ts). */
+  gesture?(card: number): Gesture | null;
 };
 
 /** How long a pole takes to go over with whoever is on it and to come back, ms. */
@@ -613,6 +632,9 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     took: null,
     coil: null,
     arm: null,
+    holds: null,
+    gesture: null,
+    bend: new Channel(0),
     born: Number.NaN,
     fall: null,
     homing: Number.NEGATIVE_INFINITY,
@@ -636,7 +658,7 @@ function shook(u: number): number {
 
 /** Every channel a move runs on, for pruning, stillness and a snap. */
 function moves(r: Rig): readonly Channel[] {
-  return [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.spin, r.rise, r.nod];
+  return [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.spin, r.rise, r.nod, r.bend];
 }
 
 /** Whether he is on his feet and in the picture still. */
@@ -1203,8 +1225,53 @@ export class Director {
   // ---------------------------------------------------------------------------
   // Augie's turn
 
-  /** A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit. */
+  /**
+   * A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit; a card that
+   * is none and strikes all the same (a Habit's blow on its Hunch) has him do what it says, and then go and strike.
+   */
   playCard(card: number, t: number): void {
+    const at = this.blowAt;
+    const on = this.blowOn;
+    this.shows(card, t);
+    this.blowAt = null;
+    this.blowOn = null;
+    const a = this.rigs.get("augie");
+    const v = on === null ? undefined : this.rigs.get(on);
+    if (at === null || on === null || a === undefined || v === undefined || a.throws !== null) return;
+    a.throws = "blow";
+    a.holds = null;
+    if (this.reduced) return;
+    a.approach = this.approachTo(a, v);
+    const from = Math.max(t, at - Math.max(COCKS, this.dash(on)));
+    a.pose.cut(from, "idle", this.blendMs(a, a.pose.at(from), "idle"));
+    for (const c of [a.bend, a.nod]) c.to(from, 80, 0, ease.out);
+    if (a.approach > 0) this.goesIn(a, from, at);
+    else this.augieWindUp(a, from);
+    a.arm = { from, blow: at, pose: this.strikePose(a, 1) };
+  }
+
+  /** From `t` on Augie runs the way to his man (`Rig.approach`), and is drawn back for his blow as it comes. */
+  private goesIn(a: Rig, t: number, blow: number): void {
+    a.pose.cut(t, "idle");
+    // Quick strides in, leaning into them (not a glide), a plant, and at once the wind-up into the blow: he never
+    // stands at the enemy waiting for it (motion look, defect 3: a 100 ms dash, then 170 ms standing in idle). The
+    // store gives a far dash its time (`dash`).
+    const wind = dashWind(blow - t);
+    const go = Math.max(100, blow - t - wind);
+    const plant = t + go;
+    const n = Math.max(2, Math.round((go * paceOf(a)) / DASH.stride));
+    a.lunge.to(t, go, a.approach, strides(n));
+    this.stride(a, t, go, n);
+    a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
+    a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
+    // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
+    const pull = this.lv(26) * this.scale();
+    a.lunge.to(plant, (blow - plant) * 0.6, a.approach - pull * 0.8, ease.out).to(plant + (blow - plant) * 0.6, (blow - plant) * 0.4, a.approach - pull, ease.linear);
+    a.tilt.to(plant, blow - plant, -this.lv(5 * DEG), ease.out);
+  }
+
+  /** He takes the pose of `card`, or does what it says (gestures.ts), or winds up with it. */
+  private shows(card: number, t: number): void {
     this.heard = t;
     const a = this.rigs.get("augie");
     if (a === undefined) return;
@@ -1213,8 +1280,16 @@ export class Director {
     a.swept = false;
     a.hits = 0;
     a.arm = null;
+    a.throws = null;
     const pose = this.env.playPose(card);
     const s = this.scale();
+    // In a diving dress his hands are other hands, and his joints others.
+    const himself = a.id === "augie";
+    const does = himself ? (this.env.gesture?.(card) ?? null) : null;
+    if (does !== null && does.bodies.every(([, body]) => body === "idle" || this.has(a, body))) {
+      this.gestures(a, does, t);
+      return;
+    }
     // A Block card puts his guard up, forearms by his hat brim, where the guard is painted (art top-up 4; the owner,
     // 2026-12-07, BRIEF 5.16): drawn back a little into it; the Block's own cue braces him as it lands.
     if (pose !== "boot" && this.env.guards?.(card) === true && (this.has(a, "guard") || this.env.jointed?.("augie", "guard") === true)) {
@@ -1237,30 +1312,47 @@ export class Director {
       a.throws = target === null ? "sweep" : "blow";
       this.blowOn = null;
       // His blow lands when the timeline lays it (the play's first hit); without one, after the approach and a wind-up.
-      const blow = this.blowAt !== null && this.blowAt > t + 120 ? this.blowAt : t + beat.approach + 110;
+      const hits = this.blowAt;
+      const blow = hits !== null && hits > t + 120 ? hits : t + beat.approach + 110;
       this.blowAt = null;
+      const thing = himself ? (this.env.strikesWith?.(card) ?? null) : null;
+      const aims = thing !== null && USES[thing].aims === true;
+      // With motion off he has it where its blow is shown, and not in a hand that hangs by his side until then.
+      a.holds = thing === null ? null : { thing, from: this.reduced && !aims ? (hits ?? Number.POSITIVE_INFINITY) : t, until: Number.POSITIVE_INFINITY, breaks: false };
+      if (aims) {
+        // A gun, or a cue at who has it coming: he brings it out from where he stands, and it comes level and is held still.
+        a.throws = "shot";
+        a.approach = 0;
+        if (this.reduced) {
+          a.pose.cut(t, "boot");
+          return;
+        }
+        const level = Math.max(t, blow - SHOT.still - SHOT.level);
+        a.pose.cut(t, "idle").cut(level, "boot");
+        a.arm = { from: t, blow: level, pose: "boot" };
+        a.tilt.to(t, Math.max(40, level - t), -this.lv(3 * DEG), ease.out).to(level, SHOT.level, -this.lv(1 * DEG), ease.out);
+        a.squash.to(t, Math.max(40, level - t), 0.03, ease.out).to(level, SHOT.level, 0, ease.out);
+        return;
+      }
+      const flies = thing === null ? undefined : USES[thing].flies;
+      if (thing !== null && flies !== undefined) {
+        a.throws = "throw";
+        a.approach = 0;
+        const goes = Math.max(t + 60, blow - LOB);
+        a.holds = this.reduced ? null : { thing, from: t, until: goes, breaks: true };
+        if (this.reduced) return;
+        a.pose.cut(t, "idle").cut(goes, "boot");
+        a.arm = { from: t, blow: goes, pose: "boot" };
+        a.tilt.to(t, goes - t, -this.lv(5 * DEG), ease.out).to(goes, 90, this.lv(5 * DEG), ease.out);
+        a.lunge.to(t, goes - t, -22 * s, ease.out).to(goes, 90, 26 * s, ease.out);
+        if (v !== undefined) this.fx.push({ kind: "bottle", who: "augie", to: v.who, t0: goes, t1: blow, colour: flies });
+        return;
+      }
       a.approach = v === undefined ? 0 : this.approachTo(a, v);
       if (v === undefined || this.reduced || (a.throws === "sweep" && a.approach <= 0)) {
         a.approach = 0;
         this.augieWindUp(a, t);
-      } else {
-        a.pose.cut(t, "idle");
-        // Quick strides in, leaning into them (not a glide), a plant, and at once the wind-up into the blow: he never
-        // stands at the enemy waiting for it (motion look, defect 3: a 100 ms dash, then 170 ms standing in idle). The
-        // store gives a far dash its time (`dash`).
-        const wind = dashWind(blow - t);
-        const go = Math.max(100, blow - t - wind);
-        const plant = t + go;
-        const n = Math.max(2, Math.round((go * paceOf(a)) / DASH.stride));
-        a.lunge.to(t, go, a.approach, strides(n));
-        this.stride(a, t, go, n);
-        a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
-        a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
-        // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
-        const pull = this.lv(26) * s;
-        a.lunge.to(plant, (blow - plant) * 0.6, a.approach - pull * 0.8, ease.out).to(plant + (blow - plant) * 0.6, (blow - plant) * 0.4, a.approach - pull, ease.linear);
-        a.tilt.to(plant, blow - plant, -this.lv(5 * DEG), ease.out);
-      }
+      } else this.goesIn(a, t, blow);
       a.arm = { from: Math.max(t, blow - COCKS), blow, pose: this.strikePose(a, 1) };
       return;
     }
@@ -1288,16 +1380,42 @@ export class Director {
     else if (pose === "drink" && lively) a.tilt.to(t + 120, 200, 0.03, ease.inOut).to(t + 320, 400, 0, ease.inOut);
   }
 
+  /** He does `g` from `t` on (gestures.ts). */
+  private gestures(a: Rig, g: Gesture, t: number): void {
+    if (this.reduced) {
+      a.pose.cut(t, g.bodies.at(-1)![1]);
+      return;
+    }
+    let from: string | null = null;
+    for (const [at, body] of g.bodies) {
+      a.pose.cut(t + at, body, from === null ? undefined : this.blendMs(a, from, body));
+      from = body;
+    }
+    a.gesture = g;
+    a.bend.set(t, 0);
+    for (const [at, ms, to] of g.bends ?? []) a.bend.to(t + at, ms, to, ease.out);
+    let x = 0;
+    for (const [at, ms, to] of g.goes ?? []) {
+      const steps = Math.round(ms / 110);
+      const walks = Math.abs(to - x) >= 60;
+      a.lunge.to(t + at, ms, to * this.scale(), walks ? strides(steps) : ease.out);
+      if (walks) this.stride(a, t + at, ms, steps);
+      x = to;
+    }
+  }
+
   /** The play's block ends: Augie settles back into his step's pose, back at his spot (his blow may have sent him already). */
   playEnd(t: number): void {
     const a = this.rigs.get("augie");
     if (a === undefined || a.leaveAt !== null) return;
     if (a.pose.final() !== "hurt") a.pose.cut(Math.max(t, a.pose.lastAt()), a.rest);
-    this.home(a, t);
+    if (!this.reduced) a.bend.to(t, beat.back, 0, ease.inOut);
+    this.home(a, t, a.lunge.final() < -60 * this.scale() ? 1.6 * beat.back : undefined);
     a.approach = 0;
     a.throws = null;
     a.swept = false;
     a.arm = null;
+    if (a.holds !== null && a.holds.until === Number.POSITIVE_INFINITY) a.holds = { ...a.holds, until: t };
   }
 
   /** The spend (§8.4 `spend`): the lamp is on Augie, whose symbols are coming off their cards. */
@@ -1526,15 +1644,20 @@ export class Director {
     return this.lv(0.4 * REACH) * this.scale();
   }
 
+  /** How much further than his fist Augie's blow reaches with what he has in his hand, in px as drawn. */
+  private further(a: Rig): number {
+    return a.holds === null ? 0 : furtherBy(a.holds.thing) * a.height;
+  }
+
   /** How far Augie goes toward `v` before his blow on it, a figure's width short (ui-v2 section 9), in px as drawn; 0 for one behind him. */
   private approachTo(a: Rig, v: Rig): number {
     // On his back he strikes from where he lies.
     if (a.lie.final() === 1) return 0;
     // Down on the floor: he stands over its head as the blow leaves it, the step in with it, and his fist comes down between his feet.
-    if (this.stoopsTo(a, v)) return Math.max(0, v.slot.final() - Math.max(0, (this.env.front?.(v.who, "hit") ?? v.height) - FIST_DOWN * a.height) - a.slot.final() - this.stepIn());
+    if (this.stoopsTo(a, v)) return Math.max(0, v.slot.final() - Math.max(0, (this.env.front?.(v.who, "hit") ?? v.height) - FIST_DOWN * a.height) - this.further(a) - a.slot.final() - this.stepIn());
     // Before the head of one who lies along the floor, and never standing on him.
     const reach = mannerOf(v.id)?.goes === "hauls" ? 0.75 * (this.env.front?.(v.who, v.rest) ?? v.height) : (v.role === "swarm" ? 0.5 : 0.3) * v.height;
-    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - reach);
+    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - this.further(a) - reach);
   }
 
   /** How enemy `uid` does the hits of the act he shows, or the one way his kind has; null where nothing says. */
@@ -1816,8 +1939,7 @@ export class Director {
   }
 
   /**
-   * The frame a figure strikes in: Augie keeps the played card's pose, and an Attack's is one fist and then the other
-   * (`boot`, `other`); a raise painter with its
+   * The frame a figure strikes in: Augie's is one fist and then the other (`boot`, `other`); a raise painter with its
    * contact painting strikes in it (art top-up 4: the blow landed, the weapon down); Dunne brings his down; a boss, and a
    * figure with a second attack painting (Ashworth), take their two by turns. `ahead`: the blow that many after the last.
    */
@@ -1825,7 +1947,9 @@ export class Director {
     const hits = a.hits + ahead;
     if (a.who === "augie") {
       const now = a.pose.final();
-      if (now !== "idle" && now !== "hurt" && now !== a.rest && !FISTS.has(now)) return now;
+      if (a.throws === null && now !== "idle" && now !== "hurt" && now !== a.rest && !FISTS.has(now)) return now;
+      // What he has in his hand is in the hand of that one arm.
+      if (a.holds !== null) return "boot";
       return (a.blows + ahead) % 2 === 0 && this.has(a, "other") ? "other" : "boot";
     }
     // The owner, 2026-12-07 (BRIEF 5.16): the raise through the wind-up, the contact painting on the blow's number.
@@ -1998,8 +2122,10 @@ export class Director {
     }
     // Augie's next blow of the same play: he goes on to the man it is on, or draws back for it from the one he has hit.
     const onward = a?.who === "augie" && (a.throws === "sweep" || a.throws === "blow") ? this.nextBlow : null;
+    const last = this.nextBlow === null;
     this.nextBlow = null;
     if (a !== undefined && pose !== null) {
+      if (a.holds !== null && a.holds.until === Number.POSITIVE_INFINITY && last) this.doneWith(a, a.holds, t, dur, toward);
       if (!this.reduced) this.strike(a, v, t, hs, dur, whole, this.blendMs(a, pose, a.rest), more, marks, onward);
       // Another blow to come: a contact painter raises its weapon again as it draws back for it, blended until its next
       // blow cuts in.
@@ -2021,6 +2147,18 @@ export class Director {
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
   }
 
+  /** His last blow of a play with what he `held` lands at `t`: it breaks on the man, or goes back where it came from as he turns for home. */
+  private doneWith(a: Rig, held: NonNullable<Rig["holds"]>, t: number, dur: number, toward: 1 | -1): void {
+    const colours = USES[held.thing].breaks;
+    if (this.reduced || colours === undefined) {
+      const over = this.reduced ? Math.max(dur, beat.reducedHold) : dur + (a.approach > 0 ? 0.3 * this.walkBack(a) : 0);
+      a.holds = { ...held, until: t + over };
+      return;
+    }
+    a.holds = { ...held, until: t + BREAKS.meets, breaks: true };
+    this.fx.push({ kind: "shards", who: a.who, t0: t, t1: t + BREAKS.falls, toward, colours });
+  }
+
   /**
    * How far an enemy's blow at `t` lunges so its painting's weapon end lands `OVERLAP_PX` into its victim as the victim
    * is drawn then: its knock, its shake and its painting on the frame the number shows, the striker's own lean and
@@ -2040,9 +2178,10 @@ export class Director {
     const sx = (r: Rig) => (1 + squash(r) * 0.6) * r.grow.at(t);
     const sy = (r: Rig) => (1 - squash(r)) * r.grow.at(t);
     const front = feet(v, v.lunge.at(t)) + v.side * behind * sx(v);
+    const end = ahead + this.further(a);
     const target = front + a.side * OVERLAP_PX * this.scale();
     const up = this.env.endUp?.(a.who, pose) ?? CLASS[a.weight].high * a.height;
-    const still = feet(a, 0) + a.side * ahead * sx(a) + Math.sin(lean) * up * sy(a);
+    const still = feet(a, 0) + a.side * end * sx(a) + Math.sin(lean) * up * sy(a);
     return (target - still) * a.side;
   }
 
@@ -2076,6 +2215,11 @@ export class Director {
       return;
     }
     if (kind === "throw") {
+      if (a.holds !== null && v !== undefined) {
+        mark({ kind: "blast", who: v.who, t0: t, t1: t + SHOT.smoke });
+        if (this.mayFlash(t)) mark({ kind: "glare", who: v.who, t0: t, t1: t + SHOT.star, by: SHOT.lights });
+        mark({ kind: "veil", who: v.who, t0: t + SHOT.star, t1: t + SHOT.star + SHOT.dims, holds: 0, dark: 0.2 });
+      }
       // The bottle landed: the thrower steps back.
       a.lunge.to(t + hs, 200, 0, ease.out);
       a.tilt.to(t + hs, 200, 0, ease.out);
@@ -2739,6 +2883,19 @@ export class Director {
   }
 
   /**
+   * He goes back to another turn or another case: the next scene is placed as a stage's first one is. Whoever was here may
+   * be somebody else there under the same number, and the dark of a loss does not go by itself.
+   */
+  anew(): void {
+    this.rigs.clear();
+    this.cameIn.clear();
+    this.fx = [];
+    this.snap();
+    this.placedOnce = false;
+    this.rowKnown = false;
+  }
+
+  /**
    * A snap (a skip to the end, or Instant): show the end state with no motion.
    * Every figure stands in its slot in its pose at rest, a leaving one is gone,
    * no cut, mark, punch or pause is under way, and the lamp is back on Augie.
@@ -2773,6 +2930,7 @@ export class Director {
       r.took = null;
       r.coil = null;
       r.arm = null;
+      r.holds = null;
       r.fall = null;
       r.pose.place(r.rest);
       r.ink.reset();

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Snapshot } from "../../src/shared/app/store.ts";
 import { Store } from "../../src/shared/app/store.ts";
@@ -168,6 +169,41 @@ describe("UNDO between two cases", () => {
     store.askDayOff("rest");
     store.openWay(false);
     expect(store.getSnapshot().wayOpen).toBe(false);
+  });
+
+  // Regression (seen, 2026-12-24): the hand, the piles, END TURN and UNDO stayed off the table until his next move.
+  it("lays the fight's table again when he goes back into it from its end, won or lost", { timeout: 60_000 }, () => {
+    const ends = new Set<string>();
+    for (const [hp, maxHp] of [[2000, 2000], [1, 70]] as const) {
+      const { store, clock } = testStore();
+      const start = won(1, 3, "the_gray_homburg");
+      store.load(saveSession(noir, { ...start, run: { ...start.run, hp, maxHp }, screen: { screen: "board" } }));
+      store.setSettings({ speed: "normal" });
+      const fx = fxOf(store);
+      const quiet = () => {
+        for (let t = 0; t < 60_000 && store.getSnapshot().busy; t += 250) clock.advance(250);
+        clock.advance(1000);
+      };
+      const r = rand(3);
+      for (let i = 0; i < 400 && store.getSnapshot().screen !== "room9"; i++) {
+        const { legal } = store.getSnapshot().obs!;
+        const was = store.getSnapshot().screen;
+        const { key } = legal[Math.floor(r.next() * legal.length)]!;
+        expect(store.press(key)).toBeNull();
+        quiet();
+        const how = fx.getEnding();
+        if (was !== "encounter" || how === null) continue;
+        ends.add(how);
+        expect(store.undo()).toBe(true);
+        expect(store.getSnapshot().screen).toBe("encounter");
+        expect(fx.getEnding()).toBeNull();
+        expect(fx.active()).toEqual([]);
+        clock.advance(1000);
+        expect(store.press(key)).toBeNull();
+        quiet();
+      }
+    }
+    expect([...ends].sort()).toEqual(["lost", "won"]);
   });
 
   it("stands as it stood wherever he goes back to on Regular, in the middle of what is being told too", { timeout: 60_000 }, () => {

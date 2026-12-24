@@ -2,7 +2,7 @@
 // (fights.md). Each test plays the real game through the real `step`.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
+import type { CardUid, EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { noir } from "../src/index.ts";
@@ -981,6 +981,9 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
     expect(purse(100)).toEqual([0, 2 * due]);
     expect(purse(5)).toEqual([due - 3, 5]);
+    // And END TURN says both before it is pressed. Regression (2026-12-24): the page's coin said the points, half of what went.
+    const said = (gold: number) => { const { incoming } = see(edit(two, (c) => { c.run.gold = gold; })); return [incoming.afterBlock, incoming.gold]; };
+    expect([said(100), said(5)]).toEqual([[0, 2 * due], [due - 3, 5]]);
   });
 
   it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {

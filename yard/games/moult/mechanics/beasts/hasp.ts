@@ -7,7 +7,7 @@ import {
 import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
-import { LUNGE, holdsNow, movesNow } from "../moult.ts";
+import { LUNGE, holdsNow, movesNow, throughSet, trim } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -246,7 +246,7 @@ export const HASP: Table<HaspRule> = {
       if (as === null || !as.flags.includes(BANG)) return n;
       if (a.mine.done) return a.mine.flat ? 2 * n : n;
       const fist = a.hits(move).n, shell = a.es.enc.player.block;
-      return shell > 0 && shell <= fist && a.s.stand === null && a.s.slip === 0 ? 2 * n : n;
+      return shell > 0 && shell <= throughSet(a.es, a.s, fist) && a.s.stand === null && a.s.slip === 0 ? 2 * n : n;
     },
     landed(a, r, hit) {
       if (hit.flags.includes(BANG)) {
@@ -279,7 +279,14 @@ export const HASP: Table<HaspRule> = {
     marks: (a, r) => (shows(a.e) === r.on || a.order(1) === r.on ? [{ id: "atFirst", name: "Hair trigger", says: `${shows(a.e) === r.on ? "The" : "Next turn the"} first card you play brings the arm down, once the card has done its work.` }] : []),
   },
   queues: {
-    words: { name: "They queue", says: () => "Kill one, and every smaller one gets into the next bigger suit, with full health. Moult, and only the smallest does." },
+    // n: how many right behind it have died this turn. By hand, 2026-12-24: eleven of thirteen came out no poorer. Killed from the back they had no answer.
+    words: { name: "They queue", says: () => "Kill one: smaller ones move up a suit, healed, and the next bigger one hits once more this turn. Moult: the smallest moves up." },
+    again: (a, _r, _move, times) => times + a.mine.n,
+    turn: (a) => void (a.mine.n = 0),
+    mourns(a, r, fallen) {
+      const fell = r.suits.indexOf(fallen.enemy), next = a.es.enc.enemies.reduce((x, e) => { const at = r.suits.indexOf(e.enemy); return at < fell ? Math.max(x, at) : x; }, -1);
+      if (r.at === next) a.mine.n += 1;
+    },
     fell(a, r) {
       for (const e of a.es.enc.enemies) if (r.suits.indexOf(e.enemy) > r.at) movesUp(a, r, e);
     },
@@ -462,8 +469,7 @@ export const HASP_DEEDS = {
       s.holds -= less;
       s.beasts.undone += less;
       say(a, "undoes", n, "Undoes a strap.");
-      const over = es.enc.player.block - holdsNow(s);
-      if (over > 0) loseBlock(es, PLAYER, over);
+      trim(es, s);
     },
   },
   glues: {

@@ -81,7 +81,8 @@ const PAYS = { read: 900, apart: 160, way: 420 } as const;
 /** What flies over the bar, and the purse, whose number waits for its first coin. */
 export function Takings(props: { readonly model: Model; readonly purse: (waits: boolean) => ReactNode }) {
   const m = props.model;
-  const pace = paceOf(useSnap().shell.settings);
+  // On a page she has gone back to all of it is where it goes.
+  const { shell } = useSnap(), pace = shell.back === true ? 0 : paceOf(shell.settings);
   const layer = useRef<HTMLDivElement>(null);
   const pressed = useRef<Lifted | null>(null);
   const shown = pageObs(m);

@@ -93,6 +93,16 @@ export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
   return { plan: felled.length === 0 ? then.plan : { ...then.plan, actors: [...actors.slice(0, -1), ...felled, ...actors.slice(-1)] }, staged: then.spend.length > 0 || felled.length > 0 };
 }
 
+/**
+ * What hangs over each head while a card is held over a man's box: his own move as it is, to be struck out there
+ * (IntentChips.tsx), and everybody else's as it will be. Regression (Mrs. Abernathy Goes In, 2026-12-24): with Stumpy Regan
+ * stopped, his hatchet stood in red as coming to you while END TURN had left it out already.
+ */
+export function overHisBox(now: ScreenPlan, then: ScreenPlan, uid: number): ScreenPlan {
+  const own = boardActor(now.plan, uid);
+  return own === null ? then : { ...then, plan: { ...then.plan, actors: then.plan.actors.map((a) => (a.uid === uid && a.arrival === null ? own : a)) } };
+}
+
 /** The plan's actor for an enemy on the board now. */
 export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
   return plan.actors.find((a) => a.uid === uid && a.arrival === null) ?? null;
@@ -142,6 +152,9 @@ export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.act
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
 
+/** What your Block stops of all that hits you: the rest gets past it, or goes for money (Dips on the Trolley). */
+const inBlock = (plan: EndTurnPlan): number => coming(plan).total - coming(plan).afterBlock - (plan.taken ?? 0);
+
 /** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
 export type Heart = { readonly loss: number; /** The health you have next turn, where you change places with one of them once everybody has swung: `loss` is then what the swings take. */ readonly then: number | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
 
@@ -167,13 +180,13 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   // Everybody swings, and then the two of you change places: the swings first, and what you get after them.
   const swap = plan.trade;
   const loss = Math.max(0, swap?.lost ?? plan.lost);
-  const gold = plan.taken ?? 0;
-  const blocked = total - afterBlock - gold;
+  const gold = plan.gold ?? 0;
+  const blocked = inBlock(plan);
   const floor = plan.unknown.length > 0;
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
   const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
-  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
+  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${blocked === total ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
   return { loss, then: swap?.gets ?? null, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }
 
@@ -274,11 +287,10 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const threats = [...early, ...doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${countFirst(a.intent.text)}`)];
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
-  const { total, afterBlock } = coming(plan);
-  const blocked = total - afterBlock;
+  const blocked = inBlock(plan);
   const loss = Math.max(0, plan.trade?.lost ?? plan.lost);
   const known = loss > 0 ? [`${plan.unknown.length > 0 && onTop(plan) ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
-  const changes = [...known, ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
+  const changes = [...known, ...(plan.gold === undefined ? [] : [`-$${plan.gold}`]), ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
   const all = [...(changes.length === 0 ? [] : [changes.join(", ")]), ...besides(plan).map((s) => s.slice(0, -1))];
   // A turn that does nothing to you says nothing of you.
   if (all.length > 0) rows.push(["YOU", all.join(". ")]);

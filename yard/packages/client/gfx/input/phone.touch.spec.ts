@@ -17,11 +17,12 @@ import { expect, test } from "@playwright/test";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
-import { legalActions, step } from "@yard/core";
+import { legalActions, observe, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { endingState } from "../../src/shared/hooks/fixtures.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
-import { frame, frameObs, loadFrame, waveInBeside } from "./frames.ts";
+import { hasTags } from "../frames.ts";
+import { allFrames, frame, frameObs, loadFrame, loadState, waveInBeside } from "./frames.ts";
 
 type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; hp: number }[] } } };
 
@@ -592,6 +593,36 @@ test.describe("the fight on a phone", () => {
     }
     await expect(page.locator('[data-region="in-play"] button')).toHaveText(/^\+?\d+$/);
     await expect(page.locator("[data-scene-chips]")).not.toHaveCount(0);
+  });
+
+  // Regression (a player with a phone, 2026-12-24): in a case of six steps what he keeps lay over the last one's sign.
+  test("a case of six steps shows each of them whole beside what he keeps", async ({ page }) => {
+    const six = new Map(
+      allFrames().flatMap((f) => {
+        const { screen, run } = f.save;
+        if (screen.screen !== "encounter" || run.act !== 3 || !hasTags(f, ["kit:3", "turn-start"])) return [];
+        const o = observe(noir, f.save).screen;
+        const steps = o.view === "encounter" ? o.beats.flatMap((b) => b.steps).length + (o.optional === null ? 0 : 1) : 0;
+        return steps >= 6 ? [[screen.enc.caseId as string, f] as const] : [];
+      }),
+    );
+    expect(six.size).toBeGreaterThan(0);
+    for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }]) {
+      await page.setViewportSize(size);
+      await open(page, null);
+      for (const [id, f] of six) {
+        await loadState(page, f.save);
+        await settle(page);
+        const over = await page.evaluate(() => {
+          const bar = [...document.querySelectorAll('[data-region="run-bar"] > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+          return [...document.querySelectorAll("[data-band] [data-step-key]")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width < 2 || r.left < 0 || bar.some((b) => b.left < r.right - 0.5 && b.right > r.left + 0.5 && b.top < r.bottom - 0.5 && b.bottom > r.top + 0.5);
+          }).map((e) => e.getAttribute("data-step-key"));
+        });
+        expect(over, `${id} at ${size.width}x${size.height}`).toEqual([]);
+      }
+    }
   });
 
   test("a tap on an intent opens its words pinned with a close mark; the tap that closes them presses nothing", async ({ page, browserName }) => {

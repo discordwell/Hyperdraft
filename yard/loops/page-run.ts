@@ -9,7 +9,8 @@
 // picks from what the engine offers), on the first of SEEDS seeds whose run on the engine alone wins its first fight and
 // ends: so it passes a fight, a reward, the run layer and an ending in a minute.
 //
-// A game with rules of its own is played by the players that need no core (own-player.ts). Its title may have its own way
+// A game with rules of its own is played by the players that need no core (own-player.ts), its own newcomer (heads.ts) where
+// its pack has no door to its fight. A page that goes on by itself, as one that thinks out a captain's orders, is followed by its own record. Its title may have its own way
 // to begin (`data-control="new-regular"`), and an action whose gesture its page does not name (a drag on a canvas) is
 // taken through the page's own hook: the page still has to draw what comes of it, and says at the end how many there were.
 //
@@ -31,21 +32,22 @@ import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { LATER } from "../packages/shell/src/app/early.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
+import { holding } from "../packages/shell/gfx/holding.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
-import type { HandHook } from "../packages/shell/src/game.ts";
+import { type HandHook, KEY, storageKey } from "../packages/shell/src/game.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
-import { coreIn } from "./heads.ts";
+import { type Player, coreIn } from "./heads.ts";
 import type { Door, E, Pick, S } from "./own-player.ts";
-import { anyPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
+import { anyPick, doorPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
-import { openRunStore } from "./run-store.ts";
+import { type Kept, keptRun, openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
 import { PageDied } from "./page-up.ts";
 import { UNDO, undoHolds } from "./undo-holds.ts";
@@ -53,9 +55,9 @@ import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
 const SEEDS = 20;
-/** The most actions of a run: past it the page has shown what it can. */
 /** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
 const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
+/** The most actions of a run: past it the page has shown what it can. */
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
@@ -93,19 +95,21 @@ function alone(e: E, pick: Pick, inFight: (s: S) => boolean, seed: number): { re
   return { ended: false, fights, actions: CAP };
 }
 
-/** What a run is played by: a game on core, by its pack; one with rules of its own, by the door to its fight where it has one. */
-export type By = { readonly pack: Game } | { readonly door: Door | null };
+/** What a run is played by: a game on core, by its pack; one with rules of its own, by the door to its fight where it has one, else by its own newcomer. */
+export type By = { readonly pack: Game } | { readonly door: Door | null; readonly looks: Player };
 
 /** The seed to play and the player to play it: the first whose run wins a fight and ends, else the one that passed the most fights. */
 export function chooseRun(e: E, by: By, given: number | null): { readonly seed: number; readonly newPick: () => Pick; readonly said: string } {
   const greedy = (seed: number): Pick => {
-    if (!("pack" in by)) return by.door === null ? anyPick(e, seed) : shortPick(e, by.door, seed);
+    if (!("pack" in by)) return shortPick(e, by.door === null ? by.looks.make(seed) : doorPick(e, by.door, seed));
     const p = enginePlayer(e, by.pack, makeBot(by.pack, { bot: "greedy" }));
     return (s) => p.next(s);
   };
   const inFight = (s: S): boolean => !("pack" in by) ? fightOf(s) !== null : ((e.pack === undefined ? s : e.pack.state(s)) as { readonly screen?: { readonly screen?: string } }).screen?.screen === "encounter";
   const first = "pack" in by ? "the greedy player" : "a player that wins one fight and then lets the turns go by";
-  for (const [name, make] of [[first, greedy], ["a player that picks from what is offered", (seed: number) => anyPick(e, seed)]] as const) {
+  const none = given === null ? `no seed of ${SEEDS}` : "it never";
+  const any = ["a player that picks from what is offered", (seed: number) => anyPick(e, seed)] as const;
+  for (const [name, make] of "looks" in by && by.door === null && by.looks.blind ? [any] : ([[first, greedy], any] as const)) {
     let best: { seed: number; fights: number; actions: number } | null = null;
     try {
       for (let seed = given ?? 1; seed <= (given ?? SEEDS); seed++) {
@@ -119,11 +123,11 @@ export function chooseRun(e: E, by: By, given: number | null): { readonly seed: 
     }
     if (best !== null) {
       const { seed } = best;
-      return { seed, newPick: () => make(seed), said: `${name}, seed ${seed} (no seed of ${SEEDS} won a fight)` };
+      return { seed, newPick: () => make(seed), said: `${name}, seed ${seed} (${none} won a fight)` };
     }
   }
   const seed = given ?? 1;
-  return { seed, newPick: () => anyPick(e, seed), said: `a player that picks from what is offered, seed ${seed} (no seed of ${SEEDS} ended in ${CAP} actions)` };
+  return { seed, newPick: () => anyPick(e, seed), said: `a player that picks from what is offered, seed ${seed} (${none} ended in ${CAP} actions)` };
 }
 
 /** Drawn over the first fight, as a game's own panel may be (the Beast's heal between acts): it says nothing of itself on the page, and goes at a press. */
@@ -210,19 +214,23 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const corner = async (): Promise<void> => {
     const kind = await kindOf(page);
     if (kind === "ending" || amiss.has(kind)) return;
-    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    // A game with a page of its own (Ponderous) has these in that page's frame, which fills the window; M is that page's too, and opens its own map.
+    const own = await page.locator('iframe[data-region="play"]').count() > 0;
+    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
     const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
     // Side by side, or one under the other.
     amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
     // On the map's own page its sign stands pressed, and M does nothing there.
     const sign = at[CORNER.indexOf("map")];
-    if (tried || sign == null || sign.pressed) return;
+    if (tried || own || sign == null || sign.pressed) return;
     tried = true;
     const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
     const [opens, stays] = [await press(), await press()];
     if (opens === 0 || stays > 0) amiss.set("M", opens === 0 ? "M does not open the map" : "M opens the map and does not shut it");
     if (stays > 0) await page.keyboard.press("Escape");
   };
+  /** The kinds of step the page has taken by itself. */
+  const byItself = new Set<string>();
   /** Upgraded cards with no "+" right behind their name (docs/yard/HIS-WORDS.md, 12-24), by the kind of page they stood on. */
   const plain = new Map<string, string>();
   const plus = async (): Promise<void> => {
@@ -320,6 +328,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
             await page.mouse.move(...to.drag[0]);
             await page.mouse.down();
             await page.mouse.move(...to.drag[1], { steps: 12 });
+            const end = await holding(page, { x: to.drag[1][0], y: to.drag[1][1] });
+            await page.mouse.move(end.x, end.y, { steps: 2 });
             await page.mouse.up();
           }
           if (await settled()) return null;
@@ -375,9 +385,20 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
      */
     const parts = async (): Promise<string | null> => {
       const there = await page.evaluate(() => JSON.stringify((window as unknown as Win).__yard.observation()));
-      const here = JSON.stringify(e.observe(s));
-      const d = there === here ? null : firstDifference(JSON.parse(there), JSON.parse(here));
-      return d === null ? null : `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
+      const from = (at: S) => ((here) => (there === here ? null : firstDifference(JSON.parse(there), JSON.parse(here))))(JSON.stringify(e.observe(at)));
+      const d = from(s);
+      if (d === null) return null;
+      // Whether it has gone on by itself: by its own record it then stands where it stands. A captain whose orders the page thinks out comes as a key nobody
+      // here pressed, `his:<orders>`, and what the rules answer for him may be another (PONDEROUS, 2026-12-24).
+      const rec = await page.evaluate((k) => ((JSON.parse(localStorage.getItem(k) ?? "null") as { readonly rec?: unknown } | null)?.rec ?? null) as Kept | null, storageKey(client.ns, KEY.save));
+      const run = rec === null ? null : keptRun(client, rec);
+      if (run !== null && from(run.final as S) === null) {
+        s = run.final as S;
+        gone = run.result === "won" || run.result === "lost" ? run.result : null;
+        byItself.add(run.steps.at(-1)!.entry.key.split(":")[0]!);
+        return null;
+      }
+      return `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
     };
     const part = (d: string, when: string): void => {
       parted = true;
@@ -385,6 +406,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     const canUndo = async (): Promise<boolean> => (await page.locator(UNDO).count()) > 0;
     let undone = 0;
+    /** How the run ended, where a step the page took by itself ended it. */
+    let gone: "won" | "lost" | null = null;
     /**
      * Presses UNDO after `key` and makes `key` again. `wrong`: what the page did otherwise than it should, its run gone
      * on all the same; `stops`: why the act could not be made again.
@@ -431,6 +454,12 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         let key = chosen;
         const open = undone < UNDOS && !(await canUndo());
         let no = await past(key);
+        const chosenAt = s;
+        // The page went on by itself while this one was chosen.
+        if (no !== null && (await parts()) === null && s !== chosenAt) {
+          n++;
+          break;
+        }
         if (no?.why === "refused") return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
         if (no !== null) {
           // No control for this one: a person goes on by another, if the page has one for any.
@@ -463,7 +492,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           part(d, `after ${key}, action ${n}`);
           break;
         }
-        const ended = e.ended(r.log);
+        const went = s !== r.state, ended = went ? gone : e.ended(r.log);
         if (ended !== null) {
           const k = await kindOf(page);
           if (k !== "ending") return await found("stuck", `the run ${ended} and no ending is drawn`);
@@ -471,6 +500,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           if (wrong !== null) logged.push(wrong);
           return { n, hooked, undone, result: ended, logged, notes, kept: wrong === null, finding: null };
         }
+        if (went) break;
         if (open && (await canUndo())) {
           const { wrong, stops } = await takeBack(key, before);
           if (stops !== null) return await found("stuck", stops);
@@ -485,6 +515,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   } finally {
     const wrong = [...amiss.values()].filter((x) => x !== "");
     if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
+    if (byItself.size > 0) notes.push(`the page took steps by itself, which nobody pressed here, and was followed by its run's own record: ${[...byItself].join(", ")}`);
     if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();
     kept.close();
@@ -525,7 +556,7 @@ async function main(argv: readonly string[]): Promise<number> {
   let run: ReturnType<typeof chooseRun>;
   try {
     client = (await loadShellClient(m)) as unknown as Client;
-    run = chooseRun(client.engine, own ? { door: (await ownGame(m)).door } : { pack: await loadGame(gameRefOf(m)) }, given);
+    run = chooseRun(client.engine, own ? (({ door, heads }) => ({ door, looks: heads.looks }))(await ownGame(m)) : { pack: await loadGame(gameRefOf(m)) }, given);
   } catch (x) {
     return crash(`threw: ${thrown(x)}`);
   }

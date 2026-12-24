@@ -5,13 +5,13 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, MapView, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, loseHp, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, relicsOn, rngKeys, rollFenceStock, rollRelics, seed, stopAt, toHandOrDiscard, touchable, useFavor,
+  LAST_STOP, RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, loseHp, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicDef, relicId, relicPool, relicsOn, rngKeys, rollFenceStock, rollRelics, seed, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, mightOf, moultCost, numbersOf, twiceOver } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, mightOf, moultCost, numbersOf, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -115,7 +115,7 @@ const APART: [ThingRule & Rule, ThingDoes & Does] extends [never, never] ? true 
 void APART;
 
 /** What the view of a fight says of the things beside what it says of her shell: the Hinge would hold if her turn ended now (or holds), waits for the energy, or has held in this fight; how many of the hits that will miss her are gone as the foes' turn ends. */
-export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number };
+export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number; /** She has moulted with the Camp Bed, and gains no more Shell this turn. */ readonly bed: boolean };
 
 /** What is kept through a fight for the things. */
 type Kept = {
@@ -276,12 +276,14 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     goesAfter: (es, s, n) => void (s.broke !== undefined && dealHit(es, SELF.source, PLAYER, { unit: "enemy", uid: s.broke.foe }, n, false)),
     apron: (_es, s, n) => void (s.things.lost += n),
     apronPays(es, s, _n, ctx) {
-      const might = apronMight(es, s, s.shedLast, s.oldShed, s.tightShed ?? TUNING.per);
+      const might = apronMight(es, s, s.shedLast, s.oldShed, s.tightShed ?? TUNING.per), wind = s.windShed ?? null, shed = s.shedLast + s.oldShed, { lost } = s.things;
       s.things.lost = 0;
+      // Get My Wind Back: her moult gave energy and cards, and so does this.
+      if (wind !== null) return gets(es, s, worth(shed + lost, wind) - worth(shed, wind));
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     trophies(es, s, _n, ctx) {
-      const might = s.moults === 1 && s.oldShed > 0 ? trophyMight(es) : 0;
+      const might = s.moults === 1 && s.oldShed > 0 && s.windShed == null ? trophyMight(es) : 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     broom(es, s, n, ctx) {
@@ -338,16 +340,18 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   };
   const COUNTS: { readonly [K in ThingCount]: (es: EncSim, s: Fought) => number } = { shut: (_es, s) => (s.things.shut ? 1 : 0), wound: (_es, s) => s.things.wound };
 
-  /** Why no moult can be made now, while the chalk is wet. */
-  const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
+  /** Why no moult can be made now, while the plaster is wet. */
+  const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The plaster is still wet." : null);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your old shell stands in the way." : null);
   /** Whether the Camp Bed keeps Shell off her for the rest of this turn. */
   const abed = (es: EncSim, s: Json): boolean => has(es, "bed") && of(s).moultsNow > 0;
   /** Why a card that only gives Shell cannot be played with the Wallfish's Tongue, or with the Camp Bed after a moult, where nothing answers a card like it. */
   function bared(es: EncSim, s: Json, card: CardUid, { effect }: CardFace): string | null {
-    const left = has(es, "rasp") && !isFavor(es.run, card) ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
-    return effect.length > 0 && left.length === 0 && !answered(es, "skill") ? "It would give you no Shell." : null;
+    const rasps = has(es, "rasp") && !isFavor(es.run, card), left = rasps ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
+    if (effect.length === 0 || left.length > 0 || answered(es, "skill")) return null;
+    // By its name: a player read "Gain 0 Shell" all evening and found the relic it came from after fifteen others (player 11, 2026-12-24).
+    return `${relicDef(es.game.content, relicId(rasps ? "rasp" : "bed")).name}: no Shell.`;
   }
   /** Whether a card or a jar is a moult too. */
   function climbs(es: EncSim, card: CardUid): boolean {
@@ -420,7 +424,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const shop: ThingHub = {
     ...hub,
     atFence: true,
-    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? "No room for it." : null })),
+    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? `You already carry ${RACK} jars.` : null })),
     menu: (game, run, r, at) => {
       if (at?.screen !== "fence") return hub.menu(game, run, r, at);
       if (full(run)) return [];
@@ -522,7 +526,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       text: inner.ownOp!.text,
     },
-    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : inner.counter!(es, s, name, ctx)),
+    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : inner.counter!(es, s, name, ctx)),
     offersRelic: (game, run, relic) => {
       const { emptiedBy = [] } = wears.asks[relic] ?? {};
       const { left } = carried(run.mech?.[MOULT] ?? null);
@@ -624,6 +628,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const by = hit.source.src === "enemy" ? hit.source.enemy : null;
       if (hit.attack && of(s).things.shut && !elsewhere(es, of(s), by)) {
         of(s).things.held = true;
+        of(s).thrown = (of(s).thrown ?? 0) + hit.amount;
         emitMech(es, MOULT, "missed", hit.amount, () => "The door is shut.", by === null ? undefined : { foe: by });
         return { pass: 0, block: true, amount: 0 };
       }
@@ -645,7 +650,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         inner.foes?.acted?.(es, s, foe);
         const { phase, enemies } = es.enc;
         // The last of them that has a move has made it.
-        if (phase === "enemy" && !enemies.slice(enemies.findIndex((e) => e.uid === foe) + 1).some((e) => !e.justIn && e.intent !== null && !e.intent.hesitate)) upright(of(s));
+        if (phase === "enemy" && !(of(s).both ?? []).some((b) => b.foe === foe && b.made === 1) && !enemies.slice(enemies.findIndex((e) => e.uid === foe) + 1).some((e) => !e.justIn && e.intent !== null && !e.intent.hesitate)) upright(of(s));
       },
     },
     cleared: {
@@ -725,13 +730,13 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const at = of(s);
       const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
       const shell = es.enc.player.block;
-      const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 ? trophyMight(es) : 0;
+      const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 && at.wind == null ? trophyMight(es) : 0, wind = getsOf(es, at, lent + shell + hurt);
       const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord;
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-      const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
+      const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
       const why = dries(es, s) ?? shoeKills(es) ?? view.moult.why, torn = tornBy(es, gives);
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + shoeHealth(es) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + shoeHealth(es) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
     },
   };
 }
@@ -762,7 +767,7 @@ const onward = (effect: Effect): Effect =>
     return op.op === "repeat" ? [{ ...op, effect: onward(op.effect) }] : [op];
   });
 /** The moult's own ways to put Shell on her that come to nothing: with the Rasp, with the Camp Bed, and with that after a moult. */
-const WEARS = ["buckram", "overfill", "wear", "wearKeep"] satisfies Does[], AFTER = ["eyes", "eyesHalf"] satisfies Does[];
+const WEARS = ["buckram", "overfill", "mightBack", "wear", "wearKeep"] satisfies Does[], AFTER = ["eyes", "eyesHalf"] satisfies Does[];
 const NONE: Readonly<Record<"rasp" | "bed" | "moulted", ReadonlySet<string>>> = { rasp: new Set(WEARS), bed: new Set(AFTER), moulted: new Set([...WEARS, ...AFTER, "chalk"]) };
 
 /** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */

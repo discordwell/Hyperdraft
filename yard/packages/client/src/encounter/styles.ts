@@ -169,7 +169,7 @@ button.enc-block { --tick: 1.05; }
 .enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
 /* The card the case makes better if the next press closes it: beside the kind of lead, and on it in its slot. */
 .enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(15px, calc(18 * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
-.enc-better-stamp { --cut: var(--spot); right: -10px; top: -10px; width: calc(34 * var(--u)); height: calc(34 * var(--u)); min-width: 22px; min-height: 22px; z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+.plus-stamp.enc-better-stamp { right: 4%; top: auto; bottom: 40%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); min-width: 17px; min-height: 17px; border-width: var(--stroke-hair); z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
 @keyframes enc-better { from { opacity: 0; scale: 1.8; } }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
@@ -330,6 +330,7 @@ button.enc-block { --tick: 1.05; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+.enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
 /* The slot the card he has in hand would lie in, as the steps are marked. */

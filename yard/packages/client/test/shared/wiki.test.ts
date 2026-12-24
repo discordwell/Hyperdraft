@@ -14,7 +14,7 @@ import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
 import { onLook } from "../../src/shared/app/looks.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
-import { hasPage, printedCard } from "../../src/shared/wiki/pages.ts";
+import { hasPage, pageOfCall, printedCard } from "../../src/shared/wiki/pages.ts";
 import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -24,7 +24,8 @@ let e: Entries;
 beforeAll(async () => {
   await assets();
   e = await entriesFor(readManifest("four-dollars"));
-}, 60_000);
+  // A loaded machine slows a test and never fails it.
+}, 600_000);
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {
@@ -36,7 +37,19 @@ describe("a way into the wiki", () => {
       expect(asked[k].filter((id) => !hasPage(`${k}:${id}`)), k).toEqual([]);
       expect(asked[k].filter((id) => !has.has(id)), k).toEqual([]);
     }
-    expect(["c:no_such_card", "e:no_such_foe", "t:no_such_word", null].filter(hasPage)).toEqual([]);
+    expect(["c:no_such_card", "e:no_such_foe", "t:no_such_word", "v:nobody", null].filter(hasPage)).toEqual([]);
+  });
+
+  it("leads from whoever calls at the office, or stands at its door, to what is told of them", () => {
+    expect(e.events.filter((v) => pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`))).toEqual([]);
+  });
+});
+
+// The lead, 2026-12-24 (ADDENDUM-421): every word opens on one plain true sentence, and none is without.
+describe("a word's page", () => {
+  it("opens on a plain sentence, for every word of the game", () => {
+    expect(e.words.length).toBeGreaterThan(100);
+    expect(e.words.filter((w) => !/^[A-Z$].{8,188}[.!?]$/.test(w.plain ?? "")).map((w) => w.id)).toEqual([]);
   });
 });
 

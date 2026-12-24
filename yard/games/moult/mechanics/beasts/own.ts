@@ -2,7 +2,7 @@
 // the small things several of them do. The rules themselves are in wood.ts, hasp.ts and king.ts, an act each, and the last fight's in loy.ts; what asks
 // them is ../beasts.ts.
 
-import type { CardUid, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
 import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
@@ -28,8 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
-  /** Its next hit is one that finds her (loy.ts `knows`). */
-  sure?: true;
+  /** The first hit of its move has come, the one that finds her (loy.ts `knows`). What a move comes to is read ahead without anybody being about to act, so it is the first that is kept and not that there is one to come. */
+  found?: boolean;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
 };
@@ -242,8 +242,14 @@ export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.m
 /** That quarter as a mark: what no hit takes it below. */
 export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
 /** She has a limb to spare. */
-export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
+export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
+/** The move its order stands at, `ahead` turns from the one it shows. */
+export function ordered({ then, opener }: EnemyDef["pattern"], e: EnemyState, ahead: number): string {
+  if (then.kind !== "cycle") throw new Error("a beast's moves go round in order");
+  const i = e.cursor.taken - 1 + ahead;
+  return (opener[i] ?? then.order[(((i - opener.length) % then.order.length) + then.order.length) % then.order.length]!) as string;
+}
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
 /** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */

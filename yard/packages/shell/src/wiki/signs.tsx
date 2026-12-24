@@ -23,6 +23,13 @@ export const FRAME_SIGNS = {
   plus: <path d="M12 4.5v15M4.5 12h15" {...line} strokeWidth={3} />,
   x: <path d="M6 6l12 12M18 6 6 18" {...line} strokeWidth={3} />,
   on: <path d="M9 5l7 7-7 7" {...line} strokeWidth={3} />,
+  list: (
+    <>
+      <path d="M9 5.5h11.5M9 12h11.5M9 18.5h11.5" {...line} strokeWidth={2.6} />
+      <path d="M3.4 5.5h1.2M3.4 12h1.2M3.4 18.5h1.2" {...line} strokeWidth={3} />
+    </>
+  ),
+  back: <path d="M20.5 12H4.5M11 5l-7 7 7 7" {...line} strokeWidth={3} />,
 } satisfies Readonly<Record<string, ReactNode>>;
 export type FrameSign = keyof typeof FRAME_SIGNS;
 

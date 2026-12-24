@@ -9,7 +9,7 @@ import type { Way } from "./index.ts";
 const PULLS: readonly (readonly Way[])[] = [["long"], ["butter", "quick"], ["short", "suits"]];
 const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] as const;
 /** Cards that do next to nothing until another card is there. */
-const LATER: ReadonlySet<string> = new Set(["makedo", "holding", "one", "inside", "stretch", "lot"]);
+const LATER: ReadonlySet<string> = new Set(["newone", "plenty", "holding", "one", "inside", "stretch", "lot"]);
 const MOST = 5;
 /** The limbs and the cast have half as many cards as a thick shell. Each way is shown about as often as another, so that a run that would go by them meets them in Act 1. */
 const SIZES = new Map<Way, number>();

@@ -14,11 +14,12 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
+import type { CountOf } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, arrives, attacks, cannotSmell, findsHer, holdsNow, holdsRule, smellers } from "./moult.ts";
+import { LUNGE, answered, arrives, attacks, cannotSmell, findsHer, holdsNow, holdsRule, later, outOfIt, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
@@ -38,9 +39,9 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in.
    */
-  readonly late?: { readonly from: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
+  readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -108,13 +109,13 @@ class Beast implements At {
   private get def(): EnemyDef { return enemyDef(this.es.game.content, this.e.enemy); }
   of(now: EnemyState): At { return new Beast(this.es, this.s, now, this.mine, this.cracked); }
   show(): void { show(this.es, this.s); }
-  order(ahead = 0): string { return ordered(this.def, this.e, ahead); }
-  drew(ago = 0): boolean { const { def, e } = this; return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def, e, -ago) && drawsBack(x)); }
+  order(ahead = 0): string { return ordered(this.def.pattern, this.e, ahead); }
+  drew(ago = 0): boolean { const { def, e } = this; return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def.pattern, e, -ago) && drawsBack(x)); }
   anew(now: EnemyState): At { return about(this.es, this.s, now, (this.s.beasts.foes[now.uid] = fresh(this.es, now))); }
   hits(move: string): Hits { return hitsOf(this.es, this.s, this.e, move, this.cracked); }
-  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(this.def, e, 1), crackedNext(es)); }
+  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(this.def.pattern, e, 1), crackedNext(es)); }
   opens(id: string, move?: string, kept?: Partial<Own>): { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] } {
-    const { es, s, e } = this, def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
+    const { es, s, e } = this, def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def.pattern, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
     const { n, times, each } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
     return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times, each };
   }
@@ -187,7 +188,7 @@ function walksIn(es: EncSim): void {
 function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
   const def = enemyDef(es.game.content, enemy), hp = enemyMaxHp(es.game, es.run, def, caseDef(es.game.content, es.enc.caseId)), none = Object.fromEntries(Object.keys(es.enc.player.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"];
   const e = { uid: 0 as EnemyUid, enemy, hp, maxHp: hp, block: 0, statuses: none, cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null } as unknown as EnemyState;
-  const move = put(seen(es, s, e), (opensOn as string | undefined) ?? ordered(def, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
+  const move = put(seen(es, s, e), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
   return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move).each.map((b) => ({ ...b, past })) };
 }
 /** Who is still to come in, for the sign at the picture's edge: how many, at the end of which turn, what they strike for as they come, and that in words. */
@@ -204,14 +205,6 @@ function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
 
 // ---- the move it makes, and how hard --------------------------------------------------------------------------------
 
-/** The move its order stands at, `ahead` turns from the one it shows. */
-function ordered(def: EnemyDef, e: EnemyState, ahead: number): string {
-  const { then, opener } = def.pattern;
-  if (then.kind !== "cycle") throw new Error("a beast's moves go round in order");
-  const i = e.cursor.taken - 1 + ahead;
-  return (opener[i] ?? then.order[(((i - opener.length) % then.order.length) + then.order.length) % then.order.length]!) as string;
-}
-
 /** What it does in place of `picked`, the move its order has for this turn. Changes nothing. */
 function put(a: At, picked: string): string {
   for (const r of dataOf(a.es, a.e.enemy).rules) {
@@ -222,7 +215,27 @@ function put(a: At, picked: string): string {
 }
 
 /** Shows the move each foe makes as what has happened this turn leaves it. One that smelled her goes on with its lunge. */
+/** Those that are not about to attack her; a small blow beside a wind-up is no attack. */
+const calmNow = (es: EncSim): EnemyUid[] => es.enc.enemies.filter((e) => !e.justIn && (e.intent === null || e.intent.hesitate === true || !attacks(enemyDef(es.game.content, e.enemy), e.intent.action))).map((e) => e.uid);
+/** Whatever brought it on, a foe that attacks her now and did not when last looked at has come for her: told once a turn for each. */
+function comers(es: EncSim, s: S): void {
+  if (!answered(es, "comes")) {
+    if (s.calm != null) s.calm = null;
+    return;
+  }
+  const calm = calmNow(es), come = (s.calm ?? []).filter((foe) => !calm.includes(foe) && enemyByUid(es, foe) !== null && s.came?.includes(foe) !== true);
+  s.calm = calm;
+  for (const foe of come) {
+    (s.came ??= []).push(foe);
+    if (holdsRule(es, "unwinds") && seen(es, s, enemyByUid(es, foe)!).drew()) (s.unwound ??= []).push(foe);
+    later(es, s, "comes", 0, { foe });
+  }
+}
 function show(es: EncSim, s: S): void {
+  shown(es, s);
+  if (yourTurn(es) && es.enc.outcome === null) comers(es, s);
+}
+function shown(es: EncSim, s: S): void {
   if (es.enc.outcome !== null) return;
   for (const e of es.enc.enemies) {
     keptOfIt(es, s, e);
@@ -343,13 +356,16 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   // Broken by its own blow it is another beast by now, and what that one shows it has not done yet.
   if (move === null || was.moving !== true) return;
   // Kept anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
-  const { moving: _moving, ...mine } = was;
-  s.beasts.foes[e.uid] = mine;
+  const { moving: _moving, found, ...mine } = was;
+  // Its first hit of a turn finds her once, though it makes two moves in it.
+  s.beasts.foes[e.uid] = found === true && s.both?.some((b) => b.foe === e.uid && b.made === 1) === true ? { ...mine, found } : mine;
   const a = at(es, s, e);
   a.mine.moved = es.enc.turn;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
   // What she kept it from is begun again: but not a blow it has drawn back, which comes when it said, nor what it only does as the fight opens.
-  if (move.startsWith(LUNGE) && !a.drew() && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
+  // One that came for her with a blow drawn back, and has forgotten it, goes on behind that blow.
+  if (move.startsWith(LUNGE) && s.unwound?.includes(e.uid) === true && a.drew()) e.cursor.taken += 1;
+  else if (move.startsWith(LUNGE) && !a.drew() && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
   ask(a, (rule, r) => rule.acted?.(a, r, move));
 }
 
@@ -358,7 +374,8 @@ function keptBack(es: EncSim, s: S): void {
   for (const e of es.enc.enemies) {
     if (e.justIn || e.intent?.hesitate !== true) continue;
     const a = seen(es, s, e);
-    if (a.mine.moved !== es.enc.turn && a.drew()) e.cursor.taken -= 1;
+    // One that rests, for it made two moves last turn, makes this one when it has rested.
+    if (a.mine.moved !== es.enc.turn && (a.drew() || s.rests?.includes(e.uid) === true)) e.cursor.taken -= 1;
   }
 }
 
@@ -391,7 +408,7 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
   if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
-  const intent = a.e.intent, own = intent?.hesitate === true && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
+  const intent = a.e.intent, own = intent?.hesitate === true && a.s.busy.includes(a.e.uid) && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
   // One that eats in the turn of a blow of its own is called off its meal to that blow, and to no other (hand players, 2026-12-24).
   if (own !== undefined) return [{ id: SMELLS, name: smells.name, says: `If you moult this turn, it stops eating and makes its move after all: ${own.name}, ${a.hits(own.id).all} damage.` }];
   const { n, times } = a.hits("lunge");
@@ -405,9 +422,11 @@ function marks(a: At): FoeTrait[] {
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
+  if (a.s.unwound?.includes(a.e.uid) === true) return out.filter((t) => t.id !== "next");
   if (move === undefined || !opsIn(move.effect).some((o) => o.op === "mech" && isDeed(o.ev) && deedOf(o.ev).next === true)) return out;
   const { each, all } = a.hitsNext(), after = a.order(1);
-  return all === 0 ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
+  // What comes this turn too is no blow of the next.
+  return all === 0 || a.s.both?.some((b) => b.foe === a.e.uid) === true ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
 }
 
 /** What the beasts' rules leave for the turns to come, in health, for the players that measure the game. */
@@ -476,9 +495,14 @@ export function withBeasts(moult: Mechanic): Mechanic {
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
+    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. A Young Earwig gains none.` }],
     init(es, run) {
-      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
+      const { late } = roomOf(es);
+      if (late !== undefined && !isLate(es)) {
+        if (late.soon === undefined) es.enc.waves = [];
+        // The slots a wave brings, fixed before its sign shows.
+        else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
+      }
       const porter = takenAtTheDoor(es), foes = opensEither(es);
       if (porter !== null) foes[porter.uid] = { ...(foes[porter.uid] ?? fresh(es, porter)), in: true };
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
@@ -517,7 +541,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
       attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as.amount, as), times: again(a, move, as.times) }; },
-      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; if (findsHer(es, uid)) a.mine.sure = true; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
+      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = false; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);
         const a = at(es, s, was.was);
@@ -552,16 +576,17 @@ export function withBeasts(moult: Mechanic): Mechanic {
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
     hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing old shell" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, came: IncomingHit) => {
-      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine?.sure === true ? { ...came, flags: [...came.flags, SURE] } : came;
-      delete mine?.sure;
-      const slips = s.slip, moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
+      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine !== undefined && mine.found !== true && findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
+      if (mine !== undefined) mine.found = true;
+      const slips = s.slip, out = outOfIt(s, came.source.src === "enemy" ? came.source.enemy : null) && !hit.flags.includes(SURE), moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.
       const { stand } = s, over = hit.flags.includes(OVER);
       if (over) s.stand = null;
       // Nothing stands between her and the ground.
-      const answer = hit.flags.includes(FALL) && slips === 0 ? arrives(es, s, hit, hit.amount, hit.amount) : m.beforeBlock!(es, s, hit);
+      if (hit.flags.includes(FALL) && slips === 0 && !out) s.thrown = (s.thrown ?? 0) + hit.amount;
+      const answer = hit.flags.includes(FALL) && slips === 0 && !out ? arrives(es, s, hit, hit.amount, hit.amount) : m.beforeBlock!(es, s, hit);
       if (over) s.stand ??= stand;
-      s.beasts.missed = s.slip < slips;
+      s.beasts.missed = out || s.slip < slips;
       // A hit that never came to her found nothing on her.
       if (hit.source.src === "enemy") s.beasts.found = answer.pass > 0 && answer.to === undefined ? found : 0;
       if (s.moults > moults) climbed(es, s, es.enc.player.statuses.grit - had);
@@ -590,6 +615,13 @@ export function withBeasts(moult: Mechanic): Mechanic {
       if (e !== null) { const a = seen(es, s, e); ask(a, (rule, r) => void (n = rule.bears?.(a, r, n) ?? n)); n = downTo(a, n); }
       return n;
     },
+    // The number is the sign's own: the blow over its head that the card names is the blow it deals.
+    counter: (es, s, of, ctx) => {
+      if (of === ("mightBack" satisfies CountOf) && rooted(es, s) !== null) return 0;
+      if (of !== ("aimNext" satisfies CountOf)) return m.counter!(es, s, of, ctx);
+      const e = ctx.target === null || es.enc.player.block > 0 ? null : foeAt(es, ctx.target);
+      return e === null ? 0 : (marks(seen(es, s, e)).find((t) => t.id === "next")?.n ?? 0);
+    },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,
     playing: (es, s, card, cost, effect) => {
@@ -612,7 +644,13 @@ export function withBeasts(moult: Mechanic): Mechanic {
     hooks: {
       ...m.hooks,
       turnStart: (es, s) => {
+        delete s.came;
+        delete s.unwound;
+        const moults = s.moults;
+        // A moult that waited for the turn to begin is smelt by those who were about to do something else in it.
+        s.calm = answered(es, "comes") ? calmNow(es) : null;
         m.hooks.turnStart?.(es, s);
+        if (s.moults > moults) { comers(es, s); drive(es); }
         s.beasts.last = null;
         delete s.beasts.brokenBy;
         if (es.enc.turn === 1) askAll(es, s, "begins", (rule, r, a) => rule.begins?.(a, r));
@@ -620,7 +658,9 @@ export function withBeasts(moult: Mechanic): Mechanic {
         if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!young(es, e)) might(es, e, n, "drags");
         // What Leaking took of it as it was about to act.
         askAll(es, s, null, (rule, r, a) => { rule.hurt?.(a, r, null); rule.turn?.(a, r); });
-        show(es, s);
+        shown(es, s);
+        // What a foe turns to by its own rule as the turn begins is what it does in it.
+        if (s.calm != null) s.calm = calmNow(es);
       },
       afterDraw: (es, s) => { m.hooks.afterDraw?.(es, s); s.beasts.fewer = 0; },
       turnBegun: (es, s) => { m.hooks.turnBegun?.(es, s); askAll(es, s, "begun", (rule, r, a) => rule.begun?.(a, r)); },

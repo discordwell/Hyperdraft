@@ -36,7 +36,7 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
-  /** Its health on Regular, where that is not 85 in 100 of Hard's. */
+  /** An ordinary one's health on Regular, where that is not 85 in 100 of Hard's. */
   readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
@@ -69,7 +69,13 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }
 
-/** A beast: its health is Hard's. */
+/** On Regular an ordinary foe has 85 in 100 of the health it has on Hard. */
+const REGULAR = 0.85;
+/**
+ * A beast: its health is Hard's. The hard fights and the bosses keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
+ * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
+ * troubled nobody; at whole health too they left 11 of 28 runs of a player that hardly moults to come out of the wood, where it had been 18.
+ */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
   const pattern: PatternDef = {
@@ -81,7 +87,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? (b.role === undefined ? Math.round(b.hp * REGULAR) : b.hp), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }
@@ -119,9 +125,10 @@ export const DEEP = 7;
 /**
  * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, or as turn `after`
  * does, even if everybody is dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
- * "sexton@buries", a move no order names: already at it.
+ * "sexton@buries", a move no order names: already at it. `soon`: the first so many of those who come do so before that stop, too: by 2026-12-24
+ * four rooms of the wood's first half had left nine decks of ten with all their health.
  */
-export function late(room: CaseDef, from: number, { comes = [], after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly after?: 1 | 2; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
+export function late(room: CaseDef, from: number, { comes = [], soon, after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly soon?: number; readonly after?: 1 | 2 | 3; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
   const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
     if (foe === "") return [];
     const { enemy, at } = placed(foe);
@@ -131,6 +138,6 @@ export function late(room: CaseDef, from: number, { comes = [], after = 2, opens
   return {
     ...room,
     ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: after + 1, onItsTurn: true }] }),
-    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(strikes === undefined ? {} : { strikes }), ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(soon === undefined ? {} : { soon }), ...(strikes === undefined ? {} : { strikes }), ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
   };
 }
