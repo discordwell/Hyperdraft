@@ -108,7 +108,7 @@ export default defineGame<Clankers>({
   lesson,
   tell,
   beat,
-  emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
@@ -118,7 +118,7 @@ export default defineGame<Clankers>({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
   cause: (over, _last, _page, whose) => {
-    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
+    const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.

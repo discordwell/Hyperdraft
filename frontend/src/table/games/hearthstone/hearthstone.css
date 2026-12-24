@@ -343,10 +343,13 @@
 .hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(28 * var(--u)); line-height: 1.05; border-radius: 3px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); box-shadow: var(--hewn); }
 .hs-controls .t-end[data-quiet] { color: #4a3d36; }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
-.hs-controls[data-nothing] .t-end:not([data-quiet]) { color: #7a2a06; text-shadow: 0 0 7px #ffb340, 0 1px 0 rgb(255 240 200 / .8); background: linear-gradient(#ffe7a8, #f3bd58 55%, #c9883a); }
+.hs-controls .hs-use, .hs-controls[data-nothing] .t-end:not([data-quiet]) { color: #7a2a06; text-shadow: 0 0 7px #ffb340, 0 1px 0 rgb(255 240 200 / .8); background: linear-gradient(#ffe7a8, #f3bd58 55%, #c9883a); }
 /* The glow is drawn once and only fades: a shadow that grows is painted anew sixty times a second. */
-.hs-controls[data-nothing] .t-end:not([data-quiet])::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; opacity: 0; pointer-events: none; animation: hs-ready 1.4s infinite alternate ease-in-out; }
+.hs-controls .hs-use::after, .hs-controls[data-nothing] .t-end:not([data-quiet])::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; opacity: 0; pointer-events: none; animation: hs-ready 1.4s infinite alternate ease-in-out; }
 @keyframes hs-ready { to { opacity: 1; } }
+/* What the chosen hero power does stands in the place of the button that ends the turn, and of the list with one line. */
+.hs-use ~ .t-end { display: none; }
+.t-table[data-game=hearthstone]:has(.hs-use) .t-choice[data-at] { display: none; }
 .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(22 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 

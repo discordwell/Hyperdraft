@@ -20,7 +20,7 @@ import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare'
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, toldAt } from './kit/signs';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, replying, spotsOf, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -308,11 +308,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setNowhere((was) => (gone.length === 0 ? NONE : gone.every((p) => was.has(p)) && new Set(gone).size === was.size ? was : new Set(gone)));
   }, [moves, source, stands]);
 
-  /** What a hold asks for; the open board does not stand for a place that must be hit itself. */
+  /** What a hold asks for; the open board does not stand for a place that must be hit itself, nor for all that a thing marked so can do. */
   const questionOf = useCallback((held: Hold): Question => {
-    const q = question(moves, held, nowhere);
+    const q = question(moves, held, nowhere), exact = (key: string) => el(key)?.dataset.exact !== undefined;
     const only = q.whole.length ? undefined : [...q.spots.keys()].find((s) => s !== TABLE);
-    if (only && el(only)?.dataset.exact !== undefined) q.spots.delete(TABLE);
+    if ((only && exact(only)) || (held.source !== null && !held.picked.length && exact(thing(held.source)))) q.spots.delete(TABLE);
     return q;
   }, [moves, nowhere, el]);
   const asked = useMemo(() => questionOf(hold ?? NOTHING), [questionOf, hold]);
@@ -334,8 +334,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [questionOf, stands, moves, nowhere]);
 
   const give = useCallback((spot: Spot) => {
-    const got = answer(moves, hold ?? NOTHING, spot, nowhere);
+    let got = answer(moves, hold ?? NOTHING, spot, nowhere);
     if (!got) return;
+    // What a thing marked `exact` is let go on may have been meant for something else, which it cannot do now: then it is asked, and says why not.
+    const { source, picked } = hold ?? NOTHING, no = got.kind === 'move' && source !== null && !picked.length && el(thing(source))?.dataset.exact !== undefined
+      ? moves.filter((m) => !can(m) && m.source === source && spotsOf(m).join() === spot) : [];
+    if (got.kind === 'move' && no.length) got = { kind: 'ways', moves: [got.move, ...no] };
     const lie = got.kind === 'more' ? unseen(got.hold) : null;
     if (got.kind === 'move') {
       setAim(spot);
@@ -351,7 +355,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setAim(null);
       setMark(null);
     }
-  }, [moves, hold, nowhere, make, unseen]);
+  }, [moves, hold, nowhere, make, unseen, el]);
 
   /** What a card raised as an answer to them does: all it can, or what a finger has pointed out. */
   const replies = replying(table.ask, board.active !== 'you' || table.step?.by === 'foe', (game.endMove ?? endMoveOf)(moves));

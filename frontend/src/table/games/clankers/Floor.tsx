@@ -203,13 +203,25 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} later={open === 'back'} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} />}
       </span>
     </Thing>
   );
 }
+
+/** The robot one carries hangs before the whole hall, and hid the number its blow makes (a critic, 2026-12-24): their workshop's number is drawn once more, before it. */
+export const BeforeHand = ({ n, next, open, at, hall }: { n: number; next: unknown; open?: Ahead; at: { x: number; y: number }; hall: Hall }) => (
+  <div className="clk-before" aria-hidden>
+    <span className="clk-core" data-side="foe">
+      <span className="clk-shop" style={{ left: at.x * hall.s, top: at.y * hall.s, fontSize: (hall.phone ? 19 : 43) * hall.s }}>
+        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={next === 0} side={-1} /></span>
+        {open && <Hangs on={open} n={next} />}
+      </span>
+    </span>
+  </div>
+);
 
 /** What a blow took of a workshop: it comes off beside the number. `up`: the next one is there, and pushes it away. */
 const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (

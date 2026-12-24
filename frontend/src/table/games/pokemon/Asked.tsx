@@ -74,6 +74,9 @@ export const pickWord = ({ label }: Move) => {
   return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
 };
 
+/** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
+export const wordOf = (move: Move) => (move.kind === 'attack' ? `Use ${move.label.split(':')[0]}` : move.label.replace(/, .*$/, ''));
+
 /** What it costs to go back, as beads. */
 export function modeName(move: Move, board: PokemonBoard) {
   if (move.kind === 'ability' || move.kind === 'stadium') return move.label.replace(/, .*$/, '');
