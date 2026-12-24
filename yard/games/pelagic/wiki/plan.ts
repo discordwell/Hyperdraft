@@ -190,7 +190,8 @@ export const own: OwnPlan = {
 const faint = (n: number): string => `color-mix(in srgb, ${p.ink} ${n}%, ${p.paper})`;
 /**
  * The plan inside the game's own wiki, which lies on pale paper (client/skin-wiki.tsx) and not on the deep green of the page
- * beside the game: dark letters there, and on a desk none under the wiki's own size.
+ * beside the game: dark letters there, on a desk none under the wiki's own size, and on a phone each stop's sign as wide as
+ * its bar.
  *
  * Regression (2026-12-24, seen in a build at 1728x934): it kept the pale letters of the page beside the game, on the pale
  * paper, so its headings, its tabs and half of its rows could not be read.
@@ -198,4 +199,5 @@ const faint = (n: number): string => `color-mix(in srgb, ${p.ink} ${n}%, ${p.pap
 export const css = `
 :root.pl-in { --pl-paper: ${p.paper}; --pl-panel: ${faint(8)}; --pl-ink: ${p.ink}; --pl-soft: ${p.scale}; --pl-line: ${faint(38)}; --pl-hard: ${p.wine}; --pl-bar: ${p.deep}; --pl-mark: ${p.leaf}; }
 @media (min-width: 1200px) { .pl-in .pl { zoom: 1.2; } }
+@media (max-width: 1199px) { .pl-in .pl-bars li > svg { width: 100%; height: 11px; } }
 `;
