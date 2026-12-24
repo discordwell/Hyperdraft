@@ -223,7 +223,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     turn: () => real.turn() + at.turns,
     // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
     card: (uid) => (uid <= FIRST_HIRED ? { key: HIRED, tier: 0, cinder: false } : uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
-    cost: real.cost,
+    cost: (uid) => (uid <= FIRST_HIRED ? 1 : real.cost(uid)),
     topCard: () => null,
     discarded: () => at.discard,
     inDrawPile: () => false,

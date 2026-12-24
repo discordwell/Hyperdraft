@@ -91,13 +91,13 @@ describe("a turn that draws no hand, and a foe that joins", () => {
   });
 
   it("has a foe that falls ride the coupled You're Hired's train, with its hits on average for its blow", () => {
-    const f = fakeFight([{ key: "a", hp: 2, at: "ahead" }, { key: "b", hp: 200, at: "ahead" }]);
+    const f = fakeFight([{ key: "a", hp: 2, at: "ahead" }, { key: "b", hp: 400, at: "ahead" }]);
     const ctx = fakeCtx(f, { flatcars: 4 });
     (["headbutt", "youre_hired"] as const).forEach((k, i) => onFlatcar(ctx, f, i + 1, addCard(f, i + 1, k)));
     const [first, second] = ctx.port.foes().map((x) => x.uid);
     const dealt = (blow: number): number => playRuns(ctx, leafWith({ blows: { [first!]: blow, [second!]: 5 } })).dealt;
-    expect(dealt(0)).toBe(2 + 2 * (HORIZON - 1));
-    expect(dealt(9)).toBe(2 + 9 + (2 + 9) * (HORIZON - 1));
+    expect(dealt(0)).toBe((2 + 6) * HORIZON);
+    expect(dealt(9)).toBe((2 + 6 + 9) * HORIZON);
   });
 });
 

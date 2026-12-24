@@ -153,12 +153,14 @@ describe("You're Hired", () => {
     expect(dealt(s.play("hired_hand", 1))).toBe(200 + 9);
   });
 
-  it("coupled, the first foe to fall each turn joins, or every one", () => {
-    for (const [k, join] of [["youre_hired", 1], ["youre_hired+", 2]] as const) {
-      const s = scene({ hand: ["headbutt", "headbutt"], cars: [k], flatcars: 6, foes: [hits(3, 6), hits(4, 6), idle()] }).play("headbutt").play("headbutt", 1);
-      expect(s.train.filter((c) => c === "hired_hand")).toHaveLength(join);
-      // The first deals his 3 to the weakest there, whom the second Headbutt then fells.
-      expect(s.foes[2]).toBe(join === 1 ? 200 : 200 - 4);
+  it("coupled, every foe that falls joins, those its own damage fells too", () => {
+    const s = scene({ hand: ["headbutt", "headbutt"], cars: ["youre_hired"], flatcars: 6, foes: [hits(3, 6), hits(4, 6), idle()] }).play("headbutt").play("headbutt", 1);
+    expect(s.train.filter((c) => c === "hired_hand")).toHaveLength(2);
+    // The first deals his 3 to the weakest there, whom the second Headbutt then fells.
+    expect(s.foes[2]).toBe(200 - 4);
+    for (const [k, n] of [["youre_hired", 6], ["youre_hired+", 9]] as const) {
+      const own = scene({ cars: [k], foes: [hits(7, n), idle()] }).end();
+      expect([own.train, own.foes]).toEqual([[k, "hired_hand"], [0, 200 - 7]]);
     }
   });
 
@@ -183,7 +185,7 @@ describe("You're Hired", () => {
 
   it("a foe that falls as the turn ends joins then, and one that falls once it has hit does not", () => {
     const s = scene({ cars: ["youre_hired"], hand: ["headbutt"], foes: [hits(9, 2), idle()] }).lay("headbutt", 2).end();
-    expect([s.train, s.foes, s.health]).toEqual([["youre_hired", "headbutt", "hired_hand"], [0, 200 - 9 * 2 - 2], HEALTH]);
+    expect([s.train, s.foes, s.health]).toEqual([["youre_hired", "headbutt", "hired_hand"], [0, 200 - 9 * 2 - 2 - 6], HEALTH]);
     const late = scene({ cars: ["youre_hired", "headbutt"], foes: [foe([[hit(9)], [drag(0)]], 2), idle()] }).end();
     expect(late.train).toEqual(["youre_hired", "headbutt"]);
   });

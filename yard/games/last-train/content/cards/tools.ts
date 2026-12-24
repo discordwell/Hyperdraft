@@ -258,13 +258,14 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 22, fells: [{ do: "hire" }] }],
     ],
     coupled: [
-      [{ do: "on", hears: "felled", first: 1, then: [{ do: "hire" }] }],
-      [{ do: "on", hears: "felled", then: [{ do: "hire" }] }],
+      [{ do: "hit", n: 6 }, { do: "on", hears: "felled", then: [{ do: "hire" }] }],
+      [{ do: "hit", n: 9 }, { do: "on", hears: "felled", then: [{ do: "hire" }] }],
     ],
-    // 24 December 2026: the words of the order for the card.
+    // 24 December 2026: the words of the order for the card. Coupled it hits as well: when it only waited for a foe to
+    // fall, the game's own players coupled it in 5 fights of 108, for in most fights few fall and the last ends it.
     own: {
       played: "Deal {hit} damage. If that fells a foe about to hit, it joins your train and deals that blow every pass.",
-      coupled: ["The first foe to fall each turn joins your train, if it was about to hit.", "Every foe that falls joins your train, if it was about to hit."],
+      coupled: "Deal {hit} damage. Every foe that falls about to hit joins your train.",
     },
   },
   // The foe that You're Hired takes on: made in a fight, for that fight, and in no offer.

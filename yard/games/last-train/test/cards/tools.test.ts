@@ -67,10 +67,7 @@ describe("the tools", () => {
       plus: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy and draw a card. Every foe gains # Strength.",
     },
     train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
-    youre_hired: {
-      says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow every pass. Couple: The first foe to fall each turn joins your train, if it was about to hit.",
-      plus: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow every pass. Couple: Every foe that falls joins your train, if it was about to hit.",
-    },
+    youre_hired: { says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow every pass. Couple: Deal # damage. Every foe that falls about to hit joins your train." },
     hired_hand: { says: "Play or couple: Deal damage equal to the blow this foe had for you.", plus: "Play for #, or couple for #: Deal damage equal to the blow this foe had for you." },
     tune_up: {
       says: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
