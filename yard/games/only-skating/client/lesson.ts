@@ -189,7 +189,7 @@ export function steps(): readonly Step<At>[] {
       asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays.`,
       then: [],
       good: (now) => onLine(now) > 0,
-      answer: "The line's up. The flip's gone: it saved my spin. They knocked me off, so I've one energy less.",
+      answer: "The line's up. The ride took a flip off it and left my spin. They knocked me off, so I've one energy less.",
       wrong: "He's still up, and my line's gone.",
     },
     {
