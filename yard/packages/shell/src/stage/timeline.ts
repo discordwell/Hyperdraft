@@ -40,6 +40,8 @@ type LayoutState<G extends GameShape> = {
   busy: number;
   /** Where the last cue that took time started: a cue with no beats starts with it. */
   anchor: number;
+  /** When the next card on its way beside what is still running sets out (Beat "card" `beside`), or null where the last cue that took time was none. */
+  next: number | null;
   view: ViewOf<G>;
   readonly log: Log<EventOf<G>>;
   readonly cues: MutLaid<G>[];
@@ -147,13 +149,20 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // A game that holds the page itself after its last blow has said how long.
   if (turns && s.blow !== null && s.gone <= s.blow && s.held < s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
+  const beside = d.timing.level === "off" ? null : besideOf(timed);
   // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
   if (cue.t === "event" && (atOnce || timed.every((b) => b.beat === "sound"))) {
     at = s.anchor;
     s.t = Math.max(s.t, at + tm.gap);
+  } else if (beside !== null) {
+    at = Math.min(s.t, s.next ?? s.anchor + beside);
+    s.anchor = at;
+    s.next = at + tm.gap;
+    s.t = Math.max(s.t, s.next);
   } else {
     at = s.t;
     s.anchor = at;
+    s.next = null;
     s.t += tm.gap;
   }
   // Cards on their way behind what comes next hold up nothing, nor one who goes off or comes in behind it, but the replay is not over before they are there.
@@ -223,6 +232,12 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   for (const b of beats) if (b.beat === "attack" && b.hits > 0) s.awaiting.set(b.who, laid);
   return laid;
+}
+
+/** How long after what is still running a cue of cards sets out beside it (Beat "card" `beside`); null for any other cue. */
+function besideOf(beats: readonly Beat[]): number | null {
+  const seen = beats.filter((b) => b.beat !== "sound"), first = seen[0];
+  return first?.beat === "card" && first.beside !== undefined && seen.every((b) => b.beat === "card" && b.beside !== undefined) ? first.beside : null;
 }
 
 type SceneryBeat = Extract<Beat, { readonly beat: "scenery" }>;
@@ -311,7 +326,7 @@ const uncut = <G extends GameShape>(cues: LayoutDeps<G>["cues"]): LayoutDeps<G>[
 export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels" | "after">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
   const f = speedFactor[speed];
   const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 }, ...(replay.after === undefined ? {} : { cues: uncut(deps.cues) }) };
-  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, log: replay.shown, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), low: new Set(), struck: new Map(), falls: 0, gone: 0, blow: null, held: 0, play: null, home: 0 };
+  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, next: null, view: from, log: replay.shown, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), low: new Set(), struck: new Map(), falls: 0, gone: 0, blow: null, held: 0, play: null, home: 0 };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);

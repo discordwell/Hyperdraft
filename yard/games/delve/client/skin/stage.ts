@@ -349,7 +349,9 @@ export class FightStage {
       driver.onCue(d);
       return;
     }
-    const { t, dur } = driver.time.of(d);
+    const { t, dur: held } = driver.time.of(d);
+    // What a cue shows goes on under the next where the replay does not wait for it (Beat "under"), and takes its own time.
+    const dur = d.beats.some(b => b.beat === "under") ? Math.max(held, ...d.beats.map(b => b.beat === "own" ? b.ms : 0)) : held;
     /** When each blow of an attack that starts here lands. */
     const landsOf = (who: string) => (d.blows?.[who] ?? []).map(b => driver.time.of({ at: b.at, dur: b.dur, replay: d.replay }).t);
     /** Whether the fight is won with the fall of `who` in this cue. */

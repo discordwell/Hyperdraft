@@ -10,9 +10,9 @@ import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
-import { lineKeyOf, packOf } from "./table.tsx";
+import { encounterOf, lineKeyOf, packOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, DelveObs, Fell, Gained, GivenNow, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, DelveObs, DelveView, Fell, Gained, GivenNow, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
 import { actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
@@ -199,12 +199,22 @@ export const cancel = (l: Local): Local | null => {
 /** What only a page's films are told by. A page gone back to has none of it, as after a reload, and stands finished (as asked, 2026-12-24). */
 const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, took: null } as const;
 
+/**
+ * The view on the page it is seen on. A Work's replay is over once whoever walks stands in his place, and its last event,
+ * the row cleared, comes before that: till the page turns to the next turn, the Work on it stays done. Regression
+ * (2026-12-24): for that while the walls it had built were gone from their blocks, and its old forecast stood there again.
+ */
+function viewOn(page: DelveObs | null, v: DelveView | null): DelveView | null {
+  const was = encounterOf(page?.inner ?? null)?.turn, now = v?.inner.encounter?.turn;
+  return v === null || v.fired > 0 || page?.turn == null || was === undefined || now === undefined || was === now ? v : { ...v, fired: page.turn.fires.length };
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
     obs: i.obs,
     shown: i.shown,
-    view: i.view,
+    view: viewOn(i.shown ?? i.obs, i.view),
     legal: i.legal,
     aim: i.local.aim,
     raised: raisedOn(i.local.raised, i.shown ?? i.obs),

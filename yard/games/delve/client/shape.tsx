@@ -403,6 +403,8 @@ export type CourseTurn = {
    * 2026-12-19, LN446). A card absent fires no dig.
    */
   readonly dug: Readonly<Record<number, readonly number[]>>;
+  /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
+  readonly flung: readonly number[];
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,
@@ -704,7 +706,8 @@ export const foeFigure = (uid: number): FigureId => `e${uid}`;
 /**
  * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
  * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
- * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her, nightfall.tsx on her as she sleeps. The
+ * stage takes it for HERO.
  */
 export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
