@@ -105,7 +105,7 @@ describe("the handcar of a man on the line", () => {
     const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
     const cars = new Handcars(parts);
     let clock = 0;
-    const step = (man: { readonly x: number; readonly y: number; readonly behind?: number } | null, ms = MS) => {
+    const step = (man: { readonly x: number; readonly y: number; readonly behind?: number; readonly struck?: number } | null, ms = MS) => {
       for (let t = 0; t < ms; t += MS) {
         clock += MS;
         const g = { moving: true, dt: MS, clock, way: 0.4 * clock, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [place] } as unknown as Going;
@@ -140,6 +140,19 @@ describe("the handcar of a man on the line", () => {
     const hit = step({ x: 718, y: 520 }, 160)!;
     expect(hit.x).toBeGreaterThan(716);
     expect(hit.dip).toBe(0);
+  });
+
+  it("stays under him as far as a long train drives him back, and nods at every scratch", () => {
+    const { step } = stood();
+    for (const [i, x] of [730, 745, 752].entries()) {
+      const at = step({ x, y: 520, struck: 1000 * (i + 1) })!;
+      expect(at.dip, `scratch ${i + 1}`).toBeGreaterThan(4);
+      const under = step({ x, y: 520, struck: 1000 * (i + 1) }, 200)!;
+      expect(under.x - 4, `under him at ${x}`).toBeGreaterThan(x - 3);
+    }
+    const home = step({ ...place, struck: 3000 }, 480)!;
+    expect(home.x, "home with him").toBeCloseTo(704, 0);
+    expect(home.dip).toBe(0);
   });
 
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.

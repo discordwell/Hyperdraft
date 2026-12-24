@@ -1,6 +1,6 @@
 // The handcars the men on the line stand on (ride.ts gait `trolley`). A car lies on its rail where its man has his place,
 // whatever a blow does with him: it goes down on its springs as he leaps off it, rolls on, and goes down again as he is
-// back on it; a knock pushes it along under his boots. One whose man has fallen, or has gone aboard the train, rolls on
+// back on it; a knock pushes it along under his boots, and a scratch sets it nodding (stumble.ts). One whose man has fallen, or has gone aboard the train, rolls on
 // empty and is left behind with the land.
 
 import { Container, Sprite } from "pixi.js";
@@ -15,15 +15,15 @@ const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 /** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
-const OFF = { up: 0.05, along: 0.3, pushed: 26 } as const;
+const OFF = { up: 0.05, along: 0.3, pushed: 60 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
 /** An empty one: how long until it goes by as the land does, and how long it fades before it is gone. */
 const EMPTY = { slows: 260, fades: 200 } as const;
 
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
-/** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px. */
-export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number };
+/** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px; `struck`: when he was last scratched, or null. */
+export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number; readonly struck?: number | null };
 
 class Handcar {
   readonly root = new Container();
@@ -37,6 +37,7 @@ class Handcar {
   private off = 0;
   private dipped = Number.NEGATIVE_INFINITY;
   private manned = true;
+  private struck: number | null = null;
   /** His boots' middle, from his feet, as he stands on it at rest. */
   private boots = 0;
   private readonly long: number;
@@ -75,7 +76,9 @@ class Handcar {
     const along = man.x - at.x;
     const { behind = 0 } = man;
     const on = behind < 1 && at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
-    if (on !== this.manned) this.dipped = g.clock;
+    const struck = man.struck ?? null;
+    if (on !== this.manned || (struck !== null && struck !== this.struck)) this.dipped = g.clock;
+    this.struck = struck;
     this.manned = on;
     const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
