@@ -152,5 +152,7 @@ export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefin
   return typeof then?.name === 'string' ? then : card(id);
 };
 
-/** What an empty graveyard is for. */
+/** What lies in exile. */
+export const OUT = 'Out of the match, unless a card brings it back.';
+/** What a graveyard is. */
 export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

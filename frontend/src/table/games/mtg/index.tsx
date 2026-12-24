@@ -7,6 +7,7 @@ import { Table } from './Board';
 import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
 import { PULL, SPELL } from './flights';
+import { uses, withSigns } from './manual';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
@@ -29,6 +30,8 @@ export default defineGame<MagicBoard>({
   id: 'mtg',
   name: 'Magic',
   wiki: true,
+  signs: withSigns,
+  uses,
   line: 'Twenty life each, and eight decks that have won tournaments.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {

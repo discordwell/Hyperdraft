@@ -20,7 +20,7 @@ import './lesson.css';
 export default defineGame<KinBoard>({
   id: 'kindling',
   name: 'Kindling',
-  line: 'Feed a small creature light, and it grows into what it was fed.',
+  line: 'Each turn you feed a card to a creature, so that it grows, and then you attack. Put out all their candles to win.',
   theme: {
     '--t-ground': '#4b615d', '--t-ink': '#f3ead3', '--t-panel': '#fbf3df', '--t-panel-ink': '#2b2f4a', '--t-accent': '#a8363c', '--t-accent-ink': '#fff6e2',
     '--t-good': '#2f7d4a', '--t-bad': '#a92a3b', '--t-can': '#fff0b8', '--t-turn': '#ffb42a', '--t-aim': '#b8323f', '--t-radius': '8px',
@@ -46,7 +46,7 @@ export default defineGame<KinBoard>({
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
-  plain: ['feed', 'grow', 'candle'], // what the first pages are about
+  plain: ['feed', 'grow', 'candle', 'burns'], // what the first pages are about; and whoever burns another says all of it
   about,
   beat,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
